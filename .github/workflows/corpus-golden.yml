@@ -4,7 +4,7 @@ name: Corpus golden screens
 # natively and then through the guest, in the same place, and the pixels and the semantics trees are compared:
 #   - android: on an emulator (google_apis), the platform's own renderer, as an instrumented test
 #     (CorpusGoldenAndroidTest in keliver-compose-core-composeui/src/androidGolden; scripts/corpus-golden-android.sh);
-#   - ios: on the iOS simulator, CorpusTest and the semantics oracle with the corpus switched on (KELIVER_IOS_CORPUS=1).
+#   - ios: on the iOS simulator, CorpusTest, GoogleSamplesTest and the semantics oracle with the corpus switched on (KELIVER_IOS_CORPUS=1).
 # The control sample must differ on each (a native sample against another mode's guest sample, and a host that drops an
 # accessibility label), or the run fails: a comparison that cannot see a difference proves nothing.
 # The results artifact lists every sample with its pixel and its semantics verdict per platform (results.tsv, and the
@@ -24,6 +24,20 @@ on:
           - swiftshader_indirect
           - swangle_indirect
         default: swiftshader_indirect
+      # MS4-33 slice 2: the reference app's named states (ReferenceAppGoldenAndroidTest), checked-in goldens that THIS emulator
+      # records. compare / record run after the corpus on the same boot; compare-only / record-only skip the corpus (minutes).
+      # record* writes the artifact's reference-app/ (laid out as src/androidGolden/assets/reference-app/: copy it as it is).
+      # The scheduled run compares. The corpus's report-only switch below never excuses this verdict.
+      reference_goldens:
+        description: "reference app's golden states: compare (default), record, compare-only, record-only (the last two skip the corpus)"
+        required: false
+        type: choice
+        options:
+          - compare
+          - record
+          - compare-only
+          - record-only
+        default: compare
 
 permissions:
   contents: read
@@ -81,6 +95,7 @@ jobs:
         env:
           KELIVER_GOLDEN_SIZE: 720x1600
           KELIVER_GOLDEN_DENSITY: '320'
+          KELIVER_REFERENCE_GOLDENS: ${{ inputs.reference_goldens || 'compare' }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -91,7 +106,8 @@ jobs:
 
   ios:
     name: iOS simulator
-    if: github.repository == 'waliasanchit007/keliver'
+    # Not in the two reference-app-only modes: they skip the corpus, which is all this job runs.
+    if: ${{ github.repository == 'waliasanchit007/keliver' && !endsWith(inputs.reference_goldens || 'compare', '-only') }}
     runs-on: macos-latest
     timeout-minutes: 120
     env:
@@ -108,7 +124,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      # CorpusTest and the semantics oracle (the control included) fail the run on a difference not in their lists; the
+      # CorpusTest, GoogleSamplesTest and the semantics oracle (the control included) fail the run on a difference not in their lists; the
       # files are written, and copied to evidence/ios, whether it passed or not.
       - name: Simulator — the corpus, native and guest in the same place
         run: bash scripts/corpus-golden-ios.sh "$GITHUB_WORKSPACE/evidence"
@@ -123,7 +139,7 @@ jobs:
   results:
     name: Results (every sample, both verdicts)
     needs: [android, ios]
-    if: ${{ !cancelled() && github.repository == 'waliasanchit007/keliver' }}
+    if: ${{ !cancelled() && github.repository == 'waliasanchit007/keliver' && !endsWith(inputs.reference_goldens || 'compare', '-only') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

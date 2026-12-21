@@ -111,7 +111,9 @@ class Probe(private val samples: Samples, private val work: File, private val pl
     (i.fqName.startsWith("java.") || i.fqName.startsWith("javax.")) && i.visibleName in d.references
   } ||
     Regex("""\bjava\.\w""").containsMatchIn(d.text) ||
-    "System." in d.text
+    "System." in d.text ||
+    // MS4-05d: the JVM's String.format (`"%.2f".format(x)`) is not in common Kotlin: the guest (JS) and the iOS test binary lack it.
+    Regex("""\"\s*\.format\(|\bString\.format\(""").containsMatchIn(d.text)
 
   private class Fixpoint(val compiled: List<Declaration>, val failed: Map<Declaration, List<Diagnostic>>)
 
