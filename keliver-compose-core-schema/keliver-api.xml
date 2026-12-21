@@ -1406,6 +1406,10 @@
     <property tag="1" name="epoch" type="kotlin.Int" />
     <children tag="1" name="content" />
   </widget>
+  <widget tag="510" type="dev.keliver.compose.core.ExtraEntrySection">
+    <property tag="1" name="contentEpoch" type="kotlin.Int" />
+    <children tag="1" name="content" />
+  </widget>
   <modifier tag="1" type="dev.keliver.compose.core.GenPadding1">
     <property name="all" type="dev.keliver.compose.ui.unit.Dp" />
   </modifier>

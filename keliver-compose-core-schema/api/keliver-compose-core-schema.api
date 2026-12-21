@@ -130,6 +130,19 @@ public final class dev/keliver/compose/core/ExtraDrawWithContent {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraEntrySection {
+	public fun <init> (ILkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (ILkotlin/jvm/functions/Function0;)Ldev/keliver/compose/core/ExtraEntrySection;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraEntrySection;ILkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraEntrySection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentEpoch ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraFocusManager {
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;I)V
 	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
