@@ -333,9 +333,9 @@ class CorpusGoldenAndroidTest {
 
     /**
      * Samples whose pixels differ on Android between native Compose and the guest: sample id → (the bound on differing pixels, the cause).
-     * EMPTY (MS4-33, design section 43.2): the five animation phases went with MS4-05c's paused clock, and the pagers' (U66) and
-     * AnimatedContent's and Crossfade's differences were this harness's (it stopped before the guest answered the pager's first
-     * viewport report, and it did not declare keliver.animatedContent@1). Asserted: any difference, a size mismatch, a now-equal
+     * EMPTY (MS4-33, design section 43.2): the five animation phases went with MS4-05c's paused clock; the pagers' was a product bug,
+     * fixed (KNOWN_BUGS U66: the lazy window ignored a first viewport report equal to what it had assumed); AnimatedContent's and
+     * Crossfade's were this harness's (it did not declare keliver.animatedContent@1). Asserted: any difference, a size mismatch, a now-equal
      * listed sample and an id that names no sample each fail. A real difference gets an entry with its bound and cause, never a hidden one.
      */
     val EXPECTED_DIFFERENCES: Map<String, Pair<Int, String>> = emptyMap()

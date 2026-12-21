@@ -3792,6 +3792,7 @@ last index (a viewport of exactly 3 pages, or 16 rows or 16 cells in a grid; any
 
 **Fix (`LazyDsl.kt`, `LazyWindow`):** `onViewport` counts a report the loaded window does not cover (`uncoveredReports`, snapshot state), and `update` reads it, so exactly such a report recomposes the list and `loadRange` then loads what is shown. A covered
 report recomposes nothing (`FirstViewportReportTest.aCoveredReportSendsNoBatch`: a five-row list sends one batch), and only `onViewport` bumps the count, never `update`, so it cannot loop. No API changed (`apiCheck` is clean).
+The prototype's copy (`keliver-compose-gatea-compose`'s `LazyDsl.kt`, not on Maven Central) still has the bug; MS4-40 retires it.
 
 **The Android harness** (`CorpusGoldenAndroidTest`) also changed, and is not the proof: it tells the guest its density and theme once, in the first composition (the theme snapshot is read from a first frame, the guest is created after it, the configuration is never set again), and a picture settles
 only when no event reached the guest and the guest sent no batch in the round; a row that hits the settle cap fails as "not settled". **Not yet confirmed on a device:** the dispatch of `corpus-golden.yml` on the PR's branch must show both pagers equal.
