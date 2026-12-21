@@ -106,7 +106,8 @@ jobs:
 
   ios:
     name: iOS simulator
-    if: github.repository == 'waliasanchit007/keliver'
+    # Not in the two reference-app-only modes: they skip the corpus, which is all this job runs.
+    if: ${{ github.repository == 'waliasanchit007/keliver' && !endsWith(inputs.reference_goldens || 'compare', '-only') }}
     runs-on: macos-latest
     timeout-minutes: 120
     env:
@@ -138,7 +139,7 @@ jobs:
   results:
     name: Results (every sample, both verdicts)
     needs: [android, ios]
-    if: ${{ !cancelled() && github.repository == 'waliasanchit007/keliver' }}
+    if: ${{ !cancelled() && github.repository == 'waliasanchit007/keliver' && !endsWith(inputs.reference_goldens || 'compare', '-only') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
