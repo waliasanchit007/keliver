@@ -184,6 +184,23 @@ public data class ExtraContentEpoch(
 )
 
 /**
+ * One section of a retained entry (NF5 B0b, docs/SHOW_BEFORE_COMPUTE.md 3.5): a part of the entry's content that a
+ * separate composition composes, so a heavy or list kind's preparation is bounded per call. The guest places it in the
+ * entry's chrome where the section goes. [contentEpoch] is the epoch of the route the section's content was composed for, as
+ * [ExtraContentEpoch.epoch] is for the chrome's root; 0, the unset value, means "no content yet", so a section that has
+ * been attached but not composed holds its entry `Pending`. The host registers every section with the nearest
+ * enclosing [ExtraRetainedEntry] when the widget is created, and an entry with a declared state takes effect only when
+ * its chrome root AND every registered section carry the entry's epoch (I14). A transparent wrapper: it adds no layout
+ * of its own. Structure only; screens never name it. Added at extras level 5.
+ */
+@Replayable
+@Widget(510)
+public data class ExtraEntrySection(
+  @Property(1) @NotData val contentEpoch: Int,
+  @Children(1) val content: () -> Unit,
+)
+
+/**
  * One entry of a text widget's `inlineContent` map (MS4-49, docs/COMPOSE_GENERATOR_DESIGN.md §38; K8): the placeholder
  * text layout reserves in the line (its [width] and [height], `sp` or `em`, and Compose's vertical alignment number
  * [align]) for the string's annotation with id [id], and the composable the guest composed for it ([content]), which

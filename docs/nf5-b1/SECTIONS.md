@@ -169,6 +169,18 @@ B0 ADDITION comes before B2** (item 1); the rest is inside the 7-9:
    schema beyond a "section node" was wrong: it is a schema change with its own lock-file step.
    Rule to write down: **every Section exists from the skeleton's first apply**, because a section that
    appears later breaks the entry (item 6).
+
+   **State (B0b, draft PR "NF5 B0b: an entry's sections in the production retained container (extras level 5)"):
+   built.** `ExtraEntrySection` is tag 510 at extras level 5 (`contentEpoch` `@NotData`, one children slot, `@Replayable`);
+   the registry is a composition local the entry provides, joined by a `RememberObserver` when the section is composed
+   (no reflection, no tree walk), left when it leaves the composition; the rule and the stuck-Pending decision are in
+   SHOW_BEFORE_COMPUTE.md 3.5. The host-relevant cases of `B1SectionsTest` are ported to `RetainedEntrySectionsTest` (24
+   orders of the four senders, both paths, a lagging section, a park that waits for every root, a detached section, a late
+   section, and one test over the real protocol). Two differences from the sketch above: the registration is at
+   composition rather than at the widget factory (the host's widgets are created by the factory but only the composition
+   knows the enclosing entry), and the container now decides placement at layout time from the state as composed, so the
+   frame in which a section joins never places the entry. What is NOT done here: the late section stays the guest's
+   hazard (B2 requirement 4); the host only makes it `Pending`, never worse.
 2. **B2's section API: the route rule is enforced by the API's shape.** Documented only, the rule is
    not enforceable by a lint (a lint cannot know which captured values the bind changes). The shape
    that enforces it: **sections are declared on the kind, outside composition**, with a typed route:

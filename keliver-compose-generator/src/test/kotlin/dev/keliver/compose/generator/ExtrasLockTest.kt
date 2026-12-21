@@ -58,7 +58,7 @@ class ExtrasLockTest {
     // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..509).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..510).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)
@@ -88,6 +88,27 @@ class ExtrasLockTest {
     assertEquals(4, epoch.since)
     assertEquals("kotlin.Int", epoch.members.getValue("property:1").type)
     assertTrue(checkedIn.level >= 4)
+  }
+
+  /**
+   * NF5 B0b (docs/SHOW_BEFORE_COMPUTE.md 3.5, I14): the entry's section `ExtraEntrySection` (tag 510) is the extras level 5
+   * addition, a new extra (so its members may be required: a host below level 5 refuses a bundle that carries it), and
+   * everything level 4 locked is unchanged.
+   */
+  @Test fun theEntrySectionIsLockedAtLevelFive() {
+    assertEquals(5, checkedIn.level)
+    val section = checkedIn.widgets.getValue("510")
+    assertEquals("ExtraEntrySection", section.name)
+    assertEquals(5, section.since)
+    val epoch = section.members.getValue("property:1")
+    assertEquals("contentEpoch", epoch.name)
+    assertEquals("kotlin.Int", epoch.type)
+    assertEquals(5, epoch.since)
+    assertEquals("content", section.members.getValue("children:1").name)
+    // Level 4 is as B0 locked it.
+    assertEquals(4, checkedIn.widgets.getValue("509").since)
+    assertEquals(4, checkedIn.widgets.getValue("503").members.getValue("property:3").since)
+    assertEquals(4, checkedIn.widgets.getValue("503").members.getValue("property:4").since)
   }
 
   @Test fun aFreshLockIsLevelOne() {

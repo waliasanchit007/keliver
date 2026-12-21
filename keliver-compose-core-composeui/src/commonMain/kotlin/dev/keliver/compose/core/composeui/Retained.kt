@@ -21,14 +21,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
@@ -39,6 +42,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.widget.ExtraContentEpoch
+import dev.keliver.compose.core.widget.ExtraEntrySection
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.ui.Cancellable
@@ -209,6 +213,12 @@ internal class ComposeUiExtraRetained :
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     val shown = shownIndex
+    // A section registers with its entry while the entry's content composes, after the read above (NF5 B0b). Where Compose
+    // does not recompose for a write made after a read in the same pass (the first composition), a mismatch after the
+    // pass is noticed here and recomposes once more, so the slots' `hidden` flags never stay stale.
+    var settle by remember { mutableIntStateOf(0) }
+    settle
+    SideEffect { if (shownIndex != shown) settle++ }
     val enabled = canGoBack
     val dispatcher = LocalHostBackDispatcher.current
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
@@ -255,8 +265,13 @@ internal class ComposeUiExtraRetained :
         }
       },
     ) { measurables, constraints ->
-      // Only the shown entry is placed: a hidden one is not laid out, drawn or hit.
-      val placeable = measurables.getOrNull(shown)?.measure(constraints)
+      // Only the shown entry is placed: a hidden one is not laid out, drawn or hit. Decided HERE, from the state as the
+      // composition left it, not from `shown` read before the entries' own content composed: a section registers with its
+      // entry while that content composes (NF5 B0b), after this container read the entry as effective, and this frame
+      // must not place an entry whose section has just joined and not caught up (I14). Only the slots' `hidden` flag
+      // (semantics, focus) is corrected by the next recomposition, one frame later. State read here is observed.
+      val shownNow = shownIndex
+      val placeable = measurables.getOrNull(shownNow)?.measure(constraints)
       // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
       // frame only places it. The read of `input.active` lays this out again when the finger lifts; it is not read
       // for a guest that declares no state (`&&` short-circuits), so an old guest never re-lays out on a touch.
@@ -264,7 +279,7 @@ internal class ComposeUiExtraRetained :
       // tree's layout. B3's "user input active" signal (touch down or a fling runs) replaces this container-local read.
       if (statesDeclared && !input.active) {
         for (index in measurables.indices) {
-          if (index != shown && effectiveState(index) == EffectiveState.Prepared) measurables[index].measure(constraints)
+          if (index != shownNow && effectiveState(index) == EffectiveState.Prepared) measurables[index].measure(constraints)
         }
       }
       layout(placeable?.width ?: constraints.minWidth, placeable?.height ?: constraints.minHeight) {
@@ -345,13 +360,16 @@ internal class ComposeUiExtraRetainedEntry :
   val contentEpoch: Int?
     get() = content.widgets.firstNotNullOfOrNull { (it as? ComposeUiExtraContentEpoch)?.epoch }
 
+  /** The sections composed under this entry's content (NF5 B0b): empty for an entry that has none, which is B0's rule. */
+  internal val sections = EntrySections()
+
   /**
-   * I14: the newest declared `(state, epoch)` takes effect only when its epoch is the applied content's;
-   * until then the entry is [EffectiveState.Pending]. Never an earlier state's.
+   * I14: the newest declared `(state, epoch)` takes effect only when its epoch is the applied content's AND, with
+   * sections (B0b), every section's: until then the entry is [EffectiveState.Pending]. Never an earlier state's.
    */
   fun effective(): EffectiveState {
     if (state == ENTRY_STATE_UNDECLARED) return EffectiveState.Retained
-    if (contentEpoch != epoch) return EffectiveState.Pending
+    if (contentEpoch != epoch || !sections.allAt(epoch)) return EffectiveState.Pending
     return when (state) {
       ENTRY_STATE_SHOWN -> EffectiveState.Shown
       ENTRY_STATE_RETAINED -> EffectiveState.Retained
@@ -367,7 +385,88 @@ internal class ComposeUiExtraRetainedEntry :
   override val content: ScopedChildren = ScopedChildren()
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
-    Box(incoming.applyGenerated(modifier, this)) { content.Render(this) }
+    CompositionLocalProvider(LocalEntrySections provides sections) {
+      Box(incoming.applyGenerated(modifier, this)) { content.Render(this) }
+    }
+  }
+}
+
+/**
+ * The sections of one retained entry (NF5 B0b, SHOW_BEFORE_COMPUTE.md 3.5). A section registers with the nearest
+ * enclosing entry (the entry provides this through [LocalEntrySections]) when it is COMPOSED under it, in the
+ * composition itself and not in an effect, so a section the guest attached in the same batch as the chrome is known
+ * before that frame is drawn; it unregisters when it leaves the composition (removed, or the entry is). The host never
+ * walks a widget tree and uses no reflection.
+ *
+ * The rule: a registered section holds its entry [EffectiveState.Pending] until its own [ComposeUiExtraEntrySection.contentEpoch]
+ * equals the entry's declared epoch. An entry with no registered section behaves exactly as B0's. A section that never
+ * registered (not composed: inside a lazy item that was never scrolled to, say) cannot hold the entry; and a section
+ * that registered and is later detached stops holding it, so neither can leave the entry stuck Pending. What the host
+ * cannot do is time a section that stays attached and never sends its epoch out: that entry stays Pending, exactly as
+ * an entry whose chrome root never reaches the declared epoch does in B0 (the guest's state wins: it drops or
+ * re-declares the entry).
+ */
+internal class EntrySections {
+  private val registered = mutableStateListOf<ComposeUiExtraEntrySection>()
+
+  fun register(section: ComposeUiExtraEntrySection) {
+    if (Snapshot.withoutReadObservation { registered.none { it === section } }) registered.add(section)
+  }
+
+  fun unregister(section: ComposeUiExtraEntrySection) {
+    registered.removeAll { it === section }
+  }
+
+  /** Whether every registered section carries [epoch]. A section's 0 is "not composed yet" and never matches. */
+  fun allAt(epoch: Int): Boolean = registered.all { it.contentEpoch != 0 && it.contentEpoch == epoch }
+}
+
+internal val LocalEntrySections: ProvidableCompositionLocal<EntrySections?> = compositionLocalOf { null }
+
+/** Registers [section] in [sections] while this is remembered, abandoned compositions included. */
+private class SectionRegistration(
+  private val sections: EntrySections?,
+  private val section: ComposeUiExtraEntrySection,
+) : RememberObserver {
+  init {
+    sections?.register(section)
+  }
+
+  override fun onRemembered() {}
+
+  override fun onForgotten() {
+    sections?.unregister(section)
+  }
+
+  override fun onAbandoned() {
+    sections?.unregister(section)
+  }
+}
+
+/**
+ * `ExtraEntrySection`: a section of a state-declaring entry, composed by a separate guest composition. Transparent: it adds
+ * no layout of its own.
+ */
+internal class ComposeUiExtraEntrySection :
+  ExtraEntrySection<@Composable (Modifier) -> Unit>,
+  GeneratedWidget {
+  override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
+  override var modifierEventSink: ((Int) -> Unit)? = null
+
+  /** The epoch the section's content was composed for; 0 until the guest has composed one. */
+  var contentEpoch: Int by mutableIntStateOf(0)
+    private set
+
+  override fun contentEpoch(contentEpoch: Int) {
+    this.contentEpoch = contentEpoch
+  }
+
+  override val content: ScopedChildren = ScopedChildren()
+
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    val sections = LocalEntrySections.current
+    remember(sections) { SectionRegistration(sections, this) }
+    Box(incoming.applyGenerated(modifier, this), propagateMinConstraints = true) { content.Render(this) }
   }
 }
 
