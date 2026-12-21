@@ -175,16 +175,21 @@ class B1KitCommandsTest {
         kit.batches.clear()
 
         // Per composition, as measureBind: the write, the wait for every recomposer's frame request, then
-        // `emit` (the main composition and the batch) and each composition's step with its `emit`.
+        // `emit` (the main composition and the batch) and each composition's step, ONE command. The host's own
+        // frame (kitTick) runs between the commands, as on the phone: a step whose batch is sent only by that
+        // frame (the leak of 943fb867a's order, `bindstep` then `emit`) sends nothing inside its command.
         val w = kit.cmd("bindwrite")
         assertEquals(clocks, w["clocks"]!!.jsonPrimitive.int, "$case: compositions with a clock of their own")
         kit.until("bindready", "ready")
         kit.cmd("emit")
         kit.bytes()
+        kit.run.kitTick()
+        kit.bytes()
         for (k in 1..clocks) {
           kit.cmd("bindstep:$k")
-          kit.cmd("emit")
-          assertTrue(kit.bytes() > 0, "$case round $round: step $k sends its batch")
+          assertTrue(kit.bytes() > 0, "$case round $round: step $k sends its batch INSIDE its command (not in the host's frame after it)")
+          kit.run.kitTick()
+          kit.bytes()
         }
         assertTrue("A1042" in kit.batches.toString(), "$case: the bind's batches carry the data")
         kit.reset()
@@ -211,7 +216,9 @@ class B1KitCommandsTest {
     val early = kit.answer("bindstep:1")
     assertTrue("nothing to recompose" in early["error"].toString(), "stepping at once finds nothing: $early")
     kit.until("bindready", "ready")
+    kit.bytes()
     kit.cmd("bindstep:1")
+    assertTrue(kit.bytes() > 0, "the step's own command sends the batch")
     kit.reset()
   }
 }

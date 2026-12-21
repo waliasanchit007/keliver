@@ -231,7 +231,8 @@ internal object B1KitStack : ThreewayStack {
       }
       // The bind (SECTIONS.md, "Bind cost"), on a prepared bound shell: the tap's own write, the entry's epoch
       // and route in ONE snapshot, then every composition's held effects released. `bindstep:<k>` then runs
-      // composition k's frame (the entry's is 1) and `emit` the main composition's and the batch; `bindframes`
+      // composition k's frame (the entry's is 1) AND the guest's frame (the batch), in one command (`emit` after
+      // the write is the main composition's frame and the batch, step 0's second half); `bindframes`
       // does all the frames in one command. Between the write and the frames the host polls `bindready`. A
       // composition whose recomposer was not invalidated is an error.
       "bindwrite" -> {
@@ -239,10 +240,14 @@ internal object B1KitStack : ThreewayStack {
         """{"clocks":${clocks.size}}"""
       }
       "bindstep" -> {
+        val send = sendFrame ?: return """{"error":"no frame hook"}"""
         val clock = clocks.getOrNull(arg.toInt() - 1) ?: return """{"error":"no composition $arg"}"""
         if (!clock.hasAwaiters) return """{"error":"composition $arg has nothing to recompose"}"""
         val began = Date.now()
+        // The composition's frame AND the guest's own (the batch its changes make), in this one command: the
+        // host's own frame cannot send the step's batch untimed between this command and an `emit`.
         clock.sendFrame(frame())
+        send(frame())
         """{"guestMs":${Date.now() - began}}"""
       }
       // Whether every bound composition's recomposer is waiting for a frame. After `bindwrite` it is not at once:

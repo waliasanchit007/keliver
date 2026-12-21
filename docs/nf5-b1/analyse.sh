@@ -19,10 +19,13 @@
 #                 `"b1":"fresh"` lines (the tap's cheap form: composed fresh in one call + its frame) print
 #                 call, emit and the total, and the sectioned shell's total against the plain one's.
 #   bind.txt      `"b1":"bind"` lines (the sectioned shell's bind, SECTIONS.md "Bind cost"): the bind in one
-#                 command, then per composition its call, emit and total; the verdict is the largest step's
+#                 command (`all`: what SECTIONS.md's A12 column reads), then per step (step 0: the write's call +
+#                 the main composition's emit; steps 1..: ONE command, the composition's frame and the guest's
+#                 frame, one number); `sumMs` is the median of the sums, not the bind's cost; the verdict is the largest step's
 #                 p90 against BUDGET: `steps-fit` or `steps-over` (G itself is not judged: no design fits 25)
 #   anim.txt, animheavy.txt  `"b1":"anim"` lines (N value rows beside the detail, plain against animated; the
-#                 held effects released and the frame run inside the timed command): per launch and N the
+#                 held effects released and the frame run inside the timed command; a LOWER BOUND, since the released
+#                 effects only go back on the guest's event loop, which `nowframe` does not run): per launch and N the
 #                 median of the rounds' medians for each kind and animated minus plain; the verdict per N is the
 #                 worst launch's difference against the HEADROOM, G 25 ms minus R0's G for the simple kind
 #                 (22.4 ms: 2.6 ms; `HEADROOM=<ms>`): `ok` or `OVER`. The heavy kind has no R0 G: its
@@ -114,15 +117,21 @@ for f in $FILES; do
       bl[c]++
       if ($0 ~ /"error"/) { print c ": ERROR " str($0, "error"); bfit[c] = 0; bbad[c] = 1; failed++; next }
       head = $0; sub(/"perStep".*/, "", head)
-      printf "%-14s launch %d: %s sections, %s steps; the bind in ONE command %s ms (p90 %s, max %s); per composition, largest %s ms (p90 %s, max %s); sum %s ms; nop %s ms\n", c, bl[c],
+      printf "%-14s launch %d: %s sections, %s steps; the bind in ONE command %s ms (p90 %s, max %s); per composition, largest %s ms (p90 %s, max %s); sumMs %s ms (median of the sums, not the cost of the bind: read all); nop %s ms\n", c, bl[c],
         num(head, "sections"), num(head, "steps"), num(head, "allMedianMs"), num(head, "allP90Ms"), num(head, "allMaxMs"),
         num(head, "largestMedianMs"), num(head, "largestP90Ms"), num(head, "largestMaxMs"), num(head, "sumMs"), num(head, "nopMs")
       n = split($0, parts, "\\{\"step\":")
       for (i = 2; i <= n; i++) {
         p = parts[i]; k = p; sub(/[^0-9].*/, "", k)
-        printf "%-14s   step %-3s call %s ms (p90 %s, max %s) + emit %s ms (p90 %s, max %s) = %s ms (p90 %s, max %s)\n", "", k,
-          num(p, "callMedianMs"), num(p, "callP90Ms"), num(p, "callMaxMs"), num(p, "emitMedianMs"), num(p, "emitP90Ms"), num(p, "emitMaxMs"),
-          num(p, "totalMedianMs"), num(p, "totalP90Ms"), num(p, "totalMaxMs")
+        if (num(p, "callMedianMs") == "-") {
+          # Steps 1..: ONE command (the composition frame and the guest frame), one number.
+          printf "%-14s   step %-3s %s ms (p90 %s, max %s)  [one command: the composition frame + the guest frame]\n", "", k,
+            num(p, "totalMedianMs"), num(p, "totalP90Ms"), num(p, "totalMaxMs")
+        } else {
+          printf "%-14s   step %-3s call %s ms (p90 %s, max %s) + emit %s ms (p90 %s, max %s) = %s ms (p90 %s, max %s)\n", "", k,
+            num(p, "callMedianMs"), num(p, "callP90Ms"), num(p, "callMaxMs"), num(p, "emitMedianMs"), num(p, "emitP90Ms"), num(p, "emitMaxMs"),
+            num(p, "totalMedianMs"), num(p, "totalP90Ms"), num(p, "totalMaxMs")
+        }
       }
       if (num(head, "largestP90Ms") + 0 > budget) bfit[c] = 0
       next
@@ -223,6 +232,7 @@ for f in $FILES; do
         if (abad) print label ": NO VERDICT (an error)"
         else if (headroom == "-") print label ": no verdict (the heavy kind has no R0 G; read the differences) (" alaunch " launches)"
         else print label ": " (over ? "animated-over" : "animated-ok") " (" alaunch " launches)"
+        if (!abad) print "-- " label ": the animated difference is a LOWER BOUND (no animation effect runs inside the timed command, only the composition and the batch): animated-ok is not proof the animations fit; animated-over is."
       }
       if (failed) print "FAILED lines: " failed
     }

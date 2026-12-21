@@ -64,7 +64,12 @@ fresh() {
 bind() {
   local file="$1" p90="$2" per="" i
   for i in 0 1 2 3 4 5 6 7; do
-    per="$per${per:+,}{\"step\":$i,$(stats call $((20 + i)) $((24 + i)) $((28 + i))),$(stats emit 4 5 6),$(stats total $((24 + i)) $((29 + i)) $((34 + i)))}"
+    # Step 0: the write's call + the main composition's emit; steps 1..: ONE command (the total alone).
+    if [ "$i" = 0 ]; then
+      per="$per${per:+,}{\"step\":$i,$(stats call $((20 + i)) $((24 + i)) $((28 + i))),$(stats emit 4 5 6),$(stats total $((24 + i)) $((29 + i)) $((34 + i)))}"
+    else
+      per="$per${per:+,}{\"step\":$i,$(stats total $((24 + i)) $((29 + i)) $((34 + i)))}"
+    fi
   done
   printf '{"b1":"bind","case":"bheavy-s6","warmup":3,"iterations":20,"nopMs":0.1,"sections":6,"steps":8,%s,%s,"sumMs":250.5,"perStep":[%s],"x":"b1"}\n' \
     "$(stats all 260 270 280)" "$(stats largest 50 "$p90" 60)" "$per" >> "$file"
@@ -173,9 +178,9 @@ bind "$B/bind.txt" 100
 run "$B" "$WORK/bind-100.txt" BUDGET=100
 expect bind "$WORK/bind-100.txt" \
   "== bind" \
-  "bheavy-s6      launch 1: 6 sections, 8 steps; the bind in ONE command 260 ms (p90 270, max 280); per composition, largest 50 ms (p90 90, max 60); sum 250.5 ms; nop 0.1 ms" \
+  "bheavy-s6      launch 1: 6 sections, 8 steps; the bind in ONE command 260 ms (p90 270, max 280); per composition, largest 50 ms (p90 90, max 60); sumMs 250.5 ms (median of the sums, not the cost of the bind: read all); nop 0.1 ms" \
   "step 0   call 20 ms (p90 24, max 28) + emit 4 ms (p90 5, max 6) = 24 ms (p90 29, max 34)" \
-  "step 7   call 27 ms (p90 31, max 35) + emit 4 ms (p90 5, max 6) = 31 ms (p90 36, max 41)" \
+  "step 7   31 ms (p90 36, max 41)  [one command: the composition frame + the guest frame]" \
   "bheavy-s6: steps-fit (2 launches)"
 bind "$B/bind.txt" 100.5
 run "$B" "$WORK/bind-over.txt" BUDGET=100
@@ -198,6 +203,7 @@ expect anim "$WORK/anim.txt" \
   "n=2: 0.50 ms (ok)" \
   "n=8: 2.00 ms (ok)" \
   "anim: animated-ok (2 launches)" \
+  "the animated difference is a LOWER BOUND" \
   "-- the worst launch animated minus plain (no verdict: animheavy has no R0 G to take a headroom from)" \
   "n=2: 8.00 ms (no bar)" \
   "n=8: 32.00 ms (no bar)" \

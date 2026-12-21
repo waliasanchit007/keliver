@@ -230,8 +230,10 @@ internal class B1ShellsKit(
    *  - ALL: `bindwrite` plus `bindframes` (every composition's frame, the main composition and the batch), the
    *    sum of the two timed commands;
    *  - PER COMPOSITION: `bindwrite` (the snapshot write and the released effects; step 0's call), then `emit` (the
-   *    main composition's recomposition and the batch), then for each composition `bindstep:k` and its `emit`.
-   *    Each step's call, emit and call + emit; the largest step and the sum.
+   *    main composition's recomposition and the batch; step 0's emit), then for each composition ONE command
+   *    `bindstep:k` (that composition's frame and the guest's frame, so no batch is sent outside the timing).
+   *    Step 0: call, emit and their sum; steps 1..: the one number. The largest step and the sum of the steps
+   *    (`sumMs`: the median of the sums, NOT the bind's cost; read `all`).
    * Between the write and the frames the host waits for `bindready` (each recomposer asks for its frame through its
    * dispatcher, an event-loop hop that is not compute: the first dry run asked in the write's own command and every
    * composition "had nothing to recompose"). The hop is outside every timed command. The host's own frame may
@@ -248,46 +250,40 @@ internal class B1ShellsKit(
       reset()
       if (i >= warmup) all += writeMs + framesMs
     }
-    val perCall = ArrayList<ArrayList<Double>>()
-    val perEmit = ArrayList<ArrayList<Double>>()
+    val write = ArrayList<Double>()
+    val writeEmit = ArrayList<Double>()
     val perTotal = ArrayList<ArrayList<Double>>()
     val largest = ArrayList<Double>()
     val sums = ArrayList<Double>()
     var sections = 0
     repeat(warmup + iterations) { i ->
       sections = prepareAll(case)
-      val calls = ArrayList<Double>()
-      val emits = ArrayList<Double>()
+      val totals = ArrayList<Double>()
       val (writeMs, w) = checked("bindwrite")
-      calls += writeMs
       await("bindready", "ready")
-      emits += checked("emit").first
-      for (k in 1..w.getInt("clocks")) {
-        calls += checked("bindstep:$k").first
-        emits += checked("emit").first
-      }
+      val emitMs = checked("emit").first
+      totals += writeMs + emitMs
+      // Each composition's step is ONE command: its frame and the guest's frame (the batch), so the host's own
+      // frame cannot send the step's batch outside the timing. A step is one number.
+      for (k in 1..w.getInt("clocks")) totals += checked("bindstep:$k").first
       reset()
       if (i >= warmup) {
-        while (perCall.size < calls.size) {
-          perCall += ArrayList<Double>()
-          perEmit += ArrayList<Double>()
-          perTotal += ArrayList<Double>()
-        }
-        val totals = calls.indices.map { calls[it] + emits[it] }
-        calls.indices.forEach { k ->
-          perCall[k] += calls[k]
-          perEmit[k] += emits[k]
-          perTotal[k] += totals[k]
-        }
+        while (perTotal.size < totals.size) perTotal += ArrayList<Double>()
+        write += writeMs
+        writeEmit += emitMs
+        totals.indices.forEach { k -> perTotal[k] += totals[k] }
         largest += totals.max()
         sums += totals.sum()
       }
     }
     val parts = JSONArray()
-    perCall.indices.forEach { k ->
-      parts.put(JSONObject().put("step", k).stats("call", perCall[k]).stats("emit", perEmit[k]).stats("total", perTotal[k]))
+    perTotal.indices.forEach { k ->
+      val part = JSONObject().put("step", k)
+      // Step 0 is the write's command and the main composition's `emit` (two commands, each timed).
+      if (k == 0) part.stats("call", write).stats("emit", writeEmit)
+      parts.put(part.stats("total", perTotal[k]))
     }
-    line.put("sections", sections).put("steps", perCall.size).stats("all", all).stats("largest", largest)
+    line.put("sections", sections).put("steps", perTotal.size).stats("all", all).stats("largest", largest)
       .put("sumMs", median(sums).r()).put("perStep", parts)
   }
 

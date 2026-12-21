@@ -331,7 +331,8 @@ adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp
 ```
 
 **4. Run** (about 30 minutes on the estimate for `shells` and `heavy`: 6 launches; **since 2026-12-22 `run.sh`'s default
-also runs `sections`, `anim`, `animheavy` and `bind`, about 27 minutes more, 24 launches in all: "Review round" below**;
+also runs `sections`, `anim`, `animheavy` and `bind`, about 45 minutes more at R = 3 (about 80 minutes in total: 30 + 45
+= 75, plus the app's starts), 24 launches in all: "Review round" below**;
 on the emulator a `shells` launch took
 60 s and a `heavy` one 18 s, so on the A12 about 8 and 2.5 minutes. Detached; `R=1` before `nohup`
 is the dry run's short form; `run.sh` waits 30 minutes at most per launch):
@@ -375,7 +376,8 @@ adb -s SERIAL shell cmd package compile -f -m speed-profile dev.keliver.sample
 adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
 adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
 adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
-# poll until it prints done (about 30 minutes for shells + heavy; about an hour with the four stages added, see "Review round")
+# poll until it prints done (about 30 minutes for shells + heavy; about 80 minutes with the four stages added, see "Review round"; the
+# NUMBERS TO READ: the bind's largest step p90 against 100 ms and its `all` for SECTIONS.md's A12 column, never `sumMs`)
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log /data/local/tmp/nf5b1/out/analysis.txt
 mkdir -p N/b1 && adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1/
@@ -714,12 +716,15 @@ Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap 
    was weighed against (66 ms, p90 70) is the Mac's slice plus emit times 11.5. The call alone is printed too
    (`the call alone p90`), but it is not the number the limit is held against. The `start` of the entry and its emit
    are printed once per launch (they are not a section's call).
-2. **The animated arms hold the animations' start and the batch.** The timed command is now `nowframe`: compose and
-   apply, then the held effects released (the entry's and every section's), then the guest's frame, in the one
-   command. Animated minus plain therefore contains the animations' start and the batch, which MS4-20d
-   (SHOW_BEFORE_COMPUTE.md's paragraph on N animated values) asks for. Limit: the released effects' coroutines are
-   dispatched on the guest's dispatcher, which the command does not drain, so an effect that is only DISPATCHED (not run)
-   when the frame ends runs later, outside the time. The numbers are a lower bound on G in that respect.
+2. **The animated arms hold the composition and the batch, NOT the animations' start: a LOWER BOUND.** The timed
+   command is `nowframe`: compose and apply, then the held effects released (the entry's and every section's), then the
+   guest's frame, in the one command. `release()` (`EntryComposition.kt`) only puts the held tasks back on the guest's
+   event loop; the command does not drain that loop (it would need a synchronous drain of the guest's dispatcher,
+   which the kit does not have, and the Zipline thread runs the loop only between calls). So **no animation effect runs
+   inside the timed command; only the composition and the batch do** (including the N animated rows' own composition
+   and their first batch). Animated minus plain is therefore a LOWER BOUND on what MS4-20d
+   (SHOW_BEFORE_COMPUTE.md's paragraph on N animated values) asks for: `animated-ok` does not prove the animations
+   fit (`analyse.sh` says so under the verdict), `animated-over` does prove they do not.
 3. **The bar is the headroom, not 25.** Animated minus plain is judged against **2.6 ms for the simple kind** (G <= 25
    minus R0's G = 22.4: what the animations may add to the simple open); `HEADROOM=<ms>` changes it. The heavy kind
    has no R0 G: `animheavy` prints the differences with `no bar` and `no verdict` (`HEADROOM_HEAVY=<ms>` gives it one).
@@ -731,7 +736,8 @@ Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap 
    `run.log`, else `undated-<now>`; the folder's own date is not used, a move changes it; a second move of the same date
    gets `-2`; nothing is deleted). To run arms in more than one call of one session, the later calls start with
    `--continue` (`run.sh --continue bind`, or `CONTINUE=1`), which keeps `out/` and prints its first `START` line and
-   today's date. `START`, `DONE`, `TIMEOUT` and `STATE` lines carry the date, and every launch writes a
+   today's date. Re-running an arm that already has results under `--continue` moves its file aside to
+   `<arm>.txt.before-<date>-<time>` (and logs an `ASIDE` line) instead of deleting it; `analyse.sh` reads `<arm>.txt` only. `START`, `DONE`, `TIMEOUT` and `STATE` lines carry the date, and every launch writes a
    `{"b1":"start","date":…}` line first to its arm's file. `analyse.sh` prints each file's launches and first start,
    a `-- run dates:` line at the top and the bottom, and, when the files of one analysis are from different days (or
    one has no start line next to files that do), a loud `!! THE FILES OF THIS ANALYSIS ARE FROM DIFFERENT DAYS ...`
@@ -755,9 +761,11 @@ Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap 
   and every composition's held effects released. Timed two ways, 3 + 20 times each: **all** (`bindwrite` and `bindframes`, the sum
   of the two: the write, every composition's frame, the batch; the first version's single `bindall` command was the
   bug of "Review round 2"), and **per composition** (`bindwrite`, then its `emit`, which holds the
-  main composition's recomposition and the batch; then `bindstep:k` and its `emit` for each composition, each with a
-  frame clock of its own as in the profile's `b1bindstep`): per step the call, the emit and call + emit, the
-  largest step and the sum. A composition with nothing to recompose after the write is an error. The verdict is
+  main composition's recomposition and the batch: step 0; then ONE command `bindstep:k` for each composition, each with a
+  frame clock of its own as in the profile's `b1bindstep`, running that composition's frame AND the guest's frame, so the
+  host's own frame cannot send the step's batch untimed between two commands, as it did in the first version): step 0
+  as call, emit and their sum, every other step one number, the largest step and `sumMs` (the median of the sums,
+  not the bind's cost: read `all`). A composition with nothing to recompose after the write is an error. The verdict is
   `steps-fit`/`steps-over` (the largest step's p90 against `BUDGET`); G <= 25 itself is not judged (SECTIONS.md: no
   design fits it). The in-place lower bound (`pheavy`, `pheavy-s6`) is in the kit: add the cases to `BIND_EXTRA` in `run.sh`.
   Not measured: the host's cost to apply the batches (the reveal's side).
@@ -768,15 +776,24 @@ Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap 
 
 **What a phone session now runs, and what it adds.** The default is six arms, R = 3 each: `shells`, `heavy` (as
 before), then `sections`, `anim`, `animheavy` and `bind`. The one block under "What the phone session runs, in one block"
-needs no change. They add about **27 minutes** (22-35) to the ~30 of the existing arms: an estimate from the emulator times and the
-A12/Mac ratios, not a measurement, and a launch also costs the app's start (about 15 s):
+needs no change. They add about **45 minutes** at R = 3 to the ~30 of the existing arms: **about 80 minutes in total**
+(30 + 45 = 75, plus the app's starts). The first estimate (27 minutes) was too low: the four arms took about 115 s per round
+on the emulator, and at this README's own emulator-to-A12 ratio (60 s there, 8 minutes here) that is about 15 minutes a
+round, 45 at R = 3. An estimate, not a measurement; the split below is by the arms' share of the emulator's time:
 
 | Arm | Per launch (A12, est.) | R = 3 |
 |---|---|---|
-| `sections`: `heavy` one go and sliced, `heavy-s6` with its emits, `fresh-heavy`, `fresh-heavy-s6`; 3 + 20 each | about 1.5 min | 4.5 min |
-| `anim` (simple): 2 rounds x 4 N x 2 kinds x 23 compositions at ~0.25 s | about 2 min | 6 min |
-| `animheavy`: the same at ~0.5 s | about 3.5 min | 10.5 min |
-| `bind`: `bheavy` and `bheavy-s6`, the two ways, 46 preparations each at ~1 s | about 2.5 min | 7.5 min |
+| `sections`: `heavy` one go and sliced, `heavy-s6` with its emits, `fresh-heavy`, `fresh-heavy-s6`; 3 + 20 each | about 2.5 min | 7.5 min |
+| `anim` (simple): 2 rounds x 4 N x 2 kinds x 23 compositions | about 3.5 min | 10.5 min |
+| `animheavy`: the same, heavier | about 6 min | 18 min |
+| `bind`: `bheavy` and `bheavy-s6`, the two ways, 46 preparations each | about 3 min | 9 min |
+| **Sum** | about 15 min | **45 min** |
+
+**Which numbers to read on the phone (the bind).** `analysis-100.txt`'s `bind` lines: the **largest step's p90** against
+100 ms (`steps-fit`/`steps-over`; each step from 1 is ONE command, the composition's frame and the guest's frame, so no
+batch is outside the timing), and the one-command number **`all`** for SECTIONS.md's A12 column. **Never read `sumMs` as the
+bind's cost**: it is the median of the sums, which is not the sum of the medians and adds the cost of stepping (the
+frames and calls between host and guest). The animated arms' verdicts are lower bounds (item 2 of "Review round").
 
 **The dry run for the maintainer (the emulator; `SERIAL` the emulator's, `R` this checkout, `SAMPLE_GRADLE` the
 sample wrapper script of the agent setup; as "The dry run, 2026-12-05").** One launch per arm, about 3-4 minutes in all:

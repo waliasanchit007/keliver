@@ -80,7 +80,13 @@ launch() {
 }
 
 arm() {
-  rm -f $OUT/$1.txt
+  # `--continue` on an arm that already has results must not delete them: they are moved aside (not read by
+  # analyse.sh, which reads <arm>.txt only), and the arm starts clean.
+  if [ -s $OUT/$1.txt ]; then
+    mv $OUT/$1.txt "$OUT/$1.txt.before-$(date +%Y%m%d-%H%M%S)" && echo "ASIDE $1.txt of an earlier run of this arm kept as $1.txt.before-*" >> $LOG
+  else
+    rm -f $OUT/$1.txt
+  fi
   echo "START $1 $(date '+%Y-%m-%d %H:%M:%S')" >> $LOG
   k=1
   while [ $k -le $R ]; do
