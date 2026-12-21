@@ -329,14 +329,17 @@ class PerFrameTwoInputTest {
     }
   }
 
-  @Test fun threeHostValuesAndAnOffsetOfTwoAreRefusedWithTheOldMessage() {
+  @Test fun fourHostValuesAndAnOffsetOfTwoThatTruncatesAreRefused() {
+    // (Three values and a rounded offset of two are forms since §37.4 (D) and (E): PerFrameThreeInputTest.)
     val p = anim(0.3f, label = "p")
     val q = anim(0.6f, label = "q")
     val r = anim(0.9f, label = "r")
-    val three = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { p.value * q.value * r.value } }
-    assertTrue("reads 3 host values" in three.message!!, three.message)
+    val s = anim(0.2f, label = "s")
+    val four = assertFailsWith<PerFrameLambdaException> { perFrameFloat("p") { p.value * q.value * r.value * s.value } }
+    assertTrue("reads 4 host values" in four.message!! && "A per-frame lambda may follow up to three host values" in four.message!!, four.message)
+    // `toInt()` truncates; a rounded form is `roundToInt()`'s.
     val offset = assertFailsWith<PerFrameLambdaException> { perFrameIntOffset("Modifier.offset { … }") { IntOffset((p.value * q.value * 100f).toInt(), 0) } }
-    assertTrue("two host values" in offset.message!! && "A per-frame lambda may follow one host value" in offset.message!!, offset.message)
+    assertTrue("Modifier.offset" in offset.message!!, offset.message)
   }
 
   @Test fun aSecondReadOnlyAtSomeInputsOfTheTwoIsRefused() {
@@ -398,13 +401,14 @@ class PerFrameTwoInputTest {
     assertFailsWith<PerFrameFormException> { parse(text(2, input2 = "")).compile() }
     // `in2` without `in`.
     assertFailsWith<PerFrameFormException> { parse("""{"v":2,"in2":$animIn2,"out":[{"k":1}],"fb":[1]}""").compile() }
-    // Nested kinds, a part count, an unknown key beside the kind, an IntOffset over two inputs.
+    // Nested kinds, a part count, an unknown key beside the kind, an UNROUNDED IntOffset component over two inputs (§37.4 (E) allows rounded ones).
     assertFailsWith<PerFrameFormException> { parse(text(2, out = """[{"prod":[{"sum":[{"k":1},{"k":2}]},{"pass":true}]}]""")).compile() }
     assertFailsWith<PerFrameFormException> { parse(text(2, out = """[{"prod":[{"pass":true}]}]""")).compile() }
     assertFailsWith<PerFrameFormException> { parse(text(2, out = """[{"prod":[{"pass":true},{"pass":true}],"x":1}]""")).compile() }
     assertFailsWith<PerFrameFormException> {
-      parse(text(2, out = """[{"y":{"lines":[[1,0]],"r":true}},{"y":{"lines":[[1,0]],"r":true}}]""", ctor = ""","ctor":"IntOffset" """, fb = "[1,1]")).compile()
+      parse(text(2, out = """[{"y":{"lines":[[1,0]],"r":true}},{"prod":[{"lines":[[1,0]]},{"pass":true}]}]""", ctor = ""","ctor":"IntOffset" """, fb = "[1,1]")).compile()
     }
+    parse(text(2, out = """[{"y":{"lines":[[1,0]],"r":true}},{"rnd":{"prod":[{"lines":[[1,0]]},{"pass":true}]}}]""", ctor = ""","ctor":"IntOffset" """, fb = "[1,1]")).compile()
     // The old forms still decode.
     parse("""{"v":2,"in":$animIn,"out":[{"pass":true}],"fb":[1]}""").compile()
     parse("""{"v":1,"in":$animIn,"out":[{"pass":true}],"fb":[1]}""").compile()

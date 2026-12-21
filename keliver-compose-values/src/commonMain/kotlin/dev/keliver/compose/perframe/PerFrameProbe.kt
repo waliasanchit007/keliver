@@ -170,6 +170,11 @@ internal class ProbeRun {
   var y = 0f
   var readChosen2 = false
 
+  /** The third input of a lambda that reads three host values (design §37.4 (D)), with its probe value. */
+  var chosen3: Any? = null
+  var z = 0f
+  var readChosen3 = false
+
   /** The hooked reads at discovery, in order, with the value each returned. */
   val discovered = LinkedHashMap<Any, Any?>()
 
@@ -198,6 +203,10 @@ internal class ProbeRun {
       readChosen2 = true
       return handle.probeValue(y)
     }
+    if (handle === chosen3) {
+      readChosen3 = true
+      return handle.probeValue(z)
+    }
     second = handle
     throw ProbeAbort
   }
@@ -224,6 +233,10 @@ internal class ProbeRun {
       readChosen2 = true
       return JsonPrimitive(y)
     }
+    if (key == chosen3) {
+      readChosen3 = true
+      return JsonPrimitive(z)
+    }
     second = key
     throw ProbeAbort
   }
@@ -235,7 +248,11 @@ internal class Site(val text: String)
 /** The two inputs of a lambda that reads two host values (design §37.4), as a message names them. */
 internal class TwoReads(val a: Any, val b: Any)
 
+/** The three inputs of a lambda that reads three host values (design §37.4 (D)), as a message names them. */
+internal class ManyReads(val all: List<Any>)
+
 private fun describe(h: Any): String = when (h) {
+  is ManyReads -> "${h.all.size} host values (${h.all.joinToString(", ") { describe(it) }})"
   is TwoReads -> "two host values (${describe(h.a)} and ${describe(h.b)})"
   is ReadHandle<*> -> h.ref.label?.let { "the animated value '$it' (${h.kind})" } ?: "an animated value of ${h.kind}"
   is RemoteRead -> "the host's per-frame field `${h.field.name}`"
@@ -258,10 +275,11 @@ private fun message(site: Site, input: Any?, e: NotBindable): String {
       "$head ${e.detail}: a branch (`if`). The host evaluates continuous forms; use `coerceAtLeast`/`coerceIn`, or branch on " +
         "guest state, which the host follows."
     NotBindable.Kind.TWO_INPUTS ->
-      "$head ${e.detail}. A per-frame lambda may follow one host value; give the derived value its own `animate*AsState`, or " +
+      "$head ${e.detail}. A per-frame lambda may follow up to three host values (each setter or value one or two of them, or a sum or a product of all three); give the derived value its own `animate*AsState`, or " +
         "combine the targets in guest state and animate the result."
     NotBindable.Kind.NOT_SEPARABLE ->
       "$head ${e.detail}. With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each, or a shifted or scaled product `k + m * f(a) * g(b)` " +
+        "(with three, a sum or a product of one form of each; with an `IntOffset`, one of the two rounded) " +
         "($FORMS); give the combined value its own `animate*AsState`, or combine the targets in guest state and animate the result."
     NotBindable.Kind.UNOBSERVABLE ->
       "$head ${e.detail}: it reads something the guest cannot observe (a plain `var`, a clock, a random number). Keep it in " +
@@ -362,8 +380,8 @@ internal fun <R> probe(
       if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
       val reads = run.discovered.keys.toList()
       reads.firstOrNull { it is ReadHandle<*> && it.type == COLOR_READ }?.let { throw NotBindable(describe(it), NotBindable.Kind.COLOUR) }
-      if (reads.size > 2 || (reads.size == 2 && rounded)) {
-        throw NotBindable("it reads ${if (reads.size == 2) "two" else reads.size.toString()} host values (${reads.joinToString(" and ") { describe(it) }})", NotBindable.Kind.TWO_INPUTS)
+      if (reads.size > 3 || (reads.size == 3 && rounded)) {
+        throw NotBindable("it reads ${reads.size} host values (${reads.joinToString(" and ") { describe(it) }})", NotBindable.Kind.TWO_INPUTS)
       }
       fallback.forEachIndexed { k, v -> if (!v.isFinite()) throw NotBindable("its component $k is not finite at rest ($v)", NotBindable.Kind.NOT_FINITE) }
       if (reads.size == 2) {
@@ -412,12 +430,66 @@ internal fun <R> probe(
         val r1 = rangeOf(h1, t1)
         val r2 = rangeOf(h2, t2)
         input = TwoReads(h1, h2) // the message names both
-        val out = List(size) { k -> recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2).component }
+        val out = List(size) { k -> recogniseTwo({ x, y -> at2(fr(x), fr(y), k) }, r1, r2, t1, t2, rounded).component }
         return@observe perFrameFormJson(
           first = animatedInput(h1, t1, run),
           firstRemote = remoteInput(h1),
           second = animatedInput(h2, t2, run),
           secondRemote = remoteInput(h2),
+          components = out,
+          ctor = ctor,
+          fallback = fallback,
+        )
+      }
+      if (reads.size == 3) {
+        // Three host values (design §37.4 (D)): each component follows one, two, or all three (a sum or a product).
+        val ts = reads.map { targetOf(run.discovered.getValue(it)) }
+        for (n in 0..2) if (!ts[n].isFinite()) throw NotBindable("${describe(reads[n])} is not finite (${ts[n]})", NotBindable.Kind.NOT_FINITE)
+        run.discovering = false
+        run.chosen = reads[0]
+        run.chosen2 = reads[1]
+        run.chosen3 = reads[2]
+        fun at3(x: Float, y: Float, z: Float, k: Int): Float {
+          calls++
+          run.x = x
+          run.y = y
+          run.z = z
+          run.readChosen = false
+          run.readChosen2 = false
+          run.readChosen3 = false
+          run.second = null
+          val result = try {
+            lambda()
+          } catch (e: ProbeAbort) {
+            null
+          } catch (e: NotBindable) {
+            throw e
+          } catch (e: Exception) {
+            if (run.second == null) throw NotBindable("it throws at inputs ($x, $y, $z) (${e.message ?: e::class.simpleName})", NotBindable.Kind.THROWS)
+            null
+          }
+          run.second?.let {
+            throw NotBindable(
+              "it reads four host values (${reads.joinToString(", ") { h -> describe(h) }} and ${describe(it)}), the fourth only at some inputs",
+              NotBindable.Kind.TWO_INPUTS,
+            )
+          }
+          if (!run.readChosen || !run.readChosen2 || !run.readChosen3) {
+            throw NotBindable(
+              "it reads ${reads.joinToString(", ") { describe(it) }} at rest but not all of them at inputs ($x, $y, $z), so it follows another value there",
+              NotBindable.Kind.TWO_INPUTS,
+            )
+          }
+          if (wrote) throw NotBindable("", NotBindable.Kind.WRITES)
+          @Suppress("UNCHECKED_CAST")
+          return components(result as R, k)
+        }
+        val ranges = reads.indices.map { rangeOf(reads[it], ts[it]) }
+        input = ManyReads(reads)
+        val out = List(size) { k -> recogniseThree({ x, y, z -> at3(fr(x), fr(y), fr(z), k) }, ranges, ts).component }
+        return@observe perFrameFormJson(
+          inputs = reads.indices.map { animatedInput(reads[it], ts[it], run) },
+          remotes = reads.map { remoteInput(it) },
           components = out,
           ctor = ctor,
           fallback = fallback,
@@ -620,7 +692,7 @@ internal object PerFrameCache {
     if (fresh == remembered) return true
     val a = fresh.json as? JsonObject ?: return false
     val b = remembered.json as? JsonObject ?: return false
-    val remote = (a["in"] as? JsonObject)?.containsKey("remote") == true || (a["in2"] as? JsonObject)?.containsKey("remote") == true
+    val remote = listOf("in", "in2", "in3").any { (a[it] as? JsonObject)?.containsKey("remote") == true }
     return remote && a.filterKeys { it != "fb" } == b.filterKeys { it != "fb" }
   }
 

@@ -45,9 +45,14 @@ internal object PerFrameProbeProfile {
     val rounded: Boolean,
     val probe: (salt: Float) -> PerFrameForm,
     val reference: (x: Float) -> FloatArray,
+    /** How many host values the lambda reads (design §37.4): 1, 2 or 3; a reference over several is [reference3]. */
+    val inputs: Int = 1,
+    val reference3: (x: Float, y: Float, z: Float) -> FloatArray = { x, _, _ -> reference(x) },
   )
 
   private val p = PerFrameFixtures.animatedFloat(0.8f, "p")
+  private val q = PerFrameFixtures.animatedFloat(0.6f, "q")
+  private val r = PerFrameFixtures.animatedFloat(0.9f, "r")
 
   // Each probe's lambda captures `salt` (0 when used: `x + 0f * salt` is x, so the form does not change), so every call is a new
   // lambda instance and the probe's remembered-lambda cache never answers.
@@ -88,6 +93,31 @@ internal object PerFrameProbeProfile {
       },
       reference = { x -> floatArrayOf(1f - 0.7f * x, x * 120f, x * 45f) },
     ),
+    // MS4-51b remainder (design §37.4 (D), (E)): three host values in one lambda and in one layer block, and an offset over two.
+    Case(
+      "three", rounded = false, inputs = 3,
+      probe = { s -> perFrameFloat("progress", { p.value * q.value * r.value + 0f * s }) },
+      reference = { x -> floatArrayOf(x) },
+      reference3 = { x, y, z -> floatArrayOf(x * y * z) },
+    ),
+    Case(
+      "layer3", rounded = false, inputs = 3,
+      probe = { s ->
+        perFrameLayer("graphicsLayer", true) { v ->
+          v[LayerSlots.TRANSLATION_X] = -p.value * q.value * 100f + 0f * s
+          v[LayerSlots.SCALE_X] = q.value
+          v[LayerSlots.ROTATION_Z] = r.value * 45f
+        }!!
+      },
+      reference = { x -> floatArrayOf(x) },
+      reference3 = { x, y, z -> floatArrayOf(-x * y * 100f, y, z * 45f) },
+    ),
+    Case(
+      "offset2", rounded = true, inputs = 2,
+      probe = { s -> perFrameIntOffset("offset") { IntOffset((p.value * q.value * 120f + 0f * s).roundToInt(), 8) } },
+      reference = { x -> floatArrayOf(x) },
+      reference3 = { x, y, _ -> floatArrayOf((x * y * 120f).roundToInt().toFloat(), 8f) },
+    ),
   )
 
   private var salt = 0f
@@ -113,6 +143,7 @@ internal object PerFrameProbeProfile {
     val form = case.probe(0f)
     val calls = PerFrameProbeStats.lastCalls
     val compiled = form.compile()
+    if (case.inputs > 1) return verifyMany(case, form, compiled, calls)
     val xs = ArrayList<Float>()
     for (i in 0..1000) xs += -0.5f + 2f * i / 1000f
     var x = 1e-3f
@@ -141,6 +172,38 @@ internal object PerFrameProbeProfile {
     }
     val ok = if (case.rounded) maxUlps <= 1.0 else maxUlps <= 4.0
     return """{"case":"${case.name}","ok":$ok,"maxUlps":$maxUlps,"differing":$off,"inputs":${xs.size},"calls":$calls,"form":${jsonString(form.json.toString())}}"""
+  }
+
+  /** A form over two or three inputs against the lambda's arithmetic on a grid of the inputs (usual ranges, and beyond them). */
+  private fun verifyMany(case: Case, form: PerFrameForm, compiled: dev.keliver.compose.wire.CompiledPerFrameForm, calls: Int): String {
+    val axis = List(11) { -0.2f + 1.4f * it / 10f }
+    var maxUlps = 0.0
+    var off = 0
+    var n = 0
+    for (x in axis) {
+      for (y in axis) {
+        for (z in if (case.inputs == 3) axis else listOf(0f)) {
+          n++
+          val ref = case.reference3(x, y, z)
+          for (k in ref.indices) {
+            val host = when {
+              case.inputs == 3 -> compiled.eval3(k, x, y, z)
+              case.rounded -> compiled.evalInt2(k, x, y).toFloat()
+              else -> compiled.eval2(k, x, y)
+            }
+            if (host == ref[k]) continue
+            if (case.rounded) {
+              off++
+              maxUlps = maxOf(maxUlps, abs(host - ref[k]).toDouble())
+            } else {
+              maxUlps = maxOf(maxUlps, (abs(host - ref[k]) / floatUlp(maxOf(abs(host), abs(ref[k]), 1f))).toDouble())
+            }
+          }
+        }
+      }
+    }
+    val ok = if (case.rounded) maxUlps <= 1.0 else maxUlps <= 4.0
+    return """{"case":"${case.name}","ok":$ok,"maxUlps":$maxUlps,"differing":$off,"inputs":$n,"calls":$calls,"form":${jsonString(form.json.toString())}}"""
   }
 
   /** One `Float` ULP at [x] (Kotlin/JS has no `Float.ulp`). */

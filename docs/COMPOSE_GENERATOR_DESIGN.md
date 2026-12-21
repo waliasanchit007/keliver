@@ -2824,8 +2824,8 @@ and a `graphicsLayer { translationX = state.progress * fill * 160f; alpha = stat
 (second) or the one-input kind (first), a setter that follows neither stays in the recorded commands as before. **What is
 refused**: a lambda that is none of a sum, a product or a shifted product of one form of each (`p * p * q`, `p / q`, `max(p, q)`,
 `(p * q).coerceIn(0f, 1f)`, `lerp(p, q, r)`, a branch on one input; `1f - p * q` and `p * q + p + q` were refused by §37.4's first
-slice and are the shifted product of (C) below), three host values, a `Modifier.offset {}` (an `IntOffset` has rounded components: its two-input form
-is not in the grammar), and a second read at only some inputs. Each keeps `TWO_INPUTS`'s message where it already applied, and
+slice and are the shifted product of (C) below), three host values and a `Modifier.offset {}` over two (both are forms since (D) and (E) below,
+which supersede this refusal list), and a second read at only some inputs. Each keeps `TWO_INPUTS`'s message where it already applied, and
 the new case, `NOT_SEPARABLE`, says: "it reads two host values (A and B), but it is neither a sum nor a product of one function of each
 … With two host values the host evaluates a sum `f(a) + g(b)` or a product `f(a) * g(b)` of one form of each".
 
@@ -2909,12 +2909,93 @@ pixels against native Compose, 0 batches from the drag's start (JVM). The host's
 simulator run is the maintainer's, with the decoder's own tests running on every target (`keliver-compose-values` `jsNodeTest`, and the klib
 targets in CI).
 
-**Left, costed.** (1) A third input, or an `IntOffset` over two inputs (`offset { IntOffset((drag * slide).roundToInt(), 0) }` with both
-hooked): a rounded product has no fit in the one-input rounded recogniser: 0.5 day each. (2) An outer affine over a SUM of two forms
+**(D) Three host values: which shapes, and why those** (MS4-51b, "a third value"). The corpus decided it. Google's
+`TransformableSample` and `TransformGestureSamples` (three copies and one) write `graphicsLayer { translationX = -offset.x * scale;
+translationY = -offset.y * scale; scaleX = scale; scaleY = scale; rotationZ = rotation }`: the BLOCK reads several host values, but
+EACH SETTER follows one or two of them. A lambda that reads `progress * fill * grow` (a swipe's progress, two animated values) is the
+other real shape: every factor is read by the one component. So the form fits two kinds of component over three inputs, and nothing
+else (the generated corpus has no lambda of three values at all: its per-frame lambdas are one value, `state.progress`, and a layer
+block of one):
+
+```
+{"v":2,"in":<input>,"in2":<input>,"in3":<input>,"out":[<component>, …],"ctor":…?,"fb":[…]}      in3 only with in2
+<component> = every kind of one and two inputs above (over x, or x and y)
+            | {"z":<part>}                          follows the THIRD input only
+            | {"on":[i,j],"c":<sum | prod | sprod>}  a component of two inputs over inputs i < j (0 to 2): (0,2) and (1,2) are the new pairs
+            | {"sum3":[<part of x>,<part of y>,<part of z>]}    (a(x) + b(y)) + c(z), in Float, in that order
+            | {"prod3":[<part of x>,<part of y>,<part of z>]}   (a(x) * b(y)) * c(z), in Float, in that order
+```
+`p * q * r` is Kotlin's own `(p * q) * r`, so three pass-throughs are native's multiply bit for bit (`PerFrameThreeInputTest`: 0 of 729 grid
+points differ). A part is one of the one-input kinds, never nested. `narrow` carries `in3` into a layer block's form beside `in2`.
+
+*The recogniser* (`Recognise3.kt`, `recogniseThree`; `probe` takes it when the lambda reads exactly three values) first finds which
+inputs each component depends on, by varying each one alone around an interior point (an input a product multiplies by zero at rest
+still varies there). No input: a constant. One: that input's one-input form (`y` and `z` for the second and third). Two: `recogniseTwo`
+over that pair with the third held at rest, written `on` when the pair is not the first two. Three: the sum or the product, built from the
+three slices at a base point by exact scaling or shifting (as the two-input forms are: sums `f = a - s, g = b - t, h = d - (2c - s - t)`;
+products `f = a / m1, g = b / m2, h = d·m1·m2 / c²`, with the normalisers that make a part the input itself and the raw one) and
+validated on a 5 × 5 × 5 grid of off-axis points within 12 ULPs of the largest term; bases are the values at rest, an interior point
+and the origin, as for two inputs. **Not fitted** (refused with the message that says what is, `NOT_SEPARABLE`, naming "up to three host
+values"): a shifted or scaled product of three (`1f - p * q * r`), an outer function of a sum, `max(p, q, r)`, `p * q + r` (a pair's
+product plus a third), and a FOURTH host value. The transform block above reads FOUR values (`offset.x`, `offset.y`, `scale`,
+`rotation`), so it is still refused as such, while a block over the same three of them is a form: `in4` would be `in3` again
+(`in4`, `{"w":…}`, indices up to 3 in `on`, a 4-way sum or product), 0.25 day.
+
+*The host* (`PerFrame.kt`): `rememberHostPerFrameFloat` and `rememberHostPerFrameLayer` read the third input as they read the second (an
+animation run here, or a remote field), evaluate `eval3`, and draw `fb` when any of the three is NaN. `PerFrameComponent.eval3` defaults to
+`eval2(x, y)`, so a component that follows one or two inputs is unchanged.
+
+*Cost.* `p * q * r`: 812 lambda calls; `p + q + r`: 2 171; a six-setter block over three values (the transform block of
+`PerFrameThreeInputTest`): 4 771 calls and 3 292 block runs (each pair is a two-input fit, 1 000 to 1 700 calls). In QuickJS on this Mac
+(`perframe=1`, 30 iterations): `p * q * r` 812 calls, 62 ms; a three-setter block over three values 2 029 calls, 111 ms; every form within 1.7
+ULPs of the lambda over the sweep. The A12's time is with the A12 run.
+
+*Gate* (`PerFrameTest.threeHostValuesAndAnOffsetOverTwoFollowTheSwipeFrameByFrameAndSendNothingWhileItRuns`, same source; the panel is
+`PerFrameTriplePanel`: a bar `progress = { state.progress * fill * grow }`, a layer block `translationX = progress * fill * 100f; scaleX = grow;
+scaleY = grow; alpha = 1f - progress * grow`, and the offset of (E)): the bar is one `prod3`, the layer one `Layer:alpha,translationX,scaleX,scaleY`
+form with `on:[0,2]` for the alpha and `z` for the scales; 41 frames while a finger drags and the box settles, 0 differing pixels against native
+Compose, 0 batches from the drag's start (JVM). The iOS simulator run is the maintainer's.
+
+**(E) `Modifier.offset {}` over two host values: a rounded sum, product or shifted product.** The component is
+`{"rnd":<sum | prod | sprod>}`: the two-input component's Float value, then `roundToInt()`, as native rounds
+`(drag * slide).roundToInt()`. An `IntOffset` form with `in2` has, per component: a constant, a rounded line of the first input (`"r":true`),
+`{"y":<rounded line>}`, or `rnd`; an unrounded two-input component in an `IntOffset` form, `rnd` in any other form, `rnd` of anything but the three
+kinds, and an `IntOffset` over THREE inputs are decoder errors. (`toInt()` truncates: it stays refused, with the one-input rounded
+recogniser's message.)
+
+*The recogniser* is `recogniseTwo(…, rounded = true)`: the two slices are fitted as ROUNDED lines (`recogniseRounded`: the steps found by
+bisection, so the slope and intercept are exact to the fit, not to the rounding), the candidates are built from those lines UNROUNDED as
+for a Float, and a candidate stands when its exact value lies in the lambda's Int's rounding cell on the 7 × 7 off-axis grid (within a half
+plus 64 ULPs of the fit). The base value is the fitted slice's, not the rounded Int, so a half does not leak into the scale. A shifted
+product `k + m·f·g` (`(100f - drag * slide).roundToInt()`) estimates `k` from up to four off-axis points with the fitted slices and the rounded
+value (each estimate carries up to half an Int of noise), takes the median, and tries it to 2, 3 and 4 significant digits and as it is: the
+spelling a person wrote (`100`) validates; one that is not a round number may not, and then the form is refused.
+
+*What the host computes* is `eval2(x, y).roundToInt()` of the Float value, as native does; the parts carry the fitted scale, so
+`(drag * slide * 120f)` is `(120·drag) * slide`, a different association from native's `(drag * slide) * 120`. The two differ by at most a
+few ULPs of the unrounded value, so a frame's Int can differ by one only where that value is within them of a half
+(`PerFrameThreeInputTest`: `(drag * slide).roundToInt()`, `(a + b * 100f).roundToInt()` and `(100f - a * b).roundToInt()` over a 41 × 41 grid:
+0 of 1 681 points differ for each; the swipe gate's offset `(progress * fill * 120f).roundToInt()`: 0 differing pixels in 41 frames). The fit's
+parts are not snapped to pass-throughs (`lines [1.0x + -1.8e-10]`): harmless, and a sign of zero can differ (`-0f` against `0f`) where a slope of `-1`
+meets a zero input.
+
+*Cost.* 1 500 to 3 100 lambda calls (the two slices are bisections, about 4 to 5 times a one-input rounded offset's 443); in QuickJS on this Mac
+the product is 1 527 calls, 21 ms, 0 differing of 121 grid points.
+
+**Wire and lock for (D) and (E).** No new wire version: `in3`, `z`, `on`, `sum3`, `prod3` and `rnd` are version 2, before the freeze, as
+(B) and (C) are; the wire of every form recognised before is byte-identical (`everyEarlierFormKeepsItsBytes`: none carries a new key, and the
+one- and two-input forms keep their spelling, since the three-value and rounded paths run only for three reads and for a rounded lambda of
+two). A host from main before this change meets `in3` or a new kind in its closed decoder, throws `PerFrameFormException`, draws `fb` and
+reports once. No `*.lock.json` and no schema differ from origin/main, so there is no frame-rules classification to add. After the freeze these are
+`v` 3 and a lock record, as §37.4's rule says.
+
+**Left, costed.** (1) A FOURTH host value (the transform block's `offset.x`, `offset.y`, `scale`, `rotation`): 0.25 day (above); a shifted
+product of three values and an `IntOffset` over three: not asked for. (2) An outer affine over a SUM of two forms
 (`lerp(a, b, p + q)` with both read): its slices curve in neither input, so the recogniser fits it as a `sum` only when the outer map is
-the identity; not asked for. (3) QuickJS and the A12's probe time for two-input forms (about 4 to 5 times the calls of one input): with the A12
-run. (4) The two-input form in the editor (MS4-29 reads these lambdas as RawCode already): none. (5) Naming the form grammar in the lock:
-the pre-freeze lock reset, 0.25 day (above).
+the identity; not asked for. (3) The A12's probe time for the two-, three-input and rounded forms (about 4 to 5 times the calls of one input;
+QuickJS's check is done, above): with the A12 run. (4) The two- and three-input forms in the editor (MS4-29 reads these lambdas as RawCode
+already): none. (5) Naming the form grammar in the lock: the pre-freeze lock reset, 0.25 day (above). (6) The host-reported sampled check
+and probes after the first frame: as the MS4-51b row says.
 
 ## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
 

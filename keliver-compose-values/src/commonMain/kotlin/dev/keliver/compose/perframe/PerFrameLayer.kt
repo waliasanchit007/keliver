@@ -92,15 +92,16 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
   val names = PerFrameLayerForm.SETTERS.keys.toList()
   val rest = PerFrameLayerForm.SETTERS.values.toFloatArray()
   // One block run gives every setter at once; the probe asks per component, so the runs are kept by input.
-  val memo = HashMap<Long, FloatArray>()
+  val memo = HashMap<Triple<Int, Int, Int>, FloatArray>()
   val lambda: () -> FloatArray = {
-    // The input pair (the second is 0 for a block of one host value).
-    val key = (probeRun.x.toRawBits().toLong() shl 32) xor (probeRun.y.toRawBits().toLong() and 0xffffffffL)
+    // The input triple (the second and third are 0 for a block of fewer host values).
+    val key = Triple(probeRun.x.toRawBits(), probeRun.y.toRawBits(), probeRun.z.toRawBits())
     val hit = if (probeRun.discovering) null else memo[key]
     if (hit != null) {
       // A value already computed for these inputs (by another component's probe): the reads were made then.
       probeRun.readChosen = true
       probeRun.readChosen2 = true
+      probeRun.readChosen3 = true
       hit
     } else {
       val values = rest.copyOf()

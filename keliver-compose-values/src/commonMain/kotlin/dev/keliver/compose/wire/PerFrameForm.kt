@@ -73,8 +73,17 @@ import kotlinx.serialization.json.intOrNull
  *             | {"y":<part of y>}                      // follows the second input only
  *             | {"sprod":[k,m,<part of x>,<part of y>]} // k + m * (a(x) * b(y)), in Float, in that order
  * ```
- * (a part of `x` alone is the one-input kinds above). A two-input form has a Float or a `Layer:` constructor, never an
- * `IntOffset`; a component kind of this list in a form without `in2` is an error.
+ * (a part of `x` alone is the one-input kinds above). A component kind of this list in a form without `in2` is an error. A two-input
+ * form has a Float, a `Layer:` or an `IntOffset` constructor; in an `IntOffset` form each component is a constant, a rounded line of
+ * the first input, `{"y":<rounded line>}`, or `{"rnd":<sum | prod | sprod>}` (the value rounded with `roundToInt()`, design §37.4 (E)).
+ *
+ * **Three inputs** (design §37.4 (D); version 2 too): a third input `"in3"` (only with `in2`; never for an `IntOffset`) and
+ * ```
+ * <component> = {"z":<part of z>}                                   // follows the third input only
+ *             | {"on":[i,j],"c":<sum | prod | sprod>}               // a component of two inputs over inputs i < j (0 to 2)
+ *             | {"sum3":[<part of x>,<part of y>,<part of z>]}      // (a(x) + b(y)) + c(z), in Float
+ *             | {"prod3":[<part of x>,<part of y>,<part of z>]}     // (a(x) * b(y)) * c(z), in Float
+ * ```
  */
 @Immutable
 @Serializable(with = PerFrameForm.Codec::class)
@@ -146,10 +155,71 @@ public sealed class PerFrameComponent {
   /** The value for the two inputs [x] and [y] (a form with `in2`); a one-input component follows [x] only. */
   public open fun eval2(x: Float, y: Float): Float = eval(x)
 
+  /** The value for the three inputs (a form with `in3`, design §37.4 (D)); a component of two inputs follows [x] and [y]. */
+  public open fun eval3(x: Float, y: Float, z: Float): Float = eval2(x, y)
+
+  /** The value for two inputs as an `Int` output takes it (an `IntOffset` form with `in2`, design §37.4 (E)). */
+  public open fun evalInt2(x: Float, y: Float): Int = evalInt(x)
+
+  /** Follows the THIRD input only (version 2, `{"z":…}`): [inner] over `z`. */
+  public class OfThird(public val inner: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a third-input component needs three inputs")
+    override fun eval2(x: Float, y: Float): Float = throw IllegalStateException("a third-input component needs three inputs")
+    override fun eval3(x: Float, y: Float, z: Float): Float = inner.eval(z)
+    override fun toString(): String = "of the third input: $inner"
+  }
+
+  /**
+   * A component of TWO inputs over the pair of a three-input form that is not the first two (version 2,
+   * `{"on":[i,j],"c":<component>}`, `i < j`, each 0 to 2): [inner] is evaluated with input `i` as its first and `j` as its second.
+   */
+  public class On(public val i: Int, public val j: Int, public val inner: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a component over a pair of inputs needs three inputs")
+    override fun eval2(x: Float, y: Float): Float = throw IllegalStateException("a component over a pair of inputs needs three inputs")
+    override fun eval3(x: Float, y: Float, z: Float): Float = inner.eval2(pick(i, x, y, z), pick(j, x, y, z))
+    private fun pick(n: Int, x: Float, y: Float, z: Float): Float = if (n == 0) {
+      x
+    } else if (n == 1) {
+      y
+    } else {
+      z
+    }
+    override fun toString(): String = "over inputs $i and $j: $inner"
+  }
+
+  /** `(a(x) + b(y)) + c(z)`, in `Float`, in that order (version 2, `{"sum3":[a,b,c]}`). */
+  public class Sum3(public val a: PerFrameComponent, public val b: PerFrameComponent, public val c: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a sum of three inputs needs three inputs")
+    override fun eval2(x: Float, y: Float): Float = throw IllegalStateException("a sum of three inputs needs three inputs")
+    override fun eval3(x: Float, y: Float, z: Float): Float = a.eval(x) + b.eval(y) + c.eval(z)
+    override fun toString(): String = "($a) + ($b) + ($c)"
+  }
+
+  /** `(a(x) * b(y)) * c(z)`, in `Float`, in that order (version 2, `{"prod3":[a,b,c]}`: `p * q * r` is native's own order). */
+  public class Prod3(public val a: PerFrameComponent, public val b: PerFrameComponent, public val c: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a product of three inputs needs three inputs")
+    override fun eval2(x: Float, y: Float): Float = throw IllegalStateException("a product of three inputs needs three inputs")
+    override fun eval3(x: Float, y: Float, z: Float): Float = a.eval(x) * b.eval(y) * c.eval(z)
+    override fun toString(): String = "($a) * ($b) * ($c)"
+  }
+
+  /**
+   * [inner] (a sum, a product or a shifted product of two inputs) rounded with `roundToInt()`: an `IntOffset` component over
+   * two inputs (version 2, `{"rnd":<component>}`; design §37.4 (E)). Its Float value is the rounded Int, as a `Lines` with
+   * `"r":true` gives.
+   */
+  public class Rounded(public val inner: PerFrameComponent) : PerFrameComponent() {
+    override fun eval(x: Float): Float = throw IllegalStateException("a rounded component of two inputs needs both inputs")
+    override fun eval2(x: Float, y: Float): Float = inner.eval2(x, y).roundToInt().toFloat()
+    override fun evalInt2(x: Float, y: Float): Int = inner.eval2(x, y).roundToInt()
+    override fun toString(): String = "rounded ($inner)"
+  }
+
   /** Follows the SECOND input only (version 2, `{"y":…}`): [inner] over `y`. */
   public class OfSecond(public val inner: PerFrameComponent) : PerFrameComponent() {
     override fun eval(x: Float): Float = throw IllegalStateException("a second-input component needs both inputs")
     override fun eval2(x: Float, y: Float): Float = inner.eval(y)
+    override fun evalInt2(x: Float, y: Float): Int = inner.evalInt(y)
     override fun toString(): String = "of the second input: $inner"
   }
 
@@ -251,15 +321,38 @@ public class CompiledPerFrameForm(
   public val input2: PerFrameInput?,
   /** The second input when it is a remote object's per-frame field, or null. */
   public val remote2: PerFrameRemoteInput?,
+  /** The third input (version 2, design §37.4 (D)): an animated one, or null. At most one of [input3] and [remote3]. */
+  public val input3: PerFrameInput?,
+  /** The third input when it is a remote object's per-frame field, or null. */
+  public val remote3: PerFrameRemoteInput?,
 ) {
+  public constructor(
+    input: PerFrameInput?,
+    components: List<PerFrameComponent>,
+    ctor: String?,
+    fallback: FloatArray,
+    remote: PerFrameRemoteInput?,
+    input2: PerFrameInput?,
+    remote2: PerFrameRemoteInput?,
+  ) : this(input, components, ctor, fallback, remote, input2, remote2, null, null)
+
   public constructor(input: PerFrameInput?, components: List<PerFrameComponent>, ctor: String?, fallback: FloatArray, remote: PerFrameRemoteInput?) :
-    this(input, components, ctor, fallback, remote, null, null)
+    this(input, components, ctor, fallback, remote, null, null, null, null)
 
   public constructor(input: PerFrameInput?, components: List<PerFrameComponent>, ctor: String?, fallback: FloatArray) :
-    this(input, components, ctor, fallback, null, null, null)
+    this(input, components, ctor, fallback, null, null, null, null, null)
 
   /** Whether the form has a second input. */
   public val hasSecond: Boolean get() = input2 != null || remote2 != null
+
+  /** Whether the form has a third input (it then has a second). */
+  public val hasThird: Boolean get() = input3 != null || remote3 != null
+
+  /** Component [index]'s value for the three inputs (a form with a third input). */
+  public fun eval3(index: Int, x: Float, y: Float, z: Float): Float = components[index].eval3(x, y, z)
+
+  /** Component [index]'s value for the two inputs, as an `Int` output takes it (an `IntOffset` form with a second input). */
+  public fun evalInt2(index: Int, x: Float, y: Float): Int = components[index].evalInt2(x, y)
 
   /** Component [index]'s value for input [x]. */
   public fun eval(index: Int, x: Float): Float = components[index].eval(x)
@@ -289,7 +382,7 @@ private fun JsonElement?.finite(what: String): Float {
 
 private fun decode(json: JsonElement): CompiledPerFrameForm {
   val o = json as? JsonObject ?: fail("not an object")
-  o.closed(setOf("v", "in", "in2", "out", "ctor", "fb"), "the form")
+  o.closed(setOf("v", "in", "in2", "in3", "out", "ctor", "fb"), "the form")
   val v = (o["v"] as? JsonPrimitive)?.intOrNull ?: fail("no version")
   if (v !in 1..PerFrameForm.VERSION) fail("version $v (this host knows 1 to ${PerFrameForm.VERSION})")
   val inJson = o["in"]
@@ -303,9 +396,23 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   val remote2 = (in2Json as? JsonObject)?.takeIf { "remote" in it }?.let { decodeRemoteInput(it, v) }
   val input2 = if (remote2 == null) in2Json?.let { decodeInput(it) } else null
   val twoInputs = in2Json != null
+  val in3Json = o["in3"]
+  if (in3Json != null) {
+    if (v < PerFrameForm.VERSION_TWO_INPUTS) fail("a third input in a version-$v form (it needs version ${PerFrameForm.VERSION_TWO_INPUTS})")
+    if (in2Json == null) fail("'in3' without 'in2'")
+  }
+  val remote3 = (in3Json as? JsonObject)?.takeIf { "remote" in it }?.let { decodeRemoteInput(it, v) }
+  val input3 = if (remote3 == null) in3Json?.let { decodeInput(it) } else null
+  val inputCount = if (in3Json != null) {
+    3
+  } else if (twoInputs) {
+    2
+  } else {
+    1
+  }
   val out = o["out"] as? JsonArray ?: fail("no 'out'")
   if (out.isEmpty()) fail("'out' is empty")
-  val components = out.mapIndexed { i, c -> decodeComponent(c, i, twoInputs, nested = false) }
+  val components = out.mapIndexed { i, c -> decodeComponent(c, i, inputCount, nested = false) }
   val ctor = o["ctor"]?.let { c ->
     val s = (c as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("'ctor' is not a string")
     // MS4-51b slice 2b: the layer output kind (PerFrameLayerForm), version 2 and later; its component count is its setter list's.
@@ -318,11 +425,21 @@ private fun decode(json: JsonElement): CompiledPerFrameForm {
   if (components.size != expected) fail("${components.size} components where ${ctor ?: "a Float"} has $expected")
   if (input == null && remote == null && components.any { it !is PerFrameComponent.Constant }) fail("a form with no input must be constant")
   if (ctor == PerFrameForm.CTOR_INT_OFFSET && components.any { it is PerFrameComponent.PassThrough }) fail("an Int component cannot pass a Float input through")
-  if (twoInputs && ctor == PerFrameForm.CTOR_INT_OFFSET) fail("an IntOffset form with two inputs (version 2 has two inputs for a Float or a layer form)")
+  if (inputCount == 3 && ctor == PerFrameForm.CTOR_INT_OFFSET) fail("an IntOffset form with three inputs (version 2 has three inputs for a Float or a layer form)")
+  if (twoInputs && ctor == PerFrameForm.CTOR_INT_OFFSET) {
+    // Design §37.4 (E): an Int component over two inputs is a constant, a rounded line of one input, or a rounded sum, product or shifted product.
+    for ((i, c) in components.withIndex()) {
+      val own = if (c is PerFrameComponent.OfSecond) c.inner else c
+      if (own is PerFrameComponent.PassThrough || c is PerFrameComponent.Sum || c is PerFrameComponent.Prod || c is PerFrameComponent.ShiftedProd) {
+        fail("component $i of an IntOffset form is not rounded (an Int component of two inputs is a rounded line of one, or a rounded sum, product or shifted product)")
+      }
+    }
+  }
+  if (ctor != PerFrameForm.CTOR_INT_OFFSET && components.any { it is PerFrameComponent.Rounded }) fail("a rounded component outside an IntOffset form")
   val fb = o["fb"] as? JsonArray ?: fail("no 'fb'")
   if (fb.size != expected) fail("'fb' has ${fb.size} values where $expected are needed")
   val fallback = FloatArray(fb.size) { fb[it].finite("fb[$it]") }
-  return CompiledPerFrameForm(input, components, ctor, fallback, remote, input2, remote2)
+  return CompiledPerFrameForm(input, components, ctor, fallback, remote, input2, remote2, input3, remote3)
 }
 
 /** Version 2's remote input: `{"remote":{"obj":<string>,"cls":<int>,"m":<int>}}`, closed. */
@@ -351,31 +468,61 @@ private fun decodeInput(json: JsonElement): PerFrameInput {
   return PerFrameInput(ref, t, o["to"].finite("'to'"))
 }
 
-private fun decodeComponent(json: JsonElement, index: Int, twoInputs: Boolean, nested: Boolean): PerFrameComponent {
+private val MULTI_INPUT_KINDS = listOf("sum", "prod", "y", "sprod", "z", "on", "sum3", "prod3", "rnd")
+
+/** [inputs] is how many inputs the form has (1 to 3): the component kinds over more than one need that many. */
+private fun decodeComponent(json: JsonElement, index: Int, inputs: Int, nested: Boolean): PerFrameComponent {
   val o = json as? JsonObject ?: fail("component $index is not an object")
   return when {
-    "sum" in o || "prod" in o || "y" in o || "sprod" in o -> {
-      val kind = listOf("sum", "prod", "y", "sprod").first { it in o }
-      o.closed(setOf(kind), "component $index")
+    MULTI_INPUT_KINDS.any { it in o } -> {
+      val kind = MULTI_INPUT_KINDS.first { it in o }
+      o.closed(if (kind == "on") setOf("on", "c") else setOf(kind), "component $index")
       if (nested) fail("component $index nests a '$kind' inside another component")
-      if (!twoInputs) fail("component $index is a '$kind' in a form with one input")
-      if (kind == "sprod") {
-        val parts = o.getValue(kind) as? JsonArray ?: fail("component $index's 'sprod' is not an array")
-        if (parts.size != 4) fail("component $index's 'sprod' has ${parts.size} entries (k, m and two parts: 4 needed)")
-        PerFrameComponent.ShiftedProd(
-          parts[0].finite("component $index's 'sprod' offset"),
-          parts[1].finite("component $index's 'sprod' scale"),
-          decodeComponent(parts[2], index, twoInputs, nested = true),
-          decodeComponent(parts[3], index, twoInputs, nested = true),
-        )
-      } else if (kind == "y") {
-        PerFrameComponent.OfSecond(decodeComponent(o.getValue("y"), index, twoInputs, nested = true))
-      } else {
-        val parts = o.getValue(kind) as? JsonArray ?: fail("component $index's '$kind' is not an array")
-        if (parts.size != 2) fail("component $index's '$kind' has ${parts.size} parts (2 needed)")
-        val a = decodeComponent(parts[0], index, twoInputs, nested = true)
-        val b = decodeComponent(parts[1], index, twoInputs, nested = true)
-        if (kind == "sum") PerFrameComponent.Sum(a, b) else PerFrameComponent.Prod(a, b)
+      val needs = if (kind == "z" || kind == "on" || kind == "sum3" || kind == "prod3") 3 else 2
+      if (inputs < needs) {
+        fail("component $index is a '$kind' in a form with ${if (inputs == 1) "one input" else "two inputs"} (it needs $needs)")
+      }
+      fun part(e: JsonElement) = decodeComponent(e, index, inputs, nested = true)
+      fun parts(n: Int): List<PerFrameComponent> {
+        val a = o.getValue(kind) as? JsonArray ?: fail("component $index's '$kind' is not an array")
+        if (a.size != n) fail("component $index's '$kind' has ${a.size} parts ($n needed)")
+        return a.map(::part)
+      }
+      when (kind) {
+        "sprod" -> {
+          val parts = o.getValue(kind) as? JsonArray ?: fail("component $index's 'sprod' is not an array")
+          if (parts.size != 4) fail("component $index's 'sprod' has ${parts.size} entries (k, m and two parts: 4 needed)")
+          PerFrameComponent.ShiftedProd(
+            parts[0].finite("component $index's 'sprod' offset"),
+            parts[1].finite("component $index's 'sprod' scale"),
+            part(parts[2]),
+            part(parts[3]),
+          )
+        }
+        "y" -> PerFrameComponent.OfSecond(part(o.getValue("y")))
+        "z" -> PerFrameComponent.OfThird(part(o.getValue("z")))
+        "sum" -> parts(2).let { PerFrameComponent.Sum(it[0], it[1]) }
+        "prod" -> parts(2).let { PerFrameComponent.Prod(it[0], it[1]) }
+        "sum3" -> parts(3).let { PerFrameComponent.Sum3(it[0], it[1], it[2]) }
+        "prod3" -> parts(3).let { PerFrameComponent.Prod3(it[0], it[1], it[2]) }
+        "on" -> {
+          val pair = o.getValue("on") as? JsonArray ?: fail("component $index's 'on' is not an array")
+          val ij = pair.map { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.intOrNull ?: fail("component $index's 'on' has a non-integer") }
+          if (ij.size != 2 || ij[0] !in 0..2 || ij[1] !in 0..2 || ij[0] >= ij[1]) fail("component $index's 'on' is not a pair of inputs i < j, each 0 to 2")
+          val c = decodeComponent(o["c"] ?: fail("component $index's 'on' has no 'c'"), index, inputs, nested = false)
+          if (c !is PerFrameComponent.Sum && c !is PerFrameComponent.Prod && c !is PerFrameComponent.ShiftedProd) {
+            fail("component $index's 'on' is over something other than a sum, a product or a shifted product")
+          }
+          PerFrameComponent.On(ij[0], ij[1], c)
+        }
+        else -> {
+          // "rnd": a sum, a product or a shifted product of two inputs, rounded (an IntOffset component).
+          val c = decodeComponent(o.getValue("rnd"), index, inputs, nested = false)
+          if (c !is PerFrameComponent.Sum && c !is PerFrameComponent.Prod && c !is PerFrameComponent.ShiftedProd) {
+            fail("component $index's 'rnd' rounds something other than a sum, a product or a shifted product of two inputs")
+          }
+          PerFrameComponent.Rounded(c)
+        }
       }
     }
     "k" in o -> {
@@ -429,6 +576,11 @@ public fun PerFrameComponent.toJson(): JsonElement = when (this) {
   is PerFrameComponent.Constant -> JsonObject(mapOf("k" to JsonPrimitive(value.toCompact())))
   PerFrameComponent.PassThrough -> JsonObject(mapOf("pass" to JsonPrimitive(true)))
   is PerFrameComponent.OfSecond -> JsonObject(mapOf("y" to inner.toJson()))
+  is PerFrameComponent.OfThird -> JsonObject(mapOf("z" to inner.toJson()))
+  is PerFrameComponent.On -> JsonObject(mapOf("on" to JsonArray(listOf(JsonPrimitive(i), JsonPrimitive(j))), "c" to inner.toJson()))
+  is PerFrameComponent.Sum3 -> JsonObject(mapOf("sum3" to JsonArray(listOf(a.toJson(), b.toJson(), c.toJson()))))
+  is PerFrameComponent.Prod3 -> JsonObject(mapOf("prod3" to JsonArray(listOf(a.toJson(), b.toJson(), c.toJson()))))
+  is PerFrameComponent.Rounded -> JsonObject(mapOf("rnd" to inner.toJson()))
   is PerFrameComponent.Sum -> JsonObject(mapOf("sum" to JsonArray(listOf(a.toJson(), b.toJson()))))
   is PerFrameComponent.Prod -> JsonObject(mapOf("prod" to JsonArray(listOf(a.toJson(), b.toJson()))))
   is PerFrameComponent.ShiftedProd -> JsonObject(
@@ -508,6 +660,35 @@ public fun perFrameFormJson(
         put("v", JsonPrimitive(PerFrameForm.VERSION_TWO_INPUTS))
         put("in", first?.let(::animatedInputJson) ?: remoteInputJson(firstRemote!!))
         put("in2", second?.let(::animatedInputJson) ?: remoteInputJson(secondRemote!!))
+        put("out", JsonArray(components.map { it.toJson() }))
+        if (ctor != null) put("ctor", JsonPrimitive(ctor))
+        put("fb", JsonArray(fallback.map { JsonPrimitive(it.toCompact()) }))
+      },
+    ),
+  )
+}
+
+/**
+ * Writes a form with THREE inputs (design §37.4 (D)): version 2, `in`, `in2` and `in3`, each an animated reference or a remote
+ * object's per-frame field (the first of each pair that is non-null). The components are over the three inputs (`z`, `on`,
+ * `sum3`, `prod3`, and the kinds of one and two inputs).
+ */
+@KeliverGeneratedApi
+public fun perFrameFormJson(
+  inputs: List<PerFrameInput?>,
+  remotes: List<PerFrameRemoteInput?>,
+  components: List<PerFrameComponent>,
+  ctor: String?,
+  fallback: FloatArray,
+): PerFrameForm {
+  require(inputs.size == 3 && remotes.size == 3 && (0..2).all { (inputs[it] == null) != (remotes[it] == null) }) { "three inputs, each animated or remote" }
+  return PerFrameForm(
+    JsonObject(
+      buildMap {
+        put("v", JsonPrimitive(PerFrameForm.VERSION_TWO_INPUTS))
+        for ((n, key) in listOf("in", "in2", "in3").withIndex()) {
+          put(key, inputs[n]?.let(::animatedInputJson) ?: remoteInputJson(remotes[n]!!))
+        }
         put("out", JsonArray(components.map { it.toJson() }))
         if (ctor != null) put("ctor", JsonPrimitive(ctor))
         put("fb", JsonArray(fallback.map { JsonPrimitive(it.toCompact()) }))
