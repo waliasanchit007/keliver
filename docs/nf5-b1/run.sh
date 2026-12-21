@@ -98,17 +98,23 @@ arm() {
 }
 
 # aside: a run never mixes with an earlier one. An out/ that exists (and is not empty) is MOVED to
-# out-<the date of its first START line, else of the folder, else "undated-<now>">/ in this folder, before
+# out-<the date of its newest file, else the last date in its run.log, else "undated-<now>">/ in this folder, before
 # anything is written; nothing is deleted. `run.sh --continue <arm> ...` (or CONTINUE=1) skips this: it adds
 # arms to the out/ of the SAME session (a run sheet that runs the arms in more than one call). The date is
 # the phone's own clock, as the START and DONE lines carry it.
+fdate() {
+  date -r "$1" +%Y-%m-%d 2>/dev/null || date -r "$(stat -f %m "$1" 2>/dev/null)" +%Y-%m-%d 2>/dev/null
+}
 aside() {
   [ -d $OUT ] || return 0
   [ -n "$(ls -A $OUT 2>/dev/null)" ] || return 0
-  d=$(grep -h '^START' $LOG 2>/dev/null | head -1 | awk '{print $3}')
+  # Its date is its NEWEST file's (the day the earlier run last wrote), not the folder's own (a move or a new file
+  # in it changes that) and not today's; failing that, the last date in its run.log.
+  f=$(ls -t $OUT 2>/dev/null | head -1)
+  d=$(fdate "$OUT/$f")
   case $d in
     20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
-    *) d=$(date -r $OUT +%Y-%m-%d 2>/dev/null) ;;
+    *) d=$(grep -ho '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' $LOG 2>/dev/null | tail -1) ;;
   esac
   case $d in
     20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;

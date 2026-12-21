@@ -231,8 +231,9 @@ internal object B1KitStack : ThreewayStack {
       }
       // The bind (SECTIONS.md, "Bind cost"), on a prepared bound shell: the tap's own write, the entry's epoch
       // and route in ONE snapshot, then every composition's held effects released. `bindstep:<k>` then runs
-      // composition k's frame (the entry's is 1) and `emit` the main composition's and the batch; `bindall`
-      // does all of it in one command. A composition whose recomposer was not invalidated is an error.
+      // composition k's frame (the entry's is 1) and `emit` the main composition's and the batch; `bindframes`
+      // does all the frames in one command. Between the write and the frames the host polls `bindready`. A
+      // composition whose recomposer was not invalidated is an error.
       "bindwrite" -> {
         bindWrite()
         """{"clocks":${clocks.size}}"""
@@ -244,10 +245,17 @@ internal object B1KitStack : ThreewayStack {
         clock.sendFrame(frame())
         """{"guestMs":${Date.now() - began}}"""
       }
-      "bindall" -> {
+      // Whether every bound composition's recomposer is waiting for a frame. After `bindwrite` it is not at once:
+      // the write wakes each recomposer's loop through its dispatcher (the guest's event loop), and only that
+      // loop, once it has run, asks the frame clock for a frame. The host polls this between the write and the
+      // frames (the hop is not compute, and is outside every timed command). The cause of the first dry run's
+      // "composition 1 has nothing to recompose": the frames were asked for in the write's own command.
+      "bindready" -> """{"ready":${clocks.isNotEmpty() && clocks.all { it.hasAwaiters }}}"""
+      // Every bound composition's frame and then the guest's own (the main composition and the batch): the frames
+      // of the bind in one command, after `bindwrite` and `bindready` (the profile's `b1bind` minus the write).
+      "bindframes" -> {
         val send = sendFrame ?: return """{"error":"no frame hook"}"""
         val began = Date.now()
-        bindWrite()
         for ((i, clock) in clocks.withIndex()) {
           if (!clock.hasAwaiters) return """{"error":"composition ${i + 1} has nothing to recompose"}"""
           clock.sendFrame(frame())
@@ -289,9 +297,4 @@ internal object B1KitStack : ThreewayStack {
   private const val SLOT = "b1-hidden"
   private const val FRAME_NANOS = 16_666_667L
   private val Fill = Modifier.fillMaxSize()
-}
-
-/** The kit's guest service ([ThreewayB1]): the host's commands to [B1KitStack]. */
-internal object B1KitService : ThreewayB1 {
-  override fun b1(command: String): String = B1KitStack.command(command)
 }

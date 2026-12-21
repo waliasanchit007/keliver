@@ -227,19 +227,26 @@ internal class B1ShellsKit(
    * The BIND (SECTIONS.md, "Bind cost"; A12's column): the bound shell [case] (`bheavy`, `bheavy-s6`, the
    * in-place `pheavy*`) is prepared one go or one section per call, each with its frame, then the tap's bind is
    * timed two ways, [warmup] + [iterations] times each:
-   *  - ALL in one command (`bindall`): the write, every composition's frame, the batch;
+   *  - ALL: `bindwrite` plus `bindframes` (every composition's frame, the main composition and the batch), the
+   *    sum of the two timed commands;
    *  - PER COMPOSITION: `bindwrite` (the snapshot write and the released effects; step 0's call), then `emit` (the
    *    main composition's recomposition and the batch), then for each composition `bindstep:k` and its `emit`.
    *    Each step's call, emit and call + emit; the largest step and the sum.
-   * A composition that has nothing to recompose after the write is an error (the bind would measure nothing).
+   * Between the write and the frames the host waits for `bindready` (each recomposer asks for its frame through its
+   * dispatcher, an event-loop hop that is not compute: the first dry run asked in the write's own command and every
+   * composition "had nothing to recompose"). The hop is outside every timed command. The host's own frame may
+   * recompose the main composition during the wait (one key change); the compositions with a clock of their
+   * own are only stepped here. A composition that has nothing to recompose is an error.
    */
   private suspend fun measureBind(case: String, line: JSONObject) {
     val all = ArrayList<Double>()
     repeat(warmup + iterations) { i ->
       prepareAll(case)
-      val (ms, _) = checked("bindall")
+      val (writeMs, _) = checked("bindwrite")
+      await("bindready", "ready")
+      val (framesMs, _) = checked("bindframes")
       reset()
-      if (i >= warmup) all += ms
+      if (i >= warmup) all += writeMs + framesMs
     }
     val perCall = ArrayList<ArrayList<Double>>()
     val perEmit = ArrayList<ArrayList<Double>>()
@@ -253,6 +260,7 @@ internal class B1ShellsKit(
       val emits = ArrayList<Double>()
       val (writeMs, w) = checked("bindwrite")
       calls += writeMs
+      await("bindready", "ready")
       emits += checked("emit").first
       for (k in 1..w.getInt("clocks")) {
         calls += checked("bindstep:$k").first

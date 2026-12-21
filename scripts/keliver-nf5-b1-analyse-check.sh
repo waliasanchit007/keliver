@@ -19,7 +19,8 @@
 #     noise floor; the heavy kind has NO verdict, only the differences;
 #   - an error line gives NO VERDICT and counts in `FAILED lines`, never a pass;
 #   - results of different days (or one undated next to a dated one) are reported with `!!`; one day is not;
-#   - run.sh's `aside`: an existing out/ is moved to out-<its date>/ (never deleted), a second move the same
+#   - run.sh's `aside`: an existing out/ is moved to out-<its newest file's date>/ (never the folder's own date, nor
+#     the dates inside run.log, nor today's; never deleted), a second move the same
 #     day gets a suffix, an empty or missing out/ is left alone, and the old format's START line (no date)
 #     still gives a dated or "undated-" name;
 #   - the checked-in shells and heavy results (docs/nf5-b1/results-a12) still print what they printed on the
@@ -252,8 +253,11 @@ expect stale-onefile "$WORK/stale-onefile.txt" "!! THE FILES OF THIS ANALYSIS AR
 # --- run.sh's aside (its functions only; D is a scratch folder).
 R="$WORK/phone"
 mkdir -p "$R/out"
-printf 'START shells 2026-12-05 09:00:00\nDONE shells 1 2026-12-05 09:08:00 after 480s\n' > "$R/out/run.log"
+# The files were last written on 2026-12-05 (the folder itself, and the dates inside run.log, are not what names it:
+# the log's say 12-22, the folder is new today).
+printf 'START shells 2026-12-22 09:00:00\nDONE shells 1 2026-12-22 09:08:00 after 480s\n' > "$R/out/run.log"
 echo '{"b1":"case"}' > "$R/out/shells.txt"
+touch -t 202612050900 "$R/out/run.log" "$R/out/shells.txt"
 # shellcheck disable=SC1090
 aside_in() { ( set +u; export D="$R" RUN_SH_FUNCTIONS_ONLY=1; . "$RUNSH"; aside ); }
 aside_in > "$WORK/aside1.txt" 2>&1
@@ -265,6 +269,7 @@ expect aside "$WORK/aside1.txt" "moved to $R/out-2026-12-05"
 # A second move of the same date gets a suffix and nothing is overwritten.
 mkdir -p "$R/out"
 printf 'START heavy 2026-12-05 11:00:00\n' > "$R/out/run.log"
+touch -t 202612051100 "$R/out/run.log"
 aside_in > /dev/null 2>&1
 if [ ! -f "$R/out-2026-12-05-2/run.log" ] || ! grep -q 'START shells' "$R/out-2026-12-05/run.log"; then
   echo "FAIL aside-second: the second move must not touch the first" >&2

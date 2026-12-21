@@ -726,7 +726,8 @@ Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap 
    `HEADROOM`, the heavy kind without a verdict).
 4. **A personal path** in this README was replaced by a placeholder, and the diff has no `/Users/`.
 5. **Stale results.** `run.sh` starts by moving an existing, non-empty `out/` aside to `out-<its date>/` inside its own
-   folder (its date: its first `START` line's, else the folder's, else `undated-<now>`; a second move of the same date
+   folder (its date: its NEWEST file's modification date, i.e. the day the earlier run last wrote, else the last date in its
+   `run.log`, else `undated-<now>`; the folder's own date is not used, a move changes it; a second move of the same date
    gets `-2`; nothing is deleted). To run arms in more than one call of one session, the later calls start with
    `--continue` (`run.sh --continue bind`, or `CONTINUE=1`), which keeps `out/` and prints its first `START` line and
    today's date. `START`, `DONE`, `TIMEOUT` and `STATE` lines carry the date, and every launch writes a
@@ -750,8 +751,9 @@ Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap 
   `bheavy` (one go, 2 compositions: the main one and the entry's) against `bheavy-s6` (the main composition, the chrome
   and six sections: 8 recomposers), both prepared as the design runs them (one go, or one section per call, each
   with its frame), then the tap's guest work as B1Nav's `bind` does it: the entry's epoch and route written in ONE snapshot
-  and every composition's held effects released. Timed two ways, 3 + 20 times each: **all in one command** (`bindall`: the
-  write, every composition's frame, the batch), and **per composition** (`bindwrite`, then its `emit`, which holds the
+  and every composition's held effects released. Timed two ways, 3 + 20 times each: **all** (`bindwrite` and `bindframes`, the sum
+  of the two: the write, every composition's frame, the batch; the first version's single `bindall` command was the
+  bug of "Review round 2"), and **per composition** (`bindwrite`, then its `emit`, which holds the
   main composition's recomposition and the batch; then `bindstep:k` and its `emit` for each composition, each with a
   frame clock of its own as in the profile's `b1bindstep`): per step the call, the emit and call + emit, the
   largest step and the sum. A composition with nothing to recompose after the write is an error. The verdict is
@@ -807,3 +809,60 @@ If the arms are run in more than one call of one session, start the later calls 
 branch in `b1SectionedBody`, and its code (a name ending `-s<n>`, e.g. `list-s6`) in `run.sh`'s `SECTIONS_EXTRA`; then
 the list half of (c). **Also open:** the host's cost to apply the bind's batches (the reveal's side); a tap during a
 call or a section (follow-up (a)); the guest frame's effects that are dispatched but not run (item 2).
+
+### Review round 2 (2026-12-22): the `bind` stage, a device-free test of every kit command
+
+The emulator dry run of the review round's head (R = 1) produced rows for `sections`, the cheap form, `anim` and
+`animheavy`, moved an old `out/` aside and dated everything. **`bind` failed in both cases** with
+`bindall: composition 1 has nothing to recompose`.
+
+**The cause.** "Composition 1" is the entry's own composition (the first frame clock of a bound shell; for `bheavy` the
+only one, for `bheavy-s6` followed by the six sections). Its state was written: `B1BindState` (epoch, data) is what
+the profile's `b1bind` writes and what the kit's bound shells read, in the same single snapshot, and the held
+effects were released the same way. What was wrong is the ORDER inside one synchronous command. The write
+notifies the recomposer, but a recomposer asks its frame clock for a frame only from its own loop coroutine, which the
+notification resumes through the guest's dispatcher (the event loop); a command that writes and then steps the
+clocks returns before that loop has run, so no clock has an awaiter yet. The profile's `settleClocks` drains its
+dispatcher first; the kit's command did not. The guard was right (a composition with no awaiter really cannot be
+stepped); the stage was wrong. **Fix:** `bindall` is gone. The host does `bindwrite` (timed), polls `bindready` (true
+once every bound composition's recomposer waits for a frame; the event-loop hop is not compute and is outside every
+timed command), then `bindframes` (every bound composition's frame and the guest's own: timed), or, per composition,
+`emit` and each `bindstep:k` with its `emit` as before. Two residuals, stated: the hop's own cost is not in the
+time; and the host's own frame (the guest's clock asked for one when the main composition's recomposer began to wait)
+may recompose the main composition during the wait, outside the timed `emit` (it is one key change).
+
+**The test** (`keliver-compose-gatea-profile`, `B1KitCommandsTest`, run with
+`./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:jsNodeTest --tests 'dev.keliver.compose.gatea.profile.B1KitCommandsTest'`;
+no device, about 20 s). It runs EVERY command of the new arms once, in the host's sequences (`prep`, `ready`, `start`,
+`call`, `emit`, `now`, `nowframe`, `bindwrite`, `bindready`, `bindstep`, `bindframes`, `reset`, `gone`), and asserts no
+error answer plus:
+- `heavy-s6`: `"sections":6`, 7 calls (the skeleton and six sections), each call's frame sends a batch, a second
+  preparation after a reset gives 7 again;
+- `fresh-heavy` and `fresh-heavy-s6`: one `now` and its frame, a batch; the sectioned one has nothing left for `call`;
+- `anim-plain-0|8`, `anim-animated-0|8`: `nowframe` sends a batch;
+- `bheavy` (1 composition with a clock of its own, 2 steps) and `bheavy-s6` (7, 8 steps), twice each so no state leaks:
+  the prepared batches do not hold the data, the bind's batches (per composition, and in the one-command form) hold
+  `A1042`; a step with nothing to recompose is an error;
+- the first dry run's failure pinned: right after `bindwrite`, `bindready` is false and `bindstep:1` answers `nothing to
+  recompose`; after the event loop has run, it works.
+
+Why this module and not the sample's own build: the sample's guest links for Zipline's QuickJS only (`Zipline.get()` has
+no Node, its test target would be a browser), while this module compiles the kit's files (copied by
+`copyThreewayScreens`; `B1KitService.kt`, the Zipline service, was split out of `B1Kit.kt` for it) and already
+composes the three-way app headlessly against the real generated widgets and Compose runtime with a dispatcher that
+runs only when told to, which is what the bind's order depends on. The test's sequences mirror `B1ShellsKit`'s (a
+comment says so): a change to one is a change to the other. **It fails on the bug:** with `bindready` made to answer
+true at once (the first version's behaviour: frames right after the write) the test fails with the dry run's own text,
+`bindstep:1: {"error":"composition 1 has nothing to recompose"}`; on 120a9a10c itself it cannot compile (that
+`B1Kit.kt` has the Zipline service in it and no `bindready`).
+
+**Aside's date.** The moved folder is named for its NEWEST file's modification date (the dry run's `out-2026-12-22`
+came from the folder's own date, which a move changes); failing that the last date in its `run.log`, else
+`undated-<now>`. The self-test sets the files' dates with `touch -t` and checks that neither the folder's date nor
+the dates inside the log name it.
+
+**What the emulator run should check besides "no ERROR line in bind.txt":** `bheavy` has `"steps":2` and `bheavy-s6`
+`"steps":8`; in each `analysis-100.txt` per-step table step 0 is the write (small) and the sections' steps sum to
+about the one-command total (`the bind in ONE command`); `bheavy-s6`'s largest step is far under `bheavy`'s one
+step; the one-command total is within a few percent of the per-composition sum; and the old `out-<date>` folder is
+named for the day of its files.
