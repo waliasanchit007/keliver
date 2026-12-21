@@ -101,6 +101,24 @@ class PerFrameProbeCostTest {
     assertTrue(PerFrameProbeStats.lastCalls * 5 < firstCalls, "a remembered form costs a fifth of the calls or less: ${PerFrameProbeStats.lastCalls} of $firstCalls")
   }
 
+  @Test fun aRoundedOffsetOverOneValueAndALayerBlockAreRememberedToo() {
+    val p = anim(0.8f, "p")
+    val a = perFrameIntOffset("offset") { IntOffset((p.value * 120f).roundToInt(), 8) }
+    val b = perFrameIntOffset("offset") { IntOffset((p.value * 120f).roundToInt(), 8) }
+    assertEquals(a.json, b.json)
+    assertEquals(1, PerFrameProbeStats.memoHits, "misses: ${PerFrameProbeStats.memoMisses}")
+    val l1 = perFrameLayer("graphicsLayer", true) { v ->
+      v[LayerSlots.ALPHA] = 1f - 0.7f * p.value
+      v[LayerSlots.TRANSLATION_X] = p.value * 120f
+    }
+    val l2 = perFrameLayer("graphicsLayer", true) { v ->
+      v[LayerSlots.ALPHA] = 1f - 0.7f * p.value
+      v[LayerSlots.TRANSLATION_X] = p.value * 120f
+    }
+    assertEquals(l1!!.json, l2!!.json)
+    assertEquals(2, PerFrameProbeStats.memoHits, "misses: ${PerFrameProbeStats.memoMisses}")
+  }
+
   @Test fun aLambdaThatDiffersOnlyFarOutIsRecognisedInFullNotAnsweredFromTheRememberedForm() {
     val p = anim(0.8f, "p")
     val plain = perFrameFloat("progress") { p.value * 0.5f }

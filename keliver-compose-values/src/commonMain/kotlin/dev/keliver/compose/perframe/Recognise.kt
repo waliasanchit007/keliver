@@ -81,6 +81,9 @@ internal class ProbeRange(val usualStart: Float, val usualEnd: Float, val limit:
   val lo: Float = maxOf(lo, -TWO_24)
   val hi: Float = minOf(hi, TWO_24)
   val middle: Float get() = fr((usualStart + usualEnd) / 2f)
+
+  /** The ladder of this range, made once (a probe recognises a range's input once per component and per slice: design §37.5). */
+  val ladderPoints: List<Float> by lazy(LazyThreadSafetyMode.NONE) { ladder(this) }
 }
 
 internal val TWO_24: Float = 2f.pow(24)
@@ -269,7 +272,7 @@ private fun snap(run: List<Pt>, s: Double, b: Double, checks: List<Pt>): Pair<Fl
   SnapStats.searches++
   var bestHits = -1
   var bestCheckHits = -1
-  var bestError = Double.POSITIVE_INFINITY
+  var bestError = Double.NaN
   // The same search with each rounding done once (MS4-51b §37.5): the product `fr(cs * x)` depends on the slope candidate alone
   // (5 of them, not 25), the probes' `Float` values are rounded once, and one pass over the run gives its hits and its error. On
   // Kotlin/JS a `Float` is rounded by hand (`fr`), and this search was the largest single cost of a probe.
@@ -282,28 +285,37 @@ private fun snap(run: List<Pt>, s: Double, b: Double, checks: List<Pt>): Pair<Fl
     for (i in checks.indices) checkProducts[i] = fr(cs * checks[i].x)
     for (cb in around(b)) {
       var runHits = 0
-      var error = 0.0
-      for (i in run.indices) {
-        val v = fr(products[i] + cb)
-        if (v.toRawBits() == ys[i].toRawBits()) runHits++
-        error = maxOf(error, abs(v.toDouble() - ys[i]))
-      }
+      for (i in run.indices) if (fr(products[i] + cb).toRawBits() == ys[i].toRawBits()) runHits++
+      // Fewer run hits than the best so far: it cannot be better whatever its check hits and error are (the order of the
+      // comparison below is run hits, then check hits, then the error), so those are not computed.
+      if (runHits < bestHits) continue
       var checkHits = 0
       for (i in checks.indices) if (fr(checkProducts[i] + cb).toRawBits() == cys[i].toRawBits()) checkHits++
       val better = when {
-        runHits != bestHits -> runHits > bestHits
+        runHits != bestHits -> true
         checkHits != bestCheckHits -> checkHits > bestCheckHits
-        else -> error < bestError
+        // A tie on both: the smaller largest error wins (each is computed only here, and the best's once, when first needed).
+        else -> {
+          if (bestError.isNaN()) bestError = errorOf(run, ys, best.first, best.second)
+          errorOf(run, ys, cs, cb) < bestError
+        }
       }
       if (better) {
         best = cs to cb
         bestHits = runHits
         bestCheckHits = checkHits
-        bestError = error
+        bestError = Double.NaN // not computed until a tie needs it
       }
     }
   }
   return best
+}
+
+/** The largest distance of the line `cs * x + cb` (in the host's `Float` arithmetic) from [ys] over [run]'s probes. */
+private fun errorOf(run: List<Pt>, ys: FloatArray, cs: Float, cb: Float): Double {
+  var error = 0.0
+  for (i in run.indices) error = maxOf(error, abs(fr(fr(cs * run[i].x) + cb).toDouble() - ys[i]))
+  return error
 }
 
 private const val SNAP_ULPS = 2
@@ -370,7 +382,7 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
   val x0 = r.middle
   val pts = ProbePhases.phase("ladder") {
     at(x0).let { first ->
-      val pts = ladder(r).map { Pt(it, at(it)) }
+      val pts = r.ladderPoints.map { Pt(it, at(it)) }
       val again = at(x0)
       if (fr(again).toRawBits() != fr(first).toRawBits()) {
         throw NotBindable("it gave ${fr(first)} and then ${fr(again)} for the same input", NotBindable.Kind.UNOBSERVABLE)
@@ -422,7 +434,7 @@ internal fun recogniseRounded(at0: (Float) -> Float, r: ProbeRange): Recognised 
   val x0 = r.middle
   val pts = ProbePhases.phase("ladder") {
     val first = at(x0)
-    val pts = ladder(r).map { Pt(it, at(it)) }
+    val pts = r.ladderPoints.map { Pt(it, at(it)) }
     val again = at(x0)
     if (again != first) throw NotBindable("it gave ${first.toInt()} and then ${again.toInt()} for the same input", NotBindable.Kind.UNOBSERVABLE)
     pts

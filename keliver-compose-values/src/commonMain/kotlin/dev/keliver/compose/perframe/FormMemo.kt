@@ -88,7 +88,8 @@ internal object FormMemo {
       for (e in listOf(-4, 6, 14, 22)) {
         for (sign in listOf(1f, -1f)) {
           val p = FloatArray(ranges.size) { j -> ranges[j].middle }
-          p[i] = (sign * 2f.pow(e)).coerceIn(r.lo, r.hi)
+          // Not a power of two itself: `x * 120` is then exactly a half at 2^-4, where a rounded line and the lambda may take either.
+          p[i] = fr(sign * 2f.pow(e) * 1.2345679f).coerceIn(r.lo, r.hi)
           axes += p
         }
       }
@@ -137,10 +138,12 @@ internal object FormMemo {
       return full()
     }
     val held = entries.remove(key)
+    PerFrameProbeStats.memoLastMiss = if (held == null) "no entry for the key" else ""
     if (held != null) {
       val ok = try {
         verify(held, ranges, rounded, value, host)
       } catch (e: NotBindable) {
+        PerFrameProbeStats.memoLastMiss = "the lambda was refused during the check: ${e.detail}"
         false
       }
       if (ok) {
@@ -204,8 +207,10 @@ internal object FormMemo {
         if (h.toRawBits() == v.toRawBits()) continue
         // A rounded value beyond what a Float still separates (2^22) is not a whole number there: the recognition does not use it (§37).
         if (rounded && (abs(v) > ROUNDED_LIMIT || abs(h) > ROUNDED_LIMIT)) continue
-        if (rounded || !v.isFinite() || !h.isFinite()) return false
-        if (abs(h.toDouble() - v) > ulps * ulpOf(maxOf(abs(h.toDouble()), abs(v.toDouble()), 1.0))) return false
+        if (rounded || !v.isFinite() || !h.isFinite() || abs(h.toDouble() - v) > ulps * ulpOf(maxOf(abs(h.toDouble()), abs(v.toDouble()), 1.0))) {
+          PerFrameProbeStats.memoLastMiss = "component $k at ${p.joinToString(prefix = "(", postfix = ")")}: the lambda gives $v, the remembered form $h"
+          return false
+        }
       }
     }
     return true

@@ -177,7 +177,7 @@ internal object PerFrameProbeProfile {
     // The next open must give the same form from the memory, with fewer calls.
     val again = case.probe(0f)
     check(again.json.toString() == form.json.toString()) { "perframe ${case.name}: the remembered form differs from the recognised one" }
-    check(PerFrameProbeStats.memoHits >= 1) { "perframe ${case.name}: the second probe did not use the remembered form" }
+    check(PerFrameProbeStats.memoHits >= 1) { "perframe ${case.name}: the second probe did not use the remembered form: ${PerFrameProbeStats.memoLastMiss}" }
     PerFrameProbeStats.memoClear()
     val compiled = form.compile()
     if (case.inputs > 1) return verifyMany(case, form, compiled, calls)

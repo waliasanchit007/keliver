@@ -361,6 +361,10 @@ public object PerFrameProbeStats {
   public var memoMisses: Int = 0
     internal set
 
+  /** Why the last probe that had to recognise in full did not use a remembered form (empty: it did, or none was tried). */
+  public var memoLastMiss: String = ""
+    internal set
+
   /** Forgets every remembered form (a test, or the QuickJS harness measuring a first open). */
   public fun memoClear(): Unit = FormMemo.clear()
 
