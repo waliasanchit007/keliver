@@ -40,8 +40,8 @@ import dev.keliver.compose.ui.unit.sp
 // The helpers repeat ThreewayScreens.kt's private Header, Action and colours on purpose, so that
 // file, which the Android host also compiles, is unchanged.
 
-private val ShellIndigo = Color(0xFF3F51B5)
-private val ShellMuted = Color(0xFF6B6B73)
+internal val ShellIndigo = Color(0xFF3F51B5)
+internal val ShellMuted = Color(0xFF6B6B73)
 private val ShellActionBg = Color(0xFFE8EAF6)
 
 /** A placeholder bar's colour: the text colour at low alpha (decision 13). */
@@ -72,7 +72,25 @@ enum class B1Shell(val code: String, val sections: Int = 0) {
    * amount row and the chips; the four detail blocks; the actions and the footer ([HeavyDetailShellSkeleton]).
    */
   HeavyS6("heavy-s6", sections = 6),
+
+  /** The BIND's cost (B1BoundShells.kt): the heavy shell with the data filled in at the bind, one go (0 sections), 2, 4 or 6 sections. */
+  BoundHeavy("bheavy"),
+  BoundS2("bheavy-s2", sections = 2),
+  BoundS4("bheavy-s4", sections = 4),
+  BoundS6("bheavy-s6", sections = 6),
+
+  /** The same shells with every value a Text from the start ([B1BindState.inPlace]): the bind changes properties only. */
+  PlaceHeavy("pheavy"),
+  PlaceS2("pheavy-s2", sections = 2),
+  PlaceS4("pheavy-s4", sections = 4),
+  PlaceS6("pheavy-s6", sections = 6),
   ;
+
+  /** A shell the bind fills with data ([HeavyDetailShellBound]). */
+  val bound: Boolean get() = code.startsWith("bheavy") || inPlace
+
+  /** The in-place variant: every value is a Text from the start (empty while loading), so a bind only changes properties. */
+  val inPlace: Boolean get() = code.startsWith("pheavy")
 
   companion object {
     fun of(code: String): B1Shell = entries.first { it.code == code }
@@ -84,7 +102,10 @@ fun b1ShellContent(shell: B1Shell): (@Composable () -> Unit)? = when (shell) {
   B1Shell.Simple -> { { DetailShell(onBack = {}) } }
   B1Shell.Heavy -> { { HeavyDetailShell(onBack = {}) } }
   B1Shell.List -> { { ListShell() } }
-  B1Shell.Full, B1Shell.HeavyS2, B1Shell.HeavyS4, B1Shell.HeavyS6 -> null
+  B1Shell.BoundHeavy, B1Shell.PlaceHeavy -> { { HeavyDetailShellBound(onBack = {}, count = 0) { _, block -> block() } } }
+  B1Shell.Full, B1Shell.HeavyS2, B1Shell.HeavyS4, B1Shell.HeavyS6, B1Shell.BoundS2, B1Shell.BoundS4, B1Shell.BoundS6,
+  B1Shell.PlaceS2, B1Shell.PlaceS4, B1Shell.PlaceS6,
+  -> null
 }
 
 /**
@@ -265,23 +286,23 @@ fun ListShell() {
 
 private val DetailLabels = listOf("Customer", "Ship to", "Reference", "Note")
 
-private val HeavyLabels = listOf(
+internal val HeavyLabels = listOf(
   "Order" to listOf("Order id", "Title", "Status", "Amount", "Reference", "Placed"),
   "Customer" to listOf("Name", "Account", "Tier", "Since", "Orders", "Note"),
   "Shipping" to listOf("Address", "Method", "Carrier", "Tracking", "Weight", "Packages"),
   "Payment" to listOf("Method", "Subtotal", "Tax", "Discount", "Total", "Invoice"),
 )
 
-private val HeavyActions = listOf("Call", "Email", "Cancel")
+internal val HeavyActions = listOf("Call", "Email", "Cancel")
 
 @Composable
-private fun PlaceholderBar(width: Dp, height: Dp) {
+internal fun PlaceholderBar(width: Dp, height: Dp) {
   Box(Modifier.width(width).height(height).background(Bar, RoundedCornerShape(4.dp)))
 }
 
 /** A status chip's placeholder: the chip's size (ThreewayScreens.kt's StatusChip), as a bar. */
 @Composable
-private fun ChipBar() {
+internal fun ChipBar() {
   Box(Modifier.padding(top = 4.dp).width(56.dp).height(20.dp).background(Bar, RoundedCornerShape(10.dp)))
 }
 
@@ -297,7 +318,7 @@ private fun ShellHeader(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ShellAction(label: String, modifier: Modifier) {
+internal fun ShellAction(label: String, modifier: Modifier) {
   Box(
     modifier.height(48.dp).padding(4.dp).background(ShellActionBg, RoundedCornerShape(8.dp)).clickable(onClick = {}),
     contentAlignment = Alignment.Center,
