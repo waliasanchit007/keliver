@@ -4,7 +4,7 @@ name: Corpus golden screens
 # natively and then through the guest, in the same place, and the pixels and the semantics trees are compared:
 #   - android: on an emulator (google_apis), the platform's own renderer, as an instrumented test
 #     (CorpusGoldenAndroidTest in keliver-compose-core-composeui/src/androidGolden; scripts/corpus-golden-android.sh);
-#   - ios: on the iOS simulator, CorpusTest and the semantics oracle with the corpus switched on (KELIVER_IOS_CORPUS=1).
+#   - ios: on the iOS simulator, CorpusTest, GoogleSamplesTest and the semantics oracle with the corpus switched on (KELIVER_IOS_CORPUS=1).
 # The control sample must differ on each (a native sample against another mode's guest sample, and a host that drops an
 # accessibility label), or the run fails: a comparison that cannot see a difference proves nothing.
 # The results artifact lists every sample with its pixel and its semantics verdict per platform (results.tsv, and the
@@ -108,7 +108,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      # CorpusTest and the semantics oracle (the control included) fail the run on a difference not in their lists; the
+      # CorpusTest, GoogleSamplesTest and the semantics oracle (the control included) fail the run on a difference not in their lists; the
       # files are written, and copied to evidence/ios, whether it passed or not.
       - name: Simulator — the corpus, native and guest in the same place
         run: bash scripts/corpus-golden-ios.sh "$GITHUB_WORKSPACE/evidence"
