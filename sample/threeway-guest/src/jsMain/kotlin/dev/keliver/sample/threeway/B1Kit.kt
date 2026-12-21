@@ -4,6 +4,7 @@
  */
 package dev.keliver.sample.threeway
 
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -30,6 +31,8 @@ import dev.keliver.nf5.b1.SubcomposedEntry
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.js.Date
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.Dispatchers
 
 /*
@@ -60,6 +63,22 @@ internal object B1KitStack : ThreewayStack {
   /** NF5 B1 sections: the hidden entry's sections (a [B1Shell] with `sections` > 0 and a sectioned body), else null. */
   private var sectionSet: SectionSet? = null
 
+  /**
+   * Runs one guest frame on the spot: every recomposer recomposes and applies, then each UI sends the batch
+   * its composition made (`StandardAppLifecycle.sendFrame`; set by the service in Main.kt). The `emit`,
+   * `nowframe` and `bind*` commands use it to time the batch inside a command, as the profile's `b1emit` does.
+   */
+  var sendFrame: ((Long) -> Unit)? = null
+  private var frameNanos = 0L
+
+  private fun frame(): Long = frameNanos.also { frameNanos += FRAME_NANOS }
+
+  /** A bound shell's compositions' frame clocks (the entry's, then each section's), stepped one by one by `bindstep`. */
+  private val clocks = ArrayList<BroadcastFrameClock>()
+
+  /** The shell is composed fresh, in one go with its sections (the tap's cheap form: `prep:fresh-<shell>`), not prepared. */
+  private var fresh = false
+
   /** MS4-20d's arm (`anim-<kind>-<n>`): [animRows] rows of [OpenValues] of [animKind] beside the detail; 0: none. */
   private var animRows: Int = 0
   private var animKind: String = "plain"
@@ -89,13 +108,25 @@ internal object B1KitStack : ThreewayStack {
     val applier = currentComposer.applier
     locals = currentCompositionLocalContext
     val node = remember { arrayOfNulls<Any>(1) }
-    SubcomposedEntry(key = "b1|P|1|${shell.code}", hostBack = false, modifier = Fill, onNode = { node[0] = it })
+    // The entry's key carries the epoch (B1Wire.entryKey): a bind (the `bind*` commands) changes it, so the main
+    // composition has its part of the bind. 1 in every case but a bind's, so the other arms' key is as it was.
+    SubcomposedEntry(key = "b1|P|${B1BindState.epoch}|${shell.code}", hostBack = false, modifier = Fill, onNode = { node[0] = it })
     SideEffect {
       if (entry == null) {
         val effects = scope.coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher ?: Dispatchers.Unconfined
-        entry = EntryComposition(applier, node[0]!!, scope, effects)
+        // A bound shell's compositions each get a frame clock of their own (created in order: the entry's,
+        // then each section's), so the bind steps one composition per call ([command] `bindstep`); every
+        // other shell runs on the guest's own clock, as it did.
+        clocks.clear()
+        B1BindState.inPlace = shell.inPlace
+        val loopScope: () -> CoroutineScope = if (shell.bound) {
+          { BroadcastFrameClock().let { c -> clocks += c; scope + c } }
+        } else {
+          { scope }
+        }
+        entry = EntryComposition(applier, node[0]!!, loopScope(), effects)
         val shellBody = b1ShellContent(shell)
-        val sectioned = b1SectionedBody(shell, SectionEnv(applier, scope, effects) { sectionSet = it })
+        val sectioned = b1SectionedBody(shell, SectionEnv(applier, loopScope, effects, prepared = !fresh) { sectionSet = it })
         val detail = item
         val rows = animRows
         val kind = animKind
@@ -134,7 +165,11 @@ internal object B1KitStack : ThreewayStack {
       // The hidden entry for a shell (B1Shells.kt's codes, or `full`); made in the next frame.
       // The answer's `sections` is the shell's section count (0: not sectioned; the host picks the loop by it).
       // `anim-<plain|animated>-<n>` (MS4-20d's arm) is the detail with n value rows beside it.
+      // `fresh-<shell>`: the shell composed fresh (`now`, sections composed in the same call), the tap's cheap form.
+      // The answer also says whether the shell is a bound one (the bind's cost: `bind*`).
       "prep" -> {
+        B1BindState.reset()
+        fresh = arg.startsWith("fresh-")
         if (arg.startsWith("anim-")) {
           val (_, kind, n) = arg.split('-')
           animKind = kind
@@ -142,10 +177,10 @@ internal object B1KitStack : ThreewayStack {
           target = B1Shell.Full
         } else {
           animRows = 0
-          target = B1Shell.of(arg)
+          target = B1Shell.of(arg.removePrefix("fresh-"))
         }
         Snapshot.sendApplyNotifications()
-        """{"sections":${target?.sections ?: 0}}"""
+        """{"sections":${target?.sections ?: 0},"bound":${target?.bound ?: false}}"""
       }
       // Whether `prep`'s entry exists and waits for `now` or `start`; after `reset`, whether it is gone.
       "ready" -> """{"ready":${entry != null && body != null}}"""
@@ -166,7 +201,7 @@ internal object B1KitStack : ThreewayStack {
       // NF5 B1 sections: one CALL of a sectioned preparation, after `start`: the chrome first (it registers
       // the sections), then one section per call, each composed in one go and applied (the profile's
       // `b1call`). `done` is true when nothing is left. The batch the call's changes make is sent in
-      // the guest's next frame, which this call does not include.
+      // the guest's next frame, which this call does not include: the host's `emit` after it times that.
       "call" -> {
         val e = entry ?: return """{"error":"no entry"}"""
         val set = sectionSet ?: return """{"error":"not a sectioned shell"}"""
@@ -175,6 +210,51 @@ internal object B1KitStack : ThreewayStack {
         val done = e.isComplete && !set.hasPending()
         """{"done":$done,"guestMs":${Date.now() - began}}"""
       }
+      // The guest's frame, run now: what the guest does between two calls (the batch of the call before it,
+      // and any recomposition that is due). The profile's `b1emit`.
+      "emit" -> {
+        val send = sendFrame ?: return """{"error":"no frame hook"}"""
+        val began = Date.now()
+        send(frame())
+        """{"guestMs":${Date.now() - began}}"""
+      }
+      // MS4-20d's arm: `now`, then the held effects released (the animations' starts) and the frame run, in the
+      // one timed command, so animated minus plain holds the animations' start and the batch.
+      "nowframe" -> {
+        val send = sendFrame ?: return """{"error":"no frame hook"}"""
+        timed { e, b ->
+          e.setContentNow({ locals }, b)
+          e.held.release()
+          sectionSet?.release()
+          send(frame())
+        }
+      }
+      // The bind (SECTIONS.md, "Bind cost"), on a prepared bound shell: the tap's own write, the entry's epoch
+      // and route in ONE snapshot, then every composition's held effects released. `bindstep:<k>` then runs
+      // composition k's frame (the entry's is 1) and `emit` the main composition's and the batch; `bindall`
+      // does all of it in one command. A composition whose recomposer was not invalidated is an error.
+      "bindwrite" -> {
+        bindWrite()
+        """{"clocks":${clocks.size}}"""
+      }
+      "bindstep" -> {
+        val clock = clocks.getOrNull(arg.toInt() - 1) ?: return """{"error":"no composition $arg"}"""
+        if (!clock.hasAwaiters) return """{"error":"composition $arg has nothing to recompose"}"""
+        val began = Date.now()
+        clock.sendFrame(frame())
+        """{"guestMs":${Date.now() - began}}"""
+      }
+      "bindall" -> {
+        val send = sendFrame ?: return """{"error":"no frame hook"}"""
+        val began = Date.now()
+        bindWrite()
+        for ((i, clock) in clocks.withIndex()) {
+          if (!clock.hasAwaiters) return """{"error":"composition ${i + 1} has nothing to recompose"}"""
+          clock.sendFrame(frame())
+        }
+        send(frame())
+        """{"guestMs":${Date.now() - began}}"""
+      }
       "reset" -> {
         target = null
         Snapshot.sendApplyNotifications()
@@ -182,6 +262,16 @@ internal object B1KitStack : ThreewayStack {
       }
       else -> """{"error":"unknown command $name"}"""
     }
+  }
+
+  /** The tap's guest write at a bind (B1Nav.bind): epoch and route in one snapshot, then every composition's held effects released. */
+  private fun bindWrite() {
+    Snapshot.withMutableSnapshot {
+      B1BindState.epoch = 2
+      B1BindState.data = "A1042"
+    }
+    entry?.held?.release()
+    sectionSet?.release()
   }
 
   private inline fun timed(start: (EntryComposition, @Composable () -> Unit) -> Unit): String {
@@ -197,6 +287,7 @@ internal object B1KitStack : ThreewayStack {
   override fun rowPress(key: Any): Modifier = Modifier
 
   private const val SLOT = "b1-hidden"
+  private const val FRAME_NANOS = 16_666_667L
   private val Fill = Modifier.fillMaxSize()
 }
 

@@ -330,7 +330,9 @@ adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
 adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
 ```
 
-**4. Run** (about 30 minutes on the estimate: 6 launches; on the emulator a `shells` launch took
+**4. Run** (about 30 minutes on the estimate for `shells` and `heavy`: 6 launches; **since 2026-12-22 `run.sh`'s default
+also runs `sections`, `anim`, `animheavy` and `bind`, about 27 minutes more, 24 launches in all: "Review round" below**;
+on the emulator a `shells` launch took
 60 s and a `heavy` one 18 s, so on the A12 about 8 and 2.5 minutes. Detached; `R=1` before `nohup`
 is the dry run's short form; `run.sh` waits 30 minutes at most per launch):
 
@@ -373,7 +375,7 @@ adb -s SERIAL shell cmd package compile -f -m speed-profile dev.keliver.sample
 adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
 adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
 adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
-# poll until it prints done (about 30 minutes)
+# poll until it prints done (about 30 minutes for shells + heavy; about an hour with the four stages added, see "Review round")
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log /data/local/tmp/nf5b1/out/analysis.txt
 mkdir -p N/b1 && adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1/
@@ -675,9 +677,8 @@ Test and bench code only; no library changed.
   timing each call on the Zipline thread, 3 + 20 times (7 calls per composition). The host finds out a case is
   sectioned from the guest's `prep` answer (`"sections":6`), so the loop is not tied to this shell.
   The line is `"b1":"calls"`: per call index the median, p90 and max, per composition the largest call and the
-  sum. **A call's time is the guest's compose and apply only: the batch it makes is sent in the guest's next
-  frame and is not timed** (SECTIONS.md's Mac table adds that "emit" to each call; it is about +1 ms on the Mac,
-  so roughly +10 ms on the A12 at the largest section). Read 100 ms against the call plus that.
+  sum. *(As first built, a call's time was compose and apply only and the batch went out untimed in a later
+  frame; the review round below fixes that: each call is now followed by a timed `emit`.)*
 - **The list hook.** `b1SectionedBody` in `B1KitSections.kt` is the one place a sectioned shell is registered; its
   doc comment says what the list kind adds (`feat/nf5-b1-list-sections`: its `B1Shell` entries with `sections > 0`,
   one branch, `sectionedBody(env, shell) { ... Section(i) { ... } }`). `call`, `measureCalls`, the `sections` stage
@@ -685,65 +686,124 @@ Test and bench code only; no library changed.
   **Nothing of the list kind's sections is built here.**
 - **The animated-values arm (b).** `B1AnimRows.kt` copies the profile's `OpenValues` (`plain` and `animated`;
   the profile's `bypass` is not part of this arm). Case `anim-<plain|animated>-<n>` composes the detail HIDDEN in
-  one go (`now`, as the `full` case) with N rows beside it, in the same pass. The host (`runAnim`,
+  one go (`now`, as the `full` case; the review round below makes it `nowframe`) with N rows beside it, in the
+  same pass. The host (`runAnim`,
   `--es b1mode anim`, `--es b1rows 0,2,4,8`, `--ei b1rounds 2`) runs, per round and N, the plain rows then the
   animated rows, 3 + 20 times each, interleaved by round; one `"b1":"anim"` line per round, N and kind. The
   two detail kinds are two launches: `x=b1` (simple) and `x=b1,heavy` (heavy).
 - **analyse.sh** reads a results directory that has ANY of the files (`sections.txt`, `anim.txt`, `animheavy.txt`
   join `shells.txt` and `heavy.txt`):
-  - `sections`: per launch the largest call (median, p90, max), the sum, the start and the per-call table; the
-    verdict is `sections-fit` or `sections-over`: the largest call's p90 against `BUDGET` in EVERY launch.
-    **`BUDGET=100`** for the owner's provisional limit. (The one-go `heavy` case in the same file reads as the
-    old stages do: against 100 it is `neither`/`slices@…`, which is the reference, not a verdict.)
-  - `anim`, `animheavy`: per launch and N the median of the rounds' medians, plain and animated, and animated
-    minus plain; the verdict is the worst launch's difference per N against **G = 25 ms** (`G=<ms>` to change):
-    `ok` or `OVER`, then `animated-ok` or `animated-over`. N = 0 is the noise floor and is printed, not judged.
-- **The self-test:** `bash scripts/keliver-nf5-b1-analyse-check.sh` feeds analyse.sh hand-written results files that
-  hold only the new stages (the bar exactly at 100 and 100.01, G at 25 and 10, an error line, N = 0) and checks
-  that the shells and heavy results of the 2026-12-05 phone run still print what they printed.
-- **run.sh** has three new arms, `sections` (`x=b1`, cases `heavy,heavy-s6`, budget 10⁶ only), `anim` (`x=b1`)
-  and `animheavy` (`x=b1,heavy`), R = 3 launches each. The default is now all five arms, in this order; the
-  existing `shells` and `heavy` arms run exactly as before (`run.sh shells heavy` is the stage as it was). At the end
-  it writes `out/analysis.txt` (BUDGET 8 as before) and **`out/analysis-100.txt` (BUDGET=100)**.
+  - The verdicts, the stages and the time they add: see "Review round" below, which replaces what this section
+    first said about them.
+- **The self-test:** `bash scripts/keliver-nf5-b1-analyse-check.sh` (see "Review round").
 
-**What a phone session now runs, and what it adds.** The block under "What the phone session runs, in one block"
-runs the five arms; nothing in it changes (the same install, push, `nohup sh run.sh`, poll, pull). It adds about
-**18 minutes** (15-25) to the ~30 of the existing arms, an estimate from the emulator-class times of "The dry run" and
-the A12/Mac ratios, not a measurement:
+### Review round (2026-12-22): what changed, which number the 100 ms is held against
+
+The review of #531 and the maintainer's emulator dry run (which found stale results in `out/`) changed the kit.
+Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap form follow.
+
+1. **Sections: the batch is timed, and the 100 ms is held against call + emit.** After each `call` the host runs
+   `emit`, a guest command that runs the guest's frame on the spot (`StandardAppLifecycle.sendFrame`, through a hook
+   from `Main.kt` into `B1KitStack`; the profile's `b1emit`): every recomposer that is due recomposes and each UI
+   sends the batch its composition made. Reported per call: the call, the emit and call + emit (median, p90, max).
+   **The verdict is on call + emit** (`sections-fit`/`sections-over`: the largest call + emit's p90 against `BUDGET` in
+   every launch). Why: the owner's 100 ms is a tap-delay limit, "at most 100 ms of guest work per call" the tap can
+   wait behind. The batch is guest work on the same thread, sent in a frame the guest runs between two calls, so a tap
+   that arrives during it waits for it exactly as it does for the compose; and SECTIONS.md's estimate that the 100 ms
+   was weighed against (66 ms, p90 70) is the Mac's slice plus emit times 11.5. The call alone is printed too
+   (`the call alone p90`), but it is not the number the limit is held against. The `start` of the entry and its emit
+   are printed once per launch (they are not a section's call).
+2. **The animated arms hold the animations' start and the batch.** The timed command is now `nowframe`: compose and
+   apply, then the held effects released (the entry's and every section's), then the guest's frame, in the one
+   command. Animated minus plain therefore contains the animations' start and the batch, which MS4-20d
+   (SHOW_BEFORE_COMPUTE.md's paragraph on N animated values) asks for. Limit: the released effects' coroutines are
+   dispatched on the guest's dispatcher, which the command does not drain, so an effect that is only DISPATCHED (not run)
+   when the frame ends runs later, outside the time. The numbers are a lower bound on G in that respect.
+3. **The bar is the headroom, not 25.** Animated minus plain is judged against **2.6 ms for the simple kind** (G <= 25
+   minus R0's G = 22.4: what the animations may add to the simple open); `HEADROOM=<ms>` changes it. The heavy kind
+   has no R0 G: `animheavy` prints the differences with `no bar` and `no verdict` (`HEADROOM_HEAVY=<ms>` gives it one).
+   N = 0 is still the noise floor. The self-test's cases changed with it (exactly at the bar, over it, a lower
+   `HEADROOM`, the heavy kind without a verdict).
+4. **A personal path** in this README was replaced by a placeholder, and the diff has no `/Users/`.
+5. **Stale results.** `run.sh` starts by moving an existing, non-empty `out/` aside to `out-<its date>/` inside its own
+   folder (its date: its first `START` line's, else the folder's, else `undated-<now>`; a second move of the same date
+   gets `-2`; nothing is deleted). To run arms in more than one call of one session, the later calls start with
+   `--continue` (`run.sh --continue bind`, or `CONTINUE=1`), which keeps `out/` and prints its first `START` line and
+   today's date. `START`, `DONE`, `TIMEOUT` and `STATE` lines carry the date, and every launch writes a
+   `{"b1":"start","date":…}` line first to its arm's file. `analyse.sh` prints each file's launches and first start,
+   a `-- run dates:` line at the top and the bottom, and, when the files of one analysis are from different days (or
+   one has no start line next to files that do), a loud `!! THE FILES OF THIS ANALYSIS ARE FROM DIFFERENT DAYS ...`
+   at the top and the bottom. An analysis of the 2026-12-05 results alone prints "no start line: its date is
+   unknown" (they predate the lines); that is not a warning. Self-test: files of two days, an undated file next to a
+   dated one, two days in one file, and `aside` itself (moves whole, second move, the old START format, an empty
+   `out/`).
+6. **The `shells` and `heavy` arms run exactly as before.** The host no longer asks the guest anything extra per case:
+   the case NAME picks the measurement (`kindOf`: `fresh-<shell>`, `bheavy`/`pheavy` (+ `-s<n>`), `<shell>-s<n>`, else
+   the old unpaused-and-sliced one), so `simple`, `heavy`, `list` and `full` do what they did. The extra `prep` / `ready`
+   / `reset` per case is gone, and a failed `prep` or a guest shell that is not sectioned when its name says so is an
+   error line, never a silent one go. Error lines of the new kinds count in `FAILED lines`.
+
+**The new stages.**
+- **`sections`** (`x=b1`): cases `heavy` (one go and one budget slice, as before), `heavy-s6` (one section per call,
+  each with its emit), `fresh-heavy` and `fresh-heavy-s6` (the tap's cheap form, below).
+- **`bind`** (`x=b1`): the sectioned heavy shell's BIND on the phone, filling SECTIONS.md's "Bind cost" A12 column.
+  `bheavy` (one go, 2 compositions: the main one and the entry's) against `bheavy-s6` (the main composition, the chrome
+  and six sections: 8 recomposers), both prepared as the design runs them (one go, or one section per call, each
+  with its frame), then the tap's guest work as B1Nav's `bind` does it: the entry's epoch and route written in ONE snapshot
+  and every composition's held effects released. Timed two ways, 3 + 20 times each: **all in one command** (`bindall`: the
+  write, every composition's frame, the batch), and **per composition** (`bindwrite`, then its `emit`, which holds the
+  main composition's recomposition and the batch; then `bindstep:k` and its `emit` for each composition, each with a
+  frame clock of its own as in the profile's `b1bindstep`): per step the call, the emit and call + emit, the
+  largest step and the sum. A composition with nothing to recompose after the write is an error. The verdict is
+  `steps-fit`/`steps-over` (the largest step's p90 against `BUDGET`); G <= 25 itself is not judged (SECTIONS.md: no
+  design fits it). The in-place lower bound (`pheavy`, `pheavy-s6`) is in the kit: add the cases to `BIND_EXTRA` in `run.sh`.
+  Not measured: the host's cost to apply the batches (the reveal's side).
+- **The tap's cheap form** (in `sections`): `fresh-heavy-s6`, the sectioned shell composed fresh in ONE call (the chrome
+  and its sections in the same command, as when no preparation is there) plus its frame, against `fresh-heavy`, the plain
+  heavy shell the same way (SECTIONS.md's 408 ms estimate against 328 for the plain one go; the sections' overhead).
+  analyse.sh prints the sectioned total against the plain one's, with no bar.
+
+**What a phone session now runs, and what it adds.** The default is six arms, R = 3 each: `shells`, `heavy` (as
+before), then `sections`, `anim`, `animheavy` and `bind`. The one block under "What the phone session runs, in one block"
+needs no change. They add about **27 minutes** (22-35) to the ~30 of the existing arms: an estimate from the emulator times and the
+A12/Mac ratios, not a measurement, and a launch also costs the app's start (about 15 s):
 
 | Arm | Per launch (A12, est.) | R = 3 |
 |---|---|---|
-| `sections`: `heavy` one go + budget 10⁶, `heavy-s6` by calls, 3 + 20 each | about 1 min | 3 min |
-| `anim` (simple): 2 rounds x 4 N x 2 kinds x 23 compositions at ~0.2 s | about 1.7 min | 5 min |
-| `animheavy`: the same at ~0.45 s | about 3 min | 9.5 min |
+| `sections`: `heavy` one go and sliced, `heavy-s6` with its emits, `fresh-heavy`, `fresh-heavy-s6`; 3 + 20 each | about 1.5 min | 4.5 min |
+| `anim` (simple): 2 rounds x 4 N x 2 kinds x 23 compositions at ~0.25 s | about 2 min | 6 min |
+| `animheavy`: the same at ~0.5 s | about 3.5 min | 10.5 min |
+| `bind`: `bheavy` and `bheavy-s6`, the two ways, 46 preparations each at ~1 s | about 2.5 min | 7.5 min |
 
-**The dry run for the maintainer (the emulator, after the sample builds; `SERIAL` the emulator's, `R` this
-checkout, as "The dry run, 2026-12-05").** `R=1` for one launch per arm (about 2-3 minutes in all):
+**The dry run for the maintainer (the emulator; `SERIAL` the emulator's, `R` this checkout, `SAMPLE_GRADLE` the
+sample wrapper script of the agent setup; as "The dry run, 2026-12-05").** One launch per arm, about 3-4 minutes in all:
 
 ```
 bash scripts/keliver-nf5-b1-analyse-check.sh        # no device; the self-test, prints "... OK"
-/Users/sanchit.walia/NonWork/keliver-scratch/agents/sample-gradle.sh R :host-android:assembleBenchmark
+SAMPLE_GRADLE R :host-android:assembleBenchmark
 adb -s SERIAL shell am force-stop dev.keliver.sample
 adb -s SERIAL install -r -d R/sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
 adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
 adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
-# the new stages only, one launch each:
-adb -s SERIAL shell '(R=1 nohup sh /data/local/tmp/nf5b1/run.sh sections anim animheavy < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
+# the new stages only, one launch each (an earlier out/ is moved aside by run.sh itself):
+adb -s SERIAL shell '(R=1 nohup sh /data/local/tmp/nf5b1/run.sh sections anim animheavy bind < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt        # until it prints done
+adb -s SERIAL shell ls /data/local/tmp/nf5b1                   # out/, and out-<date>/ if an old one was moved
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/out/analysis-100.txt
-# on the Mac, the same file with a different limit or G:
+# on the Mac, the same files against another limit or headroom:
 adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1new
-BUDGET=100 G=25 sh R/docs/nf5-b1/analyse.sh N/b1new/out
+BUDGET=100 HEADROOM=2.6 sh R/docs/nf5-b1/analyse.sh N/b1new/out
 adb -s SERIAL shell rm -rf /data/local/tmp/nf5b1
 ```
 
-What to check: no `TIMEOUT` in `run.log`, one `DONE` per launch; no `FAILED` or `ERROR` line; `sections.txt` has a
-`heavy-s6` line with `"sections":6,"calls":7`; `anim.txt` and `animheavy.txt` have 16 lines each (2 rounds x 4 N x 2
-kinds). The emulator's numbers are not evidence about the A12; the dry run is only that the kit runs and the table
-prints. For the full phone session the whole block of "What the phone session runs, in one block" applies as it stands.
+What to check: no `TIMEOUT` in `run.log`, one `DONE` per launch, every `START`/`DONE` line dated; no `FAILED lines` and no
+`ERROR`; no `!!` line; `sections.txt` has `heavy-s6` with `"sections":6,"calls":7` and `fresh-heavy`, `fresh-heavy-s6` lines;
+`bind.txt` has `bheavy` and `bheavy-s6` lines with `"steps":2` and `"steps":8`; `anim.txt` and `animheavy.txt` have 16
+result lines each (2 rounds x 4 N x 2 kinds). The emulator's numbers are not evidence about the A12.
+If the arms are run in more than one call of one session, start the later calls with `--continue`.
 
 **What is left for the list kind:** its sectioned shell and its `B1Shell` entries (`feat/nf5-b1-list-sections`), one
-branch in `b1SectionedBody`, and its code in `run.sh`'s `SECTIONS_EXTRA`; then the list half of (c). **Also open:**
-the sections' emit is not in the host's call times (above); the bound sections (the bind's cost, `B1BoundShells.kt`)
-are not a stage here.
+branch in `b1SectionedBody`, and its code (a name ending `-s<n>`, e.g. `list-s6`) in `run.sh`'s `SECTIONS_EXTRA`; then
+the list half of (c). **Also open:** the host's cost to apply the bind's batches (the reveal's side); a tap during a
+call or a section (follow-up (a)); the guest frame's effects that are dispatched but not run (item 2).

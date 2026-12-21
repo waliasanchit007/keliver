@@ -33,8 +33,11 @@ import kotlinx.coroutines.CoroutineScope
 /** What [b1SectionedBody] needs from the kit: the hidden entry's scope and effect dispatcher, and where the section set goes. */
 internal class SectionEnv(
   val applier: Applier<*>,
-  val scope: CoroutineScope,
+  /** The scope of a new composition's recomposer loop (a bound shell: one with a frame clock of its own each). */
+  val loopScope: () -> CoroutineScope,
   val effects: CoroutineDispatcher,
+  /** True: prepared (the sections wait for `call`); false: composed fresh, the sections in the chrome's own call. */
+  val prepared: Boolean,
   val onSectionSet: (SectionSet) -> Unit,
 )
 
@@ -51,8 +54,13 @@ internal class SectionEnv(
 internal fun b1SectionedBody(shell: B1Shell, env: SectionEnv): (@Composable () -> Unit)? = when (shell) {
   // The six-section skeleton-only heavy shell (SECTIONS.md "What a section costs": largest call 66 ms on the
   // A12 estimate): the skeleton, the header-amount-chips, the four detail blocks, the actions and the footer.
-  B1Shell.HeavyS6 -> sectionedBody(env, shell) {
+  B1Shell.HeavyS6, B1Shell.HeavyS2, B1Shell.HeavyS4 -> sectionedBody(env, shell) {
     HeavyDetailShellSectioned(onBack = {}, count = shell.sections) { i, block -> Section(i) { block() } }
+  }
+  // The bind's shells (B1BoundShells.kt): the same sections, the data filled in at the bind. The bind's A12
+  // column of SECTIONS.md's "Bind cost" table (the `bind` stage).
+  B1Shell.BoundS2, B1Shell.BoundS4, B1Shell.BoundS6, B1Shell.PlaceS2, B1Shell.PlaceS4, B1Shell.PlaceS6 -> sectionedBody(env, shell) {
+    HeavyDetailShellBound(onBack = {}, count = shell.sections) { i, block -> Section(i) { block() } }
   }
   else -> null
 }
@@ -63,7 +71,7 @@ internal fun b1SectionedBody(shell: B1Shell, env: SectionEnv): (@Composable () -
  * profile's `b1sec` run composes it (B1Slices.kt), so the numbers compare.
  */
 private fun sectionedBody(env: SectionEnv, shell: B1Shell, content: @Composable () -> Unit): @Composable () -> Unit {
-  val set = SectionSet(B1Env(loopScope = { env.scope }, effects = env.effects, sliced = true), env.applier, prepared = true)
+  val set = SectionSet(B1Env(loopScope = env.loopScope, effects = env.effects, sliced = env.prepared), env.applier, prepared = env.prepared)
   env.onSectionSet(set)
   val host = object : SectionHost {
     override val epoch: Int get() = B1BindState.epoch
