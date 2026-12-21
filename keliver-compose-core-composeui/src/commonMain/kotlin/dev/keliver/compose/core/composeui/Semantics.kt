@@ -62,6 +62,8 @@ import androidx.compose.ui.text.AnnotatedString
 import dev.keliver.calls.composeui.replaySemanticsPropertyReceiver
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraSemantics
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.compose.LocalFrameReplay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.booleanOrNull
@@ -81,9 +83,11 @@ import kotlinx.serialization.json.jsonPrimitive
 internal fun Modifier.applyExtraProgressSemantics(p: ExtraProgressSemantics, owner: GeneratedWidget?): Modifier =
   if (p.indeterminate) progressSemantics() else progressSemantics(p.value, p.rangeStart..p.rangeEnd, p.steps)
 
+@OptIn(KeliverFrameWidgetApi::class)
 @Composable
 internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWidget?): Modifier {
   ReportUnknownCommandsToTheHost()
+  val replaying = LocalFrameReplay.current
   val commands = remember(s.block) { parseBlock(s.block) }
   val actions = remember(s.actions) { parseActions(s.actions) }
   // The handle and the owner are read when an action is invoked, not when the node was built (a new handle must not rebuild the node).
@@ -114,7 +118,8 @@ internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWid
   val vMax = rememberUpdatedState(s.verticalMaxValue)
   val replay: SemanticsPropertyReceiver.() -> Unit = {
     commands?.let { replaySemanticsPropertyReceiver(it) }
-    applySemanticsActions(actions, fire)
+    // MS4-36 (8): a replayed frame has no guest to answer an action, and its labels may be placeholders: it offers none.
+    if (!replaying) applySemanticsActions(actions, fire)
     if (s.hasHorizontalRange) horizontalScrollAxisRange = ScrollAxisRange({ hValue.value }, { hMax.value }, s.horizontalReverse)
     if (s.hasVerticalRange) verticalScrollAxisRange = ScrollAxisRange({ vValue.value }, { vMax.value }, s.verticalReverse)
   }

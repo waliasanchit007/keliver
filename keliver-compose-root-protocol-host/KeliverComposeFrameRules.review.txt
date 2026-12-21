@@ -229,7 +229,11 @@ KeliverComposeCore: modifier ColumnScopeAlign
 KeliverComposeCore: modifier ColumnScopeWeight
 KeliverComposeCore: modifier DefaultMinSize
 KeliverComposeCore: modifier ExtraAnimated
+KeliverComposeCore: modifier ExtraDrawBehind
+KeliverComposeCore: modifier ExtraDrawWithContent
+KeliverComposeCore: modifier ExtraGraphicsLayer
 KeliverComposeCore: modifier ExtraPress
+KeliverComposeCore: modifier ExtraSemantics
 KeliverComposeCore: modifier FillMaxHeight
 KeliverComposeCore: modifier FillMaxSize
 KeliverComposeCore: modifier FillMaxWidth
