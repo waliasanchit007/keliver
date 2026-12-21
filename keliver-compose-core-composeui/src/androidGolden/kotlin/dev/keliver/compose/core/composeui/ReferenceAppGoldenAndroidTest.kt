@@ -17,6 +17,7 @@ package dev.keliver.compose.core.composeui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,10 +55,18 @@ import org.junit.Test
  * the picture and the unmerged semantics tree checked in under `src/androidGolden/assets/reference-app/`. There is no
  * native copy of an app screen to draw instead (it is written against the guest API), so the golden is a file.
  *
- * A golden is for ONE device configuration (`config.txt` beside them: the window's pixels and density); another
- * configuration FAILS with that message instead of comparing. To record or re-record (a deliberate change of a screen,
- * the theme, a renderer): run with `-Pandroid.testInstrumentationRunnerArguments.recordGoldens=true`, copy the files
- * `golden-reference-app` from the connected task's additional output into the assets folder and review the pictures.
+ * A golden is for ONE device configuration (`config.txt` beside them: API level, ABI, window pixels and density); the
+ * configuration is checked FIRST and another one fails by name instead of comparing. To record or re-record (a
+ * deliberate change of a screen, the theme, a renderer) run `corpus-golden.yml` with `reference_goldens=record` (CI's
+ * emulator is the configuration the goldens are for), and copy the artifact's `reference-app/` over the assets folder.
+ *
+ * Held still: the clock is the test's (`mainClock.autoAdvance = false`, frames advanced by hand), so no cursor blinks
+ * and no animation runs on its own; no touch is sent (no ripple, no focus: the search field is never focused);
+ * the screens show no time, date or progress; and a state is captured only after two consecutive frames agree on
+ * every pixel and on the semantics tree.
+ *
+ * NOT covered: the app's own `StyledText` component (a host widget of the app's group, absent from this module): the
+ * stand-in draws core `Text` with its size and weight (`StyledTextStandIn.kt`). The iOS simulator is not covered either.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class ReferenceAppGoldenAndroidTest {
@@ -84,7 +93,7 @@ class ReferenceAppGoldenAndroidTest {
   @Test fun theReferenceAppsNamedStatesMatchTheirGoldens() {
     val record = InstrumentationRegistry.getArguments().getString("recordGoldens") == "true"
     val config = deviceConfig()
-    if (record) writeOut("config.txt", config) else assertEquals("the goldens are for another device configuration; re-record them on this one or run on the recorded one", asset("config.txt")?.decodeToString()?.trim(), config)
+    if (record) writeOut("config.txt", config) else checkConfiguration(config)
     val problems = mutableListOf<String>()
     for (state in states) {
       val shot = render(state)
@@ -120,6 +129,7 @@ class ReferenceAppGoldenAndroidTest {
    */
   @Test fun aOnePixelChangeToAGoldenFails() {
     val record = InstrumentationRegistry.getArguments().getString("recordGoldens") == "true"
+    if (!record) checkConfiguration(deviceConfig())
     val shot = render(states[0])
     val other = render(states[2])
     val changed = shot.picture.copy(Bitmap.Config.ARGB_8888, true)
@@ -183,7 +193,8 @@ class ReferenceAppGoldenAndroidTest {
           }
           last = next
         }
-        shot = Shot(last.first, last.second)
+        // Never two equal frames in a row: something moves in this state, so there is no golden to take of it.
+        error("${state.name}: the frame did not settle in $SETTLE_EXTRA frames (a running animation or a changing text), so it cannot be golden-tested")
       } finally {
         host.close()
       }
@@ -209,9 +220,17 @@ class ReferenceAppGoldenAndroidTest {
     return "(none)"
   }
 
+  /** API level, ABI, window size and density: what a golden is only valid for (CI's emulator: api 35, x86_64, 720x1600, 320 dpi). */
   private fun deviceConfig(): String {
     val metrics = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics
-    return "${metrics.widthPixels}x${metrics.heightPixels} px, ${metrics.densityDpi} dpi"
+    return "api ${Build.VERSION.SDK_INT}, ${Build.SUPPORTED_ABIS.first()}, ${metrics.widthPixels}x${metrics.heightPixels} px, ${metrics.densityDpi} dpi"
+  }
+
+  /** Checked before any picture: another configuration is refused by name, not reported as pixel differences. */
+  private fun checkConfiguration(actual: String) {
+    val recorded = asset("config.txt")?.decodeToString()?.trim()
+    check(recorded != null) { "no checked-in golden: config.txt is not in src/androidGolden/assets/reference-app (record with the workflow's reference_goldens=record)" }
+    check(recorded == actual) { "the goldens were recorded for another device configuration ($recorded), this one is ($actual): no pictures were compared; run on the recorded configuration or re-record" }
   }
 
   /** A checked-in golden, from the test APK's assets; null if it is not there. */

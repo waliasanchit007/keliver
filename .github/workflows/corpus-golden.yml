@@ -24,6 +24,20 @@ on:
           - swiftshader_indirect
           - swangle_indirect
         default: swiftshader_indirect
+      # MS4-33 slice 2: the reference app's named states (ReferenceAppGoldenAndroidTest), checked-in goldens that THIS emulator
+      # records. compare / record run after the corpus on the same boot; compare-only / record-only skip the corpus (minutes).
+      # record* writes the artifact's reference-app/ (laid out as src/androidGolden/assets/reference-app/: copy it as it is).
+      # The scheduled run compares. The corpus's report-only switch below never excuses this verdict.
+      reference_goldens:
+        description: "reference app's golden states: compare (default), record, compare-only, record-only (the last two skip the corpus)"
+        required: false
+        type: choice
+        options:
+          - compare
+          - record
+          - compare-only
+          - record-only
+        default: compare
 
 permissions:
   contents: read
@@ -81,6 +95,7 @@ jobs:
         env:
           KELIVER_GOLDEN_SIZE: 720x1600
           KELIVER_GOLDEN_DENSITY: '320'
+          KELIVER_REFERENCE_GOLDENS: ${{ inputs.reference_goldens || 'compare' }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

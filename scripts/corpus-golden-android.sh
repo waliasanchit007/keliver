@@ -48,21 +48,44 @@ adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
 adb -s "$SERIAL" shell wm dismiss-keyguard >/dev/null 2>&1
 {
   echo "device: $SERIAL, $(adb -s "$SERIAL" shell getprop ro.product.model | tr -d '\r'), api $(adb -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
+  echo "abi: $(adb -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
   echo "size: $(adb -s "$SERIAL" shell wm size | tr -d '\r' | tail -1), density: $(adb -s "$SERIAL" shell wm density | tr -d '\r' | tail -1)"
 } | tee "$EV/android-device.txt"
 
-args=(:keliver-compose-core-composeui:connectedDebugAndroidTest -DRELEASE_SIGNING_ENABLED=false)
-[ -n "$FILTER" ] && args+=("-Pandroid.testInstrumentationRunnerArguments.corpusFilter=$FILTER")
-./gradlew "${args[@]}"
-rc=$?
+ADDITIONAL=keliver-compose-core-composeui/build/outputs/connected_android_test_additional_output
+TEST_PKG=dev.keliver.compose.core.composeui
+# KELIVER_REFERENCE_GOLDENS (MS4-33 slice 2): what runs with, or instead of, the corpus. The reference app's named
+# states (ReferenceAppGoldenAndroidTest) are checked-in goldens, one verdict of their own that KELIVER_GOLDEN_REPORT_ONLY
+# (the corpus's baseline switch) never excuses.
+#   compare      the corpus, then the reference app's states compared with src/androidGolden/assets/reference-app (default)
+#   record       the corpus, then the states RECORDED into <evidence>/reference-app (laid out as the assets folder)
+#   compare-only the reference app's states compared, no corpus (minutes)
+#   record-only  the reference app's states recorded, no corpus (minutes)
+REF_MODE="${KELIVER_REFERENCE_GOLDENS:-compare}"
+case "$REF_MODE" in
+  compare | record | compare-only | record-only) ;;
+  *) echo "corpus-golden-android: KELIVER_REFERENCE_GOLDENS must be compare, record, compare-only or record-only, not '$REF_MODE'" >&2; exit 2 ;;
+esac
 
 OUT="$EV/android"
 rm -rf "$OUT"; mkdir -p "$OUT"
+corpus_exit=0
+case "$REF_MODE" in
+  compare | record)
+    rm -rf "$ADDITIONAL"
+    args=(:keliver-compose-core-composeui:connectedDebugAndroidTest -DRELEASE_SIGNING_ENABLED=false "-Pandroid.testInstrumentationRunnerArguments.class=$TEST_PKG.CorpusGoldenAndroidTest")
+    [ -n "$FILTER" ] && args+=("-Pandroid.testInstrumentationRunnerArguments.corpusFilter=$FILTER")
+    ./gradlew "${args[@]}"
+    rc=$?
+    ;;
+  *) rc=0 ;;
+esac
 # AGP copies the test's additional output (golden.tsv, control.tsv, the pictures) here, one directory per device.
+if [ "$REF_MODE" = compare ] || [ "$REF_MODE" = record ]; then
 found=0
-for d in $(find keliver-compose-core-composeui/build/outputs/connected_android_test_additional_output -type d -name connected 2>/dev/null); do
+while IFS= read -r d; do
   cp -R "$d"/. "$OUT"/ && found=1
-done
+done < <(find "$ADDITIONAL" -type d -name connected 2>/dev/null)
 [ -d keliver-compose-core-composeui/build/reports/androidTests ] && cp -R keliver-compose-core-composeui/build/reports/androidTests "$OUT/report"
 [ "$found" = 1 ] || echo "corpus-golden-android: the run left no additional test output (see the Gradle report)" >&2
 tsv="$(find "$OUT" -name golden.tsv | head -1)"
@@ -75,10 +98,46 @@ ctl="$(find "$OUT" -name control.tsv | head -1)"
 if [ "$rc" != 0 ] && [ "${KELIVER_GOLDEN_REPORT_ONLY:-0}" = 1 ] && { [ -z "$tsv" ] || [ -z "$ctl" ]; }; then
   # control.tsv is written only after the control test passes: a missing file means the control failed, no sample ran, or the build broke.
   echo "corpus-golden-android: report-only does not excuse a broken harness (control.tsv or golden.tsv missing): Gradle exited $rc" >&2
-  exit "$rc"
-fi
-if [ "$rc" != 0 ] && [ "${KELIVER_GOLDEN_REPORT_ONLY:-0}" = 1 ]; then
+  corpus_exit="$rc"
+elif [ "$rc" != 0 ] && [ "${KELIVER_GOLDEN_REPORT_ONLY:-0}" = 1 ]; then
   echo "corpus-golden-android: REPORT ONLY (KELIVER_GOLDEN_REPORT_ONLY=1, the baseline run for this configuration): Gradle exited $rc, not failing the job" >&2
-  exit 0
+else
+  corpus_exit="$rc"
 fi
-exit "$rc"
+fi
+
+# The reference app's named states: a verdict of their own, never excused by the corpus's report-only switch.
+ref_exit=0
+case "$REF_MODE" in
+  record | record-only) ref_record=true ;;
+  *) ref_record=false ;;
+esac
+REF_LOG="$EV/reference-app-gradle.log"
+rm -rf "$ADDITIONAL"
+echo "corpus-golden-android: reference app's named states, mode $REF_MODE"
+./gradlew :keliver-compose-core-composeui:connectedDebugAndroidTest -DRELEASE_SIGNING_ENABLED=false \
+  "-Pandroid.testInstrumentationRunnerArguments.class=$TEST_PKG.ReferenceAppGoldenAndroidTest" \
+  "-Pandroid.testInstrumentationRunnerArguments.recordGoldens=$ref_record" 2>&1 | tee "$REF_LOG"
+ref_exit="${PIPESTATUS[0]}"
+# A record run lands in <evidence>/reference-app, laid out exactly as src/androidGolden/assets/reference-app (copy it as it is);
+# a compare run's actual pictures, semantics and control.tsv land in <evidence>/reference-app-compare.
+if [ "$ref_record" = true ]; then REF_OUT="$EV/reference-app"; else REF_OUT="$EV/reference-app-compare"; fi
+rm -rf "$REF_OUT"; mkdir -p "$REF_OUT"
+while IFS= read -r d; do
+  cp -R "$d"/. "$REF_OUT"/
+done < <(find "$ADDITIONAL" -type d -name golden-reference-app 2>/dev/null)
+[ -d keliver-compose-core-composeui/build/reports/androidTests ] && cp -R keliver-compose-core-composeui/build/reports/androidTests "$EV/reference-app-report"
+if [ "$ref_record" = true ]; then
+  [ "$ref_exit" = 0 ] && [ -f "$REF_OUT/config.txt" ] || { echo "corpus-golden-android: REFERENCE-APP GOLDENS NOT RECORDED (Gradle exited $ref_exit, config.txt present: $([ -f "$REF_OUT/config.txt" ] && echo yes || echo no))" >&2; [ "$ref_exit" != 0 ] || ref_exit=1; }
+  [ "$ref_exit" = 0 ] && { echo "recorded for: $(cat "$REF_OUT/config.txt")"; ls "$REF_OUT"; }
+elif [ "$ref_exit" != 0 ]; then
+  if grep -rqs "no checked-in golden" "$REF_LOG" "$EV/reference-app-report"; then
+    echo "corpus-golden-android: REFERENCE-APP GOLDENS: no checked-in golden (record with reference_goldens=record and check the artifact's reference-app/ into src/androidGolden/assets/reference-app); only this step fails" >&2
+  elif grep -rqs "another device configuration" "$REF_LOG" "$EV/reference-app-report"; then
+    echo "corpus-golden-android: REFERENCE-APP GOLDENS: recorded for another device configuration; nothing was compared (see config.txt and android-device.txt)" >&2
+  else
+    echo "corpus-golden-android: REFERENCE-APP GOLDENS DIFFER, or the one-pixel control did not fail (Gradle exited $ref_exit; see reference-app-compare/ and reference-app-report/)" >&2
+  fi
+fi
+if [ "$corpus_exit" != 0 ]; then exit "$corpus_exit"; fi
+exit "$ref_exit"
