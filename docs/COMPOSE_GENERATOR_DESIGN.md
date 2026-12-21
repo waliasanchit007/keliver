@@ -4146,9 +4146,8 @@ emulator and gives both platforms one result format and a control.
 - **The CI device differs from the local one, and the first nightly is a baseline (I4).** The local run was an API 35 arm64
   AVD (720 x 1600 px, density 2 = 320 dpi). The workflow pins CI's emulator to API 35 `google_apis`, 720 x 1600 at 320 dpi
   (`wm size`, `wm density`), but its ABI is x86_64 and the rendering is software (swiftshader), so a pixel can still differ.
-  A new workflow cannot be dispatched from a branch, so nothing has run it on GitHub: until a run's `config.txt` and
-  `golden.tsv` for that configuration are checked in as the expected lists, the Android job is REPORT ONLY
-  (`KELIVER_GOLDEN_REPORT_ONLY: '1'` in the workflow's `env`; the switch to failing is changing it to `'0'`). Per-PR CI never
+  The job was REPORT ONLY until a run's list was recorded (`KELIVER_GOLDEN_REPORT_ONLY: '1'`); **it is `'0'` since MS4-33
+  (section 43.2): the job fails on a difference.** Per-PR CI never
   compiles the androidTest sources, so a corpus or generator change can break the test and only the nightly shows it (L2).
   The iOS job repeats what the nightly full build already runs (`KELIVER_IOS_CORPUS=1`); folding the two (the full build
   uploading `golden.tsv`) is a later cleanup (M2).
@@ -4206,3 +4205,22 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   Later the same day the corpus host declared what the 0.5 host template declares: `keliver.animatedContent@1` for Google's samples (#495,
   U53: the AnimatedContent and Crossfade lines went) and `keliver.recordedDraw@1` for every sample (#499, U73: InfiniteProgressIndicator
   equal), so 1 Google sample is listed: `SelectableSample`.
+
+### 43.2 MS4-33: the Android corpus run is a gate, and the differences it had were the harness's
+
+Three nightlies on the pinned CI emulator (API 35 x86_64, 720 x 1600 px, density 2; runs 50421345558, 50556786439, 50702807473) had recorded what differs
+on Android. After MS4-05c's paused clock the five animation samples were equal; six remained, and both causes were in `CorpusGoldenAndroidTest`, not in the product.
+
+- **The pagers (U66).** The evidence files showed the host sent `Event(tag=18, args=[0, 2, 0])` (pages 0 to 2 visible) and the guest's wire had one batch with pages
+  0 and 1: the guest was never given the frame that answers the report. The host's report comes while a capture waits for idle, after the last pump, and the settle
+  loop stopped on two equal captures. A pager's window correctly grows to page 2 on the report (`ViewportSizedWindowTest`, JVM). The settle loop now also requires that no event
+  reached the guest and the guest sent no batch in the round. Cause and fix: KNOWN_BUGS U66.
+- **AnimatedContent and Crossfade.** The Skiko harness gives every sample's guest `keliver.animatedContent@1` (`CorpusTest.differences`: the host features of the 0.5
+  host template, §36.1); the Android harness gave it only `recordedDraw@1`. Without the feature the guest takes its non-animated path (the final content, no wrapper
+  node) while native Compose runs its transition: native had the extra node (the semantics difference in all four samples) and Crossfade#explicit was captured mid-fade (34,434 pixels).
+  Not a clock-phase difference and not a product one: the host declares the feature in production. The Android harness now declares it, and also tells the guest the window's density
+  and the theme snapshot from the first frame, as `renderPair` and a device host do (the Android guest had been told density 1 on a density-2 window, and no theme).
+- **The record and the gate.** `EXPECTED_DIFFERENCES` and `EXPECTED_SEMANTICS_DIFFERENCES` are empty (the "not compared (own window)" overlays are the only exception, section 43), and
+  `KELIVER_GOLDEN_REPORT_ONLY` is `'0'`. **Expected on the next dispatch of `corpus-golden.yml`:** every compared sample 0 pixels and equal semantics, the control differs in both of its checks, 548 samples
+  or more. Not run on a device by the author. A sample that differs is then a finding: list it with its bound and cause, never hidden. Remaining: the iOS job has been equal since MS4-05c and is unchanged; the
+  window-level capture of overlays (slice 1's limit) is open.

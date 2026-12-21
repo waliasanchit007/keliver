@@ -136,4 +136,24 @@ class ViewportSizedWindowTest {
     val viewports = MeasuredViewports().apply { measured(9, rows = 10, full = true) }
     assertEquals(0 until 6, LazyWindow(LazyListState(), site = 9, viewports = viewports).show(6).composed(6))
   }
+
+  /**
+   * U66 (MS4-33): the explicit pager sample (three 120 dp pages in a 360 dp slot) shows all three pages, so the host's first report is
+   * pages 0 to 2. The guest starts with pages 0 and 1 (the pager preload) and must answer the report with page 2: the window follows what
+   * the host says is visible, never the preload alone. (The Android run showed only pages 0 and 1: the answer came after its capture.)
+   */
+  @Test
+  fun aPagerAnswersItsFirstReportWithTheLastVisiblePage() {
+    val window = LazyWindow(0, { null }, { _, _, _ -> }, site = 11, viewports = MeasuredViewports(), preload = pagerPreload())
+    fun show() = window.update(ItemIntervals().apply { add(3, null) { } })
+    show()
+    assertEquals(0 until 2, window.composed(3))
+    window.onViewport(0, 2, 0)
+    show()
+    assertEquals(0 until 3, window.composed(3))
+    // The same report again changes nothing.
+    window.onViewport(0, 2, 0)
+    show()
+    assertEquals(0 until 3, window.composed(3))
+  }
 }

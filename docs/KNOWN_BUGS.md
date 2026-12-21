@@ -3772,7 +3772,22 @@ Follow-up (MS4-14d, about 1 agent-day, the reviewer's design): store the overrid
 resolve a reference from `ThemeSnapshotState` (a state read, like `Color`), and make `copy`, `merge`, `equals`, `hashCode` and the
 codec use the stored fields, so a read never becomes an override; a same-source test of `titleMedium.fontSize` against native.
 
-### U66. `HorizontalPager` / `VerticalPager` with explicit arguments draw a grey placeholder where page 2 should be on a device at density 2 — OPEN; the density-2 hypothesis does NOT reproduce on the JVM (MS4-05c, 2026-12-19) (found 2026-12-15, MS4-33 slice 1, review fix of #450)
+### U66. `HorizontalPager` / `VerticalPager` with explicit arguments drew a grey placeholder where page 2 should be in the Android corpus run — a HARNESS defect, FIXED in the MS4-33 gate draft PR (2026-12-22; found 2026-12-15, MS4-33 slice 1, review fix of #450); the guest was right
+
+**Cause (read from the CI nightlies' `<index>-events.txt` and `<index>-wire.txt`, runs 50421345558, 50556786439, 50702807473):** the guest's wire for each pager is ONE batch, with pages 0 and 1
+(`pageCount` 3, the pager preload of two) and no second one, while the host's events are ONE `Event(tag=18, args=[0, 2, 0])`: the host reported pages 0 to 2 visible
+(three 120 dp pages in a 360 dp slot), so the guest DID get the report; it answers it by composing page 2 at its next frame.
+`ViewportSizedWindowTest.aPagerAnswersItsFirstReportWithTheLastVisiblePage` (JVM, new) shows the window does exactly that (pages 0..1 before the report, 0..2 after it, and after a repeated report):
+no off-by-one between "last visible" and the count, no pixels-versus-dp error (MS4-05c's `PagerDensityTest` said the same). What was missing was the FRAME: on the device the report is sent
+while a capture waits for idle (the layout is the platform's, in real time), after the harness's last pump, and the settle loop ended on "two equal captures", which the unanswered pager also satisfied.
+The guest never got the frame that answers the event, so the capture was of the half window (the grey placeholder) and the tree has no `text=[Page 2]` node. The Skiko harness pumps inside its own frames,
+so the report arrives before its last pump there; that is why it never showed on the JVM or the simulator. (The JVM test cannot reproduce the timing; it pins the guest's half, the part that was suspected.)
+
+**Fix (`CorpusGoldenAndroidTest.renderPairOnDevice`):** a picture settles only when, besides two equal captures and trees, no event reached the guest and the guest sent no batch during the round (the events and the
+guest's wire are counted), so an answer sent in a round is drawn before the capture. The pager ids left the expected lists; nothing in the product changed. **Unconfirmed until a run shows it:** the
+`corpus-golden.yml` dispatch on the PR's branch must show both pagers equal in pixels and semantics; if not, their events and wire are in the artifact again.
+
+The 2026-12-19 note (MS4-05c) follows; its conclusion (the density-2 hypothesis does not reproduce on the JVM) stands, and the explanation was the harness's.
 
 **MS4-05c (2026-12-19): the JVM reproduction did not reproduce it, so no fix was made.** `PagerDensityTest` (same-source, so it also runs on the iOS
 simulator) renders the corpus's four pager samples (both orientations, defaults and explicit) natively and as a guest at a WINDOW density of 2
