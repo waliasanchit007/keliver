@@ -169,6 +169,17 @@ def syncAndroidGoldenSources = tasks.register('syncAndroidGoldenSources', Sync) 
     include 'dev/keliver/compose/core/composeui/samples/*/GeneratedCorpus*.kt'
     include 'dev/keliver/compose/core/composeui/samples/*/GeneratedIconCorpus.kt'
   }
+  // MS4-33 slice 2: the reference app's own screens and hand-owned state (the files the device runs), so a golden state
+  // is what the app draws, not a copy of it. The app's StyledText is stood in for by src/androidGolden's StyledTextStandIn.kt.
+  from('../reference/inventory/app-0.5/src/jsMain/kotlin/screens') {
+    include 'inventory.kt'
+    include 'item.kt'
+  }
+  from('../reference/inventory/app/src/jsMain/kotlin/logic') {
+    include 'InventoryState.kt'
+    include 'InventoryPresenter.kt'
+    include 'ItemPresenter.kt'
+  }
   into androidGoldenSources
 }
 
@@ -183,6 +194,7 @@ android {
       // A bare path on purpose: passing the Sync task here made AGP configure the release variant too early (2026-12-15).
       java.srcDir('build/generated/androidGolden')
       java.srcDir('src/androidGolden/kotlin')
+      assets.srcDir('src/androidGolden/assets') // MS4-33 slice 2: the reference app's checked-in goldens
     }
   }
 }

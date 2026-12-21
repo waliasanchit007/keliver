@@ -104,6 +104,10 @@ internal fun composeAcceptsChildren(type: String, catalog: ComposeWidgetCatalog?
   else -> false
 }
 
+/** Whether a screen whose root is of [type] is a generated one whose root takes the new nodes itself (a `Column`, not a `Scaffold`). */
+internal fun generatedRootTakesChildren(type: String, catalog: ComposeWidgetCatalog?): Boolean =
+  isComposeType(type) && composeAcceptsChildren(type, catalog)
+
 /** Whether a node of [type] is a lazy list or grid (its content is `item { }` / `items(…) { }` blocks; a pager's is not). */
 internal fun isLazyList(type: String): Boolean = isComposeType(type) && type.substringBefore('#').substringAfterLast('.') in LAZY_LISTS
 

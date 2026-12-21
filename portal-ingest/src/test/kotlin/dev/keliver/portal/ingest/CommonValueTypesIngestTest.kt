@@ -144,6 +144,41 @@ class CommonValueTypesIngestTest {
     ) + body.trimIndent().lines().map { "    $it" } + listOf("  }", "}")
     ).joinToString("\n") + "\n"
 
+  @Test fun aMaskBorderWithASegmentedButtonDefaultsBorderIsNotRawCode() {
+    // The generated corpus's S141, the one inner cause MS4-29e left: a BorderStroke from a `*Defaults` call as a modifier's argument.
+    val src = (
+      listOf(
+        "package app.screens",
+        "",
+        "import androidx.compose.runtime.Composable",
+        "import dev.keliver.compose.foundation.layout.Box",
+        "import dev.keliver.compose.foundation.layout.padding",
+        "import dev.keliver.compose.foundation.layout.size",
+        "import dev.keliver.compose.foundation.shape.RoundedCornerShape",
+        "import dev.keliver.compose.foundation.background",
+        "import dev.keliver.compose.material3.SegmentedButtonDefaults",
+        "import dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel",
+        "import dev.keliver.compose.material3.carousel.maskBorder",
+        "import dev.keliver.compose.material3.carousel.rememberCarouselState",
+        "import dev.keliver.compose.ui.Modifier",
+        "import dev.keliver.compose.ui.graphics.Color",
+        "import dev.keliver.compose.ui.unit.dp",
+        "",
+        "@Composable",
+        "fun S() {",
+        "  HorizontalUncontainedCarousel(rememberCarouselState { 5 }, itemWidth = 120.dp, modifier = Modifier.size(160.dp, 120.dp)) { _ ->",
+        "    Box(Modifier.maskBorder(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp))",
+        "  }",
+        "}",
+      )
+      ).joinToString("\n") + "\n"
+    val rec = Recognizer.recognize("app/screens/S.kt", src) ?: error("no screen")
+    assertEquals(emptyList(), rec.rawReasons)
+    assertEquals(emptyList(), raws(rec.root))
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    assertEquals(src, (WriteBack.attempt(src, doc, fileName = "S.kt", base = doc) as? WriteBack.Outcome.Merged)?.text ?: src)
+  }
+
   @Test fun aScreenOfTheseValuesIngestsWithNoRawCodeAndWritesBackByteForByte() {
     val src = screen(
       """

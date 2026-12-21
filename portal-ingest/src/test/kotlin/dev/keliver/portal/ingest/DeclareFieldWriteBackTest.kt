@@ -107,6 +107,18 @@ class DeclareFieldWriteBackTest {
     }
   }
 
+  @Test fun floatLongAndDoubleFieldsAreDeclaredWithTheirDefaults() {
+    // The declaration is by the contract's field type (the writer's DECLARABLE_TYPES); the bound parameter is only the vehicle.
+    for ((type, default) in listOf("Float" to "0f", "Long" to "0L", "Double" to "0.0")) {
+      val d0 = ingest(screen)
+      val applied = d0.applyBatch(declareAndBind(d0, "maxLines", "n", type)).let { it.result ?: error(it.error!!) }
+      val mid = plan(screen, applied.doc, d0)
+      assertTrue("val n: $type get() = $default\n" in mid, "$type:\n$mid")
+      val undone = applied.doc.replay(applied.inverseBatch)
+      assertEquals(screen, plan(mid, undone, applied.doc, baseText = mid), type)
+    }
+  }
+
   @Test fun aLaterEditKeepsTheDeclaredMemberWhileItIsRead() {
     val (mid, _, doc) = roundTrip("text", "headline", "String")
     val again = ingest(mid)

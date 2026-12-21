@@ -154,7 +154,7 @@ class ProductCorpusFrameGateTest {
     runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       mainClock.autoAdvance = false
       val host = guestOnHost {
-        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1, KeliverHostFeatures.ANIMATED_CONTENT_1)) {
+        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.CACHED_FRAME_1, KeliverHostFeatures.ANIMATED_CONTENT_1, KeliverHostFeatures.RECORDED_DRAW_1)) {
           GuestBox(GuestModifier.guestFillMaxSize().cachedFrame(FrameCachePolicy(level, 12.hours), ready, "Screen")) {
             sample.content()
           }
@@ -416,6 +416,33 @@ class ProductCorpusFrameGateTest {
     for ((i, level) in listOf(FrameContent.Whole, FrameContent.Shell).withIndex()) {
       assertEquals("equal", run1(2030 + i, spinners.id, batchesOf(spinners, level), heightsOnly = true), "$level")
     }
+  }
+
+  /**
+   * MS4-36 slice 2d, item (8): the three recorded draw scopes and `Modifier.semantics {}` are replayable, with text paths into their JSON
+   * blocks. (1) `Whole`: the frame is recorded and replays pixel-equal to the live host (a drawn text, a layer's alpha, content drawn
+   * over), and stores the guest's text. (2) `Shell`: the same frame stores none of the guest's drawn or described text (a drawn text, a
+   * content description, a test tag, an action's label), and keeps its height. (3) With no text, a `Shell` frame is pixel-equal to the
+   * live host: the blocks' commands survive the fold, only their text is replaced. A size report or a semantics action is not input
+   * (`@HostReport`, the actions' replayed-frame rule): the screen is recorded at all.
+   */
+  @Test fun theDrawScopesAndSemanticsReplayAndShellKeepsNoGuestText() {
+    if (!corpusEnabled()) return println("corpus: skipped on this platform")
+    val drawn = CorpusEntry("drawnAndDescribed") { DrawnAndDescribedBoxes() }
+    val shapes = CorpusEntry("drawnShapesOnly") { DrawnAndDescribedBoxes(withText = false) }
+    fun bytes(frame: dev.keliver.treehouse.StoredFrame) =
+      Json.encodeToString(dev.keliver.protocol.SnapshotChangeList.serializer(), frame.snapshot)
+
+    var whole = ""
+    assertEquals("equal", run1(2040, drawn.id, batchesOf(drawn, FrameContent.Whole), onFrame = { whole = bytes(it) }))
+    for (secret in drawnTextSecrets) assertTrue(secret in whole, "Whole keeps '$secret': ${whole.take(3000)}")
+
+    var shell = ""
+    assertEquals("equal", run1(2041, drawn.id, batchesOf(drawn, FrameContent.Shell), heightsOnly = true, onFrame = { shell = bytes(it) }))
+    assertTrue(shell.isNotEmpty() && "block" in shell, "the Shell frame holds the draw blocks")
+    for (secret in drawnTextSecrets) assertTrue(secret !in shell, "Shell stores no '$secret'")
+
+    assertEquals("equal", run1(2042, shapes.id, batchesOf(shapes, FrameContent.Shell)), "no text: a Shell frame draws what the live host draws")
   }
 
   private fun run1(index: Int, id: String, batches: List<List<Change>>, heightsOnly: Boolean = false, onFrame: (dev.keliver.treehouse.StoredFrame) -> Unit = {}): String =
