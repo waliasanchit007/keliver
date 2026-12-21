@@ -48,7 +48,14 @@ private val ShellActionBg = Color(0xFFE8EAF6)
 private val Bar = Color(0x1F1C1B1F)
 
 /** The shell the B1 measurement composes (`b1shell`): a loading shell, or [Full], the detail with its data. */
-enum class B1Shell(val code: String, val sections: Int = 0) {
+enum class B1Shell(
+  val code: String,
+  val sections: Int = 0,
+  /** NF5 B1 list kind: the viewport's skeleton rows per section (the frame is section 0); 0: not the list kind. */
+  val rowsPerSection: Int = 0,
+  /** NF5 B1 lazy creation: each section's composition is created at its own call (B1Env.lazySections). */
+  val lazy: Boolean = false,
+) {
   /** The simple detail's shell ([DetailShell]). */
   Simple("simple"),
 
@@ -84,6 +91,19 @@ enum class B1Shell(val code: String, val sections: Int = 0) {
   PlaceS2("pheavy-s2", sections = 2),
   PlaceS4("pheavy-s4", sections = 4),
   PlaceS6("pheavy-s6", sections = 6),
+
+  /** NF5 B1 list kind (SECTIONS.md, "The list kind"): the viewport's 11-row skeleton ([ListSkeletonRows]) in one go. */
+  List11("list11"),
+
+  /** The same as a skeleton chrome, the frame (header, actions, count line) and the rows in sections of 2, 3 and 4 rows. */
+  ListR2("list-r2", sections = 7, rowsPerSection = 2),
+  ListR3("list-r3", sections = 5, rowsPerSection = 3),
+  ListR4("list-r4", sections = 4, rowsPerSection = 4),
+
+  /** NF5 B1 lazy creation: each section's composition created at its own call, the list in 3-row sections and the heavy shell in 4 and 6. */
+  ListR3Lazy("list-r3-lazy", sections = 5, rowsPerSection = 3, lazy = true),
+  HeavyS4Lazy("heavy-s4-lazy", sections = 4, lazy = true),
+  HeavyS6Lazy("heavy-s6-lazy", sections = 6, lazy = true),
   ;
 
   /** A shell the bind fills with data ([HeavyDetailShellBound]). */
@@ -105,7 +125,32 @@ fun b1ShellContent(shell: B1Shell): (@Composable () -> Unit)? = when (shell) {
   B1Shell.BoundHeavy, B1Shell.PlaceHeavy -> { { HeavyDetailShellBound(onBack = {}, count = 0) { _, block -> block() } } }
   B1Shell.Full, B1Shell.HeavyS2, B1Shell.HeavyS4, B1Shell.HeavyS6, B1Shell.BoundS2, B1Shell.BoundS4, B1Shell.BoundS6,
   B1Shell.PlaceS2, B1Shell.PlaceS4, B1Shell.PlaceS6,
+  B1Shell.ListR2, B1Shell.ListR3, B1Shell.ListR4, B1Shell.ListR3Lazy, B1Shell.HeavyS4Lazy, B1Shell.HeavyS6Lazy,
   -> null
+  B1Shell.List11 -> { { ListShell(ListSkeletonRows) } }
+}
+
+/** The viewport's skeleton rows: SECTIONS.md's 11 rows of 72 dp, with the frame 920 dp, the tallest first viewport the design tests use (891 dp). */
+const val ListSkeletonRows = 11
+
+/**
+ * NF5 B1 list kind: [ListShell] as a skeleton chrome. Its Column holds only [section] placeholders: section 0 is
+ * the list's frame (the header, the two actions and the count line), then the [rows] skeleton rows in
+ * sections of [perSection] rows (the last takes what is left). Each section is wrapped in one Column.
+ */
+@Composable
+fun ListShellSectioned(rows: Int, perSection: Int, section: @Composable (Int, @Composable () -> Unit) -> Unit) {
+  Column(Modifier.fillMaxWidth()) {
+    section(0) { Column(Modifier.fillMaxWidth()) { ListFrame() } }
+    var first = 0
+    var index = 1
+    while (first < rows) {
+      val count = minOf(perSection, rows - first)
+      section(index) { Column(Modifier.fillMaxWidth()) { repeat(count) { ListRow() } } }
+      first += count
+      index++
+    }
+  }
 }
 
 /**
@@ -257,7 +302,16 @@ fun HeavyDetailShell(onBack: () -> Unit) {
  * `shellOnly()` in the product. 139 widgets.
  */
 @Composable
-fun ListShell() {
+fun ListShell(rows: Int = 16) {
+  ListFrame()
+  Column(Modifier.fillMaxWidth()) {
+    repeat(rows) { ListRow() }
+  }
+}
+
+/** The list's fixed frame: the header, the two actions and the count line (11 widgets). */
+@Composable
+internal fun ListFrame() {
   Row(Modifier.fillMaxWidth().height(56.dp).background(ShellIndigo), verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.width(16.dp).height(56.dp))
     Text("Orders", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1)
@@ -267,19 +321,19 @@ fun ListShell() {
     ShellAction("Load 1,000", Modifier.weight(1f))
   }
   Box(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 16.dp)) { PlaceholderBar(140.dp, 14.dp) }
-  Column(Modifier.fillMaxWidth()) {
-    repeat(16) {
-      // shellOnly() in the product: the data's rows replace these.
-      Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          PlaceholderBar(180.dp, 18.dp)
-          Box(Modifier.padding(top = 4.dp)) { PlaceholderBar(120.dp, 14.dp) }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-          PlaceholderBar(64.dp, 16.dp)
-          ChipBar()
-        }
-      }
+}
+
+/** One skeleton row of 72 dp (8 widgets); `shellOnly()` in the product: the data's rows replace it. */
+@Composable
+internal fun ListRow() {
+  Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+      PlaceholderBar(180.dp, 18.dp)
+      Box(Modifier.padding(top = 4.dp)) { PlaceholderBar(120.dp, 14.dp) }
+    }
+    Column(horizontalAlignment = Alignment.End) {
+      PlaceholderBar(64.dp, 16.dp)
+      ChipBar()
     }
   }
 }

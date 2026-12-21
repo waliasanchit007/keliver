@@ -321,6 +321,7 @@ internal fun b1VariantContent(shell: B1Shell, spec: String): (@Composable () -> 
     B1Shell.Full, B1Shell.HeavyS2, B1Shell.HeavyS4, B1Shell.HeavyS6,
     B1Shell.BoundHeavy, B1Shell.BoundS2, B1Shell.BoundS4, B1Shell.BoundS6,
     B1Shell.PlaceHeavy, B1Shell.PlaceS2, B1Shell.PlaceS4, B1Shell.PlaceS6,
+    B1Shell.List11, B1Shell.ListR2, B1Shell.ListR3, B1Shell.ListR4, B1Shell.ListR3Lazy, B1Shell.HeavyS4Lazy, B1Shell.HeavyS6Lazy,
     -> null
   }
 }

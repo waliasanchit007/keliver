@@ -857,7 +857,8 @@ private fun b1SectionRuns(
       val oneGo = ArrayList<Double>()
       repeat(warmup + iterations) { i ->
         val (ms, _) = timed("b1prep:${i % 5}:0:$shell")
-        check("Loading" in cmd("wire")) { "b1 sections shell=$shell one go: the batch does not show the header" }
+        val header = if (shell.startsWith("list")) "Orders" else "Loading"
+        check(header in cmd("wire")) { "b1 sections shell=$shell one go: the batch does not show the header" }
         cmd("b1reset")
         if (i >= warmup) oneGo += ms
       }
@@ -868,7 +869,7 @@ private fun b1SectionRuns(
       val totals = ArrayList<Double>()
       val maxCalls = ArrayList<Double>()
       val callsPerIteration = ArrayList<Double>()
-      if (shell.contains("-s")) {
+      if (shell.contains("-s") || shell.contains("-r")) {
         repeat(warmup + iterations) { i ->
           val (startMs, _) = timed("b1prep:${i % 5}:1:$shell")
           val s = ArrayList<Double>()
@@ -881,9 +882,18 @@ private fun b1SectionRuns(
             e += emitMs
             if ("\"done\":true" in r) break
           }
-          // The last call's batch: the last detail block ("Invoice"), or for the skeleton the actions ("Email").
-          val lastText = if (shell.endsWith("s6")) "Email" else "Invoice"
-          check(lastText in cmd("wire")) { "b1 sections shell=$shell: the last batch does not show $lastText" }
+          if (shell.startsWith("heavy")) {
+            // The last call's batch: the last detail block ("Invoice"), or for the skeleton the actions ("Email").
+            val lastText = if (shell.contains("-s6")) "Email" else "Invoice"
+            check(lastText in cmd("wire")) { "b1 sections shell=$shell: the last batch does not show $lastText" }
+          }
+          // The chrome's call plus one per section: the heavy shells' N sections, the list's frame and its row sections.
+          val sectionCount = if (shell.startsWith("list-r")) {
+            1 + (11 + shell.substringAfter("-r").take(1).toInt() - 1) / shell.substringAfter("-r").take(1).toInt()
+          } else {
+            shell.substringAfter("-s").take(1).toInt()
+          }
+          check(s.size == 1 + sectionCount) { "b1 sections shell=$shell: ${s.size} calls, expected ${1 + sectionCount}" }
           cmd("b1reset")
           if (i >= warmup) {
             starts += startMs
