@@ -66,6 +66,18 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["b1bind"] != null) {
+    // NF5 B1's bind cost (docs/nf5-b1/SECTIONS.md, "Bind cost"): `b1bind=1`, `shells=bheavy+bheavy-s2+bheavy-s4+bheavy-s6`.
+    try {
+      runBlocking(dispatcher) {
+        b1BindRuns(bundle, manifest, dispatcher, (a["shells"] ?: "bheavy+bheavy-s2+bheavy-s4+bheavy-s6").split('+'), warmup, iterations, items, File(out, "$label.jsonl"))
+      }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   if (a["b1sec"] != null) {
     // NF5 B1 sections (docs/nf5-b1/SECTIONS.md): `b1sec=1`, `shells=heavy+heavy-s2+heavy-s4`.
     try {
@@ -901,6 +913,124 @@ private fun b1SectionRuns(
       lines += line
       println("QUICKJS_B1_SECTIONS $line")
       println("QJS B1 sections shell=$shell: one go ${med(oneGo)} ms; " + if (starts.isEmpty()) "(no sections)" else "start ${med(starts)}, calls (slice+emit) " + slices.indices.joinToString(" ") { med(calls[it]) } + "; total ${med(totals)}; max call ${med(maxCalls)}/p90 ${p90(maxCalls).r()} ms")
+    } finally {
+      zipline.close()
+    }
+  }
+  file.writeText(lines.joinToString("\n", postfix = "\n"))
+}
+
+/**
+ * NF5 B1's bind cost (docs/nf5-b1/SECTIONS.md, "Bind cost"): the heavy shell prepared (one go: `bheavy`;
+ * the chrome and N sections, each in a call: `bheavy-sN`), then the tap's bind, timed on this clock:
+ * (all) every composition in ONE call (the snapshot write, then each recomposer's frame, one batch);
+ * (split) one call per composition (step 0: the write and the main composition; 1: the chrome; 2..: the
+ * sections), each with its own batch. The prepare is not timed (it is SECTIONS.md's first table).
+ */
+private fun b1BindRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  shells: List<String>,
+  warmup: Int,
+  iterations: Int,
+  items: Int,
+  file: File,
+) {
+  val lines = ArrayList<String>()
+  fun field(json: String, name: String): Double = json.substringAfter("\"$name\":").takeWhile { it == '-' || it == '.' || it.isDigit() }.toDouble()
+  for (shell in shells) {
+    val zipline = Zipline.create(dispatcher)
+    try {
+      val quickJs = zipline.quickJs
+      for ((id, module) in manifest.modules) {
+        val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+        zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+      }
+      if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+        quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+      }
+      fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+      fun timed(c: String): Pair<Double, String> {
+        val t = System.nanoTime()
+        val r = cmd(c)
+        return (System.nanoTime() - t) / 1e6 to r
+      }
+      cmd("init:mode=kotlinx,items=$items,b1=1,heavy=0")
+      cmd("first")
+      val sectioned = shell.contains("-s")
+
+      fun prepare(i: Int) {
+        if (!sectioned) {
+          cmd("b1prep:${i % 5}:0:$shell")
+          return
+        }
+        cmd("b1prep:${i % 5}:1:$shell")
+        while (true) {
+          val r = cmd("b1call")
+          cmd("b1emit")
+          if ("\"done\":true" in r) break
+        }
+      }
+
+      val allMs = ArrayList<Double>()
+      val allBytes = ArrayList<Double>()
+      val allProps = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        prepare(i)
+        val (ms, r) = timed("b1bind")
+        val wire = cmd("wire")
+        check("A1042" in wire) { "b1 bind shell=$shell all: the batch does not carry the data" }
+        cmd("b1reset")
+        if (i >= warmup) {
+          allMs += ms
+          allBytes += field(r, "bytes")
+          allProps += field(r, "properties")
+        }
+      }
+      val steps = ArrayList<ArrayList<Double>>()
+      val stepBytes = ArrayList<ArrayList<Double>>()
+      val splitTotals = ArrayList<Double>()
+      val maxSteps = ArrayList<Double>()
+      var n = 0
+      repeat(warmup + iterations) { i ->
+        prepare(i)
+        n = cmd("b1clocks").toInt()
+        val ms = ArrayList<Double>()
+        val by = ArrayList<Double>()
+        val seen = StringBuilder()
+        for (k in 0 until n) {
+          val (t, r) = timed("b1bindstep:$k")
+          ms += t
+          by += field(r, "bytes")
+          seen.append(cmd("wire"))
+        }
+        // every section's data text is in the steps' batches (the header's, the last section's).
+        check("Order A1042" in seen && "A1042 updated" in seen && "A1042 Method" in seen) { "b1 bind shell=$shell split: the batches miss the data" }
+        cmd("b1reset")
+        if (i >= warmup) {
+          while (steps.size < n) {
+            steps += ArrayList<Double>()
+            stepBytes += ArrayList<Double>()
+          }
+          for (k in 0 until n) {
+            steps[k] += ms[k]
+            stepBytes[k] += by[k]
+          }
+          splitTotals += ms.sum()
+          maxSteps += ms.max()
+        }
+      }
+      cmd("close")
+      val perStep = steps.indices.joinToString(",") { k ->
+        """{"step":$k,"ms":${med(steps[k])},"bytes":${med(stepBytes[k])}}"""
+      }
+      val line = """{"b1bind":1,"shell":"$shell","engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,"compositions":$n,""" +
+        """"allMs":${med(allMs)},"allP90Ms":${p90(allMs).r()},"allBytes":${med(allBytes)},"allProperties":${med(allProps)},""" +
+        """"splitTotalMs":${med(splitTotals)},"maxStepMs":${med(maxSteps)},"maxStepP90Ms":${p90(maxSteps).r()},"perStep":[$perStep]}"""
+      lines += line
+      println("QUICKJS_B1_BIND $line")
+      println("QJS B1 bind shell=$shell: compositions $n; all in one call ${med(allMs)} (p90 ${p90(allMs).r()}) ms, ${med(allBytes)} bytes; split total ${med(splitTotals)}, max step ${med(maxSteps)}: " + steps.indices.joinToString(" ") { med(steps[it]) })
     } finally {
       zipline.close()
     }
