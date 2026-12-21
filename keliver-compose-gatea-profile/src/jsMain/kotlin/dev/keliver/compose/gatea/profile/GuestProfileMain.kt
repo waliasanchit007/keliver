@@ -26,6 +26,7 @@ import dev.keliver.compose.foundation.lazy.LazyWindowSizing
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.LocalKeliverNavPress
+import dev.keliver.sample.threeway.B1BindState
 import dev.keliver.sample.threeway.B1Shell
 import dev.keliver.sample.threeway.GateAPress
 import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
@@ -87,6 +88,9 @@ private class ManualDispatcher : CoroutineDispatcher() {
     while (queue.isNotEmpty()) queue.removeFirst().run()
   }
 }
+
+/** The route data a bind writes (the bind measurement, `b1bind`). */
+private const val BIND_DATA = "A1042"
 
 private val statuses = listOf("Paid", "Pending", "Shipped", "Refunded", "Cancelled")
 
@@ -204,7 +208,7 @@ internal class ProfileRun(
   private var stringifyMs = 0.0
   private var bytes = 0
   private var hash = 0
-  private val b1Stack = if (b1) B1SliceStack(scope, dispatcher) else null
+  private val b1Stack = if (b1) B1SliceStack(scope, dispatcher, clock) else null
 
   val adapter = ProfileAdapter(
     json = Json,
@@ -499,6 +503,54 @@ internal class ProfileRun(
     return result("b1emit", start)
   }
 
+  /** Like [settle], but sends frames only to [clocks] (a bind stepped one recomposer at a time). */
+  private fun settleClocks(clocks: List<BroadcastFrameClock>) {
+    var rounds = 0
+    while (true) {
+      check(rounds++ < 1000) { "the composition did not settle" }
+      dispatcher.drain()
+      val waiting = clocks.filter { it.hasAwaiters }
+      if (waiting.isNotEmpty()) {
+        frameNanos += 16_666_667L
+        waiting.forEach { it.sendFrame(frameNanos) }
+        continue
+      }
+      if (dispatcher.isEmpty) break
+    }
+    adapter.emitChanges()
+    if (errors.isNotEmpty()) throw errors.first()
+  }
+
+  /**
+   * NF5 B1 bind (SECTIONS.md, "Bind cost"): the tap's guest work on a prepared entry of a bound shell
+   * (`bheavy*`): the entry's epoch and route written in one snapshot, then EVERY composition (the main
+   * one, the chrome, each section) recomposes and applies, in this one call, with one batch.
+   */
+  fun b1BindAll(): StepResult {
+    val stack = checkNotNull(b1Stack) { "b1bind needs b1=1" }
+    reset()
+    val start = now()
+    stack.bindWrite(BIND_DATA)
+    settleClocks(stack.clocks.toList())
+    return result("b1bind", start)
+  }
+
+  /**
+   * The same bind split per composition: step 0 writes the snapshot and runs the main composition's
+   * frame; step k (1 = the chrome, 2.. = the sections) runs that composition's frame. Each step is one
+   * call with its own batch. [b1Clocks] is the number of steps.
+   */
+  fun b1BindStep(k: Int): StepResult {
+    val stack = checkNotNull(b1Stack) { "b1bindstep needs b1=1" }
+    reset()
+    val start = now()
+    if (k == 0) stack.bindWrite(BIND_DATA)
+    settleClocks(listOf(stack.clocks[k]))
+    return result("b1bindstep", start)
+  }
+
+  fun b1Clocks(): Int = checkNotNull(b1Stack).clocks.size
+
   /** NF5 B1: a tap during the slices: the paused composition is cancelled (its work dropped). */
   fun b1Cancel() {
     checkNotNull(b1Stack?.entry).cancelSlices()
@@ -511,6 +563,7 @@ internal class ProfileRun(
     val start = now()
     stack.target = null
     settle()
+    B1BindState.reset()
     return result("b1reset", start)
   }
 
@@ -715,6 +768,10 @@ private fun command(c: String): String {
     "b1slice" -> current!!.b1Slice(arg.toInt())
     // NF5 B1 sections: one call of a sectioned preparation (the chrome, then each section).
     "b1call" -> current!!.b1Call()
+    // NF5 B1 bind: b1bind (every composition in one call), b1bindstep:<k> (one composition), b1clocks.
+    "b1bind" -> current!!.b1BindAll().toJson()
+    "b1bindstep" -> current!!.b1BindStep(arg.toInt()).toJson()
+    "b1clocks" -> current!!.b1Clocks().toString()
     "b1emit" -> current!!.b1Emit().toJson()
     "b1cancel" -> {
       current!!.b1Cancel()
