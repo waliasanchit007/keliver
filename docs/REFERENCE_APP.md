@@ -537,7 +537,8 @@ to compare with (the corpus goldens of slice 1 compare native with guest instead
 and the two presenters (copied by `syncAndroidGoldenSources`), reaches each state the way EXPECTATIONS.md's steps do
 (`inventory-list` E1, `inventory-search` E2, `inventory-empty` E3, `item-espresso` E5, `item-adjusted` E6,
 `item-low-stock`, `item-floor` E10), draws it through the guest and the real protocol into the generated host
-renderers, and compares the picture (every pixel) and the unmerged semantics tree with the files in
+renderers, and compares the picture (every pixel; only up to 16 pixels off by 1/255 in a channel are allowed, because
+CI's runners round an anti-aliased edge differently) and the unmerged semantics tree with the files in
 `src/androidGolden/assets/reference-app/`. A golden is for one configuration (`config.txt`: API level, ABI, window
 pixels and density; CI's is api 35, x86_64, 720x1600, 320 dpi); the configuration is checked first and another one fails
 by name before any picture is compared. `aOnePixelChangeToAGoldenFails` is the control. Held still: the test owns the

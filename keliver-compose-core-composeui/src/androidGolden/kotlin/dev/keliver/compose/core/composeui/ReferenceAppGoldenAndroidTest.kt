@@ -40,6 +40,7 @@ import inventory.logic.ItemPresenter
 import inventory.screens.InventoryScreen
 import inventory.screens.ItemScreen
 import java.io.File
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -107,9 +108,9 @@ class ReferenceAppGoldenAndroidTest {
         problems += "${state.name}: no checked-in golden"
         continue
       }
-      val pixels = differingPixels(golden, shot.picture)
-      if (pixels != 0) {
-        problems += "${state.name}: ${if (pixels < 0) "the picture's size differs from the golden's" else "$pixels pixels differ from the golden"}"
+      val mismatch = mismatch(golden, shot.picture)
+      if (mismatch != null) {
+        problems += "${state.name}: $mismatch"
         savePng("${state.name}-actual.png", shot.picture)
       }
       val wanted = asset("${state.name}.semantics.txt")?.decodeToString()
@@ -124,8 +125,9 @@ class ReferenceAppGoldenAndroidTest {
   }
 
   /**
-   * The control: the comparison sees ONE pixel. The first state's own golden, with one pixel changed, must be counted as
-   * one differing pixel (so a one-pixel change to a golden fails the test above), and two different states must differ.
+   * The control: the comparison sees ONE pixel. The first state's own golden with one pixel changed must fail the very check
+   * the test above makes ([mismatch]), also when that pixel is off by only [ROUNDING_STEP] + 1 in one channel, and so must more
+   * than [ROUNDING_PIXELS] pixels off by a rounding step; two different states must differ.
    */
   @Test fun aOnePixelChangeToAGoldenFails() {
     val record = InstrumentationRegistry.getArguments().getString("recordGoldens") == "true"
@@ -144,8 +146,12 @@ class ReferenceAppGoldenAndroidTest {
     // And against the CHECKED-IN golden itself: the changed picture must not pass the very check the first test makes.
     val golden = asset("${states[0].name}.png")?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
     assertTrue("the first state's golden is checked in", golden != null)
-    assertEquals("the real picture matches the golden", 0, differingPixels(golden!!, shot.picture))
-    assertNotEquals("the one-pixel change must NOT match the golden", 0, differingPixels(golden, changed))
+    assertEquals("the real picture matches the golden", null, mismatch(golden!!, shot.picture))
+    assertNotEquals("the one-pixel change must NOT match the golden", null, mismatch(golden, changed))
+    // The allowance is only what two runners' rounding does: one step more in one pixel, or one pixel more, fails.
+    assertEquals("a rounding step in $ROUNDING_PIXELS pixels is allowed", null, mismatch(golden, golden.nudged(ROUNDING_PIXELS, ROUNDING_STEP)))
+    assertNotEquals("one pixel off by one step more must NOT match", null, mismatch(golden, golden.nudged(1, ROUNDING_STEP + 1)))
+    assertNotEquals("one more pixel off by a rounding step must NOT match", null, mismatch(golden, golden.nudged(ROUNDING_PIXELS + 1, ROUNDING_STEP)))
     writeOut(
       "control.tsv",
       "control: ${states[0].name} with one pixel changed\tdiffer: 1 pixels\nstates ${states[0].name} and ${states[2].name}\tdiffer: ${differingPixels(shot.picture, other.picture)} pixels",
@@ -202,6 +208,35 @@ class ReferenceAppGoldenAndroidTest {
     return shot!!
   }
 
+  /**
+   * Why [actual] does not match [golden], or null if it does. Exact, but for the emulator's rounding: the software renderer
+   * (SwiftShader) rounds an anti-aliased edge by the CPU it runs on, and CI's runners differ (runs 50905922099 and 50907784569:
+   * the same 3 pixels of the search field's corners, 1/255 off in red, every other pixel equal). So up to [ROUNDING_PIXELS]
+   * pixels may be off by [ROUNDING_STEP] in a channel; any larger step in any pixel, or one pixel more, is a mismatch.
+   */
+  private fun mismatch(golden: Bitmap, actual: Bitmap): String? {
+    if (golden.width != actual.width || golden.height != actual.height) return "the picture's size differs from the golden's"
+    val pg = IntArray(golden.width * golden.height).also { golden.getPixels(it, 0, golden.width, 0, 0, golden.width, golden.height) }
+    val pa = IntArray(actual.width * actual.height).also { actual.getPixels(it, 0, actual.width, 0, 0, actual.width, actual.height) }
+    var differing = 0
+    var largest = 0
+    for (i in pg.indices) {
+      if (pg[i] == pa[i]) continue
+      differing++
+      for (shift in intArrayOf(0, 8, 16, 24)) largest = maxOf(largest, abs(((pg[i] ushr shift) and 0xFF) - ((pa[i] ushr shift) and 0xFF)))
+    }
+    return if (largest <= ROUNDING_STEP && differing <= ROUNDING_PIXELS) null else "$differing pixels differ from the golden (by up to $largest of 255 in a channel)"
+  }
+
+  /** A copy whose first [pixels] pixels of the middle row are off by [step] in the green channel. */
+  private fun Bitmap.nudged(pixels: Int, step: Int): Bitmap = copy(Bitmap.Config.ARGB_8888, true).also { copy ->
+    for (x in 0 until pixels) {
+      val pixel = copy.getPixel(x, height / 2)
+      val green = (pixel ushr 8) and 0xFF
+      copy.setPixel(x, height / 2, (pixel and 0xFFFF00FF.toInt()) or ((if (green >= step) green - step else green + step) shl 8))
+    }
+  }
+
   private fun differingPixels(a: Bitmap, b: Bitmap): Int {
     if (a.width != b.width || a.height != b.height) return -1
     val pa = IntArray(a.width * a.height).also { a.getPixels(it, 0, a.width, 0, 0, a.width, a.height) }
@@ -256,5 +291,9 @@ class ReferenceAppGoldenAndroidTest {
 
   private companion object {
     const val SETTLE_EXTRA = 20
+
+    /** What two CI runners' rounding of an anti-aliased edge may differ by: this many of 255 in a channel, in at most this many pixels. */
+    const val ROUNDING_STEP = 1
+    const val ROUNDING_PIXELS = 16
   }
 }
