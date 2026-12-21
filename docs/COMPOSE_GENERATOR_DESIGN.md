@@ -4206,20 +4206,22 @@ indicators and `PullToRefreshBox`'s refreshing indicator), the two pagers on the
   U53: the AnimatedContent and Crossfade lines went) and `keliver.recordedDraw@1` for every sample (#499, U73: InfiniteProgressIndicator
   equal), so 1 Google sample is listed: `SelectableSample`.
 
-### 43.2 MS4-33: the Android corpus run is a gate, and the differences it had were the harness's
+### 43.2 MS4-33: the Android corpus run is a gate; the pagers' difference was a product bug (U66), the animated-content ones the harness's
 
 Three nightlies on the pinned CI emulator (API 35 x86_64, 720 x 1600 px, density 2; runs 50421345558, 50556786439, 50702807473) had recorded what differs
-on Android. After MS4-05c's paused clock the five animation samples were equal; six remained, and both causes were in `CorpusGoldenAndroidTest`, not in the product.
+on Android. After MS4-05c's paused clock the five animation samples were equal; six remained.
 
-- **The pagers (U66).** The evidence files showed the host sent `Event(tag=18, args=[0, 2, 0])` (pages 0 to 2 visible) and the guest's wire had one batch with pages
-  0 and 1: the guest was never given the frame that answers the report. The host's report comes while a capture waits for idle, after the last pump, and the settle
-  loop stopped on two equal captures. A pager's window correctly grows to page 2 on the report (`ViewportSizedWindowTest`, JVM). The settle loop now also requires that no event
-  reached the guest and the guest sent no batch in the round. Cause and fix: KNOWN_BUGS U66.
-- **AnimatedContent and Crossfade.** The Skiko harness gives every sample's guest `keliver.animatedContent@1` (`CorpusTest.differences`: the host features of the 0.5
-  host template, §36.1); the Android harness gave it only `recordedDraw@1`. Without the feature the guest takes its non-animated path (the final content, no wrapper
+- **The pagers (U66): a PRODUCT bug, proven on the JVM.** The evidence files showed the host sent `Event(tag=18, args=[0, 2, 0])` (pages 0 to 2 visible) and the guest's wire had one batch with pages
+  0 and 1. The first load assumes `lastVisibleIndex` = the end of the preload (2 for a pager), so a first report that equals it writes equal values and invalidates nothing:
+  the window never loads the last visible item. `FirstViewportReportTest` (same-source; failed before the fix, passes after) composes the real widget once, with no later configuration, and shows it for both pagers,
+  a `LazyColumn` and a `LazyVerticalGrid`; `LazyWindow.onViewport` now recomposes the list when a report is not covered by the loaded window (`LazyDsl.kt`), and sends nothing for a covered one. KNOWN_BUGS U66.
+  The corpus harness had hidden it on the Skiko platforms: `renderPair`'s theme `SideEffect` recomposes the guest once. The Android harness no longer does anything of the kind (the configuration is told once, before the guest's first composition), so
+  the run is a test of the fix; it also settles only when no event reached the guest and no batch was sent in the round, and a row that hits the settle cap fails as "not settled" (the paused-clock samples excepted).
+- **AnimatedContent and Crossfade: the harness's difference.** The Skiko harness gives every sample's guest `keliver.animatedContent@1` (`CorpusTest.differences`); the Android harness gave it only `recordedDraw@1`. Without the feature the guest takes its non-animated path (the final content, no wrapper
   node) while native Compose runs its transition: native had the extra node (the semantics difference in all four samples) and Crossfade#explicit was captured mid-fade (34,434 pixels).
-  Not a clock-phase difference and not a product one: the host declares the feature in production. The Android harness now declares it, and also tells the guest the window's density
-  and the theme snapshot from the first frame, as `renderPair` and a device host do (the Android guest had been told density 1 on a density-2 window, and no theme).
+  Not a clock-phase difference and not a product one: the host declares the feature in production. The Android harness now declares it (`CORPUS_HOST_FEATURES` plus `animatedContent@1`, as `CorpusTest`),
+  and tells the guest the window's density and the theme snapshot. **The corpus host does NOT declare the whole 0.5 template's set** (`HostFeatures.kt`): it lacks `focus@1`, `sharedTransition@1`, `themeSnapshot@1`
+  (the theme is sent as the configuration, as a host that declares it would), `retainedContainer@2` and `schemaMismatchReports@1`; samples that depend on them take the guest's fallback paths in all three platforms' runs alike.
 - **The record and the gate.** `EXPECTED_DIFFERENCES` and `EXPECTED_SEMANTICS_DIFFERENCES` are empty (the "not compared (own window)" overlays are the only exception, section 43), and
   `KELIVER_GOLDEN_REPORT_ONLY` is `'0'`. **Expected on the next dispatch of `corpus-golden.yml`:** every compared sample 0 pixels and equal semantics, the control differs in both of its checks, 548 samples
   or more. Not run on a device by the author. A sample that differs is then a finding: list it with its bound and cause, never hidden. Remaining: the iOS job has been equal since MS4-05c and is unchanged; the

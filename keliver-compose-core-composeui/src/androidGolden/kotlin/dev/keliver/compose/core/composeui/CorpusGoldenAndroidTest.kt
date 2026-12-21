@@ -47,6 +47,7 @@ import dev.keliver.compose.core.composeui.samples.native.generatedCorpus as nati
 import dev.keliver.compose.core.composeui.samples.native.generatedCorpusOverlays as nativeCorpusOverlays
 import dev.keliver.compose.core.composeui.samples.native.generatedCorpusPickers as nativeCorpusPickers
 import dev.keliver.compose.core.composeui.samples.native.generatedIconCorpus as nativeIconCorpus
+import dev.keliver.ui.ThemeSnapshot
 import dev.keliver.ui.UiConfiguration
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -184,31 +185,43 @@ class CorpusGoldenAndroidTest {
       // As renderPair (CorpusHarness.kt) and a device host do: the guest is told the window's density and its theme from the first
       // frame, and the host declares CORPUS_HOST_FEATURES plus keliver.animatedContent@1 (CorpusTest declares it for every sample;
       // MS4-33: without it AnimatedContent and Crossfade took the guest's non-animated path, which is not what a 0.5 host runs).
+      // The configuration is told ONCE, in the guest's first composition, and never again (nothing recomposes the guest from outside: a
+      // theme set from a SideEffect afterwards would, and could make a pager look right that answers its first report wrongly, U66).
+      // The theme snapshot is read from a first frame of the window's theme, and the guest is created after it.
       val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density.toDouble()
-      val configurations = MutableStateFlow(UiConfiguration(density = density))
-      val host = guestOnHost(tap = tap, fault = fault, density = density, uiConfigurations = configurations) {
-        CompositionLocalProvider(LocalHostFeatures provides CORPUS_HOST_FEATURES + KeliverHostFeatures.ANIMATED_CONTENT_1) { guest.content() }
-      }
+      var theme: ThemeSnapshot? = null
+      var hostRef: GuestOnHost? = null
       try {
         // MS4-05c: an infinite animation (pausedClockSample) is drawn from an empty slot on both sides, as CorpusHarness.kt does.
         val pausedClock = pausedClockSample(native.id)
         var side by mutableStateOf(if (pausedClock) SIDE_NONE else SIDE_NATIVE)
         setContent {
           CorpusTheme {
-            val theme = themeSnapshot()
-            SideEffect { configurations.value = UiConfiguration(density = density, theme = theme) }
+            val snapshot = themeSnapshot()
+            SideEffect { theme = snapshot }
             // The same slot and wrapper as the Skiko harness (CorpusHarness.kt), in the activity's window: the native sample is
             // drawn first and the guest's in the same box at the same position.
             Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
               Box(Modifier.fillMaxSize().testTag(SemanticsOracle.CONTENT_TAG)) {
                 when (side) {
                   SIDE_NATIVE -> native.content()
-                  SIDE_GUEST -> host.root.Render(null)
+                  SIDE_GUEST -> hostRef!!.root.Render(null)
                 }
               }
             }
           }
         }
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
+        val host = guestOnHost(
+          tap = tap,
+          fault = fault,
+          density = density,
+          uiConfigurations = MutableStateFlow(UiConfiguration(density = density, theme = theme)),
+        ) {
+          CompositionLocalProvider(LocalHostFeatures provides CORPUS_HOST_FEATURES + KeliverHostFeatures.ANIMATED_CONTENT_1) { guest.content() }
+        }
+        hostRef = host
         // I3 (review of #450): the body of this block runs on the instrumentation thread. The guest's batches are applied
         // on the UI thread, where the host's own viewport events (LaunchedEffect) also run, as in a real host.
         fun frame(pumpGuest: Boolean) {
@@ -227,9 +240,9 @@ class CorpusGoldenAndroidTest {
           repeat(CORPUS_SETTLE) { frame(pumpGuest) }
           var last = capture()
           repeat(SETTLE_EXTRA) {
-            // U66 (MS4-33): a host event (a pager's viewport report) can arrive while a capture waits for idle, after the last
-            // pump; the guest answers it only at its next frame. So the picture counts as settled only if, besides the two equal
-            // captures, no event reached the guest during this round and the guest sent no batch in its frame.
+            // A host event (a viewport report) can arrive while a capture waits for idle, after the last pump; the guest answers
+            // it at its next frame. So the picture counts as settled only if, besides the two equal captures, no event reached
+            // the guest during this round and the guest sent no batch in its frame. (U66's fix is in the product, LazyDsl.kt.)
             val events = tap.sent.size
             val batches = host.wire.size
             frame(pumpGuest)
@@ -238,6 +251,9 @@ class CorpusGoldenAndroidTest {
             if (quiet && next.second == last.second && next.first.toPixelMap().buffer.contentEquals(last.first.toPixelMap().buffer)) return next
             last = next
           }
+          // The cap was hit: a picture that never settled is not a verdict ("failed: not settled", so the run fails). Only the
+          // infinite animations (the paused-clock samples) never settle by design.
+          check(pausedClock || fault != null) { "not settled after $CORPUS_SETTLE + $SETTLE_EXTRA frames" }
           return last
         }
         if (pausedClock) {
@@ -268,7 +284,7 @@ class CorpusGoldenAndroidTest {
           writeText("$index-wire.txt", host.wire.joinToString("\n"))
         }
       } finally {
-        host.close()
+        hostRef?.close()
       }
     }
     return outcome!!

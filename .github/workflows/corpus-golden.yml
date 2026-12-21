@@ -51,8 +51,9 @@ env:
   # (CorpusGoldenAndroidTest) are EMPTY: three nightlies on this pinned emulator (API 35 x86_64, 720 x 1600, density 320)
   # recorded the differences (docs/COMPOSE_GENERATOR_DESIGN.md section 43.2), and they were the harness's, fixed. The
   # first run on this switch is the test of those fixes: if it shows a real difference, list the sample in the test with its
-  # bound and cause (never hide one) and keep '0'; '1' (report only: exit 0 when golden.tsv and control.tsv were written)
-  # is for a harness being repaired, not for a difference.
+  # bound and cause (never hide one) and keep '0'. A failure that looks like a flake (the same sample passes on a rerun with
+  # the same evidence) is rerun ONCE; never switch back to '1': '1' (report only: exit 0 when golden.tsv and control.tsv were
+  # written) is for no difference.
   KELIVER_GOLDEN_REPORT_ONLY: '0'
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dkotlin.incremental=false"
 

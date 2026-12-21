@@ -3772,22 +3772,31 @@ Follow-up (MS4-14d, about 1 agent-day, the reviewer's design): store the overrid
 resolve a reference from `ThemeSnapshotState` (a state read, like `Color`), and make `copy`, `merge`, `equals`, `hashCode` and the
 codec use the stored fields, so a read never becomes an override; a same-source test of `titleMedium.fontSize` against native.
 
-### U66. `HorizontalPager` / `VerticalPager` with explicit arguments drew a grey placeholder where page 2 should be in the Android corpus run — a HARNESS defect, FIXED in the MS4-33 gate draft PR (2026-12-22; found 2026-12-15, MS4-33 slice 1, review fix of #450); the guest was right
+### U66. The guest's lazy window ignored a host's FIRST viewport report that equalled what it had assumed: the last visible item, cell or page stayed a placeholder (found on Android as the pagers' missing page 2) — a PRODUCT bug, FIXED in the MS4-33 gate draft PR (2026-12-22; found 2026-12-15, MS4-33 slice 1, review fix of #450)
 
-**Cause (read from the CI nightlies' `<index>-events.txt` and `<index>-wire.txt`, runs 50421345558, 50556786439, 50702807473):** the guest's wire for each pager is ONE batch, with pages 0 and 1
-(`pageCount` 3, the pager preload of two) and no second one, while the host's events are ONE `Event(tag=18, args=[0, 2, 0])`: the host reported pages 0 to 2 visible
-(three 120 dp pages in a 360 dp slot), so the guest DID get the report; it answers it by composing page 2 at its next frame.
-`ViewportSizedWindowTest.aPagerAnswersItsFirstReportWithTheLastVisiblePage` (JVM, new) shows the window does exactly that (pages 0..1 before the report, 0..2 after it, and after a repeated report):
-no off-by-one between "last visible" and the count, no pixels-versus-dp error (MS4-05c's `PagerDensityTest` said the same). What was missing was the FRAME: on the device the report is sent
-while a capture waits for idle (the layout is the platform's, in real time), after the harness's last pump, and the settle loop ended on "two equal captures", which the unanswered pager also satisfied.
-The guest never got the frame that answers the event, so the capture was of the half window (the grey placeholder) and the tree has no `text=[Page 2]` node. The Skiko harness pumps inside its own frames,
-so the report arrives before its last pump there; that is why it never showed on the JVM or the simulator. (The JVM test cannot reproduce the timing; it pins the guest's half, the part that was suspected.)
+**Proven by a JVM test, `FirstViewportReportTest` (same-source: JVM and iOS simulator), which FAILED before the fix and passes after it** (before: four failures, each "the guest answered the host's report with <last item>; its batches: 1").
+It composes the real generated widget through `guestOnHost`, tells the guest its configuration once and never again (no theme `SideEffect`, nothing recomposes it from outside), lets the host's own report
+arrive through the real event path and pumps 40 frames: `HorizontalPager` and `VerticalPager` (the corpus's explicit samples, three 120 dp pages in 360 dp: the report is `[0, 2, 0]`, page 2 never crosses), a `LazyColumn`
+(16 rows of 40 dp in 640 dp: `[0, 15, 0]`, row 15 never crosses) and a `LazyVerticalGrid` (four columns, 160 dp: `[0, 15, 0]`, cell 15 never crosses). The Skiko host first reports `[0, 0, 0]`, before its items are laid out, and that report
+changes the window by itself; the test delivers only the later ones, which is what the Android device's first report was (the CI events files hold the single `[0, 2, 0]`).
 
-**Fix (`CorpusGoldenAndroidTest.renderPairOnDevice`):** a picture settles only when, besides two equal captures and trees, no event reached the guest and the guest sent no batch during the round (the events and the
-guest's wire are counted), so an answer sent in a round is drawn before the capture. The pager ids left the expected lists; nothing in the product changed. **Unconfirmed until a run shows it:** the
-`corpus-golden.yml` dispatch on the PR's branch must show both pagers equal in pixels and semantics; if not, their events and wire are in the artifact again.
+**Cause (the CI evidence plus that test):** the first load sets the strategy's `lastVisibleIndex` to the END of its preload (`ScrollOptimizedLoadingStrategy.loadRange`: 2 for a pager, 15 for a list or grid, `LoadingStrategy.kt`)
+and composes the items before it, one less than that index. A host that shows exactly up to that index reports exactly those values. `LazyWindow.onViewport` writes them (`onUserScroll`), they equal what is stored, and
+no state the composition read changed, so nothing recomposed the window and the host's last visible item stayed a placeholder until something unrelated recomposed the list. `ViewportSizedStrategy.hostReported` exists for this case
+but is read only when a measured viewport hint applies (`measuredRows != null`), and a list's first appearance has none. `ViewportSizedCompositionTest.theHostsFirstReportFillsTheWindowWithoutAnotherChange` covered the case with a hint only.
+(In the corpus harness the guest was recomposed once anyway by `renderPair`'s theme `SideEffect`, which is why the JVM and the simulator never showed it, and why this PR's earlier text called it a harness defect: that was wrong.)
 
-The 2026-12-19 note (MS4-05c) follows; its conclusion (the density-2 hypothesis does not reproduce on the JVM) stands, and the explanation was the harness's.
+**What a user saw:** the last row, cell or page the first screen shows, drawn as an empty placeholder (a grey block for a page) until the first scroll or any other recomposition of that list; only when the first report equals the assumed
+last index (a viewport of exactly 3 pages, or 16 rows or 16 cells in a grid; any other size moved the window). All the windowed widgets share `LazyWindow`: `LazyColumn`, `LazyRow`, `LazyVerticalGrid`, `LazyHorizontalGrid`, the staggered grids,
+`HorizontalPager`, `VerticalPager` and `Carousel` had the bug (tested: list, grid, both pagers; the others use the same method and the same strategy).
+
+**Fix (`LazyDsl.kt`, `LazyWindow`):** `onViewport` counts a report the loaded window does not cover (`uncoveredReports`, snapshot state), and `update` reads it, so exactly such a report recomposes the list and `loadRange` then loads what is shown. A covered
+report recomposes nothing (`FirstViewportReportTest.aCoveredReportSendsNoBatch`: a five-row list sends one batch), and only `onViewport` bumps the count, never `update`, so it cannot loop. No API changed (`apiCheck` is clean).
+
+**The Android harness** (`CorpusGoldenAndroidTest`) also changed, and is not the proof: it tells the guest its density and theme once, in the first composition (the theme snapshot is read from a first frame, the guest is created after it, the configuration is never set again), and a picture settles
+only when no event reached the guest and the guest sent no batch in the round; a row that hits the settle cap fails as "not settled". **Not yet confirmed on a device:** the dispatch of `corpus-golden.yml` on the PR's branch must show both pagers equal.
+
+The 2026-12-19 note (MS4-05c) follows; its conclusion (the density-2 hypothesis does not reproduce on the JVM) stands.
 
 **MS4-05c (2026-12-19): the JVM reproduction did not reproduce it, so no fix was made.** `PagerDensityTest` (same-source, so it also runs on the iOS
 simulator) renders the corpus's four pager samples (both orientations, defaults and explicit) natively and as a guest at a WINDOW density of 2
