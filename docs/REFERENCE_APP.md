@@ -529,6 +529,26 @@ to record here, not a row to weaken.
 **Developers on `/bundles/latest`:** a dev host on the legacy route silently keeps the previous bundle once a guest is
 generated (see `PORTAL_USAGE.md`, "Start the stack").
 
+## Golden screens
+
+MS4-33 slice 2. The reference app's named states are checked-in goldens, because no native copy of an app screen exists
+to compare with (the corpus goldens of slice 1 compare native with guest instead). `ReferenceAppGoldenAndroidTest`
+(`keliver-compose-core-composeui/src/androidGolden`) compiles the app's own `inventory.kt`, `item.kt`, `InventoryState`
+and the two presenters (copied by `syncAndroidGoldenSources`), reaches each state the way EXPECTATIONS.md's steps do
+(`inventory-list` E1, `inventory-search` E2, `inventory-empty` E3, `item-espresso` E5, `item-adjusted` E6,
+`item-low-stock`, `item-floor` E10), draws it through the guest and the real protocol into the generated host
+renderers, and compares the picture (every pixel) and the unmerged semantics tree with the files in
+`src/androidGolden/assets/reference-app/`. A golden is for one configuration (`config.txt`: pixels and density); another
+fails with that message. `aOnePixelChangeToAGoldenFails` is the control. To record, run the test with
+`-Pandroid.testInstrumentationRunnerArguments.recordGoldens=true` and copy `golden-reference-app` from the task's
+additional output.
+
+**Not covered:** the app's `StyledText` is an app component the module's host does not have, so the goldens draw the
+core `Text` with the same size and weight (`StyledTextStandIn.kt`); the component's own rendering, and the iOS
+simulator, are not golden-tested yet. **Status (2026-12-22): the test compiles and passes Spotless, but the goldens have
+not been recorded** (the session that wrote it had no emulator); until they are in `assets/reference-app/` the test
+fails with "no checked-in golden", which is the intended state of an unrecorded golden, and no CI job runs it.
+
 ## Reproducing
 
 ```bash
