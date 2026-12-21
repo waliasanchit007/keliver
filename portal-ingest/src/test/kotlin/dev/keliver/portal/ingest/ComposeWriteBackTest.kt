@@ -206,7 +206,7 @@ class ComposeWriteBackTest {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun Shell() {
-      Scaffold(topBar = { Text("Top") }) { innerPadding ->
+      Scaffold(topBar = { Text("Top") }) { innerPadding: PaddingValues ->
         Column(Modifier.padding(innerPadding)) { Text("Body") }
       }
     }
@@ -274,11 +274,12 @@ class ComposeWriteBackTest {
    * Removing a slot node is refused outright.
    */
   @Test fun everyEditOfARawCodeSlotLambdaHasAPinnedOutcome() {
-    val scaffoldReason = "slot parameter `innerPadding` is outside the Compose ingest subset"
-    val scaffoldNew = "{ innerPadding ->\n    Column(Modifier.padding(innerPadding)) { Text(\"Edited\") }\n  }"
+    // MS4-29: the plain `{ innerPadding -> }` form is read now; the typed form is still a RawCode lambda, refused by name.
+    val scaffoldReason = "slot parameter `innerPadding` of `content` is written with a type; the ingest reads the plain `{ innerPadding -> … }` form only"
+    val scaffoldNew = "{ innerPadding: PaddingValues ->\n    Column(Modifier.padding(innerPadding)) { Text(\"Edited\") }\n  }"
     // Multi-slot widget: slot node `slot:content` and its RawCode child share the lambda.
     assertEquals(
-      "Merged:\n" + scaffoldSource.replace("{ innerPadding ->\n    Column(Modifier.padding(innerPadding)) { Text(\"Body\") }\n  }", scaffoldNew),
+      "Merged:\n" + scaffoldSource.replace("{ innerPadding: PaddingValues ->\n    Column(Modifier.padding(innerPadding)) { Text(\"Body\") }\n  }", scaffoldNew),
       describe(lambdaOutcome(scaffoldSource, "Shell.kt", scaffoldReason) { _, raw -> listOf(DocOp.ReplaceRaw(raw.handle, scaffoldNew)) }),
     )
     assertEquals(
@@ -290,7 +291,7 @@ class ComposeWriteBackTest {
       describe(lambdaOutcome(scaffoldSource, "Shell.kt", scaffoldReason) { slot, _ -> listOf(DocOp.DeleteNode(slot!!.handle)) }),
     )
     // Single content slot (no slot node): the RawCode lambda sits directly under the widget.
-    val constraintsReason = "slot parameter `constraints` is outside the Compose ingest subset"
+    val constraintsReason = "slot parameter `constraints` of `content` is a scope, not a parameter; only a PaddingValues slot parameter is read"
     val constraintsNew = "{ constraints ->\n    Text(\"Edited\")\n  }"
     assertEquals(
       "Merged:\n" + constraintsSource.replace("{ constraints ->\n    Text(\"Wide\")\n  }", constraintsNew),

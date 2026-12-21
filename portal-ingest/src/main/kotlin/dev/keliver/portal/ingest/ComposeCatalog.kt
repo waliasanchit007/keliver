@@ -114,6 +114,8 @@ class ComposeCatalog(
     val optional: Boolean,
     /** The parameter's KDoc (`@param`), first sentence, or null. */
     val doc: String? = null,
+    /** A slot lambda's argument, from the generator's metadata (`padding`, `constraints`, `placer`, `inline`); null = the lambda takes none. */
+    val slotArg: String? = null,
   ) {
     /** A call must pass it (Kotlin requires an argument for a parameter without a default, nullable or not). */
     val required: Boolean get() = when (kind) {
@@ -302,6 +304,7 @@ class ComposeCatalog(
             scope = s(po, "scope"),
             optional = po["optional"]?.jsonPrimitive?.booleanOrNull == true,
             doc = s(po, "doc"),
+            slotArg = s(po, "slotArg"),
           )
         },
       ).also { it.receiverScope = s(o, "receiverScope") }

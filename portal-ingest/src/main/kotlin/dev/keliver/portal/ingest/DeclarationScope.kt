@@ -70,7 +70,61 @@ object DeclarationScope {
           "`$name` is not declared yet (make this change in code)"
       }
     }
-    return itemProblem(was, now)
+    return itemProblem(was, now) ?: slotParamProblem(was, now)
+  }
+
+  /**
+   * MS4-29: a slot lambda's parameter (`Scaffold { innerPadding -> }`, the owner's `portal.slotParam:<slot>` prop) is declared by that
+   * slot's content. A node that reads it (a bound argument, or code naming it) must stay under the declaration it read: moving it out
+   * of the slot would not compile, and moving it under another declaration of the same name (a nested slot, an items block) would
+   * compile and read something else. Nodes that only move within the slot, and nodes that never read the name, move freely.
+   */
+  private fun slotParamProblem(was: Places, now: Places): String? {
+    val names = was.nodes.values.flatMap { slotParamNames(it) }.toSet().ifEmpty { return null }
+    for ((h, node) in was.nodes) {
+      val after = now.nodes[h] ?: continue // deleted: not a move
+      for (name in names) {
+        val word = wordOf(name)
+        if (!usesItem(node, name, word, deep = false) && !usesItem(after, name, word, deep = false)) continue
+        val from = nearestDeclarer(was, h, name) ?: continue
+        val to = nearestDeclarer(now, h, name)
+        if (to == from) continue
+        val owner = was.nodes[from.first] as? DocNode.Widget
+        val where = "the content of ${owner?.type?.substringAfterLast('.')?.substringBefore('#') ?: "its owner"}"
+        return if (to == null) {
+          "${label(after)} uses the slot parameter `$name` of $where; it cannot leave that content (make this change in code)"
+        } else {
+          "${label(after)} uses the slot parameter `$name` of $where; there it would read another declaration of `$name` instead (make this change in code)"
+        }
+      }
+    }
+    return null
+  }
+
+  private fun slotParamNames(n: DocNode): List<String> =
+    (n as? DocNode.Widget)?.props.orEmpty().filterKeys { it.startsWith(dev.keliver.portal.SLOT_PARAM_PROP_PREFIX) }.values.mapNotNull { (it as? PropValue.Lit)?.s }
+
+  /** The declaration [name] resolves to at node [h]: (the owner's handle, the slot or block it declares it in), or null. */
+  private fun nearestDeclarer(p: Places, h: Long, name: String): Pair<Long, String>? {
+    var child = p.nodes[h]
+    var up = p.parent[h]
+    while (up != null) {
+      val a = p.nodes[up] as? DocNode.Widget ?: return null
+      val slotPrefix = dev.keliver.portal.SLOT_PARAM_PROP_PREFIX
+      val viaSlot = (child as? DocNode.Widget)?.type?.takeIf { it.startsWith("slot:") }?.removePrefix("slot:")
+      for ((key, v) in a.props) {
+        if (!key.startsWith(slotPrefix) || (v as? PropValue.Lit)?.s != name) continue
+        val slot = key.removePrefix(slotPrefix)
+        if (viaSlot == null || viaSlot == slot) return up to slot
+      }
+      // An items block (or a forEach) that declares the same name shadows it.
+      if (a.type.startsWith("lazy:") || a.type == "Repeat") {
+        if ((a.props["item"] as? PropValue.Lit)?.s == name || (a.props["index"] as? PropValue.Lit)?.s == name) return up to a.type
+      }
+      child = a
+      up = p.parent[up]
+    }
+    return null
   }
 
   /**
@@ -108,7 +162,7 @@ object DeclarationScope {
   private fun all(n: DocNode): List<DocNode> = listOf(n) + ((n as? DocNode.Widget)?.children?.flatMap { all(it) } ?: emptyList())
 
   /** Whether [n] or anything in it reads the item [item]. */
-  private fun usesItem(n: DocNode, item: String, word: Regex): Boolean {
+  private fun usesItem(n: DocNode, item: String, word: Regex, deep: Boolean = true): Boolean {
     fun field(f: String?) = f != null && (f == item || f.startsWith("$item."))
     fun value(v: PropValue?): Boolean = when (v) {
       is PropValue.Bind -> field(v.field)
@@ -125,7 +179,7 @@ object DeclarationScope {
         (n.type == "Condition" && (n.condition()?.terms?.any { field(it.field) } ?: field((n.props["field"] as? PropValue.Lit)?.s))) ||
           (n.type == "Repeat" && field((n.props["items"] as? PropValue.Lit)?.s)) ||
           (n.props.values + n.modifiers.values).any(::value) ||
-          n.children.any { usesItem(it, item, word) }
+          (deep && n.children.any { usesItem(it, item, word) })
     }
   }
 

@@ -519,7 +519,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
-        content = { _ -> slots.Render("content", null) },
+        content = { slotValue -> slots.Render("content", null, slotValue) },
       )
     }
     "dev.keliver.compose.material3.FloatingActionButton#31" -> {

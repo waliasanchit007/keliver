@@ -62,6 +62,7 @@ internal object ComposeWriteBack {
     val imports = LinkedHashSet<String>()
     val spell = Speller(bindingsParam, imports)
     spell.indexScope = indexNamesAround(call)
+    spell.lambdaParams = lambdaParamsAround(call)
     spell.memberFields = call.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
       .filter { it.isMember }.mapNotNull { it.name }.toSet()
     // 1. The modifier list (the modifier argument's expression, in place).
@@ -127,6 +128,20 @@ internal object ComposeWriteBack {
    */
   private fun intFields(c: KtCallExpression): Set<String> = c.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
     .filter { it.typeReference?.text?.trim() == "Int" }.mapNotNull { it.name }.toSet()
+
+  /** MS4-29: the declared parameter names of the lambdas around [call], and `it` when [call] stands in any lambda. */
+  private fun lambdaParamsAround(call: KtCallExpression): Set<String> {
+    val out = HashSet<String>()
+    var e: org.jetbrains.kotlin.com.intellij.psi.PsiElement? = call.parent
+    while (e != null) {
+      if (e is org.jetbrains.kotlin.psi.KtLambdaExpression) {
+        out += "it"
+        e.valueParameters.mapNotNullTo(out) { it.name?.takeIf { n -> n != "_" } }
+      }
+      e = e.parent
+    }
+    return out
+  }
 
   private fun indexNamesAround(call: KtCallExpression): Pair<Set<String>, Set<String>> {
     fun declared(c: KtCallExpression): Pair<List<String>, Boolean> {
@@ -457,8 +472,15 @@ internal object ComposeWriteBack {
     /** The properties the file declares in a class or interface (its Bindings): a contract field, whatever a lazy block calls its index. */
     var memberFields: Set<String> = emptySet()
 
+    /**
+     * MS4-29: the parameter names of the slot lambdas around the call being written (`{ innerPadding -> }`, `it` for an implicit one),
+     * so a bound slot parameter is written as its own bare name, not as a field of the Bindings.
+     */
+    var lambdaParams: Set<String> = emptySet()
+
     fun bindText(field: String): String? {
       val (inScope, inFile) = indexScope
+      if ('.' !in field && field in lambdaParams && field !in memberFields) return field
       // A bare index name is written as itself; one that is no index here (its block is elsewhere) would not compile,
       // unless the contract also has a field of that name: outside the block that name is the field (`b.index`).
       if (field in inScope) return field

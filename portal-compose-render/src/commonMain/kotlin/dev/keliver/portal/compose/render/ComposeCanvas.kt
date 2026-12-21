@@ -335,6 +335,9 @@ private fun instanceArgument(v: PropValue, items: Map<String, Any?>, env: Canvas
  */
 internal const val COMPONENT_FORWARDS_MODIFIER_PROP = "portal.forwardsModifier"
 
+/** portal-core's `SLOT_PARAM_PROP_PREFIX` (a test in portal-ingest keeps the two equal): the prop that names a slot lambda's parameter. */
+internal const val SLOT_PARAM_PROP_PREFIX = "portal.slotParam:"
+
 private const val PLACEHOLDER_BOX = "dev.keliver.compose.foundation.layout.Box#1"
 private const val PLACEHOLDER_TEXT = "dev.keliver.compose.material3.Text#7"
 
@@ -436,12 +439,15 @@ internal class CanvasArgs(
   private fun bound(name: String): String? = (values[name] as? PropValue.Bind)?.let { (lookup(it.field) as? String)?.trim() }
 
   /** A Compose value, decoded from its wire JSON with its own codec (null: absent or `null`). */
+  @Suppress("UNCHECKED_CAST")
   public fun <T> value(name: String, codec: KSerializer<T>): T? {
     val given = values[name]
     val lit = when (given) {
       is PropValue.Lit -> given
       // MS4-30: a component's Compose-typed parameter holds its wire JSON (an instance's literal or the signature's default).
       is PropValue.Bind -> when (val bound = lookup(given.field)) {
+        // MS4-29: the value the slot's owner passed to its content (`Scaffold`'s measured padding), of the type the ingest checked.
+        is SlotValue -> return bound.value as T
         is String -> PropValue.Lit("c", s = bound)
         null -> return null
         else -> return null.also { env.problem("$owner: `$name` is bound; the ED0 canvas draws a bound Compose value at its default") }
@@ -502,6 +508,9 @@ internal class CanvasArgs(
   private fun lookup(field: String): Any? = valueOf(field, items, env)
 }
 
+/** A slot lambda's real argument, in a node's value map under the content's own name for it (see [CanvasSlots.Render]). */
+internal class SlotValue(val value: Any)
+
 /** A node's slots: its own children (one required content slot) or its `slot:<name>` nodes' children. */
 internal class CanvasSlots(
   private val node: DocNode.Widget,
@@ -526,14 +535,17 @@ internal class CanvasSlots(
 
   /** The slot [name]'s content, its scoped modifiers resolved against [scope] (the slot lambda's receiver). */
   @Composable
-  public fun Render(name: String, scope: Any?) {
+  public fun Render(name: String, scope: Any?, slotValue: Any? = null) {
     val children = if (slotted) {
       (node.children.firstOrNull { it is DocNode.Widget && it.type == "slot:$name" } as? DocNode.Widget)?.children.orEmpty()
     } else {
       node.children
     }
     val inner = scopes.with(scope)
-    for (c in children) CanvasNode(c, env, items, inner)
+    // MS4-29: the value the owner passes its content (`Scaffold`'s padding) is visible under the author's own name for it.
+    val declared = (node.props[SLOT_PARAM_PROP_PREFIX + name] as? PropValue.Lit)?.s
+    val values = if (declared != null && slotValue != null) items + (declared to SlotValue(slotValue)) else items
+    for (c in children) CanvasNode(c, env, values, inner)
   }
 
   /**
@@ -596,6 +608,8 @@ internal class CanvasSlots(
   /** The list a lazy `items` node iterates:the preview value of its source, or an empty list with the reason. */
   private fun lazySource(w: DocNode.Widget): List<Any?> {
     val source = (w.props["items"] as? PropValue.Lit)?.s.orEmpty()
+    // MS4-29: `items(12) { index -> }`: a count literal is the indices 0 until 12 (the guest's `items(count)` is `items(0 until count)`).
+    source.trim().takeIf { t -> t.isNotEmpty() && t.all { it.isDigit() } }?.toIntOrNull()?.let { n -> return List(n) { it } }
     val value = if (source in items) items[source] else env.bind(source)
     return (value as? List<*>) ?: emptyList<Any?>().also {
       env.problem("a lazy list's source `$source` has no list value in the preview (a binding with a preview value is drawn; code is not evaluated)")

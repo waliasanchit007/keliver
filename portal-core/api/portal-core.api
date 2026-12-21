@@ -111,6 +111,7 @@ public final class dev/keliver/portal/ComponentExpansionKt {
 public final class dev/keliver/portal/ComponentModelKt {
 	public static final field COMPONENT_FORWARDS_MODIFIER_PROP Ljava/lang/String;
 	public static final field COMPONENT_SOURCE_HANDLE_PROP Ljava/lang/String;
+	public static final field SLOT_PARAM_PROP_PREFIX Ljava/lang/String;
 	public static final fun cycleDiagnostic (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun getAcceptsModifier (Ldev/keliver/portal/ComponentSpec;)Z
 	public static final fun getOnDependencyCycle (Ldev/keliver/portal/ComponentSpec;)Z

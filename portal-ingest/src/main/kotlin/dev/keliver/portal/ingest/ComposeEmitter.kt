@@ -16,6 +16,7 @@
 package dev.keliver.portal.ingest
 
 import dev.keliver.portal.ComponentRegistry
+import dev.keliver.portal.SLOT_PARAM_PROP_PREFIX
 import dev.keliver.portal.document.DocNode
 
 /**
@@ -100,7 +101,15 @@ internal object ComposeEmitter {
         "slot" -> {
           positional = false
           val children = slotChildren(node, entry, p) ?: continue
-          lambdas += p to block(null, children, indent, env)
+          // MS4-29: a copied node whose content reads its slot's parameter keeps the author's name for it (`{ innerPadding -> … }`).
+          val declared = (node.props[SLOT_PARAM_PROP_PREFIX + p.name] as? dev.keliver.portal.document.PropValue.Lit)?.s
+          val outer = spell.lambdaParams
+          if (declared != null) spell.lambdaParams = outer + declared
+          try {
+            lambdas += p to block(null, children, indent, env, declared?.takeIf { it != "it" })
+          } finally {
+            spell.lambdaParams = outer
+          }
         }
         "lazy-content" -> {
           positional = false
@@ -145,9 +154,11 @@ internal object ComposeEmitter {
     children: List<DocNode>,
     indent: String,
     env: Env,
+    /** The lambda's parameter (`{ innerPadding -> … }`), when a slot declares one the content reads. */
+    param: String? = null,
   ): String {
     val inner = indent + STEP
-    val open = if (name == null) "{" else "$name {"
+    val open = if (name == null) (if (param == null) "{" else "{ $param ->") else "$name {"
     if (children.isEmpty()) return "$open\n$indent}"
     val body = children.joinToString("\n") { inner + write(it, inner, env) }
     return "$open\n$body\n$indent}"

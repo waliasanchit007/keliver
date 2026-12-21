@@ -694,6 +694,8 @@ final const val dev.keliver.portal/CONDITION_JOIN_PROP // dev.keliver.portal/CON
     final fun <get-CONDITION_JOIN_PROP>(): kotlin/String // dev.keliver.portal/CONDITION_JOIN_PROP.<get-CONDITION_JOIN_PROP>|<get-CONDITION_JOIN_PROP>(){}[0]
 final const val dev.keliver.portal/ELSE_TYPE // dev.keliver.portal/ELSE_TYPE|{}ELSE_TYPE[0]
     final fun <get-ELSE_TYPE>(): kotlin/String // dev.keliver.portal/ELSE_TYPE.<get-ELSE_TYPE>|<get-ELSE_TYPE>(){}[0]
+final const val dev.keliver.portal/SLOT_PARAM_PROP_PREFIX // dev.keliver.portal/SLOT_PARAM_PROP_PREFIX|{}SLOT_PARAM_PROP_PREFIX[0]
+    final fun <get-SLOT_PARAM_PROP_PREFIX>(): kotlin/String // dev.keliver.portal/SLOT_PARAM_PROP_PREFIX.<get-SLOT_PARAM_PROP_PREFIX>|<get-SLOT_PARAM_PROP_PREFIX>(){}[0]
 
 final val dev.keliver.portal/LOGIC_NODE_TYPES // dev.keliver.portal/LOGIC_NODE_TYPES|{}LOGIC_NODE_TYPES[0]
     final fun <get-LOGIC_NODE_TYPES>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal/LOGIC_NODE_TYPES.<get-LOGIC_NODE_TYPES>|<get-LOGIC_NODE_TYPES>(){}[0]
