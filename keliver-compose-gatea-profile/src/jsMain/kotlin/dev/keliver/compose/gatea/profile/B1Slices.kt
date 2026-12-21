@@ -38,6 +38,7 @@ import dev.keliver.sample.threeway.B1Shell
 import dev.keliver.sample.threeway.HeavyDetailShellBound
 import dev.keliver.sample.threeway.HeavyDetailShellSectioned
 import dev.keliver.sample.threeway.ListShellSectioned
+import dev.keliver.sample.threeway.ListShellSectionedBound
 import dev.keliver.sample.threeway.ListSkeletonRows
 import dev.keliver.sample.threeway.ThreewayStack
 import dev.keliver.sample.threeway.b1ShellContent
@@ -82,6 +83,11 @@ internal class B1SliceStack(
     }
     entry?.held?.release()
     sectionSet?.compositions?.forEach { it.held.release() }
+  }
+
+  /** The list kind's data arrival (the bench's `b1rows`): the rows shown change in one snapshot. */
+  fun rowsWrite(rows: Int) {
+    Snapshot.withMutableSnapshot { B1BindState.rows = rows }
   }
 
   /** The item whose detail is composed hidden; null: none. */
@@ -159,7 +165,9 @@ internal class B1SliceStack(
             CompositionLocalProvider(LocalSectionHost provides host) {
               ExtraRetainedEntry(key = B1Wire.contentEpochKey(host.epoch), hostBack = false, modifier = Fill) {
                 Column(Fill.background(Color.White)) {
-                  if (shell.rowsPerSection > 0) {
+                  if (shell == B1Shell.ListData) {
+                    ListShellSectionedBound(ListSkeletonRows, shell.rowsPerSection) { i, block -> Section(i) { block() } }
+                  } else if (shell.rowsPerSection > 0) {
                     ListShellSectioned(ListSkeletonRows, shell.rowsPerSection) { i, block -> Section(i) { block() } }
                   } else if (bound) {
                     HeavyDetailShellBound(onBack = {}, count = count) { i, block -> Section(i) { block() } }

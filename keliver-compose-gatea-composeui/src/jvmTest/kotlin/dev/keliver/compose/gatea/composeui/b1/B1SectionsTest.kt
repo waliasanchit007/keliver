@@ -66,8 +66,25 @@ abstract class B1SectionsTestBase(
 
   private val names = listOf("main", "chrome") + (0 until n).map { "s$it" }
 
-  /** Every order of the N+2 recomposers. */
-  private val orders: List<List<Int>> = permutations((0 until n + 2).toList())
+  /**
+   * The orders the recomposers step in: every one up to four recomposers (24) or five (120 is more than the 512 MB
+   * test JVM holds across the suite's loops, so it is not run). With more: EVERY order of the main composition, the
+   * chrome and the frame section (the three that take part in the bind's own state: 6), each with six seeded
+   * random placements of the row sections among them (36 orders in all, the same on every run).
+   */
+  private val orders: List<List<Int>> = if (n + 2 <= 4) {
+    permutations((0 until n + 2).toList())
+  } else {
+    val random = kotlin.random.Random(534)
+    permutations(listOf(MAIN, CHROME, S0)).flatMap { base ->
+      List(6) {
+        val rows = (S0 + 1 until n + 2).toMutableList()
+        val order = base.toMutableList()
+        while (rows.isNotEmpty()) order.add(random.nextInt(order.size + 1), rows.removeAt(random.nextInt(rows.size)))
+        order
+      }
+    }
+  }
 
   /** The last section's recomposer. */
   private val last = S0 + n - 1
@@ -152,8 +169,11 @@ abstract class B1SectionsTestBase(
       assertTrue("Summary" in texts && "Pay" in texts && (0 until n).all { "Part $it" in texts }, "$texts")
       assertTrue(f.drawn().has("row 1"), "the list stays drawn: ${f.drawn()}")
       if (list) {
-        // The skeleton rule: the chrome's own composition holds no widget of its own, only the placeholders.
-        assertEquals(n, f.host.container!!.entry(entry.id)!!.sectionEntries().size)
+        // The skeleton rule: the chrome places one placeholder per section, and every text of the entry is
+        // under one of them (the chrome's own composition has no text: the fixture's DetailListKind emits none).
+        val host = f.host.container!!.entry(entry.id)!!
+        assertEquals(n, host.sectionEntries().size)
+        assertEquals(f.textsOf(entry.id).size, host.sectionEntries().sumOf { f.textsUnder(it).size }, "every text is in a section")
       }
     } finally {
       f.close()
@@ -625,6 +645,14 @@ class B1ListSectionsTest : B1SectionsTestBase(list = true, lazy = false)
 /** The heavy kind with each section's composition created at its own call. */
 @OptIn(ExperimentalTestApi::class)
 class B1LazySectionsTest : B1SectionsTestBase(list = false, lazy = true)
+
+/**
+ * The MEASURED list shape: the frame and FOUR row sections (SECTIONS.md, "The list kind"): six recomposers, 720 orders
+ * are too many for the test JVM, so 36 (every order of the main composition, the chrome and the frame, each with six
+ * seeded placements of the row sections: see [B1SectionsTestBase]'s `orders`).
+ */
+@OptIn(ExperimentalTestApi::class)
+class B1ListMeasuredShapeSectionsTest : B1SectionsTestBase(list = true, lazy = false, rowSections = 4)
 
 /** The list kind with each section's composition created at its own call. */
 @OptIn(ExperimentalTestApi::class)

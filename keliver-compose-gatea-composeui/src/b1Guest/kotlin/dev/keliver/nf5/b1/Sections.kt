@@ -114,6 +114,11 @@ public class SectionSet(
   /**
    * One call: the next uncomposed section is composed (to [shouldPause]) and, when complete, applied.
    * With lazy creation its composition (recomposer, job, coroutine) is created here, in this call.
+   *
+   * Do not touch a map entry after removing it: the JVM's `LinkedHashMap` tolerates it and the guest's JavaScript
+   * map throws `ConcurrentModificationException` ("the backing map has been modified after this entry was
+   * obtained"). The first version of this method did, and passed every host test; only the QuickJS profile run
+   * (`b1sec=1`) found it. A change to this class needs that run, not only the JVM tests.
    */
   public fun sliceNext(shouldPause: ShouldPauseCallback): Boolean {
     val firstKey = lazyPending.keys.firstOrNull()

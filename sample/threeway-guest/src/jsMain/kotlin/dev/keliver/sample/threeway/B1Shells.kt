@@ -104,6 +104,15 @@ enum class B1Shell(
   ListR3Lazy("list-r3-lazy", sections = 5, rowsPerSection = 3, lazy = true),
   HeavyS4Lazy("heavy-s4-lazy", sections = 4, lazy = true),
   HeavyS6Lazy("heavy-s6-lazy", sections = 6, lazy = true),
+
+  /**
+   * The list kind's REAL bind (B1BoundShells.kt): prepared as the 3-row skeleton, the data's arrival removes the row
+   * sections and composes a LazyColumn of [B1BindState.rows] rows in the chrome ([ListShellSectionedBound]).
+   */
+  ListData("blist-r3", sections = 5, rowsPerSection = 3),
+
+  /** The ordinary open of that screen, unprepared: the frame and a LazyColumn of [ListSkeletonRows] data rows in one go ([ListOpenShell]). */
+  ListOpen("blist-open"),
   ;
 
   /** A shell the bind fills with data ([HeavyDetailShellBound]). */
@@ -126,7 +135,9 @@ fun b1ShellContent(shell: B1Shell): (@Composable () -> Unit)? = when (shell) {
   B1Shell.Full, B1Shell.HeavyS2, B1Shell.HeavyS4, B1Shell.HeavyS6, B1Shell.BoundS2, B1Shell.BoundS4, B1Shell.BoundS6,
   B1Shell.PlaceS2, B1Shell.PlaceS4, B1Shell.PlaceS6,
   B1Shell.ListR2, B1Shell.ListR3, B1Shell.ListR4, B1Shell.ListR3Lazy, B1Shell.HeavyS4Lazy, B1Shell.HeavyS6Lazy,
+  B1Shell.ListData,
   -> null
+  B1Shell.ListOpen -> { { ListOpenShell(ListSkeletonRows) } }
   B1Shell.List11 -> { { ListShell(ListSkeletonRows) } }
 }
 

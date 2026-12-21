@@ -549,6 +549,20 @@ internal class ProfileRun(
     return result("b1bindstep", start)
   }
 
+  /**
+   * NF5 B1 list kind (SECTIONS.md, "The list kind's bind"): the data's arrival on a prepared, bound `blist-r3`
+   * entry: [rows] data rows replace the skeleton's row sections (a LazyColumn in the chrome). `all`: every
+   * composition in this one call; else only the chrome's frame (the rows grow in steps: one call each).
+   */
+  fun b1Rows(rows: Int, all: Boolean): StepResult {
+    val stack = checkNotNull(b1Stack) { "b1rows needs b1=1" }
+    reset()
+    val start = now()
+    stack.rowsWrite(rows)
+    settleClocks(if (all) stack.clocks.toList() else listOf(stack.clocks[1]))
+    return result("b1rows", start)
+  }
+
   fun b1Clocks(): Int = checkNotNull(b1Stack).clocks.size
 
   /** NF5 B1: a tap during the slices: the paused composition is cancelled (its work dropped). */
@@ -772,6 +786,9 @@ private fun command(c: String): String {
     "b1bind" -> current!!.b1BindAll().toJson()
     "b1bindstep" -> current!!.b1BindStep(arg.toInt()).toJson()
     "b1clocks" -> current!!.b1Clocks().toString()
+    // NF5 B1 list kind's data arrival: b1rows:<n> (every composition, one call), b1rowsstep:<n> (the chrome only).
+    "b1rows" -> current!!.b1Rows(arg.toInt(), all = true).toJson()
+    "b1rowsstep" -> current!!.b1Rows(arg.toInt(), all = false).toJson()
     "b1emit" -> current!!.b1Emit().toJson()
     "b1cancel" -> {
       current!!.b1Cancel()

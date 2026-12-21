@@ -78,6 +78,18 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["b1list"] != null) {
+    // NF5 B1 list kind's bind (docs/nf5-b1/SECTIONS.md, "The list kind's bind"): `b1list=1`, `shells=blist-r3+blist-open`.
+    try {
+      runBlocking(dispatcher) {
+        b1ListRuns(bundle, manifest, dispatcher, (a["shells"] ?: "blist-r3+blist-open").split('+'), warmup, iterations, items, File(out, "$label.jsonl"))
+      }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   if (a["b1sec"] != null) {
     // NF5 B1 sections (docs/nf5-b1/SECTIONS.md): `b1sec=1`, `shells=heavy+heavy-s2+heavy-s4`.
     try {
@@ -1041,6 +1053,130 @@ private fun b1BindRuns(
       lines += line
       println("QUICKJS_B1_BIND $line")
       println("QJS B1 bind shell=$shell: compositions $n; all in one call ${med(allMs)} (p90 ${p90(allMs).r()}) ms, ${med(allBytes)} bytes; split total ${med(splitTotals)}, max step ${med(maxSteps)}: " + steps.indices.joinToString(" ") { med(steps[it]) })
+    } finally {
+      zipline.close()
+    }
+  }
+  file.writeText(lines.joinToString("\n", postfix = "\n"))
+}
+
+/**
+ * NF5 B1 list kind's REAL bind (docs/nf5-b1/SECTIONS.md, "The list kind's bind"). `blist-r3`: the 11-row skeleton
+ * prepared in calls (a frame section and four row sections), the tap's bind (`b1bind`), then the data's arrival: the
+ * row sections are removed and a LazyColumn of 11 data rows composed in the chrome, (one) in ONE call with every
+ * recomposer, or (steps) 3 rows per call (3, 6, 9, 11), each call with its own batch. `blist-open`: the ordinary
+ * open of the same screen, unprepared, in one go (the frame and the LazyColumn of 11 rows).
+ */
+private fun b1ListRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  shells: List<String>,
+  warmup: Int,
+  iterations: Int,
+  items: Int,
+  file: File,
+) {
+  val lines = ArrayList<String>()
+  fun field(json: String, name: String): Double = json.substringAfter("\"$name\":").takeWhile { it == '-' || it == '.' || it.isDigit() }.toDouble()
+  for (shell in shells) {
+    val zipline = Zipline.create(dispatcher)
+    try {
+      val quickJs = zipline.quickJs
+      for ((id, module) in manifest.modules) {
+        val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+        zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+      }
+      if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+        quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+      }
+      fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+      fun timed(c: String): Pair<Double, String> {
+        val t = System.nanoTime()
+        val r = cmd(c)
+        return (System.nanoTime() - t) / 1e6 to r
+      }
+      cmd("init:mode=kotlinx,items=$items,b1=1,heavy=0")
+      cmd("first")
+      val line: String
+      if (shell == "blist-open") {
+        val ms = ArrayList<Double>()
+        val bytes = ArrayList<Double>()
+        repeat(warmup + iterations) { i ->
+          val (t, r) = timed("b1prep:${i % 5}:0:$shell")
+          val wire = cmd("wire")
+          check("Order 1010" in wire && "Orders" in wire) { "b1 list shell=$shell: the batch lacks the rows" }
+          cmd("b1reset")
+          if (i >= warmup) {
+            ms += t
+            bytes += field(r, "bytes")
+          }
+        }
+        line = """{"b1list":1,"shell":"$shell","engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,"openMs":${med(ms)},"openP90Ms":${p90(ms).r()},"bytes":${med(bytes)}}"""
+        println("QJS B1 list shell=$shell: ordinary open ${med(ms)} ms (p90 ${p90(ms).r()}), ${med(bytes)} bytes")
+      } else {
+        fun prepare(i: Int) {
+          cmd("b1prep:${i % 5}:1:$shell")
+          while (true) {
+            val r = cmd("b1call")
+            cmd("b1emit")
+            if ("\"done\":true" in r) break
+          }
+        }
+        val tap = ArrayList<Double>()
+        val one = ArrayList<Double>()
+        val oneBytes = ArrayList<Double>()
+        repeat(warmup + iterations) { i ->
+          prepare(i)
+          val (tapMs, _) = timed("b1bind")
+          val (ms, r) = timed("b1rows:11")
+          val wire = cmd("wire")
+          check("Order 1010" in wire) { "b1 list shell=$shell one call: the batch lacks the last row" }
+          cmd("b1reset")
+          if (i >= warmup) {
+            tap += tapMs
+            one += ms
+            oneBytes += field(r, "bytes")
+          }
+        }
+        val steps = ArrayList<ArrayList<Double>>()
+        val stepBytes = ArrayList<ArrayList<Double>>()
+        val stepTotals = ArrayList<Double>()
+        val counts = listOf(3, 6, 9, 11)
+        repeat(warmup + iterations) { i ->
+          prepare(i)
+          cmd("b1bind")
+          val ms = ArrayList<Double>()
+          val by = ArrayList<Double>()
+          val seen = StringBuilder()
+          for (n in counts) {
+            val (t, r) = timed("b1rowsstep:$n")
+            ms += t
+            by += field(r, "bytes")
+            seen.append(cmd("wire"))
+          }
+          check("Order 1010" in seen) { "b1 list shell=$shell steps: the batches lack the last row" }
+          cmd("b1reset")
+          if (i >= warmup) {
+            while (steps.size < counts.size) {
+              steps += ArrayList<Double>()
+              stepBytes += ArrayList<Double>()
+            }
+            counts.indices.forEach { k ->
+              steps[k] += ms[k]
+              stepBytes[k] += by[k]
+            }
+            stepTotals += ms.sum()
+          }
+        }
+        val perStep = counts.indices.joinToString(",") { k -> """{"rows":${counts[k]},"ms":${med(steps[k])},"bytes":${med(stepBytes[k])}}""" }
+        line = """{"b1list":1,"shell":"$shell","engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,"tapMs":${med(tap)},""" +
+          """"oneMs":${med(one)},"oneP90Ms":${p90(one).r()},"oneBytes":${med(oneBytes)},"stepsTotalMs":${med(stepTotals)},"perStep":[$perStep]}"""
+        println("QJS B1 list shell=$shell: tap ${med(tap)}; arrival in one call ${med(one)} (p90 ${p90(one).r()}) ms, ${med(oneBytes)} bytes; in steps of 3: " + counts.indices.joinToString(" ") { med(steps[it]) } + " total ${med(stepTotals)}")
+      }
+      lines += line
+      println("QUICKJS_B1_LIST $line")
+      cmd("close")
     } finally {
       zipline.close()
     }
