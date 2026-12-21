@@ -1056,7 +1056,9 @@ private fun insertPlaceForSelection(): Pair<Int, Int?>? {
     sel != null && sel != portalTree.value.id -> dropPlace(portalTree.value, sel, DropZone.After, ::acceptsChildrenNode)
     // A generated screen's root IS the Column (a legacy tree wraps its content in the first child): with nothing selected the
     // new node goes at the end of the root, not into the first widget under it (MS4-30).
-    // A root that takes no children (a Scaffold's slots are nodes of their own) falls to the first widget under it.
+    // A root that takes no children (a Scaffold's slots are nodes of their own) falls to the first widget under it: the slot to
+    // insert into (content, not topBar) is the author's choice, who selects it; with nothing selected the first slot is as good
+    // as any and picking `content` by name would be a guess about every slotted root.
     generatedRootTakesChildren(portalTree.value.type, composeCatalog) -> portalTree.value.id to lastChildHandle(portalTree.value.id)?.v?.toInt()
     else -> (portalTree.value.children.firstOrNull()?.id ?: portalTree.value.id).let { it to lastChildHandle(it)?.v?.toInt() }
   }

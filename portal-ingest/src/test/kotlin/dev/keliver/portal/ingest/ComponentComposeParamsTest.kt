@@ -407,16 +407,19 @@ class ComponentComposeParamsTest {
     assertFalse(c.spec.transparent, "forwarding to Other and to Card is two widgets: ${c.spec.diagnostic}")
   }
 
-  @Test fun aParameterSpelledFullyQualifiedOrAsASubtypeIsRecognizedByItsResolvedName() {
-    val color = component("label: String, tint: androidx.compose.ui.graphics.Color", "Card { Text(text = label, color = tint) }")
+  @Test fun aParameterSpelledFullyQualifiedIsRecognizedOnlyAsTheGuestsOwnType() {
+    val color = component("label: String, tint: dev.keliver.compose.ui.graphics.Color", "Card { Text(text = label, color = tint) }")
     assertTrue(color.spec.transparent, color.spec.diagnostic)
-    val dp = component("label: String, gap: androidx.compose.ui.unit.Dp", "Card(modifier = Modifier.padding(gap)) { Text(text = label) }")
+    val dp = component("label: String, gap: dev.keliver.compose.ui.unit.Dp", "Card(modifier = Modifier.padding(gap)) { Text(text = label) }")
     assertTrue(dp.spec.transparent, dp.spec.diagnostic)
-    val shape = component("label: String, shape: RoundedCornerShape", "Card(shape = shape) { Text(text = label) }")
-    assertTrue(shape.spec.transparent, shape.spec.diagnostic)
-    // A name outside Compose's packages is not Compose's `Color`.
+    // androidx's `Color` is not the guest's: an edit would write the guest's value into it.
+    val androidx = component("label: String, tint: androidx.compose.ui.graphics.Color", "Card { Text(text = label, color = tint) }")
+    assertFalse(androidx.spec.transparent)
     val other = component("label: String, tint: my.theme.Color", "Card { Text(text = label, color = tint) }")
     assertFalse(other.spec.transparent)
+    // A shape subtype is read as a plain `Shape`, which the parameter would reject: refused, as before.
+    val shape = component("label: String, shape: RoundedCornerShape", "Card(shape = shape) { Text(text = label) }")
+    assertFalse(shape.spec.transparent)
   }
 
   @Test fun aColorParameterFeedsOnlyAColorArgument() {

@@ -28,17 +28,20 @@ internal object AppComponentEntry {
   /** The generated value type a component parameter's declared [typeText] (`Color`, `Dp?`, …) names, or null. */
   fun composeParamType(typeText: String): String? {
     val text = typeText.removeSuffix("?").trim()
-    // Spelled fully qualified (`androidx.compose.ui.graphics.Color`): by the resolved name, when the package is Compose's own.
-    val name = if ('.' in text) text.takeIf { it.startsWith("androidx.compose.") }?.substringAfterLast('.') ?: return null else text
-    return when (name) {
+    // Spelled fully qualified: only the guest's own type (`dev.keliver.compose.ui.graphics.Color`) is the generated value type;
+    // an `androidx.compose.*` one is not (an edit would write the guest's `Color(0xFF…)` into it), nor is a typealias or a shape
+    // subtype (`RoundedCornerShape` is read as a plain `Shape`, which the parameter would reject): those stay refused.
+    if ('.' in text) return text.takeIf { it in GUEST_VALUE_TYPES }
+    return when (text) {
       "Color" -> ComposeValues.COLOR
       "Dp" -> ComposeValues.DP
       "TextUnit" -> ComposeValues.TEXT_UNIT
-      // A `Shape` and the shapes a parameter is declared with, which a `Shape` argument takes.
-      "Shape", "RoundedCornerShape", "CutCornerShape", "CornerBasedShape" -> ComposeValues.SHAPE
+      "Shape" -> ComposeValues.SHAPE
       else -> null
     }
   }
+
+  private val GUEST_VALUE_TYPES = setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)
 
   /** Whether the instance [n] is written through [entry]: it holds a Compose value or a Compose modifier chain. */
   fun routes(n: DocNode.Widget): Boolean =
