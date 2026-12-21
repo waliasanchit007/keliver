@@ -136,6 +136,152 @@ Reading:
   is the cost B3's idle policy should weigh (prepare a kind only when its preparation is likely to
   finish before a tap).
 
+## Bind cost
+
+Added 2026-12-21 (the step "What is left" (a) named). **Question:** what does the guest do between the tap
+and "every composition has applied the bound data", for the heavy kind as one go, as 2, 4 and 6 sections,
+and does it fit the open's budget (SHOW_BEFORE_COMPUTE: G <= 25 ms on the A12 for the guest's part of an
+open; R0's floor G = 22.4 ms was the simple kind)? **Zipline QuickJS on the Mac, nothing run on a phone.**
+
+**Answer.** **No: the bind of the heavy detail does not fit G <= 25 ms in any design, sectioned or not.**
+As one call it is **241-250 ms on the A12 estimate** (21.0-21.8 ms Mac; **six sections add +0.8 ms (+4%) to one go's 21.0: real
+(the ranges do not overlap) and small**; two sections are -2%, inside the noise: the bind's cost is the
+data, not the compositions). Even when the data only changes properties of Texts that already exist ("in place"), it is
+79 ms (one go) to 115 ms (six sections), and then the sections do cost: +23% (two), +33% (four), +45% (six).
+What sections do is **bound the call**: split per composition, the largest call is 227 ms (one go), 88 ms
+(two sections), 54 (four) and **49 ms (six)**. The tap's own call (the snapshot write, the main composition
+and the chrome) is **20 ms with six sections**, against 235 ms for one go. **That 20 ms is a bound on one
+call (the tap's task), NOT G**: G is the guest's running time from the click until the content is composed
+(SHOW_BEFORE_COMPUTE, R0's G), and with I14 holding the reveal until every section is bound that is the
+whole split total, about 265 ms on the A12; no design's G fits 25. Of the eight calls only the tap's call
+(20 ms with the chrome), the chrome's (5 ms) and the actions and footer's (12 ms) are under 25 each; the
+six sections' calls are 45-49 ms.
+**Binding sections lazily does not help for the heavy kind:** see "Lazy binding" below.
+
+### What was measured
+
+Bench code only (`B1BoundShells.kt`, `B1Slices.kt`, `GuestProfileMain.kt` `b1bind*`, `QuickJsProfile.kt`
+`b1BindRuns`; run with `b1bind=1`). A shell is prepared as before (one go, or the chrome and each section
+in a call), then the tap's bind is timed on the JVM harness's clock:
+
+- **The bind** is what B1Nav's `bind` does to the guest: the entry's `epoch` (1 -> 2) and `route` (the data,
+  `"A1042"`) are written in ONE snapshot (`Snapshot.withMutableSnapshot`), and every composition's held
+  effects are released. Then every recomposer that read them (the main composition: the entry's key carries
+  the epoch; the chrome: its content root's key and, in the 2 and 4 section designs, the header, amount,
+  chips, actions and footer; each section: its content root's key and its data) runs its frame and applies.
+  Each of the entry's compositions has a frame clock of its own (`B1SliceStack.clocks`), so a recomposer
+  can be stepped alone.
+- **The data fills the shell in place** (the bound shells, `bheavy*`): every value bar becomes a Text (the
+  bar's node is removed, the Text's created), the title says "Order A1042", the chips and the footer get
+  text; the data is read at the root of each composition's content and passed down as a parameter.
+  The **in place** variant (`pheavy*`) has a Text for every value from the start (empty while loading), so
+  the bind only changes text properties: a **lower bound** (the loading look would need another way to draw
+  the bars, for example a background on the Text, which is not modelled here).
+- **As one call** (`b1bind`): the write, then all the recomposers' frames, one batch. **Split per
+  composition** (`b1bindstep:k`): step 0 is the write plus the main composition, step 1 the chrome, steps
+  2.. the sections, each a call with its own batch (what the host would run between two frames).
+- **The compositions:** the one-go shell has 2 recomposers (the main composition and the entry), two
+  sections 4, four sections 6, six sections **8 (the main composition, the chrome and six sections: the
+  "7 compositions" of the entry, plus the main one)**.
+- 3 warm-up + 20 iterations, **three separate runs** (`build/bind/r1-r3`, the cases in a different order
+  each run), the median of the three runs' medians, the range in brackets, ms. **A12 = Mac x 11.5, p90 = +5%**
+  (SPEED.md's calibration). Every iteration checks that the batches carry the data ("Order A1042", the
+  last section's values and the footer).
+- **Not measured:** the host's cost to apply N batches (the reveal's side), the entry's move to the top of
+  the container (B1's reorder), effects (the shells have none), a bind with formatted values (one string is
+  reused), a bind with an artificial gap between the write and the frames.
+
+### The table: the bound shells (a bar becomes a Text), heavy kind
+
+| Design | Compositions | All in ONE call, Mac | One call, A12 est. (p90) | Same bind split per composition: total, Mac | Largest call, Mac | Largest call, A12 est. (p90) | Batch |
+|---|---|---|---|---|---|---|---|
+| **One go** | 2 | 20.96 (20.68-20.98) | **241 (253)** | 20.43 (20.40-20.48) | 19.77 (19.75-19.78) | 227 (239) | 35.5 KB |
+| **2 sections** | 4 | 20.47 (20.36-22.05) | **235 (247)** | 20.87 (20.48-21.52) | 7.67 (7.56-7.94) | **88 (93)** | 35.7 KB |
+| **4 sections** | 6 | 21.40 (21.38-24.07) | **246 (258)** | 21.32 (21.30-22.54) | 4.68 (4.66-4.92) | **54 (57)** | 35.9 KB |
+| **6 sections, skeleton chrome** | 8 | 21.77 (21.75-23.33) | **250 (263)** | 23.05 (22.49-31.26) | 4.28 (3.99-8.28) | **49 (52)** | 36.0 KB |
+
+"vs one go": all in one call -2%, +2%, +4% for 2, 4, 6 sections (two sections' range overlaps one go's (20.36-22.05
+against 20.68-20.98): noise; **four and six sections' ranges do not (their lowest runs, 21.38 and 21.75, are
+above one go's highest, 20.98): +0.4 and +0.8 ms, real and small**); split total +2%, +4%, +13% (six sections' range includes one run of 31.26,
+an outlier whose max step was 8.28; the other two runs 22.49 and 23.05).
+
+The six-section bind, call by call (Mac median of the three runs; A12 estimate in brackets):
+
+| Call | write + main composition | chrome (skeleton) | header + amount + chips | blocks 1-4 | actions + footer |
+|---|---|---|---|---|---|
+| ms Mac (A12 est.) | 1.24 (14) | 0.47 (5) | 3.89 (45) | 4.05, 4.03, 4.07, 4.06 (46-47) | 1.06 (12) |
+
+So the tap's own call with six sections (write + main + chrome) is **1.71 ms Mac, 20 ms on the A12**: that call
+is under 25 ms, but it is one call, not G (see the answer). Each section is 45-47 ms in the median (the
+data's own cost; 49 is the median of each iteration's largest call); the eight calls total 23.05 ms (265 ms;
+the median of the totals, not the sum of the medians above, 22.87).
+
+### The table: in place (the data only changes properties), heavy kind
+
+| Design | Compositions | All in ONE call, Mac | One call, A12 est. | Split total, Mac | Largest call, Mac | Largest call, A12 est. | Batch |
+|---|---|---|---|---|---|---|---|
+| **One go** | 2 | 6.89 (6.70-7.23) | **79** | 6.89 (6.82-7.26) | 6.19 (6.15-6.44) | 71 | 2.2 KB |
+| **2 sections** | 4 | 8.47 (8.07-8.48) | **97** | 8.26 (8.14-8.76) | 2.82 (2.76-2.91) | 32 | 2.4 KB |
+| **4 sections** | 6 | 9.15 (9.12-9.88) | **105** | 9.31 (9.30-10.01) | 1.86 (1.85-1.99) | 21 | 2.5 KB |
+| **6 sections, skeleton chrome** | 8 | 9.96 (9.94-10.64) | **115** | 10.71 (10.19-10.91) | 1.70 (1.62-1.79) | **20** | 2.6 KB |
+
+Against one go: +23%, +33%, +45% in one call (distinguishable: the three-run ranges are apart). Here a
+composition's fixed cost shows: **about 0.5 ms Mac (6 ms on the A12) per composition** (its recomposer's
+frame, the applier's begin/end, its own batch, about 75 bytes) on top of a bind that is only 6.9
+ms. The per-section calls are 20 ms (six sections), and the tap's call (write + main + chrome) 1.74 ms,
+**20 ms**.
+
+### Reading
+
+- **Against the budget:** a bind that creates the data's nodes (bar -> Text, **99 values**) is as expensive as
+  the preparation itself (**73%** of it: the bind is 21.0 ms Mac of `bheavy`, from this step's runs; the
+  28.5 ms preparation is the plain `heavy` shell of the "What a section costs" table, **another session
+  and another shell**, and `b1BindRuns` does not time preparation; sessions drifted up to 11%, so the
+  ratio is good to about that), and 35 KB of changes. It is 10 times G <= 25, in one go or sectioned. Properties-only is 3-4.6 times G. R0
+  already called heavy out of reach by the floor step alone (111-114.5 ms); this adds that its bind, on top
+  of the floor, is not small. **For a heavy detail the data should not be bound in the tap's task.**
+- **What sections cost the bind: nothing measurable when the bind creates nodes** (-2 to +4% in one call),
+  and about **0.5 ms Mac per composition** when it only sets properties (+23-45%). One bind step per
+  composition is a call of the same shape as the preparation's: 4.3 ms (49 ms) for a 20-widget section
+  against 5.8 ms (66 ms) to prepare it (that 5.8 is the sections table's, **another session**, the
+  plain sectioned shell, not `bheavy`: comparable to about 11%). **A12 calls under 100 ms hold for all the sectioned designs; under
+  75 ms they hold for four and six sections (54 and 49 ms, p90 57 and 52); the two-section design's 88 (93)
+  ms does not leave the 100 ms limit any margin.**
+- **The batch** does not grow with sections (35.5 -> 36.0 KB, +75 bytes per composition for the
+  begin/end of its changes); the bytes are the data's.
+- **Lazy binding (visible first):**
+  - *The tap's call could be only the write, the main composition and the chrome:* **20 ms with six sections
+    (a bound on that call, not G: the bind's G is the split total)** and 64-65 ms with 2 and 4 (the chrome holds the fixed widgets). The sections would
+    then bind one per frame afterwards (45-49 ms each, bound; 18-19 ms in place).
+  - *But it moves the cost, it does not remove it:* the total guest work is the same (about 250 ms A12 for
+    the heavy detail, eight calls), and **I14 keeps the entry Pending until EVERY section is at the bound
+    epoch**, so the reveal waits for the last section: tap -> content is the split total (265 ms of guest
+    work on the A12, 8 calls) plus the frame gaps between them (at least seven, about 16 ms each on an idle
+    phone), rather than 250 ms in one call, in exchange for calls that each fit a frame budget. Without I14 the user would see the shell with some sections filled and others still bars: it
+    breaks I4b's promise that data fills a stable shell once, and it needs a host rule (reveal when the
+    sections in the viewport are bound).
+  - *Visible first has nothing to skip on the heavy kind:* the heavy shell is about 800 dp tall (an
+    **estimate**, not measured: 56 + 8 + 40 + 28 + 4 x ~145 + ~86; the A12 shows about 730 dp of content, so
+    its footer may be off-screen; the conclusion holds either way), against 891 dp for the tallest first viewport in the design tests, so on
+    most phones all six sections are visible. Lazily binding only the off-screen ones pays only on a kind
+    taller than the screen (the list: 11 skeleton rows were 920 dp, so about the same).
+  - *What would help instead:* the bind's cost is the data's nodes (99 values, 21 ms Mac). A shell whose
+    values are Texts from the start roughly **thirds** it (6.9 against 21.0 ms Mac, one go: **measured**,
+    the same three runs; the in-place shell's own preparation was **not** measured, so whether it costs
+    more to prepare is open), at the price of
+    a bar drawn another way. That is the one lever of this step (a shell design, not a bind schedule).
+- **For B2:** (1) the entry controller binds all compositions in the click's own task (as B1Nav does), and
+  the heavy kind's bind will exceed G <= 25 whatever the sectioning, so **the heavy kind needs the data
+  filled in place (property changes) or a bind scheduled across frames with the reveal held by I14**; the
+  simple kind (22 widgets) was not measured here (R0's rebind was 14 ms at a ratio of 12). (2) **Six
+  sections with a skeleton chrome is the best of the sectioned designs for the bind too:** the tap's call
+  is 20 ms (a per-call bound, not G) and no later call passes 49 ms (52 p90); two and four sections have a chrome that holds
+  the fixed widgets and reads the data (4.7 ms Mac, 54 ms, in the tap's call). (3) The reveal has to wait
+  for N batches, so the host's section rule (item 1 below) must count batches from the guest as separate
+  `sendChanges` calls: not measured here (the host's side), the A12 run should include it.
+
+Reproduce: see "How to rerun".
+
 ## What productizing sections in B2 costs, and what changes B0's or B2's design
 
 SPEED.md put productizing sections at 7-9 agent-days. **B2's estimate is not moved by this step, but a
@@ -209,8 +355,8 @@ and effective`, so the existing tap rules apply unchanged. B2's gate is unchange
 
 - The A12: the sectioned shells (this document's six-section skeleton included) on the phone; SPEED.md's
   "A12 follow-up (c)", 1 agent-day, now with `b1call`.
-- The **bind**'s cost with four to eight recomposers (each recomposes and sends its own batch), and the
-  host's cost of applying N batches in the reveal; the first step measured preparation only.
+- The host's cost of applying N batches in the reveal (the guest's bind is measured: "Bind cost"), and
+  the bind's A12 run.
 - The list kind (sections of rows, the viewport-sized skeleton), `heavy=2` (varied structure), iOS,
   nested sections, a tap that arrives while a call runs (a call is synchronous; it cannot), a Section
   that appears conditionally (pinned as broken, B2 requirement 4).
@@ -220,9 +366,9 @@ and effective`, so the existing tap rules apply unchanged. B2's gate is unchange
 
 Next steps BEFORE B2, in this order:
 
-- (a) **The bind's cost across the 7 compositions, measured** (main, chrome, six sections: each recomposes
-  and sends its own batch, the host applies N batches in the reveal; unmeasured today): with the A12 run
-  of the sectioned shells, 1.5.
+- (a) **The bind's cost across the 7 compositions: MEASURED on the Mac, 2026-12-21 ("Bind cost" above)**;
+  what is left of it is the host applying N batches in the reveal, with the A12 run of the sectioned shells
+  (prepare and bind), 1.5.
 - (b) **B0's section node** (item 1 above: `ExtraEntrySection` at extras level 5, the host's registry and
   the rule, the 24-order matrix ported): about 1.5, in or after #517.
 - The list kind's sections and the 11-row skeleton on this stack: 0.5-1.
@@ -237,7 +383,13 @@ Next steps BEFORE B2, in this order:
 # the cost (one go, 2, 4 and 6 sections; run it three times with the shells in another order)
 ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
   "-PprofileArgs=b1sec=1,shells=heavy+heavy-s2+heavy-s4+heavy-s6,warmup=3,iterations=20,label=sec" -PprofileOut=<dir>
+# the bind's cost (bound shells and in place; three runs, the shells in another order)
+./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+  "-PprofileArgs=b1bind=1,shells=bheavy+bheavy-s2+bheavy-s4+bheavy-s6+pheavy+pheavy-s2+pheavy-s4+pheavy-s6,warmup=3,iterations=20,label=bind" -PprofileOut=<dir>
 ```
+
+Bind code: `B1BoundShells.kt` (`HeavyDetailShellBound`, `B1BindState`), `B1Slices.kt` (`bindWrite`, a frame clock
+per composition), `GuestProfileMain.kt` (`b1bind`, `b1bindstep`), `QuickJsProfile.kt` (`b1BindRuns`).
 
 Code: `Sections.kt`, `B1Nav.kt` (the multi-composition controller), `B1SectionsTest.kt`, `B1Fixture.kt`
 (`sectioned`), `B1Host.kt` (`allContentAt`), `B1Shells.kt` (`HeavyDetailShellSectioned`,

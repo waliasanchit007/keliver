@@ -4,6 +4,7 @@
  */
 package dev.keliver.compose.gatea.profile
 
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -15,6 +16,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.layout.Column
@@ -31,12 +33,15 @@ import dev.keliver.nf5.b1.Section
 import dev.keliver.nf5.b1.SectionHost
 import dev.keliver.nf5.b1.SectionSet
 import dev.keliver.nf5.b1.SubcomposedEntry
+import dev.keliver.sample.threeway.B1BindState
 import dev.keliver.sample.threeway.B1Shell
+import dev.keliver.sample.threeway.HeavyDetailShellBound
 import dev.keliver.sample.threeway.HeavyDetailShellSectioned
 import dev.keliver.sample.threeway.ThreewayStack
 import dev.keliver.sample.threeway.b1ShellContent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.plus
 
 /**
  * NF5 B1's slice measurement (docs/nf5-b1/README.md): the three-way app on a stack that composes a
@@ -49,7 +54,34 @@ import kotlinx.coroutines.CoroutineScope
 internal class B1SliceStack(
   private val scope: CoroutineScope,
   private val effects: CoroutineDispatcher,
+  /** The main composition's frame clock; every entry composition gets a clock of its own ([clocks]). */
+  private val mainClock: BroadcastFrameClock,
 ) : ThreewayStack {
+  /**
+   * NF5 B1's bind measurement: the frame clocks in creation order, the main composition's first, then
+   * the entry's chrome, then each section: so one recomposer can be stepped alone ([bindStep]).
+   */
+  val clocks = ArrayList<BroadcastFrameClock>().apply { add(mainClock) }
+
+  private fun compositionScope(): CoroutineScope {
+    val clock = BroadcastFrameClock()
+    clocks += clock
+    return scope + clock
+  }
+
+  /**
+   * The click's own task at a bind: the entry's epoch and route change in ONE snapshot (the spike's
+   * `B1Nav.bind`), then every composition's held effects are released.
+   */
+  fun bindWrite(data: String) {
+    Snapshot.withMutableSnapshot {
+      B1BindState.epoch = 2
+      B1BindState.data = data
+    }
+    entry?.held?.release()
+    sectionSet?.compositions?.forEach { it.held.release() }
+  }
+
   /** The item whose detail is composed hidden; null: none. */
   var target: Any? by mutableStateOf(null)
 
@@ -98,20 +130,24 @@ internal class B1SliceStack(
     val applier = currentComposer.applier
     val locals = currentCompositionLocalContext
     val node = remember { arrayOfNulls<Any>(1) }
-    SubcomposedEntry(key = "b1|P|1|detail", hostBack = false, modifier = Fill, onNode = { node[0] = it })
+    // The main composition's part of a bind: the entry's key carries the epoch (B1Wire.entryKey).
+    SubcomposedEntry(key = "b1|P|${B1BindState.epoch}|detail", hostBack = false, modifier = Fill, onNode = { node[0] = it })
     SideEffect {
       if (entry == null) {
-        val e = EntryComposition(applier, node[0]!!, scope, effects)
+        clocks.subList(1, clocks.size).clear()
+        B1BindState.inPlace = shell.inPlace
+        val e = EntryComposition(applier, node[0]!!, compositionScope(), effects)
         entry = e
         // A shell is composed in the screen's own wrapper (ThreewayApp's white full-size column).
         val shellBody = variant?.let { b1VariantContent(shell, it) } ?: b1ShellContent(shell)
         val count = shell.sections
         val body: @Composable () -> Unit = if (count > 0) {
           // NF5 B1 sections: the chrome, and a Section (its own composition) per group of detail blocks.
-          val set = SectionSet(B1Env(loopScope = { scope }, effects = effects, sliced = sliced), applier, prepared = sliced)
+          val set = SectionSet(B1Env(loopScope = { compositionScope() }, effects = effects, sliced = sliced), applier, prepared = sliced)
           sectionSet = set
+          val bound = shell.bound
           val host = object : SectionHost {
-            override val epoch: Int = 1
+            override val epoch: Int get() = B1BindState.epoch
             override val route: Any = item
             override val sections: SectionSet = set
             override val parkPending: Boolean = false
@@ -119,9 +155,13 @@ internal class B1SliceStack(
           }
           {
             CompositionLocalProvider(LocalSectionHost provides host) {
-              ExtraRetainedEntry(key = B1Wire.contentEpochKey(1), hostBack = false, modifier = Fill) {
+              ExtraRetainedEntry(key = B1Wire.contentEpochKey(host.epoch), hostBack = false, modifier = Fill) {
                 Column(Fill.background(Color.White)) {
-                  HeavyDetailShellSectioned(onBack = {}, count = count) { i, block -> Section(i) { block() } }
+                  if (bound) {
+                    HeavyDetailShellBound(onBack = {}, count = count) { i, block -> Section(i) { block() } }
+                  } else {
+                    HeavyDetailShellSectioned(onBack = {}, count = count) { i, block -> Section(i) { block() } }
+                  }
                 }
               }
             }

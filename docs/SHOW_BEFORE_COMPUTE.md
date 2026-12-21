@@ -752,7 +752,7 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   back and drawn by `CachedFrameContent`, equals that host's pixels (0 differing). The sequences come from
   gate A's guest samples, not the separate sample app's own (keliver-material) screens.
 
-**As built (A5, remainder; draft, 2026-12-19).**
+**As built (A5, remainder; merged: PR #484, `1aceeca5c`, 2026-12-19).**
 - *Where the wiring lives.* The templates' shared files (`KeliverHost.kt`, `KeliverScreen.kt`, `MainViewController.kt`) are the same
   Kotlin on every line and the 0.4 line's output is held byte for byte (`scripts/fixtures/host-0.4.1/*.sha256`), and the scaffolders
   copy only each line's `KeliverLine.kt` and `HostFeatures.kt`. So this slice wires what those two 0.5 files can reach, with no change to
