@@ -92,7 +92,7 @@ private class ManualDispatcher : CoroutineDispatcher() {
 /** The route data a bind writes (the bind measurement, `b1bind`). */
 private const val BIND_DATA = "A1042"
 
-private val statuses =listOf("Paid", "Pending", "Shipped", "Refunded", "Cancelled")
+private val statuses = listOf("Paid", "Pending", "Shipped", "Refunded", "Cancelled")
 
 /** The fixture's small page, generated: 20 items with the same shape and similar lengths. */
 private fun smallPage(count: Int): ItemsPage = ItemsPage(

@@ -286,7 +286,7 @@ fun ListShell() {
 
 private val DetailLabels = listOf("Customer", "Ship to", "Reference", "Note")
 
-internal val HeavyLabels =listOf(
+internal val HeavyLabels = listOf(
   "Order" to listOf("Order id", "Title", "Status", "Amount", "Reference", "Placed"),
   "Customer" to listOf("Name", "Account", "Tier", "Since", "Orders", "Note"),
   "Shipping" to listOf("Address", "Method", "Carrier", "Tracking", "Weight", "Packages"),
