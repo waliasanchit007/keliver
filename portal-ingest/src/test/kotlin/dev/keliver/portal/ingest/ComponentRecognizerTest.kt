@@ -54,6 +54,31 @@ class ComponentRecognizerTest {
     }
   """.trimIndent()
 
+  private fun named(name: String, annotated: Boolean) = """
+    import androidx.compose.material3.Text
+    import androidx.compose.runtime.Composable
+
+    ${if (annotated) "@KeliverAppComponent" else ""}
+    @Composable
+    fun $name(text: String, fontSize: Int = 14) {
+      val size = fontSize + 1
+      Text(text = text)
+    }
+  """.trimIndent()
+
+  /** U83: an app's own `StyledText` is not the legacy widget of that name; a plain component of that name still collides. */
+  @Test fun anAppComponentMayShareALegacyWidgetsNameButNotAReservedOne() {
+    val legacyName = "StyledText"
+    val plain = Recognizer.recognizeComponent("$legacyName.kt", named(legacyName, annotated = false))!!.spec
+    assertEquals("name '$legacyName' collides with a reserved/primitive widget", plain.diagnostic)
+    val app = Recognizer.recognizeComponent("$legacyName.kt", named(legacyName, annotated = true))!!.spec
+    assertTrue(app.diagnostic?.contains("collides") != true, "an app component's name is its own: ${app.diagnostic}")
+    assertEquals(listOf("text", "fontSize"), app.props.map { it.name }, "its signature is read: the author's arguments are known")
+    assertEquals(14, app.defaults["fontSize"])
+    val reserved = Recognizer.recognizeComponent("Repeat.kt", named("Repeat", annotated = true))!!.spec
+    assertEquals("name 'Repeat' collides with a reserved/primitive widget", reserved.diagnostic, "the document's own names stay reserved")
+  }
+
   @Test fun signatureToSpecCoversAllScalarsEventsAndDefaults() {
     val rc = Recognizer.recognizeComponent("MenuRow.kt", menuRow)
     assertNotNull(rc)

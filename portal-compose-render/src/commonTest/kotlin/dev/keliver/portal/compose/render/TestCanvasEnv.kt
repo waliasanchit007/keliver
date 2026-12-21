@@ -51,4 +51,5 @@ internal class TestComponent(
   override val defaults: Map<String, Any?> = emptyMap(),
   override val slots: Set<String> = emptySet(),
   override val reason: String? = null,
+  override val expand: ((Map<String, Any?>) -> DocNode.Widget?)? = null,
 ) : CanvasComponent

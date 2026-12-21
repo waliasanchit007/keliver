@@ -15,6 +15,8 @@ abstract interface dev.keliver.portal.compose.render/CanvasComponent { // dev.ke
         open fun <get-defaults>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // dev.keliver.portal.compose.render/CanvasComponent.defaults.<get-defaults>|<get-defaults>(){}[0]
     open val events // dev.keliver.portal.compose.render/CanvasComponent.events|{}events[0]
         open fun <get-events>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal.compose.render/CanvasComponent.events.<get-events>|<get-events>(){}[0]
+    open val expand // dev.keliver.portal.compose.render/CanvasComponent.expand|{}expand[0]
+        open fun <get-expand>(): kotlin/Function1<kotlin.collections/Map<kotlin/String, kotlin/Any?>, dev.keliver.portal.document/DocNode.Widget?>? // dev.keliver.portal.compose.render/CanvasComponent.expand.<get-expand>|<get-expand>(){}[0]
     open val params // dev.keliver.portal.compose.render/CanvasComponent.params|{}params[0]
         open fun <get-params>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal.compose.render/CanvasComponent.params.<get-params>|<get-params>(){}[0]
     open val reason // dev.keliver.portal.compose.render/CanvasComponent.reason|{}reason[0]
@@ -40,10 +42,16 @@ final class dev.keliver.portal.compose.render/CanvasEnv { // dev.keliver.portal.
         final fun <get-host>(): dev.keliver.portal.compose.render/CanvasHost // dev.keliver.portal.compose.render/CanvasEnv.host.<get-host>|<get-host>(){}[0]
 }
 
+final object dev.keliver.portal.compose.render/RecipeExpansions { // dev.keliver.portal.compose.render/RecipeExpansions|null[0]
+    final fun forName(kotlin/String): kotlin/Function1<kotlin.collections/Map<kotlin/String, kotlin/Any?>, dev.keliver.portal.document/DocNode.Widget?>? // dev.keliver.portal.compose.render/RecipeExpansions.forName|forName(kotlin.String){}[0]
+}
+
 final const val dev.keliver.portal.compose.render/EDITOR_NODE_TAG // dev.keliver.portal.compose.render/EDITOR_NODE_TAG|{}EDITOR_NODE_TAG[0]
     final fun <get-EDITOR_NODE_TAG>(): kotlin/String // dev.keliver.portal.compose.render/EDITOR_NODE_TAG.<get-EDITOR_NODE_TAG>|<get-EDITOR_NODE_TAG>(){}[0]
 
 final val dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop|#static{}dev_keliver_portal_compose_render_CanvasEnv$stableprop[0]
+final val dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop|#static{}dev_keliver_portal_compose_render_RecipeExpansions$stableprop[0]
 
 final fun dev.keliver.portal.compose.render/ComposeCanvas(dev.keliver.portal.document/DocNode, dev.keliver.portal.compose.render/CanvasEnv, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.portal.compose.render/ComposeCanvas|ComposeCanvas(dev.keliver.portal.document.DocNode;dev.keliver.portal.compose.render.CanvasEnv;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter(): kotlin/Int // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter|dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter(){}[0]
+final fun dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop_getter(): kotlin/Int // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop_getter|dev_keliver_portal_compose_render_RecipeExpansions$stableprop_getter(){}[0]

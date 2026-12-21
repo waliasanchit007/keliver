@@ -25,6 +25,7 @@ import dev.keliver.portal.PropKind
 import dev.keliver.portal.PropSpec
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.compose.render.CanvasComponent
+import dev.keliver.portal.compose.render.RecipeExpansions
 import dev.keliver.portal.deserializeTree
 import dev.keliver.portal.document.DocJson
 import dev.keliver.portal.document.DocNode
@@ -101,6 +102,8 @@ internal fun canvasComponentOf(
     defaults = spec.defaults,
     slots = slots,
     reason = spec.diagnostic ?: "its definition is not read from Compose code",
+    // U83: a migration recipe's body is the host's Compose code, which no relay reads: the canvas evaluates it (RecipeExpansions).
+    expand = if (bodies[name] == null) RecipeExpansions.forName(name) else null,
   )
 }
 
@@ -113,6 +116,7 @@ private class EditorCanvasComponent(
   override val defaults: Map<String, Any?>,
   override val slots: Set<String>,
   override val reason: String?,
+  override val expand: ((Map<String, Any?>) -> DocNode.Widget?)? = null,
 ) : CanvasComponent
 
 /**

@@ -2,6 +2,7 @@ public abstract interface class dev/keliver/portal/compose/render/CanvasComponen
 	public abstract fun getBody ()Ldev/keliver/portal/document/DocNode$Widget;
 	public fun getDefaults ()Ljava/util/Map;
 	public fun getEvents ()Ljava/util/Set;
+	public fun getExpand ()Lkotlin/jvm/functions/Function1;
 	public abstract fun getName ()Ljava/lang/String;
 	public fun getParams ()Ljava/util/Set;
 	public fun getReason ()Ljava/lang/String;
@@ -46,5 +47,11 @@ public final class dev/keliver/portal/compose/render/ComposableSingletons$Genera
 public final class dev/keliver/portal/compose/render/ComposeCanvasKt {
 	public static final field EDITOR_NODE_TAG Ljava/lang/String;
 	public static final fun ComposeCanvas (Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/compose/render/CanvasEnv;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/keliver/portal/compose/render/RecipeExpansions {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/portal/compose/render/RecipeExpansions;
+	public final fun forName (Ljava/lang/String;)Lkotlin/jvm/functions/Function1;
 }
 

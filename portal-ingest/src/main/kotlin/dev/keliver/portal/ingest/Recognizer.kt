@@ -270,7 +270,10 @@ object Recognizer {
       ?: return null
     val lookup = tokens.lookupFor(file, fileName, TokenTable.shadowedNames(fn))
     val name = fn.name ?: return null
-    if (name in RESERVED_COMPONENT_NAMES || widgetSpec(name) != null) {
+    // U83: an `@KeliverAppComponent` belongs to the generated line, whose catalog has no legacy widget by this name (a 0.5
+    // app's `StyledText` is not the legacy widget `StyledText`): only the document's own reserved names collide with it.
+    val appComponent = fn.annotationEntries.any { it.shortName?.asString() == "KeliverAppComponent" }
+    if (name in RESERVED_COMPONENT_NAMES || (!appComponent && widgetSpec(name) != null)) {
       return RecognizedComponent(
         ComponentSpec(
           name,

@@ -331,6 +331,100 @@ class CanvasComponentTest {
     assertFalse(problems.any { "placeholder" in it })
   }
 
+  /** U83 (c): a component the canvas cannot draw shows its name and its text arguments in reading order, from literals and bindings. */
+  @Test fun aPlaceholderShowsTheInstancesTextArgumentsInReadingOrder() {
+    val opaque = TestComponent(name = "Opaque", body = null, params = setOf("title", "size", "subtitle"), reason = "its body is the host's")
+    val call = instance(
+      100,
+      "Opaque",
+      "title" to lit("Inventory"),
+      "size" to PropValue.Lit("c", s = "\"28sp\""),
+      "subtitle" to PropValue.Bind("summary"),
+    )
+    val problems = mutableListOf<String>()
+    val text = wire(
+      w(1, column, children = listOf(call)),
+      testEnv(bind = { if (it == "summary") "12 items" else null }, problem = { problems += it }, component = { if (it == "Opaque") opaque else null }),
+    )
+    assertTrue("▢ Opaque “Inventory” “12 items”: its body is the host's" in text, text)
+    assertFalse("28sp" in text, "a Compose value is not text")
+  }
+
+  private fun styledText(vararg args: Pair<String, PropValue>) = TestComponent(
+    name = "StyledText",
+    body = null,
+    params = setOf("text", "fontSize", "bold", "colorArgb", "align", "maxLines", "overflow", "italic", "underline", "strikethrough", "weight", "colorRole", "lineHeightSp", "letterSpacingX100"),
+    defaults = mapOf("fontSize" to 14, "bold" to false, "weight" to 0),
+    reason = "its body is the host's",
+    expand = RecipeExpansions.forName("StyledText"),
+  ).let { it to instance(100, "StyledText", *args) }
+
+  private fun styled(vararg args: Pair<String, PropValue>, problems: MutableList<String> = mutableListOf()): String {
+    val (component, call) = styledText(*args)
+    return wire(w(1, column, children = listOf(call)), env(problems, extra = listOf(component)))
+  }
+
+  /** What the recipe's body `Text(text = text, fontSize = fontSize.sp, fontWeight = ...)` sends, written out by hand. */
+  private fun textNode(vararg more: Pair<String, PropValue>) = w(
+    -1,
+    text,
+    mapOf(
+      "text" to lit("a"),
+      "fontSize" to PropValue.Lit("c", s = "\"14sp\""),
+      "fontWeight" to PropValue.Lit("c", s = "400"),
+      "fontStyle" to PropValue.Lit("c", s = "0"),
+      "textAlign" to PropValue.Lit("c", s = "5"),
+      "overflow" to PropValue.Lit("c", s = "1"),
+    ) + more.toMap(),
+  )
+
+  @Test fun styledTextDrawsItsTextSizeAndWeightNotAPlaceholder() {
+    val problems = mutableListOf<String>()
+    val plain = styled("text" to lit("a"), problems = problems)
+    assertEquals(emptyList(), problems, "nothing is reported: the recipe is drawn")
+    assertFalse("▢" in plain)
+    assertEquals(wire(w(1, column, children = listOf(textNode())), env()), plain, "the defaults: 14sp, regular")
+    val big = styled("text" to lit("a"), "fontSize" to PropValue.Lit("i", i = 28), "bold" to PropValue.Lit("b", b = true))
+    assertEquals(
+      wire(w(1, column, children = listOf(textNode("fontSize" to PropValue.Lit("c", s = "\"28sp\""), "fontWeight" to PropValue.Lit("c", s = "700")))), env()),
+      big,
+      "size 28, bold",
+    )
+    assertTrue(plain != big, "a changed size or weight changes the wire")
+    assertTrue(plain != styled("text" to lit("b")), "a changed text changes the wire")
+    val weighted = styled("text" to lit("a"), "weight" to PropValue.Lit("i", i = 600), "bold" to PropValue.Lit("b", b = true))
+    assertEquals(wire(w(1, column, children = listOf(textNode("fontWeight" to PropValue.Lit("c", s = "600")))), env()), weighted, "weight wins over bold")
+  }
+
+  @Test fun styledTextTakesItsTextFromABindingAndItsColourFromARole() {
+    val (component, call) = styledText("text" to PropValue.Bind("summary"), "colorRole" to PropValue.Lit("i", i = 6), "maxLines" to PropValue.Lit("i", i = 2))
+    val actual = wire(
+      w(1, column, children = listOf(call)),
+      testEnv(bind = { if (it == "summary") "12 items" else null }, component = { if (it == "StyledText") component else null }),
+    )
+    val expected = wire(
+      w(
+        1,
+        column,
+        children = listOf(
+          textNode(
+            "text" to lit("12 items"),
+            "color" to PropValue.Lit("c", s = "{\"ref\":\"colorScheme.onSurfaceVariant\"}"),
+            "maxLines" to PropValue.Lit("i", i = 2),
+          ),
+        ),
+      ),
+      env(),
+    )
+    assertEquals(expected, actual)
+  }
+
+  @Test fun aComponentWithABodyIsNotExpandedByItsExpand() {
+    val badgeWithExpand = TestComponent(name = "Badge", body = badge.body, params = badge.params, expand = { error("a body wins") })
+    val actual = wire(w(1, column, children = listOf(instance(100, "Badge", "label" to lit("Hi")))), env(extra = listOf(badgeWithExpand)))
+    assertEquals(wire(w(1, column, children = listOf(badgeInline("Hi"))), env()), actual)
+  }
+
   @Test fun aBodyEventRunsTheInstancesActionWithTheRightArgument() {
     val fired = mutableListOf<Pair<String, Any?>>()
     val tap = TestComponent(name = "Tap", body = w(-50, box), events = setOf("onTap", "onPick"))
