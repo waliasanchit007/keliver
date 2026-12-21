@@ -62,7 +62,7 @@ private fun basesOf(rx: ProbeRange, ry: ProbeRange, restX: Float, restY: Float):
 
 /**
  * The form of [at0] over two inputs ([rx] and [ry] their ranges, [restX] and [restY] their values at rest): see the file's
- * note. Throws [NotBindable] for what is neither a sum nor a product (kind [NotBindable.Kind.NOT_SEPARABLE]) or a curve.
+ * note. Throws [NotBindable] for what is not a sum, a product or a shifted product (kind [NotBindable.Kind.NOT_SEPARABLE]) or a curve.
  */
 internal fun recogniseTwo(at0: (Float, Float) -> Float, rx: ProbeRange, ry: ProbeRange, restX: Float, restY: Float): RecognisedTwo {
   var calls = 0
@@ -159,7 +159,7 @@ internal fun recogniseTwo(at0: (Float, Float) -> Float, rx: ProbeRange, ry: Prob
   }
   best?.let { return RecognisedTwo(it, calls) }
   throw firstError ?: NotBindable(
-    "it is neither a sum nor a product of one function of each (it mixes the two, e.g. `max(p, q)` or `lerp(p, q, r)`)",
+    "it is not a sum, a product or a shifted product (`k + m * p * q`) of one function of each (it mixes the two, e.g. `max(p, q)` or `lerp(p, q, r)`)",
     NotBindable.Kind.NOT_SEPARABLE,
   )
 }
@@ -233,7 +233,12 @@ private fun shiftedProducts(
     ns += 1.0
     for (m in ms.distinct()) {
       if (m == 0.0 || !m.isFinite()) continue
-      for (n in ns.distinct()) out += PerFrameComponent.ShiftedProd(k, fr(m), scaled(ua, 1.0 / n), scaled(ub, n / (d * m)))
+      for (n in ns.distinct()) {
+        val pa = scaled(ua, 1.0 / n)
+        val pb = scaled(ub, n / (d * m))
+        // k = 0 and m = 1 is the plain product, spelled as one.
+        out += if (k == 0f && fr(m) == 1f) PerFrameComponent.Prod(pa, pb) else PerFrameComponent.ShiftedProd(k, fr(m), pa, pb)
+      }
     }
   }
   return out
@@ -266,7 +271,7 @@ private fun roundSignificant(v: Double, digits: Int): Double {
   return (if (v < 0) -mant else mant) * f
 }
 
-/** Tolerance for the off-axis grid:the one-input tolerance (4 ULPs of the largest term) for each of the two parts. */
+/** Tolerance for the off-axis grid: the one-input tolerance (4 ULPs of the largest term) for each of the two parts. */
 private const val GRID_ULPS: Double = 8.0
 
 private fun term1(c: PerFrameComponent, x: Float): Double = when (c) {

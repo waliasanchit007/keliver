@@ -349,9 +349,10 @@ class FrameRuleEmitterTest {
       // generated member of core is left unclassified; the picker `TimeInput` is taken off by the config (two live text fields).
       "core" to setOf(
         // The hand-written extras left unannotated (recorded blocks, host-object handles, a skeleton): slice 2.
-        "ExtraShimmer", "ExtraInlineContent", "ExtraDrawBehind", "ExtraDrawWithContent", "ExtraGraphicsLayer",
+        // (MS4-36 (8): the three draw scopes and `ExtraSemantics` are replayable, with text paths into their JSON blocks.)
+        "ExtraShimmer", "ExtraInlineContent",
         "ExtraFocusRequester", "ExtraOnFocusChanged", "ExtraOnFocusEvent", "ExtraFocusProperties", "ExtraFocusRestorer",
-        "ExtraFocusManager", "ExtraSemantics", "ExtraProgressSemantics", "ExtraDraggable", "ExtraNestedScroll",
+        "ExtraFocusManager", "ExtraProgressSemantics", "ExtraDraggable", "ExtraNestedScroll",
         // Added to main after slice 1 was drafted (MS4-47 and the animated-content work): unannotated, so fail closed.
         "ExtraTransformable", "ExtraAnimatedContent", "ExtraCrossfade",
         // #455's anchoredDraggable and scrollable: hand-written, kept off like ExtraDraggable.

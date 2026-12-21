@@ -16,6 +16,7 @@
 package dev.keliver.compose.core
 
 import dev.keliver.schema.Children
+import dev.keliver.schema.HostReport
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
@@ -23,6 +24,7 @@ import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.StyleToken
+import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Widget
 
 /*
@@ -227,25 +229,36 @@ public data class ExtraInlineContent(
  * `Modifier.drawBehind {}`, `drawWithContent {}`, `graphicsLayer {}` and `Canvas {}`.
  */
 
-/** `Modifier.drawBehind {}`: nothing is drawn until the guest has recorded at the real size. */
+/**
+ * `Modifier.drawBehind {}`: nothing is drawn until the guest has recorded at the real size.
+ *
+ * MS4-36 (8): replayable. [block] is JSON whose text (`drawText`'s) `Shell` replaces (`@scope`: the text arguments of
+ * every command, at any depth); [onSize] is the host's size report to the guest, not input.
+ */
+@Replayable
+@HostReport
 @Modifier(502)
 public data class ExtraDrawBehind(
-  val block: String,
-  val onSize: Int,
+  @TextPaths("@scope") val block: String,
+  @NotData val onSize: Int,
 )
 
-/** `Modifier.drawWithContent {}`: until the guest has recorded at the real size, the host draws the content alone. */
+/** `Modifier.drawWithContent {}`: until the guest has recorded at the real size, the host draws the content alone. As [ExtraDrawBehind]. */
+@Replayable
+@HostReport
 @Modifier(503)
 public data class ExtraDrawWithContent(
-  val block: String,
-  val onSize: Int,
+  @TextPaths("@scope") val block: String,
+  @NotData val onSize: Int,
 )
 
-/** `Modifier.graphicsLayer {}`: the recording made at the last known size (zero before the first report) applies at once. */
+/** `Modifier.graphicsLayer {}`: the recording made at the last known size (zero before the first report) applies at once. As [ExtraDrawBehind]. */
+@Replayable
+@HostReport
 @Modifier(504)
 public data class ExtraGraphicsLayer(
-  val block: String,
-  val onSize: Int,
+  @TextPaths("@scope") val block: String,
+  @NotData val onSize: Int,
 )
 
 /*
@@ -340,26 +353,34 @@ public data class ExtraFocusManager(
  * last numbers received). The vertical four are the same. An older bundle does not send them (no range); an older host
  * ignores them (no range, as before).
  */
+@Replayable
 @Modifier(511)
 public data class ExtraSemantics(
-  val block: String,
-  val mergeDescendants: Boolean,
-  val clear: Boolean,
+  /** MS4-36 (8): JSON whose text (labels, descriptions, test tags) `Shell` replaces (`@scope`). */
+  @TextPaths("@scope") val block: String,
+  @NotData val mergeDescendants: Boolean,
+  @NotData val clear: Boolean,
   /**
    * U68: the JSON this string carries is locked as text (`core-extras.lock.json`'s `jsonShapes`): changing the line below
    * is refused. A new action kind, a new key or another meaning for one is a new member, not an edit of this one.
+   * MS4-36 (8): `Shell` replaces each action's label (`l`) and text (`t`).
    * @jsonShape [{"k":kind,"l":label,"n":true,"t":text}]
    */
-  val actions: String = "[]",
-  val onAction: Int = -1,
-  val hasHorizontalRange: Boolean = false,
-  val horizontalValue: Float = 0f,
-  val horizontalMaxValue: Float = 0f,
-  val horizontalReverse: Boolean = false,
-  val hasVerticalRange: Boolean = false,
-  val verticalValue: Float = 0f,
-  val verticalMaxValue: Float = 0f,
-  val verticalReverse: Boolean = false,
+  @TextPaths("@json:[].l", "@json:[].t") val actions: String = "[]",
+  /** The action event's handle: wire bookkeeping. A replayed frame offers no action (nothing would answer it). */
+  @NotData val onAction: Int = -1,
+  /**
+   * MS4-36 (8): the scroll axis ranges are an accessibility service's view of the guest's scroller (a position and its
+   * extent, live numbers), so a frame never stores them: it has no range, as a node the guest has not described yet.
+   */
+  @NeverCached val hasHorizontalRange: Boolean = false,
+  @NeverCached val horizontalValue: Float = 0f,
+  @NeverCached val horizontalMaxValue: Float = 0f,
+  @NeverCached val horizontalReverse: Boolean = false,
+  @NeverCached val hasVerticalRange: Boolean = false,
+  @NeverCached val verticalValue: Float = 0f,
+  @NeverCached val verticalMaxValue: Float = 0f,
+  @NeverCached val verticalReverse: Boolean = false,
 )
 
 /**
