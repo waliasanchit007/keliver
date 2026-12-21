@@ -529,6 +529,36 @@ to record here, not a row to weaken.
 **Developers on `/bundles/latest`:** a dev host on the legacy route silently keeps the previous bundle once a guest is
 generated (see `PORTAL_USAGE.md`, "Start the stack").
 
+## Golden screens
+
+MS4-33 slice 2. The reference app's named states are checked-in goldens, because no native copy of an app screen exists
+to compare with (the corpus goldens of slice 1 compare native with guest instead). `ReferenceAppGoldenAndroidTest`
+(`keliver-compose-core-composeui/src/androidGolden`) compiles the app's own `inventory.kt`, `item.kt`, `InventoryState`
+and the two presenters (copied by `syncAndroidGoldenSources`), reaches each state the way EXPECTATIONS.md's steps do
+(`inventory-list` E1, `inventory-search` E2, `inventory-empty` E3, `item-espresso` E5, `item-adjusted` E6,
+`item-low-stock`, `item-floor` E10), draws it through the guest and the real protocol into the generated host
+renderers, and compares the picture (every pixel; only up to 16 pixels off by 1/255 in a channel are allowed, because
+CI's runners round an anti-aliased edge differently) and the unmerged semantics tree with the files in
+`src/androidGolden/assets/reference-app/`. A golden is for one configuration (`config.txt`: API level, ABI, window
+pixels and density; CI's is api 35, x86_64, 720x1600, 320 dpi); the configuration is checked first and another one fails
+by name before any picture is compared. `aOnePixelChangeToAGoldenFails` is the control. Held still: the test owns the
+clock (frames advanced by hand), no touch or focus is sent, the screens show no time, and a state is captured only after
+two consecutive frames agree on every pixel and on the semantics (a state that never settles fails).
+
+**Recording and comparing is `corpus-golden.yml`'s `reference_goldens` input** (`compare`, the default and the nightly's;
+`record`; `compare-only` and `record-only`, which skip the corpus). `record` writes the artifact's `reference-app/`, laid
+out as the assets folder: copy it over `keliver-compose-core-composeui/src/androidGolden/assets/reference-app/` and check
+it in, so the goldens are CI's own emulator's. The reference step's verdict is its own: `KELIVER_GOLDEN_REPORT_ONLY` (the
+corpus's baseline switch) never excuses it, and until goldens are checked in a compare run says "no checked-in golden"
+and fails that step only.
+
+**Not covered:** the app's `StyledText` is an app component the module's host does not have, so the goldens draw the
+core `Text` with the same size and weight (`StyledTextStandIn.kt`); the component's own rendering, and the iOS
+simulator, are not golden-tested yet. **Status (2026-12-22): recorded** by run 50905922099 and compared equal by run
+50911611774, both on CI's emulator. A golden difference fails the nightly run; no pull request runs this check, so a pull
+request that changes these screens, their presenters or the theme re-records on its own branch (`record-only`) and checks
+the pictures in. Leave `emulator_gpu` at its default for both: the goldens are `swiftshader_indirect`'s.
+
 ## Reproducing
 
 ```bash
