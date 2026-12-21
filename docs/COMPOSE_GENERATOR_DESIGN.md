@@ -3046,8 +3046,16 @@ could only write `animateItem()`; the host always applied Compose's defaults.
   lists `fadeInSpec`, `placementSpec` and `fadeOutSpec` at 31; their tags and `since` do not move; `core-extras` is not
   touched). The prototype `gatea.lock.json` goes 5 to 6 the same way (never published; MS4-40 retires it). The core lock is at
   level 1 of the product freeze (free until it), so a changed wire for an existing modifier is the lock's ordinary append, as
-  `since`/`wire` levels record; whether a host built at level 30 tolerates the new properties of a level-31 guest is the
-  compatibility gate's question (MS4-23, not run against a level-30 host here).
+  `since`/`wire` levels record.
+- **An older bundle on a newer host (the direction that matters).** A level-30 bundle sends `{}` for `animateItem`; the
+  level-31 modifier class has six required fields (three specs, three flags) with no defaults, so the host's decode throws
+  `MissingFieldException`, and MS4-23's gate lets the bundle through (30 <= 31). **Ruling (maintainer): ACCEPTED until the
+  freeze reset.** No published host or bundle has level 30, and PLAN C3a resets every pre-freeze bundle and level. (The other
+  direction, a level-31 bundle on a level-30 host, is refused by the manifest: the requirement is `ComposeApi.LEVEL`.)
+  **After the freeze this is not allowed:** an existing modifier may not gain a required field (KNOWN_BUGS U67). The
+  generator must then give the new field a default (for a spec: the `…IsDefault` flag defaulting to `true`, so an absent
+  property means "Compose's default"). **No test pins this for the generated groups' locks today** (U67's refusal is the
+  extras lock's, `ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`); it is filed as an open item in U67.
 - **The tests.** `AnimateItemSameSourceTest`, native Compose and the guest side by side, frame by frame on the test clock
   (16, 96, 192, 304, 400 ms and settled after each of three changes: an item added at the top, one removed from the middle,
   the rest moved), `LazyColumn` with keys, for four panels: Compose's default specs, three 300 ms tweens, `null` for both

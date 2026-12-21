@@ -1997,7 +1997,9 @@ class Emitter(
         val n = c.param.name
         when (c.kind) {
           ParamKind.VALUE -> {
-            locals += "val $n = ${canvasValue(c, d, imports, missing = "return null")}"
+            // MS4-20c (§36.2): the canvas always draws Compose's default; `spring(...)` has no type argument to infer, so the local is typed.
+            val typed = if (TypeMap.modifierExplicitNull(d, c.param)) ": ${guestType(c.param.type)}" else ""
+            locals += "val $n$typed = ${canvasValue(c, d, imports, missing = "return null")}"
             args += "$n = $n"
           }
           ParamKind.EVENT -> args += "$n = a.action${c.param.type.functionParams.size}(\"$n\")"

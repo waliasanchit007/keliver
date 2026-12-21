@@ -518,5 +518,6 @@ private fun decodeBasic(o: JsonObject): DecodedSpec {
   }
   o["spring"]?.jsonArray?.let { a -> return DecodedSpec.Spring(a[0].jsonPrimitive.float, a[1].jsonPrimitive.float, o["vt"]) }
   o["snap"]?.let { return DecodedSpec.Snap(it.jsonPrimitive.int) }
+  check("null" !in o) { "AnimationSpecWire.ExplicitNull is a marker, not a spec: ask isExplicitNull() before decode() ($o)" }
   error("unknown animation spec $o")
 }

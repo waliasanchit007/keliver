@@ -53,7 +53,7 @@ fun AnimateItemDefaultPanel(step: Int) {
   }
 }
 
-/** All three specs given: a 300 ms tween each. */
+/** All three specs given, each a different tween (fade in 300 ms, placement 150, fade out 450), so a swap of two specs differs. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun AnimateItemSpecsPanel(step: Int) {
@@ -61,7 +61,7 @@ fun AnimateItemSpecsPanel(step: Int) {
     items(orders[step], key = { it }) { id ->
       Box(
         Modifier
-          .animateItem(fadeInSpec = tween(300), placementSpec = tween(300), fadeOutSpec = tween(300))
+          .animateItem(fadeInSpec = tween(300), placementSpec = tween(150), fadeOutSpec = tween(450))
           .size(200.dp, 40.dp)
           .background(colorOf(id)),
       )
