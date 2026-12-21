@@ -29,6 +29,17 @@ def sampleSources = { String name, String folder, List<String> only, List<String
   return copy.map { it.destinationDir }
 }
 
+// MS4-33 (the web canvas's protocol equality): the reference app's own screens and hand-owned state, compiled as the guest
+// the device runs (the app's StyledText is a test-side stand-in, ReferenceAppCanvasTest) and read by the ingest.
+def appRoot = rootProject.file('reference/inventory')
+def appScreens = new File(appRoot, 'app-0.5/src/jsMain/kotlin/screens')
+def appLogic = new File(appRoot, 'app/src/jsMain/kotlin/logic')
+def appSources = tasks.register('copyReferenceAppSources', Sync) {
+  from(appScreens) { include('inventory.kt', 'item.kt') }
+  from(appLogic) { include('InventoryState.kt', 'InventoryPresenter.kt', 'ItemPresenter.kt') }
+  into layout.buildDirectory.dir('samples/referenceApp')
+}
+
 kotlin {
   jvm()
   wasmJs { browser() }
@@ -63,6 +74,7 @@ kotlin {
       kotlin.srcDir(sampleSources('jvmTestGuest', 'guest', [], ['SampleCard.kt']))
       // The same sample as native Compose: what the canvas's pixels are compared with.
       kotlin.srcDir(sampleSources('jvmTestNative', 'native', ['SampleCard.kt'], []))
+      kotlin.srcDir(appSources.map { it.destinationDir })
       dependencies {
         implementation projects.portalIngest
         implementation projects.keliverComposeRootComposeui
@@ -106,6 +118,9 @@ tasks.named('jvmTest').configure {
   // hand modifiers): its jar is a test input already.
   inputs.dir(new File(samples, 'guest')).withPropertyName('guestSamples').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.file(file('src/commonTest/kotlin/dev/keliver/portal/compose/render/SampleTagChips.kt'))
+  // ReferenceAppCanvasTest reads the app's screen sources at run time (the ingest's input): declared, so a cached pass cannot outlive an edit.
+  inputs.files(fileTree(appScreens) { include('inventory.kt', 'item.kt') }).withPropertyName('referenceAppScreens').withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty('dev.keliver.portal.referenceApp.screens', appScreens.absolutePath)
 }
 
 // The generator writes the dispatcher Generated.kt and each group's GeneratedEditorRender_<Group>.kt
