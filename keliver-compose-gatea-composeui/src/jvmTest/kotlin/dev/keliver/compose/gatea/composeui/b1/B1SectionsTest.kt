@@ -45,7 +45,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 abstract class B1SectionsTestBase(
-  /** The list kind: a skeleton chrome (placeholders only), the frame in section 0, rows in the rest. */  private val list: Boolean,
+  /** The list kind: a skeleton chrome (placeholders only), the frame in section 0, rows in the rest. */
+  private val list: Boolean,
   /** Each section's composition is created at its own call (B1Env.lazySections). */
   private val lazy: Boolean,
   /** The list kind's row sections after the frame section. */

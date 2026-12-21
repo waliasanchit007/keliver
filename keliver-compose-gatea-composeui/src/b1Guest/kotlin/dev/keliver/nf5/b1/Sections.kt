@@ -116,12 +116,11 @@ public class SectionSet(
    * With lazy creation its composition (recomposer, job, coroutine) is created here, in this call.
    */
   public fun sliceNext(shouldPause: ShouldPauseCallback): Boolean {
-    val first = lazyPending.entries.firstOrNull()
-    if (first != null && byIndex.values.all { it.isComplete }) {
-      lazyPending.remove(first.key)
-      val r = first.value
+    val firstKey = lazyPending.keys.firstOrNull()
+    if (firstKey != null && byIndex.values.all { it.isComplete }) {
+      val r = lazyPending.remove(firstKey)!!
       val c = EntryComposition(mainApplier, r.node, env.loopScope(), env.effects)
-      byIndex[first.key] = c
+      byIndex[firstKey] = c
       c.startPaused(r.locals, r.body)
     }
     val next = byIndex.values.firstOrNull { !it.isComplete } ?: return true
