@@ -1,0 +1,3 @@
+# keliver-nf5-b1-24888, com.apple.CoreSimulator.SimRuntime.iOS-26-4, runs 3, warmup 3, iterations 20, Apple M4 Pro
+# QJS engine: QuickJS 2026-06-04
+# QJS engine: QuickJS 2026-06-04 (native)
