@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 4,
+  "level": 5,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -227,6 +227,24 @@
           "name": "content",
           "type": "",
           "since": 4,
+          "default": false
+        }
+      }
+    },
+    "510": {
+      "name": "ExtraEntrySection",
+      "since": 5,
+      "members": {
+        "property:1": {
+          "name": "contentEpoch",
+          "type": "kotlin.Int",
+          "since": 5,
+          "default": false
+        },
+        "children:1": {
+          "name": "content",
+          "type": "",
+          "since": 5,
           "default": false
         }
       }
