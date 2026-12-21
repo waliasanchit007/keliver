@@ -554,8 +554,10 @@ and fails that step only.
 
 **Not covered:** the app's `StyledText` is an app component the module's host does not have, so the goldens draw the
 core `Text` with the same size and weight (`StyledTextStandIn.kt`); the component's own rendering, and the iOS
-simulator, are not golden-tested yet. **Status (2026-12-22): the goldens are not recorded yet** (no emulator on the
-session's machine; CI's emulator records them).
+simulator, are not golden-tested yet. **Status (2026-12-22): recorded** by run 50905922099 and compared equal by run
+50911611774, both on CI's emulator. A golden difference fails the nightly run; no pull request runs this check, so a pull
+request that changes these screens, their presenters or the theme re-records on its own branch (`record-only`) and checks
+the pictures in. Leave `emulator_gpu` at its default for both: the goldens are `swiftshader_indirect`'s.
 
 ## Reproducing
 

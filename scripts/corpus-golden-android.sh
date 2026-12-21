@@ -120,7 +120,7 @@ echo "corpus-golden-android: reference app's named states, mode $REF_MODE"
   "-Pandroid.testInstrumentationRunnerArguments.recordGoldens=$ref_record" 2>&1 | tee "$REF_LOG"
 ref_exit="${PIPESTATUS[0]}"
 # A record run lands in <evidence>/reference-app, laid out exactly as src/androidGolden/assets/reference-app (copy it as it is);
-# a compare run's actual pictures, semantics and control.tsv land in <evidence>/reference-app-compare.
+# a compare run's actual pictures, semantics and reference-control.tsv land in <evidence>/reference-app-compare.
 if [ "$ref_record" = true ]; then REF_OUT="$EV/reference-app"; else REF_OUT="$EV/reference-app-compare"; fi
 rm -rf "$REF_OUT"; mkdir -p "$REF_OUT"
 while IFS= read -r d; do

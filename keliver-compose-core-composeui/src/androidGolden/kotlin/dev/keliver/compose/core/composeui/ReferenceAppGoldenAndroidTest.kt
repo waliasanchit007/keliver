@@ -153,7 +153,7 @@ class ReferenceAppGoldenAndroidTest {
     assertNotEquals("one pixel off by one step more must NOT match", null, mismatch(golden, golden.nudged(1, ROUNDING_STEP + 1)))
     assertNotEquals("one more pixel off by a rounding step must NOT match", null, mismatch(golden, golden.nudged(ROUNDING_PIXELS + 1, ROUNDING_STEP)))
     writeOut(
-      "control.tsv",
+      "reference-control.tsv",
       "control: ${states[0].name} with one pixel changed\tdiffer: 1 pixels\nstates ${states[0].name} and ${states[2].name}\tdiffer: ${differingPixels(shot.picture, other.picture)} pixels",
     )
   }
