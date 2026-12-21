@@ -15,7 +15,10 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -126,6 +129,12 @@ class RetainedEntrySectionsTest {
     fun addSection(key: String, section: ComposeUiExtraEntrySection) {
       val root = roots.getValue(key)
       root.content.insert(root.content.widgets.size, section)
+    }
+
+    /** The batch that adds any widget to the chrome's layout. */
+    fun addWidget(key: String, widget: Widget<@Composable (Modifier) -> Unit>) {
+      val root = roots.getValue(key)
+      root.content.insert(root.content.widgets.size, widget)
     }
 
     fun removeSection(key: String, index: Int) {
@@ -392,6 +401,72 @@ class RetainedEntrySectionsTest {
     assertDrawn("list")
     batch { late.contentEpoch(1) }
     assertEquals(EffectiveState.Shown, host.effectiveOf("detail"))
+  }
+
+  /** A widget whose lazy list's second row composes [section] only once scrolled to (the hazard of a section in a lazy item). */
+  private class LazyHolder(val section: ComposeUiExtraEntrySection) : Widget<@Composable (Modifier) -> Unit> {
+    override var modifier: KeliverModifier = KeliverModifier
+    val state = LazyListState()
+    override val value: @Composable (Modifier) -> Unit = { incoming ->
+      LazyColumn(incoming.size(100.dp), state = state) {
+        item { Box(Modifier.size(300.dp)) }
+        item { section.value(Modifier) }
+      }
+    }
+  }
+
+  @Test
+  fun aSectionComposedByALazyItemJoinsLateAndHoldsTheShownEntryPending() = runComposeUiTest {
+    // PINS TODAY'S BEHAVIOUR (B2 requirement: sections are never lazy items; a list kind's rows live inside ONE section):
+    // a section a lazy item composes on scroll joins a Shown entry late, so the entry goes Pending until its epoch arrives.
+    val host = Host()
+    host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+    host.chrome("list", 1, "list", 0)
+    host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+    host.chrome("detail", 1, "Summary", 0)
+    val lazySection = ComposeUiExtraEntrySection()
+    lazySection.contentEpoch(0)
+    lazySection.content.insert(0, Label("lazy part"))
+    val holder = LazyHolder(lazySection)
+    host.addWidget("detail", holder)
+    start(host)
+    assertEquals(EffectiveState.Shown, host.effectiveOf("detail"), "the row is not composed: nothing holds the entry")
+    batch { holder.state.requestScrollToItem(1) }
+    assertEquals(EffectiveState.Pending, host.effectiveOf("detail"))
+    assertDrawn("list")
+    batch { lazySection.contentEpoch(1) }
+    assertEquals(EffectiveState.Shown, host.effectiveOf("detail"))
+  }
+
+  @Test
+  fun backSkipsAnEntryALaggingSectionHoldsPending() = runComposeUiTest {
+    val host = Host()
+    val goneBackTo = mutableListOf<String>()
+    host.container.onBack { goneBackTo += it }
+    host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+    host.chrome("list", 1, "list", 0)
+    host.addEntry("mid", ENTRY_STATE_RETAINED, 1)
+    host.chrome("mid", 1, "mid", 1) // its section has no content: Pending
+    host.addEntry("top", ENTRY_STATE_SHOWN, 1)
+    host.chrome("top", 1, "top", 0)
+    start(host)
+    assertEquals(EffectiveState.Pending, host.effectiveOf("mid"))
+    assertDrawn("top")
+    runOnIdle { assertEquals(true, host.container.goBack()) }
+    waitForIdle()
+    assertEquals(listOf("list"), goneBackTo)
+  }
+
+  @Test
+  fun aSectionComposedTwiceIsNotUnregisteredByTheEndOfOneComposition() = runComposeUiTest {
+    val sections = EntrySections()
+    val section = ComposeUiExtraEntrySection()
+    val first = SectionRegistration(sections, section)
+    val second = SectionRegistration(sections, section)
+    first.onForgotten()
+    assertEquals(false, sections.allAt(1), "still registered by the second composition, content-less")
+    second.onForgotten()
+    assertEquals(true, sections.allAt(1), "no registration left")
   }
 
   @Test

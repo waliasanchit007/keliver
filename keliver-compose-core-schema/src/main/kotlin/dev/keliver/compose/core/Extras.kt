@@ -189,9 +189,10 @@ public data class ExtraContentEpoch(
  * entry's chrome where the section goes. [contentEpoch] is the epoch of the route the section's content was composed for, as
  * [ExtraContentEpoch.epoch] is for the chrome's root; 0, the unset value, means "no content yet", so a section that has
  * been attached but not composed holds its entry `Pending`. The host registers every section with the nearest
- * enclosing [ExtraRetainedEntry] when the widget is created, and an entry with a declared state takes effect only when
- * its chrome root AND every registered section carry the entry's epoch (I14). A transparent wrapper: it adds no layout
- * of its own. Structure only; screens never name it. Added at extras level 5.
+ * enclosing [ExtraRetainedEntry] when it is composed under it (and unregisters it when it leaves the composition), and
+ * an entry with a declared state takes effect only when its chrome root AND every registered section carry the entry's
+ * epoch (I14). A section must be a direct part of the chrome from its first apply, never inside a lazy item (a late
+ * section holds the entry `Pending`). A transparent wrapper: it adds no layout of its own. Structure only; screens never name it. Added at extras level 5.
  */
 @Replayable
 @Widget(510)

@@ -399,47 +399,60 @@ internal class ComposeUiExtraRetainedEntry :
  * walks a widget tree and uses no reflection.
  *
  * The rule: a registered section holds its entry [EffectiveState.Pending] until its own [ComposeUiExtraEntrySection.contentEpoch]
- * equals the entry's declared epoch. An entry with no registered section behaves exactly as B0's. A section that never
- * registered (not composed: inside a lazy item that was never scrolled to, say) cannot hold the entry; and a section
- * that registered and is later detached stops holding it, so neither can leave the entry stuck Pending. What the host
+ * equals the entry's declared epoch. An entry with no registered section behaves exactly as B0's. A section that is
+ * not composed holds nothing, and a section that registered and is later detached stops holding it. What the host
  * cannot do is time a section that stays attached and never sends its epoch out: that entry stays Pending, exactly as
  * an entry whose chrome root never reaches the declared epoch does in B0 (the guest's state wins: it drops or
  * re-declares the entry).
+ *
+ * **Sections must not be lazy.** A section inside a lazy item (a `LazyColumn` row) composes during MEASURE, after layout
+ * chose the entry to place: scrolled onto a `Shown` entry it joins late, so the entry is drawn for one frame with the
+ * section at 0 and then goes `Pending` until the section's epoch arrives. That is the late-section hazard (SECTIONS.md,
+ * B2 requirement 4), and the host does not fix it: a section is a direct part of the chrome from the skeleton's first
+ * apply, and a list kind's rows live inside ONE section. Pinned by `aSectionComposedByALazyItemJoinsLateAndHoldsTheShownEntryPending`.
+ *
+ * Each composition of a section is its own registration object, so a section composed twice (or its group recreated in
+ * one pass) is never unregistered by the end of the other.
+ *
+ * **The back-press window.** Between a batch that adds a section and the next composition the section is not registered
+ * yet; a back press in that window can pick an entry below whose new section is behind, and is sent to the guest as the
+ * back target. The entry is never drawn (layout decides from the composed state), so the window shows nothing wrong; the
+ * guest answers the back with its own state.
  */
 internal class EntrySections {
-  private val registered = mutableStateListOf<ComposeUiExtraEntrySection>()
+  private val registered = mutableStateListOf<SectionRegistration>()
 
-  fun register(section: ComposeUiExtraEntrySection) {
-    if (Snapshot.withoutReadObservation { registered.none { it === section } }) registered.add(section)
+  fun register(registration: SectionRegistration) {
+    if (Snapshot.withoutReadObservation { registered.none { it === registration } }) registered.add(registration)
   }
 
-  fun unregister(section: ComposeUiExtraEntrySection) {
-    registered.removeAll { it === section }
+  fun unregister(registration: SectionRegistration) {
+    registered.removeAll { it === registration }
   }
 
   /** Whether every registered section carries [epoch]. A section's 0 is "not composed yet" and never matches. */
-  fun allAt(epoch: Int): Boolean = registered.all { it.contentEpoch != 0 && it.contentEpoch == epoch }
+  fun allAt(epoch: Int): Boolean = registered.all { it.section.contentEpoch != 0 && it.section.contentEpoch == epoch }
 }
 
 internal val LocalEntrySections: ProvidableCompositionLocal<EntrySections?> = compositionLocalOf { null }
 
-/** Registers [section] in [sections] while this is remembered, abandoned compositions included. */
-private class SectionRegistration(
+/** One composition's registration of [section] in [sections] while this is remembered, abandoned compositions included. */
+internal class SectionRegistration(
   private val sections: EntrySections?,
-  private val section: ComposeUiExtraEntrySection,
+  val section: ComposeUiExtraEntrySection,
 ) : RememberObserver {
   init {
-    sections?.register(section)
+    sections?.register(this)
   }
 
   override fun onRemembered() {}
 
   override fun onForgotten() {
-    sections?.unregister(section)
+    sections?.unregister(this)
   }
 
   override fun onAbandoned() {
-    sections?.unregister(section)
+    sections?.unregister(this)
   }
 }
 
