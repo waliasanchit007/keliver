@@ -150,8 +150,8 @@ Undo) and E10c (editing that instance's `Color` argument in the inspector, one c
 `55-insert-paths` (all `generatedOnly`; each checks the DOM, a frame diff of the canvas and the `.kt` files, and that Undo is byte-exact):
 E12n (the `@` picker's "New field…": the form writes nothing until confirmed; then `val headline: String get() = ""` under a TODO and
 `text = b.headline,`, one Undo for both), E15d (dragging `StatusChip` from the palette between `SummaryCard` and the Spacer after it),
-E15e (`ActionCard`'s required `onAction`: the action picker lists `restock`, Cancel writes nothing, choosing writes
-`onAction = { b.restock() }`) and E15f (dragging `Card(content)` lands inside the box under the pointer; `NavigationBarItem`, a
+E15e (`ActionCard`'s required `onAction`: the action picker lists `archive` and `restock` (the generated fixture declares two, so the
+CHOSEN action is told from the first offered), Cancel writes nothing, choosing `restock` writes `onAction = { b.restock() }` as the last child) and E15f (dragging `Card(content)` lands inside the box under the pointer; `NavigationBarItem`, a
 `RowScope` widget, is not in the palette at the root and is under a Row).
 
 A test with a `generatedOnly` string (E11g, E10g, E8g, E15c, E10c, E12n, E15d, E15e, E15f) runs on the generated pair only; the legacy pair lists it as

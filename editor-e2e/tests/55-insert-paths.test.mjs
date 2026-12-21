@@ -24,6 +24,20 @@ async function paletteRow(page, editor, name, label = name) {
 
 const frameShot = async (page, editor) => page.capture(await editor.frameRect());
 
+/**
+ * Polls the frame until it is drawn as [before] (a diff under 0.1%), for up to [timeout] ms: a slow runner redraws late, and the
+ * editor's own hints are drawn over the frame for a few seconds. Returns the last shot's diff; the caller asserts it.
+ */
+async function frameBackTo(page, editor, before, name, timeout = 10000) {
+  const end = Date.now() + timeout;
+  let diff;
+  for (;;) {
+    diff = diffFraction(before, await page.capture(await editor.frameRect(), name));
+    if (diff < 0.001 || Date.now() > end) return diff;
+    await sleep(300);
+  }
+}
+
 /** The action picker's state, or null when it is not open. */
 const pickerState = (page) => page.eval(`(() => {
   const p = document.querySelector('[data-action-picker]');
@@ -104,7 +118,6 @@ export default [
       log(`text row now: ${shown}`);
       ok(shown?.includes('headline'), 'the panel\'s text row shows the bound field');
       await page.screenshot('E12n-after');
-      await page.waitFor(`document.querySelectorAll('.tree-row').length > 0`, {});
 
       // ONE undo takes both the field and the binding back.
       await sleep(500);
@@ -112,12 +125,10 @@ export default [
       ok(diffFraction(selected, bound) > 0.0003, 'the canvas redrew the bound text (the selection is the same in both shots)');
       await editor.clickUndo();
       await expectBytes(file, original, 'one Undo did not give overview.kt back byte for byte (field and binding)');
-      await sleep(500);
       await editor.clearSelection();
-      await sleep(300);
-      const after = await page.capture(await editor.frameRect(), 'E12n-undone');
-      log(`frame diff after undo: ${diffFraction(before, after)}`);
-      ok(diffFraction(before, after) < 0.001, 'after Undo the canvas is drawn as it was before');
+      const diff = await frameBackTo(page, editor, before, 'E12n-undone');
+      log(`frame diff after undo: ${diff}`);
+      ok(diff < 0.001, 'after Undo the canvas is drawn as it was before');
     },
   },
   {
@@ -164,8 +175,9 @@ export default [
       await page.click(1, 1);
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
-      await sleep(500);
-      ok(diffFraction(before, await frameShot(page, editor)) < 0.001, 'after Undo the canvas is drawn as it was before');
+      const diff = await frameBackTo(page, editor, before, 'E15d-undone');
+      log(`frame diff after undo: ${diff}`);
+      ok(diff < 0.001, 'after Undo the canvas is drawn as it was before');
     },
   },
   {
@@ -184,7 +196,7 @@ export default [
       let p = await pickerState(page);
       log(`picker: ${JSON.stringify(p)}`);
       ok(/onAction/.test(p.text), 'the picker names the event: onAction');
-      equal(p.options, ['choose an action…', 'restock'], 'it offers the screen\'s argument-free Bindings actions');
+      equal(p.options, ['choose an action…', 'archive', 'restock'], 'it offers the screen\'s argument-free Bindings actions, in declaration order');
       equal(p.insertDisabled, true, 'Insert is disabled until an action is chosen');
       await page.screenshot('E15e-picker');
       await sleep(600);
@@ -202,15 +214,18 @@ export default [
       // Choose: the call is wired to the chosen action.
       await page.click(row.x, row.y);
       await page.waitFor(`!!document.querySelector('[data-action-picker]')`, { timeout: 5000, message: 'the picker did not reopen' });
-      ok(await chooseOption(page, 'restock'), 'the option "restock" is chosen');
+      ok(await chooseOption(page, 'restock'), 'the option "restock" (the second offered) is chosen');
       p = await pickerState(page);
       equal(p.insertDisabled, false, 'Insert is enabled once an action is chosen');
       await page.click(p.insert.x, p.insert.y);
       const text = await waitForFile(file, (t) => t !== original, { message: 'the chosen insert was never written to overview.kt' });
       log(`written: ${text.slice(text.lastIndexOf('    ActionCard('))}`);
       equal(text.split('ActionCard(').length - 1, 2, 'one new call beside the fixture\'s own');
-      const tail = text.slice(text.lastIndexOf('    ActionCard('));
-      ok(/^ {4}ActionCard\(label = "Label", hint = "Hint", onAction = \{ b\.restock\(\) \}\)\n/.test(tail) || /onAction = \{ b\.restock\(\) \}/.test(tail), 'the new call\'s onAction calls b.restock()');
+      // No selection: the call goes at the end of the root Column, right after the fixture's StatusChip instance.
+      ok(text.includes('      modifier = Modifier.padding(4.dp),\n    )\n    ActionCard(label = "Label", hint = "Hint", onAction = { b.restock() })\n  }\n}\n'),
+        'the new call is the last child of the root Column, after the StatusChip, wired to the CHOSEN action (restock, not archive)');
+      equal(text.split('onAction = { b.restock() }').length - 1, 2, 'restock is wired twice: the fixture\'s own ActionCard and the new one');
+      equal(text.includes('b.archive()'), false, 'the action that was offered first (archive) is not wired');
       equal(await page.eval(`!!document.querySelector('[data-action-picker]')`), false, 'the picker is closed');
       await page.waitFor(`/^ActionCard/.test(document.querySelector('.pane.right .card')?.firstElementChild?.textContent ?? '')`, { timeout: 5000, message: 'the new ActionCard was not selected' });
       await sleep(600);
@@ -234,7 +249,10 @@ export default [
 
       // A scope-only widget: with nothing selected (the root Column's scope) it is not in the palette; under a Row it is.
       await editor.clickOn('.pane.left input');
-      await page.type('NavigationBarItem');
+      await page.type('NavigationBar');
+      // The filter has applied once the list shows a NavigationBar widget that is not scoped (the bar itself): only then is "no Item" meaningful.
+      await page.waitFor(`[...document.querySelectorAll('.pal-row .t')].some((e) => /^NavigationBar\\b/.test(e.textContent.trim()))`,
+        { timeout: 5000, message: 'the palette\'s filter never showed NavigationBar' });
       equal((await palette()).includes('NavigationBarItem'), false, 'NavigationBarItem (RowScope) is not offered at the root Column');
       const i = (await editor.outline()).findIndex((r) => r.type === 'Row');
       ok(i >= 0, 'the overview has a Row');
@@ -253,7 +271,7 @@ export default [
       const sites = await editor.findColor(0xFF43A047 | 0); // 0xFF43A047, the three site boxes (their union)
       ok(sites, 'the site boxes are drawn');
       const x = sites.cx;
-      const y = sites.top + sites.height * (1 / 3 + 1 / 3 - 0.02) - 0; // near the bottom of the second box
+      const y = sites.top + sites.height * (2 / 3 - 0.02); // near the bottom of the second box
       let marker = null;
       const dragged = await page.dragAndDrop(source.x, source.y, x, y, {
         during: async () => {
@@ -269,24 +287,19 @@ export default [
       const text = await waitForFile(file, (t) => t !== original, { message: 'the Card drop was never written to overview.kt' });
       const at = text.search(/\n\s+Card[ (]/);
       log(`written: ${text.slice(Math.max(at - 150, 0), at + 200)}`);
-      ok(/\n {6}\)\n {6}Card \{\n {6}\}\n {4}\}\n {4}Spacer\(/.test(text), 'an empty Card block follows "Cedar marsh"\'s Text, inside that Box (a drop on a container\'s lower edge lands inside, as in E15)');
+      ok(/text = "Cedar marsh",\n {8}fontSize = 14\.sp,\n {8}color = Color\(0xFFFFFFFF\),\n {6}\)\n {6}Card \{\n {6}\}\n {4}\}\n {4}Spacer\(/.test(text), 'an empty Card block follows "Cedar marsh"\'s Text, inside that Box (a drop on a container\'s lower edge lands inside, as in E15)');
       ok(text.includes('import dev.keliver.compose.material3.Card\n'), 'its import was added');
       await page.waitFor(`/^Card/.test(document.querySelector('.pane.right .card')?.firstElementChild?.textContent ?? '')`, { timeout: 5000, message: 'the new Card was not selected' });
       await sleep(600);
-      await page.screenshot('E15f-after-drop');
+      const dropped = await page.capture(await editor.frameRect(), 'E15f-after-drop');
+      ok(diffFraction(before, dropped) > 0.0003, 'the canvas redrew with the new Card (selection outline and the "Card is empty" hint)');
       await editor.clickUndo();
       await expectBytes(file, original, 'Undo did not give overview.kt back byte for byte');
-      await sleep(500);
       await editor.clearSelection();
-      await sleep(300);
-      // The editor's "Card is empty" hint is drawn over the frame for a few seconds: wait it out.
-      let after = await page.capture(await editor.frameRect(), 'E15f-undone');
-      for (let k = 0; k < 20 && diffFraction(before, after) >= 0.001; k++) {
-        await sleep(500);
-        after = await page.capture(await editor.frameRect(), 'E15f-undone');
-      }
-      log(`frame diff after undo: ${diffFraction(before, after)}`);
-      ok(diffFraction(before, after) < 0.001, 'after Undo the canvas is drawn as it was before');
+      // The editor's "Card is empty" hint is drawn over the frame for a few seconds: frameBackTo waits it out.
+      const diff = await frameBackTo(page, editor, before, 'E15f-undone', 15000);
+      log(`frame diff after undo: ${diff}`);
+      ok(diff < 0.001, 'after Undo the canvas is drawn as it was before');
     },
   },
 ];
