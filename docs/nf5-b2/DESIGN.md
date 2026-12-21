@@ -228,7 +228,7 @@ KeliverNavController<R>
  ├─ kindEntries: Map<Kind, KindEntry>        (at most one per kind, at most maxPreparedKinds = 2 kinds)
  └─ scheduler: PreparationScheduler          (3.1)
 
-KindEntry<R, A, V>                           (a NavEntry whose composition is split)
+KindEntry<R, A, V>                           (owns one NavEntry; its composition is split)
  ├─ route: A?   by mutableStateOf            (null = shell)       ┐ written in ONE snapshot
  ├─ epoch: Int  by mutableIntStateOf                              ┘ at prepare, bind, park
  ├─ model: Versioned<V>? by mutableStateOf   (the presenter's output and the epoch it was produced for, 2.4)
@@ -830,36 +830,49 @@ are priced in the slices).
   `discard(kind)`, bind, park, drop (a tap during a preparation), `bindOnlyComposedParks`; the fresh-open and
   tap-during-preparation **inline** composition for the simple kind (the one place the inline path is priced).
 - `KeliverNavKind.kt` (public): `KeliverNavKind<R : Any, A : R>` with a **private constructor** and the factory
-  `KeliverNavKind.simple<R, A>(id, match, paneTitle, dataArrives, samples, revealable, content: @Composable (A?) -> Unit)`;
+  `KeliverNavKind.simple<R, A>(id, match, paneTitle, dataArrives, samples, revealable, content: @Composable (A?) -> Unit)`
+  on the companion, every parameter with its final type and default now (`paneTitle: (() -> String)?`, `samples: List<A>`,
+  `revealable: Boolean`): adding a parameter later breaks binary compatibility;
   `DataArrives { Arguments, Cache, Fetch }`; `@Composable fun Destination(route: A)` (the inline path); an internal
   sealed `KindPlan` whose only S1 member is the simple plan.
 - `KeliverNavKinds.kt` (public): `KeliverNavKinds(vararg kinds)`; a new overload
-  `KeliverNavHost(controller, kinds, content)`; `KeliverNavPrepare(controller, kind)`.
+  `KeliverNavHost(controller, kinds, content)`, and `kinds` on the full overload (`retention`, `entryRetention`) as well,
+  non-null, so that `KeliverNavHost(nav, null)` still resolves to the retention overload; `KeliverNavPrepare(controller, kind)`.
 - `KeliverNavKindFrame.kt` (public, experimental): **`KeliverNavKindFrame : KeliverNavHostFrame`**, a *new*
-  interface with the kind hooks (`KindEntry(entryId, state, epoch, hostBack, onNode)`, `EpochRoot(epoch, content)`).
-- Edits: `KeliverNavController.kt` (`NavEntry` route/epoch as state; the kind branch of `navigate`; `pop`,
+  interface with three kind hooks: `KindEntry(entryId, state, epoch, hostBack, onNode)`; `EntryContent(content)`, the
+  entry's slot for child widgets (the spike's `EntryChildren`, which `EntryComposition` wraps around its content: the slot
+  belongs to the core schema, so keliver-nav cannot emit it); and `EpochRoot(epoch, content)`.
+- `NavEntry` (`KeliverNavController.kt`, today an internal `data class(id, route: R)`) stops being a data class (identity
+  equality) and its `route` becomes `mutableStateOf`. A `KindEntry` owns one `NavEntry`, whose id survives park and unpark
+  (the `SaveableStateHolder` key, T10); that `NavEntry` is added to `entries` at the bind and removed at the park.
+- Edits: `KeliverNavController.kt` (`NavEntry` as above; the kind branch of `navigate`; `pop`,
   `popToEntry`, `replaceAll`, `replaceStack` dispose or park kind entries; NF3's `prepare(route)` untouched),
   `KeliverNavHost.kt` and `KeliverNavHostBack.kt` (a kind's route is handled **before** the content lambda, only
-  when the frame is a `KeliverNavKindFrame` **and** the host declares `retainedContainer@2`; otherwise the lambda
-  runs and `Destination` composes inline: I8).
+  when `hostFrame is KeliverNavKindFrame` **and** the host declares `KeliverHostFeatures.NAV_RETAINED_CONTAINER_2`
+  (`retainedContainer@2`; today's defaults check only `@1`); otherwise the lambda runs and `Destination` composes inline: I8).
 - **New module `keliver-nav-core-frame`** (guest targets, published, api dump): `CoreKeliverNavFrame :
   KeliverNavKindFrame` over the core schema's generated `ExtraRetained`, `ExtraRetainedEntry` (state, epoch) and
   `ExtraContentEpoch`, with the two schema-specific guest composables the spike had in gatea (`SubcomposedEntry`,
   `EntryChildren`); depends on keliver-nav and `keliver-compose-core-compose`.
 
 **Public API S1 adds:** `KeliverNavKind` (+ `simple`, `Destination`), `DataArrives`, `KeliverNavKinds`, the
-`KeliverNavHost` overload, `KeliverNavPrepare`, `KeliverNavKindFrame`, `CoreKeliverNavFrame`. **Not in S1:**
+`KeliverNavHost` overloads, `KeliverNavPrepare`, `KeliverNavKindFrame`, `CoreKeliverNavFrame`, all behind ONE opt-in
+annotation. **Not in S1:**
 sections, `Slot`, presenters, events, the state composition, the ordered clock, the public gate, the listener,
 per-visit helpers, generated tests, the reveal engine, the portal.
 
 **Tests:** keliver-nav `commonTest`: `HeldDispatcherTest` (T1: held, release after apply, per-composition queue),
 `ParkCheckTest` (T6: the six named tests of 4.2 and `aRememberedCoroutineScopeWithNothingLaunchedIsNotALeak`),
-`KindEntryLifecycleTest` (prepare, bind, park, unpark, drop at a tap, discard, `bindOnlyComposedParks`),
+`KindEntryLifecycleTest` (prepare, bind, park, unpark, drop at a tap, discard, `bindOnlyComposedParks`;
+`aPreparedSimpleKindRunsNoEffectBeforeTheBind` (I6); `aParkedSimpleKindRunsNothingUntilTheNextBind` (inert after a visit)),
 `KindInlinePathTest` (T9; the simple kind's tap during a preparation composes inline), `KindApiTest` (T10: `A?`,
 equal-kind rebind keeps the composition), `KindOldHostTest` (T11: no extras on a host without `@2`; a guest with no
 kinds is byte-identical). `keliver-compose-core-composeui` `jvmTest`: `KindEntryEpochTest` (T2 for one composition:
-I14 with both orders of main and entry on **B0's real container**, revealing and non-revealing). The new module:
-a unit test per hook. `apiCheck` for keliver-nav and the new module; `spotlessCheck`; the iOS compile of keliver-nav
+I14 with both orders of main and entry on **B0's real container**, revealing and non-revealing;
+`aBoundSimpleKindKeepsItsPreparedHostNodes` (I4b: the same host widgets before and after the bind)). **The spike's tests:**
+`B1EntryLifecycleTest` (7) and `B1SubcompositionTest` (7) move to keliver-nav `commonTest` in S1; the single-composition cases of
+`B1EpochRuleTest` (6) move to `KindEntryEpochTest`; `B1RevealProtocolTest` (23) stays for S6 and B4, `B1SectionsTest` for S2.
+The new module: a unit test per hook. `apiCheck` for keliver-nav and the new module; `spotlessCheck`; the iOS compile of keliver-nav
 is unchanged (existing targets).
 
 **How S1 is kept identical under every option, and nothing baked that S2 would have to break:**
