@@ -12,7 +12,7 @@
 #      sections, Zipline QuickJS 2026 fork, Long as BigInt) and the Kotlin/Native executable
 #      keliver-compose-gatea-profile-ios (-Pkeliver.guestProfile), release;
 #   2. CREATES a simulator (the newest iOS runtime, an iPhone), boots it;
-#   3. N times (default 3), one after the other so the machine's state is the same for both:
+#   3. N times (default 3), one after the other (odd rounds Mac first, even rounds simulator first):
 #        mac-rK     the Mac's JVM harness (`profileQuickJs b1=1`, then `b1sec=1`): the cases of
 #                   docs/nf5-b1/SPEED.md and SECTIONS.md in Zipline's JNI QuickJS;
 #        ios-rK     the same steps driven from the native executable in the simulator
@@ -25,6 +25,11 @@
 # adds. The A12's ratio to the Mac (11.2-11.9x) is the phone's, not this table's.
 #
 # Needs: macOS with Xcode (xcrun simctl, codesign), JDK 17 for Gradle. No python.
+#
+# Locks: run it DIRECTLY, with `--gradle <wrapper>` naming the command that runs Gradle (an agent's
+# `agents/gradle.sh <worktree>`, which takes the heavy-build lock per call). Never run it inside a
+# wrapper that already holds a build lock its own Gradle calls need (agents/script.sh does): the
+# script waits for a slot it is itself holding, and two such runs deadlock each other.
 set -euo pipefail
 NAME=keliver-nf5-b1-ios-sim
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -40,7 +45,7 @@ while [ $# -gt 0 ]; do
     --gradle) GRADLE="${2:?--gradle needs a command}"; shift 2 ;; # e.g. "agents/gradle.sh <worktree>": the command that runs Gradle
     --skip-build) BUILD=0; shift ;;
     --analyse-only) ANALYSE_ONLY=1; shift ;;
-    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "$NAME: unknown argument $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -50,6 +55,7 @@ case "$RUNS$WARMUP$ITER" in ''|*[!0-9]*) fail "--runs, --warmup and --iterations
 # native executable's lines have the same fields: b1 lines per shell, b1sections lines per shell).
 analyse() {
   [ -n "$(ls "$OUT"/ios-r*.jsonl 2>/dev/null)" ] || fail "no ios-r*.jsonl in $OUT"
+  # shellcheck disable=SC2046 # the file list is the point: one word per file, no spaces in our names
   awk '
     function num(s, key,   m) {
       if (match(s, "\"" key "\":-?[0-9.]+")) { m = substr(s, RSTART, RLENGTH); sub(/^[^:]*:/, "", m); return m + 0 }
@@ -171,24 +177,36 @@ echo "$NAME: created simulator $UDID ($DEVTYPE, $RUNTIME)"
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b > /dev/null
 
-# 3. The runs, Mac then simulator, per round.
+# 3. The runs. Odd rounds: the Mac's two runs, then the simulator. Even rounds: the simulator first,
+# then the Mac's two runs, so a drift in the machine's load does not always fall on the same side.
 SHELLS="simple+heavy+list"
 SECTIONS="heavy+heavy-s2+heavy-s4+heavy-s6"
+run_mac() {
+  echo "$NAME: round $1: the Mac's JVM harness (b1, then b1sec)"
+  # shellcheck disable=SC2086
+  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-gatea-profile:profileQuickJs -PprofileOut="$OUT" \
+      "-PprofileArgs=b1=1,heavy=0,shells=$SHELLS,warmup=$WARMUP,iterations=$ITER,label=mac-r$1" ) > "$OUT/logs/mac-r$1.log" 2>&1 \
+    || fail "Mac run $1 failed; see $OUT/logs/mac-r$1.log"
+  # shellcheck disable=SC2086
+  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-gatea-profile:profileQuickJs -PprofileOut="$OUT" \
+      "-PprofileArgs=b1sec=1,shells=$SECTIONS,warmup=$WARMUP,iterations=$ITER,label=mac-sec-r$1" ) > "$OUT/logs/mac-sec-r$1.log" 2>&1 \
+    || fail "Mac sections run $1 failed; see $OUT/logs/mac-sec-r$1.log"
+}
+run_sim() {
+  echo "$NAME: round $1: the simulator's native QuickJS"
+  xcrun simctl spawn "$UDID" "$BIN" "$BUNDLE" "$OUT/ios-r$1.jsonl" \
+    "shells=$SHELLS,sections=$SECTIONS,warmup=$WARMUP,iterations=$ITER" > "$OUT/logs/ios-r$1.log" 2>&1 \
+    || { tail -20 "$OUT/logs/ios-r$1.log" >&2; fail "simulator run $1 failed; see $OUT/logs/ios-r$1.log"; }
+  [ -s "$OUT/ios-r$1.jsonl" ] || fail "simulator run $1 wrote no lines"
+}
 for k in $(seq 1 "$RUNS"); do
-  echo "$NAME: round $k: the Mac's JVM harness (b1, then b1sec)"
-  # shellcheck disable=SC2086
-  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-gatea-profile:profileQuickJs -PprofileOut="$OUT" \
-      "-PprofileArgs=b1=1,heavy=0,shells=$SHELLS,warmup=$WARMUP,iterations=$ITER,label=mac-r$k" ) > "$OUT/logs/mac-r$k.log" 2>&1 \
-    || fail "Mac run $k failed; see $OUT/logs/mac-r$k.log"
-  # shellcheck disable=SC2086
-  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-gatea-profile:profileQuickJs -PprofileOut="$OUT" \
-      "-PprofileArgs=b1sec=1,shells=$SECTIONS,warmup=$WARMUP,iterations=$ITER,label=mac-sec-r$k" ) > "$OUT/logs/mac-sec-r$k.log" 2>&1 \
-    || fail "Mac sections run $k failed; see $OUT/logs/mac-sec-r$k.log"
-  echo "$NAME: round $k: the simulator's native QuickJS"
-  xcrun simctl spawn "$UDID" "$BIN" "$BUNDLE" "$OUT/ios-r$k.jsonl" \
-    "shells=$SHELLS,sections=$SECTIONS,warmup=$WARMUP,iterations=$ITER" > "$OUT/logs/ios-r$k.log" 2>&1 \
-    || { tail -20 "$OUT/logs/ios-r$k.log" >&2; fail "simulator run $k failed; see $OUT/logs/ios-r$k.log"; }
-  [ -s "$OUT/ios-r$k.jsonl" ] || fail "simulator run $k wrote no lines"
+  if [ $((k % 2)) = 1 ]; then
+    run_mac "$k"
+    run_sim "$k"
+  else
+    run_sim "$k"
+    run_mac "$k"
+  fi
 done
 {
   echo "# $(xcrun simctl list devices | grep "$UDID" | sed 's/^ *//; s/ (.*//'), $RUNTIME, runs $RUNS, warmup $WARMUP, iterations $ITER, $(sysctl -n machdep.cpu.brand_string)"

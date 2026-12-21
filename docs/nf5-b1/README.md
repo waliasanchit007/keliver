@@ -666,8 +666,8 @@ The A12 kit: "A12 shells run" above.
 **What this is, and is not.** The same B1 steps, the same production guest bytecode (the profile's
 bundle, `src/b1Guest`, with the one-piece shells and the sectioned heavy shells), run in Zipline's
 **native** QuickJS inside an iOS simulator and in Zipline's **JNI** QuickJS on the Mac's JVM, in
-alternating rounds on the same machine. It answers one question: does the iOS build of the engine run
-this guest slower or faster than the JVM build, on the same CPU. **It is not a phone number.** The
+rounds on the same machine. It answers one question: does the Kotlin/Native build of the engine run
+this guest slower or faster than the JNI build, on ONE Apple CPU. **It is not a phone number.** The
 simulator runs on the Mac's own cores (Apple M4 Pro); no iPhone was used.
 
 **Deviation from the brief (read this).** The arm does not call `B1Kit` through the sample's iOS
@@ -686,10 +686,18 @@ bridge, so the rows compare.
 an iPhone 11 type on the iOS 26.4 runtime, and deletes it at the end; it never erases one). Three
 rounds, each: the Mac's `b1` run (simple, heavy, list), the Mac's `b1sec` run (heavy and
 heavy-s2/s4/s6), then the simulator's executable, same arguments (3 warm-up + 20 iterations each).
-The Mac's Gradle runs queued behind other agents on a loaded machine (load average 16-20 over the
-run). Both sides share that load, in alternating order; the absolute times are therefore slower than
-the 2026-12-05 Mac table (simple one go 7.55 against 5.67), the ratio is not. Files:
-[`results-ios-sim/`](results-ios-sim/) (`ratio.txt`, `header.txt`).
+
+**The recorded run's order was fixed: the Mac first, the simulator after, in every round.** (The
+script, as merged, swaps the order on even rounds; the recorded run predates that.) The Mac's Gradle
+legs queued behind other agents on a loaded machine (load average 16-20 over the run), so the load
+at the Mac's legs and at the simulator's leg was not the same. The Mac's simple one go rose from
+5.67 ms (2026-12-05) to 7.55 ms, and nothing shows the simulator rose by as much. The tight rows
+(per-round ratios 0.91-1.12 over 30 rows) make a systematic bias unlikely, not excluded: one rerun at
+low load, with the swapped order, would close it. Files: [`results-ios-sim/`](results-ios-sim/)
+(`ratio.txt`, `header.txt`).
+
+Run the script directly with `--gradle <wrapper>`, never inside a wrapper that holds a build lock
+its Gradle calls need (see the script's header).
 
 Median over 3 rounds (range), ms; ratio = simulator / Mac:
 
@@ -712,23 +720,42 @@ cases are not in the table (the A12 shells arm's `full` rows are the details, no
 passes `shells=` as in the Mac `b1` command above).
 
 **Reading.**
-- On the same CPU, Zipline's iOS (native) QuickJS runs the B1 guest at **0.95-1.03 of the JVM
-  build's time**, every case, every round (per-round ratios 0.91-1.12). **The engine build is not a
-  factor.** Everything the A12 showed (11.2-11.9x the Mac, 70 / 283 / 326 ms one go) is the CPU, not
-  the JNI-against-native difference, so the Mac's numbers are the right baseline for iOS too.
-- The simulator therefore adds no iOS-specific cost, and says nothing about an iPhone's speed.
-  Estimates for an iPhone are Mac x (the iPhone's ratio to the Mac), which only a phone run gives.
+- On one Apple CPU, Zipline's Kotlin/Native QuickJS runs the B1 guest at **0.95-1.03 of the JNI
+  build's time** on the medians (per-round ratios 0.91-1.12), subject to the order caveat above. So
+  on iOS the engine build adds nothing over the Mac's JVM build, and **the Mac is the right iOS
+  baseline**. This arm does not explain the A12's 11.2-11.9x: the A12 ran the JNI build on Android
+  (NDK compiler, ART) on a different CPU, and its `now` includes the Zipline bridge call.
+- To estimate an iPhone: the Mac figure x the iPhone's measured ratio to the Mac, plus the bridge
+  and host-thread costs. The A12's figure includes those (a `nop` costs 1.2-1.7 ms there); this
+  arm's timings do not, because it calls the engine directly. Only a phone run gives the ratio.
 - The sectioned shells behave as on the Mac (largest call 10.7 / 9.0 / 5.6 ms for 2 / 4 / 6
   sections), so the iPhone sections need the same per-call check against 100 ms.
 
 **What the next iPhone checkpoint must measure:** the iPhone's ratio to the Mac on the same cases
 (`simple`, `heavy`, `list` one go; heavy-s2/s4/s6 largest call), not an iOS-versus-Android ratio.
-- Build this script's executable for `iosArm64` (the module has only the simulator target; add
-  `iosArm64` and sign it, or run it from a test app), run it on the iPhone with the same arguments
-  (`shells=simple+heavy+list,sections=heavy+heavy-s2+heavy-s4+heavy-s6,warmup=3,iterations=20`),
-  three launches, and divide by the same-session Mac JVM run (`profileQuickJs b1=1` / `b1sec=1`).
-- Read it against the A12's 11.2-11.9. There is no iPhone number in this PR, so none is
-  predicted here: the arm gives the Mac-to-iPhone ratio, and only that ratio tells whether the 100 ms
-  limit holds for the heavy and list sections on iOS.
+- **A stock iPhone cannot run a bare command-line executable** (`devicectl` launches apps only), so
+  the simulator's executable does not run there. **The wrapper does not exist; it costs about
+  1.5 agent-days**: (1) an `iosArm64` target in `keliver-compose-gatea-profile-ios`, linked as a
+  framework exporting `main`'s body (`runB1(bundleDir, outFile, args)`); (2) a minimal app (one
+  `UIApplicationDelegate`, no UI) that calls it on a background thread at launch and has the guest
+  bundle (`keliver-compose-gatea-profile/build/zipline/.../production`) in its app bundle as a
+  resource, writing `ios-r<k>.jsonl` to its Documents directory; (3) a script step that builds,
+  signs and installs it, and a test that it runs on the simulator first. Closest model: the sample's
+  iOS app (`keliver-compose-gatea-sample-ios`, built into `GateB.app`) and
+  `scripts/keliver-nf5-a6-ios-sim.sh`.
+- **The signing gate:** this Mac has no Xcode account (blocked #246 on 2026-11-14). The owner must
+  sign in to Xcode with an Apple ID, the free provisioning profile lasts 7 days, and the iPhone must
+  trust the developer certificate. Nothing below can run before that.
+- **The run** (sketch; `devicectl` flags to be checked against the installed Xcode, not run here):
+  `xcrun devicectl device install app --device <id> <app>`, then three times
+  `xcrun devicectl device process launch --device <id> --terminate-existing <bundle-id>
+  -- shells=simple+heavy+list,sections=heavy+heavy-s2+heavy-s4+heavy-s6,warmup=3,iterations=20`, and
+  `xcrun devicectl device copy from --device <id> --domain-type appDataContainer
+  --domain-identifier <bundle-id> --source Documents/ios-r<k>.jsonl --destination <dir>`. Then run
+  the Mac legs (`profileQuickJs b1=1` / `b1sec=1`) in the same session and use the script's
+  `--analyse-only --out <dir>` for the table, with the phone's files named `ios-r<k>.jsonl`.
+- There is no iPhone number in this PR, so none is predicted here: the checkpoint gives the
+  iPhone-to-Mac ratio, and only that ratio tells whether the 100 ms limit holds for the heavy and
+  list sections on iOS.
 - Record power, thermal state and Low Power Mode as the A12 run did, and use a release (optimised)
   build: debug iOS builds change the numbers by far more than the engine.
