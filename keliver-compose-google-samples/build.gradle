@@ -3,7 +3,7 @@
 // - samples.manifest: the expected status of every @Sampled function (the ratchet).
 // - generateGoogleSamples: the guest and native copies of the manifest's `compiles` set (the same-source
 //   rewrite, the Material 2 -> 3 swap in both), and their registry; keliver-compose-core-composeui's
-//   jvmTest compiles them (so a sample of the set that stops compiling fails the build) and renders them.
+//   same-source tests (JVM, iOS) compile them (so a sample of the set that stops compiling fails the build) and renders them.
 // - probeGoogleSamples: compiles every sample, guest and native, and prints what newly compiles (and what
 //   regressed); never in CI's check. `-PgoogleSamples.writeManifest` writes the probe's result to the manifest.
 // Not published.
@@ -31,7 +31,7 @@ configurations {
   guestClasspath { jvmRuntime(it) }
   nativeClasspath { jvmRuntime(it) }
   composePlugin { canBeConsumed = false; transitive = false }
-  // What keliver-compose-core-composeui's jvmTest compiles: the generated copies and registry.
+  // What keliver-compose-core-composeui's same-source tests compile: the generated copies and registry.
   googleSamplesSources { canBeResolved = false; canBeConsumed = true }
 }
 dependencies {

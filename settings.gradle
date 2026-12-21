@@ -139,6 +139,9 @@ if (providers.gradleProperty('keliver.gatebIos').present) {
 // in Node and in Zipline's QuickJS on the JVM. Only with -Pkeliver.guestProfile; never published.
 if (providers.gradleProperty('keliver.guestProfile').present) {
   include ':keliver-compose-gatea-profile'
+  // NF5 B1's iOS ratio arm: the profile's B1 steps in the iOS simulator's native QuickJS
+  // (docs/nf5-b1/README.md, scripts/keliver-nf5-b1-ios-sim.sh).
+  include ':keliver-compose-gatea-profile-ios'
 }
 include ':keliver-composeui'
 include ':keliver-gradle-plugin'

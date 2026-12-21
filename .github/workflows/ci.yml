@@ -57,7 +57,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE" HEAD)"
-          if grep -Eq '^(keliver-compose-generator/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-treehouse-host/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
+          if grep -Eq '^(keliver-compose-generator/|keliver-compose-google-samples/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-treehouse-host/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
             echo "ios_corpus=1" >> "$GITHUB_OUTPUT"
           else
             echo "ios_corpus=0" >> "$GITHUB_OUTPUT"

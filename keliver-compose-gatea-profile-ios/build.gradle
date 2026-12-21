@@ -1,0 +1,34 @@
+// NF5 B1's iOS ratio arm (docs/nf5-b1/README.md, "The iOS simulator ratio"): the guest profile's
+// B1 steps (keliver-compose-gatea-profile, the `b1=1` and `b1sec=1` runs of its `profileQuickJs`)
+// driven in the NATIVE QuickJS of Zipline's iOS build, from a Kotlin/Native command-line executable
+// (no app, no Xcode project): `xcrun simctl spawn <udid> <binary> <bundle> <out> <args>`.
+// It loads the same production `.zipline` bytecode as the Mac's JVM harness and writes the same JSON
+// lines, so scripts/keliver-nf5-b1-ios-sim.sh can compare the two engines on the same JS.
+//
+// Prototype only: included only with -Pkeliver.guestProfile, never published.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+kotlin {
+  iosSimulatorArm64 {
+    binaries.executable('B1Ratio') {
+      entryPoint = 'dev.keliver.compose.gatea.profile.ios.main'
+      linkerOpts.add('-lsqlite3') // Zipline's bundle cache (linked in even if unused here)
+    }
+  }
+
+  sourceSets {
+    iosMain {
+      dependencies {
+        implementation libs.zipline
+        implementation libs.zipline.loader
+        implementation libs.kotlinx.coroutines.core
+        implementation libs.okio
+      }
+    }
+  }
+}
+
+// build-support disables every iOS release link; timings want the release binary, so this one is on.
+afterEvaluate {
+  tasks.named('linkB1RatioReleaseExecutableIosSimulatorArm64').configure { enabled = true }
+}
