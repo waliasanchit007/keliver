@@ -26,12 +26,18 @@ import dev.keliver.portal.document.PropValue
  */
 internal object AppComponentEntry {
   /** The generated value type a component parameter's declared [typeText] (`Color`, `Dp?`, …) names, or null. */
-  fun composeParamType(typeText: String): String? = when (typeText.removeSuffix("?").trim()) {
-    "Color" -> ComposeValues.COLOR
-    "Dp" -> ComposeValues.DP
-    "TextUnit" -> ComposeValues.TEXT_UNIT
-    "Shape" -> ComposeValues.SHAPE
-    else -> null
+  fun composeParamType(typeText: String): String? {
+    val text = typeText.removeSuffix("?").trim()
+    // Spelled fully qualified (`androidx.compose.ui.graphics.Color`): by the resolved name, when the package is Compose's own.
+    val name = if ('.' in text) text.takeIf { it.startsWith("androidx.compose.") }?.substringAfterLast('.') ?: return null else text
+    return when (name) {
+      "Color" -> ComposeValues.COLOR
+      "Dp" -> ComposeValues.DP
+      "TextUnit" -> ComposeValues.TEXT_UNIT
+      // A `Shape` and the shapes a parameter is declared with, which a `Shape` argument takes.
+      "Shape", "RoundedCornerShape", "CutCornerShape", "CornerBasedShape" -> ComposeValues.SHAPE
+      else -> null
+    }
   }
 
   /** Whether the instance [n] is written through [entry]: it holds a Compose value or a Compose modifier chain. */

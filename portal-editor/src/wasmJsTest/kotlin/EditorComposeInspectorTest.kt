@@ -195,6 +195,12 @@ class EditorComposeInspectorTest {
     assertFalse(isLazyList(column))
   }
 
+  @Test fun aGeneratedRootTakesNewNodesOnlyWhenItTakesChildren() {
+    assertTrue(generatedRootTakesChildren(column, catalog))
+    assertFalse(generatedRootTakesChildren("$material.Scaffold#50", catalog), "a Scaffold root: its slots are nodes of their own")
+    assertFalse(generatedRootTakesChildren("Column", catalog), "a legacy root")
+  }
+
   @Test fun theInspectedNodes() {
     assertTrue(usesComposeInspector(DocNode.Widget(Handle(1), text)))
     assertTrue(usesComposeInspector(DocNode.Widget(Handle(1), "lazy:item")))

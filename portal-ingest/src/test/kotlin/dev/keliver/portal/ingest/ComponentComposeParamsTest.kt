@@ -407,6 +407,18 @@ class ComponentComposeParamsTest {
     assertFalse(c.spec.transparent, "forwarding to Other and to Card is two widgets: ${c.spec.diagnostic}")
   }
 
+  @Test fun aParameterSpelledFullyQualifiedOrAsASubtypeIsRecognizedByItsResolvedName() {
+    val color = component("label: String, tint: androidx.compose.ui.graphics.Color", "Card { Text(text = label, color = tint) }")
+    assertTrue(color.spec.transparent, color.spec.diagnostic)
+    val dp = component("label: String, gap: androidx.compose.ui.unit.Dp", "Card(modifier = Modifier.padding(gap)) { Text(text = label) }")
+    assertTrue(dp.spec.transparent, dp.spec.diagnostic)
+    val shape = component("label: String, shape: RoundedCornerShape", "Card(shape = shape) { Text(text = label) }")
+    assertTrue(shape.spec.transparent, shape.spec.diagnostic)
+    // A name outside Compose's packages is not Compose's `Color`.
+    val other = component("label: String, tint: my.theme.Color", "Card { Text(text = label, color = tint) }")
+    assertFalse(other.spec.transparent)
+  }
+
   @Test fun aColorParameterFeedsOnlyAColorArgument() {
     val c = component("label: String, color: Color", "Card { Text(text = color) }")
     assertFalse(c.spec.transparent)

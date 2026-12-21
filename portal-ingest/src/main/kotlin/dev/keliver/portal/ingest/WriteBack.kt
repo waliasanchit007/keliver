@@ -1321,7 +1321,10 @@ object WriteBack {
     }
     // MS4-30: an app component's instance that holds a Compose value or a Compose modifier chain is written like a generated
     // widget's call, from the component's signature (the legacy exporter writes neither a Compose argument nor a modifier).
-    if (node is DocNode.Widget && components.spec(node.type) != null && AppComponentEntry.routes(node)) {
+    // On a generated screen (the parent is a generated widget or a lazy item block) every component goes this way: the legacy
+    // exporter writes a scalar-only one as a multi-line call, not as the generated widgets' one-line call.
+    val onGeneratedScreen = parentType == LAZY_ITEM || parentType?.startsWith("dev.keliver.compose.") == true
+    if (node is DocNode.Widget && components.spec(node.type) != null && (onGeneratedScreen || AppComponentEntry.routes(node))) {
       return@place when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components)) {
         is ComposeEmitter.Result.Ok -> {
           need(r.imports)
