@@ -145,10 +145,11 @@ internal fun recogniseTwo(
   // pass-throughs, constants) cannot be bettered, so the search ends there.
   var best: PerFrameComponent? = null
   var bestScore = Double.POSITIVE_INFINITY
+  var bestMisses = Int.MAX_VALUE
   var firstError: NotBindable? = null
   for ((index, base) in basesOf(rx, ry, restX, restY).withIndex()) {
     val (bx, by) = base
-    if (bestScore <= 0.0) break
+    if (bestScore <= 0.0 && bestMisses == 0) break
     try {
       val c = at(bx, by)
       // A read the guest cannot observe: the same inputs twice (the memo above would hide it).
@@ -196,9 +197,13 @@ internal fun recogniseTwo(
       // just stays inside the cells is not better than the exact one); ties, and every Float lambda, go to the simplest.
       val pick = if (rounded) valid.minWithOrNull(compareBy({ intMisses(it) }, { score(it) })) else valid.minByOrNull { score(it) }
       pick?.let { c ->
-        if (score(c) < bestScore || (rounded && best != null && intMisses(c) < intMisses(best!!))) {
+        // A rounded lambda compares (Int misses, score) together across bases: a simpler candidate from a later base must not
+        // replace one that misses fewer Ints.
+        val misses = if (rounded) intMisses(c) else 0
+        if (misses < bestMisses || (misses == bestMisses && score(c) < bestScore)) {
           best = c
           bestScore = score(c)
+          bestMisses = misses
         }
       }
     } catch (e: NotBindable) {
