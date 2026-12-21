@@ -230,6 +230,7 @@ import dev.keliver.compose.core.modifier.GenWrapContentWidth1
 import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraCrossfade
+import dev.keliver.compose.core.widget.ExtraEntrySection
 import dev.keliver.compose.core.widget.ExtraInlineContent
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
@@ -6204,6 +6205,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraInlineContent(): ExtraInlineContent<@Composable (Modifier) -> Unit> = ComposeUiExtraInlineContent()
   override fun ExtraSharedTransitionLayout(): ExtraSharedTransitionLayout<@Composable (Modifier) -> Unit> = ComposeUiExtraSharedTransitionLayout()
   override fun ExtraContentEpoch(): ExtraContentEpoch<@Composable (Modifier) -> Unit> = ComposeUiExtraContentEpoch()
+  override fun ExtraEntrySection(): ExtraEntrySection<@Composable (Modifier) -> Unit> = ComposeUiExtraEntrySection()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
