@@ -1321,21 +1321,33 @@ object WriteBack {
     }
     // MS4-30: an app component's instance that holds a Compose value or a Compose modifier chain is written like a generated
     // widget's call, from the component's signature (the legacy exporter writes neither a Compose argument nor a modifier).
-    if (node is DocNode.Widget && components.spec(node.type) != null && AppComponentEntry.routes(node)) {
-      return@place when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components)) {
+    // On a generated screen (the parent is a generated widget or a lazy item block) every component goes this way: the legacy
+    // exporter writes a scalar-only one as a multi-line call, not as the generated widgets' one-line call.
+    val onGeneratedScreen = parentType == LAZY_ITEM || parentType?.startsWith("dev.keliver.compose.") == true
+    if (node is DocNode.Widget && components.spec(node.type) != null && (onGeneratedScreen || AppComponentEntry.routes(node))) {
+      val routed = AppComponentEntry.routes(node)
+      when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components)) {
         is ComposeEmitter.Result.Ok -> {
           need(r.imports)
-          statementOf(factory, r.text)
+          return@place statementOf(factory, r.text)
         }
         is ComposeEmitter.Result.No -> {
-          bail(r.why)
-          null
+          // The generated speller does not write every argument the legacy exporter does (a template, a token, a conditional,
+          // arithmetic): a scalar-only instance it refuses falls back to the legacy emitter below, as before.
+          if (routed) {
+            bail(r.why)
+            return@place null
+          }
         }
       }
     }
     // P0 indent fix: the statement text is emitted re-indented to the destination depth.
     val emitted = NodeEmitter.statement(node, indent, components, parentType, bindings.get(), compact = true)
     need(emitted.imports)
+    // The generated emitter imports the component's own name; a call it refused and this one wrote still needs it.
+    if (node is DocNode.Widget && onGeneratedScreen) {
+      components.spec(node.type)?.let { c -> c.packageName?.let { need(setOf("$it.${c.name}")) } }
+    }
     statementOf(factory, emitted.text)
   }
 
