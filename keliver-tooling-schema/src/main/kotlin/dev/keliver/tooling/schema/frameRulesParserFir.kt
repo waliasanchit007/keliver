@@ -143,8 +143,19 @@ internal fun List<FirAnnotation>.findFrameMarkers(
   if (paths != null) {
     require(paths.isNotEmpty()) { "@TextPaths $where lists no path" }
     require(containsString) { "@TextPaths $where: $typeName contains no String" }
-    require(classId != STRING) {
-      "@TextPaths $where: $typeName is itself a String, so it is text with no path to name"
+    if (classId == STRING) {
+      // A String that holds JSON (MS4-36 (8)): its paths are written inside the parsed text, each as `@scope`
+      // (a recorded scope block) or `@json:<path>` (a path in the JSON, as below but not checked against a type).
+      for (path in paths) {
+        require(path == SCOPE_PATH || (path.startsWith(JSON_PATH_PREFIX) && isPathSyntax(path.removePrefix(JSON_PATH_PREFIX)))) {
+          "@TextPaths $where: $typeName is itself a String, so it is text with no path to name, unless it holds JSON: " +
+            "then each path is \"$SCOPE_PATH\" or \"$JSON_PATH_PREFIX<path of names joined by '.'>\". Found: \"$path\""
+        }
+      }
+      return FrameMarkers(url, key, paths)
+    }
+    require(paths.none { it.startsWith("@") }) {
+      "@TextPaths $where: a path starting with '@' is for a String that holds JSON, not for $typeName"
     }
     for (path in paths) {
       require(path.isNotEmpty() && path.split('.').none { it.isEmpty() }) {
@@ -158,6 +169,14 @@ internal fun List<FirAnnotation>.findFrameMarkers(
   }
   return FrameMarkers(url, key, paths.orEmpty())
 }
+
+/** `@TextPaths` on a String holding JSON: the recorded-scope block (every command's text arguments, at any depth). */
+internal const val SCOPE_PATH = "@scope"
+
+/** `@TextPaths` on a String holding JSON: the rest is a path inside the parsed JSON. */
+internal const val JSON_PATH_PREFIX = "@json:"
+
+private fun isPathSyntax(path: String): Boolean = path.isNotEmpty() && path.split('.').none { it.isEmpty() }
 
 /**
  * Whether [segments] lead from a value of [type] to a String, as the JSON the fold reads is shaped:

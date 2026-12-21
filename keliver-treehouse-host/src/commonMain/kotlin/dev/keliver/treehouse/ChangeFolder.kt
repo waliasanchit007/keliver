@@ -32,6 +32,8 @@ import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.PlaceholderText
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -431,7 +433,81 @@ private fun replaceStrings(value: JsonElement, replace: (String) -> String): Jso
  * a list or value of an object), in document order. Every other string stays.
  */
 private fun replaceStringsAt(value: JsonElement, paths: Set<String>, replace: (String) -> String): JsonElement =
-  replaceStringsAt(value, paths.map { it.split('.') }, replace)
+  if (paths.any { it.startsWith("@") }) {
+    replaceInJsonText(value, paths, replace)
+  } else {
+    replaceStringsAt(value, paths.map { it.split('.') }, replace)
+  }
+
+/**
+ * A String that holds JSON (`@TextPaths("@scope")` / `("@json:[].l")` on a `String`): parsed, its text
+ * replaced, written back as JSON. A value that is not a JSON string of the expected shape has every string
+ * replaced instead, so nothing the lists meant to hide can stay (an empty string stays empty).
+ */
+private fun replaceInJsonText(value: JsonElement, paths: Set<String>, replace: (String) -> String): JsonElement {
+  val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return replaceStrings(value, replace)
+  if (text.isEmpty()) return value
+  val parsed = try {
+    Json.parseToJsonElement(text)
+  } catch (_: SerializationException) {
+    return replaceStrings(value, replace)
+  }
+  var result: JsonElement = parsed
+  if ("@scope" in paths) result = replaceScopeText(result, replace)
+  val jsonPaths = paths.filter { it.startsWith("@json:") }.map { it.removePrefix("@json:").split('.') }
+  if (jsonPaths.isNotEmpty()) result = replaceStringsAt(result, jsonPaths, replace)
+  return JsonPrimitive(Json.encodeToString(JsonElement.serializer(), result))
+}
+
+/**
+ * The argument names, at any depth of a recorded scope block (the draw scopes', the graphics layer's and the
+ * semantics receiver's), whose string is a CODE the host decodes, not text: an `addSvg` path's data, a font's
+ * feature settings, a password mask's character. The fold KEEPS these and replaces every other string, so a text
+ * argument a newer guest sends (bundles ship ahead of hosts) never reaches a `Shell` frame. A new code argument in
+ * the recorder is a failure of `RecordedScopeTextArgsTest` until it is named here (or in its list of text names).
+ * The number sentinels `"inf"`, `"-inf"` and `"NaN"` are kept as values ([recordedScopeCodeValues]).
+ */
+internal val recordedScopeCodeArgs: Set<String> = setOf("pathData", "fontFeatureSettings", "mask")
+
+private val recordedScopeCodeValues = setOf("inf", "-inf", "NaN")
+
+/**
+ * The recorder's command for `semantics { progressBarRangeInfo = … }`. A progress fraction is held back from a
+ * frame until the owner decides what a determinate progress value is (the open question of `ExtraProgressSemantics`,
+ * #448): `Shell` drops the command. `RecordedScopeTextArgsTest` holds the tag to the generated replay's.
+ */
+internal const val PROGRESS_BAR_RANGE_INFO_COMMAND: Int = 935
+
+/**
+ * A recorded scope block: an array of `{"c": tag, "a": {arguments}, "b": {name: [commands]}}`. Every string of every
+ * command at any depth is replaced (a string, or an annotated string's `{"call","args"}` wire) except the code
+ * arguments; the progress command is dropped.
+ */
+private fun replaceScopeText(commands: JsonElement, replace: (String) -> String): JsonElement {
+  if (commands !is JsonArray) return replaceStrings(commands, replace)
+  return JsonArray(
+    commands.filterNot { (it as? JsonObject)?.get("c")?.let { c -> (c as? JsonPrimitive)?.content == PROGRESS_BAR_RANGE_INFO_COMMAND.toString() } == true }
+      .map { command ->
+        if (command !is JsonObject) return@map replaceStrings(command, replace)
+        JsonObject(
+          command.mapValues { (key, v) ->
+            when {
+              key == "a" && v is JsonObject -> replaceKeepingCodes(v, replace)
+              key == "b" && v is JsonObject -> JsonObject(v.mapValues { (_, block) -> replaceScopeText(block, replace) })
+              else -> v
+            }
+          },
+        )
+      },
+  )
+}
+
+private fun replaceKeepingCodes(value: JsonElement, replace: (String) -> String): JsonElement = when (value) {
+  is JsonPrimitive ->
+    if (value.isString && value.content !in recordedScopeCodeValues) JsonPrimitive(replace(value.content)) else value
+  is JsonArray -> JsonArray(value.map { replaceKeepingCodes(it, replace) })
+  is JsonObject -> JsonObject(value.mapValues { (name, v) -> if (name in recordedScopeCodeArgs) v else replaceKeepingCodes(v, replace) })
+}
 
 private fun replaceStringsAt(value: JsonElement, paths: List<List<String>>, replace: (String) -> String): JsonElement =
   when (value) {
