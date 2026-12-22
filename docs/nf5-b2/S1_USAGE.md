@@ -64,12 +64,17 @@ entry; it is not parked afterwards).
   `replaceAll` leave the kind with no entry, and `KeliverNavPrepare` prepares once, when it enters the composition: while
   the screen that calls it stays composed the kind is **not** prepared again (the next tap composes inline), **unless the
   controller's gate is a `KeliverNavIdle`** (B3a: `controller.preparationGate = KeliverNavIdle(ready = { data.isNotEmpty() })`).
-  **What holds today (B3a, before the host sends its events in B3b):** a kind is prepared when the screen is `ready` (default
-  `{ true }`; it must read snapshot state) and nothing in the guest changed for `quietMillis` (300), guest changes pushing the
-  opening back by at most `maxWaitMillis` (1000). **A call may start with a finger down, and memory pressure and the
-  background do not drop anything yet: preparation is not recommended for users before B3b.** Once the host sends the events
-  (no touch down or fling; memory warning drops all kinds and holds for 60 s or until the next return to the front; the
-  background drops all kinds), a dropped kind is prepared again at the next quiet period while a screen that asked for it is
+  **What holds now (B3b, the host half, on a host that declares `keliver.hostSignals@1`: the 0.5 templates, Android and iOS):**
+  a kind is prepared when the screen is `ready` (default `{ true }`; it must read snapshot state) and nothing in the guest
+  changed for `quietMillis` (300), guest changes pushing the opening back by at most `maxWaitMillis` (1000), **and no touch is
+  down and no fling runs** (the host observes every pointer of the content, a nested scroll and a popup too, and a lift stays
+  "active" for two frames so that the fling it starts is running by then); a memory warning drops all kinds and holds for
+  60 s or until the next return to the front; the background drops all kinds. The host sends these **only while an app has a
+  gate installed** and only on a change (a tap is two messages, a fling two). **On a host without the feature** (0.4 hosts, an
+  old 0.5 build) the gate sees none of it and behaves as in B3a: a call may start with a finger down, and memory and the
+  background drop nothing. **Not measured on a phone yet (B5): what a message costs the guest, whether `lowMemory` at finger-up
+  is the right reading on API 34 and later, and how a real fling and a real memory warning interleave with a preparation.**
+  Turn nothing on in the reference app until B5. A dropped kind is prepared again at the next quiet period while a screen that asked for it is
   `Visible` and no entry of the kind is on the stack. Not prepared again: a `tooSlow` kind, a kind the app `discard`ed
   (until the screen that asked for it is entered again), a kind past its bound. Only **leaked parks** count for the bound
   (`maxReprepares`, 3 in a row, a clean park starts over); taps that drop the entry have a cap of their own (10, a
@@ -79,5 +84,4 @@ entry; it is not parked afterwards).
 
 ## Not in S1
 
-Sections, `Slot`, a presenter and events, the list kind, the public preparation gate and its listener, the reveal (B4), the
-idle policy (B3), per-visit helpers, the generated tests, the portal. See `DESIGN.md` section 8.
+Sections, `Slot`, a presenter and events, the list kind, the public preparation gate and its listener, the reveal (B4), per-visit helpers, the generated tests, the portal. See `DESIGN.md` section 8.

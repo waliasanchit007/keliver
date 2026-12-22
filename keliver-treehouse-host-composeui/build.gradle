@@ -21,6 +21,8 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   // MS4-14b: the theme's platform half. The iOS file (pure Kotlin: no dynamic colour) stands in for the Android one, which needs
   // android.os.Build and does not compile on the JVM (as in keliver-compose-core-composeui's copy of the line).
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/ios/KeliverPlatformTheme.kt'))
+  // NF5 B3b: the host signals' platform half has no JVM form (Android SDK, UIKit): a stand-in that feeds no memory warning.
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformSignals.kt'))
   // The default host's groups (pickers and overlays not shipped, MS4-32 D4) and their levels.
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
     include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'

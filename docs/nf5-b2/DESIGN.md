@@ -522,6 +522,16 @@ the seam is the gate and `discardAll`.
 - `memoryPressure()` once per system warning: iOS `didReceiveMemoryWarning`; Android below API 34 `onTrimMemory` at `TRIM_MEMORY_RUNNING_LOW` or worse.
 - On Android 34 and later, `TRIM_MEMORY_RUNNING_*` is no longer delivered to apps (checked: `ComponentCallbacks2` in the SDK sources, android-36.1: "Apps are not notified of this level since API level 34"), so there B3b should send `memoryPressure()` at finger-up (it sends an event then anyway) when `ActivityManager.MemoryInfo.lowMemory` is true. That `lowMemory` is the right reading there is a proposal: B3b tries it on a device. The A12's Android version decides which of the two paths a device run exercises (below 34: the first).
 - Time and ordering: all calls are on the guest's main thread, idempotent, and may repeat (`userInputActive(true)` twice in a row is one touch).
+- **As built (B3b).** The events travel as ONE host-to-guest service call, `AppLifecycle.hostSignal(code)`, with codes in
+  `dev.keliver.compose.HostSignalCodes`, behind the host feature `keliver.hostSignals@1`; the guest says it wants them with
+  `AppLifecycle.Host.hostSignalsWanted(Boolean)` (while a `KeliverNavIdle` runs), and the host's `HostSignals` sends nothing before
+  that, and only changes after it (a tap: 2 messages; a fling: 2; none per move). Neither call asks for a frame. The touch is ONE
+  observer of the content's pointers (`HostInput`, in `TreehouseContent`), with scroll containers registering their fling and a
+  lift staying "active" for two frames; the retained container's idle measure of a `Prepared` entry reads it. Memory: iOS
+  `didReceiveMemoryWarning`; Android below API 34 `onTrimMemory` at `RUNNING_LOW`, `RUNNING_CRITICAL` and `BACKGROUND` and worse
+  (`UI_HIDDEN` is the background signal's, not memory's); from API 34 `lowMemory`, read at finger-up at most every 10 s.
+  Popups: `Modifier.observeHostInput(input, source)` is what a window of its own adds to its content; the generated overlay
+  widgets (`DropdownMenu`, `AlertDialog`, `ModalBottomSheet`, ...) do not add it yet.
 
 ## 4. The rules SECTIONS.md left to B2
 

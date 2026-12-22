@@ -15,10 +15,12 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,6 +50,8 @@ import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.widget.Widget
+import dev.keliver.widget.compose.ProvideHostInput
+import dev.keliver.widget.compose.observeHostInput
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -541,6 +545,47 @@ class RetainedEntryStatesTest {
     onRoot().performTouchInput { up() }
     waitForIdle()
     assertTrue(shell.measures > 0, "measured once the finger lifts")
+    assertEquals(0, shell.placements)
+  }
+
+  /**
+   * NF5 B3b: where the host observes the content's pointers (`LocalHostInput`), a Prepared entry is measured only while "user
+   * input active" is false: not with a finger down anywhere in the content (not only inside the container), not in the two
+   * frames after a lift, and not while a fling runs (a scroll container registers it).
+   */
+  @Test
+  fun withTheHostsInputObserverAPreparedEntryIsNotMeasuredDuringAFlingOrInTheFramesAfterALift() = runComposeUiTest {
+    val host = Host()
+    host.twoShown()
+    var flinging by mutableStateOf(false)
+    mainClock.autoAdvance = false
+    setContent {
+      ProvideHostInput(onChange = {}) { input ->
+        DisposableEffect(input) {
+          val registration = input.registerScroll { flinging }
+          onDispose { registration.close() }
+        }
+        CompositionLocalProvider(LocalHostBackDispatcher provides host.back) {
+          Box(Modifier.size(200.dp).observeHostInput(input)) { host.container.value(Modifier.size(200.dp)) }
+        }
+      }
+    }
+    mainClock.advanceTimeByFrame()
+    onRoot().performTouchInput { down(center) }
+    batch {
+      host.addEntry("shell", ENTRY_STATE_PREPARED, 1)
+      host.content("shell", 1, "shell")
+    }
+    mainClock.advanceTimeByFrame()
+    val shell = host.probes.getValue("shell")
+    assertEquals(0, shell.measures, "a finger is down")
+    onRoot().performTouchInput { up() }
+    flinging = true // the lift starts a fling
+    repeat(8) { mainClock.advanceTimeByFrame() }
+    assertEquals(0, shell.measures, "the lift's frames and the fling: not measured")
+    flinging = false
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    assertTrue(shell.measures > 0, "measured once the fling ended and the quiet frames passed")
     assertEquals(0, shell.placements)
   }
 
