@@ -360,7 +360,12 @@ class ExtrasLockTest {
   /** After the freeze (MS4_PLAN section 3) the lock's copy holds every later lock to appends; vacuous until it exists. */
   @Test fun theLockIsAppendOnlyFromTheFrozenCopy() {
     val copy = File("src/test/resources/product-0.5.0/core-extras.lock.json")
-    if (!copy.exists()) return
+    if (!copy.exists()) {
+      println("extras lock: no frozen copy yet, vacuous pass")
+      return
+    }
+    // The freeze rehearsal (scripts/keliver-freeze-rehearsal.sh) reads this line to show the guard compared something.
+    println("extras lock compared with its frozen copy (level ${lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()).level})")
     assertEquals(emptyList(), checkExtrasAppendOnly(lockJson.decodeFromString(ExtrasLock.serializer(), copy.readText()), checkedIn))
   }
 }
