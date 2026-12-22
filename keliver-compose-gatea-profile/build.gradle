@@ -109,12 +109,21 @@ tasks.named('jsNodeProductionRun', NodeJsExec).configure {
 
 // Zipline's QuickJS on the JVM: load the production .zipline bundle and run the same steps.
 def ziplineCompile = tasks.named('compileProductionExecutableKotlinJsZipline')
-tasks.register('profileQuickJs', JavaExec) {
+// -PprofileBundle=<dir>: run an already built (and copied) bundle instead of building one, so two builds of the
+// guest (main's generator and a change) can be measured interleaved, run after run, without rebuilding.
+def savedBundle = providers.gradleProperty('profileBundle')
+// -PsaveTo=<dir>: copy the built bundle there (for -PprofileBundle later).
+tasks.register('saveBundle', Sync) {
   dependsOn(ziplineCompile)
+  from(ziplineCompile.flatMap { it.outputDir })
+  into(providers.gradleProperty('saveTo').orElse(layout.buildDirectory.dir('saved-bundle').map { it.asFile.path }))
+}
+tasks.register('profileQuickJs', JavaExec) {
+  if (!savedBundle.present) dependsOn(ziplineCompile)
   classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
   mainClass = 'dev.keliver.compose.gatea.profile.QuickJsProfileKt'
   def bundle = ziplineCompile.flatMap { it.outputDir }
-  argumentProviders.add({ [bundle.get().asFile.path, outDir, profileArgs] } as CommandLineArgumentProvider)
+  argumentProviders.add({ [savedBundle.present ? savedBundle.get() : bundle.get().asFile.path, outDir, profileArgs] } as CommandLineArgumentProvider)
 }
 
 // Summarise a Node .cpuprofile into shares by module and by function group.
