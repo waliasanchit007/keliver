@@ -1,0 +1,34 @@
+# MS4-31 (docs/MIGRATION_TOOL.md, "The picture comparison"): every pair whose converted picture is NOT equal to the legacy one.
+# A pair that is not listed must be equal (size and every text and clickable within 0.5 dp, every text's colour within 8 per
+# channel, under 0.02 % of the window's pixels different). A pair that is listed must show a difference (a named one that has
+# gone fails), name only differences the document lists (its "known differences" table), and stay within the bounds below;
+# `-` means that measurement must be equal. The bounds are in dp (size: the content's width or height; move: a text or
+# clickable's edge), per channel (ink), in per cent of the window (pixels).
+# A bound is at most what its pair measures plus a slack, and it fails otherwise (the looseness check, Table.kt): 4 dp or 10 %,
+# whichever is more, and for dp also a fifth of the legacy content's widest extent (a font changes that); ink: 4 steps over the
+# 32 a fully covered glyph shows; pixels: 0.25 points or 25 %. Tighten a bound when a difference shrinks.
+# `*` in the pixels column: not gated, because the share is the glyphs' own area (a font changes it) and the size, the
+# move and the ink are gated. The texts, their order and the clickables are not here: they may never differ.
+#
+# screen:item-long-name's move is "where the second line ends": CI's Linux font measures 195 dp, a Mac's less (2026-12-22).
+#
+# pair	known differences	size dp	move dp	ink	pixels %
+Divider	fill-in-wrapping-parent	327	-	-	0.5
+VerticalDivider	fill-in-wrapping-parent	460	-	-	0.35
+FillWidthAspect	fill-in-wrapping-parent	305	305	-	-
+Corners	fill-in-wrapping-parent	455	455	-	18
+FillMaxSize	fill-in-wrapping-parent	460	460	-	-
+ListItem	listitem-width	225	225	-	*
+ListItemHeadlineOnly	listitem-width	220	-	-	-
+TabRow	tab-indicator	-	-	-	0.35
+Dialog	dialog-width	-	107	-	-
+Card	text-colour-in-container	-	-	36	*
+ElevatedCard	text-colour-in-container	-	-	36	*
+OutlinedCard	text-colour-in-container	-	-	36	*
+Surface	text-colour-in-container	-	-	36	*
+ScrollColumn	scroll-fill-centres	-	232	-	0.45
+LazyRow	lazy-row-box	20	-	-	-
+StyledTextMaxLines	text-wraps	28	525	-	*
+StyledTextEllipsis	text-wraps	-	525	-	*
+screen:item-long-name	text-wraps	28	215	-	*
+screen:inventory	listitem-width	78	208	-	*

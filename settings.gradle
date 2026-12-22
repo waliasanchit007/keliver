@@ -300,6 +300,7 @@ include ':portal-ingest' // V2 M3: headless PSI recognizer + reconciler (.kt = s
 // MS4-31 (docs/MIGRATION_TOOL.md): the legacy-to-generated migration tool, its mapping of the 98 legacy
 // members, and the recipes (app components) that carry the Keliver-only ones. Not published.
 include ':portal-migrate'
+include ':migration-pictures' // MS4-31: legacy widgets beside their converted form, drawn by both hosts (docs/MIGRATION_TOOL.md)
 include ':migration-recipes'
 // The recipes' group modules, checked in (mirroring app-components-fixture), so the tool's tests compile the
 // converted screens against the recipes' REAL generated guest API.

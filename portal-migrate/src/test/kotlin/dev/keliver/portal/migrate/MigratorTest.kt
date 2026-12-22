@@ -544,6 +544,36 @@ class MigratorTest {
     )
   }
 
+  /** MS4-31, `scroll-fill-centres`: the legacy host centred short content in a scrolling Column that fills its height. */
+  @Test fun aScrollingColumnThatFillsItsHeightIsConvertedWithAReviewItem() {
+    val fill = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Column(height = Constraint.Fill, overflow = Overflow.Scroll) { Text(text = "short") }
+      }
+      """,
+    )
+    assertEquals(emptyList(), fill.reported.map { it.toString() }, "a review item is not a refusal")
+    assertTrue(fill.source.contains("fillMaxHeight().verticalScroll(rememberScrollState())"), fill.source)
+    assertEquals(1, fill.findings.count { it.converted && it.message == SCROLL_FILL_REVIEW }, fill.findings.toString())
+    // A scroll that wraps its height, or a column that fills without scrolling, draws the same on both: no item.
+    val wrap = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Column(overflow = Overflow.Scroll) { Text(text = "a") }
+        Column(height = Constraint.Fill) { Text(text = "b") }
+      }
+      """,
+    )
+    assertEquals(0, wrap.findings.count { it.message == SCROLL_FILL_REVIEW }, wrap.findings.toString())
+  }
+
   @Test fun childLayoutModifiersMoveToTheFrontOfTheChain() {
     val out = run(
       """
