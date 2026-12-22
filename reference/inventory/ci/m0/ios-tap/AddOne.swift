@@ -242,6 +242,27 @@ final class BrowseItems: XCTestCase {
     XCTAssertTrue(shows("Prepared item screen: parked 2, disposed 0, leaked 0"),
                   "K5: after back the list does not read parked 2:\n\(app.debugDescription)")
     print("BrowseItems: K5 back: \(countsLine())")
+
+    // NF5 B4f: the rows are MARKED `revealsPrepared(ItemKind)` in the nf5_kind bundle, so the taps above were reveals. K6: a back as
+    // soon as the app's own button can be hit after a tap, then the row again. What this cannot see: whether the back came while
+    // the shell was up (XCUITest taps the app's button only once the bound screen is live; the shell has no button of its own,
+    // and VoiceOver's escape gesture cannot be sent from here), so the step asserts the END state: the list, none of the item's
+    // data, then the item again with its own data.
+    tapRow(espresso)
+    let giveUp = Date().addingTimeInterval(15)
+    while Date() < giveUp {
+      let back = labelled("label == %@", "Back to inventory")
+      if back.exists && back.isHittable { back.tap(); break }
+      Thread.sleep(forTimeInterval: 0.02)
+    }
+    XCTAssertTrue(shows(espresso, timeout: 30), "K6: no list after a back right after the tap:\n\(app.debugDescription)")
+    XCTAssertFalse(labelled("label == %@", "BEAN-001 · Aisle 1").exists, "K6: the item's details are still on screen after the back")
+    tapRow(espresso)
+    XCTAssertTrue(shows("On hand: 13"), "K6: the item did not open again with On hand: 13:\n\(app.debugDescription)")
+    XCTAssertTrue(shows("BEAN-001 · Aisle 1", timeout: 5), "K6: not Espresso beans' details")
+    print("BrowseItems: K6 back right after the tap: the list, none of the item's data; the row again: On hand: 13, BEAN-001 · Aisle 1")
+    backToList()
+    XCTAssertTrue(shows(espresso, timeout: 30), "K6: no list after the second back")
     Thread.sleep(forTimeInterval: 1)
   }
 }

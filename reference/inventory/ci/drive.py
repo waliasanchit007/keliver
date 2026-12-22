@@ -280,6 +280,25 @@ def scenario_kind():
     tap_text(root, "Back to inventory")
     ok, t, root = wait_for("K5", lambda t: has(t, line(2)))
     check("K5", "back: parked 2, disposed 0, leaked 0 (every pop parked; nothing disposed or leaked)", ok, [x for x in t if x.startswith("Prepared")] or t)
+    # NF5 B4f: the same taps went through rows MARKED `revealsPrepared(ItemKind)` when the bundle was built with the reveal row on
+    # (ci/nf5/android-kind.sh switches NF5_REVEAL_ITEM_ROW on with the kind): K1, K4 are then the shell or the bound screen after
+    # the tap, and K6 is a back sent right after a tap. What this cannot see: whether the back arrived while the shell was up (the
+    # reveal lasts tens of milliseconds on a screen that awaits nothing, and adb's input latency is of the same order: the step
+    # asserts the END state only: the list, the item's data absent, the item opens again with its own data, and the row's
+    # count lines), the shell's pixels (text only), and anything of the iOS host.
+    if os.environ.get("KELIVER_NF5_REVEAL") == "1":
+        tap_text(root, ESP)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
+        ok, t, root = wait_for("K6", lambda t: has(t, ESP) and has(t, "Prepared item screen"), timeout=30)
+        check("K6", "a back right after the tap: the list is on screen and no item's data is (never the detail's, never a stuck shell)",
+              ok and not has(t, "BEAN-001 · Aisle 1") and not has(t, "On hand: 13"), t)
+        tap_text(root, ESP)
+        ok, t, root = wait_for("K6-after", lambda t: has(t, "On hand: 13"))
+        check("K6", "and after it, the same row opens the item with its own data (On hand: 13 from K2, BEAN-001 · Aisle 1)",
+              ok and has(t, "BEAN-001 · Aisle 1"), [x for x in t if "On hand" in x or "BEAN" in x])
+        tap_text(root, "Back to inventory")
+        ok, t, root = wait_for("K6-back", lambda t: has(t, ESP) and has(t, "Prepared item screen"))
+        check("K6", "back from it: the list", ok, t)
 
 
 def scenario_dev():

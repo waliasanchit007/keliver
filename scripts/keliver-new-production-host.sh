@@ -752,6 +752,11 @@ done
 for f in KeliverLine.kt HostFeatures.kt; do
   subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"
 done
+# NF5 B4f: the 0.5 line's reveal (counts, back and the screen reader's change; HostFeatures.kt declares keliver.nav.reveal@1 for
+# it). The 0.4 line has none, and its output is unchanged.
+if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
+  subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/main/kotlin/$PKG_PATH/KeliverReveal.kt"
+fi
 # MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
 # android/ directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../android" ]; then

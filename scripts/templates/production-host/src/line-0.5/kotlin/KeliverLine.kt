@@ -238,16 +238,20 @@ private fun <A : AppService> LiveTreehouseContent(
 ) {
   // MS4-14: the host's theme as numbers for a guest that reads a theme value; the content sends it in its UiConfiguration.
   CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot()) {
-    TreehouseContent(
-      treehouseApp = treehouseApp,
-      widgetSystem = widgetSystem,
-      contentSource = contentSource,
-      modifier = modifier,
-      dynamicContentWidgetFactory = dynamicContentWidgetFactory,
-      backEnabled = backEnabled,
-      frameObserver = frameObserver,
-      frameTap = frameTap,
-    )
+    // NF5 B4f: the reveal's host half (KeliverReveal.kt): the container's counts, the platform's back for a reveal, and the
+    // screen reader told once a revealed screen is drawn. Nothing reveals until an app marks a row.
+    KeliverRevealHost(backEnabled) {
+      TreehouseContent(
+        treehouseApp = treehouseApp,
+        widgetSystem = widgetSystem,
+        contentSource = contentSource,
+        modifier = modifier,
+        dynamicContentWidgetFactory = dynamicContentWidgetFactory,
+        backEnabled = backEnabled,
+        frameObserver = frameObserver,
+        frameTap = frameTap,
+      )
+    }
   }
 }
 

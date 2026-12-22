@@ -95,13 +95,40 @@ class HostFeaturesTemplateTest {
     }
   }
 
-  /** NF5 B4a: no template declares `keliver.nav.reveal@1` yet (B4f does, after the iOS simulator check). */
+  /**
+   * NF5 B4f, both ways: the 0.5 line declares `keliver.nav.reveal@1` exactly when its host does all of it, on BOTH platforms
+   * (the container's own part is Keliver's library; the line gives it the counts, the back on Android and the screen reader's
+   * change on iOS), and the 0.4 line, whose libraries have no reveal, names none of it.
+   */
   @Test
-  fun noLineDeclaresTheRevealFeatureYet() {
-    for ((line, names) in declared) {
-      assertTrue(KeliverHostFeatures.NAV_REVEAL_1 !in names, "the $line line declares ${KeliverHostFeatures.NAV_REVEAL_1}")
+  fun theRevealIsDeclaredExactlyWhereTheHostDoesAllOfIt() {
+    val src = File(templates, "production-host/src")
+    fun text(path: String) = File(src, path).readText()
+    val line = text("line-0.5/kotlin/KeliverLine.kt")
+    val reveal = text("line-0.5/kotlin/KeliverReveal.kt")
+    val android = text("line-0.5/android/KeliverPlatformReveal.kt")
+    val ios = text("line-0.5/ios/KeliverPlatformReveal.kt")
+    val wired = "KeliverRevealHost(backEnabled) {" in line
+    val counts = "onReport = KeliverRevealCounts::record" in reveal && "ProvideRevealReports(" in reveal
+    val drawn = "onBindDrawn = { platformScreenChanged() }" in reveal &&
+      "UIAccessibilityScreenChangedNotification" in ios && "UIAccessibilityPostNotification(" in ios
+    val back = "LocalHostBackDispatcher provides (if (enabled) host else null)" in android && "LocalOnBackPressedDispatcherOwner" in android &&
+      "override fun onBackPressed() = delegate.onBackPressed()" in android
+    val all = wired && counts && drawn && back
+    val reveal1 = KeliverHostFeatures.NAV_REVEAL_1
+    assertEquals(all, reveal1 in declared.getValue("0.5"), "wired=$wired counts=$counts drawn=$drawn back=$back")
+    assertTrue(all, "wired=$wired counts=$counts drawn=$drawn back=$back")
+    // What it requires is declared by the same line (missingRequirements also holds it, below), and the groups variant says the same.
+    assertTrue(KeliverHostFeatures.NAV_RETAINED_CONTAINER_2 in declared.getValue("0.5"))
+    assertEquals(declared.getValue("0.5").contains(reveal1), reveal1 in hostline_0_5_groups.HostFeatures.implemented)
+    // The 0.4 line: no declaration and no file of the reveal in its output (its scaffold is byte-identical).
+    assertFalse(reveal1 in declared.getValue("0.4"))
+    assertFalse(File(src, "line-0.4/kotlin/KeliverReveal.kt").exists())
+    assertFalse("Reveal" in text("line-0.4/kotlin/KeliverLine.kt") || "reveal" in text("line-0.4/kotlin/HostFeatures.kt"))
+    // Both scaffolders copy the line's reveal file only where it exists.
+    for (script in listOf("keliver-new-production-host.sh", "keliver-new-ios-host.sh")) {
+      assertTrue("""if [ -f "${'$'}LINE_SRC/KeliverReveal.kt" ]; then""" in File("../scripts/$script").readText(), script)
     }
-    assertTrue(KeliverHostFeatures.NAV_REVEAL_1 !in hostline_0_5_groups.HostFeatures.implemented)
   }
 
   /** As a host declaring `keliver.nav.reveal@1` without `keliver.nav.retainedContainer@2` would (design 3.2). */
