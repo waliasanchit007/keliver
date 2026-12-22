@@ -322,7 +322,8 @@ internal class ComposeUiExtraRetained :
       // frame only places it. The read of `input.active` lays this out again when the finger lifts; it is not read
       // for a guest that declares no state (`&&` short-circuits), so an old guest never re-lays out on a touch.
       // NF5 B3b: where the host observes the content's pointers (`LocalHostInput`), "user input active" is ITS answer: a
-      // touch anywhere in the content (a nested scroll and a popup too), a fling, and the two frames after a finger lifts.
+      // touch anywhere in the content (a nested scroll too; NOT yet a touch in a shipped overlay, a window of its own, though a
+      // fling there counts), a fling, and the two frames after a finger lifts.
       // So the measure never lands in the first frame after a lift, which is a fling's first frame in the visible tree's
       // layout. Without an observer (the editor, a test) the container's own touches are all it knows.
       // `statesDeclared` comes FIRST: a guest that declares no state never reads either answer, so it never lays out again

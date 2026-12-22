@@ -49,8 +49,11 @@ public class HostSignals(private val timeSource: TimeSource = TimeSource.Monoton
 
   /**
    * Android from API 34, where the system no longer delivers `onTrimMemory`'s running levels: how to read
-   * `ActivityManager.MemoryInfo.lowMemory`. It is read when the finger goes up, **at most once per 10 s**, and only while a
-   * guest wants signals. Null (the default): never read.
+   * `ActivityManager.MemoryInfo.lowMemory`. It is read when the input turns idle (two frames after the finger lifts, and
+   * after a fling), **at most once per 10 s**, and only while a guest wants signals. It is called from a frame callback on the
+   * main thread, so a reader that does a binder call (`getMemoryInfo`) must **post** the call and report from there (the
+   * Android template does: it answers false at once and calls [memoryPressure] from the posted block). Null (the default): never
+   * read. Whoever sets it clears it only if it is still the one they set.
    */
   public var lowMemoryReader: (() -> Boolean)? = null
 

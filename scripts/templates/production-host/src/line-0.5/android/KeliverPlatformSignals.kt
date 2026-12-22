@@ -2,8 +2,9 @@
  * The Android half of the 0.5 line's host signals (KeliverLine.kt's KeliverHostSignals; NF5 B3b, docs/nf5-b2/DESIGN.md 3.4):
  * the system's memory warning. Below API 34 it is `ComponentCallbacks2.onTrimMemory` (HostSignals.onTrimMemory keeps
  * RUNNING_LOW, RUNNING_CRITICAL and BACKGROUND and worse); from API 34 the system no longer delivers the running levels to apps
- * (checked in the SDK's ComponentCallbacks2 sources), so the host reads `ActivityManager.MemoryInfo.lowMemory` when a finger
- * goes up, at most once per 10 s and only while the guest wants signals (HostSignals does the counting). Scaffolded by
+ * (checked in the SDK's ComponentCallbacks2 sources), so the host reads `ActivityManager.MemoryInfo.lowMemory` once the input is
+ * idle, from a posted block (a binder call, kept out of the frame callback), at most once per 10 s and only while the guest wants
+ * signals (HostSignals does the counting). Scaffolded by
  * keliver-new-production-host.sh; the iOS host has its own file of this name (`didReceiveMemoryWarning`).
  */
 package @@PACKAGE@@

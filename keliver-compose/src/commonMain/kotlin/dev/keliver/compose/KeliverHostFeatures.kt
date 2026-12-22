@@ -155,9 +155,11 @@ public object KeliverHostFeatures {
    * fling runs, when the system warned about memory and when the app is in front or in the background
    * ([HostSignalCodes]), **and only after the guest has said it wants them** (`AppLifecycle.Host.hostSignalsWanted`, which a
    * guest sends while something listens: keliver-nav's `KeliverNavIdle`). A guest that listens to nothing is sent nothing.
-   * Declare it only if the host sends all three: touch (from one observer of every pointer in the content, popups included),
-   * memory (iOS `didReceiveMemoryWarning`; Android `onTrimMemory`, and from API 34 `lowMemory` at finger-up) and front or
-   * background. A guest without the feature behaves as before: `KeliverNavIdle` then waits for a quiet guest only.
+   * Declare it only if the host sends all three: touch (from one observer of every pointer in the content; **touches in the
+   * shipped overlays, which are windows of their own, are not seen yet, flings in them are**), memory (iOS
+   * `didReceiveMemoryWarning`; Android `onTrimMemory`, and from API 34 `lowMemory`, read once the input is idle) and front or
+   * background (the activity's lifecycle: one of the app's own native screens on top counts as background). While a touch or
+   * fling goes on the host repeats "active" every 10 s. A guest without the feature behaves as before: `KeliverNavIdle` then waits for a quiet guest only.
    */
   public const val HOST_SIGNALS_1: String = "keliver.hostSignals@1"
 

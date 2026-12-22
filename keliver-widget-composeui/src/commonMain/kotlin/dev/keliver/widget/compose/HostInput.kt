@@ -41,7 +41,9 @@ import kotlinx.coroutines.flow.collectLatest
  *
  * It is true while
  * - **a finger is down** on any observer ([touch]: the content's one root observer sees every pointer inside it, a nested
- *   scroll included, and a popup, which is a window of its own, adds [observeHostInput] to its content),
+ *   scroll included; a popup is a window of its own the root never sees, and the shipped overlays (`DropdownMenu`, `AlertDialog`,
+ *   `ModalBottomSheet`, ...) do not add [observeHostInput] to their content yet, so a touch in them is NOT seen; their scroll
+ *   containers still register, so a fling in them is),
  * - **a scroll container moves** (a fling is a scroll in progress: containers register with [registerScroll]), or
  * - **a finger has just lifted**: two frames after the up, so that the fling a lift starts is already running when the answer
  *   is next read (the first frame after an up is not idle).

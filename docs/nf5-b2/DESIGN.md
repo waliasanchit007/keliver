@@ -531,7 +531,19 @@ the seam is the gate and `discardAll`.
   `didReceiveMemoryWarning`; Android below API 34 `onTrimMemory` at `RUNNING_LOW`, `RUNNING_CRITICAL` and `BACKGROUND` and worse
   (`UI_HIDDEN` is the background signal's, not memory's); from API 34 `lowMemory`, read at finger-up at most every 10 s.
   Popups: `Modifier.observeHostInput(input, source)` is what a window of its own adds to its content; the generated overlay
-  widgets (`DropdownMenu`, `AlertDialog`, `ModalBottomSheet`, ...) do not add it yet.
+  widgets (`DropdownMenu`, `AlertDialog`, `ModalBottomSheet`, `BasicAlertDialog`, `ExposedDropdownMenu`) do not add it yet:
+  **a touch in them is not seen, a fling in them is** (scroll containers register through the composition local).
+  **Review round (2026-12-22):** the touch's "down" never sticks (a content that leaves while active tells idle; several
+  contents of one app are counted per source; the host repeats "active" every 10 s and the guest treats 30 s without a repeat
+  as idle: a real two-minute hold refreshes it); the Android memory read is posted out of the frame callback; "background" is
+  the activity's lifecycle, so one of the app's own native screens on top drops the prepared kinds; a scroll that never stops
+  (an auto-advancing pager) keeps the answer "active" and nothing is prepared there; a call that started before "active"
+  arrives runs to its end (one call), and a click can wait behind that one call.
+  **Follow-up, costed (not built here: #552 changes the overlay generator and renderers):** give each overlay renderer
+  `observeHostInput(LocalHostInput.current, source = <the overlay's own object>)` on its content root, plus one test per
+  overlay with a touch in it (`HostInputTest`'s popup pattern). About one agent-day once #552 is on main: five renderers,
+  five tests, the generator's template if the renderers are generated, and a phone check of a menu item tapped during a
+  preparation call.
 
 ## 4. The rules SECTIONS.md left to B2
 
