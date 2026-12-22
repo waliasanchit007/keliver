@@ -75,7 +75,7 @@ class ParkCheckTest {
       r.visit()
       assertEquals(listOf("collecting"), r.probe.log)
       r.back()
-      assertEquals(1, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(1, r.nav.kindController.leakedParks)
       assertTrue(r.nav.kindController.prepared.isEmpty(), "disposed, not kept prepared")
       assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump)
     } finally {
@@ -98,7 +98,7 @@ class ParkCheckTest {
       r.visit()
       assertEquals(listOf("start 7"), r.probe.log)
       r.back()
-      assertEquals(0, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(1, r.nav.kindController.prepared.size)
       assertEquals(listOf("start 7"), r.probe.log, "the relaunch for the unbound key did not start")
     } finally {
@@ -121,7 +121,7 @@ class ParkCheckTest {
     try {
       r.visit()
       r.back()
-      assertEquals(0, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(1, r.nav.kindController.prepared.size)
       assertEquals(emptyList(), r.probe.log, "the shell's loading effect never ran: held, and abandoned at the bind")
     } finally {
@@ -173,7 +173,7 @@ class ParkCheckTest {
       finish() // the data arrived: the loading effect leaves
       r.h.settle()
       r.back()
-      assertEquals(0, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(listOf("loading"), r.probe.log, "composed by the park, held")
       r.nav.navigate(KRoute.Profile(8))
       r.h.settle()
@@ -200,7 +200,7 @@ class ParkCheckTest {
       r.nav.navigate(KRoute.Profile(7))
       r.nav.pop() // same task: no frame between
       r.h.settle()
-      assertEquals(0, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(1, r.nav.kindController.prepared.size, "parked, not disposed")
       assertEquals(emptyList(), r.probe.log, "nothing ran")
     } finally {
@@ -218,7 +218,7 @@ class ParkCheckTest {
     try {
       r.visit()
       r.back()
-      assertEquals(0, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(1, r.nav.kindController.prepared.size)
     } finally {
       r.close()
@@ -241,7 +241,7 @@ class ParkCheckTest {
       r.visit()
       assertEquals(listOf("short"), r.probe.log)
       r.back()
-      assertEquals(0, r.nav.kindController.leakedParks, "a finished coroutine is not a leak: ${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks, "a finished coroutine is not a leak")
     } finally {
       r.close()
     }

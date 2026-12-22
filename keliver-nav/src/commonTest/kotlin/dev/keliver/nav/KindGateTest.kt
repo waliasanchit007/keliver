@@ -1,0 +1,411 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.nav
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+/** What the controller reported, one line per event: tests assert these and never a wall time. */
+@OptIn(ExperimentalKeliverNavKindApi::class)
+internal class RecordingListener : KeliverNavListener {
+  val events = mutableListOf<String>()
+
+  override fun prepareCall(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {
+    events += "call ${kind.id} $callIndex $millis"
+  }
+
+  override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) {
+    events += "dropped ${kind.id} $reason $callIndex"
+  }
+
+  override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {
+    events += "tooSlow ${kind.id} $callIndex $millis"
+  }
+
+  override fun parked(kind: KeliverNavKind<*, *>) {
+    events += "parked ${kind.id}"
+  }
+
+  override fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) {
+    events += "disposed ${kind.id} $leaked"
+  }
+}
+
+/** A clock the test moves by hand. */
+internal class FakeTime : TimeSource {
+  var nanos = 0L
+
+  fun advance(millis: Long) {
+    nanos += millis * 1_000_000L
+  }
+
+  override fun markNow(): TimeMark {
+    val start = nanos
+    return object : TimeMark {
+      override fun elapsedNow() = ((nanos - start) / 1_000_000L).milliseconds
+    }
+  }
+}
+
+/** A gate that records every ask, may be closed by state, and checks that it is never asked during a call. */
+@OptIn(ExperimentalKeliverNavKindApi::class)
+internal class ScriptedGate(private val rig: () -> KindRig) : KeliverNavPreparationGate {
+  /** Snapshot state: writing it is what wakes the driver. */
+  var open by mutableStateOf(true)
+  var openUntilIndex by mutableStateOf(Int.MAX_VALUE)
+  val asks = mutableListOf<String>()
+  var askedDuringACall = false
+
+  override fun maySpendCall(kind: KeliverNavKind<*, *>, callIndex: Int): Boolean {
+    asks += "${kind.id}:$callIndex"
+    if (rig().nav.kindController.callRunning) askedDuringACall = true
+    return open && callIndex < openUntilIndex
+  }
+}
+
+/** The preparation gate and driver, and the listener (NF5 B2 S4, docs/nf5-b2/DESIGN.md 3.2 and 3.4). */
+@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+class KindGateTest {
+  private lateinit var current: KindRig
+
+  private fun TestScope.rig(content: @Composable (KRoute.Profile?) -> Unit = { route -> Leaf("profile:${route?.id}") }): KindRig {
+    current = KindRig(this, content = content)
+    return current
+  }
+
+  private fun gate(): ScriptedGate = ScriptedGate { current }
+
+  @Test
+  fun aGateThatClosesBetweenTwoCallsStopsTheSecondCall() = runTest {
+    val r = rig()
+    try {
+      val g = gate().also { it.openUntilIndex = 1 }
+      r.nav.preparationGate = g
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(8)
+      assertEquals(listOf("call profile 0 0"), r.recorded.events, "C0 ran, C1 was refused")
+      assertEquals(1, r.nav.pendingCalls)
+      assertEquals("root[stack[entry[P1],entry[S1][epoch(1)[home]]]]", r.dump, "the entry's node, no content")
+      g.openUntilIndex = 2
+      r.h.settle(4)
+      assertEquals(0, r.nav.pendingCalls)
+      assertEquals("root[stack[entry[P1][epoch(1)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump)
+      assertFalse(g.askedDuringACall)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aGateThatOpensAgainWakesTheDriverWithNoRecomposition() = runTest {
+    val r = rig()
+    try {
+      val g = gate().also { it.open = false }
+      r.nav.preparationGate = g
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(5)
+      assertEquals(2, r.nav.pendingCalls, "closed: nothing ran")
+      assertEquals(emptyList(), r.recorded.events)
+      g.open = true // a state write, nothing else
+      r.h.settle(4)
+      assertEquals(0, r.nav.pendingCalls)
+      assertEquals(listOf("call profile 0 0", "call profile 1 0"), r.recorded.events)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aClosedGateIsNotPolledFrameAfterFrame() = runTest {
+    val r = rig()
+    try {
+      val g = gate().also { it.open = false }
+      r.nav.preparationGate = g
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(3)
+      val after3 = g.asks.size
+      r.h.settle(40)
+      assertEquals(after3, g.asks.size, "forty more frames, no more asks: the driver waits on state, it does not spin")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun assigningAnotherGateWakesTheDriver() = runTest {
+    val r = rig()
+    try {
+      r.nav.preparationGate = gate().also { it.open = false }
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(4)
+      assertEquals(2, r.nav.pendingCalls)
+      r.nav.preparationGate = gate()
+      r.h.settle(4)
+      assertEquals(0, r.nav.pendingCalls)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun oneCallPerFrameEvenWhenTimeIsLeft() = runTest {
+    val r = rig()
+    try {
+      r.nav.kindController.timeSource = FakeTime() // the clock never moves: every call is instant
+      val g = gate()
+      r.nav.preparationGate = g
+      r.nav.kindController.prepare(r.kind)
+      r.h.runTasks()
+      r.h.frame()
+      assertEquals(listOf("call profile 0 0"), r.recorded.events, "frame 1: one call")
+      r.h.frame()
+      assertEquals(listOf("call profile 0 0", "call profile 1 0"), r.recorded.events, "frame 2: the next, one")
+      assertEquals(0, r.nav.pendingCalls)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun twoKindsAreOneCallPerFrameBetweenThemNotOneEach() = runTest {
+    val orders = KeliverNavKind.simple<KRoute, KRoute.Order>("order", { it as? KRoute.Order }) { Leaf("order") }
+    val r = KindRig(this, extraKinds = listOf(orders), content = { Leaf("profile") })
+    try {
+      r.nav.kindController.timeSource = FakeTime() // time is never short
+      r.nav.kindController.prepare(r.kind)
+      r.nav.kindController.prepare(orders)
+      r.h.runTasks()
+      val seen = mutableListOf<Int>()
+      repeat(5) {
+        r.h.frame()
+        seen += r.recorded.events.size
+      }
+      assertEquals(listOf(1, 2, 3, 4, 4), seen, "one call in each of the first four frames, whichever kind it is")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun theGateIsAskedBeforeEveryCallWithItsIndexAndNeverDuringOne() = runTest {
+    val r = rig()
+    try {
+      val g = gate()
+      r.nav.preparationGate = g
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertEquals(listOf("profile:0", "profile:1"), g.asks.distinct(), "asked for call 0 and again for call 1")
+      assertFalse(g.askedDuringACall)
+      assertEquals(2, r.recorded.events.count { it.startsWith("call") })
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aSlowLastCallKeepsTheFinishedEntryAndOnlyStopsPreparingTheKindAgain() = runTest {
+    val time = FakeTime()
+    val r = rig { route ->
+      time.advance(250) // the content takes 250 ms by the injected clock; the limit is 100
+      Leaf("profile:${route?.id}")
+    }
+    try {
+      r.nav.kindController.timeSource = time
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertEquals(
+        listOf("call profile 0 0", "call profile 1 250", "tooSlow profile 1 250"),
+        r.recorded.events,
+        "marked for the session, and nothing dropped: C1 was the last call",
+      )
+      assertEquals(1, r.nav.kindController.prepared.size, "the finished entry is kept for the next tap")
+      assertEquals(0, r.nav.pendingCalls)
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S2][epoch(2)[profile:7]]]]", r.dump, "the tap bound the kept entry")
+      r.nav.pop()
+      r.h.settle(20)
+      r.nav.kindController.discard(r.kind)
+      r.h.settle()
+      r.nav.kindController.prepare(r.kind)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "not prepared again this session")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aSlowFirstCallStillDropsTheUnfinishedEntryAndTheKindOpensInline() = runTest {
+    val slowOnce = object : TimeSource {
+      var marks = 0
+
+      override fun markNow(): TimeMark {
+        val millis = if (marks++ == 0) 250L else 0L
+        return object : TimeMark {
+          override fun elapsedNow() = millis.milliseconds
+        }
+      }
+    }
+    val r = rig()
+    try {
+      r.nav.kindController.timeSource = slowOnce
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertEquals(
+        listOf("call profile 0 250", "tooSlow profile 0 250", "dropped profile TooSlow 1", "disposed profile false"),
+        r.recorded.events,
+      )
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "the unfinished entry is gone")
+      r.nav.kindController.prepare(r.kind)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "not prepared again this session")
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S1][epoch(1)[profile:7]]]]", r.dump, "composed inline, an ordinary entry")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aCallAtTwiceTheLimitExactlyIsNotTooSlow() = runTest {
+    val time = FakeTime()
+    val r = rig { route ->
+      time.advance(200)
+      Leaf("profile:${route?.id}")
+    }
+    try {
+      r.nav.kindController.timeSource = time
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertTrue(r.recorded.events.none { it.startsWith("tooSlow") }, "${r.recorded.events}")
+      assertEquals(0, r.nav.pendingCalls)
+      assertEquals(1, r.nav.kindController.prepared.size)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun discardAllBetweenTwoCallsDropsTheEntryAndNoCallRunsAfterIt() = runTest {
+    val r = rig()
+    try {
+      val g = gate()
+      r.nav.preparationGate = g
+      r.nav.kindController.prepare(r.kind)
+      r.h.runTasks()
+      r.h.frame() // C0
+      r.nav.discardAll(KeliverNavDiscardReason.MemoryPressure)
+      r.h.settle(6)
+      assertEquals(
+        listOf("call profile 0 0", "dropped profile MemoryPressure 1", "disposed profile false"),
+        r.recorded.events,
+      )
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      assertEquals(0, r.nav.pendingCalls)
+      assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump)
+      assertFalse(g.asks.any { it.endsWith(":1") }, "call 1 was never started: ${g.asks}")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun discardAllDoesNotTouchABoundKind() = runTest {
+    val r = rig()
+    try {
+      r.prepare()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      r.recorded.events.clear()
+      r.nav.discardAll(KeliverNavDiscardReason.Background)
+      r.h.settle()
+      assertEquals(emptyList(), r.recorded.events)
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S2][epoch(2)[profile:7]]]]", r.dump)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun eachListenerMethodFiresOncePerEventWithTheRightIndex() = runTest {
+    val r = rig()
+    try {
+      r.prepare()
+      assertEquals(listOf("call profile 0 0", "call profile 1 0"), r.recorded.events, "prepareCall: one per call, indices 0 and 1")
+      r.recorded.events.clear()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals(emptyList(), r.recorded.events, "a bind reports nothing")
+      r.nav.pop()
+      r.h.settle()
+      assertEquals(listOf("parked profile"), r.recorded.events, "parked: once")
+      r.recorded.events.clear()
+      r.nav.discard(r.kind)
+      assertEquals(listOf("dropped profile Discarded 2", "disposed profile false"), r.recorded.events, "a complete entry: index = the plan's length")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aLeakedParkReportsDroppedAndDisposedWithLeakedTrue() = runTest {
+    val r = rig { route ->
+      Leaf("profile:${route?.id}")
+      LaunchedEffect(Unit) { awaitCancellation() }
+    }
+    try {
+      r.prepare()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      r.recorded.events.clear()
+      r.nav.pop()
+      r.h.settle()
+      assertEquals(
+        listOf("parked profile", "dropped profile LeakedPark 2", "disposed profile true"),
+        r.recorded.events,
+      )
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aTapDuringAPreparationReportsTheTapWithTheCallItLandedBefore() = runTest {
+    val r = rig()
+    try {
+      r.nav.kindController.prepare(r.kind)
+      r.h.runTasks()
+      r.h.frame() // C0
+      r.nav.navigate(KRoute.Profile(7))
+      assertEquals(listOf("call profile 0 0", "dropped profile Tap 1", "disposed profile false"), r.recorded.events)
+    } finally {
+      r.close()
+    }
+  }
+}

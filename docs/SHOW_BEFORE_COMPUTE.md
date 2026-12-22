@@ -1210,10 +1210,15 @@ the reference app's Style B screen, not only on the three-way app.
   ```kotlin
   @Composable fun OrderPresenter(id: Long?): OrderModel {
     if (id == null) return OrderModel.Loading            // the shell: the loading UI (3.4)
-    val order by produceState<Order?>(null, id) { value = orders.load(id) }   // keyed on id
-    return order?.let(OrderModel::Ready) ?: OrderModel.Loading
+    val order = remember(id) { mutableStateOf<Order?>(null) }                 // fresh for every item
+    LaunchedEffect(id) { order.value = orders.load(id) }
+    return order.value?.let(OrderModel::Ready) ?: OrderModel.Loading
   }
   ```
+
+  Not `produceState(null, id)`: a changed key restarts its producer but keeps its value, so a
+  parked entry bound to item 8 would show item 7's data; `remember(id)` starts fresh in the same
+  composition.
 
   A presenter that collects `orders.updates()` in a `LaunchedEffect(Unit)` instead fails the park
   check.
@@ -1280,8 +1285,9 @@ KeliverNavHost(controller, kinds = KeliverNavKinds { r -> if (r is Route.Detail 
 
 @Composable fun DetailScreen(id: Long?) {
   // Work that needs the item runs only while it is there: it starts at the bind, stops at the park.
-  val order = if (id != null) produceState<Order?>(null, id) { value = load(id) }.value else null
-  DetailLayout(order)   // ONE layout: with order == null it is the loading UI, and so the shell;
+  val order = remember(id) { mutableStateOf<Order?>(null) }
+  LaunchedEffect(id) { if (id != null) order.value = load(id) }
+  DetailLayout(order.value)   // ONE layout: with order == null it is the loading UI, and so the shell;
 }                       // the data fills it in place (a separate DetailLoading() would be replaced)
 // On the list, once its data is there:
 KeliverNavPrepare(controller, DetailKind)
@@ -2410,7 +2416,7 @@ review is done):
 | **B0b** | B0 (#517), the container's renderer and schema | an entry's sections: `ExtraEntrySection` (tag 510, extras level 5), the host's registry of an entry's sections, I14 over the chrome root and every section (3.5); PR #526, `RetainedEntrySectionsTest` (24 orders of the four senders, over the real protocol too); B2 is unblocked by it | B0's `RetainedEntryStatesTest` unchanged and green; `ExtrasLockTest` level 5; `redwoodFrameRulesCheck` | B0's |
 
 **B0 status (2026-12-20): BUILT, PR #517, merged** (the entry's sections are B0b, #526, a further addition at extras level 5). In `keliver-compose-core-composeui`'s `Retained.kt`: the entry's `state` (`Shown`, `Retained`, `Prepared`, 0 = not declared) and `epoch`, the epoch rule with `Pending` (I14, both orders: `RetainedEntryStatesTest`, ported from B1's host), `goBack` skipping `Prepared` and `Pending` entries, and `Prepared` entries measured with the container's constraints while no finger is down in the container, never placed. The protocol change is additive at extras level 4 (`core-extras.lock.json`): `ExtraRetainedEntry` properties 3 and 4 (with defaults) and a new widget `ExtraContentEpoch` (tag 509), the content root that carries `ContentEpoch`, **a wrapper widget rather than a modifier** (a modifier would need the host's modifier machinery for one integer, and a widget gives the same single root B1 used). `keliver.nav.retainedContainer@2` is in `KeliverHostFeatures` and declared by the 0.5 line's host, **without requiring `@1`** (the host-back wiring, which `TreehouseContent` does not provide yet, so no template declares `@1`). Left for later PRs: the host's input signal beyond the container's own touches (B3), the reveal states (B4), the guest's emission of states and `ContentEpoch` (B2).
-| **B2** | `keliver-nav`, docs | kinds, shells, epochs, bind and park, the park check, `Prepared`, per-visit counts, `dataArrives`, the generated tests (all seven), the token-scoped cancel and `revealLive`, park and dispose counts, the retention docs rewrite with the Style B presenter. **Design note (draft, 2026-12-22): [`nf5-b2/DESIGN.md`](nf5-b2/DESIGN.md)**. **S1 built (draft PR, 2026-12-22): the entry machinery and the simple kind in `keliver-nav`, [`nf5-b2/S1_USAGE.md`](nf5-b2/S1_USAGE.md).** **S6 built (draft PR, 2026-12-22): the guest's reveal engine behind `RevealChannel` (`RevealEngineTest`, T12); the host half is B4's.** | I6 and I7 unit tests, "inert after a visit" | apiCheck |
+| **B2** | `keliver-nav`, docs | kinds, shells, epochs, bind and park, the park check, `Prepared`, per-visit counts, `dataArrives`, the generated tests (all seven), the token-scoped cancel and `revealLive`, park and dispose counts, the retention docs rewrite with the Style B presenter. **Design note (draft, 2026-12-22): [`nf5-b2/DESIGN.md`](nf5-b2/DESIGN.md)**. **S1 built (draft PR, 2026-12-22): the entry machinery and the simple kind in `keliver-nav`, [`nf5-b2/S1_USAGE.md`](nf5-b2/S1_USAGE.md).** **S6 built (draft PR, 2026-12-22): the guest's reveal engine behind `RevealChannel` (`RevealEngineTest`, T12); the host half is B4's.** **The preparation gate, the listener and the per-visit counts (S4, #545), six of the seven assertions for a simple kind in the unpublished `:keliver-nav-testing` (#546; `assertShellLayoutStable` waits for B4's reveal) and the editor's reading of a simple kind (#544): 2026-12-22.** | I6 and I7 unit tests, "inert after a visit" | apiCheck |
 | **B3** | `keliver-nav`, templates | the idle policy and the two host signals. **Owner, 2026-12-20 (section 11, items 18–20):** the policy pauses preparation at touch-down (after the press signal no new preparation work starts); the unit of preparation is at most 100 ms of guest work on the A12 (provisional): the simple kind in one go, heavy and list kinds in sections at the screen's own blocks | idle policy with a fake clock, including "no new section starts after a press"; host signal tests; **and the container's idle measure of a `Prepared` entry** (B0 gates it on the container's own touches only; the measure in the first frame after a finger lifts, a fling's first frame, is replaced by this signal: `TODO(NF5 B3)` in `Retained.kt`) | apiCheck |
 | **B4** | the container's renderer, `keliver-treehouse-host`, `keliver-nav` | the production reveal: `keliver.nav.reveal@1`, `revealsPrepared`, `revealBack`, the inert states, the reveal's back, `REVEAL_LIMIT`, accessibility, telemetry (3.2, 3.5) | I12's and I13's host tests, Android and the iOS simulator | apiCheck |
 | **B5** | sample, benchmarks, the reference app | the arms in section 7 | — | **B-1 to B-10 on the A12** and the simulator |

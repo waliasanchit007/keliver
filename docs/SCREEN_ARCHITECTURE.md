@@ -143,6 +143,43 @@ The screen's whole state machine is an inspectable `Model`, not logic fused into
 the view — so it stays clean as the screen grows (loading, error, search,
 toggles) and is testable in isolation.
 
+#### Style B in a prepared kind: the route is `A?`
+
+A destination that Keliver prepares ahead of its tap (`KeliverNavKind`, NF5 B2) is composed **once with no route**
+(`null`: the *shell*, hidden) and then **bound** to the tapped route in place. Its content therefore takes `A?`, and
+the screen's Style B pair changes in three ways:
+
+```kotlin
+@Composable
+fun OrderPresenter(id: Long?, events: Flow<OrderEvent>): OrderModel {
+  var note by remember(id) { mutableStateOf("") }                          // keyed on the item, not on Unit
+  val order = remember(id) { mutableStateOf<Order?>(null) }                // fresh for every item
+  LaunchedEffect(id) { if (id != null) order.value = orders.load(id) }
+  LaunchedEffect(id) { if (id != null) events.collect { /* … */ } }        // gone at the park, not a leak
+  return OrderModel(note, order.value)                                       // order == null: the loading look
+}
+
+val OrderKind = KeliverNavKind.simple<Route, Route.Order>("order", { it as? Route.Order }) { route ->
+  OrderScreen(OrderPresenter(route?.id, events)) { events.tryEmit(it) }
+}
+```
+
+- **The shell is the loading look.** With `route == null` the screen draws what it draws while loading, with no data
+  of any item; `route == null` must never load anything (`if (id != null)`).
+- **Everything that depends on the item is keyed on it**: state in `remember(id) { mutableStateOf(null) }`, its load
+  in `LaunchedEffect(id)`. The entry is reused for item 8 after item 7, and state keyed on nothing would show item 7's
+  data under item 8. Do not use `produceState(null, id)` for this: a changed key restarts its producer but keeps its
+  value, while `remember(id)` starts fresh in the same composition. An effect that outlives the visit (`LaunchedEffect(Unit) { flow.collect … }`) makes the park check
+  dispose the entry at every back, so it works without the gain.
+- **Loads start at the show.** Coroutines are held while the entry is the shell and start once the bind has applied.
+  A plain `SideEffect` or `DisposableEffect` body is *not* held and runs at prepare time: analytics and anything
+  the user who never opens the screen must not cause go in `LaunchedOnceShown`, which runs **once per visit** (item 7,
+  then item 8), never for the shell. `LaunchedOnReturn` runs on a show after the visit's first (back from a screen
+  opened over it), never on the first.
+
+A screen that is not a kind keeps the plain Style B above, with no `A?`. How the kind is declared and prepared:
+[`nf5-b2/DESIGN.md`](nf5-b2/DESIGN.md).
+
 ### Style A (escape hatch): inline
 
 Redwood's default — state + logic + UI in one `@Composable`. Fewest lines; fine

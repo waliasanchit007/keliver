@@ -128,7 +128,7 @@ class KindEntryLifecycleTest {
       r.h.settle()
       assertEquals("root[stack[entry[P3][epoch(3)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump)
       assertEquals(1, r.nav.kindController.parks)
-      assertEquals(0, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(id, r.nav.kindController.prepared.single().nav.id, "the entry's id survives the park")
       r.nav.navigate(KRoute.Profile(8))
       r.h.settle()
@@ -173,7 +173,7 @@ class KindEntryLifecycleTest {
       r.h.settle()
       assertTrue(r.nav.kindController.prepared.isEmpty(), "the half-prepared entry is dropped")
       assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S1][epoch(1)[profile:7]]]]", r.dump, "inline, an ordinary entry")
-      assertTrue(r.nav.kindController.log.single().startsWith("tap during preparation"), "${r.nav.kindController.log}")
+      assertEquals(listOf("dropped profile Tap 1"), r.recorded.events.filter { it.startsWith("dropped") }, "dropped by the tap after C0")
       r.nav.pop()
       r.h.settle()
       assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump, "back reaches the list; an inline entry is not parked")
@@ -235,7 +235,7 @@ class KindEntryLifecycleTest {
   }
 
   private fun assertNotNullLog(r: KindRig) {
-    assertEquals(1, r.nav.kindController.log.count { it.contains("uncomposed park") }, "${r.nav.kindController.log}")
+    assertEquals(1, r.recorded.events.count { it.startsWith("dropped profile Tap") }, "${r.recorded.events}")
   }
 
   @Test

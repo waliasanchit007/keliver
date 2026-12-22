@@ -219,6 +219,7 @@ internal fun <T : Any> HostRetainedEntries(
           CompositionLocalProvider(
             LocalKeliverNavEntryLifecycle provides lifecycle.state,
             LocalKeliverNavEntryShows provides lifecycle.shows,
+            LocalKeliverNavEntryVisit provides null,
             LocalBackHandlersEnabled provides lifecycle.backHandlersEnabled,
             LocalOnBackPressedDispatcher provides tracker,
           ) {

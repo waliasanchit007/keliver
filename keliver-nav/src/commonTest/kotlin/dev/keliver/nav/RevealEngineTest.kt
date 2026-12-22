@@ -529,7 +529,7 @@ class RevealEngineTest {
       s.r.h.frame()
       s.r.nav.pop() // popped (parked) since
       s.reveal.revealLive(2)
-      assertEquals(1, entry.visitShows)
+      assertEquals(0, entry.visitShows, "the parked shell has no shows: the visit ended before the host showed it live")
     } finally {
       s.r.close()
     }

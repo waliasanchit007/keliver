@@ -1,0 +1,31 @@
+// NF5 B2 S5: the tests every declared kind gets (docs/SHOW_BEFORE_COMPUTE.md 3.4, docs/nf5-b2/DESIGN.md 7, T14), as functions an
+// app's own test calls with its kind and its fixtures (`assertInertWhenPrepared(kind, fixtures)` and its siblings).
+//
+// NOT PUBLISHED YET (no `publishing()`): the code is in its final package, dev.keliver.nav.testing, so publishing it later
+// is adding that line (and an api dump), with no move. The owner decides when (PR body, question 1).
+//
+// JVM only: an app's tests run on the JVM. The tree assertions need only the guest (keliver-nav on the real Compose runtime,
+// the real guest protocol, the core frame); the layout assertion will need the JVM Compose UI host and the app's own widget
+// system, and joins in a later slice.
+import static dev.keliver.buildsupport.TargetGroup.Tooling
+
+redwoodBuild {
+  targets(Tooling)
+}
+
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+dependencies {
+  api projects.keliverNav
+  api libs.kotlin.test
+  api libs.kotlinx.coroutines.test
+  api libs.jetbrains.compose.runtime
+  implementation projects.keliverNavCoreFrame
+  implementation projects.keliverCompose
+  implementation projects.keliverProtocol
+  implementation projects.keliverProtocolGuest
+  implementation projects.keliverProtocolHost
+  implementation projects.keliverComposeRootProtocolGuest
+  implementation libs.kotlinx.serialization.json
+  testImplementation projects.keliverComposeCoreCompose
+}
