@@ -38,13 +38,16 @@ class KindEntryLifecycleTest {
   /** A profile screen that logs what its effects do: one keyed on the route (the usual), one on nothing. */
   private fun TestScope.rig(effects: Boolean = true, content: (@Composable (KRoute.Profile?) -> Unit)? = null): KindRig {
     lateinit var rig: KindRig
-    rig = KindRig(this, content = content ?: { route ->
-      Leaf("profile:${route?.id}")
-      if (effects) {
-        LaunchedEffect(route) { rig.probe += "keyed ${route?.id}" }
-        LaunchedEffect(Unit) { rig.probe += "constant" }
-      }
-    })
+    rig = KindRig(
+      this,
+      content = content ?: { route ->
+        Leaf("profile:${route?.id}")
+        if (effects) {
+          LaunchedEffect(route) { rig.probe += "keyed ${route?.id}" }
+          LaunchedEffect(Unit) { rig.probe += "constant" }
+        }
+      },
+    )
     return rig
   }
 

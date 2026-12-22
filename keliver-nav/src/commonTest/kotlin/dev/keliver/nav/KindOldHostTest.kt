@@ -31,7 +31,7 @@ class KindOldHostTest {
 
   @Test
   fun aHostWithoutContainer2ReceivesNoStateAndNoEpochRoot() = runTest {
-    val r = KindRig(this, features = setOf(KeliverHostFeaturesForTests.Container1Only), content = content)
+    val r = KindRig(this, features = setOf(KeliverHostFeaturesForTests.CONTAINER_1_ONLY), content = content)
     try {
       r.prepare()
       r.nav.navigate(KRoute.Profile(7))

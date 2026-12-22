@@ -26,7 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** What one composition of an entry is for. S1 has one per entry; sections and a presenter add roles (S2). */
-internal enum class CompositionRole { Content }
+internal enum class CompositionRole { Content, }
 
 /**
  * One entry's content, composed by its OWN recomposer: the guest's frame clock drives it (through

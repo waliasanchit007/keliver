@@ -45,7 +45,7 @@ internal class KNode(var name: String) {
 
   fun dump(): String {
     val tag = when {
-      state != null -> "[${state!!.name.first()}${epoch}]"
+      state != null -> "[${state!!.name.first()}$epoch]"
       epoch != null -> "($epoch)"
       else -> ""
     }

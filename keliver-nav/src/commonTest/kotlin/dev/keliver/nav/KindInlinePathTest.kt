@@ -93,7 +93,7 @@ class KindInlinePathTest {
   @Test
   fun aHostWithoutAKindFrameComposesTheContentLambdaEvenWithKinds() = runTest {
     // A frame that is only a host frame (no kind hooks): the kinds are not active; the route's screen is composed inline.
-    val rig = KindRig(this, features = setOf(KeliverHostFeaturesForTests.Container1Only)) { Leaf("profile:${it?.id}") }
+    val rig = KindRig(this, features = setOf(KeliverHostFeaturesForTests.CONTAINER_1_ONLY)) { Leaf("profile:${it?.id}") }
     try {
       rig.prepare()
       assertTrue(rig.nav.kindController.prepared.isEmpty(), "KeliverNavPrepare does nothing where kinds are not active")
@@ -108,5 +108,5 @@ class KindInlinePathTest {
 
 internal object KeliverHostFeaturesForTests {
   @OptIn(dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
-  const val Container1Only: String = dev.keliver.compose.KeliverHostFeatures.NAV_RETAINED_CONTAINER_1
+  const val CONTAINER_1_ONLY: String = dev.keliver.compose.KeliverHostFeatures.NAV_RETAINED_CONTAINER_1
 }

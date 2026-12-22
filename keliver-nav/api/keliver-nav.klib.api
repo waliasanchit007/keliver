@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-nav>
+open annotation class dev.keliver.nav/ExperimentalKeliverNavKindApi : kotlin/Annotation { // dev.keliver.nav/ExperimentalKeliverNavKindApi|null[0]
+    constructor <init>() // dev.keliver.nav/ExperimentalKeliverNavKindApi.<init>|<init>(){}[0]
+}
+
 open annotation class dev.keliver.nav/ExperimentalKeliverNavRetentionApi : kotlin/Annotation { // dev.keliver.nav/ExperimentalKeliverNavRetentionApi|null[0]
     constructor <init>() // dev.keliver.nav/ExperimentalKeliverNavRetentionApi.<init>|<init>(){}[0]
 }
@@ -19,6 +23,18 @@ open annotation class dev.keliver.nav/ScreenState : kotlin/Annotation { // dev.k
 
     final val name // dev.keliver.nav/ScreenState.name|{}name[0]
         final fun <get-name>(): kotlin/String // dev.keliver.nav/ScreenState.name.<get-name>|<get-name>(){}[0]
+}
+
+final enum class dev.keliver.nav/DataArrives : kotlin/Enum<dev.keliver.nav/DataArrives> { // dev.keliver.nav/DataArrives|null[0]
+    enum entry Arguments // dev.keliver.nav/DataArrives.Arguments|null[0]
+    enum entry Cache // dev.keliver.nav/DataArrives.Cache|null[0]
+    enum entry Fetch // dev.keliver.nav/DataArrives.Fetch|null[0]
+
+    final val entries // dev.keliver.nav/DataArrives.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.nav/DataArrives> // dev.keliver.nav/DataArrives.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.nav/DataArrives // dev.keliver.nav/DataArrives.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.nav/DataArrives> // dev.keliver.nav/DataArrives.values|values#static(){}[0]
 }
 
 final enum class dev.keliver.nav/KeliverNavEntryLifecycle : kotlin/Enum<dev.keliver.nav/KeliverNavEntryLifecycle> { // dev.keliver.nav/KeliverNavEntryLifecycle|null[0]
@@ -44,6 +60,18 @@ final enum class dev.keliver.nav/KeliverNavEntryRetention : kotlin/Enum<dev.keli
     final fun values(): kotlin/Array<dev.keliver.nav/KeliverNavEntryRetention> // dev.keliver.nav/KeliverNavEntryRetention.values|values#static(){}[0]
 }
 
+final enum class dev.keliver.nav/KeliverNavEntryState : kotlin/Enum<dev.keliver.nav/KeliverNavEntryState> { // dev.keliver.nav/KeliverNavEntryState|null[0]
+    enum entry Prepared // dev.keliver.nav/KeliverNavEntryState.Prepared|null[0]
+    enum entry Retained // dev.keliver.nav/KeliverNavEntryState.Retained|null[0]
+    enum entry Shown // dev.keliver.nav/KeliverNavEntryState.Shown|null[0]
+
+    final val entries // dev.keliver.nav/KeliverNavEntryState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.nav/KeliverNavEntryState> // dev.keliver.nav/KeliverNavEntryState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.nav/KeliverNavEntryState // dev.keliver.nav/KeliverNavEntryState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.nav/KeliverNavEntryState> // dev.keliver.nav/KeliverNavEntryState.values|values#static(){}[0]
+}
+
 abstract interface dev.keliver.nav/KeliverNavFrame { // dev.keliver.nav/KeliverNavFrame|null[0]
     abstract fun Entry(kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavFrame.Entry|Entry(kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     abstract fun Stack(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavFrame.Stack|Stack(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -54,11 +82,38 @@ abstract interface dev.keliver.nav/KeliverNavHostFrame : dev.keliver.nav/Keliver
     abstract fun HostStack(kotlin/Int, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavHostFrame.HostStack|HostStack(kotlin.Int;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
+abstract interface dev.keliver.nav/KeliverNavKindFrame : dev.keliver.nav/KeliverNavHostFrame { // dev.keliver.nav/KeliverNavKindFrame|null[0]
+    abstract fun DeclaredEntry(kotlin/String, dev.keliver.nav/KeliverNavEntryState, kotlin/Int, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKindFrame.DeclaredEntry|DeclaredEntry(kotlin.String;dev.keliver.nav.KeliverNavEntryState;kotlin.Int;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun EntryContent(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKindFrame.EntryContent|EntryContent(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun EpochRoot(kotlin/Int, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKindFrame.EpochRoot|EpochRoot(kotlin.Int;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun KindEntry(kotlin/String, dev.keliver.nav/KeliverNavEntryState, kotlin/Int, kotlin/Boolean, kotlin/Function1<kotlin/Any, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKindFrame.KindEntry|KindEntry(kotlin.String;dev.keliver.nav.KeliverNavEntryState;kotlin.Int;kotlin.Boolean;kotlin.Function1<kotlin.Any,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
 abstract interface dev.keliver.nav/KeliverNavPress { // dev.keliver.nav/KeliverNavPress|null[0]
     abstract val hostFeature // dev.keliver.nav/KeliverNavPress.hostFeature|{}hostFeature[0]
         abstract fun <get-hostFeature>(): kotlin/String // dev.keliver.nav/KeliverNavPress.hostFeature.<get-hostFeature>|<get-hostFeature>(){}[0]
 
     abstract fun pressSignal(dev.keliver/Modifier, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>): dev.keliver/Modifier // dev.keliver.nav/KeliverNavPress.pressSignal|pressSignal(dev.keliver.Modifier;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
+}
+
+final class <#A: kotlin/Any, #B: #A> dev.keliver.nav/KeliverNavKind { // dev.keliver.nav/KeliverNavKind|null[0]
+    final val dataArrives // dev.keliver.nav/KeliverNavKind.dataArrives|{}dataArrives[0]
+        final fun <get-dataArrives>(): dev.keliver.nav/DataArrives // dev.keliver.nav/KeliverNavKind.dataArrives.<get-dataArrives>|<get-dataArrives>(){}[0]
+    final val id // dev.keliver.nav/KeliverNavKind.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.keliver.nav/KeliverNavKind.id.<get-id>|<get-id>(){}[0]
+    final val paneTitle // dev.keliver.nav/KeliverNavKind.paneTitle|{}paneTitle[0]
+        final fun <get-paneTitle>(): kotlin/Function0<kotlin/String>? // dev.keliver.nav/KeliverNavKind.paneTitle.<get-paneTitle>|<get-paneTitle>(){}[0]
+    final val revealable // dev.keliver.nav/KeliverNavKind.revealable|{}revealable[0]
+        final fun <get-revealable>(): kotlin/Boolean // dev.keliver.nav/KeliverNavKind.revealable.<get-revealable>|<get-revealable>(){}[0]
+    final val samples // dev.keliver.nav/KeliverNavKind.samples|{}samples[0]
+        final fun <get-samples>(): kotlin.collections/List<#B> // dev.keliver.nav/KeliverNavKind.samples.<get-samples>|<get-samples>(){}[0]
+
+    final fun Destination(#B, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKind.Destination|Destination(1:1;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun toString(): kotlin/String // dev.keliver.nav/KeliverNavKind.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.nav/KeliverNavKind.Companion|null[0]
+        final fun <#A2: kotlin/Any, #B2: #A2> simple(kotlin/String, kotlin/Function1<#A2, #B2?>, kotlin/Function0<kotlin/String>? = ..., dev.keliver.nav/DataArrives = ..., kotlin.collections/List<#B2> = ..., kotlin/Boolean = ..., kotlin/Function3<#B2?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): dev.keliver.nav/KeliverNavKind<#A2, #B2> // dev.keliver.nav/KeliverNavKind.Companion.simple|simple(kotlin.String;kotlin.Function1<0:0,0:1?>;kotlin.Function0<kotlin.String>?;dev.keliver.nav.DataArrives;kotlin.collections.List<0:1>;kotlin.Boolean;kotlin.Function3<0:1?,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any>;1§<0:0>}[0]
+    }
 }
 
 final class <#A: kotlin/Any> dev.keliver.nav/KeliverNavController { // dev.keliver.nav/KeliverNavController|null[0]
@@ -71,12 +126,17 @@ final class <#A: kotlin/Any> dev.keliver.nav/KeliverNavController { // dev.keliv
 
     final fun <#A1: kotlin/Any?> popWithResult(dev.keliver.nav/KeliverNavResultKey<#A1>, #A1): kotlin/Boolean // dev.keliver.nav/KeliverNavController.popWithResult|popWithResult(dev.keliver.nav.KeliverNavResultKey<0:0>;0:0){0§<kotlin.Any?>}[0]
     final fun cancelPreparation(#A) // dev.keliver.nav/KeliverNavController.cancelPreparation|cancelPreparation(1:0){}[0]
+    final fun discard(dev.keliver.nav/KeliverNavKind<#A, *>) // dev.keliver.nav/KeliverNavController.discard|discard(dev.keliver.nav.KeliverNavKind<1:0,*>){}[0]
     final fun navigate(#A) // dev.keliver.nav/KeliverNavController.navigate|navigate(1:0){}[0]
     final fun pop(): kotlin/Boolean // dev.keliver.nav/KeliverNavController.pop|pop(){}[0]
     final fun popUntil(kotlin/Function1<#A, kotlin/Boolean>): kotlin/Boolean // dev.keliver.nav/KeliverNavController.popUntil|popUntil(kotlin.Function1<1:0,kotlin.Boolean>){}[0]
     final fun prepare(#A) // dev.keliver.nav/KeliverNavController.prepare|prepare(1:0){}[0]
     final fun replaceAll(#A) // dev.keliver.nav/KeliverNavController.replaceAll|replaceAll(1:0){}[0]
     final fun replaceStack(kotlin.collections/List<#A>) // dev.keliver.nav/KeliverNavController.replaceStack|replaceStack(kotlin.collections.List<1:0>){}[0]
+}
+
+final class <#A: kotlin/Any> dev.keliver.nav/KeliverNavKinds { // dev.keliver.nav/KeliverNavKinds|null[0]
+    constructor <init>(kotlin/Array<out dev.keliver.nav/KeliverNavKind<#A, *>>...) // dev.keliver.nav/KeliverNavKinds.<init>|<init>(kotlin.Array<out|dev.keliver.nav.KeliverNavKind<1:0,*>>...){}[0]
 }
 
 final class <#A: kotlin/Any> dev.keliver.nav/KeliverNavPreparation { // dev.keliver.nav/KeliverNavPreparation|null[0]
@@ -219,13 +279,18 @@ final val dev.keliver.nav/LocalKeliverNavController // dev.keliver.nav/LocalKeli
     final fun <get-LocalKeliverNavController>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.nav/KeliverNavController<*>?> // dev.keliver.nav/LocalKeliverNavController.<get-LocalKeliverNavController>|<get-LocalKeliverNavController>(){}[0]
 final val dev.keliver.nav/LocalKeliverNavDefaults // dev.keliver.nav/LocalKeliverNavDefaults|{}LocalKeliverNavDefaults[0]
     final fun <get-LocalKeliverNavDefaults>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.nav/KeliverNavDefaults?> // dev.keliver.nav/LocalKeliverNavDefaults.<get-LocalKeliverNavDefaults>|<get-LocalKeliverNavDefaults>(){}[0]
+final val dev.keliver.nav/LocalKeliverNavEntryLoopContext // dev.keliver.nav/LocalKeliverNavEntryLoopContext|{}LocalKeliverNavEntryLoopContext[0]
+    final fun <get-LocalKeliverNavEntryLoopContext>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function0<kotlin.coroutines/CoroutineContext>?> // dev.keliver.nav/LocalKeliverNavEntryLoopContext.<get-LocalKeliverNavEntryLoopContext>|<get-LocalKeliverNavEntryLoopContext>(){}[0]
 final val dev.keliver.nav/LocalKeliverNavPress // dev.keliver.nav/LocalKeliverNavPress|{}LocalKeliverNavPress[0]
     final fun <get-LocalKeliverNavPress>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.nav/KeliverNavPress?> // dev.keliver.nav/LocalKeliverNavPress.<get-LocalKeliverNavPress>|<get-LocalKeliverNavPress>(){}[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop|#static{}dev_keliver_nav_KeliverNavController$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavDefaults$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavDefaults$stableprop|#static{}dev_keliver_nav_KeliverNavDefaults$stableprop[0]
+final val dev.keliver.nav/dev_keliver_nav_KeliverNavKind$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavKind$stableprop|#static{}dev_keliver_nav_KeliverNavKind$stableprop[0]
+final val dev.keliver.nav/dev_keliver_nav_KeliverNavKinds$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavKinds$stableprop|#static{}dev_keliver_nav_KeliverNavKinds$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavPreparation$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavPreparation$stableprop|#static{}dev_keliver_nav_KeliverNavPreparation$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop|#static{}dev_keliver_nav_KeliverNavResultKey$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop|#static{}dev_keliver_nav_KeliverNavRetention$stableprop[0]
+final val dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop // dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop|#static{}dev_keliver_nav_KindPlan_Simple$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop // dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop|#static{}dev_keliver_nav_MissingScreenStateFixturesException$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_NamedState$stableprop // dev.keliver.nav/dev_keliver_nav_NamedState$stableprop|#static{}dev_keliver_nav_NamedState$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop // dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop|#static{}dev_keliver_nav_ScreenStateEntry$stableprop[0]
@@ -236,9 +301,12 @@ final val dev.keliver.nav/dev_keliver_nav_UnknownScreenStateException$stableprop
 
 final fun <#A: kotlin/Any> (dev.keliver/Modifier).dev.keliver.nav/prepareOnPress(dev.keliver.nav/KeliverNavController<#A>, #A, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver/Modifier // dev.keliver.nav/prepareOnPress|prepareOnPress@dev.keliver.Modifier(dev.keliver.nav.KeliverNavController<0:0>;0:0;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> (dev.keliver/Modifier).dev.keliver.nav/prepareOnPress(dev.keliver.nav/KeliverNavPreparation<#A>, #A, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver/Modifier // dev.keliver.nav/prepareOnPress|prepareOnPress@dev.keliver.Modifier(dev.keliver.nav.KeliverNavPreparation<0:0>;0:0;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any> dev.keliver.nav/KeliverNavHost(dev.keliver.nav/KeliverNavController<#A>, dev.keliver.nav/KeliverNavKinds<#A>, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavHost|KeliverNavHost(dev.keliver.nav.KeliverNavController<0:0>;dev.keliver.nav.KeliverNavKinds<0:0>;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any> dev.keliver.nav/KeliverNavHost(dev.keliver.nav/KeliverNavController<#A>, dev.keliver.nav/KeliverNavRetention?, kotlin/Function1<#A, dev.keliver.nav/KeliverNavEntryRetention>, dev.keliver.nav/KeliverNavKinds<#A>, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavHost|KeliverNavHost(dev.keliver.nav.KeliverNavController<0:0>;dev.keliver.nav.KeliverNavRetention?;kotlin.Function1<0:0,dev.keliver.nav.KeliverNavEntryRetention>;dev.keliver.nav.KeliverNavKinds<0:0>;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> dev.keliver.nav/KeliverNavHost(dev.keliver.nav/KeliverNavController<#A>, dev.keliver.nav/KeliverNavRetention?, kotlin/Function1<#A, dev.keliver.nav/KeliverNavEntryRetention>, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavHost|KeliverNavHost(dev.keliver.nav.KeliverNavController<0:0>;dev.keliver.nav.KeliverNavRetention?;kotlin.Function1<0:0,dev.keliver.nav.KeliverNavEntryRetention>;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> dev.keliver.nav/KeliverNavHost(dev.keliver.nav/KeliverNavController<#A>, dev.keliver.nav/KeliverNavRetention?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavHost|KeliverNavHost(dev.keliver.nav.KeliverNavController<0:0>;dev.keliver.nav.KeliverNavRetention?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> dev.keliver.nav/KeliverNavHost(dev.keliver.nav/KeliverNavController<#A>, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavHost|KeliverNavHost(dev.keliver.nav.KeliverNavController<0:0>;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
+final fun <#A: kotlin/Any> dev.keliver.nav/KeliverNavPrepare(dev.keliver.nav/KeliverNavController<#A>, dev.keliver.nav/KeliverNavKind<#A, *>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavPrepare|KeliverNavPrepare(dev.keliver.nav.KeliverNavController<0:0>;dev.keliver.nav.KeliverNavKind<0:0,*>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> dev.keliver.nav/KeliverPreparedStack(kotlin.collections/List<#A>, dev.keliver.nav/KeliverNavPreparation<#A>, dev.keliver.nav/KeliverNavFrame, kotlin/Int, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.nav/KeliverPreparedStack|KeliverPreparedStack(kotlin.collections.List<0:0>;dev.keliver.nav.KeliverNavPreparation<0:0>;dev.keliver.nav.KeliverNavFrame;kotlin.Int;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> dev.keliver.nav/KeliverRetainedStack(kotlin.collections/List<#A>, dev.keliver.nav/KeliverNavRetention?, kotlin/Function1<#A, kotlin/Unit>?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverRetainedStack|KeliverRetainedStack(kotlin.collections.List<0:0>;dev.keliver.nav.KeliverNavRetention?;kotlin.Function1<0:0,kotlin.Unit>?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> dev.keliver.nav/KeliverRetainedStack(kotlin.collections/List<#A>, dev.keliver.nav/KeliverNavRetention?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverRetainedStack|KeliverRetainedStack(kotlin.collections.List<0:0>;dev.keliver.nav.KeliverNavRetention?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any>}[0]
@@ -250,9 +318,12 @@ final fun dev.keliver.nav/LaunchedWhileVisible(kotlin/Array<out kotlin/Any?>...,
 final fun dev.keliver.nav/defaultKeliverNavRetention(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.nav/KeliverNavRetention? // dev.keliver.nav/defaultKeliverNavRetention|defaultKeliverNavRetention(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop_getter|dev_keliver_nav_KeliverNavController$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavDefaults$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavDefaults$stableprop_getter|dev_keliver_nav_KeliverNavDefaults$stableprop_getter(){}[0]
+final fun dev.keliver.nav/dev_keliver_nav_KeliverNavKind$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavKind$stableprop_getter|dev_keliver_nav_KeliverNavKind$stableprop_getter(){}[0]
+final fun dev.keliver.nav/dev_keliver_nav_KeliverNavKinds$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavKinds$stableprop_getter|dev_keliver_nav_KeliverNavKinds$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavPreparation$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavPreparation$stableprop_getter|dev_keliver_nav_KeliverNavPreparation$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop_getter|dev_keliver_nav_KeliverNavResultKey$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop_getter|dev_keliver_nav_KeliverNavRetention$stableprop_getter(){}[0]
+final fun dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop_getter|dev_keliver_nav_KindPlan_Simple$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter|dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_NamedState$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_NamedState$stableprop_getter|dev_keliver_nav_NamedState$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop_getter|dev_keliver_nav_ScreenStateEntry$stableprop_getter(){}[0]

@@ -1,3 +1,15 @@
+public final class dev/keliver/nav/DataArrives : java/lang/Enum {
+	public static final field Arguments Ldev/keliver/nav/DataArrives;
+	public static final field Cache Ldev/keliver/nav/DataArrives;
+	public static final field Fetch Ldev/keliver/nav/DataArrives;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/nav/DataArrives;
+	public static fun values ()[Ldev/keliver/nav/DataArrives;
+}
+
+public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavKindApi : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavRetentionApi : java/lang/annotation/Annotation {
 }
 
@@ -7,6 +19,7 @@ public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNa
 public final class dev/keliver/nav/KeliverNavController {
 	public static final field $stable I
 	public final fun cancelPreparation (Ljava/lang/Object;)V
+	public final fun discard (Ldev/keliver/nav/KeliverNavKind;)V
 	public final fun getBackstack ()Ljava/util/List;
 	public final fun getCanPop ()Z
 	public final fun getCurrent ()Ljava/lang/Object;
@@ -66,6 +79,15 @@ public final class dev/keliver/nav/KeliverNavEntryRetention : java/lang/Enum {
 	public static fun values ()[Ldev/keliver/nav/KeliverNavEntryRetention;
 }
 
+public final class dev/keliver/nav/KeliverNavEntryState : java/lang/Enum {
+	public static final field Prepared Ldev/keliver/nav/KeliverNavEntryState;
+	public static final field Retained Ldev/keliver/nav/KeliverNavEntryState;
+	public static final field Shown Ldev/keliver/nav/KeliverNavEntryState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/nav/KeliverNavEntryState;
+	public static fun values ()[Ldev/keliver/nav/KeliverNavEntryState;
+}
+
 public abstract interface class dev/keliver/nav/KeliverNavFrame {
 	public abstract fun Entry (ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun Stack (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
@@ -77,10 +99,47 @@ public abstract interface class dev/keliver/nav/KeliverNavHostFrame : dev/kelive
 }
 
 public final class dev/keliver/nav/KeliverNavHostKt {
+	public static final fun KeliverNavHost (Ldev/keliver/nav/KeliverNavController;Ldev/keliver/nav/KeliverNavKinds;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun KeliverNavHost (Ldev/keliver/nav/KeliverNavController;Ldev/keliver/nav/KeliverNavRetention;Lkotlin/jvm/functions/Function1;Ldev/keliver/nav/KeliverNavKinds;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun KeliverNavHost (Ldev/keliver/nav/KeliverNavController;Ldev/keliver/nav/KeliverNavRetention;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun KeliverNavHost (Ldev/keliver/nav/KeliverNavController;Ldev/keliver/nav/KeliverNavRetention;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun KeliverNavHost (Ldev/keliver/nav/KeliverNavController;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun KeliverNavPrepare (Ldev/keliver/nav/KeliverNavController;Ldev/keliver/nav/KeliverNavKind;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getLocalKeliverNavController ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class dev/keliver/nav/KeliverNavKind {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/nav/KeliverNavKind$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/DataArrives;Ljava/util/List;ZLdev/keliver/nav/KindPlan;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun Destination (Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V
+	public final fun getDataArrives ()Ldev/keliver/nav/DataArrives;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getPaneTitle ()Lkotlin/jvm/functions/Function0;
+	public final fun getRevealable ()Z
+	public final fun getSamples ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/nav/KeliverNavKind$Companion {
+	public final fun simple (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/DataArrives;Ljava/util/List;ZLkotlin/jvm/functions/Function3;)Ldev/keliver/nav/KeliverNavKind;
+	public static synthetic fun simple$default (Ldev/keliver/nav/KeliverNavKind$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/DataArrives;Ljava/util/List;ZLkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/keliver/nav/KeliverNavKind;
+}
+
+public abstract interface class dev/keliver/nav/KeliverNavKindFrame : dev/keliver/nav/KeliverNavHostFrame {
+	public abstract fun DeclaredEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun EntryContent (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun EpochRoot (ILkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/keliver/nav/KeliverNavKindFrameKt {
+	public static final fun getLocalKeliverNavEntryLoopContext ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class dev/keliver/nav/KeliverNavKinds {
+	public static final field $stable I
+	public fun <init> ([Ldev/keliver/nav/KeliverNavKind;)V
 }
 
 public final class dev/keliver/nav/KeliverNavPreparation {
