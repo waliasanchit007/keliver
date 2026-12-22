@@ -29,6 +29,8 @@ import dev.keliver.nav.RevealChannel
 import dev.keliver.nav.RevealDeclineReason
 import dev.keliver.nav.RevealOutcome
 import dev.keliver.nav.RevealWire
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
 
 /** The reveal a token started: the stack as it was at `reveal(t)` (3.2), before the click ran. */
 internal class RevealRecord(
@@ -205,6 +207,7 @@ internal class RevealEngine<R : Any>(
     if (rec.pushed == null) rec.pushed = pushedIds(rec)
     rec.answered = true
     if (answer.outcome == RevealOutcome.Decline(RevealDeclineReason.OtherKind)) reportOtherKind(rec)
+    if (answer.outcome == RevealOutcome.Decline(RevealDeclineReason.NoNavigation)) rec.kindId?.let { declinedNoNavigation[it] = kinds.timeSource.markNow() }
     answers = (answers + answer).takeLast(RevealWire.MAX_ANSWERS)
     note("answer ${answer.token} ${answer.outcome}")
     publish()
@@ -230,6 +233,30 @@ internal class RevealEngine<R : Any>(
     )
   }
 
+  /** The kinds whose last reveal was declined `noNavigation`, and when (the controller's injected clock): what [noteKindBind] watches. */
+  private val declinedNoNavigation = mutableMapOf<String, TimeMark>()
+
+  /** The kinds already reported as `lateBind`: debug says each once. */
+  private val lateBindReported = mutableSetOf<String>()
+
+  /**
+   * NF5 B4f, 3.2's `lateBind`: a navigation to a route of [kindId] while the kind's last reveal was declined `noNavigation`
+   * within `REVEAL_LIMIT` ago. The row's click navigates only AFTER something suspends (a check, a load), so the reveal declined
+   * and the navigation came later, as an ordinary one: the row must not be marked `revealsPrepared`. Said loudly in debug,
+   * once per kind (the guest does not see which row: the kind is what the author can act on); the bind itself is untouched.
+   */
+  fun noteKindBind(kindId: String) {
+    val declined = declinedNoNavigation.remove(kindId) ?: return
+    if (declined.elapsedNow() > LATE_BIND_WINDOW) return
+    if (!lateBindReported.add(kindId)) return
+    kinds.reportDebug(
+      "lateBind: a row marked Modifier.revealsPrepared(\"$kindId\") was declined (its click navigated nowhere in the click's own " +
+        "task) and the navigation to \"$kindId\" came ${declined.elapsedNow().inWholeMilliseconds} ms later, after something " +
+        "suspended: the shell was shown for nothing and the screen opened as an ordinary one. Do not mark a row whose click " +
+        "navigates only after a suspend (a check, a load).",
+    )
+  }
+
   override fun close() {
     closed = true
     record = null
@@ -237,6 +264,9 @@ internal class RevealEngine<R : Any>(
 
   companion object {
     private const val LOG_LIMIT: Int = 50
+
+    /** `REVEAL_LIMIT` (the host's constant, 1 s): a navigation to the kind later than this is not "a late bind of the declined token". */
+    private val LATE_BIND_WINDOW = 1000.milliseconds
   }
 }
 

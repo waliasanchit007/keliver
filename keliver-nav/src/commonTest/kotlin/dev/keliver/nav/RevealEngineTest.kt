@@ -22,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -799,6 +800,65 @@ class RevealEngineTest {
       s.r.h.frame()
       assertEquals(2, debug.size, "$debug")
       assertTrue(debug.last().contains("kind \"order\""), "$debug")
+    } finally {
+      s.r.close()
+    }
+  }
+
+  /** B4f: a time source the test moves by hand; nothing reads the real clock. */
+  private class HandClock : kotlin.time.TimeSource {
+    var now = 0L
+    override fun markNow(): kotlin.time.TimeMark {
+      val start = now
+      return object : kotlin.time.TimeMark {
+        override fun elapsedNow() = (now - start).milliseconds
+      }
+    }
+  }
+
+  @Test
+  fun aNavigationToTheKindShortlyAfterANoNavigationDeclineIsALateBindReportedOncePerKind() = runTest {
+    val s = rig()
+    try {
+      val clock = HandClock()
+      s.r.nav.kindController.timeSource = clock
+      val debug = s.r.nav.kindController.debugErrors
+      // The click navigates only after a suspend: the reveal arrives alone, the guest declines noNavigation.
+      s.reveal.reveal(1, s.key)
+      s.r.h.frame()
+      assertEquals(emptyList(), debug, "a decline alone is counted by the host, not reported here: $debug")
+      clock.now += 300
+      s.r.nav.navigate(KRoute.Profile(1))
+      s.r.h.frame()
+      assertEquals(1, debug.size, "$debug")
+      assertTrue(debug.single().startsWith("lateBind") && "revealsPrepared(\"profile\")" in debug.single(), "$debug")
+      // The same kind again, declined and late again: once per kind.
+      s.r.nav.popTop()
+      s.r.h.settle()
+      s.reveal.reveal(2, s.r.nav.kindController.prepared.first { it.kind === s.r.kind }.nav.id.toString())
+      s.r.h.frame()
+      clock.now += 10
+      s.r.nav.navigate(KRoute.Profile(2))
+      s.r.h.frame()
+      assertEquals(1, debug.size, "once per kind: $debug")
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun aNavigationToTheKindAfterRevealLimitIsNotALateBindAndAnImmediateOneIsABind() = runTest {
+    val s = rig()
+    try {
+      val clock = HandClock()
+      s.r.nav.kindController.timeSource = clock
+      val debug = s.r.nav.kindController.debugErrors
+      s.reveal.reveal(1, s.key)
+      s.r.h.frame()
+      clock.now += 1500
+      s.r.nav.navigate(KRoute.Profile(1))
+      s.r.h.frame()
+      assertEquals(emptyList(), debug, "an ordinary navigation long after is not a late bind of that token: $debug")
     } finally {
       s.r.close()
     }
