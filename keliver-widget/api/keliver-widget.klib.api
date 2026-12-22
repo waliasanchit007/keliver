@@ -129,14 +129,6 @@ final class dev.keliver.widget/TextLine { // dev.keliver.widget/TextLine|null[0]
     final fun toString(): kotlin/String // dev.keliver.widget/TextLine.toString|toString(){}[0]
 }
 
-final object dev.keliver.widget/EventBatch { // dev.keliver.widget/EventBatch|null[0]
-    final val isOpen // dev.keliver.widget/EventBatch.isOpen|{}isOpen[0]
-        final fun <get-isOpen>(): kotlin/Boolean // dev.keliver.widget/EventBatch.isOpen.<get-isOpen>|<get-isOpen>(){}[0]
-
-    final fun take(kotlin/Any, kotlin/Any, kotlin/Function1<kotlin.collections/List<kotlin/Any>, kotlin/Unit>): kotlin/Boolean // dev.keliver.widget/EventBatch.take|take(kotlin.Any;kotlin.Any;kotlin.Function1<kotlin.collections.List<kotlin.Any>,kotlin.Unit>){}[0]
-    final fun together(kotlin/Function0<kotlin/Unit>) // dev.keliver.widget/EventBatch.together|together(kotlin.Function0<kotlin.Unit>){}[0]
-}
-
 final object dev.keliver.widget/PlaceholderText { // dev.keliver.widget/PlaceholderText|null[0]
     final val FigureSpace // dev.keliver.widget/PlaceholderText.FigureSpace|{}FigureSpace[0]
         final fun <get-FigureSpace>(): kotlin/Char // dev.keliver.widget/PlaceholderText.FigureSpace.<get-FigureSpace>|<get-FigureSpace>(){}[0]

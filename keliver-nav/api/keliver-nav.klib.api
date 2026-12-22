@@ -387,8 +387,6 @@ final val dev.keliver.nav/LocalKeliverNavEntryLoopContext // dev.keliver.nav/Loc
     final fun <get-LocalKeliverNavEntryLoopContext>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function0<kotlin.coroutines/CoroutineContext>?> // dev.keliver.nav/LocalKeliverNavEntryLoopContext.<get-LocalKeliverNavEntryLoopContext>|<get-LocalKeliverNavEntryLoopContext>(){}[0]
 final val dev.keliver.nav/LocalKeliverNavPress // dev.keliver.nav/LocalKeliverNavPress|{}LocalKeliverNavPress[0]
     final fun <get-LocalKeliverNavPress>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.nav/KeliverNavPress?> // dev.keliver.nav/LocalKeliverNavPress.<get-LocalKeliverNavPress>|<get-LocalKeliverNavPress>(){}[0]
-final val dev.keliver.nav/LocalKeliverNavRevealsPrepared // dev.keliver.nav/LocalKeliverNavRevealsPrepared|{}LocalKeliverNavRevealsPrepared[0]
-    final fun <get-LocalKeliverNavRevealsPrepared>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // dev.keliver.nav/LocalKeliverNavRevealsPrepared.<get-LocalKeliverNavRevealsPrepared>|<get-LocalKeliverNavRevealsPrepared>(){}[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop|#static{}dev_keliver_nav_KeliverNavController$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavDefaults$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavDefaults$stableprop|#static{}dev_keliver_nav_KeliverNavDefaults$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavIdle$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavIdle$stableprop|#static{}dev_keliver_nav_KeliverNavIdle$stableprop[0]

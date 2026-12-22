@@ -20,5 +20,5 @@ final object dev.keliver.nav.core/CoreKeliverNavFrame : dev.keliver.nav/KeliverN
 
 final val dev.keliver.nav.core/dev_keliver_nav_core_CoreKeliverNavFrame$stableprop // dev.keliver.nav.core/dev_keliver_nav_core_CoreKeliverNavFrame$stableprop|#static{}dev_keliver_nav_core_CoreKeliverNavFrame$stableprop[0]
 
-final fun (dev.keliver/Modifier).dev.keliver.nav.core/revealsPrepared(dev.keliver.nav/KeliverNavKind<*, *>, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver/Modifier // dev.keliver.nav.core/revealsPrepared|revealsPrepared@dev.keliver.Modifier(dev.keliver.nav.KeliverNavKind<*,*>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.nav.core/revealsPrepared(dev.keliver.nav/KeliverNavKind<*, *>): dev.keliver/Modifier // dev.keliver.nav.core/revealsPrepared|revealsPrepared@dev.keliver.Modifier(dev.keliver.nav.KeliverNavKind<*,*>){}[0]
 final fun dev.keliver.nav.core/dev_keliver_nav_core_CoreKeliverNavFrame$stableprop_getter(): kotlin/Int // dev.keliver.nav.core/dev_keliver_nav_core_CoreKeliverNavFrame$stableprop_getter|dev_keliver_nav_core_CoreKeliverNavFrame$stableprop_getter(){}[0]
