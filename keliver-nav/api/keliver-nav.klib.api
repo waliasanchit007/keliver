@@ -118,12 +118,6 @@ abstract interface dev.keliver.nav/KeliverNavHostFrame : dev.keliver.nav/Keliver
     abstract fun HostStack(kotlin/Int, kotlin/Function1<kotlin/String, kotlin/Unit>, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavHostFrame.HostStack|HostStack(kotlin.Int;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
-abstract interface dev.keliver.nav/KeliverNavHostSignals { // dev.keliver.nav/KeliverNavHostSignals|null[0]
-    abstract fun appInFront(kotlin/Boolean) // dev.keliver.nav/KeliverNavHostSignals.appInFront|appInFront(kotlin.Boolean){}[0]
-    abstract fun memoryPressure() // dev.keliver.nav/KeliverNavHostSignals.memoryPressure|memoryPressure(){}[0]
-    abstract fun userInputActive(kotlin/Boolean) // dev.keliver.nav/KeliverNavHostSignals.userInputActive|userInputActive(kotlin.Boolean){}[0]
-}
-
 abstract interface dev.keliver.nav/KeliverNavKindFrame : dev.keliver.nav/KeliverNavHostFrame { // dev.keliver.nav/KeliverNavKindFrame|null[0]
     abstract fun DeclaredEntry(kotlin/String, dev.keliver.nav/KeliverNavEntryState, kotlin/Int, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKindFrame.DeclaredEntry|DeclaredEntry(kotlin.String;dev.keliver.nav.KeliverNavEntryState;kotlin.Int;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     abstract fun EntryContent(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKindFrame.EntryContent|EntryContent(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -260,18 +254,21 @@ final class dev.keliver.nav/KeliverNavDefaults { // dev.keliver.nav/KeliverNavDe
     }
 }
 
-final class dev.keliver.nav/KeliverNavIdle : dev.keliver.nav/KeliverNavHostSignals, dev.keliver.nav/KeliverNavPreparationGate { // dev.keliver.nav/KeliverNavIdle|null[0]
-    constructor <init>(kotlin/Function0<kotlin/Boolean>, kotlin/Long = ..., kotlin/Int = ...) // dev.keliver.nav/KeliverNavIdle.<init>|<init>(kotlin.Function0<kotlin.Boolean>;kotlin.Long;kotlin.Int){}[0]
+final class dev.keliver.nav/KeliverNavIdle : dev.keliver.nav/KeliverNavPreparationGate { // dev.keliver.nav/KeliverNavIdle|null[0]
+    constructor <init>(kotlin/Function0<kotlin/Boolean> = ..., kotlin/Long = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Int = ...) // dev.keliver.nav/KeliverNavIdle.<init>|<init>(kotlin.Function0<kotlin.Boolean>;kotlin.Long;kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Int){}[0]
 
     final val maxReprepares // dev.keliver.nav/KeliverNavIdle.maxReprepares|{}maxReprepares[0]
         final fun <get-maxReprepares>(): kotlin/Int // dev.keliver.nav/KeliverNavIdle.maxReprepares.<get-maxReprepares>|<get-maxReprepares>(){}[0]
+    final val maxTapReprepares // dev.keliver.nav/KeliverNavIdle.maxTapReprepares|{}maxTapReprepares[0]
+        final fun <get-maxTapReprepares>(): kotlin/Int // dev.keliver.nav/KeliverNavIdle.maxTapReprepares.<get-maxTapReprepares>|<get-maxTapReprepares>(){}[0]
+    final val maxWaitMillis // dev.keliver.nav/KeliverNavIdle.maxWaitMillis|{}maxWaitMillis[0]
+        final fun <get-maxWaitMillis>(): kotlin/Long // dev.keliver.nav/KeliverNavIdle.maxWaitMillis.<get-maxWaitMillis>|<get-maxWaitMillis>(){}[0]
+    final val memoryHoldMillis // dev.keliver.nav/KeliverNavIdle.memoryHoldMillis|{}memoryHoldMillis[0]
+        final fun <get-memoryHoldMillis>(): kotlin/Long // dev.keliver.nav/KeliverNavIdle.memoryHoldMillis.<get-memoryHoldMillis>|<get-memoryHoldMillis>(){}[0]
     final val quietMillis // dev.keliver.nav/KeliverNavIdle.quietMillis|{}quietMillis[0]
         final fun <get-quietMillis>(): kotlin/Long // dev.keliver.nav/KeliverNavIdle.quietMillis.<get-quietMillis>|<get-quietMillis>(){}[0]
 
-    final fun appInFront(kotlin/Boolean) // dev.keliver.nav/KeliverNavIdle.appInFront|appInFront(kotlin.Boolean){}[0]
     final fun maySpendCall(dev.keliver.nav/KeliverNavKind<*, *>, kotlin/Int): kotlin/Boolean // dev.keliver.nav/KeliverNavIdle.maySpendCall|maySpendCall(dev.keliver.nav.KeliverNavKind<*,*>;kotlin.Int){}[0]
-    final fun memoryPressure() // dev.keliver.nav/KeliverNavIdle.memoryPressure|memoryPressure(){}[0]
-    final fun userInputActive(kotlin/Boolean) // dev.keliver.nav/KeliverNavIdle.userInputActive|userInputActive(kotlin.Boolean){}[0]
 }
 
 final class dev.keliver.nav/KeliverNavRetention { // dev.keliver.nav/KeliverNavRetention|null[0]

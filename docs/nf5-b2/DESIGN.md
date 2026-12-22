@@ -514,7 +514,14 @@ until an `up` plus the quiet period, the order kinds are prepared in, discard on
 background, and "no new section starts after a press" as its test. B3 touches no code in the entry controller:
 the seam is the gate and `discardAll`.
 
-**B3a status (2026-12-22): the guest half is built, draft PR `feat/nf5-b3a-idle-policy`** (`KeliverNavIdle`, `KeliverNavHostSignals`, preparing again, behind `ExperimentalKeliverNavKindApi`; the host events and templates are B3b). Where the text above was wrong: the seam was **not enough**. Preparing a dropped kind again needs the controller to know which kinds a screen wants (`KeliverNavPrepare` now registers them, in composed order, with the screen that composed them), so B3a does touch `KindController` (a registry and one more driver loop, nothing in the entry machinery).
+**B3a status (2026-12-22): the guest half is built, draft PR `feat/nf5-b3a-idle-policy`** (`KeliverNavIdle`, with the three host signals as internal functions until B3b, preparing again, behind `ExperimentalKeliverNavKindApi`; the host events and templates are B3b). Where the text above was wrong: the seam was **not enough**. Preparing a dropped kind again needs the controller to know which kinds a screen wants (`KeliverNavPrepare` now registers them, in composed order, with the screen that composed them), so B3a does touch `KindController` (a registry and one more driver loop, nothing in the entry machinery).
+
+**What B3b must send (one sentence each).**
+- `userInputActive(true)` at touch-down and again while a fling runs; `userInputActive(false)` only when the finger is up and no fling is running (the quiet period starts at that event).
+- `appInFront(false)` when the app goes to the background and `appInFront(true)` when it returns (the return also ends a memory hold early); iOS: the scene's activation, Android: `ProcessLifecycleOwner` or the activity's started state.
+- `memoryPressure()` once per system warning: iOS `didReceiveMemoryWarning`; Android below API 34 `onTrimMemory` at `TRIM_MEMORY_RUNNING_LOW` or worse.
+- On Android 34 and later, `TRIM_MEMORY_RUNNING_*` is said not to be delivered to apps any more, so there B3b should send `memoryPressure()` at finger-up (it sends an event then anyway) when `ActivityManager.MemoryInfo.lowMemory` is true. **I could not check this against the `ComponentCallbacks2` documentation or the SDK sources: they are not readable from this session, so both statements come from memory and need a check before B3b.** The A12's Android version decides which of the two paths a device run exercises (below 34: the first).
+- Time and ordering: all calls are on the guest's main thread, idempotent, and may repeat (`userInputActive(true)` twice in a row is one touch).
 
 ## 4. The rules SECTIONS.md left to B2
 
