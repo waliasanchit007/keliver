@@ -13,12 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
 
 package dev.keliver.nav.testing
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -28,13 +29,21 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.Checkbox
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.layout.onSizeChanged
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavKind
+import dev.keliver.nav.LaunchedOnReturn
+import dev.keliver.nav.LaunchedOnceShown
+import dev.keliver.nav.LaunchedWhileVisible
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -85,7 +94,8 @@ class FakeStorage(private val log: KindCallLog) {
 }
 
 class FakeAnalytics(private val log: KindCallLog) {
-  fun event(name: String) = log.callNow(KindChannel.Other, name, "analytics") { }
+  /** [oncePerVisit] is THIS FAKE's declaration (the fixture's), never the app's: an event that must happen once in a visit. */
+  fun event(name: String, oncePerVisit: Boolean = name == "screen viewed") = log.callNow(KindChannel.Other, name, "analytics", oncePerVisit) { }
 }
 
 val LocalHttp = compositionLocalOf<FakeHttp> { error("no http") }
@@ -218,15 +228,105 @@ object GoodKinds {
     }
   }
 
+  /**
+   * #545's per-visit effects, used as they are meant: "screen viewed" once per visit in `LaunchedOnceShown` keyed on the route, a
+   * refresh in `LaunchedOnReturn` (after a screen opened over it is popped), a poll in `LaunchedWhileVisible` (the park ends it).
+   */
+  val FetchWithPerVisitEffects = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    LaunchedOnceShown(route) { if (route != null) analytics.event("screen viewed") }
+    LaunchedOnReturn(route) { if (route != null) analytics.event("returned") }
+    // A poll every 500 ms with an ordinary `delay` (the app writes nothing for the harness): virtual time reaches it.
+    LaunchedWhileVisible(route) {
+      if (route != null) {
+        while (true) {
+          delay(500)
+          http.get("/poll")
+        }
+      }
+    }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Button(onClick = { route?.let { nav.navigate(Route.Other(it.id)) } }) { Text("More") }
+    }
+  }
+
+  /**
+   * Calls that repeat in a visit and are right: a `LaunchedWhileVisible` poll through a BRIDGE (the `Other` channel, labelled
+   * "bridge"), one event logged for each of two rows, and a call made again on every recomposition once there is a route. None is
+   * marked once-per-visit, so the app writes nothing for the harness.
+   */
+  val FetchWithRepeatedCalls = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    if (route != null) {
+      SideEffect { analytics.event("rendered", false) }
+    }
+    LaunchedWhileVisible(route) {
+      if (route != null) {
+        while (true) {
+          delay(500)
+          analytics.event("bridge poll", false)
+        }
+      }
+    }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      for (row in 0..1) {
+        Text("row $row")
+        LaunchedEffect(route) { if (route != null) analytics.event("row viewed", false) }
+      }
+    }
+  }
+
+  /** A debounce: the load starts after a 300 ms `delay`, which virtual time reaches. */
+  val FetchAfterADebounce = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) {
+      if (route != null) {
+        delay(300)
+        name = http.get("/user/${route.id}")
+      }
+    }
+    Screen(name)
+  }
+
+  /** Events that take arguments: a checkbox (a Boolean) and a clickable column (a modifier event), both reading the route as it is NOW. */
+  val FetchWithTypedEvents = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    var checked by remember(route) { mutableStateOf(false) }
+    Column(modifier = Modifier.clickable { route?.let { nav.navigate(Route.Other(it.id)) } }.onSizeChanged { }) {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Checkbox(checked = checked, onCheckedChange = { on ->
+        checked = on
+        if (on) route?.let { nav.navigate(Route.Other(it.id)) }
+      })
+    }
+  }
+
   /** O5: an infinite animation in the loading look (frames counted since the load began): its text changes by itself. */
   val FetchWithAnimatedLoading = kind(KeliverNavDataArrives.Fetch) { route ->
     val http = LocalHttp.current
     var name by remember(route) { mutableStateOf<String?>(null) }
     LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
     val loading = name == null
-    val phase by produceState(0, loading) {
+    val visiting = route != null
+    val phase by produceState(0, loading, visiting) {
       value = 0
-      while (loading) {
+      while (loading && visiting) {
         androidx.compose.runtime.withFrameNanos { }
         value = (value + 1) % 8
       }
@@ -237,8 +337,40 @@ object GoodKinds {
     }
   }
 
+  /**
+   * An infinite animation of TIME in the loading look (the first frame is its start, the phase one step per 100 ms): the guest's
+   * frame clock is virtual time, so it is compared with the shell, not exempted.
+   */
+  val FetchWithTimedLoading = timedLoading(startPhase = 0, label = "Loading")
+
   /** B6: three samples, two of which share the id and two the tab: each text is told apart by SOME pair. */
   val TabbedArguments: KeliverNavKind<Route, Route.Tabbed> = tabbedKind(listOf(Route.Tabbed(1, "posts"), Route.Tabbed(2, "posts"), Route.Tabbed(1, "likes")))
+}
+
+/**
+ * A loading look whose dots follow time. [startPhase] is where the animation begins (0 is the shell's look); [label] is the word the
+ * bound kind draws while loading (the shell draws "Loading").
+ */
+private fun timedLoading(startPhase: Int, label: String): KeliverNavKind<Route, Route.Profile> = kind(KeliverNavDataArrives.Fetch) { route ->
+  val http = LocalHttp.current
+  var name by remember(route) { mutableStateOf<String?>(null) }
+  LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+  val visiting = route != null
+  var phase by remember(visiting) { mutableStateOf(0) }
+  LaunchedEffect(visiting, name == null) {
+    if (visiting && name == null) {
+      var t0 = -1L
+      while (true) {
+        val n = androidx.compose.runtime.withFrameNanos { it }
+        if (t0 < 0) t0 = n
+        phase = ((n - t0) / 100_000_000L + startPhase).toInt() % 8
+      }
+    }
+  }
+  Column {
+    Text("Profile")
+    Text(name ?: (if (visiting) label else "Loading") + ".".repeat(phase))
+  }
 }
 
 private fun tabbedKind(samples: List<Route.Tabbed>): KeliverNavKind<Route, Route.Tabbed> = KeliverNavKind.simple(
@@ -297,6 +429,40 @@ object BrokenKinds {
     var name by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
     Screen(name)
+  }
+
+  /**
+   * A LATE answer: the request is launched into the application's scope and writes a state that is reset (not re-made) at each
+   * route. Every check that waits for the answer passes (the reset happens when the route changes); item 7's answer, when it
+   * comes back after the rebind to item 8, lands in item 8's state.
+   */
+  val LateAnswerOverwrites = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val appScope = LocalAppScope.current
+    val name = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) {
+      name.value = null
+      if (route != null) appScope.launch { name.value = http.get("/user/${route.id}") }
+    }
+    Screen(name.value)
+  }
+
+  /** A loading animation not keyed on the route: it runs on in the parked shell for as long as the data is awaited, so the park check disposes the entry. */
+  val LoadingLoopOutlivesThePark = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    val loading = name == null
+    val phase by produceState(0, loading) {
+      while (loading) {
+        androidx.compose.runtime.withFrameNanos { }
+        value = (value + 1) % 8
+      }
+    }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading" + ".".repeat(phase))
+    }
   }
 
   /** A shell that keeps item 7's title: an app-global "last viewed" shown by the shell. */
@@ -383,6 +549,92 @@ object BrokenKinds {
     }
   }
 
+  /** An app's own handler that parses a string and throws a SerializationException, in both runs. */
+  val HandlerThrowsSerializationException = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    var checked by remember(route) { mutableStateOf(false) }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Checkbox(checked = checked, onCheckedChange = { throw kotlinx.serialization.SerializationException("not a number: $it") })
+    }
+  }
+
+  /** A call made after a `delay` in the SHELL's own effect (not keyed on the route): the late call of a debounce, which must be seen. */
+  val LateCallAfterADelayInTheShell = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    val scope = LocalAppScope.current
+    SideEffect {
+      // a plain body runs at prepare time and starts a coroutine that calls after a debounce
+      scope.launch {
+        delay(300)
+        analytics.event("late")
+      }
+    }
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    Screen(name)
+  }
+
+  /** "Screen viewed" fired for the SHELL: a DisposableEffect body runs when the content is composed, at prepare time. */
+  val ViewedFiredForTheShell = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    DisposableEffect(Unit) {
+      analytics.event("screen viewed")
+      onDispose { }
+    }
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    Screen(name)
+  }
+
+  /** "Screen viewed" twice in one visit: `LaunchedOnceShown` keyed on the data too restarts when the data arrives. */
+  val ViewedTwiceInAVisit = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    LaunchedOnceShown(route, name) { if (route != null) analytics.event("screen viewed") }
+    Screen(name)
+  }
+
+  /** A checkbox whose handler was remembered without the route as its key: it still opens item 7 under item 8. */
+  val StaleCheckboxHandler = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    val first = remember { arrayOfNulls<Route.Profile>(1) }
+    if (first[0] == null && route != null) first[0] = route
+    var checked by remember(route) { mutableStateOf(false) }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Checkbox(checked = checked, onCheckedChange = { on ->
+        checked = on
+        if (on) first[0]?.let { nav.navigate(Route.Other(it.id)) }
+      })
+    }
+  }
+
+  /** A `clickable` (a modifier event) with the same mistake. */
+  val StaleClickableModifier = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    val first = remember { arrayOfNulls<Route.Profile>(1) }
+    if (first[0] == null && route != null) first[0] = route
+    Column(modifier = Modifier.clickable { first[0]?.let { nav.navigate(Route.Other(it.id)) } }.onSizeChanged { }) {
+      Text("Profile")
+      Text(name ?: "Loading…")
+    }
+  }
+
   /** O3: a collector launched into a scope the app's root composition keeps (the guest's own), which is alive after the park. */
   val CollectorInGuestScope = kind(KeliverNavDataArrives.Fetch) { route ->
     val http = LocalHttp.current
@@ -426,6 +678,12 @@ object BrokenKinds {
     LaunchedEffect(route) { if (route != null) name = http.getFromAnotherThread("/user/${route.id}") }
     Screen(name)
   }
+
+  /** The animation begins at the wrong phase: at the bind its dots are not the shell's (it was exempted when animated values were). */
+  val TimedLoadingStartsAtTheWrongPhase = timedLoading(startPhase = 3, label = "Loading")
+
+  /** A skeleton whose animated text is a different word from the shell's. */
+  val TimedLoadingSaysAnotherWord = timedLoading(startPhase = 0, label = "Fetching")
 
   /** B6: two samples that agree on the tab: the samples do not tell the tab text apart, which differs from the shell's. */
   val TabbedSamplesAgree: KeliverNavKind<Route, Route.Tabbed> = tabbedKind(listOf(Route.Tabbed(1, "posts"), Route.Tabbed(2, "posts")))
