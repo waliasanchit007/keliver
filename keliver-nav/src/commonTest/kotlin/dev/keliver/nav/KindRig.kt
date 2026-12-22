@@ -33,6 +33,8 @@ internal class KindRig(
   declareKinds: Boolean = true,
   extraKinds: List<KeliverNavKind<KRoute, *>> = emptyList(),
   isolated: Boolean = false,
+  /** `KeliverNavPrepare` is composed by the Home screen itself (the idle policy's "the calling screen is in front"), not next to the host. */
+  prepareInHome: Boolean = false,
   /** The content of the ordinary `Plain` route (not a kind's). */
   plain: @Composable () -> Unit = { Leaf("other") },
   content: @Composable (KRoute.Profile?) -> Unit,
@@ -63,7 +65,13 @@ internal class KindRig(
       FeaturesProvided(features) {
         val screen: @Composable (KRoute) -> Unit = { route ->
           when (route) {
-            KRoute.Home -> Leaf("home")
+            KRoute.Home -> {
+              Leaf("home")
+              if (prepareInHome) {
+                KeliverNavPrepare(nav, kind)
+                extraKinds.forEach { KeliverNavPrepare(nav, it) }
+              }
+            }
             is KRoute.Profile -> kind.Destination(route)
             KRoute.Plain -> plain()
             else -> Leaf("other")

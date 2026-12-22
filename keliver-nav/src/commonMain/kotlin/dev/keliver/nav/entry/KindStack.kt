@@ -23,11 +23,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavEntryLifecycle
 import dev.keliver.nav.KeliverNavEntryState
+import dev.keliver.nav.KeliverNavIdle
 import dev.keliver.nav.KeliverNavKindFrame
 import dev.keliver.nav.KindPlan
 import dev.keliver.nav.LocalKeliverNavEntryLifecycle
@@ -159,13 +161,38 @@ private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
  * gate is asked just before the call. A closed gate does not make it poll frames: it waits on a snapshot read of the
  * gate's own answer, so it wakes when state the gate read changes (or another gate is assigned), not before.
  */
+@OptIn(ExperimentalKeliverNavKindApi::class)
 @Composable
 internal fun <R : Any> KindDriver(controller: KindController<R>) {
   LaunchedEffect(controller) {
     snapshotFlow { controller.hasWork() }.collectLatest { has ->
       while (has && controller.hasWork()) {
         val ran = withFrameNanos { controller.runNextCall() }
+        controller.settleOwnWrites()
         if (!ran) snapshotFlow { controller.gateOpen() }.first { it }
+      }
+    }
+  }
+  // B3: under the idle policy, the gate's timer, its view of what changed in the guest, and preparing again. Nothing here
+  // asks for a frame: each part waits on snapshot state.
+  val idle = controller.gate as? KeliverNavIdle
+  if (idle != null) {
+    LaunchedEffect(controller, idle) {
+      idle.start(this)
+      val own = idle.ownStates()
+      val handle = Snapshot.registerApplyObserver { changed, _ ->
+        if (!controller.ownWrites && changed.any { it !in own }) idle.guestChanged()
+      }
+      try {
+        snapshotFlow { controller.reprepareCandidate() }.collect { kind ->
+          if (kind != null) {
+            controller.reprepare(kind)
+            controller.settleOwnWrites()
+          }
+        }
+      } finally {
+        handle.dispose()
+        idle.stop()
       }
     }
   }

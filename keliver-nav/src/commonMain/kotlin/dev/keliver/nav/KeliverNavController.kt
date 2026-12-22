@@ -143,6 +143,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
     get() = kindController.gate
     set(value) {
       kindController.gate = value
+      (value as? KeliverNavIdle)?.attach { discardAll(it) }
     }
 
   /** Reports prepared kinds' calls, drops, parks and disposals ([KeliverNavListener]). Default: nothing. */

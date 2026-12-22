@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavDropReason
+import dev.keliver.nav.KeliverNavIdle
 import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.KeliverNavKindFrame
 import dev.keliver.nav.KeliverNavKinds
@@ -134,6 +135,74 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     override fun parked(kind: KeliverNavKind<*, *>) = guard { listener.parked(kind) }
 
     override fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) = guard { listener.disposed(kind, leaked) }
+
+    override fun preparedAgain(kind: KeliverNavKind<*, *>, count: Int) = guard { listener.preparedAgain(kind, count) }
+
+    override fun reprepareStopped(kind: KeliverNavKind<*, *>, count: Int) = guard { listener.reprepareStopped(kind, count) }
+  }
+
+  // --- B3: what the screens want prepared, and preparing it again (the idle policy's part of the controller) ---
+
+  /** A [KeliverNavPrepare] that is composed: [kind], for the screen of [owner] (null outside a host's entry). */
+  class Wanted<R : Any>(val kind: KeliverNavKind<R, *>, val owner: NavEntry<*>?)
+
+  /** The composed `KeliverNavPrepare`s, in the order they were composed: the order kinds are prepared again in. */
+  val wanted: SnapshotStateList<Wanted<R>> = mutableStateListOf()
+
+  /** How many times in a row each kind was prepared again (reset by a park that passes its check). */
+  private val repreparations = HashMap<KeliverNavKind<R, *>, Int>()
+  private val stoppedReported = HashSet<KeliverNavKind<R, *>>()
+
+  /** True while the driver's own writes (a call, a re-preparation) are being applied: they are not "something happened". */
+  var ownWrites: Boolean = false
+    private set
+
+  fun repreparationsOf(kind: KeliverNavKind<R, *>): Int = repreparations[kind] ?: 0
+
+  fun want(kind: KeliverNavKind<R, *>, owner: NavEntry<*>?): Wanted<R> {
+    val w = Wanted(kind, owner)
+    wanted.add(w)
+    prepare(kind)
+    return w
+  }
+
+  fun unwant(w: Wanted<R>) {
+    wanted.remove(w)
+  }
+
+  /**
+   * The kind to prepare again now, or null: only under [KeliverNavIdle], for the first wanted kind (in composed order)
+   * that has no entry, is not too slow, has not used up its bound, whose screen is in front; and only when the idle gate
+   * is open. Read in a snapshot, so the driver wakes when the answer changes.
+   */
+  fun reprepareCandidate(): KeliverNavKind<R, *>? {
+    val idle = gate as? KeliverNavIdle ?: return null
+    if (env == null || !active || prepared.size >= MAX_PREPARED_KINDS) return null
+    for (w in wanted) {
+      val kind = w.kind
+      if (kind in tooSlow || prepared.any { it.kind === kind }) continue
+      if (w.owner != null && controller.entries.lastOrNull() !== w.owner) continue
+      if (repreparationsOf(kind) >= idle.maxReprepares) continue
+      // The first kind that waits holds the ones behind it, as the driver's calls do.
+      return if (idle.maySpendCall(kind, 0)) kind else null
+    }
+    return null
+  }
+
+  fun reprepare(kind: KeliverNavKind<R, *>) {
+    if (prepared.any { it.kind === kind }) return
+    val n = repreparationsOf(kind) + 1
+    repreparations[kind] = n
+    ownWrites = true
+    prepare(kind)
+    safe.preparedAgain(kind, n)
+  }
+
+  /** After the driver's own writes: delivers their apply notifications while they still count as its own. */
+  fun settleOwnWrites() {
+    if (!ownWrites) return
+    Snapshot.sendApplyNotifications()
+    ownWrites = false
   }
 
   /** The time source calls are measured with; tests inject their own and never assert wall time. */
@@ -198,6 +267,11 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     entry.nav.kindEntry = null
     if (dropped) safe.preparedDropped(entry.kind, reason, callIndex)
     safe.disposed(entry.kind, leaked)
+    val idle = gate as? KeliverNavIdle
+    val kind = entry.kind
+    if (idle != null && dropped && repreparationsOf(kind) >= idle.maxReprepares && wanted.any { it.kind === kind } && stoppedReported.add(kind)) {
+      safe.reprepareStopped(kind, repreparationsOf(kind))
+    }
   }
 
   // --- The driver's plan: C0 (the entry starts), C1 (its content composes). One call per frame. ---
@@ -244,6 +318,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val index = entry.callIndex
     if (!gate.maySpendCall(entry.kind, index)) return false
     val started = timeSource.markNow()
+    ownWrites = true
     callRunning = true
     try {
       when (entry.phase) {
@@ -373,6 +448,10 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     if (leaked > 0) {
       leakedParks++
       dispose(entry, KeliverNavDropReason.LeakedPark, leaked = true)
+    } else {
+      // A park that passed its check: the kind is healthy, its bound starts over.
+      repreparations.remove(entry.kind)
+      stoppedReported.remove(entry.kind)
     }
     entry.preparedBase = entry.changeCount()
   }

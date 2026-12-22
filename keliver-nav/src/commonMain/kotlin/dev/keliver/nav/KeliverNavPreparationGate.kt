@@ -116,6 +116,12 @@ public interface KeliverNavListener {
 
   /** [kind]'s entry was disposed (for whatever reason); [leaked]: because the park check found a coroutine of the visit alive. */
   public fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) {}
+
+  /** The idle policy ([KeliverNavIdle]) prepares [kind] again, the [count]th time in a row (from 1). */
+  public fun preparedAgain(kind: KeliverNavKind<*, *>, count: Int) {}
+
+  /** [kind] was dropped again after [count] preparations in a row: the idle policy leaves it to open inline from now on. */
+  public fun reprepareStopped(kind: KeliverNavKind<*, *>, count: Int) {}
 }
 
 /** The listener nobody set. */

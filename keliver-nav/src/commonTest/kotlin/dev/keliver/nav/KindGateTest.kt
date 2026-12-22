@@ -55,6 +55,14 @@ internal class RecordingListener : KeliverNavListener {
   override fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) {
     events += "disposed ${kind.id} $leaked"
   }
+
+  override fun preparedAgain(kind: KeliverNavKind<*, *>, count: Int) {
+    events += "again ${kind.id} $count"
+  }
+
+  override fun reprepareStopped(kind: KeliverNavKind<*, *>, count: Int) {
+    events += "stopped ${kind.id} $count"
+  }
 }
 
 /** A clock the test moves by hand. */
