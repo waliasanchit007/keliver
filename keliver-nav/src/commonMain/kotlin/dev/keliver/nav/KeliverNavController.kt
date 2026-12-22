@@ -119,6 +119,40 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
   }
 
   /**
+   * Drops every prepared or parked kind entry, for [reason] (B3's memory-pressure and background policy; reported to the
+   * [listener] as [KeliverNavListener.preparedDropped] with that reason). A call that is running is never interrupted: this
+   * runs between calls, so no call is lost half done. A kind bound on the stack is not touched.
+   */
+  @ExperimentalKeliverNavKindApi
+  public fun discardAll(reason: KeliverNavDropReason) {
+    kindController.discardAll(reason)
+  }
+
+  /**
+   * Decides, before every call of a kind's preparation, whether it may run in this frame (B3's idle policy hooks in here;
+   * see [KeliverNavPreparationGate] for the contract and for how a closed gate wakes the driver). Snapshot state:
+   * assigning a gate wakes the driver. Default: always open.
+   */
+  @ExperimentalKeliverNavKindApi
+  public var preparationGate: KeliverNavPreparationGate
+    get() = kindController.gate
+    set(value) {
+      kindController.gate = value
+    }
+
+  /** Reports prepared kinds' calls, drops, parks and disposals ([KeliverNavListener]). Default: nothing. */
+  @ExperimentalKeliverNavKindApi
+  public var listener: KeliverNavListener
+    get() = kindController.listener
+    set(value) {
+      kindController.listener = value
+    }
+
+  /** How many preparation calls the prepared kinds have left to run, all kinds together; read in a snapshot, it changes as calls run. */
+  @ExperimentalKeliverNavKindApi
+  public val pendingCalls: Int get() = kindController.pendingCalls
+
+  /**
    * A finger went down on something that opens [route] (NF3; usually called by [prepareOnPress],
    * from the host's press signal): a [KeliverNavHost] with a retention composes it now, hidden, and
    * a [navigate] to an equal route then shows that composition instead of composing it. One at a

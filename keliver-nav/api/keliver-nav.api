@@ -11,9 +11,13 @@ public final class dev/keliver/nav/KeliverNavController {
 	public static final field $stable I
 	public final fun cancelPreparation (Ljava/lang/Object;)V
 	public final fun discard (Ldev/keliver/nav/KeliverNavKind;)V
+	public final fun discardAll (Ldev/keliver/nav/KeliverNavDropReason;)V
 	public final fun getBackstack ()Ljava/util/List;
 	public final fun getCanPop ()Z
 	public final fun getCurrent ()Ljava/lang/Object;
+	public final fun getListener ()Ldev/keliver/nav/KeliverNavListener;
+	public final fun getPendingCalls ()I
+	public final fun getPreparationGate ()Ldev/keliver/nav/KeliverNavPreparationGate;
 	public final fun navigate (Ljava/lang/Object;)V
 	public final fun pop ()Z
 	public final fun popUntil (Lkotlin/jvm/functions/Function1;)Z
@@ -21,6 +25,8 @@ public final class dev/keliver/nav/KeliverNavController {
 	public final fun prepare (Ljava/lang/Object;)V
 	public final fun replaceAll (Ljava/lang/Object;)V
 	public final fun replaceStack (Ljava/util/List;)V
+	public final fun setListener (Ldev/keliver/nav/KeliverNavListener;)V
+	public final fun setPreparationGate (Ldev/keliver/nav/KeliverNavPreparationGate;)V
 }
 
 public final class dev/keliver/nav/KeliverNavControllerKt {
@@ -60,6 +66,20 @@ public final class dev/keliver/nav/KeliverNavDefaultsKt {
 	public static final fun defaultKeliverNavRetention (Landroidx/compose/runtime/Composer;I)Ldev/keliver/nav/KeliverNavRetention;
 	public static final fun getLocalKeliverNavDefaults ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun trimKeliverNavRetention ()V
+}
+
+public final class dev/keliver/nav/KeliverNavDropReason : java/lang/Enum {
+	public static final field Background Ldev/keliver/nav/KeliverNavDropReason;
+	public static final field Discarded Ldev/keliver/nav/KeliverNavDropReason;
+	public static final field HostLeft Ldev/keliver/nav/KeliverNavDropReason;
+	public static final field LeakedPark Ldev/keliver/nav/KeliverNavDropReason;
+	public static final field MemoryPressure Ldev/keliver/nav/KeliverNavDropReason;
+	public static final field NotKept Ldev/keliver/nav/KeliverNavDropReason;
+	public static final field Tap Ldev/keliver/nav/KeliverNavDropReason;
+	public static final field TooSlow Ldev/keliver/nav/KeliverNavDropReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/nav/KeliverNavDropReason;
+	public static fun values ()[Ldev/keliver/nav/KeliverNavDropReason;
 }
 
 public final class dev/keliver/nav/KeliverNavEntryLifecycle : java/lang/Enum {
@@ -141,6 +161,14 @@ public final class dev/keliver/nav/KeliverNavKinds {
 	public fun <init> ([Ldev/keliver/nav/KeliverNavKind;)V
 }
 
+public abstract interface class dev/keliver/nav/KeliverNavListener {
+	public fun disposed (Ldev/keliver/nav/KeliverNavKind;Z)V
+	public fun parked (Ldev/keliver/nav/KeliverNavKind;)V
+	public fun prepareCall (Ldev/keliver/nav/KeliverNavKind;IJ)V
+	public fun prepareTooSlow (Ldev/keliver/nav/KeliverNavKind;IJ)V
+	public fun preparedDropped (Ldev/keliver/nav/KeliverNavKind;Ldev/keliver/nav/KeliverNavDropReason;I)V
+}
+
 public final class dev/keliver/nav/KeliverNavPreparation {
 	public static final field $stable I
 	public fun <init> ()V
@@ -148,6 +176,10 @@ public final class dev/keliver/nav/KeliverNavPreparation {
 	public final fun cancel (Ljava/lang/Object;)V
 	public final fun getPrepared ()Ljava/lang/Object;
 	public final fun prepare (Ljava/lang/Object;)V
+}
+
+public abstract interface class dev/keliver/nav/KeliverNavPreparationGate {
+	public abstract fun maySpendCall (Ldev/keliver/nav/KeliverNavKind;I)Z
 }
 
 public final class dev/keliver/nav/KeliverNavPreparationKt {

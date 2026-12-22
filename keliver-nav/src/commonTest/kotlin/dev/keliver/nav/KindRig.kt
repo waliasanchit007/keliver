@@ -36,6 +36,9 @@ internal class KindRig(
   content: @Composable (KRoute.Profile?) -> Unit,
 ) {
   val probe = Probe()
+
+  /** What the controller reported, as lines (see [RecordingListener]). */
+  val recorded = RecordingListener()
   val kind: KeliverNavKind<KRoute, KRoute.Profile> =
     KeliverNavKind.simple("profile", { it as? KRoute.Profile }, content = content)
   val h = KHarness(scope, isolated)
@@ -46,6 +49,7 @@ internal class KindRig(
   var frameProbe: (@Composable () -> Unit)? by mutableStateOf(null)
 
   init {
+    nav.listener = recorded
     val kinds = KeliverNavKinds(kind, *extraKinds.toTypedArray())
     h.setContent {
       FeaturesProvided(features) {

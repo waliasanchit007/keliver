@@ -25,11 +25,17 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.KeliverNavController
+import dev.keliver.nav.KeliverNavDropReason
 import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.KeliverNavKindFrame
 import dev.keliver.nav.KeliverNavKinds
+import dev.keliver.nav.KeliverNavListener
+import dev.keliver.nav.KeliverNavPreparationGate
 import dev.keliver.nav.NavEntry
+import dev.keliver.nav.NoKeliverNavListener
+import dev.keliver.nav.OpenKeliverNavGate
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
@@ -79,15 +85,28 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   var leakedParks: Int = 0
     private set
 
-  /** Debug: what the controller did, for tests: the last [LOG_LIMIT] lines only (a long-lived app must not grow it). */
-  val log: MutableList<String> = ArrayDeque()
+  /** The gate asked before every call (3.4); snapshot state, so assigning another wakes the driver. Default: open. */
+  var gate: KeliverNavPreparationGate by mutableStateOf(OpenKeliverNavGate)
 
-  private fun note(line: String) {
-    log += line
-    if (log.size > LOG_LIMIT) log.removeAt(0)
-  }
+  var listener: KeliverNavListener = NoKeliverNavListener
+
+  /** The time source calls are measured with; tests inject their own and never assert wall time. */
+  var timeSource: TimeSource = TimeSource.Monotonic
+
+  /** A call's limit in ms of guest work (provisional: 100 on the A12); over twice it, the kind is [tooSlow]. */
+  var callLimitMillis: Long = CALL_LIMIT_MILLIS
+
+  /** Kinds that took more than twice the limit in a call: not prepared again this session (Q6). */
+  val tooSlow: MutableSet<KeliverNavKind<R, *>> = HashSet()
+
+  /** True while a call runs: the gate must never be asked then (a test's check). */
+  var callRunning: Boolean = false
+    private set
 
   val active: Boolean get() = kinds != null
+
+  /** Calls left in all prepared entries' plans: read in a snapshot, so a reader hears when it changes. */
+  val pendingCalls: Int get() = prepared.sumOf { it.pendingCalls }
 
   fun preparedIds(): List<Long> = prepared.map { it.nav.id }
 
@@ -95,6 +114,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     if (!active) return
     if (prepared.any { it.kind === kind }) return
     if (prepared.size >= MAX_PREPARED_KINDS) return
+    if (kind in tooSlow) return
     val nav = NavEntry.unbound<R>(controller.nextEntryId())
     val entry = KindEntry(kind, nav)
     nav.kindEntry = entry
@@ -104,21 +124,28 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   /** Drops [kind]'s prepared or parked entry (a memory trim, B3's policy): its compositions are disposed. */
   fun discard(kind: KeliverNavKind<R, *>) {
     val entry = prepared.firstOrNull { it.kind === kind } ?: return
-    note("discard ${entry.nav.id}")
-    dispose(entry)
+    dispose(entry, KeliverNavDropReason.Discarded)
   }
 
-  fun discardAll() {
-    prepared.toList().forEach { dispose(it) }
+  fun discardAll(reason: KeliverNavDropReason) {
+    prepared.toList().forEach { dispose(it, reason) }
   }
 
-  fun dispose(entry: KindEntry<R>) {
+  /**
+   * Disposes [entry]'s compositions. A [reason] reports the drop of a prepared or parked entry to the listener
+   * ([KeliverNavListener.preparedDropped]); `disposed` is reported for every entry, a bound one included.
+   */
+  fun dispose(entry: KindEntry<R>, reason: KeliverNavDropReason = KeliverNavDropReason.NotKept, leaked: Boolean = false) {
     if (entry.phase == KindPhase.Disposed) return
+    val dropped = entry.phase != KindPhase.Bound
+    val callIndex = entry.callIndex
     entry.phase = KindPhase.Disposed
     entry.disposeAll()
     prepared.remove(entry)
     // An entry still on the stack (evicted from the retention window) is an ordinary entry from now on.
     entry.nav.kindEntry = null
+    if (dropped) listener.preparedDropped(entry.kind, reason, callIndex)
+    listener.disposed(entry.kind, leaked)
   }
 
   // --- The driver's plan: C0 (the entry starts), C1 (its content composes). One call per frame. ---
@@ -129,14 +156,42 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   /** Whether a call is waiting: read in a snapshot, so the driver wakes when it appears. */
   fun hasWork(): Boolean = env != null && nextCall() != null
 
-  /** Runs the next call, if the gate (always open in S1) allows: ONE call. */
-  fun runNextCall() {
-    val entry = nextCall() ?: return
-    when (entry.phase) {
-      KindPhase.Planned -> entry.phase = KindPhase.Started
-      KindPhase.Started -> composeContent(entry)
-      else -> Unit
+  /**
+   * What the gate says about the next call, asked inside a snapshot read so that what the gate reads wakes the driver
+   * (the driver's wait while a gate is closed); false when no call is waiting.
+   */
+  fun gateOpen(): Boolean {
+    val entry = nextCall() ?: return false
+    return env != null && gate.maySpendCall(entry.kind, entry.callIndex)
+  }
+
+  /**
+   * Runs the next call, if the gate allows (it is asked here, before EVERY call, and never while one runs):
+   * ONE call. Returns whether a call ran. A call over twice the limit marks its kind [tooSlow] and drops the entry.
+   */
+  fun runNextCall(): Boolean {
+    val entry = nextCall() ?: return false
+    val index = entry.callIndex
+    if (!gate.maySpendCall(entry.kind, index)) return false
+    val started = timeSource.markNow()
+    callRunning = true
+    try {
+      when (entry.phase) {
+        KindPhase.Planned -> entry.phase = KindPhase.Started
+        KindPhase.Started -> composeContent(entry)
+        else -> Unit
+      }
+    } finally {
+      callRunning = false
     }
+    val millis = started.elapsedNow().inWholeMilliseconds
+    listener.prepareCall(entry.kind, index, millis)
+    if (millis > 2 * callLimitMillis) {
+      tooSlow += entry.kind
+      listener.prepareTooSlow(entry.kind, index, millis)
+      dispose(entry, KeliverNavDropReason.TooSlow)
+    }
+    return true
   }
 
   private fun composeContent(entry: KindEntry<R>) {
@@ -171,8 +226,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val ready = entry.phase == KindPhase.Prepared ||
       (entry.phase == KindPhase.Parked && (!entry.parkPending || !bindOnlyComposedParks))
     if (!ready) {
-      note("tap during preparation or an uncomposed park: ${entry.nav.id} dropped (${entry.phase})")
-      dispose(entry)
+      dispose(entry, KeliverNavDropReason.Tap)
       return null
     }
     entry.parkPending = false
@@ -207,7 +261,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     // At most one entry per kind, and at most MAX_PREPARED_KINDS kinds at once, a park included: another kind's
     // entries are not displaced, this one is disposed (it could not have been kept by prepare either).
     if (!park || !active || prepared.any { it.kind === entry.kind } || prepared.size >= MAX_PREPARED_KINDS || !entry.complete) {
-      dispose(entry)
+      dispose(entry, KeliverNavDropReason.NotKept)
       return
     }
     Snapshot.withMutableSnapshot {
@@ -226,6 +280,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     entry.parkPending = true
     entry.preparedBase = entry.changeCount()
     parks++
+    listener.parked(entry.kind)
   }
 
   /**
@@ -241,9 +296,8 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val leaked = entry.parkRecord?.leaked() ?: 0
     entry.parkRecord = null
     if (leaked > 0) {
-      note("park check: ${entry.nav.id} disposed, $leaked coroutines from the visit alive")
       leakedParks++
-      dispose(entry)
+      dispose(entry, KeliverNavDropReason.LeakedPark, leaked = true)
     }
     entry.preparedBase = entry.changeCount()
   }
@@ -255,6 +309,10 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     /** At most this many kinds are prepared at once (docs/nf5-b2/DESIGN.md 2.3). */
     const val MAX_PREPARED_KINDS: Int = 2
 
-    private const val LOG_LIMIT: Int = 50
+    /** A call's limit: 100 ms of guest work on the A12, provisional (docs/nf5-b2/DESIGN.md 3.1). */
+    const val CALL_LIMIT_MILLIS: Long = 100L
+
+    /** The calls of a simple kind's plan: C0 (the entry starts) and C1 (its content). */
+    const val PLAN_CALLS: Int = 2
   }
 }

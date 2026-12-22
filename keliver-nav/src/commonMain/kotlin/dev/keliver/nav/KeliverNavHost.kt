@@ -241,7 +241,7 @@ private fun <R : Any> KeliverNavHostImpl(
     RevealAnswers(kindController)
     DisposableEffect(controller) {
       onDispose {
-        kindController.discardAll()
+        kindController.discardAll(KeliverNavDropReason.HostLeft)
         kindController.reveal?.close()
         kindController.reveal = null
       }

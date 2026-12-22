@@ -92,6 +92,16 @@ internal class KindEntry<R : Any>(
   /** The protocol-node-free debug counter's base: recompositions since the entry became Prepared or parked. */
   var preparedBase: Long = 0L
 
+  /** The number of the next call of the plan (0: C0, 1: C1), which is how many have run; the plan's length once complete. */
+  val callIndex: Int
+    get() = when (phase) {
+      KindPhase.Planned -> 0
+      KindPhase.Started -> 1
+      else -> KindController.PLAN_CALLS
+    }
+
+  val pendingCalls: Int get() = KindController.PLAN_CALLS - callIndex
+
   val complete: Boolean get() = phase == KindPhase.Prepared || phase == KindPhase.Bound || phase == KindPhase.Parked
 
   fun releaseAfterApply() {

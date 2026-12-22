@@ -30,6 +30,7 @@ import dev.keliver.nav.KeliverNavKindFrame
 import dev.keliver.nav.KindPlan
 import dev.keliver.nav.NavEntry
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 
 /**
  * The host's side of one kind entry, composed in the entry's slot of the main composition inside the entry's
@@ -115,13 +116,18 @@ private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
   }
 }
 
-/** The driver (docs/nf5-b2/DESIGN.md 3.2): while a call waits, one per frame, in the frame's callback. */
+/**
+ * The driver (docs/nf5-b2/DESIGN.md 3.2): while a call waits, ONE per frame, in the frame's callback, where the
+ * gate is asked just before the call. A closed gate does not make it poll frames: it waits on a snapshot read of the
+ * gate's own answer, so it wakes when state the gate read changes (or another gate is assigned), not before.
+ */
 @Composable
 internal fun <R : Any> KindDriver(controller: KindController<R>) {
   LaunchedEffect(controller) {
     snapshotFlow { controller.hasWork() }.collectLatest { has ->
       while (has && controller.hasWork()) {
-        withFrameNanos { controller.runNextCall() }
+        val ran = withFrameNanos { controller.runNextCall() }
+        if (!ran) snapshotFlow { controller.gateOpen() }.first { it }
       }
     }
   }
