@@ -184,6 +184,13 @@ public data class ExtraRetainedEntry(
    * [ExtraContentEpoch], carries the same epoch (I14); until then the entry is `Pending`. Ignored while [state] is 0.
    */
   @Property(4) @NotData val epoch: Int = 0,
+  /**
+   * NF5 B4c (docs/SHOW_BEFORE_COMPUTE.md 3.2), declared only by a guest that checked the host feature `keliver.nav.reveal@1`:
+   * the id of the kind this entry is the prepared (or parked) entry of, so the host can find the entry a click on a row marked
+   * `Modifier.revealsPrepared(kind)` reveals. "" (the default): an entry of no kind, or a guest that declares none. Added at
+   * extras level 7, with a default.
+   */
+  @Property(5) @StyleToken val kind: String = "",
   @Children(1) val content: GenBoxScope.() -> Unit,
 )
 
@@ -580,4 +587,20 @@ public data class ExtraSharedElement(
   val placeholderSize: Int = 0,
   val renderInOverlayDuringTransition: Boolean = true,
   val zIndexInOverlay: Float = 0f,
+)
+
+/*
+ * NF5 B4c (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13; docs/nf5-b4/DESIGN.md), extras level 7. The host's half of "a tap on this row
+ * reveals the prepared screen": the host decides at the row's own click (the `clickable` modifier's, or the widget's `onClick`),
+ * so nothing here draws or lays out.
+ */
+
+/**
+ * `Modifier.revealsPrepared(kind)`: the click of the widget that carries it reveals the prepared entry of [kind] (the entry that
+ * declares [ExtraRetainedEntry.kind] with the same id), if the host has one and no reveal is outstanding. The guest sends it only to
+ * a host that declares `keliver.nav.reveal@1`. Draws and lays out nothing; where it stands in the chain does not matter.
+ */
+@Modifier(519)
+public data class ExtraRevealsPrepared(
+  val kind: String,
 )

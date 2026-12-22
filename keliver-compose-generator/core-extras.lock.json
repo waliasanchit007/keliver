@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 6,
+  "level": 7,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -119,6 +119,12 @@
           "name": "epoch",
           "type": "kotlin.Int",
           "since": 4,
+          "default": true
+        },
+        "property:5": {
+          "name": "kind",
+          "type": "kotlin.String",
+          "since": 7,
           "default": true
         },
         "children:1": {
