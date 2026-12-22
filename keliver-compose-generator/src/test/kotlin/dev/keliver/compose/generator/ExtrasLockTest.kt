@@ -144,6 +144,24 @@ class ExtrasLockTest {
     assertEquals(5, checkedIn.widgets.getValue("510").since)
   }
 
+  /**
+   * NF5 B4c (docs/SHOW_BEFORE_COMPUTE.md 3.2): the click's two markers are the extras level 7 addition, both new modifiers (so no
+   * existing extra changed: an entry's bytes, and every widget's, are what level 6 locked): a row's `revealsPrepared(kind)` (519)
+   * and an entry's `kind` (520). Each takes its kind as the id text.
+   */
+  @Test fun theRevealMarkersAreLockedAtLevelSeven() {
+    assertTrue(checkedIn.level >= 7)
+    for ((tag, name) in listOf("519" to "ExtraRevealsPrepared", "520" to "ExtraEntryKind")) {
+      val m = checkedIn.modifiers.getValue(tag)
+      assertEquals(name, m.name)
+      assertEquals(7, m.since, name)
+      assertEquals("kotlin.String", m.members.getValue("property:kind").type, name)
+    }
+    // Nothing level 6 locked moved: the container's reveal wire and the entry's four members keep their levels.
+    assertEquals(6, checkedIn.widgets.getValue("502").members.getValue("event:5").since)
+    assertEquals(setOf("property:1", "property:2", "property:3", "property:4", "children:1"), checkedIn.widgets.getValue("503").members.keys)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)

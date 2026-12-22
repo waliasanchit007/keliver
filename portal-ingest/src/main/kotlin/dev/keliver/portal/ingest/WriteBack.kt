@@ -1309,11 +1309,12 @@ object WriteBack {
   ): KtExpression? = place(block, after, factory) { indent ->
     // NF5 B2: a bound field of a kind's route is spelled for the place the statement goes to.
     val dataBranch = ComposeWriteBack.routeScreen.get() == true && bindings.get()?.let { KindSyntax.inDataBranch(block, it) } == true
+    val visibleKinds = (block.containingFile as? org.jetbrains.kotlin.psi.KtFile)?.let(KindSyntax::visibleNames)
     // MS4-30: a generated widget is written whole from the editor metadata (the legacy exporter does not know it).
     if (node is DocNode.Widget && node.type.startsWith("dev.keliver.compose.")) {
       val catalog = ComposeIngest.catalog()
       if (catalog.widget(node.type) != null) {
-        return@place when (val r = ComposeEmitter.statement(node, indent, catalog, bindings.get(), dataBranch = dataBranch)) {
+        return@place when (val r = ComposeEmitter.statement(node, indent, catalog, bindings.get(), dataBranch = dataBranch, visibleKinds = visibleKinds)) {
           is ComposeEmitter.Result.Ok -> {
             need(r.imports)
             statementOf(factory, r.text)
@@ -1332,7 +1333,7 @@ object WriteBack {
     val onGeneratedScreen = parentType == LAZY_ITEM || parentType?.startsWith("dev.keliver.compose.") == true
     if (node is DocNode.Widget && components.spec(node.type) != null && (onGeneratedScreen || AppComponentEntry.routes(node))) {
       val routed = AppComponentEntry.routes(node)
-      when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components, dataBranch)) {
+      when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components, dataBranch, visibleKinds)) {
         is ComposeEmitter.Result.Ok -> {
           need(r.imports)
           return@place statementOf(factory, r.text)

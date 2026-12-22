@@ -43,6 +43,7 @@ import kotlinx.serialization.json.Json
 /** The routes of [RevealRig]'s guest. */
 internal sealed interface RevealRoute {
   data object List : RevealRoute
+  data object Login : RevealRoute
   data class Detail(val id: Int) : RevealRoute
 }
 
@@ -54,10 +55,15 @@ internal sealed interface RevealRoute {
 internal class RevealRig(
   val features: Set<String> = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
   val kinds: Boolean = true,
+  /** The list screen (B4c's rows); the default is the one text the earlier slices' tests read. */
+  val list: @Composable (RevealRig) -> Unit = { GuestText("list") },
+  paneTitle: (() -> String)? = null,
+  /** The kind's own content (null route = the shell); the default is the text the earlier tests read. */
+  val detail: @Composable (RevealRig, RevealRoute.Detail?) -> Unit = { _, route -> GuestText("detail ${route?.id}") },
 ) {
   val host = KindGuestHost()
-  val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }) { route ->
-    GuestText("detail ${route?.id}")
+  val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }, paneTitle) { route ->
+    detail(this, route)
   }
   lateinit var nav: KeliverNavController<RevealRoute>
 
@@ -70,7 +76,8 @@ internal class RevealRig(
       ) {
         val screen: @Composable (RevealRoute) -> Unit = { route ->
           when (route) {
-            RevealRoute.List -> GuestText("list")
+            RevealRoute.List -> list(this@RevealRig)
+            RevealRoute.Login -> GuestText("login")
             is RevealRoute.Detail -> kind.Destination(route)
           }
         }

@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.RedwoodCodegenApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.focusGroup
@@ -25,6 +27,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,6 +50,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.ExtraEntryKind
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraEntrySection
 import dev.keliver.compose.core.widget.ExtraRetained
@@ -54,6 +58,7 @@ import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.widget.EventBatch
 
 /**
  * A host's back dispatcher for retained stacks ([ExtraRetained]): the platform dispatcher the guest's
@@ -115,7 +120,8 @@ public val LocalRetainedHidden: ProvidableCompositionLocal<Boolean> = compositio
  */
 internal class ComposeUiExtraRetained :
   ExtraRetained<@Composable (Modifier) -> Unit>,
-  GeneratedWidget {
+  GeneratedWidget,
+  RevealHost {
   override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
   override var modifierEventSink: ((Int) -> Unit)? = null
 
@@ -218,6 +224,14 @@ internal class ComposeUiExtraRetained :
   /** Whether the default indicator is up; written by the frame loop and by a press on the shell, read in composition. */
   private var indicatorOn by mutableStateOf(false)
 
+  private val keeperOnce by lazy(LazyThreadSafetyMode.NONE) { FocusKeeper().also { it.layerWanted = ::drawnInert } }
+
+  /** B4e: gives a field's focus back after a reveal that did not end live. Null (and never made) for a guest that cannot reveal. */
+  internal val focusKeeper: FocusKeeper? get() = if (sendReveal != null) keeperOnce else null
+
+  /** B4e: whether the inert shell's one node is a live region yet (from [REVEAL_LIVE_REGION_DELAY_MS] after the tap); the frame loop writes it. */
+  private var liveRegionOn by mutableStateOf(false)
+
   private val revealView = object : RevealView {
     override val answers: List<RevealAnswer> get() = revealAnswers
     override val ack: RevealAck? get() = revealAck
@@ -291,7 +305,11 @@ internal class ComposeUiExtraRetained :
     applyRevealEffects(revealMachine.resolve(revealView))
     if (!revealMachine.inert) shellPressed = false
     indicatorOn = revealMachine.indicatorVisible(shellPressed)
+    liveRegionOn = (revealMachine.sinceTap() ?: -1L) >= REVEAL_LIVE_REGION_DELAY_MS
   }
+
+  /** B4e: the escape gesture on the shell's one node is the reveal's back. */
+  private fun revealEscape(): Boolean = revealBack()
 
   /** The machine's effects: the sends here (reveal itself goes with the click, in B4c's one task), all of them on to the sink. */
   internal fun applyRevealEffects(effects: List<RevealEffect>) {
@@ -316,6 +334,36 @@ internal class ComposeUiExtraRetained :
     return tap
   }
 
+  /**
+   * NF5 B4c (3.2): the click of a row marked `revealsPrepared(kind)`, [send] being the row's own click (what would go to the
+   * guest). If the guest handles reveals ([sendReveal]) and this container has an entry of [kind] that is effectively `Prepared`
+   * and no reveal is outstanding, the entry is revealed (drawn in this frame, the machine takes its token) and `reveal(t)` and
+   * the click leave in ONE task, `reveal` first ([EventBatch]); otherwise the click goes alone, exactly as an unmarked row's.
+   */
+  override fun clickWithReveal(kind: String, send: () -> Unit) {
+    val sendReveal = sendReveal
+    if (sendReveal == null || kind.isEmpty()) {
+      send()
+      return
+    }
+    val prepared = entries.widgets.firstOrNull {
+      it is ComposeUiExtraRetainedEntry && it.kind == kind && it.effective() == EffectiveState.Prepared
+    } as? ComposeUiExtraRetainedEntry
+    when (val tap = revealTap(kind, prepared?.key)) {
+      is RevealTap.Reveal -> EventBatch.together {
+        sendReveal(tap.token, prepared!!.key!!)
+        send()
+      }
+      is RevealTap.Skipped -> {
+        // A click that arrives while an entry is inert is DROPPED (a keyboard's Enter, a screen reader's click: neither sends a
+        // pointer event the container could consume, 3.2 "B4c"). In `Cancelled` the machine is not inert and the click goes on:
+        // H4's re-tap after a back must reach the guest.
+        if (tap.reason == "outstanding" && revealMachine.inert) return
+        send()
+      }
+    }
+  }
+
   /** The fingers down in this container: a finger down at a tap never clicks (H4). */
   private val fingers = Fingers()
 
@@ -331,6 +379,7 @@ internal class ComposeUiExtraRetained :
     applyRevealEffects(revealMachine.reset())
     shellPressed = false
     indicatorOn = false
+    liveRegionOn = false
   }
 
   /** Whether the default indicator is on screen now (an inert shell, once its time has come or a finger pressed on it). */
@@ -462,6 +511,11 @@ internal class ComposeUiExtraRetained :
     settle
     SideEffect { if (display() != display) settle++ }
     RevealLoop()
+    // Derived: read through it, the container's own body is not what reads the machine's state here (B4e). With no reveal possible
+    // there is no keeper, no focus bookkeeping and no node of it.
+    val revealing by remember { derivedStateOf { revealMachine.state != null } }
+    val keeper = focusKeeper
+    if (keeper != null) BindFocusKeeper(keeper)
     val enabled = canGoBack
     val dispatcher = LocalHostBackDispatcher.current
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
@@ -510,14 +564,17 @@ internal class ComposeUiExtraRetained :
           val widget = widgets[index]
           key(widget) {
             val isInert = inert && index == shown
-            RetainedSlot(hidden = index != shown, inert = isInert) {
-              widget.value(Modifier.applyScoped(widget.modifier, null))
+            RetainedSlot(hidden = index != shown, inert = isInert, revealing = revealing, keeper = keeper) {
+              // NF5 B4c: a row marked `revealsPrepared` finds this container through the local (RevealClick.kt).
+              CompositionLocalProvider(LocalRevealHost provides this@ComposeUiExtraRetained) {
+                widget.value(Modifier.applyScoped(widget.modifier, null))
+              }
             }
           }
         }
         // The layer over the shell is a sibling of the entries, after them (so on top, and hit first), and not part of the entry's
         // slot: the entry's constraints and size are the ones it had before the tap. New touches meet it first and stop there.
-        if (inert) InertLayer(onPress = ::onShellPressed, indicator = indicatorOn)
+        if (inert) InertLayer(onPress = ::onShellPressed, indicator = indicatorOn, live = liveRegionOn, onDismiss = ::revealEscape, keeper = keeper)
       },
     ) { measurables, constraints ->
       counts.layouts++
@@ -563,22 +620,26 @@ internal class ComposeUiExtraRetained :
  * [LocalRetainedHidden] true (host animations in it stop).
  */
 @Composable
-private fun RetainedSlot(hidden: Boolean, inert: Boolean = false, content: @Composable () -> Unit) {
+private fun RetainedSlot(
+  hidden: Boolean,
+  inert: Boolean = false,
+  revealing: Boolean = false,
+  keeper: FocusKeeper? = null,
+  content: @Composable () -> Unit,
+) {
   val focus = remember { FocusHolder() }
   val focusManager = LocalFocusManager.current
-  // An inert shell (a revealed entry, NF5 B4b) is placed but is neither in semantics nor focusable: B4e adds its one "Loading" node.
+  // An inert shell (a revealed entry, NF5 B4b) is placed but is neither in semantics nor focusable; the layer over it has the one node (B4e).
   val unreachable = hidden || inert
-  SideEffect {
-    focus.hidden = unreachable
-    // A hidden entry must not keep focus (or the keyboard a focused text field holds).
-    if (unreachable && focus.hasFocus) focusManager.clearFocus(force = true)
-  }
+  SideEffect { focus.keepOrDropFocus(unreachable, revealing, keeper, focusManager) }
   Box(
     Modifier
       .then(if (unreachable) Modifier.clearAndSetSemantics {} else Modifier)
       .onFocusChanged { focus.hasFocus = it.hasFocus }
       .focusProperties { onEnter = { if (focus.hidden) cancelFocusChange() } }
-      .focusGroup(),
+      .nameFocusGroup(focus, keeper) // before the group: it names the group, so the group can remember which child had focus (B4e)
+      .focusGroup()
+      .giveFocusBack(focus, keeper),
     propagateMinConstraints = true,
   ) {
     CompositionLocalProvider(
@@ -587,11 +648,6 @@ private fun RetainedSlot(hidden: Boolean, inert: Boolean = false, content: @Comp
       content = content,
     )
   }
-}
-
-private class FocusHolder {
-  var hasFocus = false
-  var hidden = false
 }
 
 /** One entry of a retained stack: its key, whether the host may go back from it, and its content. */
@@ -625,6 +681,17 @@ internal class ComposeUiExtraRetainedEntry :
   override fun epoch(epoch: Int) {
     this.epoch = epoch
   }
+
+  /**
+   * The id of the kind this entry is the prepared entry of (NF5 B4c, extras level 7: the `ExtraEntryKind` modifier on the entry);
+   * "" for an entry of no kind. Read at a tap, not at every frame, so it is no state of its own: the modifier is.
+   */
+  val kind: String
+    get() {
+      var kind = ""
+      modifier.forEachUnscoped { if (it is ExtraEntryKind) kind = it.kind }
+      return kind
+    }
 
   /** The epoch of the applied content root, null until a root that carries one has been applied. */
   val contentEpoch: Int?

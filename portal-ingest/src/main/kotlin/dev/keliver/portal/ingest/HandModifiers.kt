@@ -51,5 +51,23 @@ internal object HandModifiers {
     ),
     entry("clearAndSetSemantics", SemanticsBlocks.PKG, param("properties", "block", SemanticsBlocks.BLOCK_TYPE)),
     entry("testTag", "dev.keliver.compose.ui.platform", param("tag", "string", "kotlin.String")),
+    // NF5 B4c: keliver-nav's `Modifier.revealsPrepared(kind)`. Its tag is the wire element it sends on the row,
+    // `ExtraRevealsPrepared` (519); 520 is `ExtraEntryKind`, another element, on the retained entry. The editor keeps the
+    // marker where it stands in the chain and its argument as written (a bare name).
+    ComposeCatalog.Entry(
+      name = REVEALS_PREPARED,
+      guest = "dev.keliver.nav.core.$REVEALS_PREPARED",
+      tag = REVEALS_TAG,
+      scope = null,
+      params = listOf(param("kind", KIND_REF, "kotlin.String")),
+      group = "core",
+      doc = null,
+    ),
   )
+
+  const val REVEALS_PREPARED = "revealsPrepared"
+  private const val REVEALS_TAG = 519
+
+  /** The param kind of a kind's NAME (`OrderKind`): kept as written, never a literal. */
+  const val KIND_REF = "kindref"
 }
