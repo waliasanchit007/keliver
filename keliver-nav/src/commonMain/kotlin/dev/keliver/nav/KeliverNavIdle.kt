@@ -88,7 +88,8 @@ public class KeliverNavIdle(
   public val quietMillis: Long = 300L,
   /** How many times in a row a dropped kind is prepared again; 0: never. */
   public val maxReprepares: Int = 3,
-) : KeliverNavPreparationGate, KeliverNavHostSignals {
+) : KeliverNavPreparationGate,
+  KeliverNavHostSignals {
   init {
     require(quietMillis >= 0) { "quietMillis must not be negative: $quietMillis" }
     require(maxReprepares >= 0) { "maxReprepares must not be negative: $maxReprepares" }
@@ -119,7 +120,8 @@ public class KeliverNavIdle(
   override fun userInputActive(active: Boolean) {
     if (inputActive == active) return
     inputActive = active
-    restartTimer()  }
+    restartTimer()
+  }
 
   override fun memoryPressure() {
     pressured = true
