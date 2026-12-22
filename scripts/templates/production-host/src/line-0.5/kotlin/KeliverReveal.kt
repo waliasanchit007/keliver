@@ -96,7 +96,7 @@ internal fun KeliverRevealHost(backEnabled: Boolean, content: @Composable () -> 
   }
   ProvideRevealReports(
     onReport = KeliverRevealCounts::record,
-    onBindDrawn = { platformScreenChanged() },
+    afterBindDraw = { platformScreenChanged() },
   ) {
     PlatformRevealBack(backEnabled, content)
   }

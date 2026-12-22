@@ -110,7 +110,7 @@ class HostFeaturesTemplateTest {
     val ios = text("line-0.5/ios/KeliverPlatformReveal.kt")
     val wired = "KeliverRevealHost(backEnabled) {" in line
     val counts = "onReport = KeliverRevealCounts::record" in reveal && "ProvideRevealReports(" in reveal
-    val drawn = "onBindDrawn = { platformScreenChanged() }" in reveal &&
+    val drawn = "afterBindDraw = { platformScreenChanged() }" in reveal &&
       "UIAccessibilityScreenChangedNotification" in ios && "UIAccessibilityPostNotification(" in ios
     val back = "LocalHostBackDispatcher provides (if (enabled) host else null)" in android && "LocalOnBackPressedDispatcherOwner" in android &&
       "override fun onBackPressed() = delegate.onBackPressed()" in android

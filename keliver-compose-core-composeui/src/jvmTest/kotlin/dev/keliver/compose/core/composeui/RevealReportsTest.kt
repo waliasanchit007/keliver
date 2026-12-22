@@ -27,7 +27,7 @@ import kotlin.test.assertIs
 
 /**
  * NF5 B4f (docs/nf5-b4/DESIGN.md 4f): the container tells the host's [LocalRevealReports] what the reveal did, once each, and
- * [ProvideRevealReports] runs its `onBindDrawn` in the frame AFTER the one that drew the bound content (the iOS
+ * [ProvideRevealReports] runs its `afterBindDraw` in the frame AFTER the one that drew the bound content (the iOS
  * `.screenChanged`'s Kotlin half). Time is `host.now`, set by the test; no test reads a real clock.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -59,7 +59,7 @@ class RevealReportsTest {
     host.content("detail", 1, "shell", box)
     startHost(host, androidx.compose.ui.Modifier.size(200.dp)) { inner ->
       if (provide) {
-        ProvideRevealReports(onReport = { n, k, d -> heard.reports += Triple(n, k, d) }, onBindDrawn = { heard.drawn++ }) { inner() }
+        ProvideRevealReports(onReport = { n, k, d -> heard.reports += Triple(n, k, d) }, afterBindDraw = { heard.drawn++ }) { inner() }
       } else {
         inner()
       }

@@ -302,7 +302,7 @@ the kind declaration itself is B2's. No other app code changes.
   `ProvideRevealReports`, the Android file provides `LocalHostBackDispatcher` and the iOS file posts `.screenChanged`; the 0.4 line
   names none of it and the scaffolders copy `KeliverReveal.kt` only where the line has it (the 0.4 output is unchanged).
 - **The seam from the container to the host is a composition local of a function type, `LocalRevealReports`, in core composeui**
-  (`(name, kind, detail) -> Unit`: no new type), and `ProvideRevealReports(onReport, onBindDrawn) { }` provides it. The design said
+  (`(name, kind, detail) -> Unit`: no new type), and `ProvideRevealReports(onReport, afterBindDraw) { }` provides it. The design said
   "`KeliverHost`'s listener"; that is wrong: `EventListener` is Treehouse's code-load listener (a load's events, on Zipline's thread,
   per app), and the container is UI, per content, in the host's composition. The counts are the template's: `KeliverRevealCounts`
   (one counter per `name[kind:detail]`, the tap-to-live times, **main thread, one map increment per report**), and one text line when the
@@ -314,7 +314,7 @@ the kind declaration itself is B2's. No other app code changes.
   `nav.cancelTimeout(kind)` (the machine's own `Telemetry` effects, B4a, forwarded) and **`nav.revealLive(kind, ms)`**: the live reveal's
   tap-to-live time on the machine's clock (paused while the host is stopped, as the limits are), reported in the frame that saw the entry
   live. `RevealStateMachine` is unchanged.
-- **`.screenChanged` after the bind is DRAWN:** `ProvideRevealReports` runs `onBindDrawn` in the first frame callback after the report (the
+- **`.screenChanged` after the bind is DRAWN:** `ProvideRevealReports` runs `afterBindDraw` in the first frame callback after the report (the
   report is made at the start of the frame that draws the bound content; the next callback is the first after it was drawn), as A4b's
   `swapDrawn` does. The test pins it (0 in the frame of the report, 1 in the next, once per live reveal). The iOS file posts
   `UIAccessibilityScreenChangedNotification` from it; Android passes nothing (the pane title, B4e). The escape gesture needs nothing

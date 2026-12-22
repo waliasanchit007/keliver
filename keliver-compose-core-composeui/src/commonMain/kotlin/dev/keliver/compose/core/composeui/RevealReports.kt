@@ -47,7 +47,7 @@ public val LocalRevealReports: ProvidableCompositionLocal<((name: String, kind: 
   staticCompositionLocalOf { null }
 
 /**
- * Provides [LocalRevealReports] around [content]: every report goes to [onReport], and a `nav.revealLive` also runs [onBindDrawn]
+ * Provides [LocalRevealReports] around [content]: every report goes to [onReport], and a `nav.revealLive` also runs [afterBindDraw]
  * once the frame that drew the bound content has been drawn (the report is made at the start of that frame, so the next frame
  * callback is the first one after it was drawn). That is the moment a screen reader may be told the screen changed: iOS posts
  * `.screenChanged` from it, sooner and VoiceOver may read the old tree (A4b's `swapDrawn` does the same for the cached frame).
@@ -56,11 +56,11 @@ public val LocalRevealReports: ProvidableCompositionLocal<((name: String, kind: 
 @Composable
 public fun ProvideRevealReports(
   onReport: (name: String, kind: String, detail: String?) -> Unit,
-  onBindDrawn: () -> Unit = {},
+  afterBindDraw: () -> Unit = {},
   content: @Composable () -> Unit,
 ) {
   val currentReport by rememberUpdatedState(onReport)
-  val currentDrawn by rememberUpdatedState(onBindDrawn)
+  val currentDrawn by rememberUpdatedState(afterBindDraw)
   var lives by remember { mutableIntStateOf(0) }
   val reports = remember {
     { name: String, kind: String, detail: String? ->
