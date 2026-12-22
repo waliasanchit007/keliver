@@ -434,11 +434,6 @@ drive title Stockroom P7; fold "P7: Stockroom offline" $?
 if [ "$LIBRARIES" = local-maven ]; then
   # shellcheck source=ms4-04/android-mismatch.sh
   . "$HERE/ms4-04/android-mismatch.sh"
-  # NF5 B2 S10: the prepared item screen, only when a run asked for it (reference-app.yml's nf5_kind input).
-  if [ -n "${KELIVER_NF5_KIND:-}" ]; then
-    # shellcheck source=nf5/android-kind.sh
-    . "$HERE/nf5/android-kind.sh"
-  fi
   echo "ROWS local-maven: P1-P7, MS4-04 S1-S4, U0, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T0-T4)" >> "$EV/device.results"
   # shellcheck source=w3/android-static.sh
   . "$HERE/w3/android-static.sh"
@@ -446,6 +441,13 @@ if [ "$LIBRARIES" = local-maven ]; then
   . "$HERE/m0/site-v9.sh"
   # shellcheck source=m0/android-timing.sh
   . "$HERE/m0/android-timing.sh"
+  # NF5 B2 S10: the prepared item screen, only when a run asked for it (reference-app.yml's nf5_kind input). LAST: it publishes a
+  # bundle, changes the app's source for one build and leaves a newer sequence on the device, so nothing may run after it.
+  if [ -n "${KELIVER_NF5_KIND:-}" ]; then
+    echo "ROWS local-maven (NF5 kind row, last): NF5-K0..K5" >> "$EV/device.results"
+    # shellcheck source=nf5/android-kind.sh
+    . "$HERE/nf5/android-kind.sh"
+  fi
   skip "W2, W5's rows, WS6, W8 and A1: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh"
   echo "device: passed $pass, failed $fail"
   [ "$fail" -eq 0 ]; exit $?

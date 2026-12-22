@@ -322,7 +322,7 @@ class HostFeaturesTemplateTest {
     }
     assertTrue(libraryRenders, "core's composeui library no longer renders the entry states and the epoch root")
     for ((line, names) in declared) {
-      val keliverLine = File(templates, "production-host/src/line-$line/kotlin/KeliverLine.kt").readText()
+      val keliverLine = withoutComments(File(templates, "production-host/src/line-$line/kotlin/KeliverLine.kt").readText())
       val rendersCore = "keliverComposeWidgetSystem(" in keliverLine
       assertEquals(null, retainedContainer2Problem(KeliverHostFeatures.NAV_RETAINED_CONTAINER_2 in names, rendersCore && libraryRenders), "the $line line")
     }
@@ -333,6 +333,17 @@ class HostFeaturesTemplateTest {
     assertEquals(null, retainedContainer2Problem(declared = false, renders = false))
     // The 0.4 line stays as it was: no features at all.
     assertEquals(emptySet(), declared.getValue("0.4"))
+  }
+
+  /** The code of a Kotlin file: a mention of a name in a comment (a KDoc, a line comment) is not the host building it. */
+  private fun withoutComments(source: String): String =
+    source.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
+
+  @Test
+  fun aMentionInACommentDoesNotCountAsRendering() {
+    val commented = "// keliverComposeWidgetSystem(x)\n/* keliverComposeWidgetSystem(y) */\nval a = 1"
+    assertFalse("keliverComposeWidgetSystem(" in withoutComments(commented))
+    assertTrue("keliverComposeWidgetSystem(" in withoutComments("val w = keliverComposeWidgetSystem(z) // built here"))
   }
 
   private fun retainedContainer2Problem(declared: Boolean, renders: Boolean): String? = when {

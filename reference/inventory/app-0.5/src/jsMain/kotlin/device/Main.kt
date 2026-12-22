@@ -136,7 +136,7 @@ private fun routeMark(route: String): String =
 private const val SCHEMA_MISMATCH_PROBE = false
 
 /**
- * NF5 B2 S10 (ci/nf5/kind-prepare.sh, the local-maven legs' kind row): whether the list prepares the item screen (a simple
+ * NF5 B2 S10 (ci/nf5/android-kind.sh and ci/nf5/ios-kind.sh, the local-maven legs' kind row, run last in each): whether the list prepares the item screen (a simple
  * kind, logic/InventoryApp.kt) and retains itself under it. **Off as shipped**: preparation stays off for users until B3's
  * idle policy exists, and every other row sees the app as it always was. That row alone switches this on in its own
  * work copy, for the one bundle it builds, and never in this file.

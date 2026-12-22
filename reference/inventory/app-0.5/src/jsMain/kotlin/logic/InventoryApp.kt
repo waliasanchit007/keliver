@@ -100,6 +100,10 @@ fun InventoryApp(prepareItem: Boolean = false) {
   if (prepareItem) {
     remember(nav) {
       nav.listener = object : KeliverNavListener {
+        override fun prepareCall(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {
+          if (kind.id == ItemKind.id) counts.calls++
+        }
+
         override fun parked(kind: KeliverNavKind<*, *>) {
           if (kind.id == ItemKind.id) counts.parked++
         }
@@ -123,6 +127,7 @@ fun InventoryApp(prepareItem: Boolean = false) {
             Column {
               // Above the screen: the screen may fill what is left (a list), and the line must stay on screen.
               Text(text = counts.line(), fontSize = 12.sp)
+              Text(text = counts.callsLine(), fontSize = 12.sp)
               InventoryScreen(listBindings(InventoryPresenter(state), state, nav))
             }
             KeliverNavPrepare(nav, ItemKind)
@@ -141,6 +146,11 @@ private class KindCounts {
   var parked by mutableIntStateOf(0)
   var disposed by mutableIntStateOf(0)
   var leaked by mutableIntStateOf(0)
+
+  /** The preparation calls that ran (a simple kind's plan is two): the CI rows wait for "calls 2" instead of a sleep before the tap. */
+  var calls by mutableIntStateOf(0)
+
+  fun callsLine(): String = "Item screen preparation: calls $calls"
 
   fun line(): String = "Prepared item screen: parked $parked, disposed $disposed, leaked $leaked"
 }

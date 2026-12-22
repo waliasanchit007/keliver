@@ -256,7 +256,12 @@ def scenario_kind():
     check("K0", "the list is on screen with the prepared-kind line, nothing parked yet", ok, [x for x in t if x.startswith("Prepared")] or t)
     if not ok:
         return
-    time.sleep(3)  # the kind's preparation (one call per frame) is done before the tap, so the tap binds it
+    # The kind's preparation (one call per frame, two for a simple kind) is done before the tap, so the tap binds it: wait
+    # for the guest's own count of the calls instead of a sleep.
+    ok, t, root = wait_for("K0-prepared", lambda t: has(t, "Item screen preparation: calls 2"))
+    check("K0", "the kind's preparation has run both its calls before the tap", ok, [x for x in t if x.startswith("Item screen")] or t)
+    if not ok:
+        return
     tap_text(root, ESP)
     ok, t, root = wait_for("K1", lambda t: has(t, "On hand: 12"))
     check("K1", "Espresso beans opens: BEAN-001 · Aisle 1, On hand: 12, No adjustments yet",
