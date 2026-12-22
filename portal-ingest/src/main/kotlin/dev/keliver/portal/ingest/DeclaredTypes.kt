@@ -122,15 +122,26 @@ internal fun sameFileClass(ref: KtTypeReference?, decls: Map<String, KtClass>): 
  * a comment, or a string holding a comment opener cannot hide or invent one.
  */
 fun declaredScreenFunctionName(fileName: String, text: String): String? {
-  val composables = runCatching { PsiEnv.parse(fileName, text) }.getOrNull()?.declarations.orEmpty()
+  val parsed = runCatching { PsiEnv.parse(fileName, text) }.getOrNull()
+  // NF5 B2: a file that declares a kind is named for the screen the kind's content calls, or has none (no guess).
+  if (parsed != null && KindSyntax.declarations(parsed).isNotEmpty()) return KindSyntax.contentScreen(parsed)?.name
+  val composables = parsed?.declarations.orEmpty()
     .filterIsInstance<KtNamedFunction>()
     .filter { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
   return (composables.firstOrNull { !it.hasModifier(org.jetbrains.kotlin.lexer.KtTokens.PRIVATE_KEYWORD) } ?: composables.firstOrNull())?.name
 }
 
-/** A screen file's screen function: its first `@Composable` function (null = not a screen). */
-internal fun screenFunction(file: KtFile): KtNamedFunction? = file.declarations.filterIsInstance<KtNamedFunction>()
-  .firstOrNull { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+/**
+ * A screen file's screen function: in a file that declares a kind, the `@Composable` the kind's content is a call of
+ * ([KindSyntax]), or none when no content is such a call (no guess at the first `@Composable`); else its first
+ * `@Composable` function (null = not a screen).
+ */
+internal fun screenFunction(file: KtFile): KtNamedFunction? = if (KindSyntax.declarations(file).isNotEmpty()) {
+  KindSyntax.contentScreen(file)
+} else {
+  file.declarations.filterIsInstance<KtNamedFunction>()
+    .firstOrNull { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+}
 
 /**
  * K4: what the screen's bindings parameter (its first) names, read from its
