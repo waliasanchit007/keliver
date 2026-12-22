@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import dev.keliver.nav.entry.KindController
+import dev.keliver.nav.entry.KindEntry
 
 /**
  * Guest-side typed navigation controller. Owns a back stack of routes
@@ -63,6 +65,11 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 public class KeliverNavController<R : Any> internal constructor(initialRoute: R) {
   private var nextId: Long = 0L
 
+  internal fun nextEntryId(): Long = nextId++
+
+  /** NF5 B2: the prepared kinds' entries. Idle (and free) until a host declares kinds. */
+  internal val kindController = KindController(this)
+
   // Backing list — Compose-observable; reads recompose, writes trigger
   // recomposition of every reader of `current` / `backstack` / `canPop`.
   internal val entries = mutableStateListOf(NavEntry(nextId++, initialRoute))
@@ -96,7 +103,18 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
     prepared = null
     // A result is for the visit it was passed to: one the covered entry has not received is dropped.
     entries.last().results.clear()
+    // NF5 B2: a kind whose entry is prepared is bound in place (its route and epoch, one snapshot); else as before.
+    if (kindController.tryBind(route) != null) return
     entries.add(if (ahead != null && ahead.route == route) ahead else NavEntry(nextId++, route))
+  }
+
+  /**
+   * Drops [kind]'s prepared or parked entry, if any: its compositions are disposed and the next open of the kind composes
+   * fresh (NF5 B2). A kind that is bound (on the stack) is not touched.
+   */
+  @ExperimentalKeliverNavKindApi
+  public fun discard(kind: KeliverNavKind<R, *>) {
+    kindController.discard(kind)
   }
 
   /**
@@ -129,7 +147,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
   public fun pop(): Boolean {
     prepared = null
     if (entries.size <= 1) return false
-    entries.removeAt(entries.lastIndex)
+    kindController.afterRemove(entries.removeAt(entries.lastIndex), park = true)
     return true
   }
 
@@ -148,7 +166,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
   public fun popUntil(predicate: (R) -> Boolean): Boolean {
     prepared = null
     while (entries.size > 1 && !predicate(entries.last().route)) {
-      entries.removeAt(entries.lastIndex)
+      kindController.afterRemove(entries.removeAt(entries.lastIndex), park = true)
     }
     return predicate(entries.last().route)
   }
@@ -160,7 +178,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    */
   public fun replaceAll(route: R) {
     prepared = null
-    entries.clear()
+    clearEntries()
     entries.add(NavEntry(nextId++, route))
   }
 
@@ -173,8 +191,15 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
   public fun replaceStack(routes: List<R>) {
     require(routes.isNotEmpty()) { "routes must not be empty" }
     prepared = null
-    entries.clear()
+    clearEntries()
     for (route in routes) entries.add(NavEntry(nextId++, route))
+  }
+
+  /** The stack is replaced: every entry goes, a kind's disposed (not parked: a replaced stack drops its state). */
+  private fun clearEntries() {
+    val old = entries.toList()
+    entries.clear()
+    old.forEach { kindController.afterRemove(it, park = false) }
   }
 
   /**
@@ -190,7 +215,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
   public fun <T> popWithResult(key: KeliverNavResultKey<T>, value: T): Boolean {
     prepared = null
     if (entries.size <= 1) return false
-    entries.removeAt(entries.lastIndex)
+    kindController.afterRemove(entries.removeAt(entries.lastIndex), park = true)
     entries.last().results[key] = NavResult(value)
     return true
   }
@@ -203,19 +228,54 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
     prepared = null
     if (entries.none { it.id == id }) return
     while (entries.last().id != id) {
-      entries.removeAt(entries.lastIndex)
+      kindController.afterRemove(entries.removeAt(entries.lastIndex), park = true)
     }
   }
 }
 
-/** Internal record paired with each route to key the SaveableStateHolder. */
-internal data class NavEntry<R>(val id: Long, val route: R) {
+/**
+ * Internal record paired with each route to key the SaveableStateHolder. Compared by identity (NF5 B2: a kind's
+ * entry keeps its id, and so this record, across park and unpark, and its route changes in place).
+ */
+internal class NavEntry<R : Any>(val id: Long, route: R) {
+  private val routeState = mutableStateOf<Any?>(route)
+
+  /** The route this entry shows. A prepared kind's entry has none until it is bound. */
+  @Suppress("UNCHECKED_CAST")
+  var route: R
+    get() {
+      val value = routeState.value
+      check(value !== Unbound) { "entry $id has no route: it is prepared and not bound" }
+      return value as R
+    }
+    set(value) {
+      routeState.value = value
+    }
+
+  /** NF5 B2: the kind's entry that owns this one, while it is not disposed. */
+  var kindEntry: KindEntry<R>? = null
+
+  /** The kind's entry left the stack (a park): no route until the next bind. */
+  fun unbind() {
+    routeState.value = Unbound
+  }
+
+  override fun toString(): String = "NavEntry(id=$id)"
+
   /**
    * Results handed to this entry by [KeliverNavController.popWithResult], by key (compared by
    * identity), not yet received. Cleared when the entry is covered again.
    */
   @OptIn(ExperimentalKeliverNavRetentionApi::class)
   val results: SnapshotStateMap<KeliverNavResultKey<*>, NavResult> = mutableStateMapOf()
+
+  companion object {
+    private val Unbound = Any()
+
+    /** The entry of a prepared kind: it has an id (its saved-state key) and no route yet. */
+    @Suppress("UNCHECKED_CAST")
+    fun <R : Any> unbound(id: Long): NavEntry<R> = NavEntry(id, Unbound as R)
+  }
 }
 
 /** A result value, boxed so a null result is told apart from none. */

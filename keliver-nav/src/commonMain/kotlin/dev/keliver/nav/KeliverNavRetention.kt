@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalKeliverNavKindApi::class)
 @file:Suppress("ktlint:compose:lambda-param-in-effect", "ktlint:compose:content-trailing-lambda")
 // LaunchedWhileVisible keeps LaunchedEffect's contract; internal RetainedEntries takes named arguments.
 // (A function-level suppression of lambda-param-in-effect is not honoured.)
@@ -299,6 +300,8 @@ internal fun <T : Any> RetainedEntries(
   retainable: (T) -> Boolean = { true },
   prepared: T? = null,
   framed: Boolean = false,
+  kindAhead: List<T> = emptyList(),
+  kindEmit: (@Composable (T, String, KeliverNavEntryState, Boolean, @Composable () -> Unit) -> Unit)? = null,
 ) {
   val depth = retention?.depth ?: 0
   if (retention == null || (depth == 0 && !framed)) {
@@ -334,7 +337,7 @@ internal fun <T : Any> RetainedEntries(
   val ahead = prepared?.takeIf { p -> keyOf(p).let { k -> items.none { keyOf(it) == k } } }
   val frame = retention.frame
   if (frame is KeliverNavHostFrame) {
-    HostRetainedEntries(items, window, keyOf, idOf, frame, onHostBack, content, liveItems, ahead)
+    HostRetainedEntries(items, window, keyOf, idOf, frame, onHostBack, content, liveItems, ahead, kindAhead, kindEmit)
     return
   }
   // An entry is shown only while the entry enclosing this stack (if any) is shown too.

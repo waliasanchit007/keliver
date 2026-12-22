@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalKeliverNavKindApi::class)
+
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
@@ -125,6 +127,10 @@ internal fun <T : Any> HostRetainedEntries(
   content: @Composable (T) -> Unit,
   liveItems: (() -> List<T>)? = null,
   prepared: T? = null,
+  // NF5 B2: the prepared kinds' entries (before the window, Prepared) and how an entry's node is emitted when the frame is a
+  // KeliverNavKindFrame: every entry then declares its state, the kinds' without content of their own.
+  kindAhead: List<T> = emptyList(),
+  kindEmit: (@Composable (T, String, KeliverNavEntryState, Boolean, @Composable () -> Unit) -> Unit)? = null,
 ) {
   val parentLifecycle = LocalKeliverNavEntryLifecycle.current
   val parentBackHandlers = LocalBackHandlersEnabled.current
@@ -169,7 +175,7 @@ internal fun <T : Any> HostRetainedEntries(
   // goes back only to the one under the shown one, so it never shows a prepared entry and never
   // goes back to it; when the entry is pushed its group moves to the end (a move on the host, its
   // composition kept).
-  val entries = if (prepared != null) listOf(prepared) + window else window
+  val entries = listOfNotNull(prepared) + kindAhead + window
   val offset = entries.size - window.size
   frame.HostStack(handled.intValue, onBack) {
     for ((position, item) in entries.withIndex()) {
@@ -199,7 +205,17 @@ internal fun <T : Any> HostRetainedEntries(
         DisposableEffect(itemKey) {
           onDispose { told.remove(itemKey) }
         }
-        HostEntryFrame(frame, idOf(item), onHostBack != null && nextBelowIsShown, lifecycle.state, tracker, { told[itemKey] = it }) {
+        val emit: (@Composable (Boolean, @Composable () -> Unit) -> Unit)? = if (kindEmit == null) {
+          null
+        } else {
+          val state = when {
+            index < 0 -> KeliverNavEntryState.Prepared
+            top -> KeliverNavEntryState.Shown
+            else -> KeliverNavEntryState.Retained
+          }
+          { hostBack, entryContent -> kindEmit(item, idOf(item), state, hostBack, entryContent) }
+        }
+        HostEntryFrame(frame, idOf(item), onHostBack != null && nextBelowIsShown, lifecycle.state, tracker, { told[itemKey] = it }, emit) {
           CompositionLocalProvider(
             LocalKeliverNavEntryLifecycle provides lifecycle.state,
             LocalKeliverNavEntryShows provides lifecycle.shows,
@@ -232,6 +248,7 @@ private fun HostEntryFrame(
   lifecycle: State<KeliverNavEntryLifecycle>,
   tracker: BackHandlerTracker,
   onTold: (Boolean) -> Unit,
+  emit: (@Composable (Boolean, @Composable () -> Unit) -> Unit)?,
   content: @Composable () -> Unit,
 ) {
   val lastShown = remember { BooleanBox(false) }
@@ -242,7 +259,7 @@ private fun HostEntryFrame(
     if (visible) lastShown.value = free
     onTold(hostBack)
   }
-  frame.HostEntry(entryId, hostBack, content)
+  if (emit != null) emit(hostBack, content) else frame.HostEntry(entryId, hostBack, content)
 }
 
 private class LiveStack<T>(var items: List<T>)
