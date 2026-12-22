@@ -97,6 +97,42 @@ the kind declaration itself is B2's. No other app code changes.
 - **The container never sends `reveal(t)`:** that is B4c's one task with the click. It sends `cancelReveal` and `revealLive`, and
   hands every effect to `revealEffectSink` (B4c, B4d, B4f).
 
+## 4c. What B4e decided (2026-12-22)
+
+- **The one node is an indeterminate progress bar, with no text of ours.** The core group has no "Loading" text (its progress
+  indicators carry none), and Compose's own localized names are not reachable from common code (`Strings` is internal to Material 3). A
+  node with `ProgressBarRangeInfo.Indeterminate` is named by the platform in the user's language (Android: "In progress"), so the
+  host adds no string. Compose has no "busy" property; an indeterminate progress bar is what it has. **What VoiceOver says for it is a
+  phone check** (B4g), not a promise. The node sits on the scrim layer (`InertLayer`), the sibling of the entries: the shell's own nodes
+  (`clearAndSetSemantics {}` on the slot) and the list shown at the tap (a hidden slot) stay out of semantics, so a reveal is ONE node
+  in every frame from the tap to the bind.
+- **Polite live region from 500 ms** (`REVEAL_LIVE_REGION_DELAY_MS`, from the machine's own clock, the one the limits read): a
+  reveal that goes live sooner never queues an announcement behind the pane's title.
+- **`paneTitle` does not reach the host today, and nothing in the host needs to change for it.** `KeliverNavKind.paneTitle` is
+  read nowhere (a field of the kind and a frame marker's property, `FrameMarks.paneTitle`, which is the cached-frame marker's, not the
+  reveal's). The wire has the carrier already: `SemanticsPropertyReceiver.paneTitle` is a recorded semantics setter (lock tag 934), replayed
+  on the host. What is missing is the guest: **keliver-nav's `Destination` must put `Modifier.semantics { paneTitle = kind.paneTitle(route) }`
+  on the bound content's root** (about 0.25 day, with its test; B2's area, so not here). The container's half is done and tested with such
+  a root: the entry's content, with the pane title, is in semantics in the frame it goes live, so Android sends its window-state change then,
+  once per visit; a rebind of the same item keeps the node and says nothing again; a second reveal announces again.
+- **The heading is first in traversal order** is the app's (`Modifier.semantics { heading() }` on the title, first in the layout, which
+  is Compose's default order); the container adds no node before it (the layer is gone when the entry is live), and a test pins that.
+- **Focus: a focused field loses it at the reveal and gets it back.** The slot already cleared focus when unreachable (B4b), which closes
+  the keyboard. Now the slot's focus group (`FocusRequester.saveFocusedChild`) remembers which child had it, only when a reveal is what made
+  the slot unreachable, and `restoreFocusedChild` gives it back **in the frame the list is drawn again** (after that frame's layout,
+  `onGloballyPositioned`), for `Cancelled` and for a decline that returns to the list. It is not given back when the reveal ends with the
+  detail live, nor on a later ordinary return to the list: that is what happened before (a hidden entry loses focus for good). The keyboard
+  is kept as it was: if it was up at the tap it is left up; if not, the platform's controller hides it after the focus returns (Android shows
+  the keyboard for a focused text field; the hide in the same frame is a phone check).
+- **Clicks while inert:** nothing is reachable. The one node has no click, the shell and the list are not in semantics, and a click
+  that still arrives is B4c's to drop (`Skipped("outstanding")`).
+- **iOS, the Kotlin half.** The one node has the `dismiss` semantic action, which runs the reveal's back (`revealBack()`): that is the seam
+  for `accessibilityPerformEscape`, IF Compose Multiplatform maps VoiceOver's escape to `Dismiss` (to confirm on the simulator, B4g). It is on
+  every platform because common code cannot tell iOS from Android here: on Android TalkBack lists "Dismiss" on the loading node for the
+  second or less it exists, and it cancels the reveal, as back does. A template-free `.screenChanged` needs the bind's frame as a signal:
+  the container already hands `SendLive` to `revealEffectSink` in that frame (B4b), so B4f's host listener posts `.screenChanged` when it
+  hears it, never at the reveal.
+
 ## 5. Owner questions (each with a recommendation)
 
 1. **When do the templates declare `reveal@1`?** Recommendation: in B4f, together for Android and iOS, only after B4g's simulator check

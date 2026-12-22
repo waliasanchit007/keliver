@@ -609,7 +609,6 @@ private fun RetainedSlot(
   }
 }
 
-
 /** One entry of a retained stack: its key, whether the host may go back from it, and its content. */
 internal class ComposeUiExtraRetainedEntry :
   ExtraRetainedEntry<@Composable (Modifier) -> Unit>,

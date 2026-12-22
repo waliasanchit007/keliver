@@ -49,13 +49,10 @@ import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.widget.Widget
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A bound destination's content: a pane title (the one `keliver-nav` would put on its root), a heading, a body. */
-private class TitledContent(private val title: String?, private val head: String, private val body: String) :
-  Widget<@Composable (Modifier) -> Unit> {
+private class TitledContent(private val title: String?, private val head: String, private val body: String) : Widget<@Composable (Modifier) -> Unit> {
   override var modifier: KeliverModifier = KeliverModifier
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     val pane = if (title != null) Modifier.semantics { paneTitle = title } else Modifier
@@ -330,7 +327,10 @@ class RevealA11yTest {
     panes.observe(tree())
     assertEquals(listOf("Order 7"), panes.announced)
     // The guest rebinds the same item (a new epoch, its nodes and the pane kept): frames go by, nothing new is announced.
-    runOnUiThread { host.bumpContent("detail", 3); host.declare("detail", ENTRY_STATE_SHOWN, 3) }
+    runOnUiThread {
+      host.bumpContent("detail", 3)
+      host.declare("detail", ENTRY_STATE_SHOWN, 3)
+    }
     repeat(3) {
       frame()
       panes.observe(tree())
