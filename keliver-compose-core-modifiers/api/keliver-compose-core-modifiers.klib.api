@@ -369,9 +369,35 @@ abstract interface dev.keliver.compose.core.modifier/GenHorizontalScroll1 : dev.
         abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.core.modifier/GenHorizontalScroll1.state.<get-state>|<get-state>(){}[0]
 }
 
-abstract interface dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1|null[0]
+abstract interface dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1|null[0]
+    abstract val fadeInSpec // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeInSpec|{}fadeInSpec[0]
+        abstract fun <get-fadeInSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeInSpec.<get-fadeInSpec>|<get-fadeInSpec>(){}[0]
+    abstract val fadeInSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeInSpecIsDefault|{}fadeInSpecIsDefault[0]
+        abstract fun <get-fadeInSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeInSpecIsDefault.<get-fadeInSpecIsDefault>|<get-fadeInSpecIsDefault>(){}[0]
+    abstract val fadeOutSpec // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeOutSpec|{}fadeOutSpec[0]
+        abstract fun <get-fadeOutSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeOutSpec.<get-fadeOutSpec>|<get-fadeOutSpec>(){}[0]
+    abstract val fadeOutSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeOutSpecIsDefault|{}fadeOutSpecIsDefault[0]
+        abstract fun <get-fadeOutSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.fadeOutSpecIsDefault.<get-fadeOutSpecIsDefault>|<get-fadeOutSpecIsDefault>(){}[0]
+    abstract val placementSpec // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.placementSpec|{}placementSpec[0]
+        abstract fun <get-placementSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.placementSpec.<get-placementSpec>|<get-placementSpec>(){}[0]
+    abstract val placementSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.placementSpecIsDefault|{}placementSpecIsDefault[0]
+        abstract fun <get-placementSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1.placementSpecIsDefault.<get-placementSpecIsDefault>|<get-placementSpecIsDefault>(){}[0]
+}
 
-abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1|null[0]
+abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1|null[0]
+    abstract val fadeInSpec // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeInSpec|{}fadeInSpec[0]
+        abstract fun <get-fadeInSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeInSpec.<get-fadeInSpec>|<get-fadeInSpec>(){}[0]
+    abstract val fadeInSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeInSpecIsDefault|{}fadeInSpecIsDefault[0]
+        abstract fun <get-fadeInSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeInSpecIsDefault.<get-fadeInSpecIsDefault>|<get-fadeInSpecIsDefault>(){}[0]
+    abstract val fadeOutSpec // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeOutSpec|{}fadeOutSpec[0]
+        abstract fun <get-fadeOutSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeOutSpec.<get-fadeOutSpec>|<get-fadeOutSpec>(){}[0]
+    abstract val fadeOutSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeOutSpecIsDefault|{}fadeOutSpecIsDefault[0]
+        abstract fun <get-fadeOutSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.fadeOutSpecIsDefault.<get-fadeOutSpecIsDefault>|<get-fadeOutSpecIsDefault>(){}[0]
+    abstract val placementSpec // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.placementSpec|{}placementSpec[0]
+        abstract fun <get-placementSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.placementSpec.<get-placementSpec>|<get-placementSpec>(){}[0]
+    abstract val placementSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.placementSpecIsDefault|{}placementSpecIsDefault[0]
+        abstract fun <get-placementSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1.placementSpecIsDefault.<get-placementSpecIsDefault>|<get-placementSpecIsDefault>(){}[0]
+}
 
 abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxHeight1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxHeight1|null[0]
     abstract val fraction // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxHeight1.fraction|{}fraction[0]
@@ -388,7 +414,20 @@ abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentM
         abstract fun <get-fraction>(): kotlin/Float // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxWidth1.fraction.<get-fraction>|<get-fraction>(){}[0]
 }
 
-abstract interface dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1|null[0]
+abstract interface dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1|null[0]
+    abstract val fadeInSpec // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeInSpec|{}fadeInSpec[0]
+        abstract fun <get-fadeInSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeInSpec.<get-fadeInSpec>|<get-fadeInSpec>(){}[0]
+    abstract val fadeInSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeInSpecIsDefault|{}fadeInSpecIsDefault[0]
+        abstract fun <get-fadeInSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeInSpecIsDefault.<get-fadeInSpecIsDefault>|<get-fadeInSpecIsDefault>(){}[0]
+    abstract val fadeOutSpec // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeOutSpec|{}fadeOutSpec[0]
+        abstract fun <get-fadeOutSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeOutSpec.<get-fadeOutSpec>|<get-fadeOutSpec>(){}[0]
+    abstract val fadeOutSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeOutSpecIsDefault|{}fadeOutSpecIsDefault[0]
+        abstract fun <get-fadeOutSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.fadeOutSpecIsDefault.<get-fadeOutSpecIsDefault>|<get-fadeOutSpecIsDefault>(){}[0]
+    abstract val placementSpec // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.placementSpec|{}placementSpec[0]
+        abstract fun <get-placementSpec>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.placementSpec.<get-placementSpec>|<get-placementSpec>(){}[0]
+    abstract val placementSpecIsDefault // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.placementSpecIsDefault|{}placementSpecIsDefault[0]
+        abstract fun <get-placementSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1.placementSpecIsDefault.<get-placementSpecIsDefault>|<get-placementSpecIsDefault>(){}[0]
+}
 
 abstract interface dev.keliver.compose.core.modifier/GenOffset1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOffset1|null[0]
     abstract val x // dev.keliver.compose.core.modifier/GenOffset1.x|{}x[0]

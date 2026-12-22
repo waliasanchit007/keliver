@@ -2597,17 +2597,38 @@ public data class GenLazyItemScopeFillParentMaxHeight1(
 /** `androidx.compose.foundation.lazy.LazyItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
 @Modifier(30, GenLazyItemScope::class)
-public object GenLazyItemScopeAnimateItem1
+public data class GenLazyItemScopeAnimateItem1(
+  @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeInSpecIsDefault: kotlin.Boolean,
+  @StyleToken val placementSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val placementSpecIsDefault: kotlin.Boolean,
+  @StyleToken val fadeOutSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeOutSpecIsDefault: kotlin.Boolean,
+)
 
 /** `androidx.compose.foundation.lazy.grid.LazyGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
 @Modifier(60, GenLazyGridItemScope::class)
-public object GenLazyGridItemScopeAnimateItem1
+public data class GenLazyGridItemScopeAnimateItem1(
+  @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeInSpecIsDefault: kotlin.Boolean,
+  @StyleToken val placementSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val placementSpecIsDefault: kotlin.Boolean,
+  @StyleToken val fadeOutSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeOutSpecIsDefault: kotlin.Boolean,
+)
 
 /** `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
 @Replayable
 @Modifier(61, GenLazyStaggeredGridItemScope::class)
-public object GenLazyStaggeredGridItemScopeAnimateItem1
+public data class GenLazyStaggeredGridItemScopeAnimateItem1(
+  @StyleToken val fadeInSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeInSpecIsDefault: kotlin.Boolean,
+  @StyleToken val placementSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val placementSpecIsDefault: kotlin.Boolean,
+  @StyleToken val fadeOutSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @NotData val fadeOutSpecIsDefault: kotlin.Boolean,
+)
 
 /** `androidx.compose.foundation.layout.offset`: Offset the content by ([x] dp, [y] dp). */
 @Replayable

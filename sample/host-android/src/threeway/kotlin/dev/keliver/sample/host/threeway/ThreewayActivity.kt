@@ -634,7 +634,8 @@ class ThreewayActivity : ComponentActivity() {
         }
         // NF5 B1's A12 kit (guest `x=b1`, B1ShellsKit.kt): the loading shells and the detail composed
         // hidden, unpaused and in slices. `--es b1cases simple,heavy,list,full` (`full` only with
-        // `x=b1,heavy`), `--es b1budgets 4,16,64,1000000`, `--ei b1n 20`, `--ei b1warmup 3`.
+        // `x=b1,heavy`), `--es b1budgets 4,16,64,1000000`, `--ei b1n 20`, `--ei b1warmup 3`. A sectioned
+        // case (`heavy-s6`) is prepared one section per call; `--es b1mode anim` runs MS4-20d's arm.
         "b1" -> steps.addLast {
           val app = guestApp
           val zipline = ThreewayListener.zipline
@@ -645,9 +646,14 @@ class ThreewayActivity : ComponentActivity() {
             val cases = intent.getStringExtra("b1cases")?.split(',')?.filter { it.isNotBlank() }
               ?: if ("heavy" in experimentSet) listOf("full") else listOf("simple", "heavy", "list", "full")
             val budgets = (intent.getStringExtra("b1budgets") ?: "4,16,64,1000000").split(',').map { it.trim().toInt() }
-            val kit = B1ShellsKit(app, zipline, cases, budgets, intent.getIntExtra("b1warmup", 3), intent.getIntExtra("b1n", 20)) { line ->
-              log(JSONObject(line).put("form", form).put("x", experiments).put("state", phoneState()).toString())
-            }
+            // MS4-20d's animated-values arm: `--es b1mode anim` (`--es b1rows 0,2,4,8`, `--ei b1rounds 2`).
+            val anim = intent.getStringExtra("b1mode") == "anim"
+            val rows = if (anim) (intent.getStringExtra("b1rows") ?: "0,2,4,8").split(',').map { it.trim().toInt() } else emptyList()
+            val kit = B1ShellsKit(
+              app, zipline, cases, budgets, intent.getIntExtra("b1warmup", 3), intent.getIntExtra("b1n", 20),
+              { line -> log(JSONObject(line).put("form", form).put("x", experiments).put("state", phoneState()).toString()) },
+              rows, intent.getIntExtra("b1rounds", 2),
+            )
             lifecycleScope.launch {
               runCatching { kit.run() }.onFailure { log("""{"form":"$form","b1":"failed","error":${JSONObject.quote(it.toString())}}""") }
               next()

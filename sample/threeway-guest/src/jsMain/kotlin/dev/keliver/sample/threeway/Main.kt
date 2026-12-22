@@ -61,6 +61,11 @@ private class ThreewayAppServiceImpl : ThreewayAppService {
     widgetVersion = 1U,
   )
 
+  // NF5 B1's A12 kit: the `emit` (and `nowframe`, `bind*`) commands run the guest's frame on the spot, timed.
+  init {
+    B1KitStack.sendFrame = { nanos -> appLifecycle.sendFrame(nanos) }
+  }
+
   override fun launch(): ZiplineTreehouseUi {
     val ui = object : TreehouseUi {
       @Composable

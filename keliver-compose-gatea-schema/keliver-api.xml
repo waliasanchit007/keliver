@@ -396,7 +396,14 @@
   <modifier tag="30" type="dev.keliver.compose.gatea.GenLazyItemScopeFillParentMaxHeight1">
     <property name="fraction" type="kotlin.Float" />
   </modifier>
-  <modifier tag="31" type="dev.keliver.compose.gatea.GenLazyItemScopeAnimateItem1" />
+  <modifier tag="31" type="dev.keliver.compose.gatea.GenLazyItemScopeAnimateItem1">
+    <property name="fadeInSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeInSpecIsDefault" type="kotlin.Boolean" />
+    <property name="fadeOutSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeOutSpecIsDefault" type="kotlin.Boolean" />
+    <property name="placementSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="placementSpecIsDefault" type="kotlin.Boolean" />
+  </modifier>
   <modifier tag="32" type="dev.keliver.compose.gatea.GenOffset1">
     <property name="x" type="dev.keliver.compose.ui.unit.Dp" />
     <property name="y" type="dev.keliver.compose.ui.unit.Dp" />
