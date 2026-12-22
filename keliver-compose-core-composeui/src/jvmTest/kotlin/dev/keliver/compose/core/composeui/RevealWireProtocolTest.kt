@@ -126,6 +126,11 @@ class RevealWireProtocolTest {
       val ack = assertNotNull(r.container().revealAck)
       assertEquals(1, ack.token)
       assertEquals(setOf(key), ack.entries.keys, "the revealed entry, which the cancel parked, with its e_ack")
+      // The e_ack is the epoch the pop declared for the entry (the (Prepared, e) the host applied in that same batch).
+      val parked = r.container().entries.widgets.map { it as ComposeUiExtraRetainedEntry }.single { it.key == key }
+      assertEquals(ENTRY_STATE_PREPARED, parked.state)
+      assertTrue(parked.epoch > 0, "the entry declared an epoch")
+      assertEquals(parked.epoch, ack.entries.getValue(key), "e_ack = the epoch the cancel's pop declared for $key")
       assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack, "the guest's stack ends [List]")
     } finally {
       r.host.close()
@@ -202,12 +207,7 @@ class RevealWireProtocolTest {
     }
   }
 
-  @Test
-  fun whatAnAppWithoutRevealsSendsCarriesNoneOfTheNewMembersSoAnOlderHostNeverMeetsOne() {
-    for (name in listOf("no-kinds-container2.golden", "kinds-container2.golden")) {
-      val all = golden(name)
-      assertTrue(all.flatten().any { it is PropertyChange && it.widgetTag.value == containerTag }, "$name has a container")
-      for (tag in 3..7) assertEquals(emptyList(), all.containerProps(tag), "$name: container property $tag")
-    }
-  }
+  // (What an app without reveals sends carries none of the new members: `theNewMembersTravelOnlyWhere...` runs that on the
+  // live rig, with a host that does not declare the feature and an app with no kinds. The test that only re-read the recorded
+  // goldens for it could not fail, and is gone.)
 }

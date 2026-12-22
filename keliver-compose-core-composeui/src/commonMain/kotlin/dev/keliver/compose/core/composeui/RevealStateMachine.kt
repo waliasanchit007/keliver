@@ -21,10 +21,9 @@ import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /*
  * NF5 B4a (docs/SHOW_BEFORE_COMPUTE.md 3.2, I12, I13): the HOST'S half of the reveal protocol as a plain class: the host-only
@@ -48,6 +47,9 @@ internal enum class RevealDecline(val wire: String) {
   NoNavigation("noNavigation"),
   OtherKind("otherKind"),
   Cancelled("cancelled"),
+
+  /** An outcome this host does not know (a newer guest's): read as a decline that ends at once, never guessed as a bind (I12). */
+  Unknown("unknown"),
 }
 
 /** The guest's answer to one token: `Bind(entryKey)` or `Decline(reason)`. */
@@ -64,25 +66,46 @@ internal data class RevealAck(val token: Int, val entries: Map<String, Int>)
 
 /** The container's two JSON properties, read (the shapes `core-extras.lock.json` locks). Unreadable text is "nothing said". */
 internal object RevealWireText {
+  /** How many texts were parsed (a test counts them: the container parses once, in the setter, never on a read). */
+  internal var parses: Int = 0
+    private set
+
+  /** Never throws, whatever the text: every value is read as a primitive or not at all, and the whole read is guarded. */
   fun answers(text: String): List<RevealAnswer> {
     if (text.isEmpty()) return emptyList()
-    val array = runCatching { Json.parseToJsonElement(text) as? JsonArray }.getOrNull() ?: return emptyList()
+    parses++
+    return runCatching { readAnswers(text) }.getOrDefault(emptyList())
+  }
+
+  fun ack(text: String): RevealAck? {
+    if (text.isEmpty()) return null
+    parses++
+    return runCatching { readAck(text) }.getOrNull()
+  }
+
+  private fun readAnswers(text: String): List<RevealAnswer> {
+    val array = Json.parseToJsonElement(text) as? JsonArray ?: return emptyList()
     return array.mapNotNull { element ->
       val o = element as? JsonObject ?: return@mapNotNull null
-      val token = o["t"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
-      val outcome = when (val kind = o["o"]?.jsonPrimitive?.contentOrNull) {
-        "bind" -> RevealOutcome.Bind(o["k"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null)
-        else -> RevealOutcome.Decline(RevealDecline.entries.firstOrNull { it.wire == kind } ?: return@mapNotNull null)
+      val token = (o["t"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
+      val kind = (o["o"] as? JsonPrimitive)?.contentOrNull
+      val outcome = if (kind == "bind") {
+        val key = (o["k"] as? JsonPrimitive)?.contentOrNull
+        if (key == null) RevealOutcome.Decline(RevealDecline.Unknown) else RevealOutcome.Bind(key)
+      } else {
+        RevealOutcome.Decline(RevealDecline.entries.firstOrNull { it.wire == kind } ?: RevealDecline.Unknown)
       }
       RevealAnswer(token, outcome)
     }
   }
 
-  fun ack(text: String): RevealAck? {
-    if (text.isEmpty()) return null
-    val o = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return null
-    val token = o["t"]?.jsonPrimitive?.intOrNull ?: return null
-    val entries = (o["e"] as? JsonObject)?.mapNotNull { (key, value) -> value.jsonPrimitive.intOrNull?.let { key to it } }?.toMap().orEmpty()
+  private fun readAck(text: String): RevealAck? {
+    val o = Json.parseToJsonElement(text) as? JsonObject ?: return null
+    val token = (o["t"] as? JsonPrimitive)?.intOrNull ?: return null
+    val entries = (o["e"] as? JsonObject)
+      ?.mapNotNull { (key, value) -> (value as? JsonPrimitive)?.intOrNull?.let { key to it } }
+      ?.toMap()
+      .orEmpty()
     return RevealAck(token, entries)
   }
 }
@@ -182,6 +205,16 @@ internal sealed class RevealTap {
 }
 
 /**
+ * The last token any machine in this process handed out. Counted process-wide (the main thread's, like the machine itself), so
+ * that a new machine, made for a new view or a new code, never repeats a token: a guest's answer to an old token is never read
+ * as a new one's.
+ */
+private var lastToken = 0
+
+/** The last token handed out in this process (a test reads it to count from; production never does). */
+internal val lastRevealToken: Int get() = lastToken
+
+/**
  * One token at a time. [clock] is the host's time in milliseconds; both limits count only while the host is started
  * ([setStarted]), so a user who comes back finds the reveal where they left it (3.2, "In the background").
  */
@@ -190,7 +223,6 @@ internal class RevealStateMachine(private val clock: () -> Long) {
   var state: RevealState? by mutableStateOf(null)
     private set
 
-  private var nextToken = 0
   private var started = true
   private var stoppedAt = 0L
   private var pausedFor = 0L
@@ -216,7 +248,7 @@ internal class RevealStateMachine(private val clock: () -> Long) {
   fun tap(kind: String, preparedEntryKey: String?, shownAtTap: String?): RevealTap {
     if (state != null) return RevealTap.Skipped("outstanding", listOf(RevealEffect.Telemetry("nav.revealSkipped", kind, "outstanding")))
     if (preparedEntryKey == null) return RevealTap.Skipped("notPrepared", listOf(RevealEffect.Telemetry("nav.revealSkipped", kind, "notPrepared")))
-    val token = ++nextToken
+    val token = ++lastToken
     state = RevealState.Revealed(token, kind, preparedEntryKey, shownAtTap, elapsed())
     backCallbackRegistered = true
     return RevealTap.Reveal(token, listOf(RevealEffect.AddBackCallback, RevealEffect.SendReveal(token, preparedEntryKey)))
@@ -237,14 +269,21 @@ internal class RevealStateMachine(private val clock: () -> Long) {
     return when (val r = state) {
       is RevealState.Revealed, is RevealState.Binding, is RevealState.Declining -> true to cancel(r)
       is RevealState.Cancelled -> {
-        if (!r.released && !r.heldBack) state = r.copy(heldBack = true)
+        // Once `CANCEL_LIMIT` released it the callback is gone: a stray route here must not swallow the back.
+        if (r.released) return false to emptyList()
+        if (!r.heldBack) state = r.copy(heldBack = true)
         true to emptyList()
       }
       null -> false to emptyList()
     }
   }
 
-  /** A code swap, or the guest replaced: the state is reset and the callback removed (M6, H2). Tokens keep counting. */
+  /**
+   * A code swap, or the guest replaced: the state is reset and the callback removed (M6, H2). Tokens keep counting (process-wide).
+   * **A back held while `Cancelled` is dropped, not re-dispatched** (the prototype does the same): the guest it was meant for is
+   * gone, the user's press is used up, and the new content starts with no reveal and no back held for one. With a recreation of
+   * the activity the same holds (no machine survives it, DESIGN 2.5).
+   */
   fun reset(): List<RevealEffect> {
     val effects = if (backCallbackRegistered) listOf(RevealEffect.RemoveBackCallback) else emptyList()
     backCallbackRegistered = false

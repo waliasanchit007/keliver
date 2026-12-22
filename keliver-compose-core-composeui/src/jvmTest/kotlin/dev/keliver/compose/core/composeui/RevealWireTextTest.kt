@@ -48,9 +48,86 @@ class RevealWireTextTest {
   }
 
   @Test
-  fun anAnswerOfAKindThisHostDoesNotKnowIsDroppedNotGuessed() {
-    // A newer guest's outcome is never read as a Bind or as a decline this host knows: the token then times out (I12).
-    assertEquals(emptyList(), RevealWireText.answers("""[{"t":1,"o":"somethingNew"},{"t":2,"o":"bind"}]"""))
+  fun anAnswerOfAKindThisHostDoesNotKnowIsADeclineThatEndsAtOnceNotAGuess() {
+    // A newer guest's outcome is never read as a Bind; it is a decline that ends the reveal at once, not an inert shell to REVEAL_LIMIT.
+    assertEquals(
+      listOf(
+        RevealAnswer(1, RevealOutcome.Decline(RevealDecline.Unknown)),
+        RevealAnswer(2, RevealOutcome.Decline(RevealDecline.Unknown)),
+        RevealAnswer(3, RevealOutcome.Decline(RevealDecline.Unknown)),
+      ),
+      RevealWireText.answers("""[{"t":1,"o":"somethingNew"},{"t":2,"o":"bind"},{"t":3}]"""),
+    )
+  }
+
+  @Test
+  fun theContainerParsesEachTextOnceInTheSetterNotOnEveryRead() {
+    val container = ComposeUiExtraRetained()
+    val before = RevealWireText.parses
+    container.revealAnswers("""[{"t":1,"o":"bind","k":"5"}]""")
+    container.revealAck("""{"t":1,"e":{"5":2}}""")
+    assertEquals(before + 2, RevealWireText.parses, "one parse per text set")
+    repeat(100) {
+      assertEquals(listOf(RevealAnswer(1, RevealOutcome.Bind("5"))), container.revealAnswers)
+      assertEquals(RevealAck(1, mapOf("5" to 2)), container.revealAck)
+    }
+    assertEquals(before + 2, RevealWireText.parses, "100 reads of each parsed nothing")
+  }
+
+  @Test
+  fun unknownKeysAreIgnored() {
+    assertEquals(
+      listOf(RevealAnswer(1, RevealOutcome.Bind("5"))),
+      RevealWireText.answers("""[{"t":1,"o":"bind","k":"5","later":{"x":[1]}}]"""),
+    )
+    assertEquals(RevealAck(2, mapOf("5" to 3)), RevealWireText.ack("""{"t":2,"e":{"5":3},"later":[1,2]}"""))
+  }
+
+  @Test
+  fun anObjectOrAnArrayWhereAValueBelongsIsNothingSaidAndNeverThrows() {
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":{}}]"""))
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":[1]}]"""))
+    assertEquals(
+      listOf(RevealAnswer(1, RevealOutcome.Decline(RevealDecline.Unknown))),
+      RevealWireText.answers("""[{"t":1,"o":{"x":1}},{"t":2,"o":"bind"},{"t":{},"o":"noNavigation"}]""").take(1),
+    )
+    assertEquals(
+      listOf(RevealAnswer(1, RevealOutcome.Decline(RevealDecline.Unknown))),
+      RevealWireText.answers("""[{"t":1,"o":"bind","k":{"a":1}}]"""),
+    )
+    assertNull(RevealWireText.ack("""{"t":{}}"""))
+    assertNull(RevealWireText.ack("""{"t":[]}"""))
+    assertEquals(RevealAck(1, emptyMap()), RevealWireText.ack("""{"t":1,"e":{"a":[],"b":{}}}"""))
+    assertEquals(RevealAck(1, emptyMap()), RevealWireText.ack("""{"t":1,"e":[1]}"""))
+    assertEquals(RevealAck(1, mapOf("c" to 2)), RevealWireText.ack("""{"t":1,"e":{"a":[],"c":2}}"""))
+  }
+
+  @Test
+  fun aWrongTypeIsNothingSaid() {
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":"x","o":"noNavigation"}]"""))
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":1.5,"o":"noNavigation"}]"""))
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":null,"o":"noNavigation"}]"""))
+    assertEquals(emptyList(), RevealWireText.answers("""[1,"a",null,[]]"""))
+    assertNull(RevealWireText.ack("""{"t":"x"}"""))
+    assertNull(RevealWireText.ack("""{"t":null}"""))
+    assertNull(RevealWireText.ack("5"))
+    assertNull(RevealWireText.ack("\"text\""))
+  }
+
+  @Test
+  fun aTruncatedTextIsNothingSaid() {
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":1,"o":"bind","k":"1""""))
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":1,"""))
+    assertNull(RevealWireText.ack("""{"t":1,"e":{"12":"""))
+    assertNull(RevealWireText.ack("{"))
+  }
+
+  @Test
+  fun anEmptyArrayAndANumberTooLargeAreNothingSaid() {
+    assertEquals(emptyList(), RevealWireText.answers("[]"))
+    assertEquals(emptyList(), RevealWireText.answers("""[{"t":99999999999,"o":"noNavigation"}]"""))
+    assertNull(RevealWireText.ack("""{"t":99999999999}"""))
+    assertEquals(RevealAck(1, emptyMap()), RevealWireText.ack("""{"t":1,"e":{"a":99999999999}}"""))
   }
 
   @Test

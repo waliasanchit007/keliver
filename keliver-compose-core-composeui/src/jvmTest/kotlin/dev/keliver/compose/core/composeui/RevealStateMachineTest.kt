@@ -32,6 +32,9 @@ class RevealStateMachineTest {
   private val list = "1"
   private val detail = "2"
   private var now = 0L
+
+  /** Tokens count process-wide, so a test counts from the last one handed out before it. */
+  private val base = lastRevealToken
   private val machine = RevealStateMachine { now }
 
   /** What the container and the guest say, scripted. */
@@ -91,9 +94,9 @@ class RevealStateMachineTest {
   fun aTapOnAPreparedEntryRevealsItRegistersTheBackCallbackAndSendsRevealWithTheToken() {
     val tap = tap()
     assertIs<RevealTap.Reveal>(tap)
-    assertEquals(1, tap.token)
-    assertEquals(listOf(RevealEffect.AddBackCallback, RevealEffect.SendReveal(1, detail)), tap.effects)
-    assertEquals(RevealState.Revealed(1, "detail", detail, list, 0), machine.state)
+    assertEquals(base + 1, tap.token)
+    assertEquals(listOf(RevealEffect.AddBackCallback, RevealEffect.SendReveal(base + 1, detail)), tap.effects)
+    assertEquals(RevealState.Revealed(base + 1, "detail", detail, list, 0), machine.state)
     assertTrue(machine.inert, "the shell is inert from the click on (H4)")
     assertTrue(machine.backCallbackRegistered)
   }
@@ -115,7 +118,7 @@ class RevealStateMachineTest {
     assertIs<RevealTap.Skipped>(second)
     assertEquals("outstanding", second.reason)
     assertEquals(detail, machine.state?.entryKey, "the first token's entry is still the revealed one")
-    assertEquals(1, machine.state?.token)
+    assertEquals(base + 1, machine.state?.token)
   }
 
   @Test
@@ -148,7 +151,7 @@ class RevealStateMachineTest {
     // After the end the next tap reveals again, with the next token.
     val next = tap()
     assertIs<RevealTap.Reveal>(next)
-    assertEquals(2, next.token)
+    assertEquals(base + 2, next.token)
   }
 
   // ---- the answers ----------------------------------------------------------------------------------------------------
@@ -188,7 +191,7 @@ class RevealStateMachineTest {
     assertNull(machine.state)
     view.shown -= detail
     val second = revealed()
-    assertEquals(2, second)
+    assertEquals(base + 2, second)
     assertEquals(emptyList(), resolve(), "token 1's Bind is not token 2's answer")
     assertState<RevealState.Revealed>()
     view.decline(second, RevealDecline.NoNavigation)
@@ -557,9 +560,48 @@ class RevealStateMachineTest {
 
   @Test
   fun tokensKeepCountingAcrossACodeSwapSoANewGuestNeverSeesAnOldToken() {
-    assertEquals(1, revealed())
+    assertEquals(base + 1, revealed())
     machine.reset()
-    assertEquals(2, revealed())
+    assertEquals(base + 2, revealed())
+  }
+
+  @Test
+  fun aNewMachineNeverRepeatsATokenAnOldOneHandedOut() {
+    val first = RevealStateMachine { now }
+    val second = RevealStateMachine { now }
+    val a = (first.tap("detail", detail, list) as RevealTap.Reveal).token
+    val b = (second.tap("detail", detail, list) as RevealTap.Reveal).token
+    first.reset()
+    val c = (first.tap("detail", detail, list) as RevealTap.Reveal).token
+    val d = (RevealStateMachine { now }.tap("detail", detail, list) as RevealTap.Reveal).token
+    assertEquals(4, setOf(a, b, c, d).size, "tokens $a $b $c $d: all different")
+    assertTrue(a < b && b < c && c < d, "counting up, process-wide")
+  }
+
+  @Test
+  fun backAfterCancelledWasReleasedIsNotConsumed() {
+    val token = revealed()
+    machine.back()
+    at(1000)
+    resolve()
+    assertEquals(true, (machine.state as RevealState.Cancelled).released)
+    val (consumed, effects) = machine.back()
+    assertFalse(consumed, "a stray route cannot swallow a back once the callback is gone")
+    assertEquals(emptyList(), effects)
+    view.ack = RevealAck(token, emptyMap())
+    resolve()
+    assertNull(machine.state)
+  }
+
+  @Test
+  fun anOutcomeThisHostDoesNotKnowIsADeclineThatEndsAtOnce() {
+    val token = revealed()
+    view.decline(token, RevealDecline.Unknown)
+    assertEquals(
+      listOf(RevealEffect.Telemetry("nav.revealDeclined", "detail", "unknown"), RevealEffect.RemoveBackCallback),
+      resolve(),
+    )
+    assertNull(machine.state, "no inert shell is left to REVEAL_LIMIT")
   }
 
   @Test

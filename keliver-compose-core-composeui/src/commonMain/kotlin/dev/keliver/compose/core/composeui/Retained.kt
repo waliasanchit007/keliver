@@ -135,14 +135,15 @@ internal class ComposeUiExtraRetained :
 
   // NF5 B4a (extras level 6, docs/SHOW_BEFORE_COMPUTE.md 3.2): the reveal's wire. Nothing draws from it yet (B4b); an older
   // bundle sets none of it, and "" and null are what the container held before it existed.
-  private var revealAnswersText: String by mutableStateOf("")
-  private var revealAckText: String by mutableStateOf("")
-
+  // The texts are parsed once, in the setter (they change once per tap at most); a read, which B4b's per-frame resolve does
+  // every frame, is a read of snapshot state and parses nothing.
   /** The guest's answers to the reveal tokens, as it last said them; none for a guest that says nothing. */
-  internal val revealAnswers: List<RevealAnswer> get() = RevealWireText.answers(revealAnswersText)
+  internal var revealAnswers: List<RevealAnswer> by mutableStateOf(emptyList())
+    private set
 
   /** The guest's newest ack of a `cancelReveal`. */
-  internal val revealAck: RevealAck? get() = RevealWireText.ack(revealAckText)
+  internal var revealAck: RevealAck? by mutableStateOf(null)
+    private set
 
   /** `reveal(token, entryKey)`, the guest's handle; null until a guest that handles reveals sets it. */
   internal var sendReveal: ((Int, String) -> Unit)? by mutableStateOf(null)
@@ -157,11 +158,11 @@ internal class ComposeUiExtraRetained :
     private set
 
   override fun revealAnswers(revealAnswers: String) {
-    revealAnswersText = revealAnswers
+    this.revealAnswers = RevealWireText.answers(revealAnswers)
   }
 
   override fun revealAck(revealAck: String) {
-    revealAckText = revealAck
+    this.revealAck = RevealWireText.ack(revealAck)
   }
 
   override fun reveal(reveal: ((Int, String) -> Unit)?) {
