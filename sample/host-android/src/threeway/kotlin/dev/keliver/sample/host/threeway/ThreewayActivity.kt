@@ -58,12 +58,14 @@ import coil3.ImageLoader
 import dev.keliver.compose.gatea.composeui.LocalHostBackDispatcher
 import dev.keliver.compose.gatea.composeui.LocalRetainedReveal
 import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
+import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
 import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
 import dev.keliver.sample.threeway.ThreewayAppService
 import dev.keliver.sample.threeway.ThreewayGuestStats
+import dev.keliver.sample.threeway.data.Item
 import dev.keliver.sample.threeway.data.ItemsPage
 import dev.keliver.sample.threeway.data.ThreewayApi
 import dev.keliver.sample.threeway.data.ThreewayMarks
@@ -81,6 +83,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -145,6 +148,9 @@ class ThreewayActivity : ComponentActivity() {
 
   /** NF5 R1 `noripple`: the form's content gets no press indication (R1Reveal.kt's NoIndication). */
   private val noRipple: Boolean get() = "noripple" in experimentSet
+
+  /** NF5 B5 `x=core`: the guest form on the production groups (the core guest's bundle, the root's protocol, core's renderers). */
+  private val core: Boolean get() = "core" in experimentSet
 
   /**
    * Guest only: QuickJS's memory is read before each tap and after each drawn result, and at the
@@ -294,6 +300,7 @@ class ThreewayActivity : ComponentActivity() {
     val marks = object : ThreewayMarks {
       override val frameMarks = "split" in experimentSet
       override val heavyDetail = "heavy" in experimentSet
+      override val detailFetch = "detailfetch" in experimentSet
       override fun now() = System.currentTimeMillis()
       override fun mark(seq: Int, name: String, atMillis: Long) = recorder.mark(seq, name, atMillis)
       override fun composed(screen: String, seq: Int) {
@@ -316,6 +323,18 @@ class ThreewayActivity : ComponentActivity() {
         val page = withContext(Dispatchers.Default) { parseItems(body) }
         marks.mark(seq, "parsed")
         return page
+      }
+
+      // NF5 B5 `detailfetch` (native): the same request the core guest makes through HostHttp, on an IO thread.
+      override suspend fun item(id: Int): Item {
+        val body = withContext(Dispatchers.IO) {
+          val url = ThreewayHttp.apiBase.toHttpUrl().newBuilder().addPathSegment("item").addQueryParameter("id", id.toString()).build()
+          okHttp.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            check(response.code == 200) { "HTTP ${response.code}" }
+            response.body!!.string()
+          }
+        }
+        return withContext(Dispatchers.Default) { Json { ignoreUnknownKeys = true }.decodeFromString(Item.serializer(), body) }
       }
     }
     setContent {
@@ -361,7 +380,7 @@ class ThreewayActivity : ComponentActivity() {
     val app = ThreewayGuest.takePrestarted(experiments) ?: run {
       // The same main-thread work as the prestart's (`n_prestartMainMs`), here in onCreate.
       val began = SystemClock.elapsedRealtimeNanos()
-      ThreewayGuest.create(applicationContext, lifecycleScope)
+      ThreewayGuest.create(applicationContext, lifecycleScope, core)
         .also { ColdStart.mainThreadNanos("guestCreateMain", SystemClock.elapsedRealtimeNanos() - began) }
     }
     guestApp = app
@@ -373,8 +392,13 @@ class ThreewayActivity : ComponentActivity() {
     setContent {
       MaterialTheme {
         Surface(Modifier.fillMaxSize().scrollProbe()) {
+          // NF5 B5 `x=core`: the production host's widget system (the generated root's, core's renderers).
           val widgetSystem = remember {
-            keliverComposeGateAWidgetSystem(ComposeUiKeliverMaterialWidgetSystem(ImageLoader.Builder(applicationContext).build()))
+            if (core) {
+              keliverComposeWidgetSystem()
+            } else {
+              keliverComposeGateAWidgetSystem(ComposeUiKeliverMaterialWidgetSystem(ImageLoader.Builder(applicationContext).build()))
+            }
           }
           val contentSource = remember {
             object : TreehouseContentSource<ThreewayAppService> {
@@ -541,7 +565,7 @@ class ThreewayActivity : ComponentActivity() {
         // A system back (`sysback`): also the press's first draw, which shows the list when the host
         // goes back on its own (`retainhost`) and is the guest's frame otherwise.
         fun pressExtra(): Map<String, Long> =
-          if (press != null && firstDrawAfterPress > 0) mapOf("firstDraw" to firstDrawAfterPress - tap) else emptyMap()
+          if (press != null && firstDrawAfterPress > 0) mapOf("firstDraw" to firstDrawAfterPress - tap) else tapProbeValues(tap, bench, i)
         // The step's marks: the recorder's for its navigation, and the host reveal's (NF5 R1), if any.
         fun stepMarks(seq: Int): Map<String, Long> = recorder.take(seq) + r1Reveal?.takeMarks().orEmpty()
         waiter = { screen, seq ->
@@ -577,7 +601,8 @@ class ThreewayActivity : ComponentActivity() {
     fun endOfSeries(bench: String) {
       // The series' summary per step (the first `warmup` iterations dropped).
       val labels = when (bench) {
-        "nav", "sysback" -> listOf("open", "back")
+        "nav", "sysback", "browse" -> listOf("open", "back")
+        "navprep" -> listOf("reload", "open-prep", "back")
         "scroll", "b1" -> emptyList()
         else -> listOf(bench)
       }
@@ -616,6 +641,30 @@ class ThreewayActivity : ComponentActivity() {
         "nav" -> for (i in 1..n) {
           iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
           iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, 700)
+        }
+        // NF5 B5, B-3: a tap while a preparation call runs. 'Load 20' drops the prepared detail (the core guest's `load`
+        // discards it) and the new page prepares it again, one call per frame; the row is tapped `--ei prepdelay <ms>`
+        // (default 0) after that page's data is drawn, so the open lands in the preparation. Compared with `nav`'s
+        // opens, which land in none. `--ei n` laps.
+        "navprep" -> {
+          val prepDelay = intent.getIntExtra("prepdelay", 0).toLong()
+          for (i in 1..n) {
+            iteration("reload", i, widthDp() / 4, 80f, { s, seq -> s == "data" && seq > lastData }, prepDelay)
+            iteration("open-prep", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
+            iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, 700)
+          }
+        }
+        // NF5 B5, B-9 and B-10: a browsing script. Each lap opens another row than the last, goes back, and every
+        // fourth lap reloads the page first (which drops the prepared detail and prepares it again). One last open without
+        // a back, so the counters its click carries include the last pop's park. The cumulative `n_parked`, `n_disposed`,
+        // `n_leaked` and `n_dropped` ride on every open's result (the core guest's listener).
+        "browse" -> {
+          for (i in 1..n) {
+            if (i % 4 == 0) iteration("reload", i, widthDp() / 4, 80f, { s, seq -> s == "data" && seq > lastData }, 1_500)
+            iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i * 3) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
+            iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, 700)
+          }
+          iteration("open", n + 1, widthDp() / 2, ROWS_TOP_DP + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
         }
         // Back by a system back press instead of the header's button (guest `retain` or `retainhost`
         // only: as shipped, the guest has no BackHandler and the press would finish the activity).
@@ -799,6 +848,7 @@ class ThreewayActivity : ComponentActivity() {
     val downTime = SystemClock.uptimeMillis()
     dispatch(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0), "bench:down $label")
     SystemClock.sleep(TAP_HOLD_MILLIS)
+    armTapProbes()
     val upAt = System.currentTimeMillis()
     dispatch(MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0), "bench:up $label")
     return upAt
@@ -823,6 +873,49 @@ class ThreewayActivity : ComponentActivity() {
       dispatch(MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0), "bench:up $label")
     }, holdMillis)
     return downAt
+  }
+
+  /**
+   * NF5 B5: the first draw of the window after the tap's UP (`firstDraw`: the destination's first draw on every arm, the
+   * shell's under a reveal), and, with `x=mainlog`, the main thread's messages up to the frame of that draw. Armed on the
+   * `core` form and on native (the arms the kit compares); every other series is unchanged. Without a press ripple
+   * (`x=noripple`) the first draw after the UP is the open's own.
+   */
+  private val tapProbes: Boolean get() = core || form == "native" || "firstdraw" in experimentSet
+  private var firstDrawAfterTap = 0L
+  private val mainLog: MainLog? by lazy { if ("mainlog" in experimentSet && !traceMarks) MainLog().also { it.install() } else null }
+
+  private fun armTapProbes() {
+    if (!tapProbes) return
+    firstDrawAfterTap = 0L
+    mainLog?.arm()
+    val decor = window.decorView
+    decor.viewTreeObserver.addOnDrawListener(
+      object : ViewTreeObserver.OnDrawListener {
+        override fun onDraw() {
+          if (firstDrawAfterTap != 0L) return
+          firstDrawAfterTap = System.currentTimeMillis()
+          mainLog?.onFirstDraw()
+          // A draw listener cannot remove itself during onDraw.
+          main.post { decor.viewTreeObserver.removeOnDrawListener(this) }
+        }
+      },
+    )
+  }
+
+  /** The probes' values for the step that was just tapped at [tapAt]: `firstDraw` and the main thread's window. */
+  private fun tapProbeValues(tapAt: Long, label: String, i: Int): Map<String, Long> {
+    if (!tapProbes || firstDrawAfterTap <= 0) return emptyMap()
+    val values = linkedMapOf("firstDraw" to firstDrawAfterTap - tapAt)
+    val w = mainLog?.window()
+    if (w != null) {
+      values["n_mainMsgs"] = w.messages.toLong()
+      values["n_mainBusyUs"] = (w.busyMs * 1000).toLong()
+      values["n_mainMaxUs"] = (w.maxMs * 1000).toLong()
+      values["n_mainFrameUs"] = (w.frameMs * 1000).toLong()
+      log("""{"form":"$form","bench":"mainlog","step":${JSONObject.quote(label)},"i":$i,"maxName":${JSONObject.quote(w.maxName)},"frameName":${JSONObject.quote(w.frameName)},"top":${JSONObject.quote(w.top)}}""")
+    }
+    return values
   }
 
   /** Dispatches [event] to the window; with `x=trace`, inside a trace section named [section]. */
@@ -1087,7 +1180,9 @@ internal class BenchHostHttp(
 internal class AssetsHttpClient(private val assets: AssetManager) : ZiplineHttpClient() {
   override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString = withContext(Dispatchers.IO) {
     val name = url.substringAfterLast('/')
-    assets.open("threeway/$name").use { it.readBytes().toByteString() }
+    // NF5 B5: the core guest's urls carry `/core/` (ThreewayGuest.CORE_MANIFEST_URL); its bundle is in assets/threewaycore.
+    val dir = if ("/core/" in url) "threewaycore" else "threeway"
+    assets.open("$dir/$name").use { it.readBytes().toByteString() }
   }
 }
 

@@ -202,7 +202,11 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
 
         override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) {
           counts.dropped++
-          if (reason == KeliverNavDropReason.Tap) counts.droppedAtTap++
+          if (reason == KeliverNavDropReason.Tap) {
+            counts.droppedAtTap++
+            // The open in flight (nav was counted at its click) landed in a preparation: B-3's measure that the tap met one.
+            marks.mark(NAV_BASE + nav.value, "n_landedInPrep", 1)
+          }
         }
 
         override fun parked(kind: KeliverNavKind<*, *>) {

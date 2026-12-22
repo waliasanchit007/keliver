@@ -17,7 +17,10 @@ import app.cash.zipline.Zipline
 import app.cash.zipline.loader.ManifestVerifier
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.core.composeui.api.ComposeApi as CoreApi
+import dev.keliver.compose.core.composeui.api.ExtrasApi as CoreExtrasApi
 import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
@@ -56,6 +59,9 @@ import okio.ByteString.Companion.decodeHex
 internal object ThreewayGuest {
   private const val PREFS = "threeway-nf4"
   private const val MANIFEST_URL = "https://threeway.invalid/manifest.zipline.json"
+
+  /** NF5 B5: the core guest's bundle (AssetsHttpClient reads `/core/` urls from assets/threewaycore). */
+  private const val CORE_MANIFEST_URL = "https://threeway.invalid/core/manifest.zipline.json"
   private const val SAMPLE_SIGNING_PUBLIC_KEY = "98ecb60bb1c418e771378d4451ddfb2f9c440e3ec29cf2f89850ded8f5190cea"
 
   /** The process's marks and the guest's host services: one per process, so a prestarted guest can use them. */
@@ -137,21 +143,27 @@ internal object ThreewayGuest {
     return p.first
   }
 
-  fun create(context: Context, scope: CoroutineScope): TreehouseApp<ThreewayAppService> {
+  /**
+   * [core] (NF5 B5, `x=core`): the production groups. The core guest's bundle (assets/threewaycore), the generated root's host
+   * protocol, and the features this host declares as the 0.5 template does (its HostFeatures.kt: the retained container's
+   * entry states and core's generated levels), plus `keliver.nav.reveal@1` when the run says `reveal`. The prototype's bundle,
+   * protocol and features otherwise.
+   */
+  fun create(context: Context, scope: CoroutineScope, core: Boolean = false): TreehouseApp<ThreewayAppService> {
     val factory = TreehouseAppFactory(
       context = context,
       httpClient = AssetsHttpClient(context.assets),
       manifestVerifier = ManifestVerifier.Builder()
         .addEd25519(name = "keliver-sample-ed25519", trustedKey = SAMPLE_SIGNING_PUBLIC_KEY.decodeHex())
         .build(),
-      cacheName = "keliver-threeway-zipline",
+      cacheName = if (core) "keliver-threeway-core-zipline" else "keliver-threeway-zipline",
       stateStore = MemoryStateStore(),
       leakDetector = LeakDetector.none(),
-      hostProtocolFactory = KeliverComposeGateAHostProtocol.Factory,
+      hostProtocolFactory = if (core) KeliverComposeHostProtocol.Factory else KeliverComposeGateAHostProtocol.Factory,
     )
     val spec = object : TreehouseApp.Spec<ThreewayAppService>() {
-      override val name = "keliver-threeway"
-      override val manifestUrl = MutableStateFlow(MANIFEST_URL)
+      override val name = if (core) "keliver-threeway-core" else "keliver-threeway"
+      override val manifestUrl = MutableStateFlow(if (core) CORE_MANIFEST_URL else MANIFEST_URL)
       override val serializersModule = EmptySerializersModule()
 
       // NF3 `press`: the host's press signal (gate A's ExtraPress, which this host's widget system
@@ -164,6 +176,15 @@ internal object ThreewayGuest {
         get() {
           val set = experiments.split(',').map { it.trim() }
           return buildSet {
+            if (core) {
+              // As the 0.5 template declares them (HostFeatures.kt), without the cached frame; `reveal@1` is the run's choice,
+              // because no template declares it yet (B4f).
+              add(KeliverHostFeatures.NAV_RETAINED_CONTAINER_2)
+              addAll(KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL))
+              addAll(KeliverHostFeatures.compose(CoreExtrasApi.KEY, CoreExtrasApi.LEVEL))
+              if ("reveal" in set) add(KeliverHostFeatures.NAV_REVEAL_1)
+              return@buildSet
+            }
             if ("press" in set) add(KeliverHostFeatures.PRESS_1)
             if ("cachedframe" in set) add(KeliverHostFeatures.CACHED_FRAME_1)
           }
