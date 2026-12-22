@@ -384,7 +384,11 @@ class RevealStateMachineTest {
     // Declining
     val other = RevealStateMachine { now }
     val t2 = other.tap("detail", detail, list) as RevealTap.Reveal
-    val v2 = View().also { it.epochs[detail] = 1; it.declaredShown = "9"; it.epochs["9"] = 1 }
+    val v2 = View().also {
+      it.epochs[detail] = 1
+      it.declaredShown = "9"
+      it.epochs["9"] = 1
+    }
     v2.decline(t2.token, RevealDecline.OtherKind)
     other.resolve(v2)
     assertIs<RevealState.Declining>(other.state)

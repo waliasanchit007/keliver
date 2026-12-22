@@ -24,9 +24,9 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.PropertyChange
+import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocolAdapter
 import dev.keliver.protocol.host.UiChange
-import dev.keliver.protocol.guest.guestRedwoodVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
