@@ -48,10 +48,13 @@ internal object ComposeEmitter {
     catalog: ComposeCatalog,
     bindingsParam: String?,
     components: ComponentRegistry? = null,
+    /** NF5 B2: the statement goes into a kind's data branch (see [KindSyntax.inDataBranch]); decides a bound field's spelling. */
+    dataBranch: Boolean = false,
   ): Result {
     val imports = LinkedHashSet<String>()
+    val speller = ComposeWriteBack.Speller(bindingsParam, imports).also { it.dataBranch = dataBranch }
     val text = try {
-      write(node, indent, Env(catalog, ComposeWriteBack.Speller(bindingsParam, imports), imports, components))
+      write(node, indent, Env(catalog, speller, imports, components))
     } catch (e: Refused) {
       return Result.No(e.message!!)
     }

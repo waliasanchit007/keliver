@@ -188,8 +188,13 @@ internal class CondReader(
     val rightText = right.text.trim()
     if (rightText == "null") {
       // A screen contract cannot declare a nullable field; a parameter must be declared nullable.
-      if (ctx !is NameCtx.Component || left !in ctx.nullableParams) {
-        return CondRead.No("condition `$shown` is outside the portal grammar: a null test reads only a component parameter declared nullable")
+      // NF5 B2: a kind's route is nullable (`A?`, null = the shell): `route == null` is the shell branch.
+      val routeTest = ctx is NameCtx.Screen && ctx.nullableRoute && left == ctx.bindingsParam
+      if (!routeTest && (ctx !is NameCtx.Component || left !in ctx.nullableParams)) {
+        return CondRead.No(
+          "condition `$shown` is outside the portal grammar: a null test reads only a component parameter declared nullable, " +
+            "or a kind's route (`route == null`)",
+        )
       }
       return CondRead.Ok(Cond(left, CondTest.Null, negate = negate))
     }
@@ -276,7 +281,8 @@ internal class CondReader(
       val head = r.substringBefore('.')
       when {
         '.' !in r -> null
-        head == ctx.bindingsParam -> r.substringAfter('.').takeIf { '.' !in it }
+        // A kind's route is tested for null only (`route == null`): a field of it is no condition (it is not smart-cast outside the data branch).
+        head == ctx.bindingsParam -> r.substringAfter('.').takeIf { '.' !in it && !ctx.nullableRoute }
         head in itemScope -> r.takeIf { r.count { it == '.' } == 1 }
         else -> null
       }

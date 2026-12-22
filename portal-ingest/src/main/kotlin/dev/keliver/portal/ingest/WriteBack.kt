@@ -110,6 +110,7 @@ object WriteBack {
     lookup.set(rec.tokenLookup)
     conds.set(rec.condParser)
     bindings.set(rec.bindingsParam)
+    ComposeWriteBack.routeScreen.set(rec.nullableRoute)
     why.set(null)
     moves.set(ids?.let { MoveContext(rec, fileName, it, targetRoot) })
     try {
@@ -128,6 +129,7 @@ object WriteBack {
       lookup.remove()
       conds.remove()
       bindings.remove()
+      ComposeWriteBack.routeScreen.remove()
       why.remove()
       moves.remove()
     }
@@ -139,6 +141,8 @@ object WriteBack {
     // back as the target — one more parse per write.
     val back = runCatching { Recognizer.recognize(fileName, out, components, tokens, asComponent) }.getOrNull()
       ?: return no("the edited file would no longer read as a screen")
+    // NF5 B2: a kind declaration is the author's, whole: an edit that lost, reordered or rewrote one is refused.
+    KindSyntax.guard(rec.kinds, back.kinds)?.let { return no(it) }
     if (!sameTree(back.root, targetRoot)) {
       val diff = firstDifference(back.root, targetRoot) ?: "it reads back differently"
       println("write-back: surgical merge of $fileName does not read back as the document: $diff")
@@ -1303,11 +1307,13 @@ object WriteBack {
     components: dev.keliver.portal.ComponentRegistry,
     parentType: String?,
   ): KtExpression? = place(block, after, factory) { indent ->
+    // NF5 B2: a bound field of a kind's route is spelled for the place the statement goes to.
+    val dataBranch = ComposeWriteBack.routeScreen.get() == true && bindings.get()?.let { KindSyntax.inDataBranch(block, it) } == true
     // MS4-30: a generated widget is written whole from the editor metadata (the legacy exporter does not know it).
     if (node is DocNode.Widget && node.type.startsWith("dev.keliver.compose.")) {
       val catalog = ComposeIngest.catalog()
       if (catalog.widget(node.type) != null) {
-        return@place when (val r = ComposeEmitter.statement(node, indent, catalog, bindings.get())) {
+        return@place when (val r = ComposeEmitter.statement(node, indent, catalog, bindings.get(), dataBranch = dataBranch)) {
           is ComposeEmitter.Result.Ok -> {
             need(r.imports)
             statementOf(factory, r.text)
@@ -1326,7 +1332,7 @@ object WriteBack {
     val onGeneratedScreen = parentType == LAZY_ITEM || parentType?.startsWith("dev.keliver.compose.") == true
     if (node is DocNode.Widget && components.spec(node.type) != null && (onGeneratedScreen || AppComponentEntry.routes(node))) {
       val routed = AppComponentEntry.routes(node)
-      when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components)) {
+      when (val r = ComposeEmitter.statement(node, indent, ComposeIngest.catalog(), bindings.get(), components, dataBranch)) {
         is ComposeEmitter.Result.Ok -> {
           need(r.imports)
           return@place statementOf(factory, r.text)
