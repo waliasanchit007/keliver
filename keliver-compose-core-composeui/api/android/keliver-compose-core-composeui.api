@@ -18,6 +18,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraDrawBehind (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
 	public synthetic fun ExtraDrawWithContent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
 	public fun ExtraDrawWithContent (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
+	public fun ExtraEntrySection ()Ldev/keliver/compose/core/widget/ExtraEntrySection;
 	public synthetic fun ExtraFocusManager (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
 	public fun ExtraFocusManager (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
 	public synthetic fun ExtraFocusProperties (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusProperties;)V
