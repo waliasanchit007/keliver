@@ -183,14 +183,16 @@ class B1SubcompositionTest {
     guest.settle()
     println("B1 pausable: 30 lines, ${sub.slices} slices, $asked pause checks, lines per slice $perSlice")
     // What the runtime (1.12.1) does, and what bounds a slice (docs/nf5-b1/README.md, "Slices"):
-    // the slice that reaches the column composes one line within its budget and defers the 29
-    // others; the NEXT slice runs all 29 deferred calls' bodies without asking (a deferred scope is
+    // the slice that reaches the column composes one or two lines within its budget and defers the
+    // others; the NEXT slice runs all the deferred calls' bodies without asking (a deferred scope is
     // recomposed as an invalidation), deferring only what they call. A slice is therefore bounded by
-    // the previous slice's deferred FRONTIER, not by the budget: here, 29 sibling bodies.
+    // the previous slice's deferred FRONTIER, not by the budget: here, 28 or 29 sibling bodies.
     assertTrue(sub.slices > 4, "the composition was cut: ${sub.slices} slices")
     val first = perSlice.indexOfFirst { it > 0 }
-    assertEquals(1, perSlice[first], "the slice that reached the lines stopped within its budget: $perSlice")
-    assertEquals(29, perSlice[first + 1], "the next slice ran every deferred sibling: $perSlice")
+    // How many lines two calls buy depends on the groups per component: one while the generated node function had a restart
+    // group of its own, two since it has none (docs/nf5-b1/SPEED.md, "the generated node functions").
+    assertTrue(perSlice[first] in 1..2, "the slice that reached the lines stopped within its budget: $perSlice")
+    assertEquals(30 - perSlice[first], perSlice[first + 1], "the next slice ran every deferred sibling: $perSlice")
     assertEquals(1, detailEntry().content.widgets.size, "the column, applied once complete")
     assertEquals((0 until 30).map { "$it" }, hostTexts(), "every line reached the host, in order")
   }
