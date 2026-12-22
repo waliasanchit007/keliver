@@ -112,17 +112,33 @@ internal class DrawProbe(
 internal class DrawBack : HostBackDispatcher {
   val callbacks = mutableListOf<OnBackPressedCallback>()
 
+  /** How many callbacks were ever added (a test counts: an app without reveals registers what it always did), and removed. */
+  var adds = 0
+    private set
+  var removes = 0
+    private set
+
+  /** Presses that no enabled callback took: the activity's (what the platform dispatcher does with them). */
+  var activityBacks = 0
+    private set
+
   override fun onBackPressed() {
-    press()
+    if (!press()) activityBacks++
   }
 
   override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
     callbacks += onBackPressedCallback
+    adds++
     return object : Cancellable {
       override fun cancel() {
-        callbacks -= onBackPressedCallback
+        if (callbacks.remove(onBackPressedCallback)) removes++
       }
     }
+  }
+
+  /** A real press, as the user makes it: the newest enabled callback takes it, else the activity does. */
+  fun userBack() {
+    if (!press()) activityBacks++
   }
 
   fun press(): Boolean {
