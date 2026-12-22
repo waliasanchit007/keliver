@@ -555,4 +555,170 @@ class RevealBackProtocolTest {
       r.host.close()
     }
   }
+
+  @Test
+  fun aFingerThatLeavesTheButtonAndComesBackIsNoTap() = runComposeUiTest {
+    val pops = IntArray(1)
+    val r = begin(rig(backButtonDetail(pops)))
+    try {
+      tapRow()
+      frame()
+      onRoot().performTouchInput {
+        down(Offset(24f, 24f))
+        moveTo(Offset(150f, 90f))
+        moveTo(Offset(24f, 24f))
+        up()
+      }
+      frame()
+      assertEquals("detail (inert)", r.screen(), "a drag that went out and came back is a drag, not a tap")
+      assertIs<RevealState.Revealed>(r.container().revealMachine.state)
+      // A tap with a small wobble (inside the touch slop) is a tap.
+      onRoot().performTouchInput {
+        down(Offset(24f, 24f))
+        moveTo(Offset(26f, 25f))
+        up()
+      }
+      frame()
+      assertEquals("list", r.screen())
+    } finally {
+      r.host.close()
+    }
+  }
+
+  // ---- Core's TopAppBar: the navigationIcon slot is back in an inert shell, nothing written by the app ---------------------------
+
+  /** The app's ordinary `IconButton`: nothing in it is Keliver's. */
+  private fun navIcon(pops: IntArray): @Composable (RevealRig) -> Unit = { rig ->
+    IconButton(onClick = {
+      pops[0]++
+      rig.nav.pop()
+    }) { GuestText("nav icon") }
+  }
+
+  private fun topBarDetail(icon: @Composable (RevealRig) -> Unit): @Composable (RevealRig, RevealRoute.Detail?) -> Unit = { rig, route ->
+    Column {
+      @OptIn(ExperimentalKeliverNavKindApi::class)
+      dev.keliver.compose.material3.TopAppBar(title = { GuestText("title") }, navigationIcon = { icon(rig) })
+      GuestText("detail ${route?.id}")
+    }
+  }
+
+  @Test
+  fun aTapOnTheNavigationIconOfATopAppBarIsTheRevealsBackAndLiveItIsTheAppsOwnButton() = runComposeUiTest {
+    val pops = IntArray(1)
+    val r = begin(rig(topBarDetail(navIcon(pops))))
+    try {
+      tapRow()
+      frame()
+      assertEquals("detail (inert)", r.screen())
+      tapButtonAtTopLeft()
+      frame()
+      assertEquals("list", r.screen(), "the list in the next frame, decided by the host alone")
+      assertEquals(0, pops[0], "the app's own click never ran in the shell")
+      assertEquals(listOf(listOf("reveal", "click"), listOf("cancelReveal")), r.tasks())
+      assertEquals(0, box.activityBacks)
+    } finally {
+      r.host.close()
+    }
+    runComposeUiTest {
+      val live = IntArray(1)
+      val r2 = begin(rig(topBarDetail(navIcon(live))))
+      try {
+        tapRow()
+        frame()
+        guestFrame(r2)
+        assertEquals("detail", r2.screen())
+        onNodeWithText("nav icon").performClick()
+        assertEquals(1, live[0], "live: the app's ordinary button")
+        repeat(3) { guestFrame(r2) }
+        assertEquals(listOf<RevealRoute>(RevealRoute.List), r2.nav.backstack)
+        assertTrue(r2.tasks().none { it == listOf("cancelReveal") }, "no reveal back")
+      } finally {
+        r2.host.close()
+      }
+    }
+  }
+
+  @Test
+  fun aMenuIconInTheNavigationIconSlotIsBackDuringTheRevealToo() = runComposeUiTest {
+    val r = begin(rig(topBarDetail { GuestText("menu") }))
+    try {
+      tapRow()
+      frame()
+      tapButtonAtTopLeft()
+      frame()
+      assertEquals("list", r.screen(), "whatever the slot holds, a tap on it in the shell is back to the list")
+      assertEquals(listOf(listOf("reveal", "click"), listOf("cancelReveal")), r.tasks())
+    } finally {
+      r.host.close()
+    }
+  }
+
+  @Test
+  fun aTopAppBarOutsideTheSlotIsNotBack() = runComposeUiTest {
+    val r = begin(rig(topBarDetail { GuestText("menu") }))
+    try {
+      tapRow()
+      frame()
+      onRoot().performTouchInput { click(Offset(150f, 24f)) } // on the bar, not on the slot
+      frame()
+      assertEquals("detail (inert)", r.screen())
+    } finally {
+      r.host.close()
+    }
+  }
+
+  // ---- A real guest BackHandler(enabled = nav.canPop) { nav.pop() }, its state travelling late as in production ------------------
+
+  private fun ComposeUiTest.realGuest(): RevealRig {
+    val r = RevealRig(features = reveal, list = rows, back = box, guestBackHandler = true)
+    return begin(r).also { r.bridge.flush() }
+  }
+
+  @Test
+  fun withTheListAtTheRootAHeldBackAfterTheAckReachesTheActivityAndIsNotLostInAStalePop() = runComposeUiTest {
+    val r = realGuest()
+    try {
+      assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack)
+      tapRow()
+      guestApplied(r) // the click navigated: the guest's BackHandler is enabled now, and its state reaches the host
+      r.bridge.flush()
+      now = 20
+      runOnUiThread { box.userBack() } // the reveal's back (the batch has landed, nothing has drawn it)
+      now = 40
+      runOnUiThread { box.userBack() } // held
+      assertEquals(0, box.activityBacks)
+      // The cancel undoes the navigation, the guest's BackHandler is disabled, the ack lands: the enabled flow has not arrived.
+      guestApplied(r)
+      assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack, "the cancel undid the navigation")
+      frame()
+      // The state lands within a frame of the ack.
+      r.bridge.flush()
+      repeat(4) { frame() }
+      assertNull(r.container().revealMachine.state)
+      assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack, "no stale pop() ran")
+      assertEquals(1, box.activityBacks, "the held back reached the activity: the list is the root")
+    } finally {
+      r.host.close()
+    }
+  }
+
+  @Test
+  fun aBackAtTheRootOfARealGuestReachesTheActivityAndWithADetailItIsTheGuestsPop() = runComposeUiTest {
+    val r = realGuest()
+    try {
+      runOnUiThread { box.userBack() }
+      assertEquals(1, box.activityBacks, "the root: no enabled callback anywhere")
+      // With a live detail the guest's BackHandler is enabled and pops.
+      tapRow()
+      guestFrame(r)
+      r.bridge.flush()
+      assertEquals(listOf<RevealRoute>(RevealRoute.List, RevealRoute.Detail(1)), r.nav.backstack)
+      runOnUiThread { box.userBack() }
+      guestApplied(r)
+      assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack, "the real BackHandler popped it")
+    } finally {
+      r.host.close()
+    }
+  }
 }
