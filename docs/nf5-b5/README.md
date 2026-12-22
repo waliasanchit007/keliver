@@ -77,8 +77,8 @@ main question first; **the first three (26 minutes) already give B-1r, B-2r, the
 | **default total** | | **42** | **46** | |
 | `nodefn` | the `x=b1,heavy` full case of the installed APK (`LABEL=…`), once per build | 2 per build | 5 per build | the generated node functions |
 
-Plus gates between launches, the installs and the pulls: about 60 minutes for the default and `nodefn` twice, 70 with the
-second APK's install; **under the 80-minute ceiling**. `analyse.sh` prints, per gate, the number, the limit and MET, MISSED or
+With the gates between launches, the installs and the pulls (about 5 minutes), the default (46) and both `nodefn` runs (2 × 5)
+come to about 65-70 minutes; **under the 80-minute ceiling**. `analyse.sh` prints, per gate, the number, the limit and MET, MISSED or
 NOT MEASURED with the number of opens behind it; **a gate with no results or no opens is NOT MEASURED, never a pass**.
 
 | Gate | Number printed | Limit |

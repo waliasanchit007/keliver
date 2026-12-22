@@ -57,6 +57,7 @@ fakes() { # fakes <dir>
   done
   printf '#!/bin/sh\necho "sleep $*" >> "$CALLS"\nexit 0\n' > "$bin/sleep"
   printf '#!/bin/sh\necho "input $*" >> "$CALLS"\nexit 0\n' > "$bin/input"
+  chmod +x "$bin/sleep" "$bin/input"
   # dumpsys battery: LEVEL, AC, USB and TEMP come from files in $FAKE (so a test can change them between calls).
   cat > "$bin/dumpsys" <<'EOF'
 #!/bin/sh
@@ -310,12 +311,12 @@ expect "nodefn needs a label" "$OUT/run.log" "nodefn needs LABEL"
 P2="$WORK/aside"
 newphone "$P2"
 runkit "$P2" -- browse
-touch -t 202612210900 "$P2/d/out/browse.txt" "$P2/d/out/run.log"
+touch -t 202612210900 "$P2/d/out/browse.txt" "$P2/d/out/run.log" "$P2/d/out/analysis.txt"
 runkit "$P2" -- retain
 [ -d "$P2/d/out-2026-12-21" ] || fail "the earlier out/ was not moved to out-2026-12-21 (got: $(ls "$P2/d"))"
 [ -s "$P2/d/out-2026-12-21/browse.txt" ] || fail "the moved out/ lost its browse.txt"
 [ ! -e "$P2/d/out/browse.txt" ] || fail "the new out/ still has the old browse.txt"
-touch -t 202612210900 "$P2/d/out/retain.txt" "$P2/d/out/run.log"
+touch -t 202612210900 "$P2/d/out/retain.txt" "$P2/d/out/run.log" "$P2/d/out/analysis.txt"
 runkit "$P2" -- browse
 [ -d "$P2/d/out-2026-12-21-2" ] || fail "a second move the same day has no suffix (got: $(ls "$P2/d"))"
 # --continue: the same session's out/, a stage that exists is moved aside.
@@ -393,7 +394,7 @@ analyse "$B2"
 grep -E '^B-1 .*100\.5 +limit 100 +MISSED' "$B2/analysis.txt" > /dev/null || fail "B-1 a hair over the limit is MISSED: $(grep '^B-1 ' "$B2/analysis.txt")"
 # Env limits move the gate.
 LIMIT_B1=101 sh "$KIT/analyse.sh" "$B2" > "$B2/a2.txt"
-grep -E '^B-1 .*limit 101 +MISSED' "$B2/a2.txt" > /dev/null || LIMIT_B1=101 fail "LIMIT_B1 not read"
+grep -E '^B-1 .*100\.5 +limit 101 +MET' "$B2/a2.txt" > /dev/null || fail "LIMIT_B1=101 not read: $(grep '^B-1 ' "$B2/a2.txt")"
 LIMIT_B1=100.5 sh "$KIT/analyse.sh" "$B2" > "$B2/a3.txt"
 grep -E '^B-1 .*limit 100.5 +MET' "$B2/a3.txt" > /dev/null || fail "LIMIT_B1=100.5 is not MET at 100.5"
 # An error line is FAILED, and a timeout is counted.
