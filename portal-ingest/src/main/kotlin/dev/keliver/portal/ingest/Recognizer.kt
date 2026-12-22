@@ -1216,6 +1216,12 @@ object Recognizer {
           is ComposeValues.Read.No -> no(r.why)
         }
       }
+      if (p.kind == HandModifiers.KIND_REF) {
+        // NF5 B4c: `revealsPrepared(OrderKind)`: the kind's name, as written; any other expression stays code.
+        val name = (ve as? org.jetbrains.kotlin.psi.KtNameReferenceExpression)?.getReferencedName()
+          ?: return no("`${t.oneLine()}` is not a kind's name (`.revealsPrepared(OrderKind)`)")
+        return PropValue.Lit("s", s = name)
+      }
       if (p.kind == "event") {
         return parseValue(ve, ctx, itemScope, componentNames) as? PropValue.Action
           ?: no("`${t.oneLine()}` is not an action (`{ b.x() }`, `b::x`, or a component's event parameter)")
@@ -1322,6 +1328,10 @@ object Recognizer {
             "`${expr?.text?.oneLine()}` is not a `Modifier.…` chain"
           }
         }
+      if (calls.count { it.calleeExpression?.text == HandModifiers.REVEALS_PREPARED } > 1) {
+        composeWhy = "`.revealsPrepared(…)` is written twice in one chain: a row reveals one kind"
+        return null
+      }
       val out = LinkedHashMap<String, PropValue>()
       calls.forEachIndexed { i, c ->
         val name = c.calleeExpression!!.text

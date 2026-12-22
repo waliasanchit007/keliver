@@ -475,7 +475,7 @@ internal object ComposeWriteBack {
     /** [v] as the argument of [p], or null ([why]). */
     fun value(p: ComposeCatalog.Param, v: PropValue): String? = when (v) {
       is PropValue.Lit -> when (v.tag) {
-        "s" -> kotlinStringLiteral(v.s!!)
+        "s" -> if (p.kind == HandModifiers.KIND_REF) v.s!! else kotlinStringLiteral(v.s!!)
         "i" -> v.i!!.let { if (it == Int.MAX_VALUE && p.type == "kotlin.Int") "Int.MAX_VALUE" else it.toString() }
         "b" -> v.b!!.toString()
         "d" -> when (p.type) {
