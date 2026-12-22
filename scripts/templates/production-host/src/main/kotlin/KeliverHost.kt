@@ -983,11 +983,11 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val facts = HostFacts(prefs.installId(), config.hostVersion ?: appVersionCode(), floor(), servedBridges, setAside = crash.setAside(), engine = hostEngine)
     val lookup = LookupContext(server, capabilities, lookupClient, prefs, floor, cacheName)
     lastLookupAt = SystemClock.elapsedRealtime()
-    val lookUp = suspend {
-      // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here.
+    // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here.
     // Known before the lookup: a kept rollback bundle is something to start from, so that start does not wait.
     val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { Log.w(TAG, it) }
-    // Nothing cached and nothing kept: a lookup that stalls is "No bundle", so it asks again within its budget.
+    val lookUp = suspend {
+      // Nothing cached and nothing kept: a lookup that stalls is "No bundle", so it asks again within its budget.
       withContext(Dispatchers.IO) { lookupBundle(lookupClient, server, capabilities, facts, onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null) }
         .also { recordSeen(prefs, cacheName, it) }
     }

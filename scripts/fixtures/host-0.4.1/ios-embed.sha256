@@ -9,7 +9,7 @@ d490c30eae957bb66113bfd5bd7672df4e1796f61b6a69d063770bab1a673a40  ./src/commonMa
 745f873cd6cc48663365d4391a6290ef6ec674bc23f57c6405bab3242349ef6f  ./src/commonMain/kotlin/com/example/demo/host/HostFeatures.kt
 59feb964d9f4084edb2056c8e1414177f5c864f5aad2e7ee1739da64f8643585  ./src/commonMain/kotlin/com/example/demo/host/KeliverRoute.kt
 f497b502ce8ca1851896c0de410887577c6d840c237d977a1e80f184e89057f4  ./src/commonMain/kotlin/com/example/demo/host/RequestPolicy.kt
-a66f650133a5156449c1e5f4e66df08f62d028be6fd513b899a0743f97876f87  ./src/commonMain/kotlin/com/example/demo/host/StartPolicy.kt
+34561ef2140398cb778703f89c5a54ce859fff62c4a04a4b98284a03d5297780  ./src/commonMain/kotlin/com/example/demo/host/StartPolicy.kt
 cb9e986b7d3f5504b0b87daa2068395e8541b658bd23fa6344b6dae7f9872682  ./src/debuglink/kotlin/com/example/demo/host/DebugBundleLink.kt
 4fedfb7b4d4eca523d850e8d7f5a466929bf72a435e31e48378ab1b0a9d9c662  ./src/debuglink/kotlin/com/example/demo/host/KeliverDebugLink.kt
 b0d02f05ff7f3551095decf7cc419a00b824e0c1e152ffa979d16ec74f5f85be  ./src/iosMain/kotlin/com/example/demo/host/Bridges.kt
@@ -40,7 +40,7 @@ e792de3e150656927931a8c86b98e1c3bd91b826849de21972dbee79a3ad3bec  ./src/jvmTest/
 f2a60c78a9c0d282ccb3c091579dffeba6de061a66bacd7b4b912238e0e4a2df  ./src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt
 1b36f644a119b1db8761e73fb4148bb0ce0f6322ec9804f4527d13eb62434fb8  ./src/jvmTest/kotlin/com/example/demo/host/KeliverRouteTest.kt
 4510976ebfb1fd1ecb5cfb6a448728a37ac0ae53e680a91df23bbf8f55c1cb80  ./src/jvmTest/kotlin/com/example/demo/host/RequestPolicyTest.kt
-080564e0768e4b4840c0e48e75872b80247f694b4e9888da4c891f4332c697c5  ./src/jvmTest/kotlin/com/example/demo/host/StartPolicyTest.kt
+4c8e8fa5a667cad892ac2f542bf1d079001cef0a0a307baf15ffcdf99bd312e8  ./src/jvmTest/kotlin/com/example/demo/host/StartPolicyTest.kt
 a63a2f797a5f9c273efa79454af1beecc007fb0771617b66317143b85b2ec926  ./src/nativeInterop/cinterop/sqlite3.def
 039820cd474c7f16e498df798a9f53f7002d29cfd82b8e9d20717536f181fd0d  ./src/nodebuglink/kotlin/com/example/demo/host/KeliverDebugLink.kt
 8167185b03260e589ffb75ba5bb513a38428fd948265a991360100c1f9c70c86  ./src/notiming/kotlin/com/example/demo/host/KeliverTiming.kt
