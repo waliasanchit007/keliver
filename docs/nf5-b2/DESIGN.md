@@ -809,9 +809,11 @@ list kind is **not prepared in 0.5.0** and opens the ordinary way. S8's 2 days b
 
 **What SECTIONS.md's "The list kind's bind" (#534) measured, and what it does to this choice.** The data's rows cost
 the same prepared or not (**363 against 371 ms**, A12 estimate; Mac 31.6 against 32.3): the prepared row nodes are
-thrown away at the data's arrival, so **preparing buys only the skeleton at the tap**, 284 ms of guest work earlier
-than the unprepared skeleton, and does not shorten the rows' own cost. And **2 rows per frame fit the 100 ms limit,
-3 do not** (118-138 ms for steps of 3 rows; about 80 ms for 2). Read it before choosing between (iii) and (iv): the
+thrown away at the data's arrival, so **preparing buys the skeleton at the tap**, 284 ms of guest work earlier
+than the unprepared skeleton (and, for a fetch whose data arrives sooner than that, up to 284 ms on the rows), and
+does not shorten the rows' own cost. And **3 rows per frame do not fit the 100 ms limit** (118-138 ms for steps of 3
+rows); 2 rows per frame **would** fit (about 80 ms, estimated and not measured: scaled from about 7 ms on the Mac; the
+one 2-row step that was measured, the last, took 97 ms, and a first step also pays for removing the four sections). Read it before choosing between (iii) and (iv): the
 choice is the reveal for list screens, not the bind.
 
 ### 8.2 S1: what it builds (a coding session starts from this section alone)
@@ -938,7 +940,7 @@ full scope"), so **it is the owner's to choose**, not this note's.
 | Agent-days | **19.5** (S3 +1 if needed) | **12.0** now; heavy and list later **about +9.5** (7.5 for the rest of (a), +1 re-entry, +1 for S3) = 21.5 in all | **0** now |
 | What a user feels: **simple screens** | opened natively: R0's reachable-in-principle result (G 22.4 of 25, P 87.9 of 100 ms) and R1's reveal (shell first draw 13 / 26.5 ms against native's 35.7 / 55.9) | the same | the ordinary open: none of R0/R1's gain ships |
 | **heavy screens** | revealed shell at the tap (R1: 12 / 32.4 ms against 41.2 / 98.8); tap to data about **190–230 ms** in place against about **440** for an ordinary open (estimates, 3.3) | the ordinary open: about **440 ms** tap to data, no reveal | the ordinary open |
-| **list screens** | prepared only if S8 finds a list kind that fits the call budget (8.1); otherwise ordinary. SECTIONS.md "The list kind's bind" (#534): the rows cost the same prepared or not (363 against 371 ms, A12 estimate), so preparing buys **only the skeleton at the tap**; 2 rows per frame fit 100 ms, 3 do not | ordinary | ordinary |
+| **list screens** | prepared only if S8 finds a list kind that fits the call budget (8.1); otherwise ordinary. SECTIONS.md "The list kind's bind" (#534): the rows cost the same prepared or not (363 against 371 ms, A12 estimate), so preparing buys the skeleton at the tap (and, for a fetch whose data arrives sooner, up to 284 ms on the rows); 3 rows per frame do not fit 100 ms, 2 **would** (about 80 ms, estimated and not measured; the one 2-row step measured took 97 ms) | ordinary | ordinary |
 | What it gives up | nothing of the rulings | the 2026-12-20 ruling for heavy and list, and "0.5.0 keeps full scope", **for 0.5.0** | NF5 (B) in 0.5.0; the plan's (B) half |
 
 **Option (b)'s slices, checked and corrected** (the review's list was S1 4.5, S4 1, the simple kind's generated tests
