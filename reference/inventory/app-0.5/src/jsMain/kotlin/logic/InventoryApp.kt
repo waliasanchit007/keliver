@@ -7,14 +7,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
-import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.unit.sp
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavController
+import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavDefaults
 import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.KeliverNavKind
@@ -38,22 +37,35 @@ sealed interface Route {
 }
 
 /** The inventory's data, for the item kind's content: it is composed in an entry composition of its own, which reads the locals of the host's. */
-private val LocalInventoryState = staticCompositionLocalOf<InventoryState> { error("no InventoryState") }
+internal val LocalInventoryState =staticCompositionLocalOf<InventoryState> { error("no InventoryState") }
 
 /**
  * NF5 B2 S10 (docs/nf5-b2/S1_USAGE.md): the item screen as a SIMPLE kind, prepared from the list once the list's data is
  * there. Bound in place at the tap, the item's compositions and the host's widgets under them are the ones that were
  * prepared. The kind's declaration is outside composition; `samples` are the routes its generated tests open it with.
- * The data arrives with the route (it is in memory), and the screen reads it through [InventoryState.selected], which the
- * open sets in the tap's own snapshot.
+ *
+ * The screen takes its item from the ROUTE (`route?.id`; null while it is the prepared shell, which then shows a loading
+ * look and no item's data), and nothing else says which item it is. `back` is only `nav.pop()`, so the leaving screen keeps
+ * its item's data until the park.
+ *
+ * - `dataArrives = Arguments` (the default, written out): the item is in memory, so the route's id is all the screen needs:
+ *   no request, no storage read; the generated test fails it if it ever calls a capability.
+ * - `revealable = false`: a reveal shows the shell while data is awaited, and here nothing is awaited (the data is there in
+ *   the frame of the tap), so a shell shown early would only be a flash of a loading look. Off means the tap binds the
+ *   prepared entry and shows it. The shell still draws the loading look: it is what the entry is while it waits.
+ *
+ * A test in this repository's build compiles THIS file (`keliver-nav-testing`'s `InventoryKindTest`) and runs the six
+ * generated assertions on this declaration.
  */
 @OptIn(ExperimentalKeliverNavKindApi::class)
 val ItemKind: KeliverNavKind<Route, Route.Item> = KeliverNavKind.simple<Route, Route.Item>(
   id = "item",
   match = { it as? Route.Item },
+  dataArrives = KeliverNavDataArrives.Arguments,
   samples = listOf(Route.Item("bean-dark"), Route.Item("milk-oat")),
-) { _ ->
-  ItemScreen(itemBindings(LocalInventoryState.current, currentKeliverNavController<Route>()))
+  revealable = false,
+) { route ->
+  ItemScreen(itemBindings(LocalInventoryState.current, route?.id, currentKeliverNavController<Route>()))
 }
 
 /**
@@ -68,7 +80,6 @@ val ItemKind: KeliverNavKind<Route, Route.Item> = KeliverNavKind.simple<Route, R
 @OptIn(
   ExperimentalKeliverNavKindApi::class,
   ExperimentalKeliverNavRetentionApi::class,
-  ExperimentalKeliverHostFeaturesApi::class,
 )
 @Composable
 fun InventoryApp(prepareItem: Boolean = false) {
@@ -76,9 +87,8 @@ fun InventoryApp(prepareItem: Boolean = false) {
   val nav = rememberKeliverNavController<Route>(Route.Inventory)
   val defaults = remember(prepareItem) {
     if (prepareItem) {
-      // The 0.5 hosts declare retainedContainer@2 (the entry states), not @1 (the host-back wiring), so the frame is
-      // named for @2: defaults' own feature is @1.
-      KeliverNavDefaults(hostFrame = CoreKeliverNavFrame, hostFrameFeature = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2)
+      // keliver-nav chooses the kind frame on a host that declares retainedContainer@2 (every 0.5 host does) or @1.
+      KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)
     } else {
       null
     }
@@ -141,17 +151,16 @@ private fun listBindings(
   nav: KeliverNavController<Route>,
 ): InventoryScreenBindings = object : InventoryScreenBindings by base {
   override fun open(id: String) {
-    state.open(id)
-    if (state.selectedId == id) nav.navigate(Route.Item(id))
+    if (state.item(id) != null) nav.navigate(Route.Item(id))
   }
 }
 
+/** The item screen's bindings for [id], the route's (null: the shell). The back is the controller's: nothing else changes. */
 @Composable
-private fun itemBindings(state: InventoryState, nav: KeliverNavController<Route>): ItemScreenBindings {
-  val base = ItemPresenter(state)
+internal fun itemBindings(state: InventoryState, id: String?, nav: KeliverNavController<Route>): ItemScreenBindings {
+  val base = ItemPresenter(state, id)
   return object : ItemScreenBindings by base {
     override fun back() {
-      state.back()
       nav.pop()
     }
   }

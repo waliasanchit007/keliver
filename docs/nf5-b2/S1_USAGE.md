@@ -25,8 +25,8 @@ KeliverNavPrepare(controller, ProfileKind)               // on the screen that o
 ```
 
 Provide `CoreKeliverNavFrame` (`keliver-nav-core-frame`) as the host frame of the app's `KeliverNavDefaults`, so the host's
-retained container can declare entry states. See "What an app adds" below: the frame must be **named for
-`retainedContainer@2`**, which is what every 0.5 host template declares.
+retained container can declare entry states. keliver-nav picks the host feature itself: a kind frame is chosen on a host that
+declares `retainedContainer@2` (every 0.5 host template) or `@1`; the app names no feature.
 
 ## What an app adds (a 0.5 starter has no navigation)
 
@@ -50,11 +50,8 @@ val DetailKind = KeliverNavKind.simple<Route, Route.Detail>(
   Text(route?.id ?: "")                                     // the screen; route is null while it is the shell
 }
 
-/** The 0.5 hosts declare retainedContainer@2 (the entry states), not @1 (the host-back wiring): the frame is named for @2. */
-val NavDefaults = KeliverNavDefaults(
-  hostFrame = CoreKeliverNavFrame,
-  hostFrameFeature = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2,
-)
+/** keliver-nav picks the host feature itself: retainedContainer@2 (every 0.5 host declares it) or @1. */
+val NavDefaults = KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)
 
 @Composable
 fun App() {
@@ -73,22 +70,81 @@ fun App() {
 }
 ```
 
-That code is compiled in CI: it is `keliver-nav-testing`'s `UsageDocTest` (between its `begin` and `end` markers), which also
-checks that the defaults choose the kind frame on a host that declares `@2` alone and choose nothing on an older host. **Why
-`hostFrameFeature`:** `KeliverNavDefaults` looks for `@1` by default, the host-back wiring that no 0.5 template declares yet
-(`TreehouseContent` provides no back dispatcher), so without the line the frame is never chosen and the kind never active, with no
-error. Where the app **already has a navigation** of its own (as the reference app's did), adopt `KeliverNavHost` first; the
-reference app's `logic/InventoryApp.kt` (the 0.5 port, `reference/inventory/app-0.5`) is a worked example: its list opens an item
-through the controller and `InventoryState` in the same click, so its presenters stay as they were, and preparation is a flag
-(`NF5_PREPARE_ITEM_KIND` in its `device/Main.kt`, off as shipped; only the dispatch-only CI rows switch it on, in their own
-work copy). Leave preparation off in an app until B3's idle policy exists.
+That code is compiled in CI: it is `keliver-nav-testing`'s `UsageDocTest` (between its `begin` and `end` markers), and the same
+test **compares this block with the compiled text**, so the two cannot drift. It also checks that the defaults choose the kind
+frame on a host that declares `@2` alone, on one that declares `@1` alone, and nothing on an older host. **The host feature is
+not the app's to name:** `KeliverNavDefaults` looks for `@1` (the host-back wiring) for an ordinary frame, as ever; for a frame
+that is a `KeliverNavKindFrame` it accepts `@2` (the entry states, which every 0.5 host declares and no 0.5 host's `TreehouseContent`
+yet wires back for) as well. An app that names its own `hostFrameFeature` gets exactly that feature.
+
+**The route is the data.** A prepared screen takes its item from its route (`route?.id`, null while it is the shell), and
+nothing else says which item is on screen: not a selection held in state, not an argument captured outside the kind. The back
+is only `nav.pop()`; the leaving screen keeps its item until the park, and the shell has none. The reference app's
+`logic/InventoryApp.kt` (the 0.5 port, `reference/inventory/app-0.5`) is the worked example, with its `ItemPresenter` taking the
+route's id:
+
+```kotlin
+val ItemKind = KeliverNavKind.simple<Route, Route.Item>(
+  id = "item",
+  match = { it as? Route.Item },
+  dataArrives = KeliverNavDataArrives.Arguments,   // the item is in memory: the route's id is all the screen needs
+  samples = listOf(Route.Item("bean-dark"), Route.Item("milk-oat")),
+  revealable = false,                              // nothing is awaited, so there is nothing to reveal early
+) { route ->
+  ItemScreen(itemBindings(LocalInventoryState.current, route?.id, currentKeliverNavController<Route>()))
+}
+```
+
+Preparation in that app is a flag (`NF5_PREPARE_ITEM_KIND` in its `device/Main.kt`, off as shipped; only the dispatch-only CI
+rows switch it on, in their own work copy). Leave preparation off in an app until B3's idle policy exists.
+
+### Everything an app writes for one prepared screen
+
+An app author writes **nothing** for a screen that is not prepared: the screen stays ordinary Compose and `KeliverNavHost`
+without `kinds` is the host it always was. For ONE prepared screen, on top of the app's own routes and screen:
+
+| What the app writes | What it is for | Goes when |
+|---|---|---|
+| dependencies `keliver-nav`, `keliver-nav-core-frame` | the navigation and the stock frame of the core schema | never (an app with navigation has the first) |
+| opt-ins `ExperimentalKeliverNavKindApi`, `ExperimentalKeliverNavRetentionApi` | the API is experimental | at stabilization |
+| `KeliverNavKind.simple<Route, Route.Detail>(` ... `)` | declares the screen as a kind | never |
+| `id = "detail"` | the kind's identity (listener, debug messages, tests) | could be derived from the route class (see below) |
+| `match = { it as? Route.Detail }` | which routes are this kind | could be derived from the route type |
+| `samples = listOf(...)` | the routes its generated tests open it with; tests only | could move to the test |
+| `dataArrives`, `revealable` (only when not the defaults) | how its data arrives; whether a reveal may show the shell first | never |
+| `{ route -> Screen(route?.id) }` | the screen; `route` is null while it is the shell | never: this is the screen |
+| `KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)` and the `CompositionLocalProvider` around the host | which frame retains the stack; one place per app | could be a default of the host (B3) |
+| `KeliverNavHost(nav, kinds = KeliverNavKinds(DetailKind))` | the one added argument of an ordinary host | never |
+| `is Route.Detail -> DetailKind.Destination(route)` | the screen's inline path: where nothing is prepared, or the host cannot | could go (see below) |
+| `KeliverNavPrepare(nav, DetailKind)` | says on which screen it is prepared, and when its data is there | when B3's idle policy prepares on its own |
+| a test class of six one-liners (`assertInertWhenPrepared(kind, fixtures)` ...) | the gates: nothing runs before the tap, nothing leaks, the rebind is the same, the shell is a loading look | never (the scaffolder writes it) |
+
+What the app does **not** write: the host feature name (above), the frame's widgets, a shell route, a "loaded" flag, a
+`LaunchedEffect` keyed so that the unbound key is harmless, the park or the dispose.
+
+**What could still go, costed, not built:**
+- **The `Destination` branch** (about 0.5 day, API addition): `KeliverNavHost` composes a kind's screen inline itself when the
+  content lambda has no branch for the route. The cost to the author is an `else ->` in the `when`, which gives up the compiler's
+  exhaustiveness over the routes, so it is a trade and not a pure win; today's branch is one line the compiler checks.
+- **`match` from the route type** (about 0.25 day, API addition): a `reified` overload, `KeliverNavKind.simple<Route, Route.Detail>(id) { }`
+  matching `is Route.Detail`; the explicit `match` stays for kinds that match on more than the class (a tab).
+- **`id`** (about 0.1 day): the route class's name. Not done: the id is what a stored report and a listener key on, and a renamed
+  class would change it silently.
+- **`samples`** (about 0.5 day): from the test instead of the declaration. Not done: the scaffolded tests and the portal's reading
+  of a kind both use the declaration's samples today.
+- **`KeliverNavPrepare` and the defaults' provider** go with B3's idle policy (about 3 agent-days, its own plan).
+- **The opt-ins** go when the API is stable, not before.
 
 ### Tests of a kind
 
-`keliver-nav-testing` (not published yet, JVM only) has the generated tests; the reference app declares its kind with `samples`
-but its tests are **not** run from the app: a guest module of the local-maven route is Kotlin/JS and the testing module is
-neither published nor JS. The app's kind is exercised on a device by the NF5 kind rows (`reference/inventory/ci/nf5`); the shape
-of a kind is exercised in-repo by `UsageDocTest` and by the testing module's own tests.
+`keliver-nav-testing` (not published yet, JVM only) has the generated tests. The reference app's kind is tested from **this
+repository's build**: `InventoryKindTest` compiles the app's own 0.5 port files (`logic` and `screens`, copied into the test
+build by `syncInventoryPort`) and runs the six assertions on the app's real `ItemKind`, `ItemPresenter` and `InventoryState`.
+The one stand-in is `StyledText`, the app's generated component, which cannot be built here: the test draws it as a text, and
+another test fails if the real file's parameters change. A device-free check of the screen's own texts (the shell is a loading
+look, the bound screen the route's item, the park leaves a shell again) is in the same file, and so is a test of the test: the
+pattern the example used to teach (reading the state's selection instead of the route) fails `assertDataArrival`. The app's kind
+is also exercised on a device by the NF5 kind rows (`reference/inventory/ci/nf5`), and the shape of a kind by `UsageDocTest`.
 
 ## Where it is on, and where it is not
 
@@ -96,6 +152,13 @@ Kinds are active only where the container can declare entry states: the host has
 frame is a `KeliverNavKindFrame`, **and** declares `keliver.nav.retainedContainer@2`. Elsewhere (an older host, the browser
 editor, depth 0) the content lambda runs for every route and `Destination(route)` composes the screen inline: no extra
 widget is emitted, and `KeliverNavPrepare` does nothing.
+
+**When kinds are declared and can never be active, keliver-nav says so once** (in debug: `println("keliver-nav: …")` and
+`KeliverNavController.kindController.debugErrors`, where #545 reports an app's own mistakes), with the reason and the fix: the
+host does not declare `retainedContainer@2`; the frame is not a `KeliverNavKindFrame`; the retention's depth is 0; or there is no
+frame at all (said when the app composes a `KeliverNavPrepare`, because an app that leaves preparation off provides none, on
+purpose). It says nothing where inline is right: a composition that is bound to no host (the browser editor) and a host older
+than host features declare no feature at all, so they are never reported.
 
 A route whose kind has nothing prepared, or an entry still being prepared, is composed **inline** at the tap (an ordinary
 entry; it is not parked afterwards).
@@ -118,8 +181,9 @@ entry; it is not parked afterwards).
   route in its key survives the park.
 - Work that needs the item: `route?.let { LaunchedEffect(it) { … } }`.
 - At a back the entry is **parked** (route null, held again) only if nothing from the visit is still running: a coroutine
-  that existed at the pop and is still active when the park has composed (a collector under `LaunchedEffect(Unit)`, a launch
-  in a remembered scope) makes keliver-nav dispose the entry, and the next tap composes inline. The check cannot see a
+  that existed at the pop and is still active when the park has composed (a collector under `LaunchedEffect(Unit)`, which runs
+  once per composition and not once per visit, so use `LaunchedOnceShown` for what belongs to a visit and `LaunchedOnReturn` for
+  what belongs to a return; or a launch in a remembered scope) makes keliver-nav dispose the entry, and the next tap composes inline. The check cannot see a
   coroutine launched in a detached job or an app-wide scope, nor `NonCancellable` work after cancellation.
 - A pop before the bind's first recomposition (a back inside the guest frame after the tap) parks the entry: the visit ran
   nothing, so there is nothing to leak.

@@ -38,6 +38,7 @@ import dev.keliver.nav.KeliverNavPrepare
 import dev.keliver.nav.LocalKeliverNavDefaults
 import dev.keliver.nav.core.CoreKeliverNavFrame
 import dev.keliver.nav.rememberKeliverNavController
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -60,16 +61,13 @@ sealed interface DocRoute {
 val DocDetailKind = KeliverNavKind.simple<DocRoute, DocRoute.Detail>(
   id = "detail",
   match = { it as? DocRoute.Detail },
-  samples = listOf(DocRoute.Detail("a"), DocRoute.Detail("b")),
+  samples = listOf(DocRoute.Detail("a"), DocRoute.Detail("b")), // the routes its generated tests open it with
 ) { route ->
-  Text(route?.id ?: "")
+  Text(route?.id ?: "") // the screen; route is null while it is the shell
 }
 
-/** The 0.5 hosts declare retainedContainer@2 (the entry states), not @1 (the host-back wiring): the frame is named for @2. */
-val DocNavDefaults = KeliverNavDefaults(
-  hostFrame = CoreKeliverNavFrame,
-  hostFrameFeature = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2,
-)
+/** keliver-nav picks the host feature itself: retainedContainer@2 (every 0.5 host declares it) or @1. */
+val DocNavDefaults = KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)
 
 @Composable
 fun DocApp() {
@@ -98,12 +96,30 @@ class UsageDocTest {
     assertTrue(retention.depth > 0)
   }
 
-  /** Why the line in the document is there: the defaults' own feature is @1, which no 0.5 template declares, so without it nothing is retained. */
+  /** The frame is chosen on a host that declares @1 too, as before the library picked the feature itself. */
   @Test
-  fun withoutNamingTwoTheFrameWouldNeverBeChosenOnATemplateHost() {
-    val plain = KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)
-    assertNull(plain.retentionFor(setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_2)))
-    assertEquals(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, plain.hostFrameFeature)
+  fun theDefaultsAlsoRetainOnAHostThatDeclaresOnlyOne() {
+    val retention = DocNavDefaults.retentionFor(setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1))
+    assertNotNull(retention)
+    assertTrue(retention.frame is KeliverNavKindFrame)
+    assertEquals(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, DocNavDefaults.hostFrameFeature, "the app names no feature")
+  }
+
+  /**
+   * The code the document shows is the code compiled above: the block of S1_USAGE.md's "What an app adds" is compared with the
+   * text between this file's markers, with the `Doc` prefix of the compiled names dropped. A change to one without the other
+   * fails here.
+   */
+  @Test
+  fun theDocumentShowsExactlyTheCodeThatIsCompiledHere() {
+    val doc = File("../docs/nf5-b2/S1_USAGE.md").readText()
+    val section = doc.substringAfter("## What an app adds").substringBefore("\n## ")
+    val docCode = section.substringAfter("```kotlin\n").substringBefore("\n```")
+    val source = File("src/test/kotlin/dev/keliver/nav/testing/UsageDocTest.kt").readText()
+    val compiled = source.substringAfter("// --- begin S1_USAGE \"What an app adds\" ---\n").substringBefore("\n// --- end S1_USAGE")
+    // Whitespace before a trailing comment is the document's alignment, not its content.
+    fun normal(code: String) = code.lines().map { it.trimEnd().replace(Regex(" +//"), " //") }.filter { it.isNotBlank() }.joinToString("\n")
+    assertEquals(normal(docCode), normal(compiled.replace(Regex("\\bDoc(?=[A-Z])"), "")))
   }
 
   /** An older host (no features) gets no retention from them: the kind's screen is composed inline. */

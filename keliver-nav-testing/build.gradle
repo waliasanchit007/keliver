@@ -28,4 +28,30 @@ dependencies {
   implementation projects.keliverComposeRootProtocolGuest
   implementation libs.kotlinx.serialization.json
   testImplementation projects.keliverComposeCoreCompose
+  testImplementation projects.keliverComposeIconsCoreCompose
 }
+
+// NF5 B2 S10: the reference app's REAL 0.5 port files (its logic and its two screens) are compiled into this module's tests, so
+// that `InventoryKindTest` runs the six generated assertions on the app's own kind declaration, presenter and state, not on a
+// copy. What is not the app's: the one component the screens use (`StyledText`, from the app's own component module, which
+// cannot be built here), stood in for by a Text in the test sources. The files are copied (a Sync) into a build directory, so
+// nothing of the app is on this module's source path.
+def inventoryPort = layout.buildDirectory.dir('inventory-port')
+def syncInventoryPort = tasks.register('syncInventoryPort', Sync) {
+  from(rootProject.file('reference/inventory/app-0.5/src/jsMain/kotlin')) {
+    include 'logic/**', 'screens/**'
+  }
+  // The port's only logic file that is the legacy app's own, unchanged (the port overlays the app, which keeps this one).
+  from(rootProject.file('reference/inventory/app/src/jsMain/kotlin/logic')) {
+    include 'InventoryPresenter.kt'
+    into 'logic'
+  }
+  into inventoryPort
+}
+sourceSets.test.kotlin.srcDir(inventoryPort)
+// Files the tests read with File(): declared, so that a change to one reruns them (an undeclared input is UP-TO-DATE).
+tasks.withType(Test).configureEach {
+  inputs.file(rootProject.file('docs/nf5-b2/S1_USAGE.md')).withPropertyName('usageDoc')
+  inputs.file(rootProject.file('reference/inventory/app-0.5/components/src/commonMain/kotlin/legacy/recipes/StyledText.kt')).withPropertyName('realStyledText')
+}
+tasks.matching { it.name == 'compileTestKotlin' }.configureEach { dependsOn syncInventoryPort }
