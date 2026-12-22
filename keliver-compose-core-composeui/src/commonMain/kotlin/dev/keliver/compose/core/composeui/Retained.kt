@@ -43,6 +43,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraEntrySection
@@ -275,7 +276,14 @@ internal class ComposeUiExtraRetained :
     }
   }
 
-  /** One host frame while a reveal is outstanding, and after any batch a driver cares to resolve: the machine's transitions. */
+  /**
+   * One host frame while a reveal is outstanding, and after any batch a driver cares to resolve: the machine's transitions.
+   *
+   * It runs BEFORE the frame's composition. A section that joins an entry in the same batch that binds it has not registered yet,
+   * so the machine can see the entry effective, end `Binding` and send `revealLive` a frame before the section holds it `Pending`.
+   * Nothing guards that here: the design forbids late sections (a section is a direct part of the chrome from the skeleton's first
+   * apply, SECTIONS.md, and [EntrySections]), so such an entry is the guest's error, drawn for one frame with the section at 0.
+   */
   internal fun resolveReveal() {
     entries.widgets.forEach { (it as? ComposeUiExtraRetainedEntry)?.noteEffectiveEpoch() }
     applyRevealEffects(revealMachine.resolve(revealView))
@@ -297,11 +305,17 @@ internal class ComposeUiExtraRetained :
 
   /** B4c's plug: a click on a row marked `revealsPrepared(kind)`, [preparedEntryKey] the kind's entry if it is effectively `Prepared`. */
   internal fun revealTap(kind: String, preparedEntryKey: String?): RevealTap {
+    // A guest without `reveal@1` has nothing to send: a reveal here would start a token no ack ever ends.
+    if (sendReveal == null) return RevealTap.Skipped("unsupported", emptyList())
     val tap = revealMachine.tap(kind, preparedEntryKey, displayedKey())
+    if (tap is RevealTap.Reveal) fingers.noteTap()
     shellPressed = false
     applyRevealEffects(tap.effects)
     return tap
   }
+
+  /** The fingers down in this container: a finger down at a tap never clicks (H4). */
+  private val fingers = Fingers()
 
   /** B4d's plug: the reveal's own back. True if the reveal took it. */
   internal fun revealBack(): Boolean {
@@ -318,7 +332,13 @@ internal class ComposeUiExtraRetained :
   }
 
   /** Whether the default indicator is on screen now (an inert shell, once its time has come or a finger pressed on it). */
-  internal val indicatorShown: Boolean get() = display().inert && indicatorOn
+  internal val indicatorShown: Boolean get() = drawnInert() && indicatorOn
+
+  /**
+   * Whether what is DRAWN is an inert shell: what input follows, read at the event (the machine can be inert while the list is
+   * drawn live: its entry removed by the guest, or a decline whose shell is gone). No object is made when no reveal is outstanding.
+   */
+  private fun drawnInert(): Boolean = revealMachine.state != null && display().inert
 
   private fun onShellPressed() {
     shellPressed = true
@@ -338,7 +358,14 @@ internal class ComposeUiExtraRetained :
         snapshotFlow { started.started }.collect { revealMachine.setStarted(it) }
       }
     }
-    if (revealMachine.state != null) {
+    val state = revealMachine.state
+    if (state is RevealState.Cancelled && state.released) {
+      // No limit is left to count: the list stays until the guest's ack (N3), and a frame every vsync would wait for it for
+      // as long as it takes, perhaps for ever. Resolve again when the ack or an entry changes, and not before.
+      LaunchedEffect(Unit) {
+        snapshotFlow { releasedWatch() }.collect { resolveReveal() }
+      }
+    } else if (state != null) {
       LaunchedEffect(Unit) {
         while (true) {
           counts.framesAsked++
@@ -346,6 +373,11 @@ internal class ComposeUiExtraRetained :
         }
       }
     }
+  }
+
+  /** What a released `Cancelled` waits on: the ack, and every entry's declared state and content (all that the machine reads then). */
+  private fun releasedWatch(): List<Any?> = listOf(revealAck) + entries.widgets.map { widget ->
+    (widget as? ComposeUiExtraRetainedEntry)?.let { listOf(it.key, it.state, it.epoch, it.contentEpoch, it.effective()) }
   }
 
   /** The index of the entry on screen under the ordinary rules (no reveal). */
@@ -459,11 +491,11 @@ internal class ComposeUiExtraRetained :
             // H4: from the click on, every pointer change is consumed before any entry sees it, including a finger that goes
             // down in the very frame of the click, on what the PREVIOUS layout drew (the hit path is chosen before this
             // container recomposes). Read here, at the event, and not from a modifier composed for it: that one would wait
-            // for the frame. A container with no reveal never takes this branch.
-            if (revealMachine.inert) {
-              if (event.changes.any { it.pressed && !it.previousPressed }) onShellPressed()
-              event.changes.forEach { it.consume() }
-            }
+            // for the frame. What is consumed is what is DRAWN inert (the machine can be inert while the list shows live: its entry
+            // removed, a decline whose shell is gone), and the fingers that were down when the reveal began, until they lift (a
+            // finger that sent nothing while inert would else click the list, or the live entry, on its lift). A guest that cannot
+            // reveal (no `reveal@1`) never starts one: nothing here for it.
+            if (sendReveal != null) fingers.onEvent(event.changes, drawnInert(), ::onShellPressed)
           }
         }
       },
@@ -474,14 +506,12 @@ internal class ComposeUiExtraRetained :
             val isInert = inert && index == shown
             RetainedSlot(hidden = index != shown, inert = isInert) {
               widget.value(Modifier.applyScoped(widget.modifier, null))
-              if (isInert) {
-                // New touches meet the scrim first and stop there; the indicator draws over the shell.
-                InertScrim { onShellPressed() }
-                if (indicatorOn) RevealIndicator()
-              }
             }
           }
         }
+        // The layer over the shell is a sibling of the entries, after them (so on top, and hit first), and not part of the entry's
+        // slot: the entry's constraints and size are the ones it had before the tap. New touches meet it first and stop there.
+        if (inert) InertLayer(onPress = ::onShellPressed, indicator = indicatorOn)
       },
     ) { measurables, constraints ->
       counts.layouts++
@@ -490,9 +520,10 @@ internal class ComposeUiExtraRetained :
       // entry while that content composes (NF5 B0b), after this container read the entry as effective, and this frame
       // must not place an entry whose section has just joined and not caught up (I14). Only the slots' `hidden` flag
       // (semantics, focus) is corrected by the next recomposition, one frame later. State read here is observed.
-      val displayNow = display()
-      val shownNow = displayNow.index
-      counts.placedInert = displayNow.inert
+      // With no reveal outstanding (every ordinary screen) no display object is made.
+      val displayNow = if (revealMachine.state != null) display() else null
+      val shownNow = displayNow?.index ?: shownIndex
+      counts.placedInert = displayNow?.inert == true
       val placeable = measurables.getOrNull(shownNow)?.measure(constraints)
       if (placeable != null) counts.measured++
       // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
@@ -501,21 +532,20 @@ internal class ComposeUiExtraRetained :
       // TODO(NF5 B3): the measure in the first frame after a finger lifts is a fling's first frame, in the visible
       // tree's layout. B3's "user input active" signal (touch down or a fling runs) replaces this container-local read.
       if (statesDeclared && !input.active) {
-        for (index in measurables.indices) {
+        for (index in 0 until minOf(measurables.size, widgets.size)) {
           if (index != shownNow && effectiveState(index) == EffectiveState.Prepared) {
             measurables[index].measure(constraints)
             counts.measured++
           }
         }
       }
+      // The layer over an inert shell (the last child, after the entries) takes the size the shell has: it asks nothing of it.
+      val layer = measurables.getOrNull(widgets.size)?.measure(Constraints.fixed(placeable?.width ?: 0, placeable?.height ?: 0))
       layout(placeable?.width ?: constraints.minWidth, placeable?.height ?: constraints.minHeight) {
-        if (placeable != null) {
-          counts.placed++
-          counts.placedKey = (widgets.getOrNull(shownNow) as? ComposeUiExtraRetainedEntry)?.key
-        } else {
-          counts.placedKey = null
-        }
+        counts.placedIndex = if (placeable != null) shownNow else -1
+        if (placeable != null) counts.placed++
         placeable?.place(0, 0)
+        layer?.place(0, 0)
       }
     }
   }
@@ -751,8 +781,8 @@ internal class RetainedCounts {
   var placed = 0
   var framesAsked = 0
 
-  /** The key of the entry the last layout placed, null if none: what is on screen. */
-  var placedKey: String? = null
+  /** The index of the entry the last layout placed, -1 if none: what is on screen. An index, so no state is read in placement. */
+  var placedIndex = -1
 
   /** Whether the entry the last layout placed was an inert shell. */
   var placedInert = false

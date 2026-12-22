@@ -131,13 +131,14 @@ internal class DrawBack : HostBackDispatcher {
  * The container as the host's protocol applier builds it, driven by hand: one call is one applied batch. Its reveal clock is
  * [now], set by the test (no test reads a real clock); what the machine asked for and sent is in [effects], [cancels], [lives].
  */
-internal class DrawHost {
+internal class DrawHost(handlesReveals: Boolean = true) {
   var now = 0L
   val container = ComposeUiExtraRetained().also { it.revealClock = { now } }
   val back = DrawBack()
   val backsToGuest = mutableListOf<String>()
   val probes = mutableMapOf<String, DrawProbe>()
   val effects = mutableListOf<RevealEffect>()
+  val reveals = mutableListOf<Pair<Int, String>>()
   val cancels = mutableListOf<Int>()
   val lives = mutableListOf<Int>()
   private val entries = mutableMapOf<String, ComposeUiExtraRetainedEntry>()
@@ -145,8 +146,12 @@ internal class DrawHost {
   init {
     container.onBack { backsToGuest += it }
     container.revealEffectSink = { effects += it }
-    container.cancelReveal { cancels += it }
-    container.revealLive { lives += it }
+    // A guest without `reveal@1` sets none of the three handles.
+    if (handlesReveals) {
+      container.reveal { token, key -> reveals += token to key }
+      container.cancelReveal { cancels += it }
+      container.revealLive { lives += it }
+    }
   }
 
   /** The batch that creates an entry on top of the stack, declaring [state] at [epoch] (state 0 declares nothing). */
@@ -235,10 +240,14 @@ internal fun ComposeUiTest.batch(change: () -> Unit) {
 }
 
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.startHost(host: DrawHost, extra: @Composable (@Composable () -> Unit) -> Unit = { it() }) {
+internal fun ComposeUiTest.startHost(
+  host: DrawHost,
+  containerModifier: Modifier = Modifier.size(200.dp),
+  extra: @Composable (@Composable () -> Unit) -> Unit = { it() },
+) {
   setContent {
     CompositionLocalProvider(LocalHostBackDispatcher provides host.back) {
-      extra { host.container.value(Modifier.size(200.dp)) }
+      extra { host.container.value(containerModifier) }
     }
   }
 }

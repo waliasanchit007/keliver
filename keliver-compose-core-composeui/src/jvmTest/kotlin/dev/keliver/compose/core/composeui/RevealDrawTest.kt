@@ -15,7 +15,10 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
@@ -62,7 +65,9 @@ class RevealDrawTest {
 
   /** What the container placed in its last layout, and what that entry's content says: the table's cells. */
   private fun DrawHost.screen(): String {
-    val key = container.counts.placedKey ?: return "nothing"
+    val index = container.counts.placedIndex
+    if (index < 0) return "nothing"
+    val key = (container.entries.widgets[index] as ComposeUiExtraRetainedEntry).key ?: return "nothing"
     return "$key${if (container.counts.placedInert) " (inert)" else ""}: ${probes[key]?.text}"
   }
 
@@ -420,6 +425,154 @@ class RevealDrawTest {
     assertEquals(0, host.probes.getValue("detail").clicks)
   }
 
+  /** Input follows what is DRAWN: a machine that is inert while the list shows live (its entry gone) takes clicks on the list. */
+  @Test
+  fun aClickOnTheListTheGuestRemovedTheRevealedEntryUnderTakesInputAtOnce() = runComposeUiTest {
+    val host = begin()
+    host.tap()
+    frame()
+    runOnUiThread { host.removeEntry("detail") }
+    frame()
+    assertEquals("list: list", host.screen())
+    assertTrue(host.container.revealMachine.inert, "the token is still outstanding")
+    onRoot().performTouchInput { click(Offset(100f, 20f)) }
+    assertEquals(1, host.probes.getValue("list").clicks, "what is drawn live takes the click")
+  }
+
+  @Test
+  fun aClickOnTheListADeclinedShellLeftTakesInputAtOnce() = runComposeUiTest {
+    val host = begin {
+      it.addEntry("list", ENTRY_STATE_SHOWN, 1)
+      it.content("list", 1, "list", box)
+      it.addEntry("detail", ENTRY_STATE_PREPARED, 1)
+      it.content("detail", 1, "shell", box)
+      it.addEntry("login", ENTRY_STATE_PREPARED, 1)
+      it.content("login", 1, "login shell", box)
+    }
+    val token = host.tap()
+    frame()
+    runOnUiThread {
+      host.answers(host.decline(token, "otherKind"))
+      host.declare("login", ENTRY_STATE_SHOWN, 2) // its content is behind: the shell stays
+    }
+    frame()
+    assertIs<RevealState.Declining>(host.container.revealMachine.state)
+    assertEquals("detail (inert): shell", host.screen())
+    runOnUiThread { host.removeEntry("detail") } // the declined entry is gone: the list is drawn
+    frame()
+    assertEquals("list: list", host.screen())
+    assertIs<RevealState.Declining>(host.container.revealMachine.state)
+    onRoot().performTouchInput { click(Offset(100f, 20f)) }
+    assertEquals(1, host.probes.getValue("list").clicks)
+  }
+
+  /** The list's two rows, `rowA` and `rowB`, and the shell. */
+  private fun ComposeUiTest.beginRows(): DrawHost = begin {
+    it.addEntry("list", ENTRY_STATE_SHOWN, 1)
+    it.rows("list", 1, listOf("rowA", "rowB"))
+    it.addEntry("detail", ENTRY_STATE_PREPARED, 1)
+    it.content("detail", 1, "shell", box)
+  }
+
+  private fun ComposeUiTest.tapRowAWithAFingerOnRowBDown(host: DrawHost): Int {
+    var token = 0
+    host.probes.getValue("rowA").onClick = { token = host.tap() }
+    onRoot().performTouchInput { down(1, Offset(100f, 80f)) } // a finger goes down on row B, and stays
+    onRoot().performTouchInput { click(Offset(100f, 20f)) } // another taps row A
+    assertTrue(token > 0, "the tap revealed")
+    return token
+  }
+
+  @Test
+  fun aFingerThatWasDownOnARowBeforeTheTapNeverClicksWhenItLiftsAfterTheShellIsLive() = runComposeUiTest {
+    val host = beginRows()
+    val rowB = host.probes.getValue("rowB")
+    val token = tapRowAWithAFingerOnRowBDown(host)
+    frame()
+    runOnUiThread {
+      host.answers(host.bind(token, "detail"))
+      host.declare("detail", ENTRY_STATE_SHOWN, 2)
+      host.content("detail", 2, "bound")
+    }
+    frame()
+    assertEquals("detail: bound", host.screen())
+    onRoot().performTouchInput { up(1) }
+    assertEquals(0, rowB.clicks, "the finger that was down before the tap clicks nothing, the hidden list's row included")
+    assertEquals(0, host.probes.getValue("detail").clicks)
+    onRoot().performTouchInput { click(Offset(100f, 20f)) }
+    assertEquals(1, host.probes.getValue("detail").clicks, "a new finger clicks as usual")
+  }
+
+  @Test
+  fun aFingerThatWasDownOnARowBeforeTheTapNeverClicksWhenItLiftsAfterACancelEither() = runComposeUiTest {
+    val host = beginRows()
+    val rowB = host.probes.getValue("rowB")
+    tapRowAWithAFingerOnRowBDown(host)
+    frame()
+    assertTrue(host.container.revealBack())
+    frame()
+    assertIs<RevealState.Cancelled>(host.container.revealMachine.state)
+    assertEquals(0, host.container.counts.placedIndex, "the list is drawn") // its probes are rowA and rowB, not `list`
+    assertFalse(host.container.counts.placedInert)
+    onRoot().performTouchInput { up(1) }
+    assertEquals(0, rowB.clicks, "the finger that was down before the tap clicks nothing in Cancelled")
+    onRoot().performTouchInput { click(Offset(100f, 80f)) }
+    assertEquals(1, rowB.clicks, "a new finger clicks the list as usual")
+  }
+
+  /** A guest without `reveal@1` has nothing to send: the tap starts no reveal, so nothing waits for an ack that cannot come. */
+  @Test
+  fun aTapOnAGuestThatCannotRevealIsSkippedAndChangesNothing() = runComposeUiTest {
+    val host = DrawHost(handlesReveals = false)
+    mainClock.autoAdvance = false
+    host.addEntry("list", ENTRY_STATE_SHOWN, 1)
+    host.content("list", 1, "list", box)
+    host.addEntry("detail", ENTRY_STATE_PREPARED, 1)
+    host.content("detail", 1, "shell", box)
+    startHost(host)
+    frame(2)
+    val tap = host.container.revealTap("detail", "detail")
+    assertEquals(RevealTap.Skipped("unsupported", emptyList()), tap)
+    frame(2)
+    assertNull(host.container.revealMachine.state)
+    assertEquals("list: list", host.screen())
+    assertTrue(host.effects.isEmpty())
+    assertEquals(0, host.container.counts.framesAsked)
+    onRoot().performTouchInput { click(Offset(100f, 20f)) }
+    assertEquals(1, host.probes.getValue("list").clicks)
+  }
+
+  /** The layer is a sibling of the entries: an entry that wraps its content keeps its size and its constraints while inert. */
+  @Test
+  fun theLayerOverTheShellLeavesTheSizeOfAnEntryThatWrapsItsContentAndItsConstraintsAsTheyWere() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    var size = androidx.compose.ui.unit.IntSize.Zero
+    val host = DrawHost()
+    host.addEntry("list", ENTRY_STATE_SHOWN, 1)
+    host.content("list", 1, "list") // no size: it wraps its text
+    host.addEntry("detail", ENTRY_STATE_PREPARED, 1)
+    host.content("detail", 1, "shell")
+    val loose = Modifier.sizeIn(maxWidth = 300.dp, maxHeight = 300.dp).onGloballyPositioned { size = it.size }
+    startHost(host, loose)
+    frame(2)
+    val shell = host.probes.getValue("detail")
+    val idleConstraints = shell.lastConstraints
+    val token = host.tap()
+    frame(2)
+    assertEquals("detail (inert): shell", host.screen())
+    assertTrue(size.width in 1 until 300 && size.height in 1 until 300, "the container wraps the shell ($size): the layer asks nothing of it")
+    assertEquals(idleConstraints, shell.lastConstraints, "the entry's constraints are those it was measured with while idle")
+    val inertSize = size
+    runOnUiThread {
+      host.answers(host.bind(token, "detail"))
+      host.declare("detail", ENTRY_STATE_SHOWN, 2)
+      host.content("detail", 2, "shell")
+    }
+    frame(2)
+    assertEquals("detail: shell", host.screen())
+    assertEquals(inertSize, size, "and its size does not change at the moment it goes live")
+  }
+
   @Test
   fun aPressOnTheShellShowsTheIndicatorAtOnce() = runComposeUiTest {
     val host = begin()
@@ -485,6 +638,51 @@ class RevealDrawTest {
     assertEquals("list: list", host.screen(), "but the list stays until the ack (N3)")
     runOnUiThread { host.ack(token) }
     frame()
+    assertNull(host.container.revealMachine.state)
+  }
+
+  /** The spec accepts the list staying until an ack that may never come; it does not accept a frame every vsync for it. */
+  @Test
+  fun onceCancelLimitReleasedItTheLoopAsksForNoMoreFramesAndALateAckOrAnEntryChangeStillEndsIt() = runComposeUiTest {
+    val host = begin()
+    val token = host.tap()
+    host.now = REVEAL_LIMIT_MS
+    frame(2)
+    host.now = REVEAL_LIMIT_MS + CANCEL_LIMIT_MS
+    frame(2)
+    val state = host.container.revealMachine.state
+    assertTrue(state is RevealState.Cancelled && state.released, "released: back is let go, the list stays ($state, asked ${host.container.counts.framesAsked})")
+    val asked = host.container.counts.framesAsked
+    frame(60) // a second of frames, and no ack
+    assertEquals(asked, host.container.counts.framesAsked, "no frame is asked for after the release")
+    assertEquals("list: list", host.screen())
+    // An ack that lists an entry the host has not reached: not over yet.
+    runOnUiThread { host.ack(token, "detail" to 3) }
+    frame(2)
+    assertIs<RevealState.Cancelled>(host.container.revealMachine.state)
+    assertEquals(asked, host.container.counts.framesAsked)
+    // The entry reaches that epoch: the change alone resolves it.
+    runOnUiThread {
+      host.declare("detail", ENTRY_STATE_PREPARED, 3)
+      host.content("detail", 3, "shell")
+    }
+    frame(2)
+    assertNull(host.container.revealMachine.state, "the entries changed: it resolves again, and ends")
+    assertEquals(asked, host.container.counts.framesAsked)
+  }
+
+  @Test
+  fun aLateAckAloneEndsAReleasedCancelledReveal() = runComposeUiTest {
+    val host = begin()
+    val token = host.tap()
+    host.now = REVEAL_LIMIT_MS
+    frame(2)
+    host.now = REVEAL_LIMIT_MS + CANCEL_LIMIT_MS
+    frame(2)
+    val state = host.container.revealMachine.state
+    assertTrue(state is RevealState.Cancelled && state.released)
+    runOnUiThread { host.ack(token) }
+    frame(2)
     assertNull(host.container.revealMachine.state)
   }
 
