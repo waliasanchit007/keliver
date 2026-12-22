@@ -49,8 +49,10 @@ entry; it is not parked afterwards).
   that in a `LaunchedEffect` keyed on the route.
 - An exception thrown by a released effect is reported to the host exactly as one from the plain path is (the entry's
   effects take the host scope's `CoroutineExceptionHandler`).
-- Anything keyed on the route (`LaunchedEffect(route)`, `produceState(null, route)`, `remember(route)`) is the way to keep
-  one visit's data out of the next. State remembered with no route in its key survives the park.
+- To keep one visit's data out of the next, use `val order = remember(id) { mutableStateOf<Order?>(null) }` with
+  `LaunchedEffect(id) { if (id != null) order.value = load(id) }`. Not `produceState(null, id)`: a changed key restarts
+  its producer but keeps its value, while `remember(id)` starts fresh in the same composition. State remembered with no
+  route in its key survives the park.
 - Work that needs the item: `route?.let { LaunchedEffect(it) { … } }`.
 - At a back the entry is **parked** (route null, held again) only if nothing from the visit is still running: a coroutine
   that existed at the pop and is still active when the park has composed (a collector under `LaunchedEffect(Unit)`, a launch

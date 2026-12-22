@@ -1210,10 +1210,15 @@ the reference app's Style B screen, not only on the three-way app.
   ```kotlin
   @Composable fun OrderPresenter(id: Long?): OrderModel {
     if (id == null) return OrderModel.Loading            // the shell: the loading UI (3.4)
-    val order by produceState<Order?>(null, id) { value = orders.load(id) }   // keyed on id
-    return order?.let(OrderModel::Ready) ?: OrderModel.Loading
+    val order = remember(id) { mutableStateOf<Order?>(null) }                 // fresh for every item
+    LaunchedEffect(id) { order.value = orders.load(id) }
+    return order.value?.let(OrderModel::Ready) ?: OrderModel.Loading
   }
   ```
+
+  Not `produceState(null, id)`: a changed key restarts its producer but keeps its value, so a
+  parked entry bound to item 8 would show item 7's data; `remember(id)` starts fresh in the same
+  composition.
 
   A presenter that collects `orders.updates()` in a `LaunchedEffect(Unit)` instead fails the park
   check.
@@ -1280,8 +1285,9 @@ KeliverNavHost(controller, kinds = KeliverNavKinds { r -> if (r is Route.Detail 
 
 @Composable fun DetailScreen(id: Long?) {
   // Work that needs the item runs only while it is there: it starts at the bind, stops at the park.
-  val order = if (id != null) produceState<Order?>(null, id) { value = load(id) }.value else null
-  DetailLayout(order)   // ONE layout: with order == null it is the loading UI, and so the shell;
+  val order = remember(id) { mutableStateOf<Order?>(null) }
+  LaunchedEffect(id) { if (id != null) order.value = load(id) }
+  DetailLayout(order.value)   // ONE layout: with order == null it is the loading UI, and so the shell;
 }                       // the data fills it in place (a separate DetailLoading() would be replaced)
 // On the list, once its data is there:
 KeliverNavPrepare(controller, DetailKind)

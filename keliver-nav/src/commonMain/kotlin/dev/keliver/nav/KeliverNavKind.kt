@@ -61,8 +61,10 @@ public enum class KeliverNavDataArrives {
  *   must not be in them: analytics, a read that marks something as seen or read, a request that changes
  *   the server's state, anything a user who never opens the screen must not have caused. Put it in a
  *   `LaunchedEffect` keyed on the route.
- * - A `produceState`/`remember` keyed on the route (not on a constant) is the only way to keep the previous
- *   visit's data out of the next, and work that needs the item is written `route?.let { LaunchedEffect(it) { … } }`.
+ * - Keep the previous visit's data out of the next with `val order = remember(id) { mutableStateOf<Order?>(null) }`
+ *   and `LaunchedEffect(id) { if (id != null) order.value = load(id) }`. Not `produceState(null, id)`: a changed
+ *   key restarts its producer but keeps its value, while `remember(id)` starts fresh in the same composition.
+ *   Work that needs the item is written `route?.let { LaunchedEffect(it) { … } }`.
  *   An effect keyed on a constant outlives the visit and makes the entry unparkable (the park check disposes it).
  */
 @ExperimentalKeliverNavKindApi

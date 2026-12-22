@@ -153,9 +153,10 @@ the screen's Style B pair changes in three ways:
 @Composable
 fun OrderPresenter(id: Long?, events: Flow<OrderEvent>): OrderModel {
   var note by remember(id) { mutableStateOf("") }                          // keyed on the item, not on Unit
-  val order by produceState<Order?>(null, id) { if (id != null) value = orders.load(id) }
+  val order = remember(id) { mutableStateOf<Order?>(null) }                // fresh for every item
+  LaunchedEffect(id) { if (id != null) order.value = orders.load(id) }
   LaunchedEffect(id) { if (id != null) events.collect { /* … */ } }        // gone at the park, not a leak
-  return OrderModel(note, order)                                           // order == null: the loading look
+  return OrderModel(note, order.value)                                       // order == null: the loading look
 }
 
 val OrderKind = KeliverNavKind.simple<Route, Route.Order>("order", { it as? Route.Order }) { route ->
@@ -165,9 +166,10 @@ val OrderKind = KeliverNavKind.simple<Route, Route.Order>("order", { it as? Rout
 
 - **The shell is the loading look.** With `route == null` the screen draws what it draws while loading, with no data
   of any item; `route == null` must never load anything (`if (id != null)`).
-- **Everything that depends on the item is keyed on it** (`produceState(null, id)`, `remember(id)`,
-  `LaunchedEffect(id)`): the entry is reused for item 8 after item 7, and state keyed on nothing would show item 7's
-  data under item 8. An effect that outlives the visit (`LaunchedEffect(Unit) { flow.collect … }`) makes the park check
+- **Everything that depends on the item is keyed on it**: state in `remember(id) { mutableStateOf(null) }`, its load
+  in `LaunchedEffect(id)`. The entry is reused for item 8 after item 7, and state keyed on nothing would show item 7's
+  data under item 8. Do not use `produceState(null, id)` for this: a changed key restarts its producer but keeps its
+  value, while `remember(id)` starts fresh in the same composition. An effect that outlives the visit (`LaunchedEffect(Unit) { flow.collect … }`) makes the park check
   dispose the entry at every back, so it works without the gain.
 - **Loads start at the show.** Coroutines are held while the entry is the shell and start once the bind has applied.
   A plain `SideEffect` or `DisposableEffect` body is *not* held and runs at prepare time: analytics and anything

@@ -170,7 +170,7 @@ which the new epoch is composed over the previous visit's data or events, in any
 **What the shape still does not cover:** state the author keeps **outside** those three. A `remember { … }`
 *inside a section* persists across visits (the section's composition is kept: that is what keeps its nodes, I4b);
 an app-global holder (a singleton `StateFlow` with "the last order") can hold the previous visit's item;
-a presenter-less **simple** kind's `produceState` keyed wrongly keeps its value (the coalesced-park finding). None
+a presenter-less **simple** kind's `produceState`, even keyed on the item, keeps its value when the key changes (the coalesced-park finding). None
 is visible to the epoch rule, because the content really is at the new epoch. Three things bound it, none of them
 a promise: (1) the **per-visit helpers** (`rememberPerVisit` is `remember(epoch)`), (2) the park-time
 **inertness tests**, and above all (3) **`assertRebindEquivalent(kind)`** (3.4 of the plan): a fresh `Detail(N)`
@@ -336,7 +336,8 @@ and a section is handed `model = entry.model.value` **only if `entry.model.epoch
   same frame**: the 99-node cost of 3.3, **not gated by I14** (I14 gates epochs, not later data).
 - **Per-visit local state in sections** (`remember`) is the author's: `rememberPerVisit {}` is `remember(epoch)`.
 - **A simple kind (S1) has no presenter parameter**: its one composition calls the screen's presenter inline
-  and the author keys it as 3.3 of the plan says (`produceState(null, id)`, `remember(route)`); putting
+  and the author keys it as 3.3 of the plan says (`remember(id) { mutableStateOf(null) }` with `LaunchedEffect(id)`,
+  never `produceState(null, id)`, whose value survives a key change); putting
   `key(epoch)` around a simple kind's content would replace its nodes at every bind and defeat I4b. A later,
   additive **presenter overload of `simple`** can give a simple kind the entry-owned state composition above
   (about +1 day, in S2's presenter work; not in the simple-kind-only scope of 9).
