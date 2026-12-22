@@ -128,6 +128,10 @@ class CanvasCorpusTest {
     // default spring where the compiled sample sends the tween. Exact cause: the spec is read and kept in the document, not drawn.
     "GeneratedCorpus.kt:S008" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
     "GeneratedCorpus.kt:S010" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
+    // MS4-29 (slot parameter): S287's content now reads and draws, so its one remaining difference shows: Scaffold's
+    // `floatingActionButtonPosition = FabPosition.Center` is read by ingest and kept in the document, but the generated renderer sends the
+    // stub's default (`FabPosition.End`, tag 6) for that parameter, as it does for every call record it has no codec for.
+    "GeneratedCorpus.kt:S287" to "floatingActionButtonPosition: the canvas sends the stub's default FabPosition.End, the compiled sample sends Center (tag 6)",
   )
 
   private fun generated(file: String, entries: List<CorpusEntry>): List<Sample> {
@@ -271,6 +275,16 @@ class CanvasCorpusTest {
   /** The problems each not-drawn sample reported, for the totals file (so no cause hides in a count). */
   private val reported = mutableMapOf<String, List<String>>()
 
+  /**
+   * MS4-29: a padding slot's handle (`Scaffold`'s measured padding) comes from a counter of the whole guest process, so the same
+   * screen sent twice in one run carries different ids. Both captures of a sample start it at 1, so equal protocols are equal bytes.
+   */
+  private fun resetPaddingHandles() {
+    val next = Class.forName("dev.keliver.compose.foundation.layout.HostPaddingValues").getDeclaredField("next")
+    next.isAccessible = true
+    next.setInt(null, 1)
+  }
+
   private fun run(s: Sample): Outcome {
     val rec = Recognizer.recognize(s.file, sourceOf(s), asComponent = true)
       ?: return Outcome(s, "RawCode", null).also { reported["${s.file}:${s.function}"] = listOf("not read by the recognizer") }
@@ -280,6 +294,7 @@ class CanvasCorpusTest {
     }
     val problems = mutableListOf<String>()
     val env = testEnv(bind = { s.binds[it] }, problem = { problems += it })
+    resetPaddingHandles()
     val canvas = GuestWire { ComposeCanvas(rec.root, env) }
     val actual = try {
       canvas.take()
@@ -292,6 +307,7 @@ class CanvasCorpusTest {
       return Outcome(s, priority.firstOrNull { it in causes } ?: causes.first(), null)
     }
     val call = s.call ?: return Outcome(s, "no compiled call", null)
+    resetPaddingHandles()
     val compiled = GuestWire { call() }
     val expected = try {
       compiled.take()
@@ -385,7 +401,11 @@ class CanvasCorpusTest {
     // #499 / U73: StaggeredDots.kt adds two samples (Dot, StaggeredDots), both RawCode (`graphicsLayer {}` and a private helper are not read): 609 -> 611, RawCode 292 -> 294.
     // MS4-20c (PR #528): + 3 samples (one explicit `animateItem` per scope): exempt 3 -> 4 (S098, the canvas draws the default specs) and
     // lazy grid, pager or carousel 22 -> 24 (the grid's and the staggered grid's).
+    // MS4-29 (slot parameter): `Scaffold { padding -> }` and `BottomSheetScaffold` read and draw: S286, S005, S006 and ScaffoldList draw
+    // and equal (a count literal `items(12)` is drawn as the indices 0 until 12), S287 draws with a named exemption (FabPosition); the hand
+    // ScaffoldScreen, ScaffoldArithmetic and M3ScaffoldComplete read their padding but stay RawCode on their next cause. RawCode 298 -> 293,
+    // drawn and equal 242 -> 246, exempt 4 -> 5.
     // MS4-51b (PR #523): + 1 hand sample (PerFrameTriplePanel, per-frame lambdas: RawCode).
-    const val EXPECTED_TOTALS = "622 samples: {K11 event=1, RawCode=299, drawn and equal=242, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    const val EXPECTED_TOTALS = "622 samples: {K11 event=1, RawCode=294, drawn and equal=246, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
   }
 }

@@ -47,7 +47,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else null,
         containerColor = containerColor,
         contentColor = contentColor,
-        content = { _ -> slots.Render("content", null) },
+        content = { slotValue -> slots.Render("content", null, slotValue) },
       )
     }
     "dev.keliver.compose.material3.AlertDialog#3" -> {

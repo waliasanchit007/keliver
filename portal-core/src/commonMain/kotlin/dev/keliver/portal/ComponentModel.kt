@@ -105,6 +105,13 @@ public val RESERVED_COMPONENT_NAMES: Set<String> = setOf("Condition", "Repeat", 
 public const val COMPONENT_FORWARDS_MODIFIER_PROP: String = "portal.forwardsModifier"
 
 /**
+ * MS4-29 (slot parameter): a generated widget whose content lambda declares a parameter the content may use
+ * (`Scaffold { innerPadding -> … }`) carries one prop `portal.slotParam:<slot name>` whose String value is the author's own name
+ * for it (`it` when the lambda declares none). A `Bind` of that name, inside the slot, reads the value the owner passes.
+ */
+public const val SLOT_PARAM_PROP_PREFIX: String = "portal.slotParam:"
+
+/**
  * The ONE spelling of the diagnostic the relay's component registry gives a
  * component on a dependency cycle (it is marked opaque). The editor reads it
  * back through [onDependencyCycle]; nothing else should match the text.

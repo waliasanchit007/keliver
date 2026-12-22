@@ -27,6 +27,7 @@ import dev.keliver.portal.LegacyCatalog
 import dev.keliver.portal.PropKind
 import dev.keliver.portal.PropSpec
 import dev.keliver.portal.RESERVED_COMPONENT_NAMES
+import dev.keliver.portal.SLOT_PARAM_PROP_PREFIX
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.document.Contract
 import dev.keliver.portal.document.DocNode
@@ -58,6 +59,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 /**
  * The Portal Compose recognizer (design §3/§5): turns a screen .kt into a
@@ -556,6 +558,13 @@ object Recognizer {
     private val itemValueTypes = HashMap<String, String>()
 
     /**
+     * MS4-29: the parameters of the slot lambdas around the statement being read (`Scaffold { innerPadding -> }`), by the author's
+     * name to their guest type. Only a whole argument of that type reads them (`Modifier.padding(innerPadding)`, `contentPadding =
+     * innerPadding`): a Bind of the name, which the canvas gives the owner's real value.
+     */
+    private val slotParams = HashMap<String, String>()
+
+    /**
      * MS4-29e: the Int index names in scope: the parameter of `items(count) { index -> }`, the first of `itemsIndexed { index, item -> }`
      * and a pager's `{ page -> }` (the implicit `it` of the one-parameter forms too). A template reads one as a bare binding.
      */
@@ -727,9 +736,11 @@ object Recognizer {
         val had = itemVar in itemTypes
         val outer = itemTypes[itemVar]
         itemTypes[itemVar] = itemMemberTypes(items)
+        val outerSlot = slotParams.remove(itemVar) // the item hides an enclosing slot parameter of its name
         val children = try {
           bodyStmts.map { statementToNode(it, itemScope + itemVar, parentType) }
         } finally {
+          outerSlot?.let { slotParams[itemVar] = it }
           if (had) itemTypes[itemVar] = outer else itemTypes.remove(itemVar)
         }
         return DocNode.Widget(
@@ -946,9 +957,59 @@ object Recognizer {
       val slotArgs = b.args.filterKeys { e.param(it)?.kind == "slot" }.entries.sortedBy { it.value.textOffset }
       fun slotChildren(name: String, arg: org.jetbrains.kotlin.psi.KtValueArgument, parentType: String): List<DocNode> {
         val lambda = ComposeSyntax.lambdaOf(arg)!!
-        val slotVariable = lambda.valueParameters.firstOrNull()?.name
-        if (slotVariable != null) {
-          return listOf(raw(lambda, "slot parameter `$slotVariable` is outside the Compose ingest subset"))
+        // MS4-29: the lambda's own parameter, read only where the generator's metadata gives the slot one we know (`padding`).
+        val declaredParams = lambda.valueParameters
+        var paramName: String? = null
+        val slot = e.param(name)
+        if (slot?.slotArg == "padding") {
+          val d = declaredParams.singleOrNull()
+          when {
+            declaredParams.size > 1 -> return listOf(raw(lambda, "`$name`'s content takes one parameter (the PaddingValues), not ${declaredParams.size}"))
+            d == null -> paramName = "it" // the implicit `it`
+            d.name == null -> return listOf(raw(lambda, "a destructured slot parameter is outside the Compose ingest subset"))
+            d.typeReference != null -> return listOf(raw(lambda, "slot parameter `${d.name}` of `$name` is written with a type; the ingest reads the plain `{ ${d.name} -> … }` form only"))
+            d.name == "_" -> {} // declared and unused: nothing to read
+            else -> paramName = d.name
+          }
+          paramName?.let { n ->
+            val taken = when (val c = ctx) {
+              is NameCtx.Screen -> n == c.bindingsParam
+              is NameCtx.Component -> n in c.valueParams || n in c.eventParams || n in c.slotParams
+            }
+            if (taken) return listOf(raw(lambda, "slot parameter `$n` has the name of the ${if (ctx is NameCtx.Screen) "screen's Bindings" else "component's own parameter"}; rename it to read it"))
+            // A name a Bindings field or a class property of the file also has would be written (or read back) as the field, not the
+            // parameter: `Modifier.padding(b.padding)`, or the canvas giving the field the slot's value. Refused by name, as `b` is.
+            val clash = when {
+              (ctx as? NameCtx.Screen)?.fieldTypes?.containsKey(n) == true -> "the screen's Bindings field"
+              lambda.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>().any { it.isMember && it.name == n } ->
+                "a class property of this file"
+              // The Bindings are declared elsewhere: a field of that name is seen only where the body reads it (`b.padding`).
+              (ctx as? NameCtx.Screen)?.bindingsParam?.let { b -> readsBindingsField(lambda, b, n) } == true -> "a Bindings field this body reads (`${(ctx as NameCtx.Screen).bindingsParam}.$n`)"
+              else -> null
+            }
+            if (clash != null) return listOf(raw(lambda, "slot parameter `$n` has the name of $clash; rename it to read it"))
+          }
+        } else if (declaredParams.isNotEmpty()) {
+          val n = declaredParams.first().name ?: "(destructured)"
+          val what = when (slot?.slotArg) {
+            "placer" -> "a composable to place"
+            "constraints" -> "a scope, not a parameter"
+            "inline" -> "inline content"
+            else -> "not one this slot's metadata declares"
+          }
+          return listOf(raw(lambda, "slot parameter `$n` of `$name` is $what; only a PaddingValues slot parameter is read"))
+        }
+        paramName?.let { props[SLOT_PARAM_PROP_PREFIX + name] = PropValue.Lit("s", s = it) }
+        // A name this lambda declares shadows an enclosing slot parameter, item scalar, index and item type of the same name.
+        val shadowed = paramName?.let { slotParams[it] }
+        val outerScalar = paramName?.let { itemScalarTypes.remove(it) }
+        val outerIndexNames = indexNames
+        val hadItemType = paramName != null && paramName in itemTypes
+        val outerItemType = paramName?.let { itemTypes[it] }
+        if (paramName != null) {
+          slotParams[paramName] = ComposeValues.PADDING_VALUES
+          indexNames = outerIndexNames - paramName
+          itemTypes.remove(paramName)
         }
         // The content gives its scope to what it holds (a slot with no receiver adds none: the outer one stays visible).
         val given = cc.scopeOf(parentType)
@@ -957,6 +1018,12 @@ object Recognizer {
           return lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, itemScope, parentType) }
         } finally {
           if (given != null) scopeChain.removeAt(scopeChain.lastIndex)
+          if (paramName != null) {
+            if (shadowed != null) slotParams[paramName] = shadowed else slotParams.remove(paramName)
+            outerScalar?.let { itemScalarTypes[paramName] = it }
+            indexNames = outerIndexNames
+            if (hadItemType) itemTypes[paramName] = outerItemType else itemTypes.remove(paramName)
+          }
         }
       }
       val children = if (single != null) {
@@ -987,10 +1054,13 @@ object Recognizer {
       val scope = if (name == "_") itemScope else itemScope + name
       val outerIndex = indexNames
       indexNames = if (name == "_") outerIndex else outerIndex + name
+      val outerSlot = slotParams[name] // the page parameter hides an enclosing slot parameter of its name
+      slotParams.remove(name)
       val children = try {
         // MS4-29e: a carousel item's content is in CarouselItemScope (`maskClip`), a pager's page in none.
         lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (carousel) "lazy:carousel" else "lazy:page") }
       } finally {
+        outerSlot?.let { slotParams[name] = it }
         indexNames = outerIndex
       }
       return DocNode.Widget(track(nextTemp(), lambda), "lazy:page", mapOf("item" to PropValue.Lit("s", s = name)), children = children)
@@ -1071,6 +1141,9 @@ object Recognizer {
       // MS4-29f: a name this block declares shadows an outer scalar item; its own item is one when the list's element is a scalar.
       val outerScalars = HashMap(itemScalarTypes)
       (declared + implicit).forEach { itemScalarTypes.remove(it) }
+      // The same names hide an enclosing slot parameter (`Scaffold { padding -> … items(xs) { padding -> } }`, an implicit `it`).
+      val outerSlotParams = HashMap(slotParams)
+      (declared + implicit).forEach { slotParams.remove(it) }
       // An item named like an enclosing index (a pager's implicit `it`, an outer `index`) would read as that index: not read.
       if (typed != null && typed !in indexNames) scalarElementType(field!!)?.let { itemScalarTypes[typed] = it }
       val outerIndex = indexNames
@@ -1080,6 +1153,8 @@ object Recognizer {
         lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "$blockScope$name") }
       } finally {
         indexNames = outerIndex
+        slotParams.clear()
+        slotParams.putAll(outerSlotParams)
         if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
         itemScalarTypes.clear()
         itemScalarTypes.putAll(outerScalars)
@@ -1122,6 +1197,20 @@ object Recognizer {
           ?: no("`${t.oneLine()}` is not an action (`{ b.x() }`, `b::x`, or a component's event parameter)")
       }
       if (t == "null") return if (p.nullable) PropValue.Lit("c", s = "null") else no("`null` for the non-null `${p.name}`")
+      // MS4-29: a slot lambda's parameter is read as a WHOLE argument of its own type, never inside an expression or a template.
+      if (slotParams.isNotEmpty()) {
+        val own = slotParams[t]
+        if (own != null) {
+          return if (own == p.type?.removeSuffix("?")) {
+            PropValue.Bind(t)
+          } else {
+            no("slot parameter `$t` is a ${own.substringAfterLast('.')}, not a ${p.type?.substringAfterLast('.') ?: "value of `${p.name}`"}")
+          }
+        }
+        mentionedSlotParam(ve)?.let {
+          return no("slot parameter `$it` is read only as a whole argument (`Modifier.padding($it)`, `contentPadding = $it`), not inside `${t.oneLine().take(60)}`")
+        }
+      }
       if (t in itemScope) {
         val actualType = itemValueTypes[t]
         return if (actualType == null || actualType == p.type) {
@@ -1164,6 +1253,31 @@ object Recognizer {
           is ComposeValues.Read.No -> no(r.why)
         }
       }
+    }
+
+    /** Whether [lambda]'s body reads the field [field] of the Bindings parameter [bindings] (`b.padding`, `b::padding`). */
+    private fun readsBindingsField(lambda: KtLambdaExpression, bindings: String, field: String): Boolean {
+      val body = lambda.bodyExpression ?: return false
+      return body.collectDescendantsOfType<KtDotQualifiedExpression>().any { it.receiverExpression.text == bindings && it.selectorExpression?.text?.substringBefore('(') == field } ||
+        body.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtCallableReferenceExpression>().any {
+          it.receiverExpression?.text == bindings && it.callableReference.getReferencedName() == field
+        }
+    }
+
+    /**
+     * MS4-29: a slot parameter in scope that [e] names other than as a call's own name, a selector (`x.innerPadding`) or an
+     * argument label: a use in an expression, which the ingest does not read. Names inside string literals are not uses
+     * (`Text("take it easy")` with an implicit `it`); a `$it` / `${it}` template entry is.
+     */
+    private fun mentionedSlotParam(e: KtExpression): String? {
+      val refs = (listOf(e) + e.collectDescendantsOfType<KtExpression>()).filterIsInstance<org.jetbrains.kotlin.psi.KtNameReferenceExpression>()
+      return refs.firstOrNull { r ->
+        val parent = r.parent
+        r.getReferencedName() in slotParams &&
+          !(parent is org.jetbrains.kotlin.psi.KtDotQualifiedExpression && parent.selectorExpression === r) &&
+          !(parent is KtCallExpression && parent.calleeExpression === r) &&
+          parent !is org.jetbrains.kotlin.psi.KtValueArgumentName
+      }?.getReferencedName()
     }
 
     /**

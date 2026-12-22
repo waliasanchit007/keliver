@@ -114,6 +114,8 @@ class ComposeCatalog(
     val optional: Boolean,
     /** The parameter's KDoc (`@param`), first sentence, or null. */
     val doc: String? = null,
+    /** A slot lambda's argument, from the generator's metadata (`padding`, `constraints`, `placer`, `inline`); null = the lambda takes none. */
+    val slotArg: String? = null,
   ) {
     /** A call must pass it (Kotlin requires an argument for a parameter without a default, nullable or not). */
     val required: Boolean get() = when (kind) {
@@ -126,6 +128,11 @@ class ComposeCatalog(
   private val widgetsByGuest: Map<String, List<Entry>> = widgets.groupBy { it.guest }
   private val modifiersByName: Map<String, List<Entry>> = modifiers.groupBy { it.name }
   private val byType: Map<String, Entry> = widgets.associateBy { it.type }
+
+  private val widgetsBySimpleName: Map<String, List<Entry>> = widgets.groupBy { it.guest.substringAfterLast('.') }
+
+  /** Every widget whose guest name ends in [simpleName] (a call's callee as written, imports not resolved), or empty. */
+  internal fun widgetsNamed(simpleName: String): List<Entry> = widgetsBySimpleName[simpleName].orEmpty()
 
   /** Every overload of the widget [guest] names, or empty. */
   fun widgetOverloads(guest: String): List<Entry> = widgetsByGuest[guest].orEmpty()
@@ -302,6 +309,7 @@ class ComposeCatalog(
             scope = s(po, "scope"),
             optional = po["optional"]?.jsonPrimitive?.booleanOrNull == true,
             doc = s(po, "doc"),
+            slotArg = s(po, "slotArg"),
           )
         },
       ).also { it.receiverScope = s(o, "receiverScope") }

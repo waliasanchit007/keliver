@@ -1947,8 +1947,15 @@ class Emitter(
         when (c.kind) {
           ParamKind.MODIFIER -> args += "$n = modifier"
           ParamKind.SLOT -> {
-            // A slot that takes a value (a padding handle, the placed composable) ignores it: the canvas draws the document's children.
-            val lambda = if (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.PLACER) "{ _ -> slots.Render(\"$n\", null) }" else "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
+            // A slot that takes a value: the placed composable is ignored (the canvas draws the document's children); the padding is the
+            // value the owner measured, handed to the content under the author's own name for it (MS4-29: `Scaffold { innerPadding -> }`).
+            val lambda = if (c.slotArg == SlotArg.PADDING) {
+              "{ slotValue -> slots.Render(\"$n\", null, slotValue) }"
+            } else if (c.slotArg == SlotArg.PLACER) {
+              "{ _ -> slots.Render(\"$n\", null) }"
+            } else {
+              "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
+            }
             // Parenthesised: after `if (…)` a bare `{ … }` is a block, not the lambda.
             // A slot the node leaves out that has a default (a tab row's indicator) gets the stub's own default, as a compiled call would.
             val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }

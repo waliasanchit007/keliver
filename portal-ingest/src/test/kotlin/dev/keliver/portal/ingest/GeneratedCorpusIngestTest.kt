@@ -148,12 +148,13 @@ class GeneratedCorpusIngestTest {
       // (the same cause in the hand-written files is pinned by the row inventory below).
       // Then `fadeIn()` / `fadeOut()` (no arguments) and `tween(300)`: "not in the ED0 value table" 3 -> 0, "matches no generated overload"
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
-      widgets = 1093,
+      // MS4-29 (slot parameter): Scaffold's two samples (S286, S287) read their `{ padding -> Column(Modifier.padding(padding)) { … } }`
+      // content: widgets 1093 -> 1101, "is outside the Compose ingest subset" 2 -> 0.
+      widgets = 1101,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 151,
         "is not in the ED0 value table" to 2,
-        "is outside the Compose ingest subset" to 2,
         "matches no generated overload" to 50,
         "other: `AnimatedContent(…)` is `dev.keliver.compose.animation.AnimatedContent`, which the generated catalog does not include" to 2,
         "other: `Crossfade(…)` is `dev.keliver.compose.animation.Crossfade`, which the generated catalog does not include" to 2,
@@ -181,11 +182,11 @@ class GeneratedCorpusIngestTest {
       // MS4-29d: the position provider's `positioning` (a call record named through its alias) reads: the three TooltipBox rows are gone.
       // MS4-17h2 on top: + `exposedDropdownSize`'s two samples (an `onExpandedChange = { }` is not an action).
       functions = 38,
-      widgets = 118,
+      // MS4-29 (slot parameter): BottomSheetScaffold's two samples (S005, S006) read their `{ padding -> … }` content: 118 -> 126.
+      widgets = 126,
       raws = mapOf(
         // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
         "is not an action" to 25,
-        "is outside the Compose ingest subset" to 2,
       ),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),
