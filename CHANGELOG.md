@@ -16,7 +16,7 @@ every pull request follows this block under "0.5.0: the running log".*
 
 You write a screen as ordinary Jetpack Compose. You compile it to a signed bundle. Your Android and iOS apps
 download the bundle and draw the screen with the real Compose functions, so you can change a screen without a
-store release. The names, parameters and defaults are Compose's own; only the imports differ
+store release. Below, the **host** is that app: the Android or iOS app that downloads and draws bundles. The names, parameters and defaults are Compose's own; only the imports differ
 (`dev.keliver.compose.*`) (docs/ADOPTER_NOTES_0.5.0.md; docs/PLAN_2026-11.md, "The bar").
 
 The 0.5 line is a rewrite of the widget API. Keliver generates it from Compose itself, so a name that exists in
@@ -50,9 +50,9 @@ the project has adopted Keliver").
 - **Files for coding agents.** A new app gets `llms.txt`, `docs/AGENT_GUIDE.md` and one page per group, generated from
   the same catalog the compiler uses (docs/ADOPTER_NOTES_0.5.0.md).
 - **Signed delivery.** Bundles are signed, versioned and gated. Channels, staged rollout and a rollback floor are in
-  tools 0.3.18. A bundle also states which generated groups and levels it needs, and a host that lacks them skips it
-  (#404). Crash rollback, start policies and prefetch arrive with the next tools release (see "Tools bundle" in the
-  running log).
+  tools 0.3.18. Each bundle lists the widget groups it needs; an app that lacks one keeps its current screens instead
+  of loading one it cannot draw (#404). Crash rollback, start policies and prefetch are built but not yet in a
+  published tools release (see "Tools bundle" in the running log).
 
 ### What 0.5.0 needs
 
@@ -63,12 +63,14 @@ with JDK 17, and the Keliver fork of Zipline (`dev.keliver.zipline`) instead of 
 ### If your app is on 0.4
 
 Nothing forces a move. An app on 0.4 keeps building and publishing on the 0.4 libraries and hosts
-(docs/ADOPTER_NOTES_0.5.0.md). **A 0.5 host does not run a 0.4 bundle**, and a 0.4 host refuses every 0.5 bundle
-(#404). Move the app, its hosts and its channels together, and keep 0.4 hosts for the channels that still hold 0.4
-bundles. The steps:
+(docs/ADOPTER_NOTES_0.5.0.md). **A 0.5 host does not run a 0.4 bundle**, and a 0.4 host skips every 0.5 bundle
+(hosts installed from tools 0.3.18 do not know its `compose` constraint; hosts scaffolded after #404 also refuse it at
+load). So an installed app with a 0.4 host keeps showing its last 0.4 bundle and never loads a 0.5 one. Users get 0.5
+screens only after they install a store update that carries a 0.5 host. Move the app, its hosts and its channels
+together, and keep 0.4 hosts for the channels that still hold 0.4 bundles. The steps:
 
-1. **Get the tools release that follows 0.5.0.** `bin/keliver-migrate` and the 0.5 scaffolders ship in it. Tools
-   0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle"; docs/PORTAL_TOOLS_RELEASE.md).
+1. **Wait for the tools release that follows 0.5.0 (not yet published).** `bin/keliver-migrate` and the 0.5
+   scaffolders ship in it. Tools 0.3.18, the published release, does not know the 0.5 line (CHANGELOG, "Tools bundle"; docs/PORTAL_TOOLS_RELEASE.md).
 2. **Convert the screens.** Run `keliver-migrate --write` on your screens and components. It rewrites the 0.4
    widgets to Compose's API. It covers all 98 members of the three legacy schemas: 87 become Compose calls, 9 become
    named recipes you copy into your app, and 2 are dropped. A call it cannot convert exactly is reported and left as
@@ -94,8 +96,8 @@ has been timed on a phone.** Earlier measurements on a Galaxy A12 used a prototy
 (docs/PLAN_2026-11.md; docs/nf5-b1/README.md). The new code has run in unit tests and in CI, not on a phone.
 
 - **Prepared screens.** You declare a screen as a `KeliverNavKind`. Keliver composes it hidden before the tap and
-  binds it to the route at the tap, so the tap composes nothing. It works only on a host that declares
-  `keliver.nav.retainedContainer@2`, which every 0.5 host template does. It is off unless you declare a kind. The
+  binds it to the route at the tap, so the tap composes nothing. It needs a 0.5 host; every host the 0.5
+  scaffolders write has it. It is off unless you declare a kind. The
   reference app has it behind a flag that is false as shipped (docs/nf5-b2/S1_USAGE.md). **Do not prepare screens
   for real users yet:** the host does not yet tell the guest about a finger on the screen or about memory pressure
   (#548).
@@ -143,16 +145,16 @@ From docs/KNOWN_BUGS.md unless another source is named.
   action out when it cannot be done (U54).
 - **Leaving content stops updating.** In `AnimatedContent`, the old content keeps its host animation but no longer
   follows the guest's state while it leaves (U53).
-- **Value lambdas are probed.** `progress = { … }`, `Modifier.offset { … }` and `graphicsLayer { … }` are read once
-  by the guest and then run on the host. A lambda the host cannot follow throws in a debug build and draws its resting
-  value in a release build (U57). Each animated value costs guest time on an opening screen; the figure for a phone is
+- **Value lambdas must stay simple.** Keliver reads `progress = { … }`, `offset { … }` and `graphicsLayer { … }` once
+  and replays them on the device each frame. Keep them to simple arithmetic: anything else fails in a debug build and
+  shows the starting value in a release build (U57). Each animated value costs guest time on an opening screen; the figure for a phone is
   an estimate, not a measurement (U61).
 - **Rich text, defaults and drawing have gaps.** `platformStyle` carries no field, `Color.toString()` prints
   differently, and a few `*Defaults` constants do not cross (U58, U60).
 - **The editor draws some things as boxes.** A component of your own whose body is host Compose shows as a box with
   its name, except the migration tool's `StyledText` recipe (U83). The made-up root of a file whose root it cannot
   name is selectable and shows an inspector with inert controls (U71).
-- **Speed is a target, not a result.** The bar is a first response within one frame and a destination within about
+- **Speed is a target, not a result.** The bar is a first response within one frame and a destination within a provisional
   100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). The 0.5 line has not been run on a phone against that bar.
 - **Size grows.** On 2026-12-03 the iOS app grew by 10.71 MB over 0.4.1 against a 5 MB budget, and the Android
   arm64 app by 2.76 MB against 2.5 MB (docs/DELIVERY_PLAN.md, 2026-12-05). A link map on 2026-12-04 gave +11.78 MB
@@ -163,17 +165,17 @@ From docs/KNOWN_BUGS.md unless another source is named.
 ### The legacy widgets
 
 The 0.4 widgets (`keliver-material-*`, `keliver-layout-*`, with their editor pieces) are **not published at 0.5.0**.
-Version 0.4.1 stays on Maven Central, and an app on 0.4 keeps working on its 0.4 hosts. The 0.5 generated root has no
-legacy group, and a 0.5 host skips or refuses a bundle without a `keliver.compose` level, so legacy screens do not
-run on a 0.5 host. The migration tool above is the way across. The legacy modules stay in the repository, unpublished
-unless built with `-PkeliverLegacy`. When they are deleted is not decided (docs/MS4_PLAN.md, section 0; CLAUDE.md,
-"Releases").
+Version 0.4.1 stays on Maven Central, and an app on 0.4 keeps working on its 0.4 hosts. The 0.5 line is generated-only
+(decided 2026-12-12): its root has no legacy group, and a 0.5 host skips or refuses a bundle without a
+`keliver.compose` level, so legacy screens do not run on a 0.5 host. The migration tool above is the way across. The
+legacy modules stay in the repository, unpublished unless built with `-PkeliverLegacy`. When they are deleted is not
+decided (docs/MS4_PLAN.md, section 0; CLAUDE.md, "Releases").
 
 ## 0.5.0: the running log (unreleased)
 
 One entry per change, with its pull request. The block above is the summary. **This log is incomplete:** the pull
 requests merged from 2026-12-13 to 2026-12-20 (#432 to #519) have no entry here yet; their records are in
-docs/MS4_PLAN.md and the pull request texts. Those of 2026-12-21 and 2026-12-22 (#520 to #553) are below; docs-only
+docs/MS4_PLAN.md and the pull request texts. Those merged on 2026-12-22 and after (#520 to #558; #524 merged just after midnight IST) are below; docs-only
 pull requests (#524, #525, #527) have none.
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
@@ -864,6 +866,9 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   with no click is a note, not an error (#553).
 - `keliver-migrate` prints a review item (`SCROLL_FILL_REVIEW`, a note and not a refusal) for
   `Column(height = Fill, overflow = Scroll)`: the legacy host centred short content in a filling scroll column (#540).
+- The relay's report page no longer fails when a phone reported no bundle (#557).
+- The generated node functions are 6 to 9% faster in composition on the Mac for three of the five screens measured.
+  Not measured on a phone (#558).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)

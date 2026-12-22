@@ -1181,7 +1181,7 @@ their required checks pass (Standing constraints, below).
 
 ## Next action
 
-**2026-12-22 (records fold: PRs #520 to #553, merged 2026-12-21 and 2026-12-22; `main` at `53cd6af6c`).** This entry
+**2026-12-22 (records fold: PRs #520 to #553, merged 2026-12-21 and 2026-12-22; `main` at `53cd6af6c` when written; #557 and #558 merged after it).** This entry
 supersedes the open lists of the older entries below where they differ. Status rows are above; the CHANGELOG has the
 entries and a 0.5.0 block for a new adopter.
 - **Not folded:** #432 to #519 (2026-12-13 to 2026-12-20) have no Status rows or CHANGELOG entries. Fold them from
