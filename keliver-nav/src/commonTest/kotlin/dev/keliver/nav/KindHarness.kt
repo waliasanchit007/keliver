@@ -126,7 +126,7 @@ internal object KFrame : KeliverNavKindFrame {
         set(state) { this.state = it }
         set(epoch) { this.epoch = it }
       },
-      content = { EpochRoot(epoch, content) },
+      content = { EpochRoot(epoch, null, content) },
     )
   }
 

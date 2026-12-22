@@ -54,9 +54,10 @@ internal sealed interface RevealRoute {
 internal class RevealRig(
   val features: Set<String> = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
   val kinds: Boolean = true,
+  paneTitle: (() -> String)? = null,
 ) {
   val host = KindGuestHost()
-  val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }) { route ->
+  val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }, paneTitle) { route ->
     GuestText("detail ${route?.id}")
   }
   lateinit var nav: KeliverNavController<RevealRoute>

@@ -90,9 +90,13 @@ public interface KeliverNavKindFrame : KeliverNavHostFrame {
   @Composable
   public fun EntryContent(content: @Composable () -> Unit)
 
-  /** The content's only root: it carries the [epoch] the content below it was composed for. */
+  /**
+   * The content's only root: it carries the [epoch] the content below it was composed for, and [paneTitle], the screen's name
+   * for a screen reader ([KeliverNavKind.paneTitle]) while a route is BOUND to the entry; null for the shell, a parked entry and
+   * a kind with no title. A frame that can put a pane title on its root does so here, and sends nothing more for a null one.
+   */
   @Composable
-  public fun EpochRoot(epoch: Int, content: @Composable () -> Unit)
+  public fun EpochRoot(epoch: Int, paneTitle: String?, content: @Composable () -> Unit)
 }
 
 /**
