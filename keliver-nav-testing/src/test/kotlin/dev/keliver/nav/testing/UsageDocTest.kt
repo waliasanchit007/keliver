@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:Suppress("ktlint:compose:modifier-missing-check") // The document's app root takes no modifier.
 @file:OptIn(
   ExperimentalKeliverNavKindApi::class,
   ExperimentalKeliverNavRetentionApi::class,
