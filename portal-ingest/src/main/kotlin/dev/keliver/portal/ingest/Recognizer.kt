@@ -250,10 +250,16 @@ object Recognizer {
     source: String,
     components: ComponentRegistry = EmptyComponentRegistry,
     tokens: TokenTable = TokenTable.EMPTY,
-  ): RecognizedComponent? = recognizeComponent(fileName, source, components, tokens, null)
+  ): RecognizedComponent? = fingerprinted(recognizeComponent(fileName, source, components, tokens, null))
 
   internal fun recognizeComponentNamed(fileName: String, source: String, functionName: String): RecognizedComponent? =
-    recognizeComponent(fileName, source, EmptyComponentRegistry, TokenTable.EMPTY, functionName)
+    fingerprinted(recognizeComponent(fileName, source, EmptyComponentRegistry, TokenTable.EMPTY, functionName))
+
+  /** U83: every spec carries the [ComponentFingerprint] of its definition file (the editor draws a known recipe only for its own). */
+  private fun fingerprinted(rc: RecognizedComponent?): RecognizedComponent? {
+    val file = rc?.file ?: return rc
+    return rc.copy(spec = rc.spec.copy(fingerprint = ComponentFingerprint.of(file)))
+  }
 
   private fun recognizeComponent(
     fileName: String,
@@ -272,7 +278,10 @@ object Recognizer {
       ?: return null
     val lookup = tokens.lookupFor(file, fileName, TokenTable.shadowedNames(fn))
     val name = fn.name ?: return null
-    if (name in RESERVED_COMPONENT_NAMES || widgetSpec(name) != null) {
+    // U83: an `@KeliverAppComponent` belongs to the generated line, whose catalog has no legacy widget by this name (a 0.5
+    // app's `StyledText` is not the legacy widget `StyledText`): only the document's own reserved names collide with it.
+    val appComponent = fn.annotationEntries.any { it.shortName?.asString() == "KeliverAppComponent" }
+    if (name in RESERVED_COMPONENT_NAMES || (!appComponent && widgetSpec(name) != null)) {
       return RecognizedComponent(
         ComponentSpec(
           name,

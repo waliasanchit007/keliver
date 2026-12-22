@@ -127,6 +127,10 @@ private val IMPORT_SWAPS = mapOf(
 
 internal class Unconvertible(message: String) : Exception(message)
 
+/** The note on a `Column(height = Fill, overflow = Scroll)` (the picture comparison's `scroll-fill-centres`; see docs/MIGRATION_TOOL.md). */
+internal const val SCROLL_FILL_REVIEW =
+  "review: a scrolling Column(height = Fill) whose content is shorter than the column was drawn in the vertical middle by the legacy host (an empty state or a short list); the converted verticalScroll column draws it at the top. Check the screen, and centre it by hand if it relied on that"
+
 /** The arguments inside the parentheses: a trailing lambda is not one of them. */
 private fun KtCallExpression.plainArguments(): List<KtValueArgument> = valueArgumentList?.arguments.orEmpty()
 
@@ -669,6 +673,11 @@ private class Run(
           mods += "verticalScroll(rememberScrollState())"
           needed += "dev.keliver.compose.foundation.verticalScroll"
           needed += "dev.keliver.compose.foundation.rememberScrollState"
+          // MS4-31's picture comparison (`scroll-fill-centres`): a review item, not a refusal, since the conversion is right
+          // whenever the content fills the column and no single Compose modifier reproduces the legacy placement.
+          if (args["height"]?.let { constantOf(it, "Constraint") } == "Fill") {
+            done(call, name, SCROLL_FILL_REVIEW)
+          }
         }
         args["horizontalAlignment"]?.let { extra += "horizontalAlignment = ${LayoutRules.cross(it, vertical = false)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
         args["verticalAlignment"]?.let { extra += "verticalArrangement = ${LayoutRules.main(it, vertical = true)}".also { needed += "dev.keliver.compose.foundation.layout.Arrangement" } }

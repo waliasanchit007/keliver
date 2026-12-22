@@ -142,6 +142,14 @@ public interface CanvasComponent {
 
   /** Why [body] is null, as the placeholder and the problems panel say it. */
   public val reason: String? get() = null
+
+  /**
+   * U83: the component's root as a function of the instance's arguments (each parameter bound to its argument or default),
+   * for a component whose definition is not read as a [body]: an app component is the host's own Compose code (`Int.sp`, a
+   * derived `val`, `when`), which the ingest does not read. Used only when [body] is null; null, or a null result: the placeholder.
+   */
+  @ExperimentalRecipeExpansions
+  public val expand: ((args: Map<String, Any?>) -> DocNode.Widget?)? get() = null
 }
 
 /** One component instance being expanded: what its body's nodes are tagged with and where its content slots draw. */
@@ -160,6 +168,8 @@ internal class ComponentFrame(
   val args: Map<String, Any?> = emptyMap(),
   /** The instance's Compose modifiers a body that forwards its `modifier` parameter puts on that widget (empty otherwise). */
   val instanceModifiers: Map<String, PropValue> = emptyMap(),
+  /** The root the instance expands to: the component's [CanvasComponent.body], or what its [CanvasComponent.expand] made of [args]. */
+  val body: DocNode.Widget? = component.body,
 )
 
 /** The prefix of the test tag [CanvasEnv.tagNodes] puts on each drawn widget; the document handle follows it. */
@@ -232,7 +242,7 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
       // The expansion of a component's body, inside the Box that carries the instance's own modifiers (ComponentInstance).
       node.type == COMPONENT_BODY && env.frame != null -> {
         val f = env.frame!!
-        f.component.body?.let { CanvasNode(it, env, f.args, ScopeChain.Empty) }
+        f.body?.let { CanvasNode(it, env, f.args, ScopeChain.Empty) }
       }
       env.component(node.type) != null -> ComponentInstance(node, env.component(node.type)!!, env, items, scopes)
       else -> {
@@ -265,9 +275,15 @@ private fun CanvasNode(node: DocNode, env: CanvasEnv, items: Map<String, Any?>, 
 private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, env: CanvasEnv, items: Map<String, Any?>, scopes: ScopeChain) {
   val outer = env.frame
   val handle = outer?.handle ?: node.handle.v
-  val body = component.body
   val stack = outer?.stack.orEmpty() + component.name
   val cycle = component.name in outer?.stack.orEmpty()
+  val args = LinkedHashMap<String, Any?>()
+  for (p in component.params) {
+    val given = node.props[p]
+    args[p] = if (given != null) instanceArgument(given, items, env) else component.defaults[p]
+  }
+  @OptIn(ExperimentalRecipeExpansions::class)
+  val body = component.body ?: if (cycle) null else component.expand?.invoke(args)
   // The instance's own modifiers: the Compose elements are drawn on the box around the expansion (the placeholder's own box
   // when it is one); any other (a legacy-shaped modifier, which a generated screen's instance gets from the recognizer) is reported.
   val own = node.modifiers.filterKeys { ELEMENT.matches(it.substringBefore('.')) }
@@ -278,16 +294,16 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
     val frame = ComponentFrame(handle, node, component, env, items, scopes, stack)
     val reason = if (cycle) "a component that contains itself" else component.reason ?: "its body is not drawn"
     env.problem("${component.name} is an app component drawn as a placeholder: $reason")
-    CanvasNode(placeholderNode(node, component.name, reason, own), env.inComponent(frame), items, scopes)
+    // The component's text arguments, in reading order (the call's own order): what the author wrote on the screen, not a complaint.
+    val texts = node.props.keys.filter { it in component.params }.mapNotNull { k ->
+      val given = node.props.getValue(k)
+      (if (given is PropValue.Lit && given.tag == "c") null else args[k] as? String)?.takeIf { it.isNotBlank() }
+    }.take(MAX_SHOWN_TEXTS).map { it.replace(LINE_BREAKS, " ").let { s -> if (s.length > MAX_SHOWN_LENGTH) s.take(MAX_SHOWN_LENGTH) + "…" else s } }
+    CanvasNode(placeholderNode(node, component.name, reason, own, texts), env.inComponent(frame), items, scopes)
     return
   }
-  val args = LinkedHashMap<String, Any?>()
-  for (p in component.params) {
-    val given = node.props[p]
-    args[p] = if (given != null) instanceArgument(given, items, env) else component.defaults[p]
-  }
   val forwards = forwardsModifier(body)
-  val frame = ComponentFrame(handle, node, component, env, items, scopes, stack, args, if (forwards) own else emptyMap())
+  val frame = ComponentFrame(handle, node, component, env, items, scopes, stack, args, if (forwards) own else emptyMap(), body)
   val inside = env.inComponent(frame)
   if (own.isEmpty() || forwards) {
     CanvasNode(body, inside, args, ScopeChain.Empty)
@@ -344,11 +360,23 @@ private const val PLACEHOLDER_TEXT = "dev.keliver.compose.material3.Text#7"
 /** The canvas's own node type for "the component's body goes here" (inside the Box that carries the instance's modifiers). */
 private const val COMPONENT_BODY = "keliver.canvas.ComponentBody"
 
+/** The fallback box shows at most this many of the call's text arguments, each cut to this many characters, line breaks flattened. */
+private const val MAX_SHOWN_TEXTS = 3
+private const val MAX_SHOWN_LENGTH = 40
+private val LINE_BREAKS = Regex("\\s*[\\r\\n]+\\s*")
+
 /**
  * Decision 8's placeholder: a tinted box with the component's name and why it is not drawn, standing at the instance's
  * place, with the instance's own Compose modifiers [own] first (so its padding or size changes the box as it would the instance).
  */
-private fun placeholderNode(instance: DocNode.Widget, name: String, reason: String, own: Map<String, PropValue>): DocNode.Widget {
+private fun placeholderNode(
+  instance: DocNode.Widget,
+  name: String,
+  reason: String,
+  own: Map<String, PropValue>,
+  texts: List<String> = emptyList(),
+): DocNode.Widget {
+  val shown = texts.joinToString("") { " “$it”" }
   fun lit(tag: String, s: String) = PropValue.Lit(tag, s = s)
   val shift = own.keys.maxOfOrNull { it.substringBefore(':').toInt() + 1 } ?: 0
   return DocNode.Widget(
@@ -365,7 +393,7 @@ private fun placeholderNode(instance: DocNode.Widget, name: String, reason: Stri
       DocNode.Widget(
         handle = instance.handle,
         type = PLACEHOLDER_TEXT,
-        props = mapOf("text" to lit("s", "▢ $name: $reason"), "fontSize" to lit("c", "\"12sp\"")),
+        props = mapOf("text" to lit("s", "▢ $name$shown: $reason"), "fontSize" to lit("c", "\"12sp\"")),
       ),
     ),
   )

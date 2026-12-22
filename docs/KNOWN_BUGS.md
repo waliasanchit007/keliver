@@ -3973,7 +3973,7 @@ feature and by 0 at all of 80 frames with it. A real host declares the feature, 
 the 149 pixels left after the feature were its clock phase); its line left `expected-differences.txt`. All 540 corpus samples and Google's other samples keep
 their results.
 
-### U83. The editor draws the reference app's `StyledText` as a placeholder: none of its text, size or weight shows in the portal — OPEN (found 2026-12-22, MS4-33 U41, PR #537)
+### U83. The editor draws the reference app's `StyledText` as a placeholder: none of its text, size or weight shows in the portal — PARTLY FIXED (found 2026-12-22, MS4-33 U41, PR #537; the recipe drawn from a table, PR #539; the app's own widget on the canvas is open)
 
 `ReferenceAppCanvasTest` draws the app's two screens with each named state's values. Every `StyledText(...)` call (2 to 5 per state: the title, the
 summary, the empty message, an item's name, details, quantity, low-stock warning and history) is, in the editor, a tinted box reading "▢ StyledText: name
@@ -3986,3 +3986,18 @@ body; and were the name accepted, the body (`components/.../legacy/recipes/Style
 **Cost to draw it (an estimate, not measured):** about 0.5 day to let an app component shadow a legacy widget name in Compose-shaped code, plus about 2 to 3 days
 to read the body (a derived `val`, `when` as a value, `Int.sp`) and have the canvas evaluate them from the instance's arguments. Alternative: the editor
 draws a component the app marks with a preview body of plain `Text(text = text, fontSize = fontSize.sp)` (the same value problem for `.sp`).
+
+**Status (PR #539, route (a)): the reference app's `StyledText` is drawn, the general route is not.** An `@KeliverAppComponent` no longer collides with a legacy
+widget's name (`Recognizer.kt`: only the document's own reserved names do), and the canvas draws the migration tool's `StyledText` recipe from a table
+(`RecipeExpansions`, portal-compose-render; experimental) as a Material 3 `Text` with the call's text, size, weight, colour, alignment and the rest. The table is
+used ONLY for that recipe: the ingest gives every component a fingerprint (SHA-256 of its file's tokens, comments and whitespace removed, nothing else normalised)
+and the editor expands a component only when its package is `legacy.recipes`, its parameter types are the recipe's exactly and the fingerprint is the known one
+(`RecipeExpansions.STYLED_TEXT_FINGERPRINT`). An edited copy, or another component of the same name, gets the fallback box reading "▢ StyledText …: edited: the
+editor cannot draw it yet" (and at most three of the call's text arguments, each cut at 40 characters). Tests: `RecipeFingerprintTest` hashes
+`migration-recipes/.../StyledText.kt` and the reference app's copy against the constant (both are declared test inputs); `RecipeExpansionBodyTest` runs the
+recipe's body as native Compose for 80+ argument sets and compares the text layout it draws with the table's node, property by property; `ReferenceAppCanvasTest`
+checks each call's text, size and weight in the canvas's wire and compares the rest of both screens exactly.
+**Left open:** (1) the device sends the app's own widget (`GenStyledText1`) and the canvas an expanded Material 3 `Text`, so the canvas is the table's reading
+of the recipe, not the widget the device builds; (2) the table covers one recipe, and any other app component with a host-Compose body is still a fallback box;
+(3) an edit to the recipe is a fallback box until the table is rewritten. The end state is the editor hosting the app's own component group (ROADMAP.md,
+priority 15), which cannot drift; not in 0.5.0.

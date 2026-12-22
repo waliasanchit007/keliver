@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:portal-compose-render>
+open annotation class dev.keliver.portal.compose.render/ExperimentalRecipeExpansions : kotlin/Annotation { // dev.keliver.portal.compose.render/ExperimentalRecipeExpansions|null[0]
+    constructor <init>() // dev.keliver.portal.compose.render/ExperimentalRecipeExpansions.<init>|<init>(){}[0]
+}
+
 abstract interface dev.keliver.portal.compose.render/CanvasComponent { // dev.keliver.portal.compose.render/CanvasComponent|null[0]
     abstract val body // dev.keliver.portal.compose.render/CanvasComponent.body|{}body[0]
         abstract fun <get-body>(): dev.keliver.portal.document/DocNode.Widget? // dev.keliver.portal.compose.render/CanvasComponent.body.<get-body>|<get-body>(){}[0]
@@ -15,6 +19,8 @@ abstract interface dev.keliver.portal.compose.render/CanvasComponent { // dev.ke
         open fun <get-defaults>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // dev.keliver.portal.compose.render/CanvasComponent.defaults.<get-defaults>|<get-defaults>(){}[0]
     open val events // dev.keliver.portal.compose.render/CanvasComponent.events|{}events[0]
         open fun <get-events>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal.compose.render/CanvasComponent.events.<get-events>|<get-events>(){}[0]
+    open val expand // dev.keliver.portal.compose.render/CanvasComponent.expand|{}expand[0]
+        open fun <get-expand>(): kotlin/Function1<kotlin.collections/Map<kotlin/String, kotlin/Any?>, dev.keliver.portal.document/DocNode.Widget?>? // dev.keliver.portal.compose.render/CanvasComponent.expand.<get-expand>|<get-expand>(){}[0]
     open val params // dev.keliver.portal.compose.render/CanvasComponent.params|{}params[0]
         open fun <get-params>(): kotlin.collections/Set<kotlin/String> // dev.keliver.portal.compose.render/CanvasComponent.params.<get-params>|<get-params>(){}[0]
     open val reason // dev.keliver.portal.compose.render/CanvasComponent.reason|{}reason[0]
@@ -40,10 +46,35 @@ final class dev.keliver.portal.compose.render/CanvasEnv { // dev.keliver.portal.
         final fun <get-host>(): dev.keliver.portal.compose.render/CanvasHost // dev.keliver.portal.compose.render/CanvasEnv.host.<get-host>|<get-host>(){}[0]
 }
 
+final object dev.keliver.portal.compose.render/RecipeExpansions { // dev.keliver.portal.compose.render/RecipeExpansions|null[0]
+    final const val EDITED_REASON // dev.keliver.portal.compose.render/RecipeExpansions.EDITED_REASON|{}EDITED_REASON[0]
+        final fun <get-EDITED_REASON>(): kotlin/String // dev.keliver.portal.compose.render/RecipeExpansions.EDITED_REASON.<get-EDITED_REASON>|<get-EDITED_REASON>(){}[0]
+    final const val RECIPES_PACKAGE // dev.keliver.portal.compose.render/RecipeExpansions.RECIPES_PACKAGE|{}RECIPES_PACKAGE[0]
+        final fun <get-RECIPES_PACKAGE>(): kotlin/String // dev.keliver.portal.compose.render/RecipeExpansions.RECIPES_PACKAGE.<get-RECIPES_PACKAGE>|<get-RECIPES_PACKAGE>(){}[0]
+    final const val STYLED_TEXT_FINGERPRINT // dev.keliver.portal.compose.render/RecipeExpansions.STYLED_TEXT_FINGERPRINT|{}STYLED_TEXT_FINGERPRINT[0]
+        final fun <get-STYLED_TEXT_FINGERPRINT>(): kotlin/String // dev.keliver.portal.compose.render/RecipeExpansions.STYLED_TEXT_FINGERPRINT.<get-STYLED_TEXT_FINGERPRINT>|<get-STYLED_TEXT_FINGERPRINT>(){}[0]
+
+    final fun isRecipeName(kotlin/String): kotlin/Boolean // dev.keliver.portal.compose.render/RecipeExpansions.isRecipeName|isRecipeName(kotlin.String){}[0]
+    final fun resolve(kotlin/String, kotlin/String?, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String?, kotlin/String?): dev.keliver.portal.compose.render/RecipeExpansions.Resolution // dev.keliver.portal.compose.render/RecipeExpansions.resolve|resolve(kotlin.String;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?;kotlin.String?){}[0]
+
+    final class Resolution { // dev.keliver.portal.compose.render/RecipeExpansions.Resolution|null[0]
+        constructor <init>(kotlin/Function1<kotlin.collections/Map<kotlin/String, kotlin/Any?>, dev.keliver.portal.document/DocNode.Widget?>?, kotlin/String?) // dev.keliver.portal.compose.render/RecipeExpansions.Resolution.<init>|<init>(kotlin.Function1<kotlin.collections.Map<kotlin.String,kotlin.Any?>,dev.keliver.portal.document.DocNode.Widget?>?;kotlin.String?){}[0]
+
+        final val expand // dev.keliver.portal.compose.render/RecipeExpansions.Resolution.expand|{}expand[0]
+            final fun <get-expand>(): kotlin/Function1<kotlin.collections/Map<kotlin/String, kotlin/Any?>, dev.keliver.portal.document/DocNode.Widget?>? // dev.keliver.portal.compose.render/RecipeExpansions.Resolution.expand.<get-expand>|<get-expand>(){}[0]
+        final val reason // dev.keliver.portal.compose.render/RecipeExpansions.Resolution.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String? // dev.keliver.portal.compose.render/RecipeExpansions.Resolution.reason.<get-reason>|<get-reason>(){}[0]
+    }
+}
+
 final const val dev.keliver.portal.compose.render/EDITOR_NODE_TAG // dev.keliver.portal.compose.render/EDITOR_NODE_TAG|{}EDITOR_NODE_TAG[0]
     final fun <get-EDITOR_NODE_TAG>(): kotlin/String // dev.keliver.portal.compose.render/EDITOR_NODE_TAG.<get-EDITOR_NODE_TAG>|<get-EDITOR_NODE_TAG>(){}[0]
 
 final val dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop|#static{}dev_keliver_portal_compose_render_CanvasEnv$stableprop[0]
+final val dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop|#static{}dev_keliver_portal_compose_render_RecipeExpansions$stableprop[0]
+final val dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions_Resolution$stableprop // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions_Resolution$stableprop|#static{}dev_keliver_portal_compose_render_RecipeExpansions_Resolution$stableprop[0]
 
 final fun dev.keliver.portal.compose.render/ComposeCanvas(dev.keliver.portal.document/DocNode, dev.keliver.portal.compose.render/CanvasEnv, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.portal.compose.render/ComposeCanvas|ComposeCanvas(dev.keliver.portal.document.DocNode;dev.keliver.portal.compose.render.CanvasEnv;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter(): kotlin/Int // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter|dev_keliver_portal_compose_render_CanvasEnv$stableprop_getter(){}[0]
+final fun dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop_getter(): kotlin/Int // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions$stableprop_getter|dev_keliver_portal_compose_render_RecipeExpansions$stableprop_getter(){}[0]
+final fun dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions_Resolution$stableprop_getter(): kotlin/Int // dev.keliver.portal.compose.render/dev_keliver_portal_compose_render_RecipeExpansions_Resolution$stableprop_getter|dev_keliver_portal_compose_render_RecipeExpansions_Resolution$stableprop_getter(){}[0]

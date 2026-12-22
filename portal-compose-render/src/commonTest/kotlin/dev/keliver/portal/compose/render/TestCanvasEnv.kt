@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalRecipeExpansions::class)
+
 package dev.keliver.portal.compose.render
 
 import dev.keliver.portal.document.DocNode
@@ -51,4 +53,5 @@ internal class TestComponent(
   override val defaults: Map<String, Any?> = emptyMap(),
   override val slots: Set<String> = emptySet(),
   override val reason: String? = null,
+  override val expand: ((Map<String, Any?>) -> DocNode.Widget?)? = null,
 ) : CanvasComponent

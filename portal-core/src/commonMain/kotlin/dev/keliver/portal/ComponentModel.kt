@@ -56,6 +56,12 @@ public data class ComponentSpec(
   val diagnostic: String? = null,
   /** The definition file's package — screens importing the component need it. */
   val packageName: String? = null,
+  /**
+   * U83: a hash of the definition file's text with its comments and whitespace removed (nothing else is normalised), set by the
+   * ingest's recognizer. The editor draws a migration recipe from a table only when this is the recipe's known fingerprint, so
+   * an edited recipe, or another component of the same name, is never drawn as the original. Null when not computed.
+   */
+  val fingerprint: String? = null,
 ) {
   /** Editor sample value for a required scalar prop with no signature default. */
   public fun sampleFor(prop: PropSpec): Any? = defaults[prop.name] ?: when (prop.kind) {
