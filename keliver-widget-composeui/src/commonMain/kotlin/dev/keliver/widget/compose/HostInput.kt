@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -155,14 +156,17 @@ public fun ProvideHostInput(
   refreshEveryMillis: Long = 10_000L,
   content: @Composable (HostInput) -> Unit,
 ) {
-  val input = remember { HostInput { onChange(it) } }
+  val currentOnChange by rememberUpdatedState(onChange)
+  val currentStillActive by rememberUpdatedState(onStillActive)
+  val currentRefreshEvery by rememberUpdatedState(refreshEveryMillis)
+  val input = remember { HostInput { currentOnChange(it) } }
   DisposableEffect(input) { onDispose { input.dispose() } }
   LaunchedEffect(input) {
     snapshotFlow { input.active }.collectLatest { active ->
       if (active) {
         while (true) {
-          delay(refreshEveryMillis)
-          onStillActive()
+          delay(currentRefreshEvery)
+          currentStillActive()
         }
       }
     }
