@@ -143,10 +143,14 @@ function ownof(a) {
   if (a == "rev" || a == "prep") return "parked"
   return "plain"
 }
-function howof(a, at, ts, live) {
+function howof(a, at, ts, live, landed) {
   if (!karm(a)) return "plain"
   if (at == "-") return "unknown"
   if (ts + 0 > 0 && at < 2) return "inline-tooslow"
+  # The finger met a preparation (the host: a call in flight at the DOWN or the UP, the container s notPrepared skip over an entry
+  # that existed at the click, or an entry half done at the click). Judged first: the guest handles the click AFTER the call, so by
+  # the click the entry reads complete (at 2) and the container, which had not got it yet, did not reveal: that is a landing.
+  if (landed + 0 == 1 && at >= 1) return "landed"
   if (at == 3) return "parked"
   if (at == 2) return (live + 0 > 0) ? "revealed" : (revarm(a) ? "prepared-noreveal" : "prepared")
   if (at == 1) return "landed"
@@ -162,6 +166,14 @@ function mixtxt(ku,   w, s, i) {
   return (s == "") ? "no opens" : s
 }
 function framesTxt(ms) { return sprintf("%.2f", ms / frameMs) }
+# kfault(message): one broken relation. kmed(key): the median of the key s data-minus-destination differences (ms).
+function kfault(m) { kitfault++; kmsg[kitfault] = m }
+function kmed(k,   j, n, t) {
+  n = sdn[k] + 0
+  for (j = 1; j <= n; j++) t[j] = sdiff[k, j]
+  srt(t, n)
+  return pq(t, n, 0.5)
+}
 
 BEGIN {
   nw = 8; words[1] = "revealed"; words[2] = "prepared"; words[3] = "prepared-noreveal"; words[4] = "parked"; words[5] = "landed"
@@ -194,8 +206,10 @@ BEGIN {
 /"bench":"(open|open-prep|back|reload)"/ {
   line = $0; sub(/^[0-9]+ /, "", line)
   step = str(line, "bench"); i = num(line, "i")
-  k = ky(stage, arm, size, extras, step)
-  if (!(k in kseen)) { kseen[k] = 1; korder[++nk] = k; kstage[k] = stage; karm_[k] = arm; ksize[k] = size; kextras[k] = extras; kstep[k] = step }
+  # The prep stage arms differ in their lap targets only (the tap is aimed, no delay is guessed): one key per arm and size.
+  kex = (stage == "prep") ? "" : extras
+  k = ky(stage, arm, size, kex, step)
+  if (!(k in kseen)) { kseen[k] = 1; korder[++nk] = k; kstage[k] = stage; karm_[k] = arm; ksize[k] = size; kextras[k] = kex; kstep[k] = step }
   if (line ~ /"timeout":true/) { ktimeout[k]++; next }
   if (!((k, Lid) in kl)) { kl[k, Lid] = 1; klaunches[k]++ }
   # Cumulative counters (the guest listener): the largest seen is the run so far.
@@ -205,8 +219,24 @@ BEGIN {
     if (v != "-") { if (!((k, name) in top) || v > top[k, name]) top[k, name] = v }
   }
   if (step == "back") pops[k]++
-  at = num(line, "n_atTap"); ts = num(line, "n_tooSlow"); live = num(line, "n_hLive")
-  how = (step == "open" || step == "open-prep") ? howof(arm, at, ts, live) : "plain"
+  at = num(line, "n_atTap"); ts = num(line, "n_tooSlow"); live = num(line, "n_hLive"); lnd = num(line, "n_landed")
+  how = (step == "open" || step == "open-prep") ? howof(arm, at, ts, live, lnd) : "plain"
+  # The sanity evidence (the KIT FAULT checks in END): every post-warm open of every arm, and any back or reload row that carries a
+  # destination or a first draw (a back has none: "first draw" is any draw there).
+  du = num(line, "drawnUs"); deu = num(line, "drawnEndUs"); su = num(line, "destUs"); seu = num(line, "destEndUs")
+  if (step == "open" || step == "open-prep") {
+    if (i > warm) {
+      sopens[k]++
+      if (su == "-" || seu == "-") smissing[k]++
+      if (du == "-" || deu == "-") sdatamissing[k]++
+      if (su != "-" && seu != "-" && du != "-" && deu != "-") {
+        sdn[k]++; sdiff[k, sdn[k]] = (deu - seu) / 1000
+        if (deu - seu < -1000) sneg[k]++
+        if (seu < su || deu < du) sorder[k]++
+      }
+      if (line ~ /"firstDraw/) soldfd[k]++
+    }
+  } else if (line ~ /"destUs"|"destEndUs"|"firstDraw/) sbackfd[k]++
   hz = num(line, "n_hz10"); if (hz != "-" && hz > 0) { nhz++; hzs[nhz] = hz }
   # What the container reported (the host s tally): sums over the opens of a stage, for B-10.
   if (live != "-") {
@@ -216,24 +246,33 @@ BEGIN {
   }
   # The 100 ms rows read the quick stage only (the fresh arms: every open has its own preparation windows).
   if (stage == "quick" && karm(arm) && (step == "open" || step == "open-prep")) {
-    # Cold first call after launch (the first open carries every call since the launch), and the 100 ms evidence.
-    pmv = num(line, "n_prepMaxMs"); pfv = num(line, "n_pfMaxUs"); calls = num(line, "n_prepCalls")
+    # B1 call + emit is the duration of the FRAME THAT HELD EACH CALL, looked up by the host from the guest own report of the
+    # call (n_cf*: the calls of the open since the last tap, each found in the host frame log by when it ran). The window fields
+    # (n_pf*: every frame between the data of the last back or reload and this tap) are the context. The first open of a launch
+    # carries every call since the launch (the cold ones): its own lines.
+    pmv = num(line, "n_prepMaxMs"); cfv = num(line, "n_cfMaxUs"); pfv = num(line, "n_pfMaxUs"); calls = num(line, "n_prepCalls")
+    cfc = num(line, "n_cfCalls"); cff = num(line, "n_cfFound"); cfm = num(line, "n_cfMissing"); cfb = num(line, "n_cfBelow")
     sz = (size == "s") ? "simple" : "heavy"
     if (i == 1) {
       if (pmv != "-") coldCall[sz] = coldCall[sz] (coldCall[sz] == "" ? "" : " ") sprintf("%.0f", pmv)
-      if (pfv != "-") coldFrame[sz] = coldFrame[sz] (coldFrame[sz] == "" ? "" : " ") sprintf("%.1f", pfv / 1000)
+      if (cfv != "-" && cff > 0) coldFrame[sz] = coldFrame[sz] (coldFrame[sz] == "" ? "" : " ") sprintf("%.1f", cfv / 1000)
     }
     if (calls != "-") tcalls[sz] += calls
+    if (cfc != "-") {
+      cfcalls[sz] += cfc; cffound[sz] += cff; cfmissing[sz] += cfm; cfbelow[sz] += cfb; cfseen[sz]++
+      if (!((sz, Lid) in cfL)) { cfL[sz, Lid] = 1; cflaunch[sz]++ }
+    }
     v = num(line, "n_prepOver100"); if (v != "-") over100call[sz] += v
     v = num(line, "n_pfOver100"); if (v != "-") over100frame[sz] += v
     v = num(line, "n_pfOver200"); if (v != "-") over200frame[sz] += v
     v = num(line, "n_pfFrames"); if (v != "-") tframes[sz] += v
     if (i > 1) {
       if (pmv != "-") { gadd("pm~" sz, Lid, pmv); if (!(("pmmax", sz) in pmx) || pmv > pmx["pmmax", sz]) pmx["pmmax", sz] = pmv }
-      if (pfv != "-") {
-        gadd("pf~" sz, Lid, pfv / 1000)
-        if (heavyN[sz] < 80) { heavyN[sz]++; heavyList[sz, heavyN[sz]] = pfv / 1000 }
-        if (!(("pfmax", sz) in pmx) || pfv / 1000 > pmx["pfmax", sz]) pmx["pfmax", sz] = pfv / 1000
+      # An open whose calls were found: the longest of the frames of its calls. An open with no call found says nothing (never a 0).
+      if (cfv != "-" && cff > 0) {
+        gadd("pf~" sz, Lid, cfv / 1000)
+        if (heavyN[sz] < 80) { heavyN[sz]++; heavyList[sz, heavyN[sz]] = cfv / 1000 }
+        if (!(("pfmax", sz) in pmx) || cfv / 1000 > pmx["pfmax", sz]) pmx["pfmax", sz] = cfv / 1000
       }
     }
   }
@@ -243,7 +282,11 @@ BEGIN {
   }
   if (i > warm || step == "reload") {
     wtot[k]++; wc[k, how]++
-    dr = num(line, "drawn"); de = num(line, "drawnEnd"); fd = num(line, "firstDraw"); fe = num(line, "firstDrawEnd"); cl = num(line, "click")
+    # ALL times of an open are the host, microseconds on one monotonic clock, from the UP: the draw of the data (start, frame end) and
+    # the first draw of the DESTINATION (start, frame end). `click` is the guest own mark (wall-clock ms): the wait only.
+    dr = (du == "-") ? "-" : du / 1000; de = (deu == "-") ? "-" : deu / 1000
+    fd = (su == "-") ? "-" : su / 1000; fe = (seu == "-") ? "-" : seu / 1000
+    cl = num(line, "click"); wu = num(line, "n_upLeftUs")
     for (hh = 1; hh <= 2; hh++) {
       w2 = (hh == 1) ? how : "all"
       if (hh == 2 && how == "all") continue
@@ -252,8 +295,11 @@ BEGIN {
       if (fd != "-") gadd(nmx(k, w2, "first"), Lid, fd)
       if (fe != "-") gadd(nmx(k, w2, "fEnd"), Lid, fe)
       if (cl != "-") gadd(nmx(k, w2, "click"), Lid, cl)
+      if (wu != "-") gadd(nmx(k, w2, "upleft"), Lid, wu / 1000)
     }
     if (dr != "-" && fd != "-") { paired[k]++; if (dr - fd > 8) shellFirst[k]++ }
+    v = num(line, "n_aimMissed"); if (v != "-") aimmissed[k] += v
+    v = num(line, "n_aimed"); if (v != "-") aimed_[k] += v
     v = num(line, "n_prepMaxMs"); if (v != "-") gadd(nmx(k, "all", "prepmax"), Lid, v)
     v = num(line, "n_prepCalls"); if (v != "-") gadd(nmx(k, "all", "prepcalls"), Lid, v)
     v = num(line, "n_landedInPrep"); if (v != "-") landed[k] += v
@@ -279,8 +325,51 @@ END {
   if (failed) print "!! FAILED lines: " failed
   if (timeouts) print "!! TIMEOUTS: " timeouts " launches ended by the launch timeout"
   print ""
-  print "== arms (ms from the tap; every metric is the median of the per-launch medians; dEnd = data drawn, END of the frame message;"
-  print "==       fEnd = the first draw after the tap, END of the frame message; neither is the frame PRESENTED)"
+  # ---- THE OWN CHECK OF THE KIT, on this very output. A relation that must hold if the kit measures what it says is asserted here; when
+  # one is broken the output carries `KIT FAULT` lines and NO verdicts (the numbers below are then printed as information only).
+  print "== sanity (relations the kit asserts on this output; a broken one is printed as a fault of the kit, and then there are no verdicts)"
+  for (q = 1; q <= nk; q++) {
+    k = korder[q]
+    if (kstep[k] == "open" || kstep[k] == "open-prep") {
+      a = karm_[k]; id = kstage[k] " " a " " ksize[k]
+      if (sopens[k] == 0) continue
+      if (smissing[k] > 0) kfault(sprintf("%s: %d of %d post-warm opens carry no destination first draw (destUs, destEndUs)%s", id, smissing[k], sopens[k], (soldfd[k] > 0) ? "; these lines carry the OLD firstDraw, which is ANY draw of the window after the UP (a press highlight, a ripple, the list s own frame): it is not the destination s first draw" : ""))
+      if (sdatamissing[k] > 0) kfault(sprintf("%s: %d of %d post-warm opens carry no drawnUs/drawnEndUs (microseconds on the kit s clock): an older build", id, sdatamissing[k], sopens[k]))
+      if (sneg[k] > 0) kfault(sprintf("%s: in %d of %d opens the destination s first draw ENDS AFTER the data s draw ends: the destination is drawn no later than its own data", id, sneg[k], sdn[k]))
+      if (sorder[k] > 0) kfault(sprintf("%s: in %d opens a frame ends before it starts", id, sorder[k]))
+      if (sdn[k] > 0) {
+        md = kmed(k)
+        # nat, ret: one frame composes both, the destination s first draw IS the data s draw (the same frame, two messages apart).
+        # fprep, prep: a prepared entry bound at the click and not revealed shows its content at once: near its data (one frame).
+        if ((a == "nat" || a == "ret") && (md > 3 || md < -3)) {
+          kfault(sprintf("%s: the destination first draws %.1f ms from its data on an arm that composes both in one frame (median of %d opens; must be within 3 ms)", id, md, sdn[k]))
+        } else if ((a == "fprep" || a == "prep") && md > frameMs + 2) {
+          kfault(sprintf("%s: the destination first draws %.1f ms before its data on a prepared, unrevealed open (median of %d opens; must be within one frame, %.1f ms)", id, md, sdn[k], frameMs))
+        } else {
+          printf "SANE   %-7s %-6s %s: data minus destination first draw (frame ends), median %.1f ms over %d opens\n", kstage[k], a, ksize[k], md, sdn[k]
+        }
+      }
+    } else if (sbackfd[k] > 0) kfault(sprintf("%s %s %s %s rows carry a first draw or a destination (%d lines): a back or a reload has none (any draw of the window would be a press highlight)", kstage[k], karm_[k], ksize[k], kstep[k], sbackfd[k]))
+  }
+  for (z = 1; z <= 2; z++) {
+    sz = (z == 1) ? "simple" : "heavy"
+    if (tcalls[sz] > 0 && cfseen[sz] == 0) kfault(sprintf("100ms %s: %d preparation calls were reported and the host s log has no call-to-frame lookup (n_cf*): an older build, whose window of frames missed the frames that held the calls (the dry run read call + emit 0.0 and MET)", sz, tcalls[sz]))
+    if (cfcalls[sz] > 0) {
+      if (cffound[sz] == 0) kfault(sprintf("100ms %s: %d preparation calls were reported and NO frame of the host s log holds any of them (the windows miss the frames of the calls)", sz, cfcalls[sz]))
+      else if (cfmissing[sz] * 4 > cfcalls[sz]) kfault(sprintf("100ms %s: %d of %d preparation calls have no frame (more than a quarter: the frame log and the calls are not on one clock)", sz, cfmissing[sz], cfcalls[sz]))
+      else printf "SANE   100ms %s: %d of %d preparation calls found in the host s frame log\n", sz, cffound[sz], cfcalls[sz]
+      if (cfbelow[sz] > 0) kfault(sprintf("100ms %s: for %d calls the frame that holds the call is SHORTER than the call alone (call + emit below the call): impossible", sz, cfbelow[sz]))
+    }
+  }
+  if (kitfault == 0) print "SANE   (no relation is broken)"
+  else {
+    for (q = 1; q <= kitfault; q++) print "KIT FAULT " kmsg[q]
+    print "!! KIT FAULT: " kitfault " relation(s) broken. The numbers below are printed for information; there are NO VERDICTS (MET, MISSED or a difference) on this output."
+  }
+  print ""
+  print "== arms (ms from the tap s UP, microseconds on one monotonic clock; every metric is the median of the per-launch medians;"
+  print "==       dEnd = data drawn, END of the frame message; fEnd = the DESTINATION s first draw (the first frame in which a node of the"
+  print "==       destination is drawn), END of the frame message; - on a back or a reload (no destination); neither is the frame PRESENTED)"
   for (q = 1; q <= nk; q++) {
     k = korder[q]
     ex = kextras[k]; sub(/^--ei /, "", ex); if (ex == "") ex = "-"
@@ -308,6 +397,9 @@ END {
     if (kstep[k] == "open" && wtot[k] > 0 && wc[k, own] * 2 < wtot[k]) printf "!! %s %s %s: only %d of %d opens were %s: the rows of this arm are NOT MEASURED\n", kstage[k], karm_[k], ksize[k], wc[k, own] + 0, wtot[k], own
   }
   print ""
+  if (kitfault > 0) {
+    print "== gates, the 100 ms, too-slow kinds, the main thread: NOT PRINTED (KIT FAULT above: no verdicts on this output)"
+  } else {
   print "== gates (docs/SHOW_BEFORE_COMPUTE.md section 7, (B) Open)"
   for (z = 1; z <= 2; z++) {
     s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
@@ -329,12 +421,12 @@ END {
     else ref = ref ", parked rebinds (rev): " mixtxt(pk)
     printf "         for reference, p50 ms (opens): %s; expected %s with the reveal\n", ref, (z == 1) ? "120-150" : "225-275"
     # B-1r / B-2r: the first draw END over native s, in ms and in frames.
-    what = sz ": first draw end over native (frev, revealed; draw end, not presented)"
+    what = sz ": destination first draw end over native (frev, revealed; draw end, not presented)"
     if (!rowok(fr, "revealed")) pna("B-" gid "r", what, "frev: " R_own " of " R_tot " opens were revealed (" mixtxt(fr) ")")
     else {
       gstat(nmx(fr, "revealed", "fEnd"), 0.5); an = S_n; am_ = S_med; asd = S_sd; aop = S_opens; alm = lmlist(S_n)
       gstat(nmx(nat, "all", "fEnd"), 0.5); bn = S_n; bm = S_med; bsd = S_sd
-      if (an == 0 || bn == 0) pna("B-" gid "r", what, "no firstDrawEnd on one side (native: " bn " launches; frev: " an ")")
+      if (an == 0 || bn == 0) pna("B-" gid "r", what, "no destEndUs on one side (native: " bn " launches; frev: " an ")")
       else {
         pgate("B-" gid "r", what, am_ - bm, frame, an, asd, bn, bsd, 0, 2, aop, alm)
         printf "         first draws in frames (end): native %s, reveal %s, difference %s frame(s); one frame = %.1f ms, a limit on the frame grid: one frame late passes, one frame + 1 ms does not\n", framesTxt(bm), framesTxt(am_), framesTxt(am_ - bm), frameMs
@@ -346,7 +438,7 @@ END {
   for (z = 1; z <= 2; z++) {
     s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
     nf = ky("fetch", "natf", s, "", "open"); rf = ky("fetch", "frevf", s, "", "open"); pf_ = ky("fetch", "fprepf", s, "", "open")
-    what = sz ": first draw end over native,detailfetch (frevf, revealed)"
+    what = sz ": destination first draw end over native,detailfetch (frevf, revealed)"
     if (!rowok(rf, "revealed")) { pna("B-1f", what, "frevf: " R_own " of " R_tot " opens were revealed (" mixtxt(rf) ")") ; pna("B-1f", sz ": data drawn over native,detailfetch", "same") }
     else {
       gstat(nmx(rf, "revealed", "fEnd"), 0.5); an = S_n; am_ = S_med; asd = S_sd; aop = S_opens; alm = lmlist(S_n)
@@ -369,26 +461,30 @@ END {
       printf "B-6    %-66s %8s  reported      (fprepf minus fprep, fresh prepared opens only, p50 ms)\n", sz ": detailfetch against prepkind", fmt(x1 - x2)
     } else printf "B-6    %-66s %8s  reported      NOT MEASURED (needs fetch and quick, fresh prepared opens)\n", sz ": detailfetch against prepkind", "-"
   }
-  # B-3: a tap while a preparation runs; only the opens whose tap landed in a preparation (n_atTap 1), against the same steps
-  # without preparation (ret, navprep). The production row is revi (the idle gate, the host s signals); rev (no gate) is reported.
+  # B-3: a tap while a preparation runs. The tap is AIMED from the guest s frames (no delay is guessed); an open counts only when
+  # the host saw the finger meet a preparation (a call in flight at the DOWN or the UP, or the container s notPrepared skip over an
+  # entry that existed at the click: word `landed`), against the same steps without preparation (ret, navprep: aimed at the first
+  # frame by the same rule). The production row is revi (the idle gate, the host s signals); rev (no gate) is reported.
   for (z = 1; z <= 2; z++) {
     s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
-    base = ky("prep", "ret", s, "--ei prepdelay 0", "open-prep")
+    base = ky("prep", "ret", s, "", "open-prep")
     gstat(nmx(base, "all", "dEnd"), 0.5); bn = S_n; bm = S_med; bsd = S_sd; bop = S_opens
     gstat(nmx(base, "all", "click"), 0.5); bclick = S_med
-    for (rr = 1; rr <= 3; rr++) {
-      arm3 = (rr == 1) ? "rev" : "revi"; dly = (rr == 1) ? 0 : (rr == 2) ? 300 : 340
+    for (rr = 1; rr <= 2; rr++) {
+      arm3 = (rr == 1) ? "rev" : "revi"
       prod = (arm3 == "revi")
-      kk = ky("prep", arm3, s, "--ei prepdelay " dly, "open-prep")
-      what = sz ": " (prod ? "PRODUCTION gate (idle + signals)" : "no gate (reported)") ", tap " dly " ms, landed, minus none"
+      kk = ky("prep", arm3, s, "", "open-prep")
+      what = sz ": " (prod ? "PRODUCTION gate (idle + signals)" : "no gate (reported)") ", tap aimed at a preparation, landed, minus none"
       if (wtot[kk] == 0) { pna("B-3", what, "no open-prep was run (stage prep)"); continue }
-      if (wc[kk, "landed"] == 0) { pna("B-3", what, "no tap landed in a preparation: " mixtxt(kk) "; move prepdelay, then read again"); continue }
+      if (wc[kk, "landed"] == 0) { pna("B-3", what, "no tap landed in a preparation in " klaunches[kk] " launch(es) (" wtot[kk] " opens: " mixtxt(kk) "; aim missed " aimmissed[kk] + 0 " times): the aim from the frames found no call to meet"); continue }
       gstat(nmx(kk, "landed", "dEnd"), 0.5); an = S_n; am_ = S_med; asd = S_sd; aop = S_opens; alm = lmlist(S_n)
       gstat(nmx(kk, "landed", "click"), 0.5); aclick = S_med
+      gstat(nmx(kk, "landed", "upleft"), 0.5); aleft = S_med
       if (bn == 0) { pna("B-3", what, "the baseline (ret, navprep) was not run"); continue }
       if (prod) pgate("B-3", what, am_ - bm, noise, an, asd, bn, bsd, 0, 2, aop, alm)
       else { printf "%-6s %-66s %8s  limit %-6s %-12s (%d landed opens of %d; launch medians %s; sd %.1f)\n", "B-3", what, fmt(am_ - bm), noise, "REPORTED", wc[kk, "landed"], wtot[kk], alm, asd }
-      printf "         the wait (click minus tap): %s ms landed against %s ms without preparation; other opens of this row: %s\n", fmt(aclick), fmt(bclick), mixtxt(kk)
+      printf "         landed %d of %d opens in %d launch(es), the other opens of this row: %s; aim missed %d times\n", wc[kk, "landed"], wtot[kk], klaunches[kk], mixtxt(kk), aimmissed[kk] + 0
+      printf "         the wait the tap saw: the guest was busy %s ms after the UP (landed opens, median); click minus tap %s ms landed against %s ms without preparation\n", fmt(aleft), fmt(aclick), fmt(bclick)
     }
   }
   # B-4: back through the host (the system back key, bench sysback), against retainhost as shipped.
@@ -426,19 +522,21 @@ END {
   }
   # The 100 ms: call + emit (the guest frames of the preparation window, upper bound) and the call alone (the listener, ms, lower bound).
   print ""
-  print "== the 100 ms (call + emit: the longest guest frame between a back or reload and the next tap, sendFrame wall time, which holds the"
-  print "==   preparation call and the batch it sends, microseconds to tenths; it can hold other work of that frame: an UPPER bound. Call only: keliver-nav s"
-  print "==   own clock in whole ms, truncated: a LOWER bound.) The verdict is B1 s: the p90 of the largest, in EVERY launch."
+  print "== the 100 ms (call + emit: the duration of the guest FRAME that held each preparation call, found in the host s log of sendFrame by when the call"
+  print "==   ran: the call, the compose around it and the batch it sends, on the kit s monotonic clock in microseconds to tenths. It can hold other work of that"
+  print "==   frame: an UPPER bound. Call only: keliver-nav s own clock in whole ms, truncated: a LOWER bound. A frame is never shorter than the call it holds, and"
+  print "==   a row with no call found is NOT MEASURED, never MET.) The verdict is B1 s: the p90 of the largest of an open s calls, in EVERY launch."
   for (z = 1; z <= 2; z++) {
     sz = (z == 1) ? "simple" : "heavy"
-    if (tcalls[sz] == 0 && gln["pf~" sz] == 0) { pna("100ms", sz ": preparation calls", "no preparation call was reported (no kind arm ran)"); continue }
-    printf "100ms  %s: calls reported %d, frames in the windows %d; call only > 100 ms: %d; guest frames > 100 ms: %d, > 200 ms: %d\n", sz, tcalls[sz], tframes[sz], over100call[sz], over100frame[sz], over200frame[sz]
+    if (tcalls[sz] == 0 && cfcalls[sz] == 0) { pna("100ms", sz ": preparation calls", "no preparation call was reported (no kind arm ran)"); continue }
+    printf "100ms  %s: calls reported %d (frame found for %d, none for %d); call only > 100 ms: %d; the window frames between a back or reload and the tap: %d (> 100 ms: %d, > 200 ms: %d)\n", sz, cfcalls[sz] + 0, cffound[sz] + 0, cfmissing[sz] + 0, over100call[sz] + 0, tframes[sz] + 0, over100frame[sz] + 0, over200frame[sz] + 0
     gstat("pf~" sz, 0.9)
-    if (S_n == 0) pna("100ms", sz ": call + emit", "no frame reported (the host did not record guest frames)")
+    if (S_n == 0 || cffound[sz] == 0) pna("100ms", sz ": call + emit", "no preparation call was found in a frame (never MET without a measurement)")
+    else if (S_n < cflaunch[sz]) pna("100ms", sz ": call + emit", "only " S_n " of " cflaunch[sz] " launches have a call found in a frame (never MET on part of the launches)")
     else {
       worst = S_hi; bad = 0; for (k2 = 1; k2 <= S_n; k2++) if (LM[k2] > budget) bad++
       vv = (bad == 0) ? "MET" : "MISSED"
-      printf "100ms  %-66s %8s  limit %-6s %-12s (%d launches, %d windows; p90 per launch %s; the largest single frame %s ms)\n", sz ": call + emit, p90 of the window max, every launch", fmt(worst), budget, vv, S_n, S_opens, lmlist(S_n), fmt(pmx["pfmax", sz])
+      printf "100ms  %-66s %8s  limit %-6s %-12s (%d launches, %d opens with a call found; p90 per launch %s; the largest single frame %s ms)\n", sz ": call + emit, p90 of an open s largest call frame, every launch", fmt(worst), budget, vv, S_n, S_opens, lmlist(S_n), fmt(pmx["pfmax", sz])
     }
     gstat("pm~" sz, 0.9)
     if (S_n > 0) printf "100ms  %s: call only (lower bound, whole ms): p90 per launch %s; the largest %s ms\n", sz, lmlist(S_n), fmt(pmx["pmmax", sz])
@@ -468,6 +566,7 @@ END {
     best = ""; bn2 = 0
     for (key2 in mlname) { split(key2, kp, SUBSEP); if (kp[1] == k && mlname[key2] > bn2) { bn2 = mlname[key2]; best = kp[2] } }
     printf "FRAME  %-6s %s: main-thread messages from the tap to the frame of its first draw: busy p50 %s ms, longest message p50 %s ms, the frame s own %s ms; longest most often: %s (%d of %d); e.g. %s\n", karm_[k], ksize[k], fmt(b1), fmt(b2), fmt(b3), best, bn2, mlseen[k], mltop[k, "top"]
+  }
   }
   print ""
   print "== generated node functions (the heavy shell composed in one go, x=b1,heavy, by the installed builds)"

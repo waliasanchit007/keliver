@@ -133,15 +133,17 @@ case ",$x," in
     esac
     ;;
 esac
-# drawnEnd, firstDrawEnd, back (ms), the largest call (ms) and the largest guest frame (us) of the arm.
+# The data's draw end, the DESTINATION's first draw end, back (ms), the largest call (ms) and the largest call frame (us) of the arm.
+# nat and ret compose the destination and its data in one frame (the destination's first draw is the data's draw); a prepared open
+# that is not revealed (prep, fprep) shows its content at once (within a frame); a revealed shell is drawn before its data.
 case "$arm-$size" in
-  nat-s) od=60; of=40; bk=20; pm=; pf= ;;       nat-h) od=100; of=60; bk=25; pm=; pf= ;;
-  ret-s) od=140; of=138; bk=30; pm=; pf= ;;     ret-h) od=260; of=258; bk=40; pm=; pf= ;;
+  nat-s) od=40; of=40; bk=20; pm=; pf= ;;       nat-h) od=60; of=60; bk=25; pm=; pf= ;;
+  ret-s) od=140; of=140; bk=30; pm=; pf= ;;     ret-h) od=260; of=260; bk=40; pm=; pf= ;;
   prep-s) od=130; of=128; bk=28; pm=60; pf=65000 ;; prep-h) od=250; of=248; bk=38; pm=130; pf=135000 ;;
   rev-s) od=100; of=50; bk=25; pm=62; pf=66000 ;;   rev-h) od=150; of=70; bk=35; pm=131; pf=136000 ;;
   fprep-s) od=128; of=126; bk=28; pm=60; pf=64000 ;; fprep-h) od=248; of=246; bk=38; pm=130; pf=134000 ;;
   frev-s) od=95; of=48; bk=25; pm=62; pf=66200 ;;   frev-h) od=140; of=70; bk=35; pm=131; pf=136400 ;;
-  revi-s) od=130; of=128; bk=25; pm=62; pf=66000 ;;  revi-h) od=190; of=188; bk=35; pm=131; pf=136000 ;;
+  revi-s) od=130; of=60; bk=25; pm=62; pf=66000 ;;  revi-h) od=190; of=80; bk=35; pm=131; pf=136000 ;;
   natf-s) od=200; of=40; bk=20; pm=; pf= ;;     natf-h) od=240; of=60; bk=25; pm=; pf= ;;
   fprepf-s) od=250; of=128; bk=28; pm=61; pf=65000 ;; fprepf-h) od=330; of=248; bk=38; pm=129; pf=133000 ;;
   frevf-s) od=270; of=52; bk=25; pm=62; pf=66000 ;;  frevf-h) od=360; of=72; bk=35; pm=130; pf=135000 ;;
@@ -156,6 +158,7 @@ for ((i = 1; i <= n; i++)); do
   j=$((i % 3 * 2))
   extra=
   case "$x" in *mainlog*) extra=",\"n_mainMsgs\":3,\"n_mainBusyUs\":9100,\"n_mainMaxUs\":6000,\"n_mainFrameUs\":9000" ;; esac
+  landed=0
   case "$arm" in
     nat | natf | ret) at=; live=0 ;;
     *)
@@ -165,40 +168,49 @@ for ((i = 1; i <= n; i++)); do
         frev | frevf) at=2; live=1 ;;
         prep) at=2; live=0; [ "$i" -gt 1 ] && at=3 ;;
         rev) at=2; live=1; [ "$i" -gt 1 ] && at=3 ;;
-        revi) at=1; live=0; [ "$delay" -lt 100 ] && at=2 ;;
+        # The idle arm's aimed tap: every other open meets a preparation. The guest handles the click AFTER the call, so the entry
+        # reads complete (at 2) and the container, which had not got it yet, skipped the reveal (notPrepared): the dry run's pattern.
+        revi) if [ $((i % 2)) = 0 ]; then at=2; live=0; landed=1; else at=2; live=1; fi ;;
       esac
+      [ "$bench" = navprep ] && [ "$arm" = rev ] && { at=2; live=1; }
       ts=0; tsms=0
       if [ "$tooslow" = "$arm-$size" ] && [ "$i" -gt 1 ]; then at=0; live=0; ts=1; tsms=262; fi
       if [ "$fallback" = "$arm-$size" ]; then at=0; live=0; fi
       hnp=0; [ "$at" = 0 ] && [ "$live" = 0 ] && hnp=1
+      [ "$landed" = 1 ] && hnp=1
       case "$arm" in prep | fprep | fprepf) hnp=0 ;; esac
       pmx=$((pm + j)); [ "$tooslow" = "$arm-$size" ] && [ "$i" = 1 ] && pmx=262
       extra="$extra,\"n_atTap\":$at,\"n_tooSlow\":$ts,\"n_tooSlowMs\":$tsms,\"n_prepCalls\":2,\"n_prepMaxMs\":$pmx,\"n_prepSumMs\":$((pm + j + 10)),\"n_prepOver100\":0,\"n_parked\":$parked,\"n_disposed\":0,\"n_leaked\":0,\"n_dropped\":0"
-      extra="$extra,\"n_pfFrames\":3,\"n_pfMaxUs\":$((pf + j * 100)),\"n_pfOver100\":0,\"n_pfOver200\":0"
+      # The window (every frame between the last back's data and the tap) and B1's call + emit PER CALL: the frame that held each call.
+      extra="$extra,\"n_pfFrames\":4,\"n_pfMaxUs\":$((pf + j * 100)),\"n_pfOver100\":0,\"n_pfOver200\":0"
+      extra="$extra,\"n_cfCalls\":2,\"n_cfFound\":2,\"n_cfMissing\":0,\"n_cfBelow\":0,\"n_cfMaxUs\":$((pf + j * 100)),\"n_landed\":$landed"
       case "$arm" in prep | fprep | fprepf) ;; *) extra="$extra,\"n_hLive\":$live,\"n_hDeclined\":0,\"n_hSkipped\":$hnp,\"n_hNotPrepared\":$hnp,\"n_hTimeout\":0" ;; esac
       ;;
   esac
+  # The host's times are microseconds from the UP on one clock (drawnUs, drawnEndUs, destUs, destEndUs); a back has no destination.
+  hostt="\"drawnUs\":$(((od + j - 3) * 1000)),\"drawnEndUs\":$(((od + j) * 1000)),\"destUs\":$(((of + j - 2) * 1000)),\"destEndUs\":$(((of + j) * 1000))"
   case "$bench" in
     nav | browse | sysback)
-      put "{\"form\":\"$form\",\"bench\":\"open\",\"i\":$i,\"seq\":$((100000 + 2 * i - 1)),\"x\":\"$x\",\"click\":3,\"inTree\":$((od + j - 4)),\"drawn\":$((od + j - 3)),\"drawnEnd\":$((od + j)),\"firstDraw\":$((of + j - 2)),\"firstDrawEnd\":$((of + j)),\"n_hz10\":600$extra}"
+      put "{\"form\":\"$form\",\"bench\":\"open\",\"i\":$i,\"seq\":$((100000 + 2 * i - 1)),\"x\":\"$x\",\"click\":3,\"inTree\":$((od + j - 4)),$hostt,\"n_hz10\":600$extra}"
       if [ "$bench" = browse ]; then
         parked=$((parked + 1))
         [ "$size" = h ] && [ $i -le 2 ] && parked=$((parked - 1))
       fi
-      put "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"seq\":$((100000 + 2 * i)),\"x\":\"$x\",\"drawn\":$((bk + j - 1)),\"drawnEnd\":$((bk + j + lo)),\"firstDraw\":$((bk + j - 1))}"
+      put "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"seq\":$((100000 + 2 * i)),\"x\":\"$x\",\"drawnUs\":$(((bk + j - 1) * 1000)),\"drawnEndUs\":$(((bk + j + lo) * 1000))}"
       case "$x" in *mainlog*) put "{\"form\":\"$form\",\"bench\":\"mainlog\",\"step\":\"open\",\"i\":$i,\"maxName\":\"Choreographer\$FrameDisplayEventReceiver\",\"frameName\":\"Choreographer\",\"top\":\"Choreographer:9.1;Zipline:2.0\"}" ;; esac
       ;;
     navprep)
-      # The open-prep step: the baseline (ret) is inline, a landed tap (the idle arm with a delay of 300 ms and more) waits for the call.
-      cl=3; [ "$at" = 1 ] && cl=45
-      put "{\"form\":\"$form\",\"bench\":\"reload\",\"i\":$i,\"drawn\":90,\"drawnEnd\":92,\"x\":\"$x\"}"
-      put "{\"form\":\"$form\",\"bench\":\"open-prep\",\"i\":$i,\"seq\":$((100000 + 2 * i - 1)),\"x\":\"$x\",\"click\":$cl,\"drawn\":$((od - 23 + j)),\"drawnEnd\":$((od - 20 + j)),\"firstDraw\":$((of + j - 2)),\"firstDrawEnd\":$((of + j)),\"n_hz10\":600$extra}"
-      put "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"x\":\"$x\",\"drawn\":$((bk + j)),\"drawnEnd\":$((bk + j))}"
+      # The open-prep step: the baseline (ret) is inline; a landed tap (the idle arm's every other open) waits for the call.
+      cl=3; aim=",\"n_aimed\":1"
+      if [ "$landed" = 1 ]; then cl=45; aim="$aim,\"n_downInPrep\":1,\"n_upInPrep\":1,\"n_upLeftUs\":28000"; fi
+      put "{\"form\":\"$form\",\"bench\":\"reload\",\"i\":$i,\"drawnUs\":90000,\"drawnEndUs\":92000,\"x\":\"$x\"}"
+      put "{\"form\":\"$form\",\"bench\":\"open-prep\",\"i\":$i,\"seq\":$((100000 + 2 * i - 1)),\"x\":\"$x\",\"click\":$cl,$hostt,\"n_hz10\":600$aim$extra}"
+      put "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"x\":\"$x\",\"drawnUs\":$(((bk + j) * 1000)),\"drawnEndUs\":$(((bk + j) * 1000))}"
       ;;
   esac
 done
 if [ "$bench" = browse ]; then
-  put "{\"form\":\"$form\",\"bench\":\"open\",\"i\":$((n + 1)),\"x\":\"$x\",\"drawn\":$od,\"drawnEnd\":$od,\"firstDraw\":$of,\"n_atTap\":3,\"n_hLive\":1,\"n_hDeclined\":0,\"n_hSkipped\":0,\"n_hNotPrepared\":0,\"n_hTimeout\":0,\"n_prepCalls\":0,\"n_prepMaxMs\":0,\"n_parked\":$parked,\"n_disposed\":$((n - parked)),\"n_leaked\":0,\"n_dropped\":2}"
+  put "{\"form\":\"$form\",\"bench\":\"open\",\"i\":$((n + 1)),\"x\":\"$x\",\"drawnUs\":$((od * 1000)),\"drawnEndUs\":$((od * 1000)),\"destUs\":$((of * 1000)),\"destEndUs\":$((of * 1000)),\"n_atTap\":3,\"n_hLive\":1,\"n_hDeclined\":0,\"n_hSkipped\":0,\"n_hNotPrepared\":0,\"n_hTimeout\":0,\"n_prepCalls\":0,\"n_prepMaxMs\":0,\"n_parked\":$parked,\"n_disposed\":$((n - parked)),\"n_leaked\":0,\"n_dropped\":2}"
 fi
 put "{\"form\":\"$form\",\"done\":true}"
 EOF
@@ -262,13 +274,13 @@ echo done > "$P/d/done.txt"
 OUT="$P/d/out"
 sh "$KIT/analyse.sh" "$OUT" > "$OUT/analysis.txt"
 A="$OUT/analysis.txt"
-# 78 launches in the default stages (the ceiling is 80) and 4 in `frame`, which is not in the default.
-expect_count "launches" "$P/calls.txt" "am start" 82
+# 74 launches in the default stages (the ceiling is 80) and 4 in `frame`, which is not in the default.
+expect_count "launches" "$P/calls.txt" "am start" 78
 n_default=$(( $(count "$OUT/quick.txt" '"b5":"start"') + $(count "$OUT/back.txt" '"b5":"start"') + $(count "$OUT/prep.txt" '"b5":"start"') + $(count "$OUT/fetch.txt" '"b5":"start"') + $(count "$OUT/browse.txt" '"b5":"start"') ))
-[ "$n_default" -le 80 ] && [ "$n_default" = 78 ] || fail "the default stages run $n_default launches, expected 78 (at most 80)"
+[ "$n_default" -le 80 ] && [ "$n_default" = 74 ] || fail "the default stages run $n_default launches, expected 74 (at most 80)"
 expect_count "quick starts" "$OUT/quick.txt" '"b5":"start"' 30
 expect_count "back starts" "$OUT/back.txt" '"b5":"start"' 18
-expect_count "prep starts" "$OUT/prep.txt" '"b5":"start"' 16
+expect_count "prep starts" "$OUT/prep.txt" '"b5":"start"' 12
 expect_count "fetch starts" "$OUT/fetch.txt" '"b5":"start"' 12
 expect_count "browse starts" "$OUT/browse.txt" '"b5":"start"' 2
 expect_count "frame starts" "$OUT/frame.txt" '"b5":"start"' 4
@@ -286,10 +298,10 @@ expect "experiments" "$P/calls.txt" \
   "--es x nat,detailfetch,noripple --es bench nav" \
   "--es x core,prepkind,fresh,detailfetch,noripple,heavy --es bench nav" \
   "--es x core,prepkind,reveal,fresh,detailfetch,noripple --es bench nav" \
-  "--es x core,retainhost,noripple --es bench navprep --ei n 12 --ei warmup 3 --ei prepdelay 0" \
-  "--es x core,prepkind,reveal,noripple --es bench navprep --ei n 12 --ei warmup 3 --ei prepdelay 0" \
-  "--es x core,prepkind,reveal,idle,noripple --es bench navprep --ei n 12 --ei warmup 3 --ei prepdelay 300" \
-  "--es x core,prepkind,reveal,idle,noripple,heavy --es bench navprep --ei n 12 --ei warmup 3 --ei prepdelay 340" \
+  "--es x core,retainhost,noripple --es bench navprep --ei n 12 --ei warmup 3" \
+  "--es x core,prepkind,reveal,noripple --es bench navprep --ei n 12 --ei warmup 3 --ei landtarget 6 --ei lapcap 36" \
+  "--es x core,prepkind,reveal,idle,noripple --es bench navprep --ei n 12 --ei warmup 3 --ei landtarget 6 --ei lapcap 36" \
+  "--es x core,prepkind,reveal,idle,noripple,heavy --es bench navprep --ei n 12 --ei warmup 3 --ei landtarget 6 --ei lapcap 36" \
   "--es x core,prepkind,reveal,noripple --es bench browse --ei n 24" \
   "--es x core,prepkind,reveal,noripple,mainlog --es bench nav" \
   "--es x core,retainhost,noripple,mainlog,heavy --es bench nav"
@@ -298,6 +310,9 @@ if grep -E -- "--es form guest .*--es x nat," "$P/calls.txt" > /dev/null; then f
 # `backpause` only on the fresh arms; `idle` only on the production gate row; `fresh` never on a parked arm.
 if grep -E -- "backpause" "$P/calls.txt" | grep -v -E -- 'fresh' > /dev/null; then fail "backpause on an arm that is not fresh"; fi
 if grep -E -- "--es x [^ ]*idle" "$P/calls.txt" | grep -v -E -- 'bench navprep' > /dev/null; then fail "idle outside the prep stage"; fi
+# B-3's tap is AIMED from the guest's frames: no delay is guessed anywhere, and only a kind arm laps past n for a target.
+if grep -q -- "prepdelay" "$P/calls.txt" "$KIT/run.sh"; then fail "a prepdelay is still in the kit: B-3's tap must be aimed, not delayed"; fi
+if grep -E -- "landtarget" "$P/calls.txt" | grep -v -E -- 'prepkind' > /dev/null; then fail "a lap target on an arm with no preparation"; fi
 if grep -E -- "--es x [^ ]*fresh" "$P/calls.txt" | grep -E -- 'bench (sysback|navprep|browse)' > /dev/null; then fail "a fresh arm in a parked or B-3 stage"; fi
 expect_count "mainlog launches" "$P/calls.txt" "mainlog" 4
 # INTERLEAVED: in quick (6 units, 5 rounds) every round holds one launch of each unit, and the order rotates by one each round.
@@ -325,20 +340,23 @@ expect "TOOSLOW says it is an answer" "$A" "This is an answer, not a fault of th
 line "OPENS too slow" "$A" '^OPENS +quick +frev +h .*inline-tooslow 85'
 # The parked rebinds are reported beside, under their own name: the back stage's rev arm (parked 33 of 33 post-warm opens... 9 per launch x 3).
 line "OPENS parked" "$A" '^OPENS +back +rev +s .*parked 27'
-line "B-1 parked reference" "$A" 'for reference, p50 ms \(opens\): native 62\.0 \(85\), fresh prepared, no reveal 130\.0 \(85\), PARKED rebinds \(rev\) [0-9.]+ \(27\)'
-# B-1r: the first draw END over native (frev-s 48 - nat-s 40 = 8): MET; the draw end, not the frame presented; and in frames.
-line "B-1r" "$A" '^B-1r .*first draw end over native \(frev, revealed; draw end, not presented\) +8\.0 +limit 16\.7 +MET'
+line "B-1 parked reference" "$A" 'for reference, p50 ms \(opens\): native 42\.0 \(85\), fresh prepared, no reveal 130\.0 \(85\), PARKED rebinds \(rev\) [0-9.]+ \(27\)'
+# B-1r: the DESTINATION's first draw END over native (frev-s 48 - nat-s 40 = 8): MET; the draw end, not the frame presented; and in frames.
+line "B-1r" "$A" '^B-1r .*destination first draw end over native \(frev, revealed; draw end, not presented\) +8\.0 +limit 16\.7 +MET'
 expect "B-1r frames" "$A" "first draws in frames (end): native 2.52, reveal 3.00, difference 0.48 frame(s); one frame = 16.7 ms"
-line "B-2r too slow" "$A" '^B-2r .*heavy: first draw end over native .* NOT MEASURED'
+line "B-2r too slow" "$A" '^B-2r .*heavy: destination first draw end over native .* NOT MEASURED'
 # B-1f: a FALLBACK open (nothing prepared) is not a reveal: frevf-s has 0 revealed opens, so B-1f simple is NOT MEASURED; heavy is measured.
-line "B-1f fallback" "$A" '^B-1f .*simple: first draw end over native,detailfetch \(frevf, revealed\).* NOT MEASURED +frevf: 0 of 18 opens were revealed \(inline-none 18\)'
+line "B-1f fallback" "$A" '^B-1f .*simple: destination first draw end over native,detailfetch \(frevf, revealed\).* NOT MEASURED +frevf: 0 of 18 opens were revealed \(inline-none 18\)'
 line "OPENS fallback" "$A" '^OPENS +fetch +frevf +s .*inline-none 18'
-line "B-1f heavy first" "$A" '^B-1f .*heavy: first draw end over native,detailfetch \(frevf, revealed\) +12\.0 +limit 16\.7 +MET'
+line "B-1f heavy first" "$A" '^B-1f .*heavy: destination first draw end over native,detailfetch \(frevf, revealed\) +12\.0 +limit 16\.7 +MET'
 line "B-1f heavy data" "$A" '^B-1f .*heavy: data drawn end over native,detailfetch \(frevf, revealed\) +120\.0 +limit 100 +MISSED'
-# B-3: only the opens whose tap landed (n_atTap 1); production = the idle gate row, judged; no gate reported; the wait shown.
-line "B-3 production" "$A" '^B-3 .*simple: PRODUCTION gate \(idle \+ signals\), tap 300 ms, landed, minus none +-10\.0 +limit 0 +MET'
-line "B-3 wait" "$A" 'the wait \(click minus tap\): 45\.0 ms landed against 3\.0 ms without preparation'
-line "B-3 no gate not judged" "$A" '^B-3 .*simple: no gate \(reported\), tap 0 ms, landed, minus none.* NOT MEASURED +no tap landed in a preparation'
+# B-3: the tap is AIMED (no delay); only the opens the host saw meet a preparation (every other open of the idle arm: the guest read
+# the entry complete at the click, the container had skipped the reveal, notPrepared: the dry run's pattern); production = the idle
+# gate row, judged; no gate reported; the wait shown.
+line "B-3 production" "$A" '^B-3 .*simple: PRODUCTION gate \(idle \+ signals\), tap aimed at a preparation, landed, minus none +-10\.0 +limit 0 +MET'
+line "B-3 landed count" "$A" 'landed 10 of 18 opens in 2 launch\(es\), the other opens of this row: revealed 8, landed 10'
+line "B-3 wait" "$A" 'the guest was busy 28\.0 ms after the UP \(landed opens, median\); click minus tap 45\.0 ms landed against 3\.0 ms without preparation'
+line "B-3 no gate not judged" "$A" '^B-3 .*simple: no gate \(reported\), tap aimed at a preparation, landed, minus none.* NOT MEASURED +no tap landed in a preparation in 2 launch'
 # B-4: through the system back (the back stage's phone has a 10 ms launch spread, the difference -5 ms is inside it): NOT DISTINGUISHABLE.
 line "B-4" "$A" '^B-4 .*simple: back \(system back key\), rev minus retainhost'
 expect "B-4 spread" "$A" "NOT DISTINGUISHABLE" "launches per arm settle it" "min"
@@ -348,9 +366,12 @@ line "B-9 heavy" "$A" '^B-9 .*heavy.* 91\.7% +limit 95% +MISSED'
 line "B-10" "$A" '^B-10 .*simple: no revealTimeout, no cancelTimeout, no decline .* MET +\(25 opens: live 25, declined 0, timeouts 0, skipped notPrepared 0 of 0 skipped\)'
 for g in B-5 B-7 B-8; do grep -E "^$g .*NOT MEASURED" "$A" > /dev/null || fail "$g is not NOT MEASURED"; done
 # The 100 ms: call + emit in tenths of a ms, the number of calls, the cold first call and each heavy call on their own lines.
-line "100ms calls" "$A" '^100ms +simple: calls reported [0-9]+, frames in the windows [0-9]+; call only > 100 ms: 0; guest frames > 100 ms: 0, > 200 ms: 0'
-line "100ms simple call+emit" "$A" '^100ms +simple: call \+ emit, p90 of the window max, every launch +6[0-9]\.[0-9] +limit 100 +MET'
-line "100ms heavy call+emit" "$A" '^100ms +heavy: call \+ emit, p90 of the window max, every launch +13[0-9]\.[0-9] +limit 100 +MISSED'
+line "100ms calls" "$A" '^100ms +simple: calls reported [0-9]+ \(frame found for [0-9]+, none for 0\); call only > 100 ms: 0; the window frames between a back or reload and the tap: [0-9]+ \(> 100 ms: 0, > 200 ms: 0\)'
+line "100ms simple call+emit" "$A" '^100ms +simple: call \+ emit, p90 of an open s largest call frame, every launch +66\.6 +limit 100 +MET'
+line "100ms heavy call+emit" "$A" '^100ms +heavy: call \+ emit, p90 of an open s largest call frame, every launch +13[0-9]\.[0-9] +limit 100 +MISSED'
+# The kit's own check on this output: every relation holds, so the verdicts above are printed.
+expect "sanity" "$A" "== sanity (relations the kit asserts" "SANE   (no relation is broken)" "SANE   100ms simple: 400 of 400 preparation calls found in the host s frame log"
+absent "sanity" "$A" "KIT FAULT"
 line "100ms cold" "$A" '^100ms +simple: the first cold call after launch \(open 1 of each launch\): call only [0-9 ]+ ms; frames since launch, longest, [0-9. ]+ ms'
 line "100ms heavy each" "$A" '^100ms +heavy: every window s longest frame, [0-9]+ of them, the 12 largest \(ms\): '
 # The main thread's frame.
@@ -432,8 +453,10 @@ fi
 mkstart() { printf '{"b5":"start","stage":"%s","arm":"%s","size":"%s","bench":"%s","launch":1,"extras":"%s","date":"%s","time":"09:00:00"}\n' "$1" "$2" "$3" "$4" "$5" "$6" >> "$7"; }
 # mkopen <file> <i> <drawnEnd> <firstDrawEnd> [atTap] [hLive]: a frev open (revealed by default).
 mkopen() {
-  printf '1796432885998 {"form":"guest","bench":"open","i":%s,"seq":%s,"x":"core","drawn":%s,"drawnEnd":%s,"firstDraw":%s,"firstDrawEnd":%s,"n_atTap":%s,"n_hLive":%s,"n_tooSlow":0}\n' \
-    "$2" "$((100000 + $2))" "$3" "$3" "$4" "$4" "${5:-2}" "${6:-1}" >> "$1"
+  # The times are microseconds from the UP (the kit's one clock): the data's draw and the destination's first draw, start and end.
+  awk -v i="$2" -v d="$3" -v f="$4" -v at="${5:-2}" -v live="${6:-1}" 'BEGIN {
+    printf "1796432885998 {\"form\":\"guest\",\"bench\":\"open\",\"i\":%d,\"seq\":%d,\"x\":\"core\",\"drawnUs\":%d,\"drawnEndUs\":%d,\"destUs\":%d,\"destEndUs\":%d,\"n_atTap\":%s,\"n_hLive\":%s,\"n_tooSlow\":0}\n", \
+      i, 100000 + i, d * 1000 - 1000, d * 1000, f * 1000 - 1000, f * 1000, at, live }' >> "$1"
 }
 analyse() { sh "$KIT/analyse.sh" "$1" > "$1/analysis.txt" 2>&1 || fail "analyse.sh exited non-zero on $1"; }
 # A launch of five frev opens (i 4..8) at a value; two launches => a verdict is possible.
@@ -452,7 +475,7 @@ for i in 4 5 6 7 8; do mkopen "$B/quick.txt" "$i" 100 40; done
 analyse "$B"
 line "boundary" "$B/analysis.txt" '^B-1 .*100\.0 +limit 100 +MET'
 expect "boundary launches" "$B/analysis.txt" "(3 launches, 15 opens; launch medians 100.0 100.0 100.0; sd 0.0)"
-line "B-1r without native" "$B/analysis.txt" '^B-1r .*first draw end over native.* NOT MEASURED +no firstDrawEnd on one side'
+line "B-1r without native" "$B/analysis.txt" '^B-1r .*destination first draw end over native.* NOT MEASURED +no destEndUs on one side'
 for g in B-1f B-4; do grep -E "^$g .*NOT MEASURED" "$B/analysis.txt" > /dev/null || fail "$g without its arms is not NOT MEASURED"; done
 # One launch has no spread: never a verdict.
 B1="$WORK/one"
@@ -495,13 +518,15 @@ for i in 4 5 6 7 8; do mkopen "$B5/quick.txt" "$i" 60 40 2 0; done
 analyse "$B5"
 expect "prepared-noreveal" "$B5/analysis.txt" "prepared-noreveal 5"
 line "no reveal" "$B5/analysis.txt" '^B-1 .* NOT MEASURED +frev: 0 of 5 opens were revealed'
-# A draw start is never a frame end: opens with `drawn` but no `drawnEnd` give NOT MEASURED, never a number.
+# A draw start is never a frame end, and a millisecond line is not on the kit's clock: opens with the older `drawn` and `firstDraw` and
+# no microseconds are a KIT FAULT, with no verdict and no number.
 B6="$WORK/nodrawnend"
 mkdir -p "$B6"
 mkstart quick frev s nav "" 2026-12-22 "$B6/quick.txt"
 for i in 4 5 6 7 8; do printf '1796432885998 {"form":"guest","bench":"open","i":%s,"drawn":60,"firstDraw":40,"n_atTap":2,"n_hLive":1}\n' "$i" >> "$B6/quick.txt"; done
 analyse "$B6"
-line "no drawnEnd" "$B6/analysis.txt" '^B-1 .* NOT MEASURED +the host reported no drawnEnd'
+expect "no microseconds" "$B6/analysis.txt" "KIT FAULT quick frev s: 5 of 5 post-warm opens carry no destination first draw" "OLD firstDraw, which is ANY draw" "carry no drawnUs/drawnEndUs"
+absent "no microseconds, no verdict" "$B6/analysis.txt" "limit 100"
 # An error line is FAILED, and a timeout is counted.
 printf '1796432885998 {"form":"guest","error":"bench b1 needs form guest and x=b1"}\n{"b5":"timeout","stage":"quick","arm":"rev","size":"s","launch":1}\n' >> "$B2/quick.txt"
 analyse "$B2"
@@ -524,6 +549,88 @@ mkdir -p "$WORK/empty"
 sh "$KIT/analyse.sh" "$WORK/empty" > "$WORK/empty/analysis.txt"
 expect "empty" "$WORK/empty/analysis.txt" "no results in"
 
+# --- 6b. the emulator dry run's OWN output (2026-12-22, 60 Hz, N=6), replayed: the old kit's output is a KIT FAULT now ---------------------
+# scripts/fixtures/nf5-b5-dryrun/ holds the dry run's quick stage whole, one launch of the idle arm (the heavy kind, 300 ms) and the first
+# launches of the back stage, as the OLD kit wrote them: no serial in them. Its faults, read by the relations of analyse.sh:
+#   - `firstDraw` was ANY draw after the UP (the dry run read 4 ms for a prepared open whose data came at 53, and the same for every back);
+#   - the 100 ms windows lost the frames that held the calls (24 calls reported, 8 frames, "call + emit 0.0" and a MET);
+#   - a back row carried a "first draw".
+FX="$ROOT/scripts/fixtures/nf5-b5-dryrun"
+DR="$WORK/dryrun-old"
+mkdir -p "$DR"
+for f in quick.txt prep.txt back.txt run.log; do
+  [ -s "$FX/$f" ] || fail "the dry run's fixture $f is missing"
+  cp "$FX/$f" "$DR/"
+done
+if grep -q -i -E 'emulator-[0-9]|serial|ANDROID_SERIAL' "$FX"/*; then fail "a fixture carries a serial"; fi
+analyse "$DR"
+AD="$DR/analysis.txt"
+expect "the dry run: first draw is any draw" "$AD" \
+  "KIT FAULT quick fprep s: 3 of 3 post-warm opens carry no destination first draw (destUs, destEndUs); these lines carry the OLD firstDraw, which is ANY draw of the window after the UP" \
+  "KIT FAULT quick frev s: 3 of 3 post-warm opens carry no destination first draw" \
+  "KIT FAULT quick nat s: 3 of 3 post-warm opens carry no destination first draw"
+line "the dry run: a back row carries a first draw" "$AD" '^KIT FAULT quick nat s back rows carry a first draw or a destination \(6 lines\)'
+line "the dry run: the old windows" "$AD" '^KIT FAULT 100ms simple: [0-9]+ preparation calls were reported and the host s log has no call-to-frame lookup'
+expect "the dry run: no verdicts" "$AD" "!! KIT FAULT:" "there are NO VERDICTS" "NOT PRINTED (KIT FAULT above: no verdicts on this output)"
+absent "the dry run: no MET" "$AD" "    MET"
+absent "the dry run: no MISSED" "$AD" "    MISSED"
+# The dry run's own NUMBERS under the new field names (its draw times as microseconds, its "first draw" taken as the destination's, as
+# the old kit did): the relation itself, not only the missing fields, refuses them. A prepared open that is not revealed read 4 ms for
+# its first draw and 53 for its data: one frame at most is allowed between them.
+AS="$WORK/dryrun-asdestination"
+mkdir -p "$AS"
+cp "$FX/run.log" "$AS/"
+sed -E -e 's/"drawn":([0-9]+)/"drawnUs":\1000/' -e 's/"drawnEnd":([0-9]+)/"drawnEndUs":\1000/' -e 's/"firstDraw":([0-9]+)/"destUs":\1000/' -e 's/"firstDrawEnd":([0-9]+)/"destEndUs":\1000/' "$FX/quick.txt" > "$AS/quick.txt"
+analyse "$AS"
+line "the dry run numbers: fprep" "$AS/analysis.txt" '^KIT FAULT quick fprep s: the destination first draws [0-9.]+ ms before its data on a prepared, unrevealed open \(median of 3 opens; must be within one frame, 16\.7 ms\)'
+line "the dry run numbers: fprep heavy" "$AS/analysis.txt" '^KIT FAULT quick fprep h: the destination first draws [0-9.]+ ms before its data on a prepared, unrevealed open'
+line "the dry run numbers: a back row" "$AS/analysis.txt" '^KIT FAULT quick nat s back rows carry a first draw or a destination'
+absent "the dry run numbers: native is sane" "$AS/analysis.txt" "KIT FAULT quick nat s: the destination"
+# The dry run's two "prepared-noreveal" opens (the idle arm, heavy, tap 300 ms: click 0 and 1, the entry complete at the click, the
+# container's notPrepared skip): with the host's landing evidence (n_landed) they are LANDED taps, the B-3 case, not a reveal that failed.
+expect "the dry run: the old word" "$AD" "OPENS  prep    revi   h -              revealed 7, prepared-noreveal 2"
+LF="$WORK/dryrun-landed"
+mkdir -p "$LF"
+cp "$FX/prep.txt" "$FX/run.log" "$LF/"
+sed -e '/"n_atTap":2.*"n_hNotPrepared":1/ s/"n_hz10"/"n_landed":1,"n_hz10"/' "$FX/prep.txt" > "$LF/prep.txt"
+analyse "$LF"
+expect "the dry run: the two are landings" "$LF/analysis.txt" "OPENS  prep    revi   h -              revealed 7, landed 2"
+absent "the dry run: no prepared-noreveal once the evidence is read" "$LF/analysis.txt" "prepared-noreveal"
+# Relations broken one at a time on a clean launch (frev, five opens at 100 ms with the destination at 40): each says KIT FAULT, with no verdict.
+mkopenx() { # mkopenx <file> <i> <dataEndMs> <destEndMs> <extra json fields, with a leading comma or empty>
+  printf '1796432885998 {"form":"guest","bench":"open","i":%s,"seq":%s,"x":"core","drawnUs":%s,"drawnEndUs":%s,"destUs":%s,"destEndUs":%s,"n_atTap":2,"n_hLive":1,"n_tooSlow":0%s}\n' \
+    "$2" "$((100000 + $2))" "$(($3 * 1000 - 1000))" "$(($3 * 1000))" "$(($4 * 1000 - 1000))" "$(($4 * 1000))" "${5:-}" >> "$1"
+}
+CALLS_OK=',"n_prepCalls":2,"n_prepMaxMs":60,"n_cfCalls":2,"n_cfFound":2,"n_cfMissing":0,"n_cfBelow":0,"n_cfMaxUs":64000'
+fresh_launch() { # fresh_launch <dir> <name> <extra json>
+  mkdir -p "$1"
+  mkstart quick frev s nav "" 2026-12-22 "$1/quick.txt"
+  for i in 1 2 3 4 5 6 7 8; do mkopenx "$1/quick.txt" "$i" 100 40 "$3"; done
+}
+G0="$WORK/fault-none"; fresh_launch "$G0" none "$CALLS_OK"; mkstart quick frev s nav "" 2026-12-22 "$G0/quick.txt"; for i in 1 2 3 4 5 6 7 8; do mkopenx "$G0/quick.txt" "$i" 100 40 "$CALLS_OK"; done
+analyse "$G0"
+expect "a clean launch pair: sane" "$G0/analysis.txt" "SANE   (no relation is broken)"
+line "a clean launch pair: a verdict" "$G0/analysis.txt" '^B-1 .*100\.0 +limit 100 +MET'
+G1="$WORK/fault-destafterdata"; fresh_launch "$G1" x "$CALLS_OK"
+for i in 9 10; do mkopenx "$G1/quick.txt" "$i" 60 80 "$CALLS_OK"; done
+analyse "$G1"
+expect "the destination after its data" "$G1/analysis.txt" "KIT FAULT quick frev s: in 2 of 7 opens the destination s first draw ENDS AFTER the data s draw ends"
+G2="$WORK/fault-callbelow"; fresh_launch "$G2" x ',"n_prepCalls":2,"n_prepMaxMs":60,"n_cfCalls":2,"n_cfFound":2,"n_cfMissing":0,"n_cfBelow":1,"n_cfMaxUs":30000'
+analyse "$G2"
+expect "call + emit below the call" "$G2/analysis.txt" "is SHORTER than the call alone (call + emit below the call): impossible"
+G3="$WORK/fault-nocallframe"; fresh_launch "$G3" x ',"n_prepCalls":2,"n_prepMaxMs":60,"n_cfCalls":2,"n_cfFound":0,"n_cfMissing":2,"n_cfBelow":0,"n_cfMaxUs":0'
+analyse "$G3"
+expect "no frame holds a call" "$G3/analysis.txt" "NO frame of the host s log holds any of them"
+absent "a zero is never MET" "$G3/analysis.txt" "limit 100    MET"
+G4="$WORK/fault-retapart"; mkdir -p "$G4"; mkstart quick ret s nav "" 2026-12-22 "$G4/quick.txt"
+for i in 1 2 3 4 5 6 7 8; do mkopenx "$G4/quick.txt" "$i" 140 100 ""; done
+analyse "$G4"
+expect "ret first draws apart from its data" "$G4/analysis.txt" "KIT FAULT quick ret s: the destination first draws 40.0 ms from its data on an arm that composes both in one frame"
+G5="$WORK/fault-prepfar"; mkdir -p "$G5"; mkstart quick fprep s nav "" 2026-12-22 "$G5/quick.txt"
+for i in 1 2 3 4 5 6 7 8; do mkopenx "$G5/quick.txt" "$i" 130 4 ""; done
+analyse "$G5"
+expect "a prepared open first draws far from its data" "$G5/analysis.txt" "KIT FAULT quick fprep s: the destination first draws 126.0 ms before its data on a prepared, unrevealed open"
+
 # --- 7. every field analyse.sh reads exists in a source that writes it ------------------------------------------------------------
 # A renamed field must fail here: awk would read "-" and print NOT MEASURED or, for a counter, 0.
 SRC=("$ROOT/sample" "$KIT/run.sh")
@@ -533,7 +640,8 @@ for q in $fields; do
   nf=$((nf + 1))
   bare=${q//\"/}
   # The writers: the bench host and the guests (Kotlin string literals), or run.sh (escaped quotes in its echo lines).
-  if ! grep -rqF --include='*.kt' -e "$q" "${SRC[0]}" && ! grep -qF -e "\\\"$bare\\\"" "${SRC[1]}"; then
+  # (the host's own times are written as `u_<name>` marks and leave the line as `<name>`, microseconds from the UP: ThreewayActivity.result)
+  if ! grep -rqF --include='*.kt' -e "$q" "${SRC[0]}" && ! grep -rqF --include='*.kt' -e "\"u_$bare\"" "${SRC[0]}" && ! grep -qF -e "\\\"$bare\\\"" "${SRC[1]}"; then
     fail "analyse.sh reads $q, which no source writes (sample/**/*.kt, run.sh)"
   fi
 done

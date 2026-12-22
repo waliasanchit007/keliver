@@ -1181,7 +1181,8 @@ class ThreewayActivity : ComponentActivity() {
       // How long the guest was still busy after the UP (the wait the tap saw): the frame in flight at the UP ends this long after it.
       if (upFrame != 0L) log.endOf(upFrame)?.let { out["n_upLeftUs"] = it - upUs }
     }
-    val skippedNotPrepared = (extra["n_hNotPrepared"] ?: 0L) > 0
+    // `notPrepared` over an entry that did not exist at the click is a fallback open (nothing was prepared), not a landing.
+    val skippedNotPrepared = (extra["n_hNotPrepared"] ?: 0L) > 0 && (marks["n_atTap"] ?: 0L) >= 1L
     val halfDone = marks["n_atTap"] == 1L
     out["n_landed"] = if (downIn || upIn || skippedNotPrepared || halfDone) 1L else 0L
     return out
