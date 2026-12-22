@@ -194,13 +194,30 @@ runkit() { # runkit <dir> [VAR=val ...] -- <args>
   return 0
 }
 
-# --- 1. the default session: every stage, every launch -------------------------------------------------------------------
+# --- 1. every stage, every launch ------------------------------------------------------------------------------------------
+# One fake phone per stage, run at the same time (a launch is dozens of short processes: one phone after the other is slow), then
+# the stage files are put together in one out/ and read as one session. The default list is the six stages in this order:
+grep -qxF 'STAGES="quick retain prep fetch browse frame"' "$KIT/run.sh" || fail "run.sh's default stage list is not quick retain prep fetch browse frame"
+for s in quick retain prep fetch browse frame; do grep -qE "^    $s\)" "$KIT/run.sh" || fail "run.sh has no case for stage $s"; done
 P="$WORK/default"
 newphone "$P"
-runkit "$P" --
-[ "$(cat "$P/rc.txt")" = 0 ] || fail "default session: run.sh exited $(cat "$P/rc.txt"): $(tail -3 "$P/stdout.txt")"
-expect "default session" "$P/d/done.txt" done
+mkdir -p "$P/d/out"
+for s in quick retain prep fetch browse frame; do
+  newphone "$WORK/st-$s"
+  ( runkit "$WORK/st-$s" -- "$s" ) &
+done
+wait
+: > "$P/d/out/run.log"
+for s in quick retain prep fetch browse frame; do
+  [ "$(cat "$WORK/st-$s/rc.txt")" = 0 ] || fail "stage $s: run.sh exited $(cat "$WORK/st-$s/rc.txt"): $(tail -3 "$WORK/st-$s/stdout.txt")"
+  expect "stage $s" "$WORK/st-$s/d/done.txt" done
+  cat "$WORK/st-$s/calls.txt" >> "$P/calls.txt"
+  cp "$WORK/st-$s/d/out/$s.txt" "$P/d/out/"
+  cat "$WORK/st-$s/d/out/run.log" >> "$P/d/out/run.log"
+done
+echo done > "$P/d/done.txt"
 OUT="$P/d/out"
+sh "$KIT/analyse.sh" "$OUT" > "$OUT/analysis.txt"
 expect_count "launches" "$P/calls.txt" "am start" 42
 for s in quick retain prep fetch browse frame; do [ -s "$OUT/$s.txt" ] || fail "stage $s wrote no file"; done
 expect_count "quick starts" "$OUT/quick.txt" '"b5":"start"' 12
@@ -270,7 +287,7 @@ for g in B-5 B-7 B-8; do grep -E "^$g .*NOT MEASURED" "$A" > /dev/null || fail "
 grep -E '^100ms .*simple.*largest preparation call.* 66\.0 +limit 100 +MET' "$A" > /dev/null || fail "100ms simple: $(grep '^100ms' "$A" | head -2)"
 grep -E '^100ms .*heavy.*largest preparation call.* 135\.0 +limit 100 +MISSED' "$A" > /dev/null || fail "100ms heavy: $(grep '^100ms' "$A" | head -2)"
 # The main thread's frame.
-grep -E '^FRAME .*rev s: .*busy p50 .*Choreographer' "$A" > /dev/null || fail "FRAME line: $(grep '^FRAME' "$A" | head -2)"
+grep -E '^FRAME +rev +s: .*busy p50 9\.1 ms .*longest message p50 6\.0 ms.*Choreographer' "$A" > /dev/null || fail "FRAME line: $(grep '^FRAME' "$A" | head -2)"
 # Without a nodefn pair: NOT MEASURED, with the commands.
 expect "nodefn absent" "$A" "NODEFN NOT MEASURED: 0 build(s)" 'LABEL=main run.sh --continue nodefn'
 
@@ -292,38 +309,39 @@ expect "nodefn needs a label" "$OUT/run.log" "nodefn needs LABEL"
 # --- 3. a run never mixes with an earlier one; --continue moves a stage's file aside ---------------------------------------
 P2="$WORK/aside"
 newphone "$P2"
-runkit "$P2" -- quick
-touch -t 202612210900 "$P2/d/out/quick.txt" "$P2/d/out/run.log"
+runkit "$P2" -- browse
+touch -t 202612210900 "$P2/d/out/browse.txt" "$P2/d/out/run.log"
 runkit "$P2" -- retain
 [ -d "$P2/d/out-2026-12-21" ] || fail "the earlier out/ was not moved to out-2026-12-21 (got: $(ls "$P2/d"))"
-[ -s "$P2/d/out-2026-12-21/quick.txt" ] || fail "the moved out/ lost its quick.txt"
-[ ! -e "$P2/d/out/quick.txt" ] || fail "the new out/ still has the old quick.txt"
-runkit "$P2" -- retain
-ls "$P2/d" | grep -q '^out-2026-12-21-2$' || ls "$P2/d" | grep -q '^out-' || fail "a second move left no out-*"
+[ -s "$P2/d/out-2026-12-21/browse.txt" ] || fail "the moved out/ lost its browse.txt"
+[ ! -e "$P2/d/out/browse.txt" ] || fail "the new out/ still has the old browse.txt"
+touch -t 202612210900 "$P2/d/out/retain.txt" "$P2/d/out/run.log"
+runkit "$P2" -- browse
+[ -d "$P2/d/out-2026-12-21-2" ] || fail "a second move the same day has no suffix (got: $(ls "$P2/d"))"
 # --continue: the same session's out/, a stage that exists is moved aside.
-runkit "$P2" -- --continue retain
-ls "$P2/d/out" | grep -q '^retain.txt.before-' || fail "--continue did not move retain.txt aside: $(ls "$P2/d/out")"
+runkit "$P2" -- --continue browse
+ls "$P2/d/out" | grep -q '^browse.txt.before-' || fail "--continue did not move browse.txt aside: $(ls "$P2/d/out")"
 expect "--continue says what it continues" "$P2/stdout.txt" "continuing the out/ whose first START is"
 
 # --- 4. the gates: battery and temperature -----------------------------------------------------------------------------------
 P3="$WORK/battery"
 newphone "$P3"
 echo 25 > "$P3/fake/level"; echo false > "$P3/fake/usb"; echo false > "$P3/fake/ac"
-runkit "$P3" -- quick
+runkit "$P3" -- browse
 [ "$(cat "$P3/rc.txt")" = 3 ] || fail "battery 25% not charging: exit $(cat "$P3/rc.txt"), expected 3"
-expect "battery stop" "$P3/d/done.txt" "stopped: battery below 30% and not charging, before quick nat-s 1"
+expect "battery stop" "$P3/d/done.txt" "stopped: battery below 30% and not charging, before browse rev-s 1"
 absent "battery stop launched nothing" "$P3/calls.txt" "am start"
 echo true > "$P3/fake/usb"
-runkit "$P3" -- retain
+runkit "$P3" -- browse
 [ "$(cat "$P3/rc.txt")" = 0 ] || fail "battery 25% on a charger: exit $(cat "$P3/rc.txt")"
 echo 30 > "$P3/fake/level"; echo false > "$P3/fake/usb"
-runkit "$P3" -- retain
+runkit "$P3" -- browse
 [ "$(cat "$P3/rc.txt")" = 0 ] || fail "battery exactly 30% not charging: exit $(cat "$P3/rc.txt"), the gate is 'under 30%'"
 # Temperature: hot for two reads, then cool: waits, then runs.
 P4="$WORK/temp"
 newphone "$P4"
 printf '420\n420\n250\n' > "$P4/fake/temp"
-runkit "$P4" -- retain
+runkit "$P4" -- browse
 [ "$(cat "$P4/rc.txt")" = 0 ] || fail "a phone that cools down: exit $(cat "$P4/rc.txt")"
 expect "cooling waited" "$P4/d/out/run.log" "COOL "
 expect "cooling used sleep 30" "$P4/calls.txt" "sleep 30"
@@ -331,7 +349,7 @@ expect "cooling used sleep 30" "$P4/calls.txt" "sleep 30"
 P5="$WORK/hot"
 newphone "$P5"
 echo 450 > "$P5/fake/temp"
-runkit "$P5" COOL_WAITS=2 -- retain
+runkit "$P5" COOL_WAITS=2 -- browse
 [ "$(cat "$P5/rc.txt")" = 4 ] || fail "a phone that stays hot: exit $(cat "$P5/rc.txt"), expected 4"
 expect "hot stop" "$P5/d/done.txt" "stopped: temperature still at or over 400 tenths"
 absent "hot stop launched nothing" "$P5/calls.txt" "am start"

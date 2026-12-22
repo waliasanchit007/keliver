@@ -93,6 +93,8 @@ private object CoreMarks : ThreewayMarks {
 
   override val heavyDetail: Boolean get() = "heavy" in experiments
 
+  override val variedDetail: Boolean get() = "varied" in experiments
+
   override val detailFetch: Boolean get() = "detailfetch" in experiments
 
   override fun now(): Long = Date.now().toLong()

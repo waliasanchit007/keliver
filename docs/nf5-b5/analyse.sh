@@ -257,7 +257,9 @@ END {
   if (ndn < 2) {
     print "NODEFN NOT MEASURED: " (ndn + 0) " build(s) in the results; run `LABEL=main run.sh --continue nodefn` and `LABEL=direct-stubs run.sh --continue nodefn`, one per installed APK"
   } else {
-    a = ndorder[1]; b = ndorder[2]
+    # `main` is the baseline when there is one (the files are read in name order); else the first two as they came.
+    a = ("main" in ndarm) ? "main" : ndorder[1]
+    b = (ndorder[1] != a) ? ndorder[1] : ndorder[2]
     ma = pct("nodefn|" a, "unpaused", 0.5); mb = pct("nodefn|" b, "unpaused", 0.5)
     pa = pct("nodefn|" a, "unpaused", 0.9); pb = pct("nodefn|" b, "unpaused", 0.9)
     printf "NODEFN %s: median %s ms (%d launches); %s: median %s ms (%d launches); ratio %.3f (%+.1f%%; SPEED.md expects about -8%% for the heavy shell)\n", a, fmt(ma), cnt["nodefn|" a, "unpaused"], b, fmt(mb), cnt["nodefn|" b, "unpaused"], mb / ma, 100 * (mb / ma - 1)
