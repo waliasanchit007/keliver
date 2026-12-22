@@ -47,13 +47,14 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # THE SWITCH (review of #450, I4). The Android expected lists (CorpusGoldenAndroidTest) were recorded on a LOCAL
-  # emulator (API 35 arm64, 720 x 1600, density 320); CI's is x86_64, pinned below to the same API, size and density, but
-  # nothing has recorded the list for it. A NEW workflow cannot be dispatched from a branch, so the first nightly after
-  # merge is a BASELINE: the Android job reports and never fails. When a run's evidence (android-device.txt, config.txt,
-  # golden.tsv) has been checked in as the recorded list for this configuration, change '1' to '0' on the next line:
-  # the one-line switch to failing on a new difference.
-  KELIVER_GOLDEN_REPORT_ONLY: '1'
+  # THE SWITCH (review of #450, I4; MS4-33). '0' = the Android job FAILS on a difference. The expected lists
+  # (CorpusGoldenAndroidTest) are EMPTY: three nightlies on this pinned emulator (API 35 x86_64, 720 x 1600, density 320)
+  # recorded the differences (docs/COMPOSE_GENERATOR_DESIGN.md section 43.2), and they were the harness's, fixed. The
+  # first run on this switch is the test of those fixes: if it shows a real difference, list the sample in the test with its
+  # bound and cause (never hide one) and keep '0'. A failure that looks like a flake (the same sample passes on a rerun with
+  # the same evidence) is rerun ONCE; never switch back to '1': '1' (report only: exit 0 when golden.tsv and control.tsv were
+  # written) is for no difference.
+  KELIVER_GOLDEN_REPORT_ONLY: '0'
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dkotlin.incremental=false"
 
 jobs:

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -195,6 +196,14 @@ public class LazyWindow internal constructor(
   private var largestFullReport = 0
 
   /**
+   * Counts the host's reports that the loaded window does not cover. [update] reads it, so such a report recomposes the list (U66): the
+   * strategy's own state does not change when the report equals what it assumed for the first window (`lastVisibleIndex` = the end of the
+   * preload), and the report is then the only thing that says an item is missing. A covered report changes nothing and recomposes nothing.
+   * Bumped only from [onViewport] (never from [update]), so loading cannot loop.
+   */
+  private var uncoveredReports by mutableIntStateOf(0)
+
+  /**
    * The window's items, as the list's children: one `ExtraLazyItem` per item in the window, in
    * order. A new value whenever the list recomposes (its items or its window changed), so the
    * children recompose with it: a lambda that only captured this window would be skipped.
@@ -207,6 +216,7 @@ public class LazyWindow internal constructor(
   }
 
   internal fun update(intervals: ItemIntervals) {
+    uncoveredReports // read: see its KDoc
     pendingScroll()?.let { c ->
       if (c.id != lastCommand) {
         lastCommand = c.id
@@ -245,6 +255,9 @@ public class LazyWindow internal constructor(
     }
     strategy.hostReported = true
     window.onUserScroll(firstIndex, lastIndex)
+    // The host shows items the loaded window lacks: ask for a load even if the strategy's own state did not change.
+    val shown = firstIndex..minOf(lastIndex, count - 1)
+    if (!shown.isEmpty() && (shown.first < range.first || shown.last > range.last)) uncoveredReports++
   }
 }
 
