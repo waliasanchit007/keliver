@@ -18,6 +18,8 @@ import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.layout.width
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
@@ -39,12 +41,16 @@ object B1BindState {
   var epoch: Int by mutableIntStateOf(1)
   var data: String? by mutableStateOf(null)
 
+  /** The list kind's data rows shown (0: the skeleton), [ListShellSectionedBound]. */
+  var rows: Int by mutableIntStateOf(0)
+
   /** Not state: set before the entry is composed (the in-place variant, `pheavy*`). */
   var inPlace: Boolean = false
 
   fun reset() {
     epoch = 1
     data = null
+    rows = 0
   }
 }
 
@@ -166,5 +172,63 @@ fun HeavyDetailShellBound(onBack: () -> Unit, count: Int, section: @Composable (
       }
     }
     ActionsFooterBound(d)
+  }
+}
+
+// NF5 B1 list kind's REAL bind (docs/nf5-b1/SECTIONS.md, "The list kind's bind"). Bench code. The prepared
+// entry is the list skeleton (a frame section and row sections, ListShellSectioned); the data's arrival
+// REMOVES the row sections and composes a LazyColumn of the data's rows in the chrome, in their place
+// (S8's option (iii), the LazyColumn in the chrome so that no section is ever a lazy item).
+
+/** One data row, ItemRow's shape in ThreewayScreens.kt (8 widgets and the lazy item's own node). */
+@Composable
+fun ListDataRow(i: Int) {
+  Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+      Text("Order ${1000 + i}", color = ValueColor, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+      Text("Customer $i", color = ShellMuted, fontSize = 13.sp, maxLines = 1)
+    }
+    Column(horizontalAlignment = Alignment.End) {
+      Text("$${i * 10}", color = ValueColor, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+      Box(Modifier.padding(top = 4.dp).background(Color(0xFFE8EAF6), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+        Text("PAID", color = ShellIndigo, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+      }
+    }
+  }
+}
+
+/** The ordinary open of the list screen for the same screen: the frame and a LazyColumn of [rows] data rows, composed in one go. */
+@Composable
+fun ListOpenShell(rows: Int) {
+  ListFrame()
+  LazyColumn(Modifier.fillMaxWidth().height(792.dp)) {
+    items(rows) { ListDataRow(it) }
+  }
+}
+
+/**
+ * [ListShellSectioned] with a data arrival: while [B1BindState.rows] is 0 the chrome places the row sections
+ * (the skeleton); once it is not, the row sections are gone and the chrome holds a LazyColumn of that many
+ * data rows. The frame section stays.
+ */
+@Composable
+fun ListShellSectionedBound(rows: Int, perSection: Int, section: @Composable (Int, @Composable () -> Unit) -> Unit) {
+  Column(Modifier.fillMaxWidth()) {
+    section(0) { Column(Modifier.fillMaxWidth()) { ListFrame() } }
+    val shown = B1BindState.rows
+    if (shown > 0) {
+      LazyColumn(Modifier.fillMaxWidth().height(792.dp)) {
+        items(shown) { ListDataRow(it) }
+      }
+    } else {
+      var first = 0
+      var index = 1
+      while (first < rows) {
+        val count = minOf(perSection, rows - first)
+        section(index) { Column(Modifier.fillMaxWidth()) { repeat(count) { ListRow() } } }
+        first += count
+        index++
+      }
+    }
   }
 }
