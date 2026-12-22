@@ -38,6 +38,9 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * it, and an edit that leaves a call with no arguments whose overload is then ambiguous.
  */
 internal object ComposeWriteBack {
+  /** NF5 B2: set by [WriteBack.attempt] while it merges a screen that takes a kind's nullable route; read by [Speller]. */
+  val routeScreen = ThreadLocal<Boolean?>()
+
   sealed interface Result {
     /** Written in place; [imports] are what the new text names. */
     class Ok(val imports: Set<String>) : Result
@@ -58,9 +61,12 @@ internal object ComposeWriteBack {
     bindingsParam: String?,
     factory: KtPsiFactory,
     overloads: List<ComposeCatalog.Entry> = listOf(entry),
+    /** NF5 B2: whether [call] stands in a kind's data branch, when the caller knows (a copy of a call has no place of its own). */
+    dataBranch: Boolean? = null,
   ): Result {
     val imports = LinkedHashSet<String>()
     val spell = Speller(bindingsParam, imports)
+    spell.dataBranch = dataBranch ?: (spell.nullableRoute && bindingsParam != null && KindSyntax.inDataBranch(call, bindingsParam))
     spell.indexScope = indexNamesAround(call)
     spell.lambdaParams = lambdaParamsAround(call, catalog)
     spell.memberFields = call.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
@@ -220,7 +226,8 @@ internal object ComposeWriteBack {
       oldParts.forEachIndexed { i, part -> sourceParts[i].ref?.let { sources.putIfAbsent(part, it.text.trim()) } }
     }
     fun part(v: PropValue): String? = sources[v] ?: when (v) {
-      is PropValue.Bind -> spell.bindText(v.field)
+      is PropValue.Bind ->
+        if (spell.isRouteField(v.field)) spell.no("a template over a field of a kind's route is code: the editor does not write one") else spell.bindText(v.field)
       is PropValue.Arith -> indexArithText(v) { it } // only an index is an arithmetic operand: its bare name
       else -> null
     }
@@ -443,7 +450,7 @@ internal object ComposeWriteBack {
     val copy = factory.createExpression(call.text) as KtCallExpression
     val parsed = DocNode.Widget(dev.keliver.portal.document.Handle(0), entry.type, old)
     val target = DocNode.Widget(dev.keliver.portal.document.Handle(0), entry.type, new)
-    return when (val r = editArguments(copy, entry, parsed, target, ComposeCatalog(emptyList(), emptyList()), spell.bindingsParam, factory, overloads)) {
+    return when (val r = editArguments(copy, entry, parsed, target, ComposeCatalog(emptyList(), emptyList()), spell.bindingsParam, factory, overloads, spell.dataBranch)) {
       is Result.Ok -> copy.text.also { spell.imports += r.imports }
       is Result.No -> spell.no(r.why)
     }
@@ -452,6 +459,16 @@ internal object ComposeWriteBack {
   /** Spells values, elements and chains; [why] says what it could not spell. */
   class Speller(val bindingsParam: String?, val imports: MutableSet<String>) {
     var why: String? = null
+
+    /** NF5 B2: the screen takes a kind's nullable route: a bound field has the one spelling of its place. */
+    val nullableRoute: Boolean = routeScreen.get() == true
+
+    /** NF5 B2: the node written stands in the route's data branch (`else { HERE }` of `route == null`): see [KindSyntax.inDataBranch]. */
+    var dataBranch: Boolean = false
+
+    /** Whether [field] is a field of a kind's route here (not a slot parameter or an index of a lazy block). */
+    fun isRouteField(field: String): Boolean =
+      nullableRoute && '.' !in field && field !in lambdaParams && field !in indexScope.first
 
     fun <T> no(reason: String): T? = null.also { why = reason }
 
@@ -474,7 +491,14 @@ internal object ComposeWriteBack {
         }
         else -> no("a `${v.tag}` literal is not a Compose argument")
       }
-      is PropValue.Bind -> bindText(v.field)
+      is PropValue.Bind -> when {
+        !isRouteField(v.field) -> bindText(v.field)
+        // ONE spelling per place (the reader reads no other): in the data branch the smart-cast `route.x`, as the author wrote it.
+        dataBranch -> bindText(v.field)
+        // Elsewhere the route is `A?`: only a String argument has a shell value the editor can write (`""`).
+        p.type == "kotlin.String" -> bindText(v.field)?.let { it.replaceFirst(".", "?.") + " ?: \"\"" }
+        else -> no("a field of a kind's route is written only for a String argument (`route?.${v.field} ?: \"\"`); `${p.name}` is not one")
+      }
       is PropValue.Action -> {
         val call = "${actionTarget(v.name)}(${v.arg ?: ""})"
         "{ $call }"
