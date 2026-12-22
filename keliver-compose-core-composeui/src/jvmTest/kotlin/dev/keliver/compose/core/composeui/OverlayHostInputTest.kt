@@ -42,14 +42,18 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.HostInput
 import dev.keliver.widget.compose.ProvideHostInput
+import dev.keliver.widget.compose.observeHostInput
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
 
@@ -83,10 +87,10 @@ class OverlayHostInputTest {
   private class Window(val name: String, val make: (Rig, Widget<@Composable (Modifier) -> Unit>) -> Widget<@Composable (Modifier) -> Unit>)
 
   /** A plain child with a tag, that tells the rig about each down and up it sees (it consumes nothing). */
-  private fun leaf(rig: Rig, tag: String): Widget<@Composable (Modifier) -> Unit> = object : Widget<@Composable (Modifier) -> Unit> {
+  private fun leaf(rig: Rig, tag: String, height: Int = 80): Widget<@Composable (Modifier) -> Unit> = object : Widget<@Composable (Modifier) -> Unit> {
     override val value: @Composable (Modifier) -> Unit = { m ->
       Box(
-        m.size(80.dp).testTag(tag).pointerInput(rig) {
+        m.size(80.dp, height.dp).testTag(tag).pointerInput(rig) {
           awaitPointerEventScope {
             while (true) {
               val e = awaitPointerEvent(PointerEventPass.Main)
@@ -138,6 +142,23 @@ class OverlayHostInputTest {
     }
   }
 
+  private val pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory()
+
+  /** The picker dialogs match the same rule (an `onDismissRequest`): their slots are observed too. */
+  private val datePicker = Window("DatePickerDialog") { rig, child ->
+    pickers.GenDatePickerDialog1().also {
+      it.onDismissRequest { rig.dismiss() }
+      it.content.insert(0, child)
+    }
+  }
+
+  private val timePicker = Window("TimePickerDialog") { rig, child ->
+    pickers.GenTimePickerDialog1().also {
+      it.onDismissRequest { rig.dismiss() }
+      it.content.insert(0, child)
+    }
+  }
+
   private val sheet = Window("ModalBottomSheet") { rig, child ->
     factory.GenModalBottomSheet1().also {
       it.onDismissRequest { rig.dismiss() }
@@ -146,9 +167,9 @@ class OverlayHostInputTest {
     }
   }
 
-  private fun ComposeUiTest.show(window: Window, rig: Rig, observed: Boolean = true) {
+  private fun ComposeUiTest.show(window: Window, rig: Rig, observed: Boolean = true, height: Int = 80) {
     mainClock.autoAdvance = false
-    val widget = window.make(rig, leaf(rig, "win"))
+    val widget = window.make(rig, leaf(rig, "win", height))
     setContent {
       MaterialTheme(lightColorScheme()) {
         val body: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { if (rig.open) widget.value(Modifier) } }
@@ -261,7 +282,9 @@ class OverlayHostInputTest {
     // Back / Escape: the window's own key handling asks the guest to dismiss, and the guest removes it, with the finger still down.
     touch().performKeyInput { pressKey(Key.Escape) }
     frames(2)
-    if (rig.open) rig.dismiss() // an engine that does not route the key to the window: the request the key would have made
+    // The ONE dismiss request came from the key, and the guest (this rig) removed the window in answer: nothing here dismisses by itself.
+    assertEquals(1, rig.dismissRequests, "${window.name}: Escape reached the window and asked the guest to dismiss it once")
+    assertFalse(rig.open, "${window.name}: the guest's answer to the request removed it")
     frames(7)
     assertFalse(rig.input.active, "${window.name}: dismissed by back with a finger down: idle after the window is gone")
     assertEquals(listOf(true, false), rig.changes)
@@ -297,6 +320,88 @@ class OverlayHostInputTest {
   @Test fun basicAlertDialog() = everyScenario(basicAlert)
 
   @Test fun modalBottomSheet() = everyScenario(sheet)
+
+  @Test fun datePickerDialog() = everyScenario(datePicker)
+
+  @Test fun timePickerDialog() = everyScenario(timePicker)
+
+  // -- the window's own motion: a sheet's drag from its handle, a menu's own scroll ----------------------------------------
+
+  /** A sheet dragged: the finger's lift does not end the answer while the sheet still moves (it settles back, or leaves). */
+  @Test fun aSheetDragIsUserInputWhileTheSheetMoves() = runComposeUiTest {
+    val rig = Rig()
+    show(sheet, rig)
+    touch().performTouchInput { down(center) }
+    frames(1)
+    repeat(6) { touch().performTouchInput { moveBy(Offset(0f, 20f)) } }
+    frames(1)
+    assertTrue(rig.input.active, "the finger is down on the sheet")
+    touch().performTouchInput { up() }
+    // Past the two frames the lift itself holds the answer: only the sheet's own motion can still be reading active.
+    frames(3)
+    assertTrue(rig.input.active, "${rig.changes}: the sheet moves on after the lift (it settles): still active")
+    frames(120)
+    assertFalse(rig.input.active, "the sheet came to rest: idle")
+    assertEquals(listOf(true, false), rig.changes, "one active period, ${rig.changes}")
+  }
+
+  /** The sheet's own first slide in is not the user's: nothing was sent before a touch (the scenarios above assert it for every window). */
+  @Test fun aSheetOpeningByItselfIsNotUserInput() = runComposeUiTest {
+    val rig = Rig()
+    show(sheet, rig)
+    frames(20)
+    assertEquals(emptyList(), rig.changes)
+  }
+
+  /** A menu taller than the screen scrolls by its own `scrollState`; its fling is a scroll in progress after the finger lifted. */
+  @Test fun aMenuFlingIsUserInputWhileItScrolls() {
+    for (w in listOf(menu, exposed)) {
+      runComposeUiTest {
+        val rig = Rig()
+        show(w, rig, height = 3000)
+        touch().performTouchInput { down(center) }
+        frames(1)
+        repeat(10) { touch().performTouchInput { moveBy(Offset(0f, -30f)) } }
+        touch().performTouchInput { up() }
+        frames(3)
+        assertTrue(rig.input.active, "${w.name}: the menu's fling runs after the lift: still active (${rig.changes})")
+        frames(200)
+        assertFalse(rig.input.active, "${w.name}: the fling ended: idle")
+        assertEquals(listOf(true, false), rig.changes, "${w.name}: ${rig.changes}")
+      }
+    }
+  }
+
+  /** The guest changes the modifier of a child while the finger is down on it: the same node goes on, and the touch ends once. */
+  @Test fun aModifierChangeInTheMiddleOfATouchDoesNotEndIt() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    val rig = Rig()
+    val child = leaf(rig, "win")
+    val dialog = factory.GenBasicAlertDialog1().also {
+      it.onDismissRequest { rig.dismiss() }
+      it.content.insert(0, child)
+    }
+    setContent {
+      MaterialTheme(lightColorScheme()) {
+        ProvideHostInput(onChange = { rig.changes += it }) { host ->
+          rig.input = host
+          Box(Modifier.fillMaxSize()) { dialog.value(Modifier) }
+        }
+      }
+    }
+    frames(10)
+    touch().performTouchInput { down(center) }
+    frames(1)
+    assertEquals(listOf(true), rig.changes)
+    child.modifier = KeliverModifier.then(GenAlpha1(0.5f))
+    dialog.content.onModifierUpdated(0, child)
+    frames(8)
+    assertTrue(rig.input.active, "the touch is still down after the change (its observer was not restarted): ${rig.changes}")
+    assertEquals(listOf(true), rig.changes, "no end, no second start")
+    touch().performTouchInput { up() }
+    frames(6)
+    assertEquals(listOf(true, false), rig.changes, "the touch ends once")
+  }
 
   // -- more than one window, a text field, no observer ---------------------------------------------------------------------
 
@@ -376,6 +481,13 @@ class OverlayHostInputTest {
     onNodeWithTag("field").performTouchInput { up() }
     frames(6)
     assertEquals(listOf(true, false), rig.changes)
+  }
+
+  @Test fun withoutAHostInputTheModifierComesBackUnchanged() {
+    val same: Modifier = Modifier
+    assertSame(same, same.observeHostInput(null, "a child"), "no HostInput: not even a node is added")
+    val padded = Modifier.size(1.dp)
+    assertSame(padded, padded.observeHostInput(null, "a child"))
   }
 
   @Test fun withoutAnObserverTheWindowsAreTheSameAndNothingIsSent() {
