@@ -407,6 +407,9 @@ private fun condition(node: DocNode.Widget, env: CanvasEnv, items: Map<String, A
     null -> v == true || (v as? String)?.trim() == "true"
     "empty" -> (v as? String).isNullOrEmpty()
     "blank" -> (v as? String).isNullOrBlank()
+    // NF5 B2: `route == null` on a kind screen. The canvas draws the screen with a sample route bound (never the shell),
+    // so the route is not null: the data branch is the one drawn, and `route?.title` reads the mock bound to `title`.
+    "null" -> false
     else -> false.also { env.problem("the ED0 canvas reads only single-term Boolean and emptiness conditions") }
   }
   return holds != ((node.props["negate"] as? PropValue.Lit)?.b == true)
