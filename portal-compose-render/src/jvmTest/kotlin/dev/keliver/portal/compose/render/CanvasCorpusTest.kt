@@ -61,6 +61,7 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameLayerPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameTriplePanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
@@ -207,6 +208,7 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
     hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
+    hand("PerFramePanel.kt", "PerFrameTriplePanel", mapOf("done" to false)) { PerFrameTriplePanel(false) },
     hand("PerFrameLayerPanel.kt", "PerFrameLayerPanel", mapOf("moved" to false)) { PerFrameLayerPanel(false) },
     hand("PerFrameLayerPanel.kt", "PerFrameDensityPanel", mapOf("moved" to false)) { PerFrameDensityPanel(false) },
   )
@@ -383,6 +385,7 @@ class CanvasCorpusTest {
     // #499 / U73: StaggeredDots.kt adds two samples (Dot, StaggeredDots), both RawCode (`graphicsLayer {}` and a private helper are not read): 609 -> 611, RawCode 292 -> 294.
     // MS4-20c (PR #528): + 3 samples (one explicit `animateItem` per scope): exempt 3 -> 4 (S098, the canvas draws the default specs) and
     // lazy grid, pager or carousel 22 -> 24 (the grid's and the staggered grid's).
-    const val EXPECTED_TOTALS = "621 samples: {K11 event=1, RawCode=298, drawn and equal=242, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    // MS4-51b (PR #523): + 1 hand sample (PerFrameTriplePanel, per-frame lambdas: RawCode).
+    const val EXPECTED_TOTALS = "622 samples: {K11 event=1, RawCode=299, drawn and equal=242, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
   }
 }

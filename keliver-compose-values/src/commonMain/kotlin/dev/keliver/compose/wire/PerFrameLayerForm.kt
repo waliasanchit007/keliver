@@ -94,6 +94,7 @@ public object PerFrameLayerForm {
           put("in", input)
           // A block over two inputs (design §37.4): its components are over both, so the second input travels too.
           o["in2"]?.let { put("in2", it) }
+          o["in3"]?.let { put("in3", it) }
           put("out", JsonArray(keep.map { out[it] }))
           put("ctor", JsonPrimitive(ctor(keep.map { names[it] })))
           put("fb", JsonArray(keep.map { fb[it] }))

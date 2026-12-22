@@ -118,6 +118,38 @@ fun PerFrameSwipePanel(done: Boolean) {
   }
 }
 
+/**
+ * Design §37.4 (D) and (E): THREE host values (the swipe's progress, an animated `fill`, an animated `grow`) in one
+ * layer block whose setters follow one or two of them, and `Modifier.offset {}` over two of them.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun PerFrameTriplePanel(done: Boolean) {
+  val state = rememberSwipeToDismissBoxState()
+  val fill by animateFloatAsState(if (done) 1f else 0.1f, tween(durationMillis = 400, easing = LinearEasing), label = "fill")
+  val grow by animateFloatAsState(if (done) 1f else 0.5f, tween(durationMillis = 400, easing = LinearEasing), label = "grow")
+  Column(Modifier.size(200.dp, 240.dp)) {
+    SwipeToDismissBox(
+      state = state,
+      backgroundContent = { Box(Modifier.size(200.dp, 48.dp).background(Color(0xFF7D5260))) },
+      modifier = Modifier.size(200.dp, 48.dp),
+    ) {
+      Box(Modifier.size(200.dp, 48.dp).background(Color(0xFF6750A4)))
+    }
+    Box(Modifier.size(16.dp))
+    Box(
+      Modifier.graphicsLayer {
+        translationX = state.progress * fill * 100f
+        scaleX = grow
+        scaleY = grow
+        alpha = 1f - state.progress * grow
+      }.size(24.dp).background(Color(0xFFB3261E)),
+    )
+    Box(Modifier.size(16.dp))
+    Box(Modifier.offset { IntOffset((state.progress * fill * 120f).roundToInt(), 0) }.size(24.dp).background(Color(0xFF386A20)))
+  }
+}
+
 /** A lambda the host cannot evaluate each frame (a curve): fails at its first composition with its message. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable

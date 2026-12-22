@@ -92,20 +92,21 @@ internal fun perFrameLayer(site: String, debug: Boolean?, probeRun: ProbeRun, ru
   val names = PerFrameLayerForm.SETTERS.keys.toList()
   val rest = PerFrameLayerForm.SETTERS.values.toFloatArray()
   // One block run gives every setter at once; the probe asks per component, so the runs are kept by input.
-  val memo = HashMap<Long, FloatArray>()
+  val memo = PointMemo<FloatArray>()
   val lambda: () -> FloatArray = {
-    // The input pair (the second is 0 for a block of one host value).
-    val key = (probeRun.x.toRawBits().toLong() shl 32) xor (probeRun.y.toRawBits().toLong() and 0xffffffffL)
-    val hit = if (probeRun.discovering) null else memo[key]
+    // The input triple (the second and third are 0 for a block of fewer host values).
+    val hit = if (probeRun.discovering) null else memo[probeRun.x, probeRun.y, probeRun.z]
     if (hit != null) {
       // A value already computed for these inputs (by another component's probe): the reads were made then.
       probeRun.readChosen = true
       probeRun.readChosen2 = true
+      probeRun.readChosen3 = true
       hit
     } else {
       val values = rest.copyOf()
+      ProbePhases.count("#blockRuns")
       run(values)
-      if (!probeRun.discovering) memo[key] = values
+      if (!probeRun.discovering) memo[probeRun.x, probeRun.y, probeRun.z] = values
       values
     }
   }
@@ -144,10 +145,14 @@ public class PerFrameLayerSampler(private val site: String) {
     hits++
     if ((hits - 1) % PerFrameProbes.sampleEvery != 0) return
     val fresh = try {
+      // In full, not from the remembered forms (design §37.5).
+      PerFrameProbes.bypassMemo = true
       Snapshot.withoutReadObservation { again(width, height) }
     } catch (x: PerFrameLambdaException) {
       AnimationMismatches.report(x.message + NOTE)
       return
+    } finally {
+      PerFrameProbes.bypassMemo = false
     }
     val remembered = held
     val same = if (fresh == null || remembered == null) fresh == remembered else PerFrameCache.sameForm(fresh, remembered)

@@ -56,6 +56,7 @@ private fun hostForm(form: PerFrameForm?, components: Int): HostForm = remember(
       val compiled = form.compile()
       compiled.input?.let(::checkInput)
       compiled.input2?.let(::checkInput)
+      compiled.input3?.let(::checkInput)
       HostForm(compiled, form.fallback()!!)
     } catch (e: PerFrameFormException) {
       reportMismatchOnce(e.message ?: "a per-frame form this host cannot evaluate")
@@ -115,6 +116,10 @@ private fun inputReader(c: CompiledPerFrameForm?): (() -> Float)? = readerOf(c?.
 @Composable
 private fun secondReader(c: CompiledPerFrameForm?): (() -> Float)? = readerOf(c?.input2, c?.remote2)
 
+/** The THIRD input of a three-input form (design §37.4 (D)). */
+@Composable
+private fun thirdReader(c: CompiledPerFrameForm?): (() -> Float)? = readerOf(c?.input3, c?.remote3)
+
 @Composable
 private fun readerOf(input: PerFrameInput?, remote: PerFrameRemoteInput?): (() -> Float)? {
   val animated = inputState(input)
@@ -139,10 +144,20 @@ internal fun rememberHostPerFrameFloat(form: PerFrameForm?): () -> Float {
   val c = h.compiled
   val input = inputReader(c)
   val input2 = secondReader(c)
-  return remember(h, input, input2) {
+  val input3 = thirdReader(c)
+  return remember(h, input, input2, input3) {
     when {
       c == null -> h.fallback[0].let { fb -> { fb } }
       input == null -> c.eval(0, 0f).let { k -> { k } }
+      input3 != null -> {
+        // Three inputs (design §37.4 (D)).
+        {
+          val x = input()
+          val y = input2!!()
+          val z = input3()
+          if (x.isNaN() || y.isNaN() || z.isNaN()) h.fallback[0] else c.eval3(0, x, y, z)
+        }
+      }
       input2 != null -> {
         // Two inputs (design §37.4): both read here, in the phase that reads the value.
         {
@@ -167,13 +182,24 @@ internal fun rememberHostPerFrameIntOffset(form: PerFrameForm?): Density.() -> I
   val h = hostForm(form, 2)
   val c = h.compiled
   val input = inputReader(c)
-  return remember(h, input) {
+  val input2 = secondReader(c)
+  return remember(h, input, input2) {
     val fallback = IntOffset(h.fallback[0].roundToInt(), h.fallback[1].roundToInt())
     when {
       c == null -> {
         { fallback }
       }
       input == null -> IntOffset(c.evalInt(0, 0f), c.evalInt(1, 0f)).let { k -> { k } }
+      input2 != null -> {
+        // Two inputs (design §37.4 (E)): both read here, in the placement phase; the rounded components round as native does.
+        {
+          val x = input()
+          val y = input2()
+          val ix = if (x.isNaN() || y.isNaN()) null else c.evalInt2OrNull(0, x, y)
+          val iy = if (ix == null) null else c.evalInt2OrNull(1, x, y)
+          if (ix == null || iy == null) fallback else IntOffset(ix, iy)
+        }
+      }
       else -> {
         {
           val x = input()
@@ -200,13 +226,16 @@ internal fun rememberHostPerFrameLayer(form: PerFrameForm?): ((GraphicsLayerScop
   val names = remember(c) { PerFrameLayerForm.names(c.ctor) } ?: return null
   val input = inputReader(c)
   val input2 = secondReader(c)
-  return remember(h, input, input2, names) {
+  val input3 = thirdReader(c)
+  return remember(h, input, input2, input3, names) {
     { scope ->
       val x = if (input == null) 0f else input()
       val y = if (input2 == null) 0f else input2()
+      val z = if (input3 == null) 0f else input3()
       for (i in names.indices) {
         val v = when {
-          x.isNaN() || y.isNaN() -> h.fallback[i]
+          x.isNaN() || y.isNaN() || z.isNaN() -> h.fallback[i]
+          input3 != null -> c.eval3(i, x, y, z)
           input2 != null -> c.eval2(i, x, y)
           else -> c.eval(i, x)
         }

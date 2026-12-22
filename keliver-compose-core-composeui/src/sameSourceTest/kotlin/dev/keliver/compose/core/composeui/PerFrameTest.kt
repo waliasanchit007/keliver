@@ -47,10 +47,12 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameDragPanel as Gue
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel as GuestPerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel as GuestPerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel as GuestPerFrameSwipePanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameTriplePanel as GuestPerFrameTriplePanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameDragPanel as NativePerFrameDragPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameOffsetPanel as NativePerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameProgressPanel as NativePerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.native.PerFrameSwipePanel as NativePerFrameSwipePanel
+import dev.keliver.compose.core.composeui.samples.native.PerFrameTriplePanel as NativePerFrameTriplePanel
 import dev.keliver.compose.perframe.PerFrameLambdaException
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.AfterTest
@@ -352,7 +354,7 @@ class PerFrameTest {
    * at the same place): the animated bar's target changes, a finger drags the box, lets go, and the box settles. The
    * guest's batches are counted from the drag's start: the drag and the settle must send none.
    */
-  private fun swipeRun(guest: Boolean): SwipeRun {
+  private fun swipeRun(guest: Boolean, triple: Boolean = false): SwipeRun {
     val shots = mutableListOf<ImageBitmap>()
     var batches = -1
     var wire = emptyList<String>()
@@ -363,12 +365,22 @@ class PerFrameTest {
       // the audit feature is not declared).
       val host = if (guest) {
         guestOnHost {
-          CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.RECORDED_DRAW_1)) { GuestPerFrameSwipePanel(done.value) }
+          CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.RECORDED_DRAW_1)) {
+            if (triple) GuestPerFrameTriplePanel(done.value) else GuestPerFrameSwipePanel(done.value)
+          }
         }.also(guests::add)
       } else {
         null
       }
-      slot { if (host != null) host.root.Render(null) else NativePerFrameSwipePanel(done.value) }
+      slot {
+        if (host != null) {
+          host.root.Render(null)
+        } else if (triple) {
+          NativePerFrameTriplePanel(done.value)
+        } else {
+          NativePerFrameSwipePanel(done.value)
+        }
+      }
       fun frame() {
         mainClock.advanceTimeByFrame()
         if (host != null) pumpAt(host)
@@ -437,6 +449,33 @@ class PerFrameTest {
     }
     println("MS4-51b slice 2a gate, swipe: ${frames.size} frames compared, ${frames.count { it.second != 0 }} differ")
     assertTrue(differingPixels(native.shots[1], native.shots[swipeFrames], "ms4-51b2a/swipe-native-moved-diff.png") > 0, "native's panel follows the finger")
+    assertAllEqual(frames)
+    assertEquals(0, guest.batchesWhileMoving, "change batches that crossed the bridge while the finger dragged and the box settled")
+  }
+
+  /**
+   * Design §37.4 (D) and (E): three host values (the swipe's progress, two animated values) in one lambda and one layer block, and
+   * `Modifier.offset {}` over two of them. The same drag and settle as the swipe gate: 0 differing pixels against native Compose, and
+   * nothing crosses the bridge while the finger drags and the box settles.
+   */
+  @Test fun threeHostValuesAndAnOffsetOverTwoFollowTheSwipeFrameByFrameAndSendNothingWhileItRuns() {
+    val native = swipeRun(guest = false, triple = true)
+    val guest = swipeRun(guest = true, triple = true)
+    val all = guest.wire.joinToString("\n")
+    // The layer block: translationX over the first two (a product with 100x), scaleX and scaleY the THIRD alone, alpha a shifted product over the first and third.
+    assertTrue("Layer:alpha,translationX,scaleX,scaleY" in all, "one Layer: form with four setters over three inputs: $all")
+    assertTrue("""\"on\":[0,2]""" in all && """\"z\":{\"pass\":true}""" in all, "alpha over inputs 0 and 2 (on), scale the third alone (z): $all")
+    assertTrue("\"rnd\":" in all && "\"ctor\":\"IntOffset\"" in all, "the offset over two values: a rounded product (rnd): $all")
+    val frames = native.shots.indices.map { i ->
+      val label = when {
+        i == 0 -> "triple-start"
+        i <= swipeFrames -> "triple-drag-$i"
+        else -> "triple-settle-${(i - swipeFrames) * 16}ms"
+      }
+      label to differingPixels(native.shots[i], guest.shots[i], "ms4-51b/$label-diff.png")
+    }
+    println("MS4-51b three values gate: ${frames.size} frames compared, ${frames.count { it.second != 0 }} differ")
+    assertTrue(differingPixels(native.shots[1], native.shots[swipeFrames], "ms4-51b/triple-native-moved-diff.png") > 0, "native's panel follows the finger")
     assertAllEqual(frames)
     assertEquals(0, guest.batchesWhileMoving, "change batches that crossed the bridge while the finger dragged and the box settled")
   }
