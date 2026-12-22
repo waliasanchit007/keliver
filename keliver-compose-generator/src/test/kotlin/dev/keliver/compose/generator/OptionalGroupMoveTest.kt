@@ -100,7 +100,8 @@ class OptionalGroupMoveTest {
     val targets = mapOf("material3-pickers" to pickers, "material3-overlays" to overlays)
     val config = loadConfig(File("core.json"))
     assertEquals(config.moved.size, core.moved.size, "every move in core.json is in the lock")
-    assertFalse(core.frozen, "the lock freezes at the v0.5.0 tag, not before")
+    // The lock freezes with the v0.5.0 release step (RELEASING.md F3), which also copies it: frozen exactly when its copy exists.
+    assertEquals(File("src/test/resources/product-0.5.0/core.lock.json").exists(), core.frozen, "core is frozen only by the release step that copies it")
     for ((record, group) in core.moved) {
       val kind = record.substringBefore(' ').let { if (it == "remote") "remote object" else it }
       val id = record.removePrefix("$kind ")
@@ -143,12 +144,15 @@ class OptionalGroupMoveTest {
 
   @Test fun everyFrozen050LockCopyStillHoldsInTheCheckedInLock_vacuousUntilTheReleaseStepCopiesThem() {
     // The release step of v0.5.0 copies each frozen lock to src/test/resources/product-0.5.0/ (RELEASING.md): the four group
-    // locks (frozen) and root.lock.json and values.lock.json (append-only, no frozen flag). Until then the folder holds no
+    // locks (frozen) and root.lock.json, values.lock.json and core-extras.lock.json (append-only, no frozen flag; the extras
+    // are held by ExtrasLockTest, and a copy that is missing is caught by the test below). Until then the folder holds no
     // lock and this passes VACUOUSLY (the name says so); once it holds copies, each is checked against the checked-in lock.
     val copies = File("src/test/resources/product-0.5.0").listFiles { f -> f.name.endsWith(".lock.json") }.orEmpty().sortedBy { it.name }
     println("product-0.5.0 frozen fixtures: ${copies.map { it.name }.ifEmpty { listOf("none yet: vacuous pass") }}")
     for (copy in copies) {
       val problems = when (copy.name) {
+        // The extras lock has no `frozen` flag; ExtrasLockTest holds it to its copy.
+        "core-extras.lock.json" -> continue
         "root.lock.json" -> checkRootAppendOnly(rootLockOf(copy.path), rootLockOf(copy.name))
         "values.lock.json" -> checkValuesAppendOnly(
           lockJson.decodeFromString(ValuesLock.serializer(), copy.readText()),
@@ -165,9 +169,27 @@ class OptionalGroupMoveTest {
     }
   }
 
+  /** The seven locks the freeze copies (RELEASING.md): the four group locks (frozen), root and values, and core's extras. */
+  private val copiedLocks = listOf("core", "coil", "material3-pickers", "material3-overlays", "root", "values", "core-extras")
+
+  @Test fun onceTheFreezeHasStartedEveryLockIsFrozenAndCopied_aMissingCopyOrFlagFailsInsteadOfPassingVacuously() {
+    // The per-copy test above passes for a lock whose copy is MISSING (it only checks the copies that exist), so a freeze
+    // that forgot one lock would guard nothing for it. Once any group lock is frozen or any copy exists, all seven copies
+    // must exist and the four group locks must be frozen, in the checked-in tree and in its copy.
+    val folder = File("src/test/resources/product-0.5.0")
+    val present = folder.listFiles { f -> f.name.endsWith(".lock.json") }.orEmpty().map { it.name.removeSuffix(".lock.json") }.toSet()
+    val groups = copiedLocks.take(4)
+    val flagged = groups.filter { lockOf("$it.lock.json").frozen }
+    if (present.isEmpty() && flagged.isEmpty()) return // before the freeze: nothing to hold yet
+    assertEquals(emptyList<String>(), copiedLocks - present, "the freeze copied only ${present.sorted()}: every lock must be copied to $folder")
+    assertEquals(emptySet<String>(), present - copiedLocks.toSet(), "an unexpected lock in $folder")
+    assertEquals(groups, flagged, "the freeze set \"frozen\": true in only $flagged: every group lock must be frozen")
+    for (g in groups) assertTrue(lockOf("${folder.path}/$g.lock.json").frozen, "the copy of $g.lock.json is not frozen")
+  }
+
   @Test fun everyLockTheReleaseStepCopiesExistsNow() {
-    // The six locks RELEASING.md names are checked in, so the release step is only the copy.
-    for (name in listOf("core", "coil", "material3-pickers", "material3-overlays", "root", "values")) {
+    // The seven locks RELEASING.md names are checked in, so the release step is only the copy.
+    for (name in copiedLocks) {
       assertTrue(File("$name.lock.json").isFile, "$name.lock.json")
     }
   }
