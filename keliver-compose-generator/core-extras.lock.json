@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 5,
+  "level": 6,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -49,11 +49,41 @@
           "since": 1,
           "default": false
         },
+        "property:3": {
+          "name": "revealAnswers",
+          "type": "kotlin.String",
+          "since": 6,
+          "default": true
+        },
+        "property:4": {
+          "name": "revealAck",
+          "type": "kotlin.String",
+          "since": 6,
+          "default": true
+        },
         "event:2": {
           "name": "onBack",
           "type": "(kotlin.String)",
           "since": 1,
           "default": false
+        },
+        "event:5": {
+          "name": "reveal",
+          "type": "(kotlin.Int,kotlin.String)?",
+          "since": 6,
+          "default": true
+        },
+        "event:6": {
+          "name": "cancelReveal",
+          "type": "(kotlin.Int)?",
+          "since": 6,
+          "default": true
+        },
+        "event:7": {
+          "name": "revealLive",
+          "type": "(kotlin.Int)?",
+          "since": 6,
+          "default": true
         },
         "children:1": {
           "name": "entries",
@@ -820,6 +850,8 @@
     "modifier:511:property:actions": "[{\"k\":kind,\"l\":label,\"n\":true,\"t\":text}]",
     "modifier:516:property:fling": "{\"pt\":[[Float,Float]],\"spec\":AnimationSpecWire}",
     "modifier:518:property:boundsTransform": "\"\"",
+    "widget:502:property:3": "[{\"t\":token,\"o\":\"bind\"|\"noNavigation\"|\"otherKind\"|\"cancelled\",\"k\":entryKey}]",
+    "widget:502:property:4": "{\"t\":token,\"e\":{entryKey:epoch}}",
     "widget:505:property:2": "{\"enter\":EnterTransitionCodec,\"exit\":ExitTransitionCodec,\"size\":{\"spec\":AnimationSpecWire,\"clip\":Boolean}|null,\"z\":Float}"
   }
 }

@@ -133,6 +133,49 @@ internal class ComposeUiExtraRetained :
     this.onBack = onBack
   }
 
+  // NF5 B4a (extras level 6, docs/SHOW_BEFORE_COMPUTE.md 3.2): the reveal's wire. Nothing draws from it yet (B4b); an older
+  // bundle sets none of it, and "" and null are what the container held before it existed.
+  private var revealAnswersText: String by mutableStateOf("")
+  private var revealAckText: String by mutableStateOf("")
+
+  /** The guest's answers to the reveal tokens, as it last said them; none for a guest that says nothing. */
+  internal val revealAnswers: List<RevealAnswer> get() = RevealWireText.answers(revealAnswersText)
+
+  /** The guest's newest ack of a `cancelReveal`. */
+  internal val revealAck: RevealAck? get() = RevealWireText.ack(revealAckText)
+
+  /** `reveal(token, entryKey)`, the guest's handle; null until a guest that handles reveals sets it. */
+  internal var sendReveal: ((Int, String) -> Unit)? by mutableStateOf(null)
+    private set
+
+  /** `cancelReveal(token)`. */
+  internal var sendCancelReveal: ((Int) -> Unit)? by mutableStateOf(null)
+    private set
+
+  /** `revealLive(token)`. */
+  internal var sendRevealLive: ((Int) -> Unit)? by mutableStateOf(null)
+    private set
+
+  override fun revealAnswers(revealAnswers: String) {
+    revealAnswersText = revealAnswers
+  }
+
+  override fun revealAck(revealAck: String) {
+    revealAckText = revealAck
+  }
+
+  override fun reveal(reveal: ((Int, String) -> Unit)?) {
+    sendReveal = reveal
+  }
+
+  override fun cancelReveal(cancelReveal: ((Int) -> Unit)?) {
+    sendCancelReveal = cancelReveal
+  }
+
+  override fun revealLive(revealLive: ((Int) -> Unit)?) {
+    sendRevealLive = revealLive
+  }
+
   /**
    * Whether any entry declares a state (NF5 B0). A guest that declares none, every guest built before
    * `keliver.nav.retainedContainer@2`, gets the container as it was: the last entry is shown, the others
