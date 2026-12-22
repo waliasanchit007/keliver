@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -47,6 +48,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import app.cash.zipline.Call
 import app.cash.zipline.CallResult
@@ -58,6 +61,7 @@ import coil3.ImageLoader
 import dev.keliver.compose.gatea.composeui.LocalHostBackDispatcher
 import dev.keliver.compose.gatea.composeui.LocalRetainedReveal
 import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
+import dev.keliver.compose.core.composeui.LocalRevealReports
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
@@ -410,8 +414,21 @@ class ThreewayActivity : ComponentActivity() {
           val hostBack = remember { AndroidHostBackDispatcher(onBackPressedDispatcher) }
           // NF5 R1 `r1prep`: the reveal policy (R1Reveal); null, the container's default, otherwise.
           // `noripple`: no press indication over the guest's content (NoIndication).
+          // NF5 B5 `x=idle`: this host feeds the guest's idle gate as the production host does (KeliverLine.kt's KeliverHostSignals):
+          // the app in front or not; the touch is observed by TreehouseContent itself. Its feature is declared in ThreewayPrestart.
+          if ("idle" in experimentSet) {
+            DisposableEffect(app) {
+              val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_START) app.hostSignals.appInFront(true) else if (event == Lifecycle.Event.ON_STOP) app.hostSignals.appInFront(false)
+              }
+              lifecycle.addObserver(observer)
+              onDispose { lifecycle.removeObserver(observer) }
+            }
+          }
           CompositionLocalProvider(
             LocalHostBackDispatcher provides hostBack,
+            // NF5 B5: the container's reveal reports (live, declined, skipped, timeouts) are tallied per open (RevealTally).
+            LocalRevealReports provides if (core) tally::record else null,
             LocalRetainedReveal provides r1Reveal,
             LocalIndication provides if (noRipple) NoIndication else LocalIndication.current,
           ) {
@@ -491,6 +508,9 @@ class ThreewayActivity : ComponentActivity() {
         if (fired) return
         fired = true
         recorder.mark(seq, "drawn", System.currentTimeMillis())
+        // NF5 B5: the END of this frame's main-thread work (the message after the draw's), as `dataFrameEnd` below: `drawn` is the
+        // draw's start, which the gates' "frame end" is not. Not the frame presented (that needs a trace).
+        main.postAtFrontOfQueue { recorder.mark(seq, "drawnEnd", System.currentTimeMillis()) }
         if (traceMarks) {
           Trace.beginSection("bench:drawn $screen $seq")
           Trace.endSection()
@@ -534,6 +554,8 @@ class ThreewayActivity : ComponentActivity() {
     // `--ei hold <ms>` (NF3's press series): taps hold the finger down that long without blocking the
     // main thread, and every time in the series is measured from the DOWN instead of the UP.
     val hold = intent.getIntExtra("hold", 0).toLong()
+    // NF5 B5: the wait after a back (`--ei backpause <ms>`, 700): the `fresh` arms need the preparation to finish before the next tap.
+    val backPause = intent.getIntExtra("backpause", 700).toLong()
     val steps = ArrayDeque<() -> Unit>()
     var lastData = 1
     // The last navigation result's number: a screen counts only with a newer one. A detail composed
@@ -573,16 +595,21 @@ class ThreewayActivity : ComponentActivity() {
             waiter = null
             main.removeCallbacks(timeout)
             if (screen == "data") lastData = seq else lastNav = seq
-            if (before == null) {
-              log(result(bench, i, tap, seq, marks = stepMarks(seq), extra = pressExtra()))
-              main.postDelayed({ next() }, pause)
-            } else {
-              val marks = stepMarks(seq)
-              readQuickJsMemory { after ->
-                log(result(bench, i, tap, seq, marks, memory(before, after) + pressExtra()))
+            // The container's reveal report for this open comes in the frame that ends it, which may be after the data's draw: on the
+            // core form the line is written REPORT_SETTLE_MILLIS later (every time in it is already stamped), and the tally read then.
+            fun finish() {
+              if (before == null) {
+                log(result(bench, i, tap, seq, marks = stepMarks(seq), extra = pressExtra()))
                 main.postDelayed({ next() }, pause)
+              } else {
+                val marks = stepMarks(seq)
+                readQuickJsMemory { after ->
+                  log(result(bench, i, tap, seq, marks, memory(before, after) + pressExtra()))
+                  main.postDelayed({ next() }, pause)
+                }
               }
             }
+            if (core) main.postDelayed(::finish, REPORT_SETTLE_MILLIS) else finish()
           }
         }
         main.postDelayed(timeout, 20_000)
@@ -640,7 +667,7 @@ class ThreewayActivity : ComponentActivity() {
       when (bench) {
         "nav" -> for (i in 1..n) {
           iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
-          iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, 700)
+          iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, backPause)
         }
         // NF5 B5, B-3: a tap while a preparation call runs. 'Load 20' drops the prepared detail (the core guest's `load`
         // discards it) and the new page prepares it again, one call per frame; the row is tapped `--ei prepdelay <ms>`
@@ -651,7 +678,7 @@ class ThreewayActivity : ComponentActivity() {
           for (i in 1..n) {
             iteration("reload", i, widthDp() / 4, 80f, { s, seq -> s == "data" && seq > lastData }, prepDelay)
             iteration("open-prep", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
-            iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, 700)
+            iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, backPause)
           }
         }
         // NF5 B5, B-9 and B-10: a browsing script. Each lap opens another row than the last, goes back, and every
@@ -662,7 +689,7 @@ class ThreewayActivity : ComponentActivity() {
           for (i in 1..n) {
             if (i % 4 == 0) iteration("reload", i, widthDp() / 4, 80f, { s, seq -> s == "data" && seq > lastData }, 1_500)
             iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i * 3) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
-            iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, 700)
+            iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, backPause)
           }
           iteration("open", n + 1, widthDp() / 2, ROWS_TOP_DP + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
         }
@@ -670,7 +697,7 @@ class ThreewayActivity : ComponentActivity() {
         // only: as shipped, the guest has no BackHandler and the press would finish the activity).
         "sysback" -> for (i in 1..n) {
           iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
-          iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, 700, press = ::systemBack)
+          iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, backPause, press = ::systemBack)
         }
         "api-small", "api-large" -> for (i in 1..n) {
           val x = if (bench == "api-small") widthDp() / 4 else widthDp() * 3 / 4
@@ -885,9 +912,21 @@ class ThreewayActivity : ComponentActivity() {
   private var firstDrawAfterTap = 0L
   private val mainLog: MainLog? by lazy { if ("mainlog" in experimentSet && !traceMarks) MainLog().also { it.install() } else null }
 
+  private var firstDrawEndAfterTap = 0L
+
+  /** NF5 B5: the reveal's reports (the container's `LocalRevealReports`), and what they were and what the guest's frames did at the tap. */
+  private val tally = RevealTally()
+  private var tallyAtTap: Map<String, Int> = emptyMap()
+  private var framesAtTap: FrameStats.Taken? = null
+
   private fun armTapProbes() {
     if (!tapProbes) return
     firstDrawAfterTap = 0L
+    firstDrawEndAfterTap = 0L
+    if (core) {
+      tallyAtTap = tally.snapshot()
+      framesAtTap = ThreewayListener.frameStats.take()
+    }
     mainLog?.arm()
     val decor = window.decorView
     decor.viewTreeObserver.addOnDrawListener(
@@ -895,6 +934,8 @@ class ThreewayActivity : ComponentActivity() {
         override fun onDraw() {
           if (firstDrawAfterTap != 0L) return
           firstDrawAfterTap = System.currentTimeMillis()
+          // The end of the frame's main-thread work, not the draw's start (the gate asks for the frame's end; not presented).
+          main.postAtFrontOfQueue { firstDrawEndAfterTap = System.currentTimeMillis() }
           mainLog?.onFirstDraw()
           // A draw listener cannot remove itself during onDraw.
           main.post { decor.viewTreeObserver.removeOnDrawListener(this) }
@@ -907,6 +948,13 @@ class ThreewayActivity : ComponentActivity() {
   private fun tapProbeValues(tapAt: Long, label: String, i: Int): Map<String, Long> {
     if (!tapProbes || firstDrawAfterTap <= 0) return emptyMap()
     val values = linkedMapOf("firstDraw" to firstDrawAfterTap - tapAt)
+    if (firstDrawEndAfterTap > 0) values["firstDrawEnd"] = firstDrawEndAfterTap - tapAt
+    // The display's refresh rate in tenths of Hz (a frame is 10000 / this ms): first draws are also read in frames.
+    values["n_hz10"] = (refreshHz() * 10).toLong()
+    if (core) {
+      values += tally.since(tallyAtTap)
+      framesAtTap?.let { values += FrameStats.fields(it) }
+    }
     val w = mainLog?.window()
     if (w != null) {
       values["n_mainMsgs"] = w.messages.toLong()
@@ -938,6 +986,9 @@ class ThreewayActivity : ComponentActivity() {
     marks: Map<String, Long> = recorder.take(seq),
     extra: Map<String, Long> = emptyMap(),
   ): String {
+    // NF5 B5: the window of the guest's frames that the NEXT open reads starts here, at the end of a back or a reload (so it holds
+    // the preparation's frames after the pop or the new page, not the pop's own).
+    if (core && (bench == "back" || bench == "reload")) ThreewayListener.frameStats.take()
     val o = JSONObject().put("form", form).put("bench", bench).put("i", i).put("seq", seq)
     if (experiments.isNotEmpty()) o.put("x", experiments)
     // `n_*` are the guest's counters and summed durations (split experiment), not times; [extra]
@@ -989,6 +1040,9 @@ class ThreewayActivity : ComponentActivity() {
     /** The forms' first navigation number minus one (NAV_BASE in ThreewayScreens.kt and index.html). */
     const val NAV_BASE = 100_000
     const val SETTLE_MILLIS = 2_000L
+
+    /** NF5 B5 (core form): the wait between an open's data drawn and its result line, for the container's reveal report. */
+    const val REPORT_SETTLE_MILLIS = 150L
 
     /** Between a QuickJS memory read and the tap it precedes (memory reads only). */
     const val MEMORY_PAUSE_MILLIS = 300L
@@ -1215,6 +1269,7 @@ internal object ThreewayListener : EventListener.Factory {
   fun applyExperiments(experiments: String) {
     gcThresholdBytes = gcThresholdBytes(experiments)
     traceCalls = "trace" in experiments.split(',').map { it.trim() }
+    recordFrameStats = "core" in experiments.split(',').map { it.trim() }
   }
 
   /** The guest's Zipline (for memory reads and the scrolling series' counters), on its thread only. */
@@ -1226,6 +1281,13 @@ internal object ThreewayListener : EventListener.Factory {
    * composes and sends its batch inside it.
    */
   @Volatile var recordGuestFrames = false
+
+  /**
+   * NF5 B5 (`x=core`): every guest frame's duration (call + the batch it sends) goes into [frameStats], which the bench reads at each
+   * tap (the frames of the window since the last step's result: the preparation's, B5Probes.kt). Costs one nanoTime pair and an add.
+   */
+  @Volatile var recordFrameStats = false
+  val frameStats = FrameStats()
 
   /**
    * `x=trace`: a trace section around every non-suspending call into or out of the guest (set before
@@ -1293,7 +1355,7 @@ internal object ThreewayListener : EventListener.Factory {
         val size = (call.args.firstOrNull() as? List<*>)?.size
         Trace.beginSection(if (size != null) "zl:$name n=$size" else "zl:$name")
       }
-      if (!recordGuestFrames || !call.function.signature.startsWith("fun sendFrame(")) return null
+      if (!(recordGuestFrames || recordFrameStats) || !call.function.signature.startsWith("fun sendFrame(")) return null
       frameChanges = false
       return System.nanoTime().also { guestFrameStartNs = it }
     }
@@ -1327,7 +1389,8 @@ internal object ThreewayListener : EventListener.Factory {
       }
       if (startValue is Long) {
         val end = System.nanoTime()
-        guestFrames += longArrayOf(startValue, end - startValue, if (frameChanges) 1L else 0L)
+        if (recordGuestFrames) guestFrames += longArrayOf(startValue, end - startValue, if (frameChanges) 1L else 0L)
+        if (recordFrameStats) frameStats.add(end - startValue)
         lastGuestFrameEndNs = end
         guestFrameStartNs = 0L
       }

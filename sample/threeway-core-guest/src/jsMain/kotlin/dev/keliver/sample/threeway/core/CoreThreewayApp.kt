@@ -30,6 +30,7 @@ import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavDefaults
 import dev.keliver.nav.KeliverNavDropReason
 import dev.keliver.nav.KeliverNavHost
+import dev.keliver.nav.KeliverNavIdle
 import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.KeliverNavKinds
 import dev.keliver.nav.KeliverNavListener
@@ -79,6 +80,15 @@ internal class CoreMode(experiments: Set<String>) {
   val retained: Boolean = kinds || "retainhost" in experiments
   val reveal: Boolean = kinds && "reveal" in experiments
   val fetch: Boolean = "detailfetch" in experiments
+
+  /**
+   * `fresh` (B5): every open meets a freshly PREPARED entry: after each back the popped (parked) entry is discarded and the kind is
+   * prepared again, so no open is a parked rebind (a parked entry is what keliver-nav keeps on a pop: the other arms' opens 2..N).
+   */
+  val fresh: Boolean = kinds && "fresh" in experiments
+
+  /** `idle` (B5, B-3's production row): the preparation gate is [KeliverNavIdle], the host declares `hostSignals@1` and feeds it. */
+  val idle: Boolean = kinds && "idle" in experiments
 }
 
 /** What the detail kind's content reads: the bench's pieces, which a top-level kind cannot close over. */
@@ -149,7 +159,22 @@ internal class KindCounts {
   var callSumMs = 0L
   var callsOver100 = 0L
 
+  /**
+   * What the kind's entry is, by the listener's events: [NONE], [PARTIAL] (call 0 ran, the content not composed), [COMPLETE]
+   * (prepared, not yet bound) or [PARKED] (popped and kept). Read at the open's click: B5's proof of which open it was.
+   */
+  var state = NONE
+
+  /** Calls over twice the limit (the kind is then opened inline for the session: `prepareTooSlow`), and the last one's ms. */
+  var tooSlow = 0L
+  var tooSlowMs = 0L
+
   fun takeCallsInto(marks: ThreewayMarks, seq: Int) {
+    marks.mark(seq, "n_atTap", state.toLong())
+    marks.mark(seq, "n_tooSlow", tooSlow)
+    marks.mark(seq, "n_tooSlowMs", tooSlowMs)
+    // The click binds a prepared or parked entry, or drops a partial one and composes inline: either way nothing waits any more.
+    state = NONE
     marks.mark(seq, "n_prepCalls", calls)
     marks.mark(seq, "n_prepMaxMs", callMaxMs)
     marks.mark(seq, "n_prepSumMs", callSumMs)
@@ -162,6 +187,13 @@ internal class KindCounts {
     callMaxMs = 0
     callSumMs = 0
     callsOver100 = 0
+  }
+
+  companion object {
+    const val NONE = 0
+    const val PARTIAL = 1
+    const val COMPLETE = 2
+    const val PARKED = 3
   }
 }
 
@@ -189,8 +221,14 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
     page = api.items(size, seq)
   }
 
+  // `fresh`: bumped after each back, so the kind's KeliverNavPrepare is composed anew and prepares a new entry.
+  var prepEpoch by remember { mutableStateOf(0) }
+
   if (mode.kinds) {
     remember(controller) {
+      // B-3's production row: the idle policy (the host's touch signals reach it), the list's data being the `ready`.
+      // Without `idle` the default gate is open: a kind is prepared as soon as its data is there.
+      if (mode.idle) controller.preparationGate = KeliverNavIdle(ready = { page != null })
       controller.listener = object : KeliverNavListener {
         override fun prepareCall(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {
           counts.calls++
@@ -198,10 +236,18 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
           counts.callSumMs += millis
           if (millis > counts.callMaxMs) counts.callMaxMs = millis
           if (millis > 100) counts.callsOver100++
+          // A simple kind has two calls (start, content): the second makes the entry complete.
+          counts.state = if (callIndex >= 1) KindCounts.COMPLETE else KindCounts.PARTIAL
+        }
+
+        override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {
+          counts.tooSlow++
+          counts.tooSlowMs = millis
         }
 
         override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) {
           counts.dropped++
+          counts.state = KindCounts.NONE
           if (reason == KeliverNavDropReason.Tap) {
             counts.droppedAtTap++
             // The open in flight (nav was counted at its click) landed in a preparation: B-3's measure that the tap met one.
@@ -211,10 +257,12 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
 
         override fun parked(kind: KeliverNavKind<*, *>) {
           counts.parked++
+          counts.state = KindCounts.PARKED
         }
 
         override fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) {
           counts.disposed++
+          counts.state = KindCounts.NONE
           if (leaked) counts.leaked++
         }
       }
@@ -246,6 +294,11 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
     frameMark(seq)
     nav.value += 1
     controller.pop()
+    if (mode.fresh) {
+      // The pop parked the entry; drop it and prepare the kind again, so the next open binds a fresh preparation.
+      controller.discard(kind)
+      prepEpoch += 1
+    }
   }
   val env = remember(api, marks, mode) { Env(marks, api, mode.fetch, nav, back) }
   val rows = remember(mode) { MarkedRows(if (mode.reveal) kind else null) }
@@ -267,7 +320,7 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
           ListScreen(page = page, nav = 0, marks = marks, onLoad = load, onOpen = open, stack = rows)
           // Prepared once the list's data is there; a new page prepares it again (the key).
           val current = page
-          if (mode.kinds && current != null) key(current.seq) { KeliverNavPrepare(controller, kind) }
+          if (mode.kinds && current != null) key(current.seq, prepEpoch) { KeliverNavPrepare(controller, kind) }
         }
         is BenchRoute.Detail -> if (mode.kinds) kind.Destination(route) else DetailContent(route)
       }

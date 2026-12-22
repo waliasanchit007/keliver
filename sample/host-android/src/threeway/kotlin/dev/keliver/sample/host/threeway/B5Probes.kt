@@ -93,3 +93,83 @@ internal class MainLog(private val nanoClock: () -> Long = SystemClock::elapsedR
     }
   }
 }
+
+/**
+ * What the container's reveal reported ([dev.keliver.compose.core.composeui.LocalRevealReports]: the same names the production
+ * host's `KeliverRevealCounts` records), kept so that EACH open can say how it was opened (README section 4). Main thread only.
+ * [since] turns two snapshots into the open's `n_h*` fields.
+ */
+internal class RevealTally {
+  private val counts = HashMap<String, Int>()
+  private var liveMs = -1L
+
+  fun record(name: String, kind: String, detail: String?) {
+    counts[name] = (counts[name] ?: 0) + 1
+    if (name == "nav.revealSkipped") {
+      val key = "nav.revealSkipped:${detail ?: ""}"
+      counts[key] = (counts[key] ?: 0) + 1
+    }
+    if (name == "nav.revealLive") liveMs = detail?.toLongOrNull() ?: -1L
+  }
+
+  fun snapshot(): Map<String, Int> = HashMap(counts)
+
+  /**
+   * The fields of one open: what was reported since [before] was taken. `n_hLive`: reveals that went live; `n_hDeclined`: the guest
+   * declined; `n_hSkipped`: a tap that could not reveal, `n_hNotPrepared` of them because nothing was prepared; `n_hTimeout`:
+   * `revealTimeout` and `cancelTimeout`; `n_hLiveMs`: the container's own tap-to-live time, when one went live.
+   */
+  fun since(before: Map<String, Int>): Map<String, Long> {
+    fun d(name: String) = ((counts[name] ?: 0) - (before[name] ?: 0)).toLong()
+    val out = linkedMapOf(
+      "n_hLive" to d("nav.revealLive"),
+      "n_hDeclined" to d("nav.revealDeclined"),
+      "n_hSkipped" to d("nav.revealSkipped"),
+      "n_hNotPrepared" to d("nav.revealSkipped:notPrepared"),
+      "n_hTimeout" to d("nav.revealTimeout") + d("nav.cancelTimeout"),
+    )
+    if (out.getValue("n_hLive") > 0 && liveMs >= 0) out["n_hLiveMs"] = liveMs
+    return out
+  }
+}
+
+/**
+ * The guest's frames between two taps, from the host's side of Zipline: one entry per `AppLifecycle.sendFrame` call, whose duration
+ * (call to return) is the frame's compose, the preparation call inside it and the batch it sends (`sendChanges` runs inside the
+ * call): B1's "call + emit". Durations come in nanoseconds from the caller's clock; this class keeps no clock. [take] returns what
+ * was added since the last [take] and starts over. Any thread.
+ */
+internal class FrameStats {
+  internal class Taken(val frames: Int, val maxNs: Long, val over100: Int, val over200: Int)
+
+  private var frames = 0
+  private var maxNs = 0L
+  private var over100 = 0
+  private var over200 = 0
+
+  @Synchronized
+  fun add(ns: Long) {
+    frames++
+    if (ns > maxNs) maxNs = ns
+    if (ns > 100_000_000L) over100++
+    if (ns > 200_000_000L) over200++
+  }
+
+  @Synchronized
+  fun take(): Taken = Taken(frames, maxNs, over100, over200).also {
+    frames = 0
+    maxNs = 0L
+    over100 = 0
+    over200 = 0
+  }
+
+  companion object {
+    /** The open's fields: the frames, the longest in microseconds (call + emit), and how many ran over 100 and 200 ms. */
+    fun fields(t: Taken): Map<String, Long> = linkedMapOf(
+      "n_pfFrames" to t.frames.toLong(),
+      "n_pfMaxUs" to t.maxNs / 1000,
+      "n_pfOver100" to t.over100.toLong(),
+      "n_pfOver200" to t.over200.toLong(),
+    )
+  }
+}

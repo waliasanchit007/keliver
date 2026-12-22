@@ -183,6 +183,8 @@ internal object ThreewayGuest {
               addAll(KeliverHostFeatures.compose(CoreApi.KEY, CoreApi.LEVEL))
               addAll(KeliverHostFeatures.compose(CoreExtrasApi.KEY, CoreExtrasApi.LEVEL))
               if ("reveal" in set) add(KeliverHostFeatures.NAV_REVEAL_1)
+              // B-3's production row: the host sends the idle gate its signals (ThreewayActivity feeds them).
+              if ("idle" in set) add(KeliverHostFeatures.HOST_SIGNALS_1)
               return@buildSet
             }
             if ("press" in set) add(KeliverHostFeatures.PRESS_1)
