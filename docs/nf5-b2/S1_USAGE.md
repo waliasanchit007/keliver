@@ -200,10 +200,11 @@ entry; it is not parked afterwards).
   changed for `quietMillis` (300), guest changes pushing the opening back by at most `maxWaitMillis` (1000), **and no touch is
   down and no fling runs** (the host observes every pointer of the content, a nested scroll included, and a lift stays
   "active" for two frames so that the fling it starts is running by then). **Touches inside the shipped overlays
-  (`DropdownMenu`, `AlertDialog`, `ModalBottomSheet`, `BasicAlertDialog`, `ExposedDropdownMenu`) are not seen yet** (each is a
-  window of its own that the root observer never sees); **flings inside them are** (their scroll containers register with the
-  host). So a preparation call can still start while a finger is on a menu item, and that item's click can wait behind it.
-  The follow-up is costed in `DESIGN.md` 3.4. A memory warning drops all kinds and holds for
+  (`DropdownMenu`, `ExposedDropdownMenu`, `AlertDialog`, `BasicAlertDialog`, `ModalBottomSheet`, and the picker dialogs) are seen
+  too**: each is a window of its own that the root observer never sees, so the generated renderer of a window has each guest
+  widget in its slots observe the same input (a touch, a drag, a window that closes under the finger, two windows open). Nothing is
+  written in the app for it. A menu's own scroll and a sheet's drag from its handle count as input while they move. What is
+  not seen: the chrome Material draws around the guest's widgets (the scrim, a dialog's padding); a preparation call can still start then. A memory warning drops all kinds and holds for
   60 s or until the next return to the front; the background drops all kinds. The host sends these **only while an app has a
   gate installed** and only on a change (a tap is two messages, a fling two; while a touch or fling goes on the host repeats
   "active" every 10 s, and the gate treats 30 s without one as idle again, so a real two-minute hold still holds). **"Background"

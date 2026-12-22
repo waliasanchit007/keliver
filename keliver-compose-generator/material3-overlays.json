@@ -22,6 +22,7 @@
     "androidx.compose.material3.ExposedDropdownMenuBoxScope#exposedDropdownSize(matchAnchorWidth)"
   ],
   "ownScopes": ["androidx.compose.material3.ExposedDropdownMenuBoxScope"],
+  "notWindows": ["androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)"],
   "callRecordTypes": [
     "androidx.compose.material3.ExposedDropdownMenuAnchorType",
     "androidx.compose.material3.TooltipAnchorPosition"
