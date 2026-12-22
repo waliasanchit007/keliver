@@ -110,7 +110,17 @@ shot(){  # $1 = label
 . "$REPO/scripts/keliver-test-isolation-guard.sh"
 SERVE_PID=""
 REVERSED=""; ROTATION=""; STAY_ON=""
+# The relay's OWN output (its "portal-server: … failed" lines and stack traces) is the launcher's
+# server.log, in the run folder the launcher's relay-*.log names ("Logs → <dir>"), not in the relay-*.log
+# itself, which is only the launcher's banner. Keep a copy beside it, as relay-*.server.log (2026-12-22: a
+# /reports 500 left no trace in the evidence).
+relay_server_log(){  # $1 = a launcher log (relay-*.log)
+  local d; d="$(sed -n 's/^ *Logs *→ *//p' "$1" 2>/dev/null | head -1)"
+  if [ -n "$d" ] && [ -f "$d/server.log" ]; then cp "$d/server.log" "${1%.log}.server.log"; fi
+  return 0
+}
 cleanup(){ [ -n "$SERVE_PID" ] && kill "$SERVE_PID" 2>/dev/null
+  for l in "$EV"/relay-A-1.log "$EV"/relay-A-2.log "$EV"/relay-B.log "$EV"/relay-A-ms4-04.log; do relay_server_log "$l"; done
   # W7: undo what this run changed on a phone: its adb reverse ports, and the
   # auto-rotate setting the rotation checks switch off.
   for port in $REVERSED; do adb -s "$SERIAL" reverse --remove "tcp:$port" >/dev/null 2>&1; done
@@ -291,7 +301,15 @@ adb -s "$SERIAL" install -r "$APK" > "$EV/install-prod-host.log" 2>&1 \
 PUB="$(cat "$EV/app-public-key.hex")"
 # P2: only v1 (title Inventory) is published, although the SOURCE now says
 # Stockroom, so a screen reading Inventory is the signed bundle, not the source.
-curl -sf "http://localhost:$RELAY_PORT/bundles/latest?widgetVersion=1&caps=" > "$EV/latest-p2.json"; cat "$EV/latest-p2.json"; echo
+p2_get(){  # $1 = path, $2 = file: print and keep the HTTP status and the body (an empty file said nothing)
+  local code; code="$(curl -s -m 30 -o "$2" -w '%{http_code}' "http://localhost:$RELAY_PORT$1")"
+  echo "    GET $1: HTTP $code: $(head -c 400 "$2" | tr '\n' ' ')"
+  { echo "HTTP $code"; cat "$2"; } > "$2.status.txt"
+  [ "$code" = 200 ]
+}
+p2_get "/bundles/latest?widgetVersion=1&caps=" "$EV/latest-p2.json" || bad "P2: /bundles/latest did not answer 200 (the status and body are above; the relay's own log is relay-A-1.server.log)"
+p2_get "/bundles/index.json" "$EV/index-p2.json" || echo "    (/bundles/index.json is not 200: 404 is a relay without an index; anything else is the relay's failure)"
+relay_server_log "$EV/relay-A-1.log"
 # The production host looks its bundle up ONCE at its first start, with a 5 s connect
 # timeout, and a fresh emulator's route to the host machine can come up a minute after
 # adb answers (run 47569830849, 2026-12-05: "failed to connect to /10.0.2.2 (port 8077)
