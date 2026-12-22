@@ -15,10 +15,15 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.runtime.Composer
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.animation.AnimatedVisibility
 import dev.keliver.compose.foundation.clickable
+import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
@@ -47,10 +52,40 @@ class StubRecompositionPinTest {
     var host = KindGuestHost()
     val counts = sortedMapOf<String, Int>()
 
+    /**
+     * How often each generated STUB (the public `Text`, `Row`, … of `dev.keliver.compose.*`, not an app's lambda) ran
+     * its body, from Compose's own trace markers. An unchanged stub that ran again is the thing the app's lambdas
+     * cannot show (their content skips either way); this counts it.
+     */
+    val stubRuns = sortedMapOf<String, Int>()
+
+    private val stubName = Regex("[a-z0-9]+(\\.[a-z0-9]+)*\\.[A-Z][A-Za-z0-9]*")
+
+    @OptIn(InternalComposeTracingApi::class)
+    private val tracer = object : CompositionTracer {
+      override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) {
+        // info is "<fully qualified function> (<file>:<line>)". Generated API functions only.
+        val function = info.substringBefore(" (")
+        if (function.startsWith("dev.keliver.compose.")) {
+          val name = function.removePrefix("dev.keliver.compose.")
+          // A widget function: `foundation.layout.Row`, `core.compose.GenRow1`; not a lambda (`….<anonymous>`), a
+          // property getter, a helper (lowercase) or this test's own code.
+          if (stubName.matches(name) && !name.startsWith("core.composeui.")) stubRuns[name] = (stubRuns[name] ?: 0) + 1
+        }
+      }
+
+      override fun traceEventEnd() {}
+
+      override fun isTraceInProgress() = true
+    }
+
+    @OptIn(InternalComposeTracingApi::class)
     fun reset() {
       host.close()
       host = KindGuestHost()
       counts.clear()
+      stubRuns.clear()
+      Composer.setTracer(tracer)
     }
 
     fun hit(name: String) {
@@ -62,6 +97,9 @@ class StubRecompositionPinTest {
       val text = host.batches.joinToString("\n") { Json.encodeToString(ListSerializer(Change.serializer()), it) }
       return "$counts ${host.batches.size} batches, ${text.length} chars, hash ${text.hashCode()}"
     }
+
+    /** The stubs that ran, after the pass that built the tree: what an unchanged stub does when its caller reruns. */
+    fun stubReport(): String = stubRuns.toString()
   }
 
   @Test
@@ -87,6 +125,7 @@ class StubRecompositionPinTest {
     tick = 2
     Probe.host.settle()
     assertEquals(EXPECTED_UNCHANGED, Probe.report())
+    assertEquals(STUBS_UNCHANGED, Probe.stubReport())
   }
 
   @Test
@@ -108,6 +147,7 @@ class StubRecompositionPinTest {
     tick = 1
     Probe.host.settle()
     assertEquals(EXPECTED_CHANGED_PARENT, Probe.report())
+    assertEquals(STUBS_CHANGED_PARENT, Probe.stubReport())
   }
 
   @Test
@@ -131,6 +171,7 @@ class StubRecompositionPinTest {
     inner = 2
     Probe.host.settle()
     assertEquals(EXPECTED_STATE_IN_CONTENT, Probe.report())
+    assertEquals(STUBS_STATE_IN_CONTENT, Probe.stubReport())
   }
 
   @Test
@@ -159,6 +200,7 @@ class StubRecompositionPinTest {
     tick = 1
     Probe.host.settle()
     assertEquals(EXPECTED_LAMBDA_PARAMETER, Probe.report())
+    assertEquals(STUBS_LAMBDA_PARAMETER, Probe.stubReport())
   }
 
   @Test
@@ -184,9 +226,78 @@ class StubRecompositionPinTest {
     tick = 2
     Probe.host.settle()
     assertEquals(EXPECTED_CHANGED_MODIFIER, Probe.report())
+    assertEquals(STUBS_CHANGED_MODIFIER, Probe.stubReport())
+  }
+
+  @Test
+  fun aLambdaWithAReceiverReadingStateRestartsThatLambdaOnly() {
+    Probe.reset()
+    var inner by mutableIntStateOf(0)
+    var tick by mutableIntStateOf(0)
+    Probe.host.setContent {
+      Probe.hit("parent t=${tick}")
+      // RowScope.() -> Unit, and AnimatedVisibilityScope.() -> Unit
+      Row {
+        Probe.hit("row receiver inner=$inner")
+        Text("v=$inner")
+      }
+      AnimatedVisibility(visible = true) {
+        Probe.hit("visibility receiver")
+        Text("shown")
+      }
+    }
+    Probe.host.settle()
+    inner = 1
+    Probe.host.settle()
+    tick = 1
+    Probe.host.settle()
+    assertEquals(EXPECTED_RECEIVER, Probe.report())
+    assertEquals(STUBS_RECEIVER, Probe.stubReport())
+  }
+
+  @Test
+  fun aSlotWithAParameterAndLazyItemsRunOnlyWhenTheirInputsChange() {
+    Probe.reset()
+    var count by mutableIntStateOf(3)
+    var tick by mutableIntStateOf(0)
+    Probe.host.setContent {
+      Probe.hit("parent t=${tick}")
+      LazyColumn {
+        items(count) { index ->
+          Probe.hit("item $index")
+          Text("Item $index")
+        }
+      }
+      Text("static")
+    }
+    Probe.host.settle()
+    tick = 1
+    Probe.host.settle()
+    count = 4
+    Probe.host.settle()
+    assertEquals(EXPECTED_LAZY, Probe.report())
+    assertEquals(STUBS_LAZY, Probe.stubReport())
   }
 
   private companion object {
+    // How often each generated stub (public, then its `core.compose.Gen*` node function) ran its body. Equal counts
+    // are the point: a stub that ran again with unchanged parameters would show here, and not in the app's lambdas.
+    // Unchanged: every stub once in three passes. Changed modifier: Row and Column (new click lambda) three times,
+    // Text and Box once. State in a content lambda: only the Text inside it reruns.
+    const val STUBS_UNCHANGED = "{core.compose.GenBox1=1, core.compose.GenColumn1=1, core.compose.GenRow1=1, core.compose.GenSpacer1=1, core.compose.GenText1=1, foundation.layout.Box=1, foundation.layout.Column=1, foundation.layout.Row=1, foundation.layout.Spacer=1, material3.Text=1}"
+    const val STUBS_CHANGED_PARENT = "{core.compose.GenColumn1=1, core.compose.GenRow1=1, core.compose.GenText1=3, foundation.layout.Column=1, foundation.layout.Row=1, material3.Text=3}"
+    const val STUBS_STATE_IN_CONTENT = "{core.compose.GenBox1=1, core.compose.GenColumn1=1, core.compose.GenRow1=1, core.compose.GenText1=3, foundation.layout.Box=1, foundation.layout.Column=1, foundation.layout.Row=1, material3.Text=3}"
+    const val STUBS_LAMBDA_PARAMETER = "{core.compose.GenButton1=3, core.compose.GenText1=4, material3.Button=3, material3.Text=4}"
+    const val STUBS_CHANGED_MODIFIER = "{core.compose.GenBox1=1, core.compose.GenColumn1=3, core.compose.GenRow1=3, core.compose.GenText1=1, foundation.layout.Box=1, foundation.layout.Column=3, foundation.layout.Row=3, material3.Text=1}"
+    const val STUBS_RECEIVER = "{animation.AnimatedVisibility=1, animation.ProvideScope=1, animation.WithAnimatedVisibilityScope=1, core.compose.GenAnimatedVisibility1=1, core.compose.GenRow1=1, core.compose.GenText1=3, foundation.layout.Row=1, material3.Text=3}"
+    const val STUBS_LAZY = "{core.compose.ExtraLazyItem=4, core.compose.GenLazyColumn1=3, core.compose.GenText1=5, foundation.lazy.Items=3, foundation.lazy.LazyColumn=3, material3.Text=5}"
+
+    // A receiver lambda reading state restarts alone (the row's twice: once per value); the visibility's runs once.
+    const val EXPECTED_RECEIVER = "{parent t=0=1, parent t=1=1, row receiver inner=0=1, row receiver inner=1=2, visibility receiver=1} 2 batches, 3030 chars, hash -930340530"
+
+    // Lazy items: each index composed once; the parent's rerun and a list of four after three do not rerun the old ones.
+    const val EXPECTED_LAZY = "{item 0=1, item 1=1, item 2=1, item 3=1, parent t=0=1, parent t=1=1} 2 batches, 7031 chars, hash 2145797108"
+
     // The stubs ran again (a new click lambda), the content did not, and nothing new went over the wire.
     const val EXPECTED_CHANGED_MODIFIER = "{box content=1, column content=1, parent t=0=1, parent t=1=1, parent t=2=1, row content=1} 1 batches, 2162 chars, hash 1088750733"
 
