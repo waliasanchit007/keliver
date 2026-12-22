@@ -264,7 +264,7 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
           counts.state = if (callIndex >= 1) KindCounts.COMPLETE else KindCounts.PARTIAL
         }
 
-        override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {
+        override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) {
           counts.tooSlow++
           counts.tooSlowMs = millis
         }
