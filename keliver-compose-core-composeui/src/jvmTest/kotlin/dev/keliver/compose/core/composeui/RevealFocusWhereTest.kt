@@ -35,8 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -82,11 +82,21 @@ private class Shape(
 private fun shapes(): Map<String, Shape> = buildMap {
   put(
     "plain",
-    Shape(listOf("a", "b"), true) { m, field, _ -> Column(m) { field("a"); field("b") } },
+    Shape(listOf("a", "b"), true) { m, field, _ ->
+      Column(m) {
+        field("a")
+        field("b")
+      }
+    },
   )
   put(
     "verticalScroll",
-    Shape(listOf("a", "b"), true) { m, field, _ -> Column(m.then(Modifier.verticalScroll(rememberScrollState()))) { field("a"); field("b") } },
+    Shape(listOf("a", "b"), true) { m, field, _ ->
+      Column(m.then(Modifier.verticalScroll(rememberScrollState()))) {
+        field("a")
+        field("b")
+      }
+    },
   )
   put(
     "lazyColumn",
@@ -108,15 +118,32 @@ private fun shapes(): Map<String, Shape> = buildMap {
   )
   put(
     "nestedGroupHoldingBoth",
-    Shape(listOf("a", "b"), true) { m, field, _ -> Box(m.then(Modifier.focusGroup())) { Column { field("a"); field("b") } } },
+    Shape(listOf("a", "b"), true) { m, field, _ ->
+      Box(m.then(Modifier.focusGroup())) {
+        Column {
+          field("a")
+          field("b")
+        }
+      }
+    },
   )
   put(
     "focusableRows",
-    Shape(listOf("a", "b"), false) { m, field, _ -> Column(m) { field("a"); field("b") } },
+    Shape(listOf("a", "b"), false) { m, field, _ ->
+      Column(m) {
+        field("a")
+        field("b")
+      }
+    },
   )
   put(
     "focusableRowsInScroll",
-    Shape(listOf("a", "b"), false) { m, field, _ -> Column(m.then(Modifier.verticalScroll(rememberScrollState()))) { field("a"); field("b") } },
+    Shape(listOf("a", "b"), false) { m, field, _ ->
+      Column(m.then(Modifier.verticalScroll(rememberScrollState()))) {
+        field("a")
+        field("b")
+      }
+    },
   )
   put(
     "focusableRowsInLazy",

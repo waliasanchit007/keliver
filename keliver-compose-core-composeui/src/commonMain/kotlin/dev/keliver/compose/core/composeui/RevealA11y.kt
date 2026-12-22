@@ -183,7 +183,11 @@ internal fun FocusSentinel(keeper: FocusKeeper) {
       .focusRequester(keeper.sentinel)
       .onFocusChanged {
         // The layer's own removal also ends its focus: that is not "someone else took it" (the machine no longer wants the layer).
-        if (it.isFocused) keeper.held = true else if (keeper.layerWanted()) keeper.held = false
+        if (it.isFocused) {
+          keeper.held = true
+        } else if (keeper.layerWanted()) {
+          keeper.held = false
+        }
       }
       .focusTarget()
       .onGloballyPositioned { keeper.holdIfPending() }
