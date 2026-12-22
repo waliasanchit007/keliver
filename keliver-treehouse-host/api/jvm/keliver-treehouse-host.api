@@ -405,11 +405,14 @@ public final class dev/keliver/treehouse/HostSignals {
 	public final fun getWanted ()Z
 	public final fun memoryPressure ()V
 	public final fun onTrimMemory (I)V
+	public final fun refreshInputActive ()V
 	public final fun setLowMemoryReader (Lkotlin/jvm/functions/Function0;)V
+	public final fun userInputActive (Ljava/lang/Object;Z)V
 	public final fun userInputActive (Z)V
 }
 
 public final class dev/keliver/treehouse/HostSignals$Companion {
+	public final fun getINPUT_REFRESH_EVERY-UwyO8pc ()J
 	public final fun getLOW_MEMORY_READ_EVERY-UwyO8pc ()J
 }
 

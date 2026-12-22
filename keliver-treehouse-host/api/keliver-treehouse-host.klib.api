@@ -576,6 +576,8 @@ final class dev.keliver.treehouse/HostSignals { // dev.keliver.treehouse/HostSig
     final fun appInFront(kotlin/Boolean) // dev.keliver.treehouse/HostSignals.appInFront|appInFront(kotlin.Boolean){}[0]
     final fun memoryPressure() // dev.keliver.treehouse/HostSignals.memoryPressure|memoryPressure(){}[0]
     final fun onTrimMemory(kotlin/Int) // dev.keliver.treehouse/HostSignals.onTrimMemory|onTrimMemory(kotlin.Int){}[0]
+    final fun refreshInputActive() // dev.keliver.treehouse/HostSignals.refreshInputActive|refreshInputActive(){}[0]
+    final fun userInputActive(kotlin/Any, kotlin/Boolean) // dev.keliver.treehouse/HostSignals.userInputActive|userInputActive(kotlin.Any;kotlin.Boolean){}[0]
     final fun userInputActive(kotlin/Boolean) // dev.keliver.treehouse/HostSignals.userInputActive|userInputActive(kotlin.Boolean){}[0]
 
     final object Companion { // dev.keliver.treehouse/HostSignals.Companion|null[0]
@@ -586,6 +588,8 @@ final class dev.keliver.treehouse/HostSignals { // dev.keliver.treehouse/HostSig
         final const val TRIM_MEMORY_RUNNING_LOW // dev.keliver.treehouse/HostSignals.Companion.TRIM_MEMORY_RUNNING_LOW|{}TRIM_MEMORY_RUNNING_LOW[0]
             final fun <get-TRIM_MEMORY_RUNNING_LOW>(): kotlin/Int // dev.keliver.treehouse/HostSignals.Companion.TRIM_MEMORY_RUNNING_LOW.<get-TRIM_MEMORY_RUNNING_LOW>|<get-TRIM_MEMORY_RUNNING_LOW>(){}[0]
 
+        final val INPUT_REFRESH_EVERY // dev.keliver.treehouse/HostSignals.Companion.INPUT_REFRESH_EVERY|{}INPUT_REFRESH_EVERY[0]
+            final fun <get-INPUT_REFRESH_EVERY>(): kotlin.time/Duration // dev.keliver.treehouse/HostSignals.Companion.INPUT_REFRESH_EVERY.<get-INPUT_REFRESH_EVERY>|<get-INPUT_REFRESH_EVERY>(){}[0]
         final val LOW_MEMORY_READ_EVERY // dev.keliver.treehouse/HostSignals.Companion.LOW_MEMORY_READ_EVERY|{}LOW_MEMORY_READ_EVERY[0]
             final fun <get-LOW_MEMORY_READ_EVERY>(): kotlin.time/Duration // dev.keliver.treehouse/HostSignals.Companion.LOW_MEMORY_READ_EVERY.<get-LOW_MEMORY_READ_EVERY>|<get-LOW_MEMORY_READ_EVERY>(){}[0]
     }
