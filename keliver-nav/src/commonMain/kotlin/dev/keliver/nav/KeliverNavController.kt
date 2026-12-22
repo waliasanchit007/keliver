@@ -165,8 +165,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * retained container 2); nothing is attached unless a host with the reveal feature calls this, so an app without it
    * behaves as before.
    */
-  @ExperimentalKeliverNavKindApi
-  public fun attachRevealChannel(channel: RevealChannel): KeliverNavReveal {
+  internal fun attachRevealChannel(channel: RevealChannel): KeliverNavReveal {
     kindController.reveal?.close()
     val engine = RevealEngine(this, channel)
     kindController.reveal = engine

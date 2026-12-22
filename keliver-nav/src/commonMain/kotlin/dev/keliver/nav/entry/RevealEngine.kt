@@ -40,6 +40,12 @@ internal class RevealRecord(
   var answered: Boolean by mutableStateOf(false)
   var cancelled: Boolean by mutableStateOf(false)
   var live: Boolean = false
+
+  /** The epoch the revealed entry was bound at by this token's click, or null: the click bound no such entry. */
+  var boundEpoch: Int? = null
+
+  /** The ids the click pushed (fixed at the answer, or at a cancel before it): a cancel pops only these. */
+  var pushed: Set<Long>? = null
 }
 
 /**
@@ -56,15 +62,24 @@ internal class RevealEngine<R : Any>(
   private val channel: RevealChannel,
 ) : KeliverNavReveal {
   private var record: RevealRecord? by mutableStateOf(null)
-  private val answers = ArrayDeque<RevealAnswer>()
-  private var ack: RevealAck? = null
+  private var answers: List<RevealAnswer> by mutableStateOf(emptyList())
+  private var ack: RevealAck? by mutableStateOf(null)
   private var closed = false
 
   /** Debug and test: what the engine did, the last [LOG_LIMIT] lines. */
   val log: MutableList<String> = ArrayDeque()
 
-  override var wire: RevealWire = RevealWire(emptyList(), null)
-    private set
+  /**
+   * Everything the guest says, as snapshot state: the answers already given PLUS the one the next composition will give
+   * ([pendingAnswer]), and the newest ack. The composition that declares the entry's new state reads this, so the answer
+   * leaves in the same batch as the state (3.2); the `SideEffect` of [RevealAnswers] only marks the token answered.
+   */
+  override val wire: RevealWire
+    get() {
+      val pending = pendingAnswer()
+      val all = if (pending == null) answers else answers + pending
+      return RevealWire(all.takeLast(RevealWire.MAX_ANSWERS), ack)
+    }
 
   private fun note(line: String) {
     log += line
@@ -72,8 +87,13 @@ internal class RevealEngine<R : Any>(
   }
 
   private fun publish() {
-    wire = RevealWire(answers.toList(), ack)
     channel.publish(wire)
+  }
+
+  /** The click bound the revealed entry [entryId] at [epoch] (called by the bind, inside the click's task). */
+  fun noteBound(entryId: Long, epoch: Int) {
+    val rec = record ?: return
+    if (rec.entryKey == entryId.toString() && !rec.answered && !rec.cancelled) rec.boundEpoch = epoch
   }
 
   private val kinds get() = controller.kindController
@@ -102,12 +122,12 @@ internal class RevealEngine<R : Any>(
     val rec = record?.takeIf { it.token == token }
     val eAck = LinkedHashMap<String, Int>()
     if (rec != null) {
-      if (pushedByToken(rec)) {
-        while (controller.entries.size > rec.stack.size) {
-          val popped = controller.popTop() ?: break
-          // A popped entry the pop PARKED stays in the container: the ack lists it. One it disposed is not listed.
-          popped.kindEntry?.takeIf { it.phase == KindPhase.Parked }?.let { eAck[popped.id.toString()] = it.epoch }
-        }
+      // Only the ids the click pushed: the guest may have popped one since and pushed another, which is not the token's.
+      val pushed = rec.pushed ?: pushedIds(rec)
+      while (controller.entries.size > rec.stack.size && controller.entries.last().id in pushed) {
+        val popped = controller.popTop() ?: break
+        // A popped entry the pop PARKED stays in the container: the ack lists it. One it disposed is not listed.
+        popped.kindEntry?.takeIf { it.phase == KindPhase.Parked }?.let { eAck[popped.id.toString()] = it.epoch }
       }
       entryByKey(rec.entryKey)?.let { eAck[rec.entryKey] = it.epoch }
       if (!rec.answered) rec.cancelled = true
@@ -120,8 +140,13 @@ internal class RevealEngine<R : Any>(
   override fun revealLive(token: Int) {
     if (closed) return
     val rec = record?.takeIf { it.token == token && !it.cancelled && !it.live } ?: return
-    val top = controller.entries.lastOrNull()?.takeIf { it.id.toString() == rec.entryKey } ?: return
-    val entry = top.kindEntry ?: return
+    // The entry the token's click bound, at the epoch it bound it: still bound (the guest may have pushed over it), or
+    // popped since (parked at the next epoch) and not rebound. The host showed it live either way.
+    val bound = rec.boundEpoch ?: return
+    val entry = entryByKey(rec.entryKey) ?: return
+    val same = (entry.phase == KindPhase.Bound && entry.epoch == bound) ||
+      (entry.phase == KindPhase.Parked && entry.epoch == bound + 1)
+    if (!same) return
     rec.live = true
     entry.visitShows++
   }
@@ -130,6 +155,12 @@ internal class RevealEngine<R : Any>(
   private fun pushedByToken(rec: RevealRecord): Boolean {
     val now = controller.entries.map { it.id }
     return now.size > rec.stack.size && now.subList(0, rec.stack.size) == rec.stack
+  }
+
+  /** The ids above the recorded stack, if it is still the stack's start; else none. */
+  private fun pushedIds(rec: RevealRecord): Set<Long> {
+    if (!pushedByToken(rec)) return emptySet()
+    return controller.entries.drop(rec.stack.size).map { it.id }.toSet()
   }
 
   override fun pendingAnswer(): RevealAnswer? {
@@ -161,9 +192,9 @@ internal class RevealEngine<R : Any>(
     if (closed) return
     val rec = record ?: return
     if (rec.token != answer.token || rec.answered) return
+    if (rec.pushed == null) rec.pushed = pushedIds(rec)
     rec.answered = true
-    answers.addLast(answer)
-    while (answers.size > RevealWire.MAX_ANSWERS) answers.removeFirst()
+    answers = (answers + answer).takeLast(RevealWire.MAX_ANSWERS)
     note("answer ${answer.token} ${answer.outcome}")
     publish()
   }
@@ -186,6 +217,9 @@ internal class RevealEngine<R : Any>(
 @Composable
 internal fun <R : Any> RevealAnswers(controller: KindController<R>) {
   val engine = controller.reveal ?: return
+  // Read in THIS composition: the wire (answers incl. the pending one) travels with the entry state declared by it. The
+  // effect only marks the token answered, so a later composition does not say it twice.
+  engine.wire
   val pending = engine.pendingAnswer()
   if (pending != null) SideEffect { engine.commit(pending) }
 }

@@ -76,18 +76,6 @@ final enum class dev.keliver.nav/KeliverNavEntryState : kotlin/Enum<dev.keliver.
     final fun values(): kotlin/Array<dev.keliver.nav/KeliverNavEntryState> // dev.keliver.nav/KeliverNavEntryState.values|values#static(){}[0]
 }
 
-final enum class dev.keliver.nav/RevealDeclineReason : kotlin/Enum<dev.keliver.nav/RevealDeclineReason> { // dev.keliver.nav/RevealDeclineReason|null[0]
-    enum entry Cancelled // dev.keliver.nav/RevealDeclineReason.Cancelled|null[0]
-    enum entry NoNavigation // dev.keliver.nav/RevealDeclineReason.NoNavigation|null[0]
-    enum entry OtherKind // dev.keliver.nav/RevealDeclineReason.OtherKind|null[0]
-
-    final val entries // dev.keliver.nav/RevealDeclineReason.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.nav/RevealDeclineReason> // dev.keliver.nav/RevealDeclineReason.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): dev.keliver.nav/RevealDeclineReason // dev.keliver.nav/RevealDeclineReason.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<dev.keliver.nav/RevealDeclineReason> // dev.keliver.nav/RevealDeclineReason.values|values#static(){}[0]
-}
-
 abstract interface dev.keliver.nav/KeliverNavFrame { // dev.keliver.nav/KeliverNavFrame|null[0]
     abstract fun Entry(kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavFrame.Entry|Entry(kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     abstract fun Stack(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavFrame.Stack|Stack(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -110,49 +98,6 @@ abstract interface dev.keliver.nav/KeliverNavPress { // dev.keliver.nav/KeliverN
         abstract fun <get-hostFeature>(): kotlin/String // dev.keliver.nav/KeliverNavPress.hostFeature.<get-hostFeature>|<get-hostFeature>(){}[0]
 
     abstract fun pressSignal(dev.keliver/Modifier, kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>): dev.keliver/Modifier // dev.keliver.nav/KeliverNavPress.pressSignal|pressSignal(dev.keliver.Modifier;kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
-}
-
-abstract interface dev.keliver.nav/KeliverNavReveal { // dev.keliver.nav/KeliverNavReveal|null[0]
-    abstract val wire // dev.keliver.nav/KeliverNavReveal.wire|{}wire[0]
-        abstract fun <get-wire>(): dev.keliver.nav/RevealWire // dev.keliver.nav/KeliverNavReveal.wire.<get-wire>|<get-wire>(){}[0]
-
-    abstract fun cancelReveal(kotlin/Int) // dev.keliver.nav/KeliverNavReveal.cancelReveal|cancelReveal(kotlin.Int){}[0]
-    abstract fun close() // dev.keliver.nav/KeliverNavReveal.close|close(){}[0]
-    abstract fun pendingAnswer(): dev.keliver.nav/RevealAnswer? // dev.keliver.nav/KeliverNavReveal.pendingAnswer|pendingAnswer(){}[0]
-    abstract fun reveal(kotlin/Int, kotlin/String) // dev.keliver.nav/KeliverNavReveal.reveal|reveal(kotlin.Int;kotlin.String){}[0]
-    abstract fun revealLive(kotlin/Int) // dev.keliver.nav/KeliverNavReveal.revealLive|revealLive(kotlin.Int){}[0]
-}
-
-abstract interface dev.keliver.nav/RevealChannel { // dev.keliver.nav/RevealChannel|null[0]
-    abstract fun publish(dev.keliver.nav/RevealWire) // dev.keliver.nav/RevealChannel.publish|publish(dev.keliver.nav.RevealWire){}[0]
-}
-
-sealed interface dev.keliver.nav/RevealOutcome { // dev.keliver.nav/RevealOutcome|null[0]
-    final class Bind : dev.keliver.nav/RevealOutcome { // dev.keliver.nav/RevealOutcome.Bind|null[0]
-        constructor <init>(kotlin/String) // dev.keliver.nav/RevealOutcome.Bind.<init>|<init>(kotlin.String){}[0]
-
-        final val entryKey // dev.keliver.nav/RevealOutcome.Bind.entryKey|{}entryKey[0]
-            final fun <get-entryKey>(): kotlin/String // dev.keliver.nav/RevealOutcome.Bind.entryKey.<get-entryKey>|<get-entryKey>(){}[0]
-
-        final fun component1(): kotlin/String // dev.keliver.nav/RevealOutcome.Bind.component1|component1(){}[0]
-        final fun copy(kotlin/String = ...): dev.keliver.nav/RevealOutcome.Bind // dev.keliver.nav/RevealOutcome.Bind.copy|copy(kotlin.String){}[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.nav/RevealOutcome.Bind.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.keliver.nav/RevealOutcome.Bind.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.keliver.nav/RevealOutcome.Bind.toString|toString(){}[0]
-    }
-
-    final class Decline : dev.keliver.nav/RevealOutcome { // dev.keliver.nav/RevealOutcome.Decline|null[0]
-        constructor <init>(dev.keliver.nav/RevealDeclineReason) // dev.keliver.nav/RevealOutcome.Decline.<init>|<init>(dev.keliver.nav.RevealDeclineReason){}[0]
-
-        final val reason // dev.keliver.nav/RevealOutcome.Decline.reason|{}reason[0]
-            final fun <get-reason>(): dev.keliver.nav/RevealDeclineReason // dev.keliver.nav/RevealOutcome.Decline.reason.<get-reason>|<get-reason>(){}[0]
-
-        final fun component1(): dev.keliver.nav/RevealDeclineReason // dev.keliver.nav/RevealOutcome.Decline.component1|component1(){}[0]
-        final fun copy(dev.keliver.nav/RevealDeclineReason = ...): dev.keliver.nav/RevealOutcome.Decline // dev.keliver.nav/RevealOutcome.Decline.copy|copy(dev.keliver.nav.RevealDeclineReason){}[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.nav/RevealOutcome.Decline.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.keliver.nav/RevealOutcome.Decline.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.keliver.nav/RevealOutcome.Decline.toString|toString(){}[0]
-    }
 }
 
 final class <#A: kotlin/Any, #B: #A> dev.keliver.nav/KeliverNavKind { // dev.keliver.nav/KeliverNavKind|null[0]
@@ -184,7 +129,6 @@ final class <#A: kotlin/Any> dev.keliver.nav/KeliverNavController { // dev.keliv
         final fun <get-current>(): #A // dev.keliver.nav/KeliverNavController.current.<get-current>|<get-current>(){}[0]
 
     final fun <#A1: kotlin/Any?> popWithResult(dev.keliver.nav/KeliverNavResultKey<#A1>, #A1): kotlin/Boolean // dev.keliver.nav/KeliverNavController.popWithResult|popWithResult(dev.keliver.nav.KeliverNavResultKey<0:0>;0:0){0§<kotlin.Any?>}[0]
-    final fun attachRevealChannel(dev.keliver.nav/RevealChannel): dev.keliver.nav/KeliverNavReveal // dev.keliver.nav/KeliverNavController.attachRevealChannel|attachRevealChannel(dev.keliver.nav.RevealChannel){}[0]
     final fun cancelPreparation(#A) // dev.keliver.nav/KeliverNavController.cancelPreparation|cancelPreparation(1:0){}[0]
     final fun discard(dev.keliver.nav/KeliverNavKind<#A, *>) // dev.keliver.nav/KeliverNavController.discard|discard(dev.keliver.nav.KeliverNavKind<1:0,*>){}[0]
     final fun navigate(#A) // dev.keliver.nav/KeliverNavController.navigate|navigate(1:0){}[0]
@@ -281,59 +225,6 @@ final class dev.keliver.nav/MissingScreenStateFixturesException : dev.keliver.na
         final fun <get-fixtures>(): kotlin/String // dev.keliver.nav/MissingScreenStateFixturesException.fixtures.<get-fixtures>|<get-fixtures>(){}[0]
 }
 
-final class dev.keliver.nav/RevealAck { // dev.keliver.nav/RevealAck|null[0]
-    constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/String, kotlin/Int>) // dev.keliver.nav/RevealAck.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.Int>){}[0]
-
-    final val entries // dev.keliver.nav/RevealAck.entries|{}entries[0]
-        final fun <get-entries>(): kotlin.collections/Map<kotlin/String, kotlin/Int> // dev.keliver.nav/RevealAck.entries.<get-entries>|<get-entries>(){}[0]
-    final val token // dev.keliver.nav/RevealAck.token|{}token[0]
-        final fun <get-token>(): kotlin/Int // dev.keliver.nav/RevealAck.token.<get-token>|<get-token>(){}[0]
-
-    final fun component1(): kotlin/Int // dev.keliver.nav/RevealAck.component1|component1(){}[0]
-    final fun component2(): kotlin.collections/Map<kotlin/String, kotlin/Int> // dev.keliver.nav/RevealAck.component2|component2(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin.collections/Map<kotlin/String, kotlin/Int> = ...): dev.keliver.nav/RevealAck // dev.keliver.nav/RevealAck.copy|copy(kotlin.Int;kotlin.collections.Map<kotlin.String,kotlin.Int>){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.nav/RevealAck.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // dev.keliver.nav/RevealAck.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // dev.keliver.nav/RevealAck.toString|toString(){}[0]
-}
-
-final class dev.keliver.nav/RevealAnswer { // dev.keliver.nav/RevealAnswer|null[0]
-    constructor <init>(kotlin/Int, dev.keliver.nav/RevealOutcome) // dev.keliver.nav/RevealAnswer.<init>|<init>(kotlin.Int;dev.keliver.nav.RevealOutcome){}[0]
-
-    final val outcome // dev.keliver.nav/RevealAnswer.outcome|{}outcome[0]
-        final fun <get-outcome>(): dev.keliver.nav/RevealOutcome // dev.keliver.nav/RevealAnswer.outcome.<get-outcome>|<get-outcome>(){}[0]
-    final val token // dev.keliver.nav/RevealAnswer.token|{}token[0]
-        final fun <get-token>(): kotlin/Int // dev.keliver.nav/RevealAnswer.token.<get-token>|<get-token>(){}[0]
-
-    final fun component1(): kotlin/Int // dev.keliver.nav/RevealAnswer.component1|component1(){}[0]
-    final fun component2(): dev.keliver.nav/RevealOutcome // dev.keliver.nav/RevealAnswer.component2|component2(){}[0]
-    final fun copy(kotlin/Int = ..., dev.keliver.nav/RevealOutcome = ...): dev.keliver.nav/RevealAnswer // dev.keliver.nav/RevealAnswer.copy|copy(kotlin.Int;dev.keliver.nav.RevealOutcome){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.nav/RevealAnswer.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // dev.keliver.nav/RevealAnswer.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // dev.keliver.nav/RevealAnswer.toString|toString(){}[0]
-}
-
-final class dev.keliver.nav/RevealWire { // dev.keliver.nav/RevealWire|null[0]
-    constructor <init>(kotlin.collections/List<dev.keliver.nav/RevealAnswer>, dev.keliver.nav/RevealAck?) // dev.keliver.nav/RevealWire.<init>|<init>(kotlin.collections.List<dev.keliver.nav.RevealAnswer>;dev.keliver.nav.RevealAck?){}[0]
-
-    final val ack // dev.keliver.nav/RevealWire.ack|{}ack[0]
-        final fun <get-ack>(): dev.keliver.nav/RevealAck? // dev.keliver.nav/RevealWire.ack.<get-ack>|<get-ack>(){}[0]
-    final val answers // dev.keliver.nav/RevealWire.answers|{}answers[0]
-        final fun <get-answers>(): kotlin.collections/List<dev.keliver.nav/RevealAnswer> // dev.keliver.nav/RevealWire.answers.<get-answers>|<get-answers>(){}[0]
-
-    final fun component1(): kotlin.collections/List<dev.keliver.nav/RevealAnswer> // dev.keliver.nav/RevealWire.component1|component1(){}[0]
-    final fun component2(): dev.keliver.nav/RevealAck? // dev.keliver.nav/RevealWire.component2|component2(){}[0]
-    final fun copy(kotlin.collections/List<dev.keliver.nav/RevealAnswer> = ..., dev.keliver.nav/RevealAck? = ...): dev.keliver.nav/RevealWire // dev.keliver.nav/RevealWire.copy|copy(kotlin.collections.List<dev.keliver.nav.RevealAnswer>;dev.keliver.nav.RevealAck?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.nav/RevealWire.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // dev.keliver.nav/RevealWire.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // dev.keliver.nav/RevealWire.toString|toString(){}[0]
-
-    final object Companion { // dev.keliver.nav/RevealWire.Companion|null[0]
-        final const val MAX_ANSWERS // dev.keliver.nav/RevealWire.Companion.MAX_ANSWERS|{}MAX_ANSWERS[0]
-            final fun <get-MAX_ANSWERS>(): kotlin/Int // dev.keliver.nav/RevealWire.Companion.MAX_ANSWERS.<get-MAX_ANSWERS>|<get-MAX_ANSWERS>(){}[0]
-    }
-}
-
 final class dev.keliver.nav/ScreenStateEntry { // dev.keliver.nav/ScreenStateEntry|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String?, kotlin/String, kotlin/Function0<dev.keliver.nav/NamedState<*>>) // dev.keliver.nav/ScreenStateEntry.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.Function0<dev.keliver.nav.NamedState<*>>){}[0]
 
@@ -406,11 +297,6 @@ final val dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop // dev.
 final val dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop // dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop|#static{}dev_keliver_nav_KindPlan_Simple$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop // dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop|#static{}dev_keliver_nav_MissingScreenStateFixturesException$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_NamedState$stableprop // dev.keliver.nav/dev_keliver_nav_NamedState$stableprop|#static{}dev_keliver_nav_NamedState$stableprop[0]
-final val dev.keliver.nav/dev_keliver_nav_RevealAck$stableprop // dev.keliver.nav/dev_keliver_nav_RevealAck$stableprop|#static{}dev_keliver_nav_RevealAck$stableprop[0]
-final val dev.keliver.nav/dev_keliver_nav_RevealAnswer$stableprop // dev.keliver.nav/dev_keliver_nav_RevealAnswer$stableprop|#static{}dev_keliver_nav_RevealAnswer$stableprop[0]
-final val dev.keliver.nav/dev_keliver_nav_RevealOutcome_Bind$stableprop // dev.keliver.nav/dev_keliver_nav_RevealOutcome_Bind$stableprop|#static{}dev_keliver_nav_RevealOutcome_Bind$stableprop[0]
-final val dev.keliver.nav/dev_keliver_nav_RevealOutcome_Decline$stableprop // dev.keliver.nav/dev_keliver_nav_RevealOutcome_Decline$stableprop|#static{}dev_keliver_nav_RevealOutcome_Decline$stableprop[0]
-final val dev.keliver.nav/dev_keliver_nav_RevealWire$stableprop // dev.keliver.nav/dev_keliver_nav_RevealWire$stableprop|#static{}dev_keliver_nav_RevealWire$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop // dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop|#static{}dev_keliver_nav_ScreenStateEntry$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_ScreenStateException$stableprop // dev.keliver.nav/dev_keliver_nav_ScreenStateException$stableprop|#static{}dev_keliver_nav_ScreenStateException$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_ScreenStateRegistry$stableprop // dev.keliver.nav/dev_keliver_nav_ScreenStateRegistry$stableprop|#static{}dev_keliver_nav_ScreenStateRegistry$stableprop[0]
@@ -444,11 +330,6 @@ final fun dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop_getter(
 final fun dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop_getter|dev_keliver_nav_KindPlan_Simple$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter|dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_NamedState$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_NamedState$stableprop_getter|dev_keliver_nav_NamedState$stableprop_getter(){}[0]
-final fun dev.keliver.nav/dev_keliver_nav_RevealAck$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_RevealAck$stableprop_getter|dev_keliver_nav_RevealAck$stableprop_getter(){}[0]
-final fun dev.keliver.nav/dev_keliver_nav_RevealAnswer$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_RevealAnswer$stableprop_getter|dev_keliver_nav_RevealAnswer$stableprop_getter(){}[0]
-final fun dev.keliver.nav/dev_keliver_nav_RevealOutcome_Bind$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_RevealOutcome_Bind$stableprop_getter|dev_keliver_nav_RevealOutcome_Bind$stableprop_getter(){}[0]
-final fun dev.keliver.nav/dev_keliver_nav_RevealOutcome_Decline$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_RevealOutcome_Decline$stableprop_getter|dev_keliver_nav_RevealOutcome_Decline$stableprop_getter(){}[0]
-final fun dev.keliver.nav/dev_keliver_nav_RevealWire$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_RevealWire$stableprop_getter|dev_keliver_nav_RevealWire$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_ScreenStateEntry$stableprop_getter|dev_keliver_nav_ScreenStateEntry$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_ScreenStateException$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_ScreenStateException$stableprop_getter|dev_keliver_nav_ScreenStateException$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_ScreenStateRegistry$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_ScreenStateRegistry$stableprop_getter|dev_keliver_nav_ScreenStateRegistry$stableprop_getter(){}[0]

@@ -15,6 +15,7 @@
  */
 package dev.keliver.nav
 
+import dev.keliver.nav.entry.KindPhase
 import dev.keliver.nav.entry.RevealEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -396,20 +397,59 @@ class RevealEngineTest {
   }
 
   @Test
-  fun backThenARetapRunsClickCancelThenTheNextClickAndBindsTheSameEntryAgain() = runTest {
-    // Round 4, N2: click(t), cancel(t), click(item 8) in this order; the entry parked by the cancel is rebound in place.
+  fun backThenARetapWithNoFrameBetweenComposesItem8FreshAndDisposesTheRevealedEntry() = runTest {
+    // Round 4, N2: click(t), cancel(t), click(item 8) in this order, no frame between. The cancel parked the entry in this
+    // task and its park has not composed, so item 8 is composed FRESH (S1's rule); the revealed entry is disposed.
     val s = rig()
     try {
       val key = s.key
+      val revealed = s.r.kindEntry!!
       s.tap(1, KRoute.Profile(1))
       s.reveal.cancelReveal(1)
       s.r.nav.navigate(KRoute.Profile(8))
       s.r.h.frame()
       assertEquals(listOf<KRoute>(KRoute.Home, KRoute.Profile(8)), s.stack)
-      // The cancel parked the entry in this task and its park has not composed, so the re-tap composes fresh (B1's rule); the
-      // list under it is untouched and the first token's answer stays Cancelled, whatever the next click did.
-      assertTrue(s.r.nav.entries.last().id.toString() != key || s.r.kindEntry != null)
+      assertTrue(s.r.nav.entries.last().id.toString() != key, "item 8 is another entry, composed fresh")
+      assertEquals(KindPhase.Disposed, revealed.phase, "the revealed entry is disposed")
+      assertEquals(RevealAck(1, mapOf(key to 3)), s.ch.last.ack, "the ack lists it at e+2: the host's Cancelled waits for it")
       assertEquals(RevealOutcome.Decline(RevealDeclineReason.Cancelled), s.answers().single().outcome)
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun backThenARetapAfterAFrameRebindsTheRevealedEntryInPlaceAtEPlus3() = runTest {
+    val s = rig()
+    try {
+      val key = s.key
+      val revealed = s.r.kindEntry!!
+      s.tap(1, KRoute.Profile(1))
+      s.reveal.cancelReveal(1)
+      s.frames() // the park composes
+      s.r.nav.navigate(KRoute.Profile(8))
+      s.r.h.frame()
+      assertEquals(key, s.r.nav.entries.last().id.toString(), "rebound in place")
+      assertEquals(KindPhase.Bound, revealed.phase)
+      assertEquals(4, revealed.epoch, "e+3: prepared 1, bound 2, parked 3, rebound 4")
+      assertEquals(RevealOutcome.Decline(RevealDeclineReason.Cancelled), s.answers().single().outcome)
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun aCancelUndoesOnlyTheIdsTheClickPushedNotWhatTheGuestPushedAfterwards() = runTest {
+    // [L], the click pushes D, guest code pops D and pushes X, then the cancel: X was not the token's.
+    val s = rig()
+    try {
+      s.tap(1, KRoute.Profile(7))
+      s.r.h.frame()
+      s.r.nav.pop()
+      s.r.nav.navigate(KRoute.Plain)
+      s.r.h.frame()
+      s.reveal.cancelReveal(1)
+      assertEquals(listOf<KRoute>(KRoute.Home, KRoute.Plain), s.stack, "X stays")
     } finally {
       s.r.close()
     }
@@ -455,7 +495,7 @@ class RevealEngineTest {
   }
 
   @Test
-  fun revealLiveForAnotherTokenOrAnEntryNoLongerOnTopCountsNothing() = runTest {
+  fun revealLiveForAnotherTokenCountsNothing() = runTest {
     val s = rig()
     try {
       s.tap(1, KRoute.Profile(2))
@@ -463,9 +503,126 @@ class RevealEngineTest {
       val entry = s.r.kindEntry!!
       s.reveal.revealLive(2)
       assertEquals(0, entry.visitShows, "wrong token")
-      s.r.nav.navigate(KRoute.Plain)
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun revealLiveCountsTheShowOfTheEntryBoundAtTheTokensEpochEvenIfPushedOverOrPoppedSince() = runTest {
+    val s = rig()
+    try {
+      s.tap(1, KRoute.Profile(2))
+      s.r.h.frame()
+      val entry = s.r.kindEntry!!
+      s.r.nav.navigate(KRoute.Plain) // the guest pushed over it before the event arrived
       s.reveal.revealLive(1)
-      assertEquals(0, entry.visitShows, "not the top entry")
+      assertEquals(1, entry.visitShows, "the host showed it live")
+      s.r.h.frame()
+      s.reveal.revealLive(1)
+      assertEquals(1, entry.visitShows, "once")
+
+      s.r.nav.pop()
+      s.r.nav.pop()
+      s.frames()
+      s.tap(2, KRoute.Profile(3))
+      s.r.h.frame()
+      s.r.nav.pop() // popped (parked) since
+      s.reveal.revealLive(2)
+      assertEquals(1, entry.visitShows)
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun revealLiveForAnEntryRebornByALaterVisitCountsNothingForTheOldToken() = runTest {
+    val s = rig()
+    try {
+      s.tap(1, KRoute.Profile(2))
+      s.r.h.frame()
+      val entry = s.r.kindEntry!!
+      s.r.nav.pop()
+      s.frames()
+      s.r.nav.navigate(KRoute.Profile(3)) // a later visit, bound at another epoch
+      s.frames()
+      val shows = entry.visitShows
+      s.reveal.revealLive(1)
+      assertEquals(shows, entry.visitShows)
+    } finally {
+      s.r.close()
+    }
+  }
+
+  // --- The answer travels with the entry state (3.2: the same batch). ---
+
+  private class Seen(val entries: Int, val phase: KindPhase?, val epoch: Int?, val answers: List<RevealAnswer>?)
+
+  /** What a container would read in its composition, per recorded frame: the entry state and the wire's answers together. */
+  private fun Rig.watch(): List<Seen> {
+    val seen = mutableListOf<Seen>()
+    r.frameProbe = {
+      val wire = r.nav.kindController.reveal?.wire
+      val entry = r.kindEntry
+      val now = Seen(r.nav.entries.size, entry?.phase, entry?.epoch, wire?.answers)
+      androidx.compose.runtime.SideEffect {
+        val prev = seen.lastOrNull()
+        if (prev == null || prev.entries != now.entries || prev.phase != now.phase || prev.epoch != now.epoch || prev.answers != now.answers) {
+          seen += now
+        }
+      }
+    }
+    frames()
+    seen.clear()
+    return seen
+  }
+
+  @Test
+  fun theAnswerLeavesInTheFrameThatDeclaresTheBindsEntryState() = runTest {
+    val s = rig()
+    try {
+      val seen = s.watch()
+      val key = s.key
+      s.tap(1, KRoute.Profile(7))
+      s.frames()
+      val bound = seen.filter { it.phase == KindPhase.Bound }
+      assertTrue(bound.isNotEmpty())
+      for (f in bound) assertEquals(listOf(RevealAnswer(1, RevealOutcome.Bind(key))), f.answers, "state and answer in one frame")
+      assertTrue(seen.none { it.answers.isNullOrEmpty() && it.entries == 2 }, "no frame shows the new state without the answer")
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun theAnswerLeavesInTheFrameOfAnOtherKindPush() = runTest {
+    val s = rig()
+    try {
+      val seen = s.watch()
+      s.tap(1, KRoute.Plain)
+      s.frames()
+      val pushed = seen.filter { it.entries == 2 }
+      assertTrue(pushed.isNotEmpty())
+      for (f in pushed) {
+        assertEquals(listOf(RevealAnswer(1, RevealOutcome.Decline(RevealDeclineReason.OtherKind))), f.answers)
+      }
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun theAnswerLeavesInTheFirstFrameAfterAClickThatDidNotNavigate() = runTest {
+    val s = rig()
+    try {
+      val seen = s.watch()
+      s.reveal.reveal(1, s.key)
+      s.frames()
+      assertEquals(
+        listOf(RevealAnswer(1, RevealOutcome.Decline(RevealDeclineReason.NoNavigation))),
+        seen.first { !it.answers.isNullOrEmpty() }.answers,
+      )
+      assertTrue(seen.all { it.entries == 1 })
     } finally {
       s.r.close()
     }

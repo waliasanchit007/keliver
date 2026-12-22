@@ -189,6 +189,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       entry.phase = KindPhase.Bound
       controller.entries.add(entry.nav)
     }
+    if (revealed) reveal?.noteBound(entry.nav.id, entry.epoch)
     entry.releaseAfterApply()
     return entry.nav
   }
