@@ -183,7 +183,7 @@ class OptionalGroupMoveTest {
     if (present.isEmpty() && flagged.isEmpty()) return // before the freeze: nothing to hold yet
     assertEquals(emptyList<String>(), copiedLocks - present, "the freeze copied only ${present.sorted()}: every lock must be copied to $folder")
     assertEquals(emptySet<String>(), present - copiedLocks.toSet(), "an unexpected lock in $folder")
-    assertEquals(groups, flagged, "the freeze set \"frozen\": true in only ${flagged}: every group lock must be frozen")
+    assertEquals(groups, flagged, "the freeze set \"frozen\": true in only $flagged: every group lock must be frozen")
     for (g in groups) assertTrue(lockOf("${folder.path}/$g.lock.json").frozen, "the copy of $g.lock.json is not frozen")
   }
 
