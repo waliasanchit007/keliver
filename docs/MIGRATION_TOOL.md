@@ -256,38 +256,58 @@ one JVM Compose window (360 x 480 dp, density 1, the same Material 3 and Materia
 RedwoodLazyLayout's renderers, through `ComposeUiKeliverMaterialWidgetSystem`, which installs the visual-modifier
 translator a hand-built system lacks) beside the tool's conversion of it, drawn by the generated host (the protocol's
 real round trip into the product root's renderers). `migration-pictures/src/legacyPairs/` holds the legacy source, one
-function per pair (59 widget and modifier pairs, and the legacy `item.kt` and `inventory.kt` of the reference app, which
-give 5 whole-screen states); Gradle runs THE TOOL on it (`convertPairs`, `--write`; it fails if the tool reports), and the
+function per pair (78 widget and modifier pairs: 59 for the `convert` entries, 6 of the fill pairs again in a parent that
+has a size, 13 of `StyledText`; and the legacy `item.kt` and `inventory.kt` of the reference app, which give 5 whole-screen
+states); Gradle runs THE TOOL on it (`convertPairs`, `--write`; it fails if the tool reports), and the
 two copies compile as `pictures.legacy` and `pictures.converted`. A widget is drawn inside a Column of its own side
-(what it has as a parent in a screen); a container, a list or a tab row is drawn as it stands.
+(what it has as a parent in a screen); a container, a list or a tab row is drawn as it stands. **`StyledText`** (the most
+used legacy text widget, a recipe) is drawn on the legacy side by the legacy host's own renderer and on the converted
+side by the recipe's REAL host-side body (`legacy.recipes.StyledText` of `migration-recipes`), called directly in the window
+with the arguments the tool wrote: there is no host renderer of the recipes' group in this repository, so its guest stub
+and the protocol round trip are not drawn (the group's root is generated in an adopter's build). The reference screens'
+`StyledText`, which runs inside the generated guest, still goes through `StyledTextShim` (the recipe's body on the
+generated API, for the three parameters those screens pass). `Column`, `Row`, `Box` and the fill modifiers are each drawn
+twice: in a parent that wraps (the way a lazy screen writes them; the `fill-in-wrapping-parent` rows) and in a parent
+that has a size (`Column(width = Fill)`, a filled `Row` or `Box`; the `…Sized` pairs), where nothing may differ.
 
 **What is measured, per pair:** the size of the content; the bounds of every text and every clickable (from the
-semantics tree); the colour of every text (its ink and the ground under it, read from the picture); the share of the
-window's pixels that differ visibly (more than 24 of 255 in a channel); and where. `known-differences.tsv` (beside the
-tests) lists every pair that is not equal, with the named differences it shows and a bound on each measurement.
+semantics tree); the content descriptions (what a screen reader says of an icon or an image, in order); the colour of
+every text (its ink and the ground under it, read from the picture); the share of the window's pixels that differ visibly
+(more than 24 of 255 in a channel); and where. `known-differences.tsv` (beside the tests) lists every pair that is not
+equal, with the named differences it shows and a bound on each measurement.
 
 **"Within tolerance", for a person migrating a screen.**
-- **Never changes (no table entry can excuse it):** every string and their order; what is clickable (how many, and each
-  one's place is measured with the rest); a text's colour by more than 40 of 255 in any channel (a different colour). A
-  pair that breaks one of these fails, whatever the table says.
+- **Never changes (no table entry can excuse it):** every string and their order; every content description; what is
+  clickable (how many, and each one's place is measured with the rest); a text's colour by more than 36 of 255 in any
+  channel (a different colour). A pair that breaks one of these fails, whatever the table says.
 - **Equal by default (a pair that is not in the table):** the content's size and every text's and clickable's edges
   within 0.5 dp of the legacy one, every text's colour within 8 of 255 per channel, and fewer than 0.02 % of the window's
-  pixels different. That is the rasteriser's rounding: nothing a person sees.
+  pixels different. That is the rasteriser's rounding: nothing a person sees. **The colour rule, exactly:** 8 by default;
+  up to 36 only in the four `text-colour-in-container` rows (Material 3's `onSurface` against black is 32, plus the 4
+  steps of margin every bound has), which the table bounds at 36 each. Anywhere else a colour change of more than 8
+  (the 34 steps between `secondary` and `onSurfaceVariant`, say) fails.
 - **A named difference** (the table below) may move or resize things by up to its bound, which the table records in dp
   (and in colour steps and per cent of the window), no more. The document is the only place a difference gets a name: a
   difference this document does not name fails the test; a named one that stops showing fails it too (delete its row);
-  a bound that no longer fits what the pair measures, too loose or passed, fails.
+  a bound that no longer fits what the pair measures, too loose or passed, fails. **A bound is at most what the pair
+  measures plus a slack** (the looseness check, `Table.kt`): 4 dp or 10 %, whichever is more, and for a size or a move
+  also a fifth of the legacy content's widest extent, because a font changes that (a difference that is "the window's
+  width minus the text's" moves with the font); for the colour, 4 steps over the 32 a fully covered glyph shows (a
+  thin-stemmed font covers less, so the measurement can only fall); for the pixel share 0.25 points or 25 %. A pixel
+  share that is only the glyphs' own area (the four containers, `ListItem`, the screens whose text wraps) is not gated
+  (`*` in the table): its size, move and colour are. The fill rows' sizes are bounded by the window itself, so what
+  guards a fill is the `…Sized` pairs, held to equal.
 
 | id | What differs (legacy, then converted) | Pairs |
 |---|---|---|
-| `fill-in-wrapping-parent` | A `fillMax*` (the generated `HorizontalDivider`, `VerticalDivider`, `Modifier.fillMaxWidth()`, `fillMaxHeight()`, `fillMaxSize()`) in a parent that wraps its content fills the parent's maximum, up to the window; the legacy host gave such a child the size of its siblings (`Divider`: 48 dp wide, as wide as the widest sibling, now 360; `VerticalDivider` beside text: as tall as the text, now the window). Nothing differs inside a parent that has a size (`Column(width = Fill)`) | `Divider`, `VerticalDivider`, `FillWidthAspect`, `Corners`, `FillMaxSize` |
-| `listitem-width` | `ListItem`: the legacy row was as wide as its content (149 dp for the fixture's three lines), the converted one fills the width (`.fillMaxWidth()`, written on purpose), so a trailing icon moves to the right edge, and a click target grows. On iOS the legacy host did the same (below) | `ListItem`, `ListItemHeadlineOnly`, `screen:inventory` |
+| `fill-in-wrapping-parent` | A `fillMax*` (the generated `HorizontalDivider`, `VerticalDivider`, `Modifier.fillMaxWidth()`, `fillMaxHeight()`, `fillMaxSize()`) in a parent that wraps its content fills the parent's maximum, up to the window; the legacy host gave such a child the size of its siblings (`Divider`: 48 dp wide, as wide as the widest sibling, now 360; `VerticalDivider` beside text: as tall as the text, now the window). Nothing differs inside a parent that has a size: the `DividerSized`, `VerticalDividerSized`, `FillWidthAspectSized`, `CornersSized` and `FillMaxSizeSized` pairs (`Column(width = Fill)`, a filled `Row` or `Box`) are held to equal | `Divider`, `VerticalDivider`, `FillWidthAspect`, `Corners`, `FillMaxSize` |
+| `listitem-width` | `ListItem` in a parent that wraps: the legacy row was as wide as its content (149 dp for the fixture's three lines), the converted one fills the width (`.fillMaxWidth()`, written on purpose), so a trailing icon moves to the right edge, and a click target grows. In a parent that has a size (`ListItemSized`, `Column(width = Fill)`) both are 360 dp and nothing differs. On iOS the legacy host did the same (below) | `ListItem`, `ListItemHeadlineOnly`, `screen:inventory` |
 | `tab-indicator` | `TabRow`: Material 3's `PrimaryTabRow` draws a content-width 3 dp rounded underline where the legacy row drew a full-tab-width 2 dp one (same colour, same tab text) | `TabRow` |
 | `dialog-width` | `Dialog`: `BasicAlertDialog` gives its content a 280 dp minimum width; the legacy window had none (its text moves by up to 99 dp). `AlertDialog` (title, text, two buttons) is equal | `Dialog` |
-| `text-colour-in-container` | A `Text` inside a `Card`, `ElevatedCard`, `OutlinedCard` or `Surface` follows the container's content colour (Material 3's `onSurface`, `#1D1B20`); the legacy `Text` was always `onBackground` (`#000000`). 32 of 255 in a channel, never more | `Card`, `ElevatedCard`, `OutlinedCard`, `Surface` |
-| `scroll-fill-centres` | A scrolling `Column(height = Fill, overflow = Scroll)` whose content is shorter than the column: the legacy host drew the content in the vertical middle, the converted `verticalScroll` column draws it at the top | `ScrollColumn` |
+| `text-colour-in-container` | A `Text` inside a `Card`, `ElevatedCard`, `OutlinedCard` or `Surface` follows the container's content colour (Material 3's `onSurface`, `#1D1B20`); the legacy `Text` was always `onBackground` (`#000000`). 32 of 255 in a channel where a glyph is fully covered, bounded at 36 in the table, never more | `Card`, `ElevatedCard`, `OutlinedCard`, `Surface` |
+| `scroll-fill-centres` | A scrolling `Column(height = Fill, overflow = Scroll)` whose content is shorter than the column: the legacy host drew the content in the vertical middle (an empty state, a short list), the converted `verticalScroll` column draws it at the top. **The tool reports this as a review item** on every `Column(height = Fill, overflow = Scroll)` it converts (`SCROLL_FILL_REVIEW`, a note in its output, not a refusal: the conversion is right when the content fills the column, and no single Compose modifier reproduces the centring); centre the content by hand when the screen relied on it. The legacy layout is `ComposeUiFlexContainer`, `commonMain` code that Compose Multiplatform runs on iOS as well, so the iOS legacy host (as far as this checkout shows: there is no separate UIKit layout in it, and no device was run for this) did the same | `ScrollColumn` |
 | `lazy-row-box` | A `LazyRow` that wraps its height: the legacy list reported a 40 x 40 dp box for three one-letter items (the picture is the same), the converted row the items' own 31 x 24 dp; a neighbour below moves by 16 dp | `LazyRow` |
-| `text-wraps` | A text wider than the screen in a Column that wraps: the legacy host drew it on one line, cut at the edge; the converted Column wraps it to a second line (the screen is 24 dp taller) | `screen:item-long-name` |
+| `text-wraps` | A text wider than the screen in a Column that wraps: the legacy host drew it on one line, cut at the edge; the converted Column wraps it to a second line (the screen is 24 dp taller). A `StyledText` with `maxLines` or an ellipsis overflow is the same case: the legacy text had no width limit, so `maxLines = 2` drew one line and an ellipsis never showed; the converted text wraps to its two lines, and the ellipsis shows at the screen's edge. The fixtures are long enough to wrap on any font | `screen:item-long-name`, `StyledTextMaxLines`, `StyledTextEllipsis` |
 
 **Differences the earlier notes named that did not show.** The Material 2 to 3 `Text` line height: both drew 16 sp text
 on a 24 dp line here (`Text` and `TextPositional` are equal, including pixels), so on this host the note's "about 19 sp" was
@@ -295,30 +315,38 @@ not reproduced; a screen with its own typography is the case to look at. The `Bu
 (`Button`, `ButtonColoured`, `ButtonDisabled` are equal in a Column: the fill was inside the button's own node), the
 `ListItem`'s chevron and the Icon's mirrored forms (equal left to right) likewise.
 
-**The results (this table is the test's input, not a copy of it): 59 widget and modifier pairs and 5 screen states, 64
-in all: 47 equal, 17 with a known difference (listed above), 0 unexpected.** Equal pairs include `Button` and its four
-variants, the three text fields, `Switch`, `Checkbox`, `Chip`, `Icon`, `IconButton`, `AsyncImage` (its box), the cards'
-and surfaces' boxes, both flows, both grids, the lazy column, every layout rule (margin, alignment, `flex`, `grow`,
-child chains, spacers) and every material modifier (background and shape, border, shadow, padding, size, offset, rotate,
-scale, alpha, fill and aspect ratio on a text or a box), and the reference app's `item` screen in its normal and
-low-stock states and its empty `inventory`.
+**The results (this table is the test's input, not a copy of it): 78 widget and modifier pairs and 5 screen states, 83
+in all: 64 equal, 19 with a known difference (listed above), 0 unexpected.** Equal pairs include `Button` and its four
+variants, the three text fields, `Switch`, `Checkbox`, `Chip`, `Icon` (and its description), `IconButton`, `AsyncImage`
+(its box), the cards' and surfaces' boxes, both flows, both grids, the lazy column, every layout rule (margin,
+alignment, `flex`, `grow`, child chains, spacers) and every material modifier (background and shape, border, shadow,
+padding, size, offset, rotate, scale, alpha, fill and aspect ratio on a text or a box), the six fill and `ListItem`
+pairs in a parent that has a size, `StyledText` with each parameter but `maxLines` and the ellipsis (the size, bold,
+colour, colour role, alignment, line height, letter spacing, italic, underline, strikethrough and weight pairs: the
+recipe's body draws what the legacy host drew), and the reference app's `item` screen in its normal and low-stock
+states and its empty `inventory`.
 
 **What a migrating developer must still check by eye** (the picture comparison cannot see it, or does not gate it): a
 long text or a row in a parent that wraps (a wrapped line, a divider that grew); `Dialog` content narrower than 280 dp; a
-scrolling column whose content is short; each recipe call (`StyledText`, `StyledBox`, `Shimmer`, `Theme`, `RichText`,
-`AnimatedBorder` are app components whose host renderer an adopter's build generates: this repository cannot draw them,
-and the reference screens' `StyledText` is drawn through `StyledTextShim`, the recipe's body on the generated API);
-iOS and Android renderings (the window is Compose Desktop's Skia, the same Compose code but not the device's font or
+scrolling column whose content is short (the tool prints a review item on each); `StyledBox`, `Shimmer`, `Theme`,
+`RichText` and `AnimatedBorder` calls (app components whose host renderer an adopter's build generates: this repository
+cannot draw them; **`StyledText` is drawn, but by the recipe's host function called directly, so the guest stub, the
+protocol and the group's generated renderer of an adopter's build are not in the picture**, and the reference screens'
+`StyledText`, inside the generated guest, goes through `StyledTextShim` for the three parameters they pass); iOS and
+Android renderings (the window is Compose Desktop's Skia, the same Compose code but not the device's font or
 raster); animation, touch and keyboard behaviour; an image from the network (the pairs use no network).
 
 **What CI runs, and what it costs.** The legacy modules (`keliver-material-*`, the layout and lazy-layout modules) are
 in the main build whether or not `-PkeliverLegacy` is given: that flag only decides what is PUBLISHED, so the comparison
 needs no flag. `:migration-pictures:test` is reached by the root `test` of ci.yml's Linux job. It compiles the legacy and
-the generated guest and host modules for the JVM and draws 64 pairs twice: about 10 seconds of test time on a laptop,
-plus the compilation of those modules (cached with the rest of the build). The table, the document and the members file
-are declared test inputs, so a change to any of them reruns the test; the pictures are never compared with stored
-images (a stored picture would differ by the machine's fonts), only the two sides with each other in one run, and the
-bounds carry a margin for that.
+the generated guest and host modules for the JVM and draws 83 pairs twice: about 10 seconds of test time on a laptop,
+plus the compilation of those modules (cached with the rest of the build). The table, the document, the members file
+and the legacy pairs' source are declared test inputs, and the two copy filters carry a version, so a change to any of
+them reruns the test; the pictures are never compared with stored images (a stored picture would differ by the machine's
+fonts), only the two sides with each other in one run. The font-dependent rows are made robust by their fixtures and
+their slack, not by a font: the long name is between one and two screens wide (it wraps to two lines on any font) and
+the `StyledText` fixtures are limited by `maxLines`, the container colour is judged against what a fully covered glyph shows, and a pixel share that is only
+glyph area is not gated.
 
 ## What is proven (slices 1 and 2) and what is not
 
@@ -352,8 +380,9 @@ bounds carry a margin for that.
 - **The picture comparison (remainder 1):** every `convert` entry's legacy widget beside its conversion, and the reference
   app's two screens, in one JVM window, against a checked-in table of named differences ("The picture comparison",
   above).
-- **Not here:** the comparison on a device or an emulator (its pictures are Compose Desktop's), the recipes drawn by their
-  own host (an adopter's generated group), the `bin/` launcher and MS4-32's templates, the members that wait on MS4-29's
+- **Not here:** the comparison on a device or an emulator (its pictures are Compose Desktop's), the recipes other than `StyledText` drawn by
+  their own host (an adopter's generated group; `StyledText` is drawn through its host function, called directly, not
+  through the protocol), the `bin/` launcher and MS4-32's templates, the members that wait on MS4-29's
   reading (above), and the editor reading a `ScrollState`, the lazy DSL, `animateContentSize` and an `Int` colour
   (MS4-29c did them; MS4-29d did the grids, states, `KeyboardOptions` and overloads).
 

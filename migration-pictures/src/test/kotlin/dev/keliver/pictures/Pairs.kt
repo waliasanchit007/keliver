@@ -31,6 +31,8 @@ class PairOf(
   val inColumn: Boolean,
   /** True: the pair opens a window of its own, which the semantics read but a picture of the window does not hold. */
   val dialog: Boolean,
+  /** True: the converted side is a host-side function (a recipe's real body), called directly in the window with no guest. */
+  val direct: Boolean = false,
 )
 
 /** The pairs that ARE a container (their own Column, Row, Box, list), which a Column around them would change. */
@@ -39,11 +41,17 @@ private val LAYOUT_PAIRS = setOf(
   "LayoutSize", "ScrollColumn", "LazyColumn", "LazyRow",
   // These need a bounded parent (a tab row its width, a grid or a scroll its height): their own Column, filling the window.
   "TabRow", "LazyVerticalGrid", "LazyHorizontalGrid",
+  // The pairs in a parent that has a size: the parent is part of the pair.
+  "DividerSized", "VerticalDividerSized", "FillWidthAspectSized", "CornersSized", "FillMaxSizeSized", "ListItemSized",
 )
 private val DIALOG_PAIRS = setOf("AlertDialog", "Dialog")
 
-private fun pair(id: String, covers: String, legacy: @Composable () -> Unit, converted: @Composable () -> Unit) =
-  PairOf(id, covers.split(' ').filter { it.isNotEmpty() }, legacy, converted, id !in LAYOUT_PAIRS, id in DIALOG_PAIRS)
+private fun pair(id: String, covers: String, legacy: @Composable () -> Unit, converted: @Composable () -> Unit, direct: Boolean = false) =
+  PairOf(id, covers.split(' ').filter { it.isNotEmpty() }, legacy, converted, id !in LAYOUT_PAIRS, id in DIALOG_PAIRS, direct)
+
+/** A StyledText pair: the converted side is the real host-side recipe (the converted file imports `legacy.recipes.StyledText`). */
+private fun styled(id: String, legacy: @Composable () -> Unit, converted: @Composable () -> Unit) =
+  pair(id, "${M}StyledText", legacy, converted, direct = true)
 
 private const val M = "KeliverMaterial."
 private const val L = "RedwoodLayout."
@@ -93,7 +101,7 @@ val PAIRS: List<PairOf> = listOf(
   pair("RowGrow", "${L}Grow", { pictures.legacy.pair_RowGrow() }, { pictures.converted.pair_RowGrow() }),
   pair("RowFlex", "${L}Flex", { pictures.legacy.pair_RowFlex() }, { pictures.converted.pair_RowFlex() }),
   pair("BoxAligned", "${L}Box ${L}Margin", { pictures.legacy.pair_BoxAligned() }, { pictures.converted.pair_BoxAligned() }),
-  pair("ChildMargin", "${L}Margin ${L}Width ${L}Height ${L}Size ${M}Background", { pictures.legacy.pair_ChildMargin() }, { pictures.converted.pair_ChildMargin() }),
+  pair("ChildMargin", "${L}Margin ${L}Width ${L}Height ${M}Background", { pictures.legacy.pair_ChildMargin() }, { pictures.converted.pair_ChildMargin() }),
   pair("LayoutSize", "${L}Size", { pictures.legacy.pair_LayoutSize() }, { pictures.converted.pair_LayoutSize() }),
   pair("ScrollColumn", "${L}Column ${M}AnimateContentSize", { pictures.legacy.pair_ScrollColumn() }, { pictures.converted.pair_ScrollColumn() }),
   pair("LazyColumn", "RedwoodLazyLayout.LazyList", { pictures.legacy.pair_LazyColumn() }, { pictures.converted.pair_LazyColumn() }),
@@ -108,4 +116,25 @@ val PAIRS: List<PairOf> = listOf(
   pair("Corners", "${M}FillMaxHeight ${M}CornerRadiusEach ${M}PaddingEach", { pictures.legacy.pair_Corners() }, { pictures.converted.pair_Corners() }),
   pair("BoxModifiers", "", { pictures.legacy.pair_BoxModifiers() }, { pictures.converted.pair_BoxModifiers() }),
   pair("FillMaxSize", "${M}FillMaxSize", { pictures.legacy.pair_FillMaxSize() }, { pictures.converted.pair_FillMaxSize() }),
+  // The fill pairs again in a parent that has a size: held to equal.
+  pair("DividerSized", "${M}Divider", { pictures.legacy.pair_DividerSized() }, { pictures.converted.pair_DividerSized() }),
+  pair("VerticalDividerSized", "${M}VerticalDivider", { pictures.legacy.pair_VerticalDividerSized() }, { pictures.converted.pair_VerticalDividerSized() }),
+  pair("FillWidthAspectSized", "${M}FillWidth ${M}AspectRatio", { pictures.legacy.pair_FillWidthAspectSized() }, { pictures.converted.pair_FillWidthAspectSized() }),
+  pair("CornersSized", "${M}FillMaxHeight ${M}CornerRadiusEach ${M}PaddingEach", { pictures.legacy.pair_CornersSized() }, { pictures.converted.pair_CornersSized() }),
+  pair("FillMaxSizeSized", "${M}FillMaxSize", { pictures.legacy.pair_FillMaxSizeSized() }, { pictures.converted.pair_FillMaxSizeSized() }),
+  pair("ListItemSized", "${M}ListItem", { pictures.legacy.pair_ListItemSized() }, { pictures.converted.pair_ListItemSized() }),
+  // StyledText: the legacy host's renderer against the recipe's real host-side body, one pair per parameter.
+  styled("StyledTextPlain", { pictures.legacy.pair_StyledTextPlain() }, { pictures.converted.pair_StyledTextPlain() }),
+  styled("StyledTextSizeBold", { pictures.legacy.pair_StyledTextSizeBold() }, { pictures.converted.pair_StyledTextSizeBold() }),
+  styled("StyledTextColour", { pictures.legacy.pair_StyledTextColour() }, { pictures.converted.pair_StyledTextColour() }),
+  styled("StyledTextColourRole", { pictures.legacy.pair_StyledTextColourRole() }, { pictures.converted.pair_StyledTextColourRole() }),
+  styled("StyledTextAlign", { pictures.legacy.pair_StyledTextAlign() }, { pictures.converted.pair_StyledTextAlign() }),
+  styled("StyledTextMaxLines", { pictures.legacy.pair_StyledTextMaxLines() }, { pictures.converted.pair_StyledTextMaxLines() }),
+  styled("StyledTextEllipsis", { pictures.legacy.pair_StyledTextEllipsis() }, { pictures.converted.pair_StyledTextEllipsis() }),
+  styled("StyledTextLineHeight", { pictures.legacy.pair_StyledTextLineHeight() }, { pictures.converted.pair_StyledTextLineHeight() }),
+  styled("StyledTextSpacing", { pictures.legacy.pair_StyledTextSpacing() }, { pictures.converted.pair_StyledTextSpacing() }),
+  styled("StyledTextItalic", { pictures.legacy.pair_StyledTextItalic() }, { pictures.converted.pair_StyledTextItalic() }),
+  styled("StyledTextUnderline", { pictures.legacy.pair_StyledTextUnderline() }, { pictures.converted.pair_StyledTextUnderline() }),
+  styled("StyledTextStrike", { pictures.legacy.pair_StyledTextStrike() }, { pictures.converted.pair_StyledTextStrike() }),
+  styled("StyledTextWeight", { pictures.legacy.pair_StyledTextWeight() }, { pictures.converted.pair_StyledTextWeight() }),
 )

@@ -17,6 +17,9 @@ package dev.keliver.pictures
 
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.material.icons.Icons
+import dev.keliver.compose.material.icons.filled.Add
+import dev.keliver.compose.material3.Icon
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.unit.dp
 import java.io.File
@@ -78,6 +81,42 @@ class PictureComparisonTest {
   }
 
   /**
+   * `covers` is a claim: the pair's legacy function must call each member it names (a widget by its name, a modifier or a
+   * property by its lower-case name, a lazy list as `LazyColumn` or `LazyRow`), or the table's "covered" would be a label.
+   */
+  @Test fun everyPairCallsWhatItCovers() {
+    val src = File(System.getProperty("dev.keliver.pictures.pairsSrc")).listFiles { f -> f.extension == "kt" }!!.joinToString("\n") { it.readText() }
+    val kinds = Json.parseToJsonElement(File(System.getProperty("dev.keliver.pictures.members")).readText())
+      .jsonObject.getValue("entries").jsonArray.map { it.jsonObject }
+      .associate { (it.getValue("schema").jsonPrimitive.content + "." + it.getValue("member").jsonPrimitive.content) to it.getValue("kind").jsonPrimitive.content }
+    val failures = PAIRS.mapNotNull { p ->
+      val start = src.indexOf("fun pair_${p.id}()")
+      require(start >= 0) { "no legacy function pair_${p.id} in src/legacyPairs" }
+      val next = src.indexOf("@Composable fun pair_", start + 1).let { if (it < 0) src.length else it }
+      val missing = missingCalls(p.covers, src.substring(start, next), kinds)
+      if (missing.isEmpty()) null else "${p.id} covers $missing but its legacy function does not call them"
+    }
+    assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+  }
+
+  @Test fun aPairThatDoesNotCallWhatItCoversIsReported() {
+    val kinds = mapOf("KeliverMaterial.Switch" to "widget", "KeliverMaterial.Offset" to "modifier", "RedwoodLazyLayout.LazyList" to "widget")
+    val body = "fun pair_X() { Text(text = \"a\", modifier = Modifier.offset(1, 2)); LazyRow { } }"
+    assertEquals(listOf("KeliverMaterial.Switch"), missingCalls(kinds.keys.toList(), body, kinds))
+  }
+
+  /** The members of [covers] whose call [body] does not contain. */
+  private fun missingCalls(covers: List<String>, body: String, kinds: Map<String, String>): List<String> = covers.filter { c ->
+    val member = c.substringAfter('.')
+    val names = when {
+      member == "LazyList" -> listOf("LazyColumn", "LazyRow")
+      kinds[c] == "modifier" -> listOf(member.replaceFirstChar { it.lowercase() })
+      else -> listOf(member)
+    }
+    names.none { Regex("\\b$it\\b").containsMatchIn(body) }
+  }
+
+  /**
    * The controls: a comparison that cannot fail proves nothing. Each of these is a deliberately wrong conversion of
    * `pair_Text`, and each must be reported.
    */
@@ -102,6 +141,18 @@ class PictureComparisonTest {
       null,
     )
     assertTrue(click.any { "clickables differ" in it }, click.toString())
+    // An icon that lost its description (a screen reader says nothing of it).
+    val described = problems(
+      measure("description", { pictures.legacy.pair_Icon() }, { Icon(imageVector = Icons.Filled.Add, contentDescription = null) }, inColumn = true, dialog = false),
+      null,
+    )
+    assertTrue(described.any { "content descriptions differ" in it }, described.toString())
+  }
+
+  /** The legacy pair and the converted one of a pair with a description read the same one (the comparison reads it at all). */
+  @Test fun theDescriptionsAreRead() {
+    assertEquals(listOf("add"), measured.getValue("Icon").legacy.descriptions)
+    assertEquals(listOf("add"), measured.getValue("Icon").converted.descriptions)
   }
 
   /** A row that names a difference the measurement no longer shows, and one whose bound is loose or passed, must fail too. */
@@ -119,6 +170,13 @@ class PictureComparisonTest {
     assertTrue(loose.any { "loose" in it }, loose.toString())
     val unbounded = problems(listItem, KnownRow("ListItem", listOf("listitem-width"), 265f, null, null, 0.3))
     assertTrue(unbounded.any { "not bounded" in it }, unbounded.toString())
+    // A bound a little above the cap (what the pair measures plus 4 dp, 10 % or a fifth of the legacy width) is loose too.
+    val width = measured.getValue("ListItem").sizeDelta.toDouble()
+    val slack = maxOf(SLACK_DP, SLACK_REL * width, 0.2 * measured.getValue("ListItem").legacy.size.width)
+    val nearly = problems(listItem, KnownRow("ListItem", listOf("listitem-width"), (width + slack + 2).toFloat(), width.toFloat() + 1, null, null, true))
+    assertTrue(nearly.any { "is loose" in it && "size" in it }, nearly.toString())
+    val capped = problems(listItem, KnownRow("ListItem", listOf("listitem-width"), (width + slack - 1).toFloat(), width.toFloat() + 1, null, null, true))
+    assertTrue(capped.none { "size" in it }, "a bound under its cap passes: $capped")
   }
 
   /** Not a gate: with -Pkeliver.pictures.out=<dir> the pictures are written and the measurements and suggested rows printed. */
@@ -151,7 +209,6 @@ class PictureComparisonTest {
 
   private companion object {
     val NOT_DRAWN = mapOf(
-      "KeliverMaterial.StyledText" to "a recipe: an app component, whose host renderer is generated in an adopter's build; this repository has none (the reference screens' StyledText is drawn through StyledTextShim)",
       "KeliverMaterial.StyledBox" to "a recipe: an app component, and this repository has no host renderer for the recipes' group",
       "KeliverMaterial.Shimmer" to "a recipe: an app component, and this repository has no host renderer for the recipes' group",
       "KeliverMaterial.Theme" to "a recipe: an app component, and this repository has no host renderer for the recipes' group",

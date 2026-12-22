@@ -33,8 +33,10 @@ private class Item(
 private val ITEM_STATES = mapOf(
   "item" to Item("Espresso beans", "SKU E-100 · 1 kg bag", "On hand: 12", false, "", "History: received 10 on Monday"),
   "item-low" to Item("Paper cups 8oz", "SKU P-250 · Sleeve of 50", "On hand: 2", true, "Low stock: reorder soon", "History: removed 1 today"),
-  // A headline wider than the screen: legacy drew it on one line, clipped at the edge; the converted Column wraps it.
-  "item-long-name" to Item("Paper cups 8oz (sleeve of 50)", "SKU P-250 · Sleeve of 50", "On hand: 2", true, "Low stock: reorder soon", "History: removed 1 today"),
+  // A headline of 40 characters at 24 sp bold: 440 to 600 dp in any font, so wider than the 360 dp screen and narrower than
+  // two lines of it, whichever font draws it (the first name, 29 characters, wrapped or not by the font). Legacy drew it on
+  // one line, clipped at the edge; the converted Column wraps it to two.
+  "item-long-name" to Item("Paper cups 8oz (sleeve of 50, white lid)", "SKU P-250 · Sleeve of 50", "On hand: 2", true, "Low stock: reorder soon", "History: removed 1 today"),
 )
 
 private class Row(val id: String, val name: String, val stock: String)

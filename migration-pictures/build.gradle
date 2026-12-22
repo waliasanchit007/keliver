@@ -42,6 +42,8 @@ dependencies {
   implementation projects.keliverLeakDetector
   // The recipes' real generated guest stubs: a converted screen that names StyledText compiles against them.
   implementation projects.migrationRecipesGroupCompose
+  // The recipes' REAL host-side bodies (legacy.recipes.StyledText): the converted StyledText pairs call them directly.
+  implementation projects.migrationRecipes
 
   implementation libs.jetbrains.compose.foundation
   implementation libs.jetbrains.compose.material3
@@ -90,19 +92,32 @@ def convertPairs = tasks.register('convertPairs', JavaExec) {
 def legacyCopy = tasks.register('legacyPairsSource', Copy) {
   from(rawDir)
   into(legacySrc)
+  // The filter below is code Gradle cannot see: changing it must change this input (v1).
+  inputs.property('filterVersion', 'v1')
   filter { line -> line.replace('package pictures.pairs', 'package pictures.legacy').replace('package inventory.screens', 'package pictures.legacy.screens') }
   dependsOn(copyRaw)
 }
 def convertedCopy = tasks.register('convertedPairsSource', Copy) {
-  from(convertedRaw)
   into(convertedSrc)
-  // The filter below is code Gradle cannot see: changing it must change this input (v1: the StyledText shim).
-  inputs.property('filterVersion', 'v1')
-  filter { line ->
-    line.replace('package pictures.pairs', 'package pictures.converted')
-      .replace('package inventory.screens', 'package pictures.converted.screens')
-      // The recipe has no host here: StyledTextShim.kt (the recipe's body on the generated API) stands in for it.
-      .replace('import dev.keliver.legacy.recipes.StyledText', '// StyledText: pictures.converted.screens.StyledText (StyledTextShim.kt)')
+  // The filters below are code Gradle cannot see: changing one must change this input (v2: StyledText's two routes).
+  inputs.property('filterVersion', 'v2')
+  // The whole screens run inside the generated guest, which cannot call a host function: StyledTextShim.kt (the recipe's
+  // body on the generated API) stands in for the recipe there.
+  from(convertedRaw) {
+    include 'screens/**'
+    filter { line ->
+      line.replace('package inventory.screens', 'package pictures.converted.screens')
+        .replace('import dev.keliver.legacy.recipes.StyledText', '// StyledText: pictures.converted.screens.StyledText (StyledTextShim.kt)')
+    }
+  }
+  // The pairs: a StyledText pair is drawn by the REAL host-side recipe (migration-recipes' legacy.recipes.StyledText),
+  // called directly, with the arguments the tool wrote (the guest stub's import is pointed at the host function).
+  from(convertedRaw) {
+    exclude 'screens/**'
+    filter { line ->
+      line.replace('package pictures.pairs', 'package pictures.converted')
+        .replace('import dev.keliver.legacy.recipes.StyledText', 'import legacy.recipes.StyledText')
+    }
   }
   dependsOn(convertPairs)
 }
@@ -118,6 +133,10 @@ tasks.named('test').configure {
   def members = rootProject.file('portal-migrate/src/main/resources/dev/keliver/migrate/legacy-members.json')
   systemProperty('dev.keliver.pictures.members', members.absolutePath)
   inputs.file(members).withPropertyName('legacyMembers')
+  // The legacy pairs' source is read through File() too (a pair must call what its `covers` says).
+  def pairsSrc = file('src/legacyPairs')
+  systemProperty('dev.keliver.pictures.pairsSrc', pairsSrc.absolutePath)
+  inputs.dir(pairsSrc).withPropertyName('legacyPairsDir')
   // Where the pictures are written when -Pkeliver.pictures.out=<dir> is given.
   if (project.hasProperty('keliver.pictures.out')) {
     systemProperty('dev.keliver.pictures.out', project.property('keliver.pictures.out'))

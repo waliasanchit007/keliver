@@ -22,8 +22,26 @@ const val EQUAL_SIZE_DP = 0.5f
 const val EQUAL_MOVE_DP = 0.5f
 const val EQUAL_PIXELS_PCT = 0.02
 
-/** A colour is never allowed to differ by more than this, whatever the table says: a different colour is a different colour. */
-const val INK_CEILING = 40
+/**
+ * A colour is never allowed to differ by more than this, whatever the table says: a different colour is a different colour.
+ * It is the one difference the document names (`text-colour-in-container`, Material 3's `onSurface` against black: 32 of 255)
+ * plus the same 4 steps of margin every bound has; every other pair is held to [INK_EQUAL].
+ */
+const val INK_CEILING = 36
+
+/**
+ * What `text-colour-in-container` differs by where a glyph's darkest pixel is fully covered. A pixel that is only partly
+ * covered (a font with thin stems) shows less, never more, so the ink bound is judged against this and not against
+ * what one font happened to measure.
+ */
+const val INK_FULL_COVERAGE = 32
+
+/** The slack every bound may have over what the pair measures: 4 dp or 10 %, whichever is more (see [problems]). */
+const val SLACK_DP = 4.0
+const val SLACK_REL = 0.10
+
+/** A table cell for the pixel share that says "not gated": the number depends on the font's glyph area (the tsv says why). */
+const val PIXELS_FREE = "*"
 
 /**
  * One row of `known-differences.tsv`: a pair whose picture is NOT equal to the legacy one, the named differences of
@@ -36,6 +54,8 @@ class KnownRow(
   val moveDp: Float?,
   val ink: Int?,
   val pixelsPct: Double?,
+  /** The pixel share is not gated (`*`): it is the glyphs' own area, which a font changes. */
+  val pixelsFree: Boolean = false,
 )
 
 object KnownTable {
@@ -51,7 +71,8 @@ object KnownTable {
         sizeDp = bound(c[2])?.toFloat(),
         moveDp = bound(c[3])?.toFloat(),
         ink = bound(c[4])?.toInt(),
-        pixelsPct = bound(c[5])?.toDouble(),
+        pixelsPct = bound(c[5])?.takeIf { it != PIXELS_FREE }?.toDouble(),
+        pixelsFree = c[5] == PIXELS_FREE,
       )
       require(row.ids.isNotEmpty()) { "a row names at least one known difference: $line" }
       require(rows.put(row.pair, row) == null) { "the pair is listed twice: ${row.pair}" }
@@ -74,6 +95,7 @@ fun problems(m: Measured, row: KnownRow?): List<String> {
     return out
   }
   if (!m.clickCountsEqual) out += "the clickables differ: ${m.legacy.clickables.size} against ${m.converted.clickables.size}"
+  if (!m.descriptionsEqual) out += "the content descriptions differ: legacy ${m.legacy.descriptions} against converted ${m.converted.descriptions}"
   if (m.inkDelta > INK_CEILING) out += "a text's colour changed by ${m.inkDelta} (never more than $INK_CEILING)"
   val size = m.sizeDelta
   val move = m.maxMove
@@ -88,19 +110,26 @@ fun problems(m: Measured, row: KnownRow?): List<String> {
     return out
   }
   if (!differs) out += "the named difference ${row.ids} is gone (the pair is equal): remove its row and its id's use"
-  fun check(name: String, measured: Double, bound: Double?, equal: Double, unit: String) {
+  // A font changes the width of every text, so a difference that is "the window's width minus the legacy content's"
+  // moves with it: the slack of those measurements includes a fifth of the legacy content's widest extent.
+  val fontExtent = (m.legacy.texts.map { it.bounds.width } + m.legacy.size.width).max().toDouble()
+  fun check(name: String, measured: Double, bound: Double?, equal: Double, unit: String, slack: Double, basis: Double = measured) {
     if (bound == null) {
       if (measured > equal) out += "$name %.2f$unit is not bounded by the row and is above the equal threshold %.2f$unit".format(measured, equal)
     } else {
       if (measured > bound) out += "$name %.2f$unit passes its bound %.2f$unit".format(measured, bound)
-      if (bound > 2 * measured + 2) out += "$name's bound %.2f$unit is loose for what it measures, %.2f$unit (tighten it)".format(bound, measured)
+      // The bound is at most the measurement plus its slack: a move or a resize that grows a little must fail.
+      if (bound > max(measured, basis) + slack) {
+        out += "$name's bound %.2f$unit is loose for what it measures, %.2f$unit (at most %.2f$unit: tighten it)".format(bound, measured, max(measured, basis) + slack)
+      }
       if (measured <= equal) out += "$name is equal now (%.2f$unit) but the row bounds it: remove the bound".format(measured)
     }
   }
-  check("size", size.toDouble(), row.sizeDp?.toDouble(), EQUAL_SIZE_DP.toDouble(), "dp")
-  check("move", move.toDouble(), row.moveDp?.toDouble(), EQUAL_MOVE_DP.toDouble(), "dp")
-  check("ink", ink.toDouble(), row.ink?.toDouble(), INK_EQUAL.toDouble(), "")
-  check("pixels", pix, row.pixelsPct, EQUAL_PIXELS_PCT, "%")
+  fun dpSlack(x: Double) = maxOf(SLACK_DP, SLACK_REL * x, 0.2 * fontExtent)
+  check("size", size.toDouble(), row.sizeDp?.toDouble(), EQUAL_SIZE_DP.toDouble(), "dp", dpSlack(size.toDouble()))
+  check("move", move.toDouble(), row.moveDp?.toDouble(), EQUAL_MOVE_DP.toDouble(), "dp", dpSlack(move.toDouble()))
+  check("ink", ink.toDouble(), row.ink?.toDouble(), INK_EQUAL.toDouble(), "", maxOf(SLACK_DP, SLACK_REL * ink), basis = INK_FULL_COVERAGE.toDouble())
+  if (!row.pixelsFree) check("pixels", pix, row.pixelsPct, EQUAL_PIXELS_PCT, "%", maxOf(0.25, 0.25 * pix))
   return out
 }
 

@@ -39,6 +39,9 @@ class Measured(
   val textsEqual = legacy.texts.map { it.text } == converted.texts.map { it.text }
   val clickCountsEqual = legacy.clickables.size == converted.clickables.size
 
+  /** What a screen reader says of an icon or an image, in order: a description that is lost or changed is a regression. */
+  val descriptionsEqual = legacy.descriptions == converted.descriptions
+
   /** How far the size of the whole content differs, in dp: the larger of the width's and the height's. */
   val sizeDelta: Float = max(abs(legacy.size.width - converted.size.width), abs(legacy.size.height - converted.size.height))
 
@@ -112,13 +115,16 @@ fun differenceBox(a: BufferedImage, b: BufferedImage): Box4? {
 }
 
 @OptIn(ExperimentalTestApi::class)
-private fun draw(isLegacy: Boolean, inColumn: Boolean, dialog: Boolean, content: @Composable () -> Unit): Reading {
+private fun draw(isLegacy: Boolean, inColumn: Boolean, dialog: Boolean, direct: Boolean, content: @Composable () -> Unit): Reading {
   var reading: Reading? = null
   runComposeUiTest {
     var guest: GeneratedGuest? = null
     setContent {
       Window {
-        if (isLegacy) {
+        if (!isLegacy && direct) {
+          // The converted side calls a host-side function (a recipe's real body): no guest, no protocol; Compose UI draws it.
+          if (inColumn) androidx.compose.foundation.layout.Column { content() } else content()
+        } else if (isLegacy) {
           LegacyHost {
             if (inColumn) dev.keliver.layout.compose.Column { content() } else content()
           }
@@ -140,7 +146,8 @@ private fun draw(isLegacy: Boolean, inColumn: Boolean, dialog: Boolean, content:
 }
 
 /** Draws both sides of [pair] and measures them; the pictures go to `<out>/<id>.legacy.png` and `.converted.png`. */
-fun measure(pair: PairOf, out: File? = null): Measured = measure(pair.id, pair.legacy, pair.converted, pair.inColumn, pair.dialog, out)
+fun measure(pair: PairOf, out: File? = null): Measured =
+  measure(pair.id, pair.legacy, pair.converted, pair.inColumn, pair.dialog, out, pair.direct)
 
 fun measure(
   id: String,
@@ -149,14 +156,15 @@ fun measure(
   inColumn: Boolean,
   dialog: Boolean,
   out: File? = null,
+  direct: Boolean = false,
 ): Measured {
   val l = try {
-    draw(true, inColumn, dialog, legacy)
+    draw(true, inColumn, dialog, false, legacy)
   } catch (t: Throwable) {
     throw IllegalStateException("the legacy side of $id: ${t.message?.take(160)}", t)
   }
   val c = try {
-    draw(false, inColumn, dialog, converted)
+    draw(false, inColumn, dialog, direct, converted)
   } catch (t: Throwable) {
     throw IllegalStateException("the converted side of $id: ${t.message?.take(160)}", t)
   }

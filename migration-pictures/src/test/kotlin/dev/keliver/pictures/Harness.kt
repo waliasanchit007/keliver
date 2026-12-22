@@ -92,6 +92,8 @@ class Reading(
   val clickables: List<Box4>,
   val picture: PixelMap,
   val image: java.awt.image.BufferedImage,
+  /** The content descriptions (what a screen reader says of an icon or an image), in the tree's order. */
+  val descriptions: List<String> = emptyList(),
 )
 
 /**
@@ -178,6 +180,7 @@ fun ComposeUiTest.read(dialog: Boolean): Reading {
   val pixels = image.toPixelMap()
   val texts = mutableListOf<TextNode>()
   val clickables = mutableListOf<Box4>()
+  val descriptions = mutableListOf<String>()
   fun visit(n: SemanticsNode, ink: Boolean, recurse: Boolean = true) {
     val cfg = n.config
     val text = cfg.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: cfg.getOrNull(SemanticsProperties.EditableText)?.text
@@ -187,6 +190,7 @@ fun ComposeUiTest.read(dialog: Boolean): Reading {
       val (i, g) = if (ink) inkAndGround(pixels, b) else (0 to 0)
       texts += TextNode(text, b, i, g)
     }
+    cfg.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")?.let { if (it.isNotEmpty()) descriptions += it }
     if (cfg.getOrNull(SemanticsActions.OnClick) != null) clickables += b
     if (recurse) n.children.forEach { visit(it, ink) }
   }
@@ -204,7 +208,7 @@ fun ComposeUiTest.read(dialog: Boolean): Reading {
     content.children.forEach { visit(it, true) }
   }
   val cb = content.boundsInRoot
-  return Reading(Box4(cb.left, cb.top, cb.right, cb.bottom), texts, clickables, pixels, awt)
+  return Reading(Box4(cb.left, cb.top, cb.right, cb.bottom), texts, clickables, pixels, awt, descriptions)
 }
 
 /** The most common colour in [b] (the ground) and the colour farthest from it (the ink), as ARGB ints. */
