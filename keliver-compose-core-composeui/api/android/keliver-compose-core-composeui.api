@@ -367,6 +367,7 @@ public final class dev/keliver/compose/core/composeui/ScopedChildren : dev/keliv
 	public static final field $stable I
 	public fun <init> ()V
 	public final fun Render (Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V
+	public final fun Render (Ljava/lang/Object;ZLandroidx/compose/runtime/Composer;I)V
 	public fun detach ()V
 	public fun getWidgets ()Ljava/util/List;
 	public fun insert (ILdev/keliver/widget/Widget;)V
