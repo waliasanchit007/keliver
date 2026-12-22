@@ -1910,7 +1910,7 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
       androidx.compose.material3.TopAppBar(
         title = { this@ComposeUiGenTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTopAppBar1),
-        navigationIcon = { this@ComposeUiGenTopAppBar1.navigationIcon.Render(null) },
+        navigationIcon = { RevealNavigationIcon { this@ComposeUiGenTopAppBar1.navigationIcon.Render(null) } },
         actions = { this@ComposeUiGenTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
         colors = colors,
@@ -4551,7 +4551,7 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
       androidx.compose.material3.CenterAlignedTopAppBar(
         title = { this@ComposeUiGenCenterAlignedTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCenterAlignedTopAppBar1),
-        navigationIcon = { this@ComposeUiGenCenterAlignedTopAppBar1.navigationIcon.Render(null) },
+        navigationIcon = { RevealNavigationIcon { this@ComposeUiGenCenterAlignedTopAppBar1.navigationIcon.Render(null) } },
         actions = { this@ComposeUiGenCenterAlignedTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
         colors = colors,
@@ -4592,7 +4592,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
       androidx.compose.material3.MediumTopAppBar(
         title = { this@ComposeUiGenMediumTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenMediumTopAppBar1),
-        navigationIcon = { this@ComposeUiGenMediumTopAppBar1.navigationIcon.Render(null) },
+        navigationIcon = { RevealNavigationIcon { this@ComposeUiGenMediumTopAppBar1.navigationIcon.Render(null) } },
         actions = { this@ComposeUiGenMediumTopAppBar1.actions.Render(this) },
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
@@ -4634,7 +4634,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
       androidx.compose.material3.LargeTopAppBar(
         title = { this@ComposeUiGenLargeTopAppBar1.title.Render(null) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLargeTopAppBar1),
-        navigationIcon = { this@ComposeUiGenLargeTopAppBar1.navigationIcon.Render(null) },
+        navigationIcon = { RevealNavigationIcon { this@ComposeUiGenLargeTopAppBar1.navigationIcon.Render(null) } },
         actions = { this@ComposeUiGenLargeTopAppBar1.actions.Render(this) },
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,

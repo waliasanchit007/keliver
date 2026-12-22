@@ -1405,7 +1405,7 @@ class Emitter(
     val plain = "this@$cls.$n.Render($scope)"
     val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
-    val render = if (n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
+    val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -63,8 +64,14 @@ internal class RevealRig(
   val detail: @Composable (RevealRig, RevealRoute.Detail?) -> Unit = { _, route -> GuestText("detail ${route?.id}") },
   /** The host's back dispatcher (B4d); the default takes nothing. */
   val back: HostBackDispatcher = NoBack,
+  /**
+   * A REAL guest `BackHandler(enabled = nav.canPop) { nav.pop() }` at the root of the guest, its callback and its enabled state
+   * reaching [back] as production's bridge does ([GuestBackBridge]: late, on [GuestBackBridge.flush]); false: none.
+   */
+  val guestBackHandler: Boolean = false,
 ) {
-  val host = KindGuestHost()
+  val bridge = GuestBackBridge(back)
+  val host = KindGuestHost(if (guestBackHandler) bridge else null)
   val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }) { route ->
     detail(this@RevealRig, route)
   }
@@ -80,6 +87,7 @@ internal class RevealRig(
         LocalHostFeatures provides features,
         LocalKeliverNavEntryLoopContext provides host::entryContext,
       ) {
+        if (guestBackHandler) BackHandler(enabled = nav.canPop) { nav.pop() }
         val screen: @Composable (RevealRoute) -> Unit = { route ->
           when (route) {
             RevealRoute.List -> list(this@RevealRig)
@@ -118,6 +126,52 @@ internal class RevealRig(
 
   /** What travelled, one batch per line, as JSON: the text the golden files hold. */
   fun wireText(): String = host.batches.joinToString("\n") { Json.encodeToString(ListSerializer(Change.serializer()), it) } + "\n"
+}
+
+/**
+ * What `TreehouseAppContent.addOnBackPressedCallback` does between the guest's dispatcher and the host's: a callback the guest adds
+ * reaches the host dispatcher LATER, with the enabled state it had then, and every change of that state follows on a flow of its own,
+ * not ordered with the guest's batches. Here both wait for [flush], which a test calls at the moment it chooses; a press on the host's
+ * callback runs the guest's callback, whatever the guest's state is by then.
+ */
+internal class GuestBackBridge(private val host: HostBackDispatcher) : dev.keliver.ui.OnBackPressedDispatcher {
+  private class Link(val guest: dev.keliver.ui.OnBackPressedCallback) {
+    var hostCallback: dev.keliver.ui.OnBackPressedCallback? = null
+    var registration: dev.keliver.ui.Cancellable? = null
+    var cancelled = false
+  }
+
+  private val links = mutableListOf<Link>()
+
+  override fun addCallback(onBackPressedCallback: dev.keliver.ui.OnBackPressedCallback): dev.keliver.ui.Cancellable {
+    val link = Link(onBackPressedCallback)
+    links += link
+    return object : dev.keliver.ui.Cancellable {
+      override fun cancel() {
+        link.cancelled = true
+      }
+    }
+  }
+
+  /** The adds, removals and enabled changes that were on their way arrive. */
+  fun flush() {
+    for (link in links.toList()) {
+      if (link.cancelled) {
+        link.registration?.cancel()
+        links -= link
+      } else if (link.hostCallback == null) {
+        val callback = object : dev.keliver.ui.OnBackPressedCallback(link.guest.isEnabled) {
+          override fun handleOnBackPressed() {
+            link.guest.handleOnBackPressed()
+          }
+        }
+        link.hostCallback = callback
+        link.registration = host.addCallback(callback)
+      } else {
+        link.hostCallback!!.isEnabled = link.guest.isEnabled
+      }
+    }
+  }
 }
 
 internal object NoBack : HostBackDispatcher {

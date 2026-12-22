@@ -16,34 +16,30 @@
 package dev.keliver.nav.core
 
 import androidx.compose.runtime.Composable
-import dev.keliver.compose.KeliverExperimentalApi
-import dev.keliver.compose.extras.revealBackWire
+import dev.keliver.compose.core.compose.extraRevealBack
 import dev.keliver.compose.material3.IconButton
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.LocalKeliverNavRevealsPrepared
 
 /**
- * The shell's own back button (NF5 B4d, docs/SHOW_BEFORE_COMPUTE.md 3.2): while the host shows a revealed screen's shell, nothing
- * reaches the guest, and a tap on a widget marked with this is the host's back: the list is shown, the guest is told to undo the
- * navigation. In a live screen it is an ordinary widget and its own click runs, as always:
+ * For a CUSTOM shell only: the shell's own back button (NF5 B4d, docs/SHOW_BEFORE_COMPUTE.md 3.2). While the host shows a revealed
+ * screen's shell, nothing reaches the guest, and a tap on a widget marked with this is the host's back: the list is shown, the guest
+ * is told to undo the navigation. In a live screen it is an ordinary widget and its own click runs, as always:
  *
  * ```
  * IconButton(onClick = { nav.pop() }, modifier = Modifier.revealBack()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
  * ```
  *
- * [KeliverNavBackButton] does it itself; a custom shell with its own back button marks that button. Where the host does not reveal
- * (no `keliver.nav.reveal@1`, no kinds), this returns the modifier unchanged and sends nothing.
+ * A screen built on core's `TopAppBar` family writes nothing: the host takes a tap on the `navigationIcon` slot as back. An ordinary
+ * modifier function, like `revealsPrepared`: the mark travels with the widget, and a host that does not reveal ignores it.
  */
 @ExperimentalKeliverNavKindApi
-@OptIn(KeliverExperimentalApi::class)
-@Composable
-public fun Modifier.revealBack(): Modifier = if (LocalKeliverNavRevealsPrepared.current) revealBackWire() else this
+public fun Modifier.revealBack(): Modifier = extraRevealBack()
 
 /**
- * An `IconButton` for the screen's back button, marked [revealBack] by itself. [onClick] is the ordinary back (`nav.pop()`): it runs
- * in a live screen, and in the shell the host takes the tap as back before the guest could. An app writes it where it would write
- * `IconButton`, and nothing else changes.
+ * An `IconButton` for a custom shell's back button, marked [revealBack] by itself (the host does not act on the mark while [enabled]
+ * is false, as the button does nothing then either). [onClick] is
+ * the ordinary back (`nav.pop()`): it runs in a live screen, and in the shell the host takes the tap as back before the guest could.
  */
 @ExperimentalKeliverNavKindApi
 @Composable
@@ -53,5 +49,5 @@ public fun KeliverNavBackButton(
   enabled: Boolean = true,
   content: @Composable () -> Unit,
 ) {
-  IconButton(onClick = onClick, modifier = modifier.revealBack(), enabled = enabled, content = content)
+  IconButton(onClick = onClick, modifier = modifier.extraRevealBack(enabled), enabled = enabled, content = content)
 }

@@ -499,7 +499,7 @@ class RevealBackProtocolTest {
   }
 
   @Test
-  fun theMarkIsNotSentWhereTheHostDoesNotRevealAndTheButtonIsAnOrdinaryOne() = runComposeUiTest {
+  fun theMarkTravelsWhereTheHostDoesNotRevealAndIsIgnoredTheButtonBeingAnOrdinaryOne() = runComposeUiTest {
     val pops = IntArray(1)
     val r = RevealRig(
       features = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
@@ -521,29 +521,38 @@ class RevealBackProtocolTest {
       r.nav.navigate(RevealRoute.Detail(1))
       repeat(3) { guestFrame(r) }
       onNodeWithText("back button").assertExists()
-      assertFalse(r.wireText().contains("521"), "no revealBack element on the wire of a host without reveal@1")
+      // Like `revealsPrepared`, the mark always travels (an ordinary modifier function); a host that does not reveal ignores it.
+      assertTrue(r.wireText().contains("10000521"), "the mark is on the wire")
+      assertNull(r.container().revealMachine.state, "and the host reveals nothing")
+      onNodeWithText("back button").performClick()
+      Snapshot.sendApplyNotifications()
+      assertEquals(1, pops[0], "the button is an ordinary button: its own click ran")
     } finally {
       r.host.close()
     }
-    // And with the feature the same screen does send it (the check above can fail).
-    runComposeUiTest {
-      val on = RevealRig(
-        features = reveal,
-        detail = { rig, route ->
-          Column {
-            KeliverNavBackButton(onClick = { rig.nav.pop() }) { GuestText("back button") }
-            GuestText("detail ${route?.id}")
-          }
-        },
-        back = DrawBack(),
-      )
-      on.start(this)
-      mainClock.autoAdvance = false
-      try {
-        assertTrue(on.wireText().contains("521"), "the shell of a prepared screen carries the mark")
-      } finally {
-        on.host.close()
-      }
+  }
+
+  /** `enabled = false` is honoured: the host does not act on the mark of a disabled button. */
+  @Test
+  fun aDisabledMarkIsNotATarget() = runComposeUiTest {
+    val r = begin(
+      rig { rig, route ->
+        Column {
+          KeliverNavBackButton(onClick = { rig.nav.pop() }, enabled = false) { GuestText("back button") }
+          GuestText("detail ${route?.id}")
+        }
+      },
+    )
+    try {
+      tapRow()
+      frame()
+      assertEquals("detail (inert)", r.screen())
+      tapButtonAtTopLeft()
+      frame()
+      assertEquals("detail (inert)", r.screen(), "a tap on a disabled back button is not the reveal's back")
+      assertIs<RevealState.Revealed>(r.container().revealMachine.state)
+    } finally {
+      r.host.close()
     }
   }
 }
