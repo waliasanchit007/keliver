@@ -466,6 +466,12 @@ internal object ComposeWriteBack {
     /** NF5 B2: the node written stands in the route's data branch (`else { HERE }` of `route == null`): see [KindSyntax.inDataBranch]. */
     var dataBranch: Boolean = false
 
+    /**
+     * NF5 B4c: the kind names the file written into makes visible, when the caller knows (a NEW node is written there); a
+     * `kindref` argument naming another is refused with its reason. Null: not checked (the text is already in its own file).
+     */
+    var visibleKinds: Set<String>? = null
+
     /** Whether [field] is a field of a kind's route here (not a slot parameter or an index of a lazy block). */
     fun isRouteField(field: String): Boolean =
       nullableRoute && '.' !in field && field !in lambdaParams && field !in indexScope.first
@@ -475,7 +481,15 @@ internal object ComposeWriteBack {
     /** [v] as the argument of [p], or null ([why]). */
     fun value(p: ComposeCatalog.Param, v: PropValue): String? = when (v) {
       is PropValue.Lit -> when (v.tag) {
-        "s" -> if (p.kind == HandModifiers.KIND_REF) v.s!! else kotlinStringLiteral(v.s!!)
+        "s" -> if (p.kind == HandModifiers.KIND_REF) {
+          val name = v.s!!
+          if (visibleKinds?.contains(name) == false) {
+            return no("`revealsPrepared($name)`: `$name` is neither declared nor imported in this file (add its declaration or import first)")
+          }
+          name
+        } else {
+          kotlinStringLiteral(v.s!!)
+        }
         "i" -> v.i!!.let { if (it == Int.MAX_VALUE && p.type == "kotlin.Int") "Int.MAX_VALUE" else it.toString() }
         "b" -> v.b!!.toString()
         "d" -> when (p.type) {

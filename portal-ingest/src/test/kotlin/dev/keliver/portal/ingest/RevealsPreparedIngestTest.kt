@@ -64,6 +64,24 @@ class RevealsPreparedIngestTest {
       is WriteBack.Outcome.NotSurgical -> throw AssertionError("not surgical: ${o.reason}")
     }
 
+  /** The Text [from] edited to [to] through the document, written back; the exact text the edit must produce. */
+  private fun editText(src: String, from: String, to: String): String {
+    val rec = read(src)
+    val original = docOf(rec)
+    val text = widgets(rec.root).first { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == from }
+    val edited = original.apply(DocOp.SetProp(text.handle, "text", PropValue.Lit("s", s = to))).doc
+    return merge(src, edited, original)
+  }
+
+  /** The row's padding set to [dp] through the document, written back. */
+  private fun editPadding(src: String, dp: String): String {
+    val rec = read(src)
+    val original = docOf(rec)
+    val r = row(rec)
+    val key = r.modifiers.keys.first { it.contains("padding#") && it.endsWith(".all") }
+    return merge(src, original.apply(DocOp.SetModifier(r.handle, key, PropValue.Lit("c", s = dp))).doc, original)
+  }
+
   private val marked = source("Row(Modifier.clickable { b.open() }.revealsPrepared(OrderKind)) { Text(\"row\") }")
 
   @Test fun aRowWithClickableBeforeTheMarkerIsReadWithNoRawCodeAndTheMarkerIsAnElement() {
@@ -74,7 +92,19 @@ class RevealsPreparedIngestTest {
     assertEquals(PropValue.Lit("b", b = true), r.modifiers["1:revealsPrepared#519"])
     assertEquals(PropValue.Lit("s", s = "OrderKind"), r.modifiers["1:revealsPrepared#519.kind"])
     assertTrue(r.modifiers.keys.any { it.startsWith("0:clickable#") })
-    assertEquals(marked, merge(marked, docOf(rec), docOf(rec)))
+    assertEquals(marked.replace("\"row\"", "\"row 2\""), editText(marked, "row", "row 2"))
+  }
+
+  @Test fun theMarkerFirstInTheChainStaysFirstWhenAnotherElementIsEdited() {
+    val src = source("Row(Modifier.revealsPrepared(OrderKind).clickable { b.open() }.padding(8.dp)) { Text(\"row\") }")
+    assertEquals(emptyList(), read(src).rawReasons)
+    assertEquals(src.replace(".padding(8.dp)", ".padding(12.dp)"), editPadding(src, "12"))
+  }
+
+  @Test fun theMarkerInTheMiddleOfTheChainStaysInTheMiddleWhenAnotherElementIsEdited() {
+    val src = source("Row(Modifier.clickable { b.open() }.revealsPrepared(OrderKind).padding(8.dp)) { Text(\"row\") }")
+    assertEquals(emptyList(), read(src).rawReasons)
+    assertEquals(src.replace(".padding(8.dp)", ".padding(12.dp)"), editPadding(src, "12"))
   }
 
   @Test fun aRowWithClickableAfterTheMarkerKeepsTheOrder() {
@@ -84,7 +114,7 @@ class RevealsPreparedIngestTest {
     val r = row(rec)
     assertEquals(PropValue.Lit("s", s = "OrderKind"), r.modifiers["0:revealsPrepared#519.kind"])
     assertTrue(r.modifiers.keys.any { it.startsWith("1:clickable#") })
-    assertEquals(src, merge(src, docOf(rec), docOf(rec)))
+    assertEquals(src.replace("\"row\"", "\"row 2\""), editText(src, "row", "row 2"))
   }
 
   @Test fun aCardWithAnOnClickIsReadWithNoRawCode() {
@@ -94,7 +124,8 @@ class RevealsPreparedIngestTest {
     assertEquals(emptyList(), raws(rec.root))
     val card = widgets(rec.root).first { it.type.contains(".Card#") }
     assertEquals(PropValue.Lit("s", s = "OrderKind"), card.modifiers["0:revealsPrepared#519.kind"])
-    assertEquals(src, merge(src, docOf(rec), docOf(rec)))
+    assertEquals(src.replace("\"card\"", "\"card 2\""), editText(src, "card", "card 2"))
+    assertEquals(emptyList(), rec.notes)
   }
 
   @Test fun aMarkedRowInALazyListIsReadWithNoRawCode() {
@@ -109,7 +140,54 @@ class RevealsPreparedIngestTest {
     assertEquals(emptyList(), rec.rawReasons)
     assertEquals(emptyList(), raws(rec.root))
     assertTrue(row(rec).modifiers.containsKey("1:revealsPrepared#519"))
-    assertEquals(src, merge(src, docOf(rec), docOf(rec)))
+    assertEquals(src.replace("\"row\"", "\"row 2\""), editText(src, "row", "row 2"))
+  }
+
+  @Test fun aMarkerOnAWidgetWithNoClickIsANoteNotAnError() {
+    val src = source("Row(Modifier.revealsPrepared(OrderKind)) { Text(\"row\") }")
+    val rec = read(src)
+    assertEquals(emptyList(), rec.rawReasons)
+    assertEquals(emptyList(), raws(rec.root))
+    val note = rec.notes.single()
+    assertTrue("does nothing: this widget has no click" in note, note)
+    // Still an ordinary, editable element.
+    assertEquals(src.replace("\"row\"", "\"row 2\""), editText(src, "row", "row 2"))
+    assertEquals(emptyList(), read(marked).notes)
+  }
+
+  @Test fun aQualifiedKindIsRefusedWithItsReason() {
+    val src = source("Row(Modifier.clickable { b.open() }.revealsPrepared(Kinds.Order)) { Text(\"row\") }")
+    val rec = read(src)
+    assertEquals(1, raws(rec.root).size)
+    assertTrue("not a kind's name" in rec.rawReasons.single(), rec.rawReasons.single())
+    assertTrue("Kinds.Order" in rec.rawReasons.single(), rec.rawReasons.single())
+  }
+
+  private val other = source("Column { Text(\"other\") }")
+
+  private fun insertRowInto(target: String, imports: List<String> = emptyList()): WriteBack.Outcome {
+    val markedRow = row(read(marked))
+    val text = target.replace("import androidx.compose.runtime.Composable", imports.joinToString("") { "import $it\n" } + "import androidx.compose.runtime.Composable")
+    val rec = read(text)
+    val d = docOf(rec)
+    val column = widgets(rec.root).first { it.type.contains(".Column#") }
+    val edited = d.applyBatch(listOf(DocOp.InsertNode(column.handle, null, markedRow))).result?.doc ?: error("batch refused")
+    return WriteBack.attempt(text, edited, fileName = "S.kt", base = d)
+  }
+
+  /** The editor has no copy-to-another-file or extract-component operation today; the writer itself still refuses it. */
+  @Test fun aMarkedRowWrittenIntoAFileThatDoesNotKnowItsKindIsRefusedWithAReason() {
+    val o = insertRowInto(other)
+    assertTrue(o is WriteBack.Outcome.NotSurgical, o.toString())
+    val why = o.reason
+    assertTrue("`OrderKind` is neither declared nor imported in this file" in why, why)
+  }
+
+  @Test fun aMarkedRowWrittenIntoAFileThatImportsItsKindIsWritten() {
+    val o = insertRowInto(other, listOf("app.kinds.OrderKind"))
+    assertTrue(o is WriteBack.Outcome.Merged, o.toString())
+    val text = o.text
+    assertTrue(".revealsPrepared(OrderKind)" in text, text)
   }
 
   /** A realistic screen: header, a marked row among plain ones, a trailing text. Nothing of it is RawCode, before or after an edit. */
