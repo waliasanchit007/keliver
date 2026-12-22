@@ -289,7 +289,7 @@ def scenario_kind():
     if os.environ.get("KELIVER_NF5_REVEAL") == "1":
         tap_text(root, ESP)
         adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
-        ok, t, root = wait_for("K6", lambda t: has(t, ESP) and has(t, "Prepared item screen"), timeout=30)
+        ok, t, root = wait_for("K6", lambda t: has(t, ESP) and any(x.startswith("Prepared item screen") for x in t), timeout=30)
         check("K6", "a back right after the tap: the list is on screen and no item's data is (never the detail's, never a stuck shell)",
               ok and not has(t, "BEAN-001 · Aisle 1") and not has(t, "On hand: 13"), t)
         tap_text(root, ESP)
@@ -297,7 +297,7 @@ def scenario_kind():
         check("K6", "and after it, the same row opens the item with its own data (On hand: 13 from K2, BEAN-001 · Aisle 1)",
               ok and has(t, "BEAN-001 · Aisle 1"), [x for x in t if "On hand" in x or "BEAN" in x])
         tap_text(root, "Back to inventory")
-        ok, t, root = wait_for("K6-back", lambda t: has(t, ESP) and has(t, "Prepared item screen"))
+        ok, t, root = wait_for("K6-back", lambda t: has(t, ESP) and any(x.startswith("Prepared item screen") for x in t))
         check("K6", "back from it: the list", ok, t)
 
 
