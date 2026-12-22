@@ -42,15 +42,12 @@ import dev.keliver.nav.KeliverNavKindFrame
  *
  * ```
  * CompositionLocalProvider(
- *   LocalKeliverNavDefaults provides KeliverNavDefaults(
- *     hostFrame = CoreKeliverNavFrame,
- *     hostFrameFeature = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2,
- *   ),
+ *   LocalKeliverNavDefaults provides KeliverNavDefaults(hostFrame = CoreKeliverNavFrame),
  * ) { … }
  * ```
  *
- * `hostFrameFeature` matters: the defaults look for `retainedContainer@1` (the host-back wiring) unless told otherwise, and the 0.5
- * host templates declare `@2` only, so without it this frame is never chosen on them.
+ * The defaults choose this frame on a host that declares `retainedContainer@2` (every 0.5 host template) or `@1`: the app names no
+ * host feature.
  *
  * A host renders it only if it declares `keliver.nav.retainedContainer@2` (keliver-nav checks the feature before it
  * emits an entry through the kind hooks); with `@1` alone it is a plain host frame, as any other.

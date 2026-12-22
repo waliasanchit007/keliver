@@ -836,11 +836,12 @@ choice is the reveal for list screens, not the bind.
   the texts, E1 to E10 and the legacy route are as they were. With no retention provided (the shipped default) the host composes only the top
   entry, as the old switch did, and `selectedId` and the controller move together, so back, the list's search text and quantities
   (state remembered above the host), and a code swap (the guest restarts at the list) behave as before. No existing row's expectation had to change.
-- **A finding the templates would have hit:** `KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)` looks for `retainedContainer@1`
-  (`hostFrameFeature` defaults to it), which no 0.5 template declares (it declares `@2`), so the frame is never chosen and the kinds
-  never active, silently. Every adopter must write `hostFrameFeature = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2` (S1_USAGE.md; compiled by
-  `UsageDocTest`, which also asserts the failure without it). A library fix (defaults that accept `@2` for a kind frame) is about 0.25 day and an
-  API change; not done here.
+- **A finding the templates would have hit, now fixed in the library:** `KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)` looked for
+  `retainedContainer@1` only (`hostFrameFeature` defaults to it), which no 0.5 template declares (it declares `@2`), so the frame was never
+  chosen and the kinds never active, silently; the first version of this slice made every adopter write
+  `hostFrameFeature = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2`. With `hostFrameFeature` left at its default, a frame that is a
+  `KeliverNavKindFrame` is now chosen on a host that declares `@2` or `@1` (no API change; `KindActivationTest`), and the app names no
+  feature. Kinds that are declared and can never be active are said once in debug, with the reason and the fix (S1_USAGE.md).
 - **Hosts:** both 0.5 templates already declared `@2` since B0; `HostFeaturesTemplateTest` now holds it both ways (declared and not rendered fails,
   rendered and not declared fails, with the check's own two failing cases asserted), and the 0.4 line stays at no features.
 - **Guest template:** the starter has no navigation, so nothing is added to it; S1_USAGE.md's "What an app adds" is compiled in CI.

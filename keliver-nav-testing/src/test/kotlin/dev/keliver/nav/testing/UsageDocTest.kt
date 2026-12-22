@@ -117,6 +117,7 @@ class UsageDocTest {
     val docCode = section.substringAfter("```kotlin\n").substringBefore("\n```")
     val source = File("src/test/kotlin/dev/keliver/nav/testing/UsageDocTest.kt").readText()
     val compiled = source.substringAfter("// --- begin S1_USAGE \"What an app adds\" ---\n").substringBefore("\n// --- end S1_USAGE")
+
     // Whitespace before a trailing comment is the document's alignment, not its content.
     fun normal(code: String) = code.lines().map { it.trimEnd().replace(Regex(" +//"), " //") }.filter { it.isNotBlank() }.joinToString("\n")
     assertEquals(normal(docCode), normal(compiled.replace(Regex("\\bDoc(?=[A-Z])"), "")))
