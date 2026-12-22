@@ -16,7 +16,12 @@
 package dev.keliver.nav.entry
 
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Delay
+import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Runnable
 
 /**
@@ -28,7 +33,31 @@ import kotlinx.coroutines.Runnable
  * composition), so an effect composed for the unbound key is abandoned by that recomposition before
  * it ever starts. At a park [hold] is called in the pop's task.
  */
-internal class HeldDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
+@OptIn(InternalCoroutinesApi::class)
+internal class HeldDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher(), Delay {
+  /**
+   * `delay` in an entry's effect: kotlinx asks the dispatcher in the coroutine's context for a [Delay]. This one forwards to
+   * the delegate's (a test scheduler's virtual time, a host's timer), else to kotlinx's own default (production's
+   * fallback, `setTimeout` on JS), and RESUMES through [dispatch]: a timer that fires while held is queued until
+   * [release], as every other task is. (The delegate's own `scheduleResumeAfterDelay` would `resumeUndispatched`,
+   * past the hold.) A park's cancellation disposes the timer.
+   */
+  override fun scheduleResumeAfterDelay(timeMillis: Long, continuation: CancellableContinuation<Unit>) {
+    val handle = timer().invokeOnTimeout(timeMillis, Runnable { continuation.resume(Unit) }, continuation.context)
+    continuation.invokeOnCancellation { handle.dispose() }
+  }
+
+  override fun invokeOnTimeout(timeMillis: Long, block: Runnable, context: CoroutineContext): DisposableHandle =
+    timer().invokeOnTimeout(timeMillis, block, context) // a `withTimeout`'s cancellation needs no hold
+
+  /** The delegate's own [Delay], else one that has only the interface's default: kotlinx's `DefaultDelay`. */
+  private fun timer(): Delay = delegate as? Delay ?: DefaultTimer
+
+  private object DefaultTimer : Delay {
+    override fun scheduleResumeAfterDelay(timeMillis: Long, continuation: CancellableContinuation<Unit>) =
+      throw UnsupportedOperationException("only invokeOnTimeout is used")
+  }
+
   var held: Boolean = true
     private set
 
