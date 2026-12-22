@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class, ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.treehouse.composeui
 
@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import dev.keliver.compose.ExperimentalKeliverBackApi
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
@@ -60,6 +61,8 @@ import dev.keliver.widget.WidgetSystem
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.LocalFrameListening
+import dev.keliver.widget.compose.ProvideHostInput
+import dev.keliver.widget.compose.observeHostInput
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
@@ -277,15 +280,22 @@ private fun <A : AppService> GatedTreehouseContent(
     }
   }
 
-  Box(
-    modifier = (if (frameObserver != null) modifier.observeFrameInput(frameObserver) else modifier).onSizeChanged { size ->
-      viewportSize = with(Density(density.density.toDouble())) {
-        Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)
+  // NF5 B3b: the one observer of every pointer in this content, and the answer "a touch is down or a fling runs" it gives the
+  // guest (through `treehouseApp.hostSignals`, which sends only while the guest asked) and the retained container.
+  val signals = treehouseApp.hostSignals
+  ProvideHostInput(onChange = { signals.userInputActive(it) }) { hostInput ->
+    Box(
+      modifier = (if (frameObserver != null) modifier.observeFrameInput(frameObserver) else modifier)
+        .observeHostInput(hostInput)
+        .onSizeChanged { size ->
+          viewportSize = with(Density(density.density.toDouble())) {
+            Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)
+          }
+        },
+    ) {
+      CompositionLocalProvider(LocalFrameListening provides listening) {
+        treehouseView.value(Modifier)
       }
-    },
-  ) {
-    CompositionLocalProvider(LocalFrameListening provides listening) {
-      treehouseView.value(Modifier)
     }
   }
 }

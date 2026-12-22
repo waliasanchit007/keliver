@@ -1,0 +1,141 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.widget.compose
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.flow.collectLatest
+
+/**
+ * "A touch is down or a fling runs" for the whole content (NF5 B3b, docs/nf5-b2/DESIGN.md 3.4): the one answer the host tells its
+ * guest, and the one a container reads to hold back work from a frame in which the user is touching.
+ *
+ * It is true while
+ * - **a finger is down** on any observer ([touch]: the content's one root observer sees every pointer inside it, a nested
+ *   scroll included, and a popup, which is a window of its own, adds [observeHostInput] to its content),
+ * - **a scroll container moves** (a fling is a scroll in progress: containers register with [registerScroll]), or
+ * - **a finger has just lifted**: two frames after the up, so that the fling a lift starts is already running when the answer
+ *   is next read (the first frame after an up is not idle).
+ *
+ * [onChange] is told **only when the answer changes** (never for a move), on the main thread.
+ */
+public class HostInput(private val onChange: (Boolean) -> Unit = {}) {
+  private val touching = mutableSetOf<Any>()
+  private var pointerDown by mutableStateOf(false)
+  private var settling by mutableStateOf(false)
+  private val moving = mutableStateListOf<() -> Boolean>()
+  private var reported = false
+
+  /** True while a touch is down, a scroll container moves, or a finger just lifted (snapshot state: readers recompose). */
+  public val active: Boolean get() = pointerDown || settling || moving.any { it() }
+
+  /** [source] (an observer) sees a pointer pressed or not, after its event. */
+  public fun touch(source: Any, pressed: Boolean) {
+    val changed = if (pressed) touching.add(source) else touching.remove(source)
+    if (changed) pointerDown = touching.isNotEmpty()
+    report()
+  }
+
+  /** A scroll container: [isMoving] tells whether a scroll or its fling is in progress (it reads snapshot state). Close to forget it. */
+  public fun registerScroll(isMoving: () -> Boolean): AutoCloseable {
+    moving += isMoving
+    return AutoCloseable { moving.remove(isMoving) }
+  }
+
+  internal val pointersDown: Boolean get() = pointerDown
+
+  internal fun settle(on: Boolean) {
+    settling = on
+    report()
+  }
+
+  /** Tells [onChange] the answer if it is not the one last told. */
+  internal fun report() {
+    val now = active
+    if (now == reported) return
+    reported = now
+    onChange(now)
+  }
+
+  internal fun observeChanges(): kotlinx.coroutines.flow.Flow<Boolean> = snapshotFlow { active }
+}
+
+/** The content's [HostInput], or null where nothing observes it (the editor, a test): consumers then use what they see themselves. */
+public val LocalHostInput: ProvidableCompositionLocal<HostInput?> = compositionLocalOf { null }
+
+/**
+ * Observes every pointer in the element this modifier is on as [source] of [input]: the down in the initial pass, so nothing a child
+ * consumes is missed, and without consuming anything. A gesture ended by the system (a cancel) arrives as all pointers up; and an
+ * observer that leaves the composition while a finger is down ends its touch.
+ */
+public fun Modifier.observeHostInput(input: HostInput?, source: Any = input ?: Unit): Modifier {
+  if (input == null) return this
+  return pointerInput(input, source) {
+    try {
+      awaitPointerEventScope {
+        while (true) {
+          val event = awaitPointerEvent(PointerEventPass.Initial)
+          input.touch(source, event.changes.any { it.pressed })
+        }
+      }
+    } finally {
+      // The observer was cancelled (it left the composition) with a finger down: that touch is over for us.
+      input.touch(source, false)
+    }
+  }
+}
+
+/** Provides a [HostInput] to [content] and keeps it honest: [onChange] hears each change, and the settle after a lift runs. */
+@Composable
+public fun ProvideHostInput(onChange: (Boolean) -> Unit, content: @Composable (HostInput) -> Unit) {
+  val input = remember { HostInput { onChange(it) } }
+  LaunchedEffect(input) {
+    // A scroll starting or ending changes `active` without a pointer event.
+    input.observeChanges().collect { input.report() }
+  }
+  LaunchedEffect(input) {
+    // After the last finger lifts: two frames in which the answer is still true, so the fling it starts has begun by then.
+    var wasDown = false
+    snapshotFlow { input.pointersDown }.collectLatest { down ->
+      if (down) {
+        wasDown = true
+      } else if (wasDown) {
+        wasDown = false
+        try {
+          input.settle(true)
+          withFrameNanos { }
+          withFrameNanos { }
+        } finally {
+          input.settle(false)
+        }
+      }
+    }
+  }
+  CompositionLocalProvider(LocalHostInput provides input) { content(input) }
+}

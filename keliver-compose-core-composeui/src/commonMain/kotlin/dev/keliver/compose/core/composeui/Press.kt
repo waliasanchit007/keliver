@@ -34,11 +34,14 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.traverseAncestors
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.core.modifier.ExtraPress
+import dev.keliver.widget.compose.LocalHostInput
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -206,19 +209,27 @@ private class PressScrollContainerNode(
   var enabled: Boolean,
   owner: GeneratedWidget?,
 ) : Modifier.Node(),
-  TraversableNode {
+  TraversableNode,
+  CompositionLocalConsumerModifierNode {
   var state: ScrollableState = state
     private set
   private var owner: GeneratedWidget? = owner
+
+  /** NF5 B3b: tells the host's input observer (if any) while this container scrolls or flings. */
+  private var hostInputRegistration: AutoCloseable? = null
 
   override val traverseKey: Any get() = PressScrollContainerKey
 
   override fun onAttach() {
     (owner as? FrameReporting)?.hooks()?.registerScroll(state)
+    val scrollState = state
+    hostInputRegistration = currentValueOf(LocalHostInput)?.registerScroll { scrollState.isScrollInProgress }
   }
 
   override fun onDetach() {
     (owner as? FrameReporting)?.frameHooks?.unregisterScroll(state)
+    hostInputRegistration?.close()
+    hostInputRegistration = null
   }
 
   fun update(state: ScrollableState, enabled: Boolean, owner: GeneratedWidget?) {

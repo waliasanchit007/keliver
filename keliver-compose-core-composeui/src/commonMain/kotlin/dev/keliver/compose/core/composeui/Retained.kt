@@ -46,6 +46,7 @@ import dev.keliver.compose.core.widget.ExtraEntrySection
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.ui.Cancellable
+import dev.keliver.widget.compose.LocalHostInput
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 
@@ -245,6 +246,7 @@ internal class ComposeUiExtraRetained :
     // Whether a finger is down inside this container: a Prepared entry is measured only while none is (3.2, M5).
     // The container cannot tell about a fling, or a touch outside it, until B3's signals.
     val input = remember { InputActive() }
+    val hostInput = LocalHostInput.current
     Layout(
       modifier = incoming.applyGenerated(modifier, this).pointerInput(input) {
         awaitPointerEventScope {
@@ -275,9 +277,12 @@ internal class ComposeUiExtraRetained :
       // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
       // frame only places it. The read of `input.active` lays this out again when the finger lifts; it is not read
       // for a guest that declares no state (`&&` short-circuits), so an old guest never re-lays out on a touch.
-      // TODO(NF5 B3): the measure in the first frame after a finger lifts is a fling's first frame, in the visible
-      // tree's layout. B3's "user input active" signal (touch down or a fling runs) replaces this container-local read.
-      if (statesDeclared && !input.active) {
+      // NF5 B3b: where the host observes the content's pointers (`LocalHostInput`), "user input active" is ITS answer: a
+      // touch anywhere in the content (a nested scroll and a popup too), a fling, and the two frames after a finger lifts.
+      // So the measure never lands in the first frame after a lift, which is a fling's first frame in the visible tree's
+      // layout. Without an observer (the editor, a test) the container's own touches are all it knows.
+      val userInputActive = hostInput?.active ?: input.active
+      if (statesDeclared && !userInputActive) {
         for (index in measurables.indices) {
           if (index != shownNow && effectiveState(index) == EffectiveState.Prepared) measurables[index].measure(constraints)
         }
