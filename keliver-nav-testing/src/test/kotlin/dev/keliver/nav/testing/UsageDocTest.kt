@@ -60,7 +60,6 @@ sealed interface DocRoute {
 
 val DocDetailKind = KeliverNavKind.simple<DocRoute, DocRoute.Detail>(
   id = "detail",
-  match = { it as? DocRoute.Detail },
   samples = listOf(DocRoute.Detail("a"), DocRoute.Detail("b")), // the routes its generated tests open it with
 ) { route ->
   Text(route?.id ?: "") // the screen; route is null while it is the shell

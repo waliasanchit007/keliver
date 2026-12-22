@@ -63,13 +63,41 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 /** What firing one event did: [calls] it made, the [stack] after it, and what it threw. */
 internal sealed interface FireResult {
-  data class Done(val calls: List<String>, val stack: String, val threw: String?) : FireResult
+  data class Done(val calls: List<String>, val stack: String, val threw: String?, val args: List<JsonElement> = emptyList()) : FireResult
   data object NotAnEvent : FireResult
   data object NeedsArguments : FireResult
 }
+
+/**
+ * What an event argument is made up as, in the order tried: a Boolean (`Checkbox`, `Switch`), an Int or Double (a slider, a handle), a
+ * String (a text field). Each is JSON of that type only (the guest's decoder is strict: a `true` is not a String, a `0` is not a
+ * Boolean), so the one that decodes IS the event's type. A type outside these (an object, a list) is not made up: the event is
+ * listed as not fired.
+ */
+/**
+ * Whether [e], thrown by the guest's `sendEvent`, came out of the APP's handler and not out of the decoding of the event's arguments:
+ * between the throw and the adapter's own frame there is a frame of a class that is neither the platform's, kotlinx's, nor the
+ * protocol's generated code (an app's lambda). Decoding fails inside kotlinx.serialization and the generated protocol classes only.
+ */
+private fun thrownByTheAppsHandler(e: Throwable): Boolean {
+  for (frame in e.stackTrace) {
+    val c = frame.className
+    if (c.endsWith("GuestProtocolAdapter")) return false
+    val library = c.startsWith("kotlin.") || c.startsWith("kotlinx.") || c.startsWith("java.") || c.startsWith("jdk.") ||
+      c.startsWith("sun.") || c.startsWith("androidx.") || c.contains("Protocol") || c.contains("Serializ")
+    if (!library) return true
+  }
+  return false
+}
+
+private val ArgumentGuesses: List<JsonElement> = listOf(JsonPrimitive(true), JsonPrimitive(0), JsonPrimitive("keliver-test"))
+private const val MAX_EVENT_ARGUMENTS = 4
 
 /**
  * A guest with ONE kind on the stock core frame, driven by hand: the real guest Compose runtime and protocol (its changes
@@ -127,20 +155,42 @@ internal class KindGuest<R : Any, A : R>(
    */
   fun fire(event: NodeEvent): FireResult {
     val before = log.calls.size
-    try {
-      adapter.sendEvent(Event(Id(event.id), EventTag(event.tag)))
-    } catch (e: IllegalArgumentException) {
-      if (e.message.orEmpty().startsWith("Unknown event tag")) return FireResult.NotAnEvent
-      return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e")
-    } catch (e: IndexOutOfBoundsException) {
-      return FireResult.NeedsArguments
-    } catch (e: Throwable) {
-      return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e")
+    // The arguments are made up from the event's type, which only the guest's own decoding knows: it reads the arguments in order,
+    // so a missing one is an IndexOutOfBounds (add a slot), and a slot of the wrong type is a SerializationException (try the next
+    // type). The first value that decodes is the one fired. Nothing is invoked until every argument decodes.
+    val args = event.fixedArgs.toMutableList()
+    val tried = mutableListOf<Int>().also { repeat(args.size) { _ -> it += 0 } }
+    while (true) {
+      try {
+        adapter.sendEvent(Event(Id(event.id), EventTag(event.tag), args.toList()))
+        break
+      } catch (e: SerializationException) {
+        // The decoding worked and the app's own handler threw (a SerializationException it raised itself): that is its exception,
+        // not a wrong guess of an argument's type.
+        if (thrownByTheAppsHandler(e)) return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
+        // Only a slot the search added (one past the fixed arguments) is retried with another type.
+        val slot = args.lastIndex
+        if (slot < event.fixedArgs.size || tried[slot] + 1 >= ArgumentGuesses.size) return FireResult.NeedsArguments
+        tried[slot]++
+        args[slot] = ArgumentGuesses[tried[slot]]
+      } catch (e: IndexOutOfBoundsException) {
+        if (thrownByTheAppsHandler(e)) return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
+        if (args.size >= MAX_EVENT_ARGUMENTS) return FireResult.NeedsArguments
+        args += ArgumentGuesses[0]
+        tried += 0
+      } catch (e: IllegalArgumentException) {
+        if (e.message.orEmpty().startsWith("Unknown event tag")) return FireResult.NotAnEvent
+        return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
+      } catch (e: Throwable) {
+        return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
+      }
     }
     runFor(3, 100)
-    return FireResult.Done(log.calls.drop(before).map { it.toString() }, nav.backstack.toString(), null)
+    return FireResult.Done(log.calls.drop(before).map { it.toString() }, nav.backstack.toString(), null, args.toList())
   }
-  private var frameNanos = 0L
+
+  /** The virtual time at which this guest began: its frame clock counts from there, so that two guests are at the same phase at the same age. */
+  private val startMillis = scope.testScheduler.currentTime
 
   private val adapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   private val composition = ProtocolRedwoodComposition(
@@ -183,8 +233,9 @@ internal class KindGuest<R : Any, A : R>(
   fun frame() {
     Snapshot.sendApplyNotifications()
     scope.testScheduler.runCurrent()
-    frameNanos += 16_666_667L
-    clock.sendFrame(frameNanos)
+    // The frame clock IS virtual time (never the real clock, never a count of frames): an animation written against it is at the
+    // same phase in two guests of the same age. A frame sent with no time passed repeats the time of the one before.
+    clock.sendFrame((scope.testScheduler.currentTime - startMillis) * 1_000_000L)
     Snapshot.sendApplyNotifications()
     scope.testScheduler.runCurrent()
     val changes = adapter.takeChanges()

@@ -17,6 +17,7 @@ package dev.keliver.nav.testing
 
 import androidx.compose.runtime.Composable
 import dev.keliver.nav.KeliverNavController
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 
@@ -33,6 +34,12 @@ public enum class KindCapabilityMode {
 
   /** Every call is recorded and answered at once, with the fixture. */
   AnswerAtOnce,
+
+  /**
+   * A suspending call is recorded and held; it is answered only when [KindCallLog.releaseHeld] is called (a request that comes back
+   * LATE: after the visit that made it was left, and the kind was bound to another item). A plain call is answered at once.
+   */
+  HoldUntilReleased,
 }
 
 /**
@@ -45,8 +52,17 @@ public enum class KindChannel { Network, Storage, Other }
 /**
  * One call a kind made to a capability: its [channel], the app's own word for what it went through ([label]: `"http"`,
  * `"bridge"`, `"analytics"`; the channel's name by default) and [what] it asked.
+ *
+ * [oncePerVisit] is the TEST FIXTURE's marker, never app code: a fake that stands for something that must happen once in a visit
+ * (a "screen viewed", a read marked seen) sets it on the calls it records, and `assertInertAfterVisit` then fails an equal call made
+ * twice in one visit. A call without it may repeat (a poll, an event logged for two rows, a call made again on recomposition).
  */
-public data class KindCall(val channel: KindChannel, val what: String, val label: String = channel.name.lowercase()) {
+public data class KindCall(
+  val channel: KindChannel,
+  val what: String,
+  val label: String = channel.name.lowercase(),
+  val oncePerVisit: Boolean = false,
+) {
   override fun toString(): String = "$label \"$what\""
 }
 
@@ -70,6 +86,7 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
   private val owner: Thread = Thread.currentThread()
   private val recorded = mutableListOf<KindCall>()
   private val offThread = mutableListOf<String>()
+  private val held = mutableListOf<CompletableDeferred<Unit>>()
 
   /** Every call so far, in order. */
   public val calls: List<KindCall> get() = synchronized(recorded) { recorded.toList() }
@@ -85,20 +102,38 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
   }
 
   /** A suspending call: recorded, then failed, never answered or answered by [answer], as [mode] says. */
-  public suspend fun <T> call(channel: KindChannel, what: String, label: String = channel.name.lowercase(), answer: () -> T): T {
-    val call = KindCall(channel, what, label)
+  public suspend fun <T> call(channel: KindChannel, what: String, label: String = channel.name.lowercase(), oncePerVisit: Boolean = false, answer: () -> T): T {
+    val call = KindCall(channel, what, label, oncePerVisit)
     record(call)
     return when (mode) {
       KindCapabilityMode.FailOnAnyCall -> throw KindCapabilityCalled(call)
       KindCapabilityMode.NeverAnswer -> awaitCancellation()
       KindCapabilityMode.AnswerStorageOnly -> if (channel == KindChannel.Storage) answer() else awaitCancellation()
       KindCapabilityMode.AnswerAtOnce -> answer()
+      KindCapabilityMode.HoldUntilReleased -> {
+        val gate = CompletableDeferred<Unit>()
+        synchronized(recorded) { held += gate }
+        gate.await()
+        answer()
+      }
     }
   }
 
+  /**
+   * How many held suspending calls ([KindCapabilityMode.HoldUntilReleased]) have a caller still waiting. Cancelling a caller does not
+   * cancel its gate, so a call whose caller was cancelled is counted as well: harmless, since releasing it answers nobody.
+   */
+  internal val heldCount: Int get() = synchronized(recorded) { held.count { it.isActive } }
+
+  /** Answers every held call now: the late answers. A call whose coroutine was cancelled meanwhile is not answered (as it would not be). */
+  internal fun releaseHeld() {
+    val gates = synchronized(recorded) { held.toList().also { held.clear() } }
+    gates.forEach { it.complete(Unit) }
+  }
+
   /** A plain call (a storage read, an analytics event): recorded; fails in [KindCapabilityMode.FailOnAnyCall], else [answer]. */
-  public fun <T> callNow(channel: KindChannel, what: String, label: String = channel.name.lowercase(), answer: () -> T): T {
-    val call = KindCall(channel, what, label)
+  public fun <T> callNow(channel: KindChannel, what: String, label: String = channel.name.lowercase(), oncePerVisit: Boolean = false, answer: () -> T): T {
+    val call = KindCall(channel, what, label, oncePerVisit)
     record(call)
     if (mode == KindCapabilityMode.FailOnAnyCall) throw KindCapabilityCalled(call)
     return answer()

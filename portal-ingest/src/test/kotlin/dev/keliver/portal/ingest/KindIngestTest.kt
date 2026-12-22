@@ -270,6 +270,25 @@ class KindIngestTest {
     assertEquals(listOf("Column#4", "Text#10", "Text#10"), widgets(rec.root).map { it.type.substringAfterLast('.') })
   }
 
+  /** The reified overload, `simple<Route, Route.Detail>(id = …) { }`: no `match` argument, read exactly the same, and edited without touching the declaration. */
+  @Test fun aKindDeclaredWithoutMatchIsReadAsTheSame() {
+    val withoutMatch = declFile.replace("  match = { it as? Route.Detail },\n", "")
+    assertTrue(withoutMatch != declFile)
+    val rec = recognize(withoutMatch, file)
+    assertEquals("OrderScreen", rec.screenName)
+    val kind = rec.kinds.single()
+    assertEquals("OrderKind", kind.property)
+    assertEquals("order", kind.id)
+    assertEquals(listOf("id", "paneTitle", "samples"), kind.arguments)
+    assertEquals("OrderScreen", kind.contentFunction)
+    assertEquals(null, kind.why)
+    assertEquals(0, raws(rec.root).size)
+    assertEquals(declaredScreenFunctionName(file, declFile), declaredScreenFunctionName(file, withoutMatch))
+    // And an edit of the screen leaves the declaration byte for byte.
+    val d0 = doc(withoutMatch, file)
+    assertEquals(withoutMatch, merge(withoutMatch, d0, d0))
+  }
+
   @Test fun theNameOfTheScreenFunctionIsTheKindsToo() {
     assertEquals("OrderScreen", declaredScreenFunctionName(file, declFile))
   }

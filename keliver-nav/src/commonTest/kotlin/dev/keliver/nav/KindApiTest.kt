@@ -35,6 +35,24 @@ class KindApiTest {
     return rig
   }
 
+  /** The reified overload: `match` is the route's type, and the explicit `match` still decides for a kind that needs more than the class. */
+  @Test
+  fun theReifiedOverloadMatchesTheRouteTypeAndTheExplicitMatchStays() {
+    val byType = KeliverNavKind.simple<KRoute, KRoute.Profile>(id = "profile", samples = listOf(KRoute.Profile(1), KRoute.Profile(2))) { }
+    assertEquals(KRoute.Profile(7), byType.match(KRoute.Profile(7)))
+    assertNull(byType.match(KRoute.Home))
+    assertNull(byType.match(KRoute.Order(7)))
+    assertEquals(listOf(KRoute.Profile(1), KRoute.Profile(2)), byType.samples)
+    assertEquals(KeliverNavDataArrives.Arguments, byType.dataArrives)
+    assertEquals(true, byType.revealable)
+    val byHand = KeliverNavKind.simple<KRoute, KRoute.Profile>(id = "even", match = { (it as? KRoute.Profile)?.takeIf { p -> p.id % 2 == 0 } }) { }
+    assertNull(byHand.match(KRoute.Profile(7)))
+    assertEquals(KRoute.Profile(8), byHand.match(KRoute.Profile(8)))
+    val order = KeliverNavKind.simple<KRoute, KRoute.Order>(id = "order") { }
+    assertSame(order, KeliverNavKinds(byType, order).kindOf(KRoute.Order(3)))
+    assertSame(byType, KeliverNavKinds(byType, order).kindOf(KRoute.Profile(3)))
+  }
+
   @Test
   fun theContentIsComposedWithNullForTheShellAndTheRouteAfterTheBind() = runTest {
     val r = rig()
