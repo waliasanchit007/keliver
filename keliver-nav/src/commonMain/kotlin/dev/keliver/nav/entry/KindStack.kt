@@ -24,6 +24,10 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.LocalHostSignals
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavDiscardReason
@@ -178,17 +182,26 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
   // asks for a frame: each part waits on snapshot state.
   val idle = controller.gate as? KeliverNavIdle
   if (idle != null) {
-    LaunchedEffect(controller, idle) {
+    // B3b: the host's signals, only on a host that declares them (the guest then tells it that it wants them, which is what
+    // makes it send). Nothing is asked of any other host.
+    @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+    val signals = if (KeliverHostFeatures.HOST_SIGNALS_1 in LocalHostFeatures.current) LocalHostSignals.current else null
+    LaunchedEffect(controller, idle, signals) {
       // The gate keeps ONE apply observer and ONE timer for all the hosts that share it; this host only says whose writes
       // are its own and takes itself away when it leaves.
-      idle.start(this, { controller.ownWrites }) { reason ->
-        controller.discardAll(
-          when (reason) {
-            KeliverNavDiscardReason.MemoryPressure -> KeliverNavDropReason.MemoryPressure
-            KeliverNavDiscardReason.Background -> KeliverNavDropReason.Background
-          },
-        )
-      }
+      idle.start(
+        scope = this,
+        ownWrites = { controller.ownWrites },
+        discardAll = { reason ->
+          controller.discardAll(
+            when (reason) {
+              KeliverNavDiscardReason.MemoryPressure -> KeliverNavDropReason.MemoryPressure
+              KeliverNavDiscardReason.Background -> KeliverNavDropReason.Background
+            },
+          )
+        },
+        signals = signals,
+      )
       try {
         snapshotFlow { controller.reprepareCandidate() }.collect { kind ->
           if (kind != null) {

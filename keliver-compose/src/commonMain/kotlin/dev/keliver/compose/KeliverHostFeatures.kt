@@ -137,6 +137,17 @@ public object KeliverHostFeatures {
   public const val THEME_SNAPSHOT_1: String = "keliver.themeSnapshot@1"
 
   /**
+   * NF5 B3b (docs/nf5-b2/DESIGN.md 3.4): the host tells the guest, with `AppLifecycle.hostSignal`, when a touch is down or a
+   * fling runs, when the system warned about memory and when the app is in front or in the background
+   * ([HostSignalCodes]), **and only after the guest has said it wants them** (`AppLifecycle.Host.hostSignalsWanted`, which a
+   * guest sends while something listens: keliver-nav's `KeliverNavIdle`). A guest that listens to nothing is sent nothing.
+   * Declare it only if the host sends all three: touch (from one observer of every pointer in the content, popups included),
+   * memory (iOS `didReceiveMemoryWarning`; Android `onTrimMemory`, and from API 34 `lowMemory` at finger-up) and front or
+   * background. A guest without the feature behaves as before: `KeliverNavIdle` then waits for a quiet guest only.
+   */
+  public const val HOST_SIGNALS_1: String = "keliver.hostSignals@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -155,6 +166,7 @@ public object KeliverHostFeatures {
     SHARED_TRANSITION_1 to setOf(ANIMATED_CONTENT_1),
     ANIMATION_AUDIT_1 to emptySet(),
     THEME_SNAPSHOT_1 to emptySet(),
+    HOST_SIGNALS_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */
