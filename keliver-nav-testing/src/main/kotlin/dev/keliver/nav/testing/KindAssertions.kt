@@ -72,6 +72,7 @@ private fun firstDifference(a: String, b: String): String {
  * I6: the kind's shell, composed Prepared against capabilities that fail on any call, runs frames; nothing may be called.
  * A load, an analytics event or a read marked "seen" in a plain effect body or in the composition itself fails it.
  */
+@ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertInertWhenPrepared(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertInertWhenPrepared"
   kind.requireSamples(name)
@@ -92,6 +93,7 @@ public fun <R : Any, A : R> assertInertWhenPrepared(kind: KeliverNavKind<R, A>, 
  * I6: bind to each sample route, run its effects, pop. After the park no coroutine from the visit is alive and no call is made in
  * the following frames (the capabilities fail, and 30 s of virtual time pass).
  */
+@ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertInertAfterVisit"
   kind.requireSamples(name)
@@ -99,18 +101,27 @@ public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fi
     for (sample in kind.samples) {
       val g = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce)
       var after: List<KindCall> = emptyList()
+      var before = 0
+      var alive = 0
       g.use {
         g.prepare()
+        before = g.appJobsAlive
         g.bind(sample)
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
         g.pop()
+        alive = g.appJobsAlive
         g.log.mode = KindCapabilityMode.FailOnAnyCall
         val mark = g.log.calls.size
         g.runFor(30, 1_000)
         after = g.log.calls.drop(mark)
       }
+      val rule = "I6: after the park nothing of the visit is alive: no coroutine, no call"
+      val hint = "Launch the visit's work in a LaunchedEffect keyed on the route, not into a scope that outlives it."
+      if (alive > before) {
+        fail(name, kind.id, sample, rule, "${alive - before} coroutine(s) started during the visit are still running in the application's scope after the pop. $hint")
+      }
       if (after.isNotEmpty()) {
-        fail(name, kind.id, sample, "I6: after the park nothing of the visit is alive: no coroutine, no call", "A coroutine that outlived the visit called: ${after.take(5).joinToString()}${if (after.size > 5) " (and ${after.size - 5} more)" else ""}. Launch the visit's work in a LaunchedEffect keyed on the route, not into a scope that outlives it.")
+        fail(name, kind.id, sample, rule, "After the pop, with every capability failing, it called: ${after.take(5).joinToString()}${if (after.size > 5) " (and ${after.size - 5} more)" else ""}. $hint")
       }
     }
   }
@@ -120,6 +131,7 @@ public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fi
  * I7: a fresh bind to `N` and a bind to `N` after a visit to `M` fold to the same tree, ids aside, both while the data is awaited
  * (capabilities that never answer) and once it has arrived. Fails a kind that keeps M's state under N.
  */
+@ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertRebindEquivalent"
   kind.requireSamples(name)
@@ -130,6 +142,7 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
     for (n in kind.samples) {
       for (m in kind.samples) {
         if (m == n) continue
+        // M's visit is always answered (its data is loaded: that is what N must not show); N's own data is awaited or arrives.
         for (mode in listOf(KindCapabilityMode.NeverAnswer, KindCapabilityMode.AnswerAtOnce)) {
           val fresh = guest(kind, fixtures, mode).use { g ->
             g.prepare()
@@ -137,17 +150,18 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
             g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
             g.tree.kindDump(bound = true)
           }
-          val rebound = guest(kind, fixtures, mode).use { g ->
+          val rebound = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce).use { g ->
             g.prepare()
             g.bind(m)
             g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
             g.pop()
+            g.log.mode = mode
             g.bind(n)
             g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
             g.tree.kindDump(bound = true)
           }
           if (fresh != rebound) {
-            fail(name, kind.id, n, "I7: a kind rebound to $n after a visit to $m draws what a fresh bind to $n draws, whatever it showed before", "With capabilities that ${if (mode == KindCapabilityMode.NeverAnswer) "never answer" else "answer at once"}, ${firstDifference(fresh, rebound)}. A remember or a produceState not keyed on the route keeps the previous visit's value.")
+            fail(name, kind.id, n, "I7: a kind rebound to $n after a visit to $m draws what a fresh bind to $n draws, whatever it showed before", "With $n's data ${if (mode == KindCapabilityMode.NeverAnswer) "never answered" else "answered at once"} after a visit to $m that was answered, ${firstDifference(fresh, rebound)}. A remember not keyed on the route, or a produceState (which keeps its value when its key changes), shows the previous visit's value until the new one arrives.")
           }
         }
       }
@@ -162,6 +176,7 @@ private fun <R : Any, A : R> KindFixtures<R, A>.allStrings(kind: KeliverNavKind<
  * M7: the shell holds nothing of an item: after a visit to each sample (and the park) it is the fresh shell, and neither holds a
  * string the samples' data puts on screen. (That no frame ever shows item 7 under item 8's tap is I14's host test, not this one.)
  */
+@ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertShellHasNoData"
   if (!kind.revealable) return
@@ -201,6 +216,7 @@ public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fix
  * M7: the shell is the loading UI. Each sample route bound against capabilities whose loads never complete folds to the shell's tree,
  * except at the nodes the arguments feed (those that differ between two samples' bound trees).
  */
+@ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertShellIsLoadingUi"
   if (!kind.revealable) return
@@ -245,6 +261,7 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
  * a `Fetch` kind makes at least one `http` call after the bind and draws none of the sample's data until it is answered (and does
  * once it is); an `Arguments` kind draws its data with every capability failing; a `Cache` kind calls only `storage` and draws it.
  */
+@ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertDataArrival(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertDataArrival"
   kind.requireSamples(name)

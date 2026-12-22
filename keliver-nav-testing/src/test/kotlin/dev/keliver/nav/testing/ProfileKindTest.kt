@@ -13,8 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalKeliverNavKindApi::class)
+
 package dev.keliver.nav.testing
 
+import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import kotlin.test.Test
 
 /*

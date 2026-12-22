@@ -13,8 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalKeliverNavKindApi::class)
+
 package dev.keliver.nav.testing
 
+import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
@@ -36,8 +39,18 @@ class KindAssertionsBiteTest {
   }
 
   @Test
-  fun inertAfterVisitFailsOnACoroutineThatOutlivesThePark() = expectFailure("assertInertAfterVisit", "kind 'profile'", "sample route Profile(id=7)", "Rule: I6", "http \"GET /poll\"") {
+  fun inertAfterVisitFailsOnACoroutineThatOutlivesThePark() = expectFailure("assertInertAfterVisit", "kind 'profile'", "sample route Profile(id=7)", "Rule: I6", "still running in the application's scope") {
     assertInertAfterVisit(BrokenKinds.OutlivesThePark, fixtures())
+  }
+
+  @Test
+  fun rebindEquivalentAlsoFailsOnAProduceStateThatKeepsItsValue() = expectFailure("assertRebindEquivalent", "Rule: I7", "Grace Hopper", "produceState") {
+    assertRebindEquivalent(BrokenKinds.ProduceStateKeepsItsValue, fixtures())
+  }
+
+  @Test
+  fun shellHasNoDataAlsoFailsOnAProduceStateThatKeepsItsValue() = expectFailure("assertShellHasNoData", "Rule: M7", "after a visit and the park") {
+    assertShellHasNoData(BrokenKinds.ProduceStateKeepsItsValue, fixtures())
   }
 
   @Test

@@ -53,6 +53,7 @@ import dev.keliver.ui.UiConfiguration
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -81,6 +82,13 @@ internal class KindGuest<R : Any, A : R>(
   val uncaught = mutableListOf<Throwable>()
   private val handler = CoroutineExceptionHandler { _, e -> uncaught += e }
   private val guestScope = CoroutineScope(StandardTestDispatcher(scope.testScheduler) + clock + job + handler)
+
+  /** The application's scope (a [KindEnvironment]'s): its own supervisor, so one job failing does not end the others. */
+  private val appJob = SupervisorJob()
+  private val appScope = CoroutineScope(StandardTestDispatcher(scope.testScheduler) + appJob + handler)
+
+  /** The coroutines running in the app's scope now. */
+  val appJobsAlive: Int get() = appJob.children.count { it.isActive }
   private var frameNanos = 0L
 
   private val adapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
@@ -109,7 +117,7 @@ internal class KindGuest<R : Any, A : R>(
       CompositionLocalProvider(
         LocalHostFeatures provides setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
       ) {
-        fixtures.provide(log) {
+        fixtures.provide(KindEnvironment(log, appScope)) {
           // A route that is not the kind's draws nothing: the kind's routes never reach this lambda (the host emits their entry).
           val screen: @Composable (R) -> Unit = { }
           KeliverNavHost(nav, KeliverNavRetention(CoreKeliverNavFrame, 2), { KeliverNavEntryRetention.Retain }, KeliverNavKinds(kind), screen)
@@ -170,6 +178,7 @@ internal class KindGuest<R : Any, A : R>(
   fun close() {
     composition.cancel()
     guestScope.cancel()
+    appScope.cancel()
     job.cancel()
   }
 }

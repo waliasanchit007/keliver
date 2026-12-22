@@ -16,6 +16,7 @@
 package dev.keliver.nav.testing
 
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 
 /** How the app's fake capabilities (HTTP, bridges, storage, analytics) answer a call, for one run of a kind. */
@@ -75,16 +76,23 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
 }
 
 /**
+ * What the app's fakes are built on for one run: the [log] of calls, and [appScope], a stand-in for the application's own
+ * coroutine scope (an app that launches work into one gives its fakes this one; its jobs run on the test's virtual time). A
+ * kind must leave nothing running in it after a visit (`assertInertAfterVisit`).
+ */
+public class KindEnvironment(public val log: KindCallLog, public val appScope: CoroutineScope)
+
+/**
  * What an app gives the generated tests of one kind (the scaffolder writes the class with these to fill in).
  *
  * @param home a route of the app that is not the kind's: where the stack starts, so the kind is opened from it.
- * @param provide wraps the content in the app's capabilities, its fakes built on [KindCallLog] (usually a
- *   `CompositionLocalProvider` of the app's HTTP, bridge, storage and analytics fakes).
+ * @param provide wraps the content in the app's capabilities, its fakes built on the [KindEnvironment]'s [KindCallLog] (usually a
+ *   `CompositionLocalProvider` of the app's HTTP, bridge, storage and analytics fakes, and of its application scope).
  * @param dataStrings the strings the data of [A] puts on screen (the title the fixture answers with, the name in the route):
  *   what the shell must not hold and what must not be drawn before the data arrives.
  */
 public class KindFixtures<R : Any, A : R>(
   public val home: R,
-  public val provide: @Composable (log: KindCallLog, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
+  public val provide: @Composable (env: KindEnvironment, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
   public val dataStrings: (A) -> List<String> = { emptyList() },
 )

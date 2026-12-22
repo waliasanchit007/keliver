@@ -32,10 +32,7 @@ import dev.keliver.compose.material3.Text
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavKind
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -62,6 +59,7 @@ class FakeAnalytics(private val log: KindCallLog) {
 val LocalHttp = compositionLocalOf<FakeHttp> { error("no http") }
 val LocalStorage = compositionLocalOf<FakeStorage> { error("no storage") }
 val LocalAnalytics = compositionLocalOf<FakeAnalytics> { error("no analytics") }
+val LocalAppScope = compositionLocalOf<CoroutineScope> { error("no app scope") }
 
 /** The app-global "last viewed" holder some apps keep: the broken kind below shows it in its shell. */
 object LastViewed {
@@ -72,8 +70,13 @@ val Samples = listOf(Route.Profile(7), Route.Profile(8))
 
 fun fixtures(strings: (Route.Profile) -> List<String> = { listOfNotNull(Names[it.id]) }): KindFixtures<Route, Route.Profile> = KindFixtures(
   home = Route.Home,
-  provide = { log, content ->
-    CompositionLocalProvider(LocalHttp provides FakeHttp(log), LocalStorage provides FakeStorage(log), LocalAnalytics provides FakeAnalytics(log)) {
+  provide = { env, content ->
+    CompositionLocalProvider(
+      LocalHttp provides FakeHttp(env.log),
+      LocalStorage provides FakeStorage(env.log),
+      LocalAnalytics provides FakeAnalytics(env.log),
+      LocalAppScope provides env.appScope,
+    ) {
       content()
     }
   },
@@ -99,7 +102,9 @@ private fun Screen(name: String?) {
 object GoodKinds {
   val Fetch = kind(KeliverNavDataArrives.Fetch) { route ->
     val http = LocalHttp.current
-    val name by produceState<String?>(null, route) { value = route?.let { http.get("/user/${it.id}") } }
+    // Keyed on the route, so the previous visit's name is gone the moment the route changes (a produceState would keep it).
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
     Screen(name)
   }
 
@@ -134,22 +139,26 @@ object BrokenKinds {
   /** A coroutine that outlives the park: a poll launched into a scope the visit does not own. */
   val OutlivesThePark = kind(KeliverNavDataArrives.Fetch) { route ->
     val http = LocalHttp.current
-    val name by produceState<String?>(null, route) { value = route?.let { http.get("/user/${it.id}") } }
+    val appScope = LocalAppScope.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
     LaunchedEffect(route) {
       if (route != null) {
-        val outer = CoroutineScope(currentCoroutineContext().minusKey(Job))
-        outer.launch {
-          try {
-            while (true) {
-              delay(500)
-              http.get("/poll")
-            }
-          } catch (e: CancellationException) {
-            throw e
+        name = http.get("/user/${route.id}")
+        appScope.launch {
+          while (true) {
+            delay(500)
+            http.get("/poll")
           }
         }
       }
     }
+    Screen(name)
+  }
+
+  /** A produceState keyed on the route: it keeps its value when the key changes, so item 7's name is there until item 8's arrives. */
+  val ProduceStateKeepsItsValue = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val name by produceState<String?>(null, route) { value = route?.let { http.get("/user/${it.id}") } }
     Screen(name)
   }
 
