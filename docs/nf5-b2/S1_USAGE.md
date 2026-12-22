@@ -137,7 +137,19 @@ What the app does **not** write: the host feature name (above), the frame's widg
 repository's build**: `InventoryKindTest` compiles the app's own 0.5 port files (`logic` and `screens`, copied into the test
 build by `syncInventoryPort`) and runs the six assertions on the app's real `ItemKind`, `ItemPresenter` and `InventoryState`.
 The one stand-in is `StyledText`, the app's generated component, which cannot be built here: the test draws it as a text, and
-another test fails if the real file's parameters change. A device-free check of the screen's own texts (the shell is a loading
+another test fails if the real file's parameters change.
+
+What the six assertions see beyond the first round (2026-12-22): **a late answer** (item 7's request comes back after the kind was
+rebound to item 8, and after item 8's own answer: nothing of 7 may show; and a visit left with a request out must still park);
+**events that take arguments** (a `Checkbox`'s Boolean, a number, a string, and a `clickable`'s handle are fired with an argument
+made up from the event's type, so a stale handler is found there too; an event it cannot type, such as one that sends payload words
+before its handle, is listed in the output and in any failure, never skipped silently); **animated values in the loading look**
+(the guest's frame clock is virtual time, so an animation of time is compared with the shell at the same phase; only a value that
+counts FRAMES while no time passes keeps an exemption, printed); and **the per-visit effects** (`LaunchedOnceShown`,
+`LaunchedOnReturn`, `LaunchedWhileVisible` pass when used as documented; a "screen viewed" fired for the shell, or twice in one
+visit, fails). Not seen: a `delay` inside a kind's own effect runs on keliver-nav's `HeldDispatcher`, which has no `Delay`, so in the
+JVM harness it waits in real time, outside the test's virtual time (a call made after such a delay is not seen); wait on the frame
+clock in a kind's effect, or in the application's scope, until that is fixed. A device-free check of the screen's own texts (the shell is a loading
 look, the bound screen the route's item, the park leaves a shell again) is in the same file, and so is a test of the test: the
 pattern the example used to teach (reading the state's selection instead of the route) fails `assertDataArrival`. The app's kind
 is also exercised on a device by the NF5 kind rows (`reference/inventory/ci/nf5`), and the shape of a kind by `UsageDocTest`.
