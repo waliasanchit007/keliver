@@ -269,6 +269,36 @@ class KindIngestTest {
     assertTrue("change the kind declaration" in reason, reason)
   }
 
+  // ---- the ScreenState registry (MS4-28) ----
+
+  private val withStates = declFile.replace(
+    "import dev.keliver.nav.KeliverNavKind\n",
+    "import dev.keliver.nav.KeliverNavKind\nimport dev.keliver.nav.NamedState\nimport dev.keliver.nav.ScreenState\n",
+  ) + """
+
+    @ScreenState("loaded")
+    fun orderLoaded() = NamedState(route = Route.Detail(id = 1, title = "A"), fixtures = "order-1")
+
+    @ScreenState("shell")
+    fun orderShell() = NamedState(route = Route.Orders, fixtures = "orders")
+  """.trimIndent().let { "\n" + it + "\n" }
+
+  @Test fun theRegistryFindsStatesInAKindsFileAsInAScreensAndAnEditKeepsThem() {
+    val states = ScreenStateRecognizer.recognize(file, withStates)
+    assertEquals(emptyList(), states.problems)
+    assertEquals(listOf("loaded", "shell"), states.states.map { it.name })
+    assertEquals(listOf("Route.Detail", "Route.Orders"), states.states.map { it.routeType })
+    // The generated registry reads the same file.
+    val read = ScreenStateRegistryGenerator.read(listOf(ScreenStateRegistryGenerator.SourceFile("OrderKind.kt", withStates)))
+    assertEquals(mapOf("OrderKind" to states), read)
+    // A surgical edit of the kind's screen leaves the states, and the declaration, as they were.
+    val d0 = doc(withStates, file)
+    val applied = d0.applyBatch(listOf(DocOp.SetProp(text(d0, 1).handle, "text", PropValue.Lit("s", s = "changed")))).result!!
+    val mid = merge(withStates, applied.doc, d0)
+    assertEquals(withStates.replace("""Text(text = "fixed")""", """Text(text = "changed")"""), mid)
+    assertEquals(states, ScreenStateRecognizer.recognize(file, mid))
+  }
+
   // ---- a real screen ----
 
   /** The agent guide's worked screen (AgentGuideScreenTest's compiled region), `TapScreen`, turned into a kind. */
