@@ -58,7 +58,8 @@ import dev.keliver.treehouse.TreehouseContentSource
  * screen, with the route you were showing): finish or pop it, don't stack the
  * fallback over it, or going back to it calls [onUnavailable] again. After
  * "no bundle" a screen composed later looks up again (the state is Loading
- * meanwhile). [unavailable] is drawn until the app navigates, or instead
+ * meanwhile), and so does this one when it comes back to the front, or on the
+ * default [unavailable]'s Try again. [unavailable] is drawn until the app navigates, or instead
  * when there is no [onUnavailable].
  *
  * The default [loading] and [unavailable] show the host's own text only when

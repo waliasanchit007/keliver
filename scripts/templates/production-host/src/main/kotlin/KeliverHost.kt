@@ -67,7 +67,10 @@
  * load. Once a bundle is loading, it is the one this process runs: a newer
  * bundle is picked up on the next process start. A start that created nothing
  * ("No bundle": the lookup failed and nothing was cached) is retried by the
- * next screen to call start(). A first load that fails falls back to the last
+ * next screen to call start(), by a screen that comes back to the front
+ * (screenShown) and by the default unavailable screen's Try again; before it
+ * says "No bundle", a lookup with nothing cached asks again within its budget
+ * (lookupAgainAfter). A first load that fails falls back to the last
  * good bundle, or shows "Bundle did not load"; the next update check (a live
  * event, a resume with on-resume or live updates, or the app's own
  * [checkForUpdate]) then looks up and loads again in the same process.

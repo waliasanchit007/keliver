@@ -241,7 +241,15 @@ origin:
 |---|---|
 | answers | the newest compatible bundle, from the network; once it loads, Zipline pins it in its cache |
 | fails, and a bundle loaded before | the bundle pinned in Zipline's cache — the last one that loaded from the network — with its manifest verified again against the key; it stays in use until the process restarts |
-| fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again |
+| fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again (Android: so does a Keliver screen that comes back to the front, and the default screen's Try again) |
+
+With nothing loaded before, a lookup request that gets no answer at all (no connection, no name, a
+connection closed before a response) is asked again on Android, a second after it fails, while one
+more fits in the 10 s (`lookupAgainAfter`, StartPolicy.kt): failing would show "No bundle", so a connection that stalls for a
+few seconds (a network coming up; an emulator's first seconds after boot, where one 5 s connect
+stalled while the system's own probes to Google took 7.8 s) still starts. With a bundle cached, the
+lookup is never asked again: the cached release is what a failed lookup shows, so it does not wait.
+An answer, an HTTP error too, is never asked again.
 
 The cache is used only on that second row because of how Zipline 1.22 loads:
 it reads its cache *before* the network and only if the `FreshnessChecker`
@@ -445,7 +453,7 @@ shares that load: a rotation, a second screen or a screen opened again doesn't
 load anything. So, by default, a bundle published while the app runs is picked
 up on the next process start, not when a screen reopens. Only a start that
 created nothing (the "No bundle" row above) is retried, by the next screen
-that opens.
+that opens (on Android also by a screen that comes back to the front).
 
 **Updates while the app runs** (both hosts):
 - `keliver.updates=live` (Android) or `UPDATES = "live"` (iOS, `HostConfig.kt`)
@@ -1582,7 +1590,9 @@ for byte):
   that code, so every screen showing it hears it (one report each), and so
   does every screen opened afterwards, until code loads again (an update);
   `state` stays `Running`. After "no bundle", a
-  screen composed later looks up again (`Loading` meanwhile). **`loading`**
+  screen composed later looks up again (`Loading` meanwhile), and so does a
+  screen that comes back to the front (its lifecycle STARTED again) and the
+  default `unavailable`'s Try again button. **`loading`**
   and **`unavailable`** draw those states; the defaults show the host's own
   text only in a debug build of a debuggable app (`showsDeveloperText`) and
   otherwise only "Loading…" and a generic line, because the host's text can
@@ -1823,7 +1833,8 @@ the text below; otherwise a generic line), and nothing else in
 your app is affected:
 - a missing or invalid key: "Refusing to load";
 - the lookup failed and nothing is cached: "No bundle", retried by the next
-  Keliver screen that opens;
+  Keliver screen that opens (Android: also by one that comes back to the
+  front, and by the default screen's Try again);
 - a bundle that the lookup named but that then fails (another key's signature,
   a sha256 mismatch, a sequence below the floor): the cached last good bundle,
   if one ran before (§2); otherwise "Bundle did not load", until the next

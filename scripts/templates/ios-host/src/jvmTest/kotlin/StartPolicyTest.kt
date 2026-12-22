@@ -455,6 +455,21 @@ class StartPolicyTest {
     assertFalse(crashRollbackDecides(CrashGuard(store, "keliver-production-off", 0), CrashStep.None, 5))
   }
 
+  @Test
+  fun `a first start with nothing cached asks again within its budget, one with a cache does not`() {
+    // Nothing cached: after a request that got no answer, pause and ask again while the budget allows one more.
+    assertEquals(LOOKUP_AGAIN_PAUSE_MILLIS, lookupAgainAfter(nothingCached = true, leftMillis = 5_000))
+    assertEquals(LOOKUP_AGAIN_PAUSE_MILLIS, lookupAgainAfter(nothingCached = true, leftMillis = LOOKUP_AGAIN_PAUSE_MILLIS + LOOKUP_AGAIN_LEAST_MILLIS))
+    // Too little left for a pause and a request: give up ("No bundle").
+    assertNull(lookupAgainAfter(nothingCached = true, leftMillis = LOOKUP_AGAIN_PAUSE_MILLIS + LOOKUP_AGAIN_LEAST_MILLIS - 1))
+    assertNull(lookupAgainAfter(nothingCached = true, leftMillis = 0))
+    assertNull(lookupAgainAfter(nothingCached = true, leftMillis = -1))
+    // Something cached: never, whatever is left; the cached release shows at once.
+    assertNull(lookupAgainAfter(nothingCached = false, leftMillis = 10_000))
+    // A first attempt that used the whole 5 s connect timeout leaves room for one more within the 10 s budget.
+    assertEquals(LOOKUP_AGAIN_PAUSE_MILLIS, lookupAgainAfter(nothingCached = true, leftMillis = 10_000 - 5_000))
+  }
+
   /** Every combination of the facts, for each policy. */
   private fun allFacts(): List<StartFacts> = buildList {
     for (policy in KeliverStartPolicy.entries) for (cached in listOf(true, false)) for (crash in listOf(true, false))
