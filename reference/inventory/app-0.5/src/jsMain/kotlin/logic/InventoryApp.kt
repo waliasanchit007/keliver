@@ -2,10 +2,16 @@ package inventory.logic
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.material3.Text
+import dev.keliver.compose.ui.unit.sp
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavController
@@ -13,6 +19,7 @@ import dev.keliver.nav.KeliverNavDefaults
 import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.KeliverNavKinds
+import dev.keliver.nav.KeliverNavListener
 import dev.keliver.nav.KeliverNavPrepare
 import dev.keliver.nav.LocalKeliverNavDefaults
 import dev.keliver.nav.core.CoreKeliverNavFrame
@@ -76,6 +83,25 @@ fun InventoryApp(prepareItem: Boolean = false) {
       null
     }
   }
+  // The guest's view of the park and dispose counts (3.5, B-9), shown as a line of text on the list, in the prepared mode
+  // only: the CI rows read it as text on any host build (a release host logs no timing marks). The host's own counters need
+  // the kind and `leaked` on the wire (docs/nf5-b2/DESIGN.md, S10's status).
+  val counts = remember { KindCounts() }
+  if (prepareItem) {
+    remember(nav) {
+      nav.listener = object : KeliverNavListener {
+        override fun parked(kind: KeliverNavKind<*, *>) {
+          if (kind.id == ItemKind.id) counts.parked++
+        }
+
+        override fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) {
+          if (kind.id != ItemKind.id) return
+          counts.disposed++
+          if (leaked) counts.leaked++
+        }
+      }
+    }
+  }
   CompositionLocalProvider(
     LocalInventoryState provides state,
     LocalKeliverNavDefaults provides defaults,
@@ -83,13 +109,29 @@ fun InventoryApp(prepareItem: Boolean = false) {
     KeliverNavHost(nav, kinds = KeliverNavKinds(ItemKind)) { route ->
       when (route) {
         Route.Inventory -> {
-          InventoryScreen(listBindings(InventoryPresenter(state), state, nav))
-          if (prepareItem) KeliverNavPrepare(nav, ItemKind)
+          if (prepareItem) {
+            Column {
+              InventoryScreen(listBindings(InventoryPresenter(state), state, nav))
+              Text(text = counts.line(), fontSize = 12.sp)
+            }
+            KeliverNavPrepare(nav, ItemKind)
+          } else {
+            InventoryScreen(listBindings(InventoryPresenter(state), state, nav))
+          }
         }
         is Route.Item -> ItemKind.Destination(route)
       }
     }
   }
+}
+
+/** What the listener counted for the item kind; its line is what ci/nf5's rows read (ci/nf5/browse_log.py parses the same text). */
+private class KindCounts {
+  var parked by mutableIntStateOf(0)
+  var disposed by mutableIntStateOf(0)
+  var leaked by mutableIntStateOf(0)
+
+  fun line(): String = "Prepared item screen: parked $parked, disposed $disposed, leaked $leaked"
 }
 
 private fun listBindings(
