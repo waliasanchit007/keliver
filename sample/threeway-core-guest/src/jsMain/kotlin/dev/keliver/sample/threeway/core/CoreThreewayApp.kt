@@ -23,6 +23,7 @@ import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.platform.testTag
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavController
@@ -111,7 +112,9 @@ private fun DetailContent(route: BenchRoute.Detail?) {
   val nav = env.nav.value
   // A shell (no route) reports nothing: its `composed` is the bind's, with the bound route and the tap's number.
   CompositionLocalProvider(LocalDetailHidden provides (route == null)) {
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    // NF5 B5: the destination's root carries a test tag the bench host's decorator turns into its first-draw probe (README section 4).
+    // A tag is semantics only: it adds no widget and no work to the app's own code path (the same in every core arm).
+    Column(Modifier.fillMaxSize().background(Color.White).testTag("b5.dest")) {
       when {
         env.fetch -> FetchedDetailScreen(route?.item?.id, env.api, nav, env.marks, env.back)
         env.marks.heavyDetail -> HeavyDetailScreen(route?.item ?: ShellItem, nav, env.marks, env.back)
@@ -159,6 +162,18 @@ internal class KindCounts {
   var callSumMs = 0L
   var callsOver100 = 0L
 
+  // The calls since the last open's tap, each with its end (wall ms, the guest's Date.now) and its length (ms): the host looks up the
+  // frame that held each (B5Probes.kt's CallFrames), so that B1's call + emit is measured on the frame of the call and nowhere else.
+  private val callEnds = ArrayList<Long>()
+  private val callLens = ArrayList<Long>()
+
+  fun addCall(endWallMs: Long, millis: Long) {
+    if (callEnds.size < CALL_SLOTS) {
+      callEnds += endWallMs
+      callLens += millis
+    }
+  }
+
   /**
    * What the kind's entry is, by the listener's events: [NONE], [PARTIAL] (call 0 ran, the content not composed), [COMPLETE]
    * (prepared, not yet bound) or [PARKED] (popped and kept). Read at the open's click: B5's proof of which open it was.
@@ -179,6 +194,12 @@ internal class KindCounts {
     marks.mark(seq, "n_prepMaxMs", callMaxMs)
     marks.mark(seq, "n_prepSumMs", callSumMs)
     marks.mark(seq, "n_prepOver100", callsOver100)
+    for (k in callEnds.indices) {
+      marks.mark(seq, "n_pce$k", callEnds[k])
+      marks.mark(seq, "n_pcm$k", callLens[k])
+    }
+    callEnds.clear()
+    callLens.clear()
     marks.mark(seq, "n_parked", parked)
     marks.mark(seq, "n_disposed", disposed)
     marks.mark(seq, "n_leaked", leaked)
@@ -190,6 +211,8 @@ internal class KindCounts {
   }
 
   companion object {
+    /** The calls one open reports (the host reads the same number: ThreewayActivity's KindCallSlots). */
+    const val CALL_SLOTS = 8
     const val NONE = 0
     const val PARTIAL = 1
     const val COMPLETE = 2
@@ -236,6 +259,7 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
           counts.callSumMs += millis
           if (millis > counts.callMaxMs) counts.callMaxMs = millis
           if (millis > 100) counts.callsOver100++
+          counts.addCall(kotlin.js.Date.now().toLong(), millis)
           // A simple kind has two calls (start, content): the second makes the entry complete.
           counts.state = if (callIndex >= 1) KindCounts.COMPLETE else KindCounts.PARTIAL
         }

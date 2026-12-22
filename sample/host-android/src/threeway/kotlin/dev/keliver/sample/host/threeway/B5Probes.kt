@@ -134,42 +134,210 @@ internal class RevealTally {
 }
 
 /**
- * The guest's frames between two taps, from the host's side of Zipline: one entry per `AppLifecycle.sendFrame` call, whose duration
- * (call to return) is the frame's compose, the preparation call inside it and the batch it sends (`sendChanges` runs inside the
- * call): B1's "call + emit". Durations come in nanoseconds from the caller's clock; this class keeps no clock. [take] returns what
- * was added since the last [take] and starts over. Any thread.
+ * THE ONE CLOCK of the kit's numbers: microseconds on `SystemClock.elapsedRealtimeNanos` (monotonic; it never steps with the wall
+ * clock). Every host-side time of an open (the UP, the data's draw, the destination's first draw, the guest's frames) is read here;
+ * a number of an open is a difference of two of them. The guest's own marks (`click`, `composed`, ...) come from QuickJS's
+ * `Date.now()` in whole milliseconds on the wall clock (there is no other clock in the guest): they are never subtracted from a
+ * host time except through [wallOffsetUs], and only to a tolerance of a few milliseconds (the call-to-frame association).
  */
-internal class FrameStats {
-  internal class Taken(val frames: Int, val maxNs: Long, val over100: Int, val over200: Int)
+internal object B5Clock {
+  fun nowUs(): Long = SystemClock.elapsedRealtimeNanos() / 1000
 
-  private var frames = 0
-  private var maxNs = 0L
-  private var over100 = 0
-  private var over200 = 0
+  /** `wall - monotonic` in microseconds at this instant: a wall-clock millisecond `w` is about `w * 1000 - wallOffsetUs()` here. */
+  fun wallOffsetUs(): Long = System.currentTimeMillis() * 1000 - nowUs()
+}
+
+/**
+ * The guest's frames, from the host's side of Zipline: one entry per `AppLifecycle.sendFrame` call, whose duration (call to return)
+ * is the frame's compose, the preparation call inside it and the batch it sends (`sendChanges` runs inside the call): B1's
+ * "call + emit". WITH START AND END on [B5Clock], so that a frame is found by WHEN it ran (a window between two taps, the frame
+ * that held a preparation call, the frame in flight at a tap), never by a counter that was reset at the wrong moment. This class
+ * keeps no clock. Any thread.
+ */
+internal class FrameLog(private val capacity: Int = 2048) {
+  internal class Frame(val startUs: Long, val endUs: Long) {
+    val durUs: Long get() = endUs - startUs
+  }
+
+  private val frames = ArrayList<Frame>()
+  private var openStartUs = 0L
 
   @Synchronized
-  fun add(ns: Long) {
-    frames++
-    if (ns > maxNs) maxNs = ns
-    if (ns > 100_000_000L) over100++
-    if (ns > 200_000_000L) over200++
+  fun begin(us: Long) {
+    openStartUs = us
   }
 
   @Synchronized
-  fun take(): Taken = Taken(frames, maxNs, over100, over200).also {
-    frames = 0
-    maxNs = 0L
-    over100 = 0
-    over200 = 0
+  fun end(us: Long) {
+    if (openStartUs == 0L) return
+    if (frames.size >= capacity) frames.subList(0, capacity / 4).clear()
+    frames += Frame(openStartUs, us)
+    openStartUs = 0L
   }
 
-  companion object {
-    /** The open's fields: the frames, the longest in microseconds (call + emit), and how many ran over 100 and 200 ms. */
-    fun fields(t: Taken): Map<String, Long> = linkedMapOf(
-      "n_pfFrames" to t.frames.toLong(),
-      "n_pfMaxUs" to t.maxNs / 1000,
-      "n_pfOver100" to t.over100.toLong(),
-      "n_pfOver200" to t.over200.toLong(),
-    )
+  /** The start of the frame in flight, or 0 when the guest is idle. */
+  @Synchronized
+  fun inFlightSinceUs(): Long = openStartUs
+
+  /** The frames that STARTED in `[fromUs, toUs)`. */
+  @Synchronized
+  fun between(fromUs: Long, toUs: Long): List<Frame> = frames.filter { it.startUs >= fromUs && it.startUs < toUs }
+
+  /** The end of the frame that started at [startUs], or null when it is still running (or fell out of the log). */
+  @Synchronized
+  fun endOf(startUs: Long): Long? = frames.lastOrNull { it.startUs == startUs }?.endUs
+
+  /** The longest frame holding [atUs] (within [slackUs] each side), or null. The frame in flight is not included. */
+  @Synchronized
+  fun holding(atUs: Long, slackUs: Long): Frame? = frames.filter { atUs >= it.startUs - slackUs && atUs <= it.endUs + slackUs }.maxByOrNull { it.durUs }
+}
+
+/** What the frames between two taps were: the window's fields (`n_pf*`). */
+internal object FrameWindow {
+  fun fields(window: List<FrameLog.Frame>): Map<String, Long> = linkedMapOf(
+    "n_pfFrames" to window.size.toLong(),
+    "n_pfMaxUs" to (window.maxOfOrNull { it.durUs } ?: 0L),
+    "n_pfOver100" to window.count { it.durUs > 100_000L }.toLong(),
+    "n_pfOver200" to window.count { it.durUs > 200_000L }.toLong(),
+  )
+}
+
+/**
+ * B1's "call + emit" PER CALL: each preparation call the guest's listener reported (its end on the wall clock in ms, its length in
+ * ms) is looked up in the [FrameLog] as the frame that held it, and that frame's duration is the call's call + emit. A frame that
+ * holds a call cannot be shorter than the call: [Result.below] counts the calls whose frame is shorter than the call by more than
+ * the call's own millisecond truncation, which only a broken window or a broken clock produces (analyse.sh says KIT FAULT).
+ */
+internal object CallFrames {
+  internal class Result(
+    val calls: Int,
+    val found: Int,
+    val missing: Int,
+    val below: Int,
+    val maxFrameUs: Long,
+    val frameOfCallUs: List<Long>,
+    /** The start of every frame that held a call, to ask whether the frame in flight at a tap was one of them. */
+    val callFrameStarts: Set<Long>,
+  )
+
+  /** [calls]: (end in wall ms, length in ms). */
+  fun associate(calls: List<Pair<Long, Long>>, log: FrameLog, wallOffsetUs: Long, slackUs: Long = 3_000): Result {
+    var found = 0
+    var below = 0
+    var max = 0L
+    val perCall = ArrayList<Long>()
+    val starts = HashSet<Long>()
+    for ((endWallMs, callMs) in calls) {
+      // The guest truncated the end to a whole millisecond: it was somewhere in [endWallMs, endWallMs + 1) ms.
+      val endUs = endWallMs * 1000 - wallOffsetUs + 500
+      val f = log.holding(endUs, slackUs + 500)
+      if (f == null) {
+        perCall += -1L
+        continue
+      }
+      found++
+      perCall += f.durUs
+      starts += f.startUs
+      if (f.durUs > max) max = f.durUs
+      if (f.durUs / 1000.0 + 1.0 < callMs) below++
+    }
+    return Result(calls.size, found, calls.size - found, below, max, perCall, starts)
+  }
+
+  fun fields(r: Result): Map<String, Long> = linkedMapOf(
+    "n_cfCalls" to r.calls.toLong(),
+    "n_cfFound" to r.found.toLong(),
+    "n_cfMissing" to r.missing.toLong(),
+    "n_cfBelow" to r.below.toLong(),
+    "n_cfMaxUs" to r.maxFrameUs,
+  )
+}
+
+/**
+ * The first frame in which a node of the DESTINATION is drawn: the open's own first draw (README section 4). Every arm reports
+ * it the same way: [hit] is called from inside the frame's traversal by whatever the arm draws the destination with (the core
+ * guest: the destination root's decoration, which runs in the layout and the draw of a SHOWN entry, never of a hidden one; native
+ * and the guests' inline opens: the draw of the composition that applied the destination's first content), and the END of that
+ * frame's main-thread work is stamped one message later. A hit before [arm] (the tap's UP) is ignored, and so is any later one: a
+ * press highlight, a ripple or the list's own frame is never a hit.
+ */
+internal class DestinationProbe(private val clockUs: () -> Long, private val postAtFront: (() -> Unit) -> Unit) {
+  @Volatile private var armed = false
+  var firstUs = 0L
+    private set
+  var endUs = 0L
+    private set
+
+  fun arm() {
+    firstUs = 0L
+    endUs = 0L
+    armed = true
+  }
+
+  fun disarm() {
+    armed = false
+  }
+
+  /** Main thread, inside a frame's traversal. */
+  fun hit() {
+    if (!armed || firstUs != 0L) return
+    firstUs = clockUs()
+    postAtFront { endUs = clockUs() }
+  }
+}
+
+/**
+ * B-3's tap, aimed from the host's own signals instead of a guessed delay. The guest's frames are seen from the host's side of
+ * Zipline ([FrameLog]'s begin and end); a preparation's call is a long frame (at least [longUs]). The rule: after [arm], wait for
+ * the END of the first long frame (a preparation call; with [requireLong] false, the end of any frame: the baseline arm, which
+ * has no preparation), then put the finger DOWN at the START of the next guest frame (the preparation's second call runs in it),
+ * and the activity lifts it after the bench's usual hold. If nothing qualifies within [capUs] the finger goes down anyway and the
+ * open says so ([missed]). The clock is the caller's: the state machine reads none.
+ */
+internal class TapAimer(private val longUs: Long = 8_000, private val capUs: Long = 3_000_000) {
+  private var armedAtUs = -1L
+  private var requireLong = true
+  private var sawEnd = false
+  private var fired = false
+  @Volatile var missed = false
+    private set
+
+  // Called from the Zipline thread (frames) and the main thread (the cap): every method is synchronized.
+  @Synchronized
+  fun arm(nowUs: Long, requireLong: Boolean) {
+    armedAtUs = nowUs
+    this.requireLong = requireLong
+    sawEnd = false
+    fired = false
+    missed = false
+  }
+
+  /** A guest frame ended: remembers it was the qualifying one (the finger goes down at the next frame's start, [frameStart]). */
+  @Synchronized
+  fun frameEnd(startUs: Long, endUs: Long) {
+    if (armedAtUs < 0 || fired || startUs < armedAtUs) return
+    if (!requireLong || endUs - startUs >= longUs) sawEnd = true
+  }
+
+  /** A guest frame started: true when this is the moment of the DOWN. */
+  @Synchronized
+  fun frameStart(us: Long): Boolean {
+    if (armedAtUs < 0 || fired || us < armedAtUs || !sawEnd) return false
+    fired = true
+    return true
+  }
+
+  /** The cap: true when the finger must go down now because no frame qualified in time. */
+  @Synchronized
+  fun tick(nowUs: Long): Boolean {
+    if (armedAtUs < 0 || fired || nowUs - armedAtUs < capUs) return false
+    fired = true
+    missed = true
+    return true
+  }
+
+  @Synchronized
+  fun disarm() {
+    armedAtUs = -1L
   }
 }

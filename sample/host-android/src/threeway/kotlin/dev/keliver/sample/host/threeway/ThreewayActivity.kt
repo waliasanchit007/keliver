@@ -7,6 +7,7 @@
   dev.keliver.compose.ExperimentalKeliverBackApi::class,
   dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class,
   dev.keliver.treehouse.KeliverFrameFoldApi::class,
+  dev.keliver.compose.core.composeui.KeliverWidgetDecoratorApi::class,
 )
 
 package dev.keliver.sample.host.threeway
@@ -44,10 +45,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -63,6 +66,8 @@ import dev.keliver.compose.gatea.composeui.LocalHostBackDispatcher
 import dev.keliver.compose.gatea.composeui.LocalRetainedReveal
 import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
 import dev.keliver.compose.core.composeui.LocalRevealReports
+import dev.keliver.compose.core.composeui.LocalWidgetDecorator
+import dev.keliver.compose.core.composeui.WidgetDecorator
 import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
@@ -430,6 +435,9 @@ class ThreewayActivity : ComponentActivity() {
             LocalHostBackDispatcher provides hostBack,
             // NF5 B5: the container's reveal reports (live, declined, skipped, timeouts) are tallied per open (RevealTally).
             LocalRevealReports provides if (core) tally::record else null,
+            // NF5 B5: the destination's first draw (README section 4): the core guest tags its detail's root, this decorator turns the
+            // tag into a probe that runs in the layout and the draw of a SHOWN entry (a hidden one is neither laid out nor drawn).
+            LocalWidgetDecorator provides if (core) destinationDecorator else null,
             LocalRetainedReveal provides r1Reveal,
             LocalIndication provides if (noRipple) NoIndication else LocalIndication.current,
           ) {
@@ -509,9 +517,17 @@ class ThreewayActivity : ComponentActivity() {
         if (fired) return
         fired = true
         recorder.mark(seq, "drawn", System.currentTimeMillis())
+        // NF5 B5: the same draw on the kit's one clock (microseconds, monotonic: README section 4), and its frame's END.
+        recorder.mark(seq, "u_drawnUs", B5Clock.nowUs())
+        // The destination's content is in this frame's tree (the detail's data, or a fetch detail's loading look): this draw is a
+        // destination draw too. A core arm that revealed its shell has had an earlier one (the decoration's), which stays first.
+        if (screen == "detail" || screen == "shell") destination.hit()
         // NF5 B5: the END of this frame's main-thread work (the message after the draw's), as `dataFrameEnd` below: `drawn` is the
         // draw's start, which the gates' "frame end" is not. Not the frame presented (that needs a trace).
-        main.postAtFrontOfQueue { recorder.mark(seq, "drawnEnd", System.currentTimeMillis()) }
+        main.postAtFrontOfQueue {
+          recorder.mark(seq, "drawnEnd", System.currentTimeMillis())
+          recorder.mark(seq, "u_drawnEndUs", B5Clock.nowUs())
+        }
         if (traceMarks) {
           Trace.beginSection("bench:drawn $screen $seq")
           Trace.endSection()
@@ -574,21 +590,29 @@ class ThreewayActivity : ComponentActivity() {
       accept: (String, Int) -> Boolean,
       pause: Long,
       press: (() -> Long)? = null,
+      // NF5 B5, B-3: the tap is aimed from the guest's frames (aimedTap) instead of made at once; `aimLong` false: the baseline arm.
+      aim: Boolean = false,
+      aimLong: Boolean = true,
     ) {
       fun run(before: LongArray?) {
         val timeout = Runnable {
           waiter = null
+          aimer.disarm()
+          ThreewayListener.onFrameStart = null
+          ThreewayListener.onFrameEnd = null
           log("""{"form":"$form","bench":"$bench","i":$i,"timeout":true}""")
           main.postDelayed({ next() }, pause)
         }
         // NF5 R1: the reveal's marks belong to the step whose tap follows (any earlier ones are dropped).
         r1Reveal?.takeMarks()
         val label = "$bench $i"
-        val tap = press?.invoke() ?: if (hold > 0) heldTap(xDp, yDp, hold, label) else tap(xDp, yDp, label)
-        // A system back (`sysback`): also the press's first draw, which shows the list when the host
-        // goes back on its own (`retainhost`) and is the guest's frame otherwise.
+        // The time the UP was dispatched (epoch ms); an aimed tap sets it when the finger lifts, which is before any content arrives.
+        var tapAt = 0L
+        if (aim) aimedTap(bench, xDp, yDp, label, aimLong) { tapAt = it } else tapAt = press?.invoke() ?: if (hold > 0) heldTap(xDp, yDp, hold, label) else tap(xDp, yDp, label)
+        // A system back (`sysback`): the press's first draw is kept only by the older series (the kit's back rows have none: a
+        // back's "first draw" is any draw of the window, README section 4).
         fun pressExtra(): Map<String, Long> =
-          if (press != null && firstDrawAfterPress > 0) mapOf("firstDraw" to firstDrawAfterPress - tap) else tapProbeValues(tap, bench, i)
+          if (press != null && firstDrawAfterPress > 0 && !b5Probes) mapOf("firstDraw" to firstDrawAfterPress - tapAt) else tapProbeValues(tapAt, bench, i)
         // The step's marks: the recorder's for its navigation, and the host reveal's (NF5 R1), if any.
         fun stepMarks(seq: Int): Map<String, Long> = recorder.take(seq) + r1Reveal?.takeMarks().orEmpty()
         waiter = { screen, seq ->
@@ -596,21 +620,26 @@ class ThreewayActivity : ComponentActivity() {
             waiter = null
             main.removeCallbacks(timeout)
             if (screen == "data") lastData = seq else lastNav = seq
+            // NF5 B5: the window of the guest's frames the NEXT open reads starts here, when a back's list or a reload's data was drawn
+            // (the preparation that follows is in it), on the kit's one clock.
+            if (bench == "back" || bench == "reload") windowStartUs = B5Clock.nowUs()
             // The container's reveal report for this open comes in the frame that ends it, which may be after the data's draw: on the
             // core form the line is written REPORT_SETTLE_MILLIS later (every time in it is already stamped), and the tally read then.
             fun finish() {
               if (before == null) {
-                log(result(bench, i, tap, seq, marks = stepMarks(seq), extra = pressExtra()))
+                log(result(bench, i, tapAt, seq, marks = stepMarks(seq), extra = pressExtra()))
                 main.postDelayed({ next() }, pause)
               } else {
                 val marks = stepMarks(seq)
                 readQuickJsMemory { after ->
-                  log(result(bench, i, tap, seq, marks, memory(before, after) + pressExtra()))
+                  log(result(bench, i, tapAt, seq, marks, memory(before, after) + pressExtra()))
                   main.postDelayed({ next() }, pause)
                 }
               }
             }
-            if (core) main.postDelayed(::finish, REPORT_SETTLE_MILLIS) else finish()
+            // Only an open has a reveal report to wait for: a back or a reload is logged at once (so the next step's aimed tap, which
+            // follows a reload's data, is armed while the preparation it aims at is still ahead).
+            if (core && (bench == "open" || bench == "open-prep")) main.postDelayed(::finish, REPORT_SETTLE_MILLIS) else finish()
           }
         }
         main.postDelayed(timeout, 20_000)
@@ -671,16 +700,28 @@ class ThreewayActivity : ComponentActivity() {
           iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, backPause)
         }
         // NF5 B5, B-3: a tap while a preparation call runs. 'Load 20' drops the prepared detail (the core guest's `load`
-        // discards it) and the new page prepares it again, one call per frame; the row is tapped `--ei prepdelay <ms>`
-        // (default 0) after that page's data is drawn, so the open lands in the preparation. Compared with `nav`'s
-        // opens, which land in none. `--ei n` laps.
+        // discards it) and the new page prepares it again, one call per frame. The tap is AIMED from the host's own view of the
+        // guest's frames (aimedTap, TapAimer): the finger goes down at the start of the guest frame after the first long one
+        // (a preparation call), and lifts after the usual hold; the baseline (`ret`, no preparation) is aimed at the first frame
+        // of the same rule. Each open says whether it landed (`n_landed`, from the host's frame log, the container's `notPrepared`
+        // and the entry's state), and laps go on past `--ei n` until `--ei landtarget` of them landed or `--ei lapcap` laps ran.
         "navprep" -> {
-          val prepDelay = intent.getIntExtra("prepdelay", 0).toLong()
-          for (i in 1..n) {
-            iteration("reload", i, widthDp() / 4, 80f, { s, seq -> s == "data" && seq > lastData }, prepDelay)
-            iteration("open-prep", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
+          val kindArm = "prepkind" in experimentSet
+          val landTarget = intent.getIntExtra("landtarget", 0)
+          val lapCap = intent.getIntExtra("lapcap", n)
+          val warmup = intent.getIntExtra("warmup", 0)
+          fun landed() = stepResults["open-prep"].orEmpty().count { it.optInt("i") > warmup && it.optLong("n_landed") == 1L }
+          fun lap(i: Int) {
+            iteration("reload", i, widthDp() / 4, 80f, { s, seq -> s == "data" && seq > lastData }, 0)
+            iteration("open-prep", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700, aim = true, aimLong = kindArm)
             iteration("back", i, 36f, 28f, { s, _ -> s == "list" }, backPause)
+            steps.addLast {
+              if (i < n || (landTarget > 0 && landed() < landTarget && i < lapCap)) lap(i + 1) else endOfSeries("navprep")
+              next()
+            }
           }
+          // The laps are queued one at a time (this series runs alone): its summary is queued by the last one.
+          lap(1)
         }
         // NF5 B5, B-9 and B-10: a browsing script. Each lap opens another row than the last, goes back, and every
         // fourth lap reloads the page first (which drops the prepared detail and prepares it again). One last open without
@@ -739,7 +780,7 @@ class ThreewayActivity : ComponentActivity() {
         }
         else -> log("""{"form":"$form","error":"unknown bench $bench"}""")
       }
-      endOfSeries(bench)
+      if (bench != "navprep") endOfSeries(bench)
     }
     next()
   }
@@ -760,6 +801,7 @@ class ThreewayActivity : ComponentActivity() {
       }
     }
     decor.viewTreeObserver.addOnDrawListener(listener)
+    armTapProbes("back")
     val at = System.currentTimeMillis()
     onBackPressedDispatcher.onBackPressed()
     return at
@@ -876,11 +918,64 @@ class ThreewayActivity : ComponentActivity() {
     val downTime = SystemClock.uptimeMillis()
     dispatch(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0), "bench:down $label")
     SystemClock.sleep(TAP_HOLD_MILLIS)
-    armTapProbes()
+    armTapProbes(label.substringBefore(' '))
     val upAt = System.currentTimeMillis()
     dispatch(MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0), "bench:up $label")
     return upAt
   }
+
+  /**
+   * NF5 B5, B-3: a tap AIMED at a preparation. The finger goes DOWN at the start of the guest frame after the first long one (a
+   * preparation's call: [TapAimer]), judged from the frames the host sees at `sendFrame`, and lifts [TAP_HOLD_MILLIS] later without
+   * blocking the main thread; [onUp] gets the UP's epoch ms. No delay is guessed: if no frame qualifies in 3 s the finger goes down anyway
+   * and the open says so (`n_aimMissed`). [requireLong] false is the baseline arm (no preparation: the first frame will do).
+   */
+  private fun aimedTap(bench: String, xDp: Float, yDp: Float, label: String, requireLong: Boolean, onUp: (Long) -> Unit) {
+    val content = findViewById<View>(android.R.id.content)
+    val location = IntArray(2)
+    content.getLocationInWindow(location)
+    val density = resources.displayMetrics.density
+    val x = location[0] + xDp * density
+    val y = location[1] + yDp * density
+    var down = false
+    val cap = object : Runnable {
+      override fun run() {
+        if (aimer.tick(B5Clock.nowUs())) release()
+        else if (!down) main.postDelayed(this, 250)
+      }
+    }
+    fun lift(downTime: Long) {
+      armTapProbes(bench)
+      val upAt = System.currentTimeMillis()
+      dispatch(MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0), "bench:up $label")
+      onUp(upAt)
+    }
+    releaseDown = {
+      if (!down) {
+        down = true
+        ThreewayListener.onFrameStart = null
+        ThreewayListener.onFrameEnd = null
+        main.removeCallbacks(cap)
+        aimMissed = aimer.missed
+        downFrameStartUs = ThreewayListener.frameLog.inFlightSinceUs()
+        val downTime = SystemClock.uptimeMillis()
+        dispatch(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0), "bench:down $label")
+        main.postDelayed({ lift(downTime) }, TAP_HOLD_MILLIS)
+      }
+    }
+    aimer.arm(B5Clock.nowUs(), requireLong)
+    ThreewayListener.onFrameEnd = { startUs, endUs -> aimer.frameEnd(startUs, endUs) }
+    ThreewayListener.onFrameStart = { us -> if (aimer.frameStart(us)) main.post { release() } }
+    aimed = true
+    main.postDelayed(cap, 250)
+  }
+
+  private var releaseDown: () -> Unit = {}
+  private fun release() = releaseDown()
+  private val aimer = TapAimer()
+  private var aimed = false
+  private var aimMissed = false
+  private var downFrameStartUs = 0L
 
   /**
    * A tap whose finger stays down [holdMillis] (`--ei hold`) without blocking the main thread, so the
@@ -904,29 +999,64 @@ class ThreewayActivity : ComponentActivity() {
   }
 
   /**
-   * NF5 B5: the first draw of the window after the tap's UP (`firstDraw`: the destination's first draw on every arm, the
-   * shell's under a reveal), and, with `x=mainlog`, the main thread's messages up to the frame of that draw. Armed on the
-   * `core` form and on native (the arms the kit compares); every other series is unchanged. Without a press ripple
-   * (`x=noripple`) the first draw after the UP is the open's own.
+   * NF5 B5 (README section 4): what the kit reads of a tap, on [B5Clock]. For an OPEN, `destUs` and `destEndUs`: the first frame in
+   * which a node of the DESTINATION is drawn (start of the draw, END of that frame's message), by the same kind of draw probe as the
+   * data's (`drawnUs`, `drawnEndUs`), on every arm: native and a guest's inline open take the draw of the composition that applied the
+   * destination's first content, a revealed shell takes the decoration of the shown destination (a hidden one is not laid out or
+   * drawn). Any other draw after the UP (a press highlight, a ripple, the list's own frame) is NOT one: the old `firstDraw` took
+   * it, and the dry run read 4 ms for an open whose data came at 53. A back or a reload has no destination: no field. With `x=mainlog`,
+   * the main thread's messages up to the frame of the destination's first draw. The older series keep their `firstDraw`
+   * (`x=firstdraw` outside `core` and native).
    */
-  private val tapProbes: Boolean get() = core || form == "native" || "firstdraw" in experimentSet
+  private val b5Probes: Boolean get() = core || form == "native"
+  private val tapProbes: Boolean get() = b5Probes || "firstdraw" in experimentSet
   private var firstDrawAfterTap = 0L
   private val mainLog: MainLog? by lazy { if ("mainlog" in experimentSet && !traceMarks) MainLog().also { it.install() } else null }
 
   private var firstDrawEndAfterTap = 0L
 
-  /** NF5 B5: the reveal's reports (the container's `LocalRevealReports`), and what they were and what the guest's frames did at the tap. */
+  /** The destination's first draw (README section 4): armed at an open's UP; hit by [destinationDecorator] and by the content's draw. */
+  private val destination = DestinationProbe({ B5Clock.nowUs() }, { block -> main.postAtFrontOfQueue { block() } })
+
+  private fun destinationHit() {
+    val first = destination.firstUs == 0L
+    destination.hit()
+    if (first && destination.firstUs != 0L) mainLog?.onFirstDraw()
+  }
+
+  private val destinationModifier: Modifier = Modifier.drawBehind { destinationHit() }.onGloballyPositioned { destinationHit() }
+
+  /** The core guest's tagged destination root (CoreThreewayApp's `testTag`, arriving as `ExtraSemantics`) gets [destinationModifier]. */
+  private val destinationDecorator = WidgetDecorator { modifier ->
+    var tagged = false
+    modifier.forEach { if (it.javaClass.simpleName == "ExtraSemantics" && it.toString().contains(DEST_TAG)) tagged = true }
+    if (tagged) destinationModifier else null
+  }
+
+  /** NF5 B5: the reveal's reports (the container's `LocalRevealReports`), and what they were at the tap. */
   private val tally = RevealTally()
   private var tallyAtTap: Map<String, Int> = emptyMap()
-  private var framesAtTap: FrameStats.Taken? = null
 
-  private fun armTapProbes() {
+  /** The UP on [B5Clock], the guest frame in flight at it (0: none), and the window of frames since the last back's or reload's data. */
+  private var upUs = 0L
+  private var upFrameStartUs = 0L
+  private var windowStartUs = 0L
+  private var framesWindow: List<FrameLog.Frame> = emptyList()
+
+  private fun armTapProbes(bench: String) {
     if (!tapProbes) return
     firstDrawAfterTap = 0L
     firstDrawEndAfterTap = 0L
-    if (core) {
-      tallyAtTap = tally.snapshot()
-      framesAtTap = ThreewayListener.frameStats.take()
+    if (b5Probes) {
+      upUs = B5Clock.nowUs()
+      upFrameStartUs = ThreewayListener.frameLog.inFlightSinceUs()
+      if (bench == "open" || bench == "open-prep") destination.arm() else destination.disarm()
+      if (core) {
+        tallyAtTap = tally.snapshot()
+        framesWindow = ThreewayListener.frameLog.between(windowStartUs, upUs)
+      }
+      mainLog?.arm()
+      return
     }
     mainLog?.arm()
     val decor = window.decorView
@@ -945,16 +1075,33 @@ class ThreewayActivity : ComponentActivity() {
     )
   }
 
-  /** The probes' values for the step that was just tapped at [tapAt]: `firstDraw` and the main thread's window. */
+  /** The probes' values for the step that was just tapped at [tapAt]. */
   private fun tapProbeValues(tapAt: Long, label: String, i: Int): Map<String, Long> {
-    if (!tapProbes || firstDrawAfterTap <= 0) return emptyMap()
-    val values = linkedMapOf("firstDraw" to firstDrawAfterTap - tapAt)
-    if (firstDrawEndAfterTap > 0) values["firstDrawEnd"] = firstDrawEndAfterTap - tapAt
-    // The display's refresh rate in tenths of Hz (a frame is 10000 / this ms): first draws are also read in frames.
-    values["n_hz10"] = (refreshHz() * 10).toLong()
-    if (core) {
-      values += tally.since(tallyAtTap)
-      framesAtTap?.let { values += FrameStats.fields(it) }
+    if (!tapProbes) return emptyMap()
+    val values = LinkedHashMap<String, Long>()
+    if (b5Probes) {
+      // The display's refresh rate in tenths of Hz (a frame is 10000 / this ms): times are also read in frames.
+      values["n_hz10"] = (refreshHz() * 10).toLong()
+      if (destination.firstUs != 0L) {
+        values["destUs"] = destination.firstUs - upUs
+        if (destination.endUs != 0L) values["destEndUs"] = destination.endUs - upUs
+      }
+      if (core) {
+        values += tally.since(tallyAtTap)
+        values += FrameWindow.fields(framesWindow)
+      }
+      if (aimed) {
+        aimed = false
+        values["n_aimed"] = 1L
+        if (aimMissed) values["n_aimMissed"] = 1L
+        values["n_downFrameUs"] = downFrameStartUs
+        values["n_upFrameUs"] = upFrameStartUs
+      }
+    } else {
+      if (firstDrawAfterTap <= 0) return emptyMap()
+      values["firstDraw"] = firstDrawAfterTap - tapAt
+      if (firstDrawEndAfterTap > 0) values["firstDrawEnd"] = firstDrawEndAfterTap - tapAt
+      values["n_hz10"] = (refreshHz() * 10).toLong()
     }
     val w = mainLog?.window()
     if (w != null) {
@@ -987,19 +1134,57 @@ class ThreewayActivity : ComponentActivity() {
     marks: Map<String, Long> = recorder.take(seq),
     extra: Map<String, Long> = emptyMap(),
   ): String {
-    // NF5 B5: the window of the guest's frames that the NEXT open reads starts here, at the end of a back or a reload (so it holds
-    // the preparation's frames after the pop or the new page, not the pop's own).
-    if (core && (bench == "back" || bench == "reload")) ThreewayListener.frameStats.take()
     val o = JSONObject().put("form", form).put("bench", bench).put("i", i).put("seq", seq)
     if (experiments.isNotEmpty()) o.put("x", experiments)
     // `n_*` are the guest's counters and summed durations (split experiment), not times; [extra]
-    // holds values too (QuickJS's memory around the step).
-    val (values, times) = marks.entries.partition { it.key.startsWith("n_") }
+    // holds values too (QuickJS's memory around the step). `u_*` are host times on the kit's one clock (microseconds, absolute):
+    // the line carries them as microseconds from the UP (`drawnUs`, `drawnEndUs`). Every other mark is a guest or host time in
+    // wall-clock milliseconds, from the UP in ms.
+    val (values, times) = marks.entries.partition { it.key.startsWith("n_") || it.key.startsWith("u_") }
     for ((name, at) in times.sortedBy { it.value }) o.put(name, at - tap)
-    for ((name, value) in values) o.put(name, value)
-    for ((name, value) in extra) o.put(name, value)
+    for ((name, value) in values) {
+      when {
+        name.startsWith("u_") -> o.put(name.removePrefix("u_"), value - upUs)
+        // The calls' wall-clock ends are the input of the call-to-frame lookup below, not a result.
+        name.startsWith("n_pce") -> Unit
+        else -> o.put(name, value)
+      }
+    }
+    for ((name, value) in extra) if (name != "n_downFrameUs" && name != "n_upFrameUs") o.put(name, value)
+    if (core && b5Probes && (bench == "open" || bench == "open-prep")) callEvidence(marks, extra).forEach { (name, value) -> o.put(name, value) }
     stepResults.getOrPut(bench) { mutableListOf() } += o
     return o.toString()
+  }
+
+  /**
+   * B1's "call + emit" and B-3's landing, per open, from the host's frame log (README section 4): each preparation call the guest's
+   * listener reported since the last open's tap is looked up as the frame that held it, and the frame in flight at the finger's
+   * DOWN and at its UP is asked whether it was one of them. `n_landed` is 1 when the finger met a preparation: a call in flight at
+   * the DOWN or the UP, or the container's `notPrepared` skip, or an entry the guest still had half done at the click.
+   */
+  private fun callEvidence(marks: Map<String, Long>, extra: Map<String, Long>): Map<String, Long> {
+    val calls = (0 until KindCallSlots).mapNotNull { k ->
+      val end = marks["n_pce$k"]
+      val len = marks["n_pcm$k"]
+      if (end != null && len != null) end to len else null
+    }
+    val log = ThreewayListener.frameLog
+    val r = CallFrames.associate(calls, log, B5Clock.wallOffsetUs())
+    val out = LinkedHashMap<String, Long>(CallFrames.fields(r))
+    val downFrame = extra["n_downFrameUs"] ?: 0L
+    val upFrame = extra["n_upFrameUs"] ?: 0L
+    val downIn = downFrame != 0L && downFrame in r.callFrameStarts
+    val upIn = upFrame != 0L && upFrame in r.callFrameStarts
+    if (extra.containsKey("n_aimed")) {
+      out["n_downInPrep"] = if (downIn) 1L else 0L
+      out["n_upInPrep"] = if (upIn) 1L else 0L
+      // How long the guest was still busy after the UP (the wait the tap saw): the frame in flight at the UP ends this long after it.
+      if (upFrame != 0L) log.endOf(upFrame)?.let { out["n_upLeftUs"] = it - upUs }
+    }
+    val skippedNotPrepared = (extra["n_hNotPrepared"] ?: 0L) > 0
+    val halfDone = marks["n_atTap"] == 1L
+    out["n_landed"] = if (downIn || upIn || skippedNotPrepared || halfDone) 1L else 0L
+    return out
   }
 
   private fun log(line: String) {
@@ -1041,6 +1226,10 @@ class ThreewayActivity : ComponentActivity() {
     /** The forms' first navigation number minus one (NAV_BASE in ThreewayScreens.kt and index.html). */
     const val NAV_BASE = 100_000
     const val SETTLE_MILLIS = 2_000L
+
+    /** NF5 B5: the test tag the core guest puts on its destination's root (CoreThreewayApp.kt), and how many calls an open reports. */
+    const val DEST_TAG = "b5.dest"
+    const val KindCallSlots = 8
 
     /** NF5 B5 (core form): the wait between an open's data drawn and its result line, for the container's reveal report. */
     const val REPORT_SETTLE_MILLIS = 150L
@@ -1284,11 +1473,15 @@ internal object ThreewayListener : EventListener.Factory {
   @Volatile var recordGuestFrames = false
 
   /**
-   * NF5 B5 (`x=core`): every guest frame's duration (call + the batch it sends) goes into [frameStats], which the bench reads at each
-   * tap (the frames of the window since the last step's result: the preparation's, B5Probes.kt). Costs one nanoTime pair and an add.
+   * NF5 B5 (`x=core`): every guest frame (call + the batch it sends), with its start and end on [B5Clock], goes into [frameLog]; the
+   * bench reads windows of it at each tap, looks up the frame that held each preparation call, and asks what was in flight at a tap
+   * (B5Probes.kt). [onFrameStart] and [onFrameEnd] (Zipline thread) are the aimed tap's signals. Costs two clock reads and an add.
    */
   @Volatile var recordFrameStats = false
-  val frameStats = FrameStats()
+  val frameLog = FrameLog()
+  @Volatile var onFrameStart: ((startUs: Long) -> Unit)? = null
+  @Volatile var onFrameEnd: ((startUs: Long, endUs: Long) -> Unit)? = null
+  @Volatile private var b5FrameStartUs = 0L
 
   /**
    * `x=trace`: a trace section around every non-suspending call into or out of the guest (set before
@@ -1358,6 +1551,12 @@ internal object ThreewayListener : EventListener.Factory {
       }
       if (!(recordGuestFrames || recordFrameStats) || !call.function.signature.startsWith("fun sendFrame(")) return null
       frameChanges = false
+      if (recordFrameStats) {
+        val us = B5Clock.nowUs()
+        b5FrameStartUs = us
+        frameLog.begin(us)
+        onFrameStart?.invoke(us)
+      }
       return System.nanoTime().also { guestFrameStartNs = it }
     }
 
@@ -1391,7 +1590,11 @@ internal object ThreewayListener : EventListener.Factory {
       if (startValue is Long) {
         val end = System.nanoTime()
         if (recordGuestFrames) guestFrames += longArrayOf(startValue, end - startValue, if (frameChanges) 1L else 0L)
-        if (recordFrameStats) frameStats.add(end - startValue)
+        if (recordFrameStats) {
+          val endUs = B5Clock.nowUs()
+          frameLog.end(endUs)
+          onFrameEnd?.invoke(b5FrameStartUs, endUs)
+        }
         lastGuestFrameEndNs = end
         guestFrameStartNs = 0L
       }

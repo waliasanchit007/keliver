@@ -81,17 +81,89 @@ class B5ProbesTest {
     assertEquals(null, f["n_hLiveMs"])
   }
 
-  @Test fun frameStatsKeepsTheLongestInMicrosecondsAndCountsTheOnesOverTheLimit() {
-    val stats = FrameStats()
-    stats.add(5_000_000)
-    stats.add(262_345_000)
-    stats.add(101_000_000)
-    val f = FrameStats.fields(stats.take())
+  /** A frame log with the frames given as (start ms, end ms): the clock is the test's own. */
+  private fun logOf(vararg frames: Pair<Long, Long>) = FrameLog().also { for ((s, e) in frames) { it.begin(s * 1000); it.end(e * 1000) } }
+
+  @Test fun theWindowIsTheFramesThatStartedBetweenTwoMomentsAndNotAnyCounterThatWasReset() {
+    // The preparation frames come AFTER the back's data was drawn (1000 ms) and before the next tap (2700 ms): in the window.
+    val log = logOf(980L to 984L, 1010L to 1070L, 1100L to 1103L, 1400L to 1530L, 2800L to 2802L)
+    val f = FrameWindow.fields(log.between(1_000_000, 2_700_000))
     assertEquals(3L, f["n_pfFrames"])
-    assertEquals(262_345L, f["n_pfMaxUs"])
-    assertEquals(2L, f["n_pfOver100"])
-    assertEquals(1L, f["n_pfOver200"])
-    // take() starts over.
-    assertEquals(0L, FrameStats.fields(stats.take())["n_pfFrames"])
+    assertEquals(130_000L, f["n_pfMaxUs"])
+    assertEquals(1L, f["n_pfOver100"])
+    assertEquals(0L, f["n_pfOver200"])
+    assertEquals(0L, FrameWindow.fields(log.between(3_000_000, 4_000_000))["n_pfFrames"])
+  }
+
+  @Test fun aCallIsLookedUpAsTheFrameThatHeldItAndTheFrameIsNeverShorterThanTheCall() {
+    // Wall clock = monotonic + 5_000_000 ms: the offset is 5e9 us. The call ended at wall 5_001_070 ms = mono 1070 ms.
+    val offsetUs = 5_000_000_000L
+    val log = logOf(1010L to 1074L, 1400L to 1432L)
+    val r = CallFrames.associate(listOf(5_001_070L to 60L, 5_001_430L to 30L, 5_009_000L to 20L), log, offsetUs)
+    assertEquals(3, r.calls)
+    assertEquals(2, r.found)
+    assertEquals(1, r.missing)
+    assertEquals(0, r.below)
+    assertEquals(64_000L, r.maxFrameUs)
+    assertEquals(listOf(64_000L, 32_000L, -1L), r.frameOfCallUs)
+    // A window that missed the frame of a call is found by the call being longer than every frame around it.
+    val broken = CallFrames.associate(listOf(5_001_070L to 60L), logOf(1060L to 1072L), offsetUs)
+    assertEquals(1, broken.below)
+  }
+
+  @Test fun theFrameInFlightIsNotInTheLogUntilItEnds() {
+    val log = FrameLog()
+    log.begin(10_000)
+    assertEquals(10_000L, log.inFlightSinceUs())
+    assertEquals(0, log.between(0, 100_000).size)
+    log.end(40_000)
+    assertEquals(0L, log.inFlightSinceUs())
+    assertEquals(40_000L, log.endOf(10_000))
+  }
+
+  @Test fun theDestinationIsTheFirstHitAfterTheUpAndNotAPressHighlightBeforeIt() {
+    var now = 0L
+    val later = ArrayList<() -> Unit>()
+    val probe = DestinationProbe({ now }, { later += it })
+    now = 100
+    probe.hit() // before the UP: ignored
+    assertEquals(0L, probe.firstUs)
+    probe.arm()
+    now = 5_000
+    probe.hit() // the destination's first frame
+    now = 5_400
+    probe.hit() // later hits do not move it
+    assertEquals(5_000L, probe.firstUs)
+    assertEquals(1, later.size)
+    now = 9_000
+    later[0]() // the end of that frame's message
+    assertEquals(9_000L, probe.endUs)
+    probe.arm()
+    assertEquals(0L, probe.firstUs)
+  }
+
+  @Test fun theAimedTapGoesDownAtTheStartOfTheFrameAfterTheFirstLongOne() {
+    val a = TapAimer(longUs = 8_000, capUs = 3_000_000)
+    a.arm(1_000_000, requireLong = true)
+    a.frameEnd(990_000, 1_001_000) // started before the arm: ignored
+    a.frameEnd(1_010_000, 1_012_000) // short: not a preparation
+    assertEquals(false, a.frameStart(1_020_000))
+    a.frameEnd(1_030_000, 1_048_000) // 18 ms: a call
+    assertEquals(true, a.frameStart(1_060_000))
+    assertEquals(false, a.frameStart(1_080_000)) // once
+    assertEquals(false, a.missed)
+  }
+
+  @Test fun theBaselineAimsAtTheSameMomentOfAnyFrameAndAGivenUpAimSaysSo() {
+    val base = TapAimer()
+    base.arm(0, requireLong = false)
+    base.frameEnd(5_000, 6_000)
+    assertEquals(true, base.frameStart(20_000))
+    val lost = TapAimer(capUs = 1_000_000)
+    lost.arm(0, requireLong = true)
+    assertEquals(false, lost.tick(900_000))
+    assertEquals(true, lost.tick(1_000_000))
+    assertEquals(true, lost.missed)
+    assertEquals(false, lost.tick(2_000_000)) // once
   }
 }

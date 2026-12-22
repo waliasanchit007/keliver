@@ -347,6 +347,13 @@ internal fun FetchedDetailScreen(id: Int?, api: ThreewayApi, nav: Int, marks: Th
   }
   val loaded = item
   if (loaded == null) {
+    // NF5 B5: the loading look is the destination's own first content (a hidden prepared shell reports nothing): the host takes the
+    // first draw of its composition as the destination's first draw, as it takes `composed("detail")`'s for the data.
+    val hidden = LocalDetailHidden.current
+    DisposableEffect(nav, hidden) {
+      if (!hidden) marks.composed("shell", NAV_BASE + nav)
+      onDispose {}
+    }
     Header("", onBack = onBack)
     Text("Loading…", Modifier.padding(16.dp), color = Muted, fontSize = 14.sp)
   } else if (marks.heavyDetail) {
