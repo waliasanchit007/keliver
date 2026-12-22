@@ -115,3 +115,12 @@ Changes since:
   (`COMPOSE_KEY`, `COMPOSE_ITEM`, `composeKeyOk` and their KDoc). One file moves, `BundleIndex.kt`, one line in each of the
   four manifests, and nothing else. No behaviour change on the 0.4 line: it declares no generated level, so it refuses every
   bundle that carries `keliver.compose`, with or without `extras`. Recomputed from the selftest's own output.
+- All four, deliberately (the first start, when the server cannot be reached at once): the shared
+  `StartPolicy.kt` gains `lookupAgainAfter` (and `StartPolicyTest.kt` its test), and on Android
+  `KeliverHost.kt` uses it (a start with nothing cached asks again, within the lookup's 10 s, after a
+  request that got no answer; "No bundle" is looked up again when a screen comes back to the front)
+  and `KeliverScreen.kt`'s default unavailable screen offers Try again for "No bundle". The 0.4 line
+  gets the same behaviour change, because the host Kotlin is one source for every line: a first start
+  that used to show "No bundle" after one 5 s connect now tries for the rest of the 10 s it already had.
+  The iOS manifests move for `StartPolicy.kt` and `StartPolicyTest.kt` only (iOS does not call it yet).
+  Hashes taken from the selftests' own FAIL lines (old and new, file by file); nothing else moved.
