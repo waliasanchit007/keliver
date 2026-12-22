@@ -62,8 +62,14 @@ entry; it is not parked afterwards).
   nothing, so there is nothing to leak.
 - **A dropped kind stays unprepared.** A tap during preparation, a park check that disposes the entry, `discard` or
   `replaceAll` leave the kind with no entry, and `KeliverNavPrepare` prepares once, when it enters the composition: while
-  the screen that calls it stays composed the kind is **not** prepared again (the next tap composes inline). Re-preparation
-  is B3's (the idle policy). Until then, leaving and re-entering the calling screen is what prepares it again.
+  the screen that calls it stays composed the kind is **not** prepared again (the next tap composes inline), **unless the
+  controller's gate is a `KeliverNavIdle`** (B3a: `controller.preparationGate = KeliverNavIdle(ready = { data.isNotEmpty() })`).
+  Under it a kind is prepared only while the app is idle (the first screen ready, in front, no touch down or fling, nothing
+  changed in the guest for `quietMillis`, 300 by default), and a dropped kind is prepared again at the next quiet period while
+  its screen is in front, except a `tooSlow` kind, and at most `maxReprepares` (3) times in a row (counted; a park that passes
+  its check starts the count over). Memory pressure and the background drop every prepared kind; nothing is prepared again
+  until the app is back in front. Without the idle gate nothing of this applies: leaving and re-entering the calling screen is
+  what prepares it again. The host events that feed `KeliverNavHostSignals` are B3b's.
 - At most two kinds are prepared or parked at once, a park included: a third kind's popped entry is disposed.
 
 ## Not in S1

@@ -514,6 +514,8 @@ until an `up` plus the quiet period, the order kinds are prepared in, discard on
 background, and "no new section starts after a press" as its test. B3 touches no code in the entry controller:
 the seam is the gate and `discardAll`.
 
+**B3a status (2026-12-22): the guest half is built, draft PR `feat/nf5-b3a-idle-policy`** (`KeliverNavIdle`, `KeliverNavHostSignals`, preparing again, behind `ExperimentalKeliverNavKindApi`; the host events and templates are B3b). Where the text above was wrong: the seam was **not enough**. Preparing a dropped kind again needs the controller to know which kinds a screen wants (`KeliverNavPrepare` now registers them, in composed order, with the screen that composed them), so B3a does touch `KindController` (a registry and one more driver loop, nothing in the entry machinery).
+
 ## 4. The rules SECTIONS.md left to B2
 
 ### 4.1 The late-appearing section (B0b as built)
