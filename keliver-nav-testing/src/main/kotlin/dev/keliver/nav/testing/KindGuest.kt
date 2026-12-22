@@ -80,6 +80,22 @@ internal sealed interface FireResult {
  * Boolean), so the one that decodes IS the event's type. A type outside these (an object, a list) is not made up: the event is
  * listed as not fired.
  */
+/**
+ * Whether [e], thrown by the guest's `sendEvent`, came out of the APP's handler and not out of the decoding of the event's arguments:
+ * between the throw and the adapter's own frame there is a frame of a class that is neither the platform's, kotlinx's, nor the
+ * protocol's generated code (an app's lambda). Decoding fails inside kotlinx.serialization and the generated protocol classes only.
+ */
+private fun thrownByTheAppsHandler(e: Throwable): Boolean {
+  for (frame in e.stackTrace) {
+    val c = frame.className
+    if (c.endsWith("GuestProtocolAdapter")) return false
+    val library = c.startsWith("kotlin.") || c.startsWith("kotlinx.") || c.startsWith("java.") || c.startsWith("jdk.") ||
+      c.startsWith("sun.") || c.startsWith("androidx.") || c.contains("Protocol") || c.contains("Serializ")
+    if (!library) return true
+  }
+  return false
+}
+
 private val ArgumentGuesses: List<JsonElement> = listOf(JsonPrimitive(true), JsonPrimitive(0), JsonPrimitive("keliver-test"))
 private const val MAX_EVENT_ARGUMENTS = 4
 
@@ -149,12 +165,16 @@ internal class KindGuest<R : Any, A : R>(
         adapter.sendEvent(Event(Id(event.id), EventTag(event.tag), args.toList()))
         break
       } catch (e: SerializationException) {
+        // The decoding worked and the app's own handler threw (a SerializationException it raised itself): that is its exception,
+        // not a wrong guess of an argument's type.
+        if (thrownByTheAppsHandler(e)) return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
         // Only a slot the search added (one past the fixed arguments) is retried with another type.
         val slot = args.lastIndex
         if (slot < event.fixedArgs.size || tried[slot] + 1 >= ArgumentGuesses.size) return FireResult.NeedsArguments
         tried[slot]++
         args[slot] = ArgumentGuesses[tried[slot]]
       } catch (e: IndexOutOfBoundsException) {
+        if (thrownByTheAppsHandler(e)) return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
         if (args.size >= MAX_EVENT_ARGUMENTS) return FireResult.NeedsArguments
         args += ArgumentGuesses[0]
         tried += 0

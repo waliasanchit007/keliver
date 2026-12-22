@@ -94,7 +94,8 @@ class FakeStorage(private val log: KindCallLog) {
 }
 
 class FakeAnalytics(private val log: KindCallLog) {
-  fun event(name: String) = log.callNow(KindChannel.Other, name, "analytics") { }
+  /** [oncePerVisit] is THIS FAKE's declaration (the fixture's), never the app's: an event that must happen once in a visit. */
+  fun event(name: String, oncePerVisit: Boolean = name == "screen viewed") = log.callNow(KindChannel.Other, name, "analytics", oncePerVisit) { }
 }
 
 val LocalHttp = compositionLocalOf<FakeHttp> { error("no http") }
@@ -239,17 +240,12 @@ object GoodKinds {
     LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
     LaunchedOnceShown(route) { if (route != null) analytics.event("screen viewed") }
     LaunchedOnReturn(route) { if (route != null) analytics.event("returned") }
-    // A poll every 500 ms of the guest's frame clock. (Not `delay`: a kind's effects run on keliver-nav's HeldDispatcher, which has
-    // no `Delay`, so a `delay` there waits in real time, outside the test's virtual time.)
+    // A poll every 500 ms with an ordinary `delay` (the app writes nothing for the harness): virtual time reaches it.
     LaunchedWhileVisible(route) {
       if (route != null) {
-        var last = androidx.compose.runtime.withFrameNanos { it }
         while (true) {
-          val now = androidx.compose.runtime.withFrameNanos { it }
-          if (now - last >= 500_000_000L) {
-            last = now
-            http.get("/poll")
-          }
+          delay(500)
+          http.get("/poll")
         }
       }
     }
@@ -258,6 +254,50 @@ object GoodKinds {
       Text(name ?: "Loading…")
       Button(onClick = { route?.let { nav.navigate(Route.Other(it.id)) } }) { Text("More") }
     }
+  }
+
+  /**
+   * Calls that repeat in a visit and are right: a `LaunchedWhileVisible` poll through a BRIDGE (the `Other` channel, labelled
+   * "bridge"), one event logged for each of two rows, and a call made again on every recomposition once there is a route. None is
+   * marked once-per-visit, so the app writes nothing for the harness.
+   */
+  val FetchWithRepeatedCalls = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    if (route != null) {
+      SideEffect { analytics.event("rendered", false) }
+    }
+    LaunchedWhileVisible(route) {
+      if (route != null) {
+        while (true) {
+          delay(500)
+          analytics.event("bridge poll", false)
+        }
+      }
+    }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      for (row in 0..1) {
+        Text("row $row")
+        LaunchedEffect(route) { if (route != null) analytics.event("row viewed", false) }
+      }
+    }
+  }
+
+  /** A debounce: the load starts after a 300 ms `delay`, which virtual time reaches. */
+  val FetchAfterADebounce = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) {
+      if (route != null) {
+        delay(300)
+        name = http.get("/user/${route.id}")
+      }
+    }
+    Screen(name)
   }
 
   /** Events that take arguments: a checkbox (a Boolean) and a clickable column (a modifier event), both reading the route as it is NOW. */
@@ -507,6 +547,35 @@ object BrokenKinds {
       Text(name ?: "Loading…")
       Button(onClick = { first[0]?.let { nav.navigate(Route.Other(it.id)) } }) { Text("More") }
     }
+  }
+
+  /** An app's own handler that parses a string and throws a SerializationException, in both runs. */
+  val HandlerThrowsSerializationException = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    var checked by remember(route) { mutableStateOf(false) }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Checkbox(checked = checked, onCheckedChange = { throw kotlinx.serialization.SerializationException("not a number: $it") })
+    }
+  }
+
+  /** A call made after a `delay` in the SHELL's own effect (not keyed on the route): the late call of a debounce, which must be seen. */
+  val LateCallAfterADelayInTheShell = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    val scope = LocalAppScope.current
+    SideEffect { // a plain body runs at prepare time and starts a coroutine that calls after a debounce
+      scope.launch {
+        delay(300)
+        analytics.event("late")
+      }
+    }
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    Screen(name)
   }
 
   /** "Screen viewed" fired for the SHELL: a DisposableEffect body runs when the content is composed, at prepare time. */

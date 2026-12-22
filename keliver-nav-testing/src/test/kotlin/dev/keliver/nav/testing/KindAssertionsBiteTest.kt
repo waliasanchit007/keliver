@@ -161,6 +161,40 @@ class KindAssertionsBiteTest {
     assertInertAfterVisit(BrokenKinds.ViewedTwiceInAVisit, fixtures())
   }
 
+  // "Once per visit" is the FIXTURE's marker: an unmarked call may repeat, and the same call marked fails.
+  @Test
+  fun repeatedUnmarkedCallsInAVisitAreFine() {
+    val f = fixtures()
+    assertInertWhenPrepared(GoodKinds.FetchWithRepeatedCalls, f)
+    assertInertAfterVisit(GoodKinds.FetchWithRepeatedCalls, f)
+    assertRebindEquivalent(GoodKinds.FetchWithRepeatedCalls, f)
+  }
+
+  // delay: virtual time reaches a kind's own effect.
+  @Test
+  fun aLoadAfterADebouncePassesDataArrival() {
+    assertDataArrival(GoodKinds.FetchAfterADebounce, fixtures())
+    assertRebindEquivalent(GoodKinds.FetchAfterADebounce, fixtures())
+  }
+
+  @Test
+  fun aLateCallAfterADelayInTheShellFails() = expectFailure("assertInertWhenPrepared", "kind 'profile'", "Rule: I6", "analytics \"late\"") {
+    assertInertWhenPrepared(BrokenKinds.LateCallAfterADelayInTheShell, fixtures())
+  }
+
+  // An exception from the app's own handler is reported as that, and listed.
+  @Test
+  fun aHandlerThatThrowsASerializationExceptionIsNotAWrongArgumentType() = kotlinx.coroutines.test.runTest {
+    val g = KindGuest(this, BrokenKinds.HandlerThrowsSerializationException, fixtures(), KindCallLog(KindCapabilityMode.AnswerAtOnce))
+    g.prepare()
+    g.bind(Route.Profile(7))
+    g.runFor(6, 100)
+    val results = g.tree.kindEventCandidates(bound = true).filter { it.notFiredBecause == null }.map { g.fire(it) }
+    val done = kotlin.test.assertIs<FireResult.Done>(results.firstOrNull { it !is FireResult.NotAnEvent }, "the handler ran and threw: not NeedsArguments: $results")
+    kotlin.test.assertContains(done.threw.orEmpty(), "not a number: true")
+    g.close()
+  }
+
   // O5: animated values are compared (the frame clock is virtual time), not exempted.
   @Test
   fun shellIsLoadingUiComparesAnAnimationThatStartsAtTheWrongPhase() = expectFailure("assertShellIsLoadingUi", "kind 'profile'", "sample route Profile(id=", "Rule: M7", "its loading UI", "Loading...") {

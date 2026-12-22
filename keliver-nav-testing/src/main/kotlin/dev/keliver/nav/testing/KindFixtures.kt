@@ -52,8 +52,17 @@ public enum class KindChannel { Network, Storage, Other }
 /**
  * One call a kind made to a capability: its [channel], the app's own word for what it went through ([label]: `"http"`,
  * `"bridge"`, `"analytics"`; the channel's name by default) and [what] it asked.
+ *
+ * [oncePerVisit] is the TEST FIXTURE's marker, never app code: a fake that stands for something that must happen once in a visit
+ * (a "screen viewed", a read marked seen) sets it on the calls it records, and `assertInertAfterVisit` then fails an equal call made
+ * twice in one visit. A call without it may repeat (a poll, an event logged for two rows, a call made again on recomposition).
  */
-public data class KindCall(val channel: KindChannel, val what: String, val label: String = channel.name.lowercase()) {
+public data class KindCall(
+  val channel: KindChannel,
+  val what: String,
+  val label: String = channel.name.lowercase(),
+  val oncePerVisit: Boolean = false,
+) {
   override fun toString(): String = "$label \"$what\""
 }
 
@@ -93,8 +102,8 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
   }
 
   /** A suspending call: recorded, then failed, never answered or answered by [answer], as [mode] says. */
-  public suspend fun <T> call(channel: KindChannel, what: String, label: String = channel.name.lowercase(), answer: () -> T): T {
-    val call = KindCall(channel, what, label)
+  public suspend fun <T> call(channel: KindChannel, what: String, label: String = channel.name.lowercase(), oncePerVisit: Boolean = false, answer: () -> T): T {
+    val call = KindCall(channel, what, label, oncePerVisit)
     record(call)
     return when (mode) {
       KindCapabilityMode.FailOnAnyCall -> throw KindCapabilityCalled(call)
@@ -110,7 +119,10 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
     }
   }
 
-  /** How many suspending calls are held now ([KindCapabilityMode.HoldUntilReleased]) and have not been answered or cancelled. */
+  /**
+   * How many held suspending calls ([KindCapabilityMode.HoldUntilReleased]) have a caller still waiting. Cancelling a caller does not
+   * cancel its gate, so a call whose caller was cancelled is counted as well: harmless, since releasing it answers nobody.
+   */
   internal val heldCount: Int get() = synchronized(recorded) { held.count { it.isActive } }
 
   /** Answers every held call now: the late answers. A call whose coroutine was cancelled meanwhile is not answered (as it would not be). */
@@ -120,8 +132,8 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
   }
 
   /** A plain call (a storage read, an analytics event): recorded; fails in [KindCapabilityMode.FailOnAnyCall], else [answer]. */
-  public fun <T> callNow(channel: KindChannel, what: String, label: String = channel.name.lowercase(), answer: () -> T): T {
-    val call = KindCall(channel, what, label)
+  public fun <T> callNow(channel: KindChannel, what: String, label: String = channel.name.lowercase(), oncePerVisit: Boolean = false, answer: () -> T): T {
+    val call = KindCall(channel, what, label, oncePerVisit)
     record(call)
     if (mode == KindCapabilityMode.FailOnAnyCall) throw KindCapabilityCalled(call)
     return answer()

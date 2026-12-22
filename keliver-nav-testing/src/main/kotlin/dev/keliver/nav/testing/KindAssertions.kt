@@ -173,9 +173,11 @@ public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fi
       }
       requireRecorded(name, kind, sample, visit)
       // A per-visit event (a "screen viewed", a mark as read) happens once in a visit: LaunchedOnceShown restarts when its keys change.
-      val twice = visit.filter { it.channel == KindChannel.Other }.groupingBy { it }.eachCount().filterValues { it > 1 }
+      // Only a call the fixture's fake MARKED `oncePerVisit` is held to it: a poll, an event logged for two rows or a call made again on
+      // recomposition may repeat, and the app writes nothing for the harness.
+      val twice = visit.filter { it.oncePerVisit }.groupingBy { it }.eachCount().filterValues { it > 1 }
       if (twice.isNotEmpty()) {
-        fail(name, kind.id, sample, "I7: what happens once per visit (an analytics event, a read marked seen) happens once in the visit to $sample", "In one visit it happened more than once: ${twice.entries.joinToString { "${it.key} x${it.value}" }}. An effect that restarts when a key changes runs again: key `LaunchedOnceShown`/`LaunchedEffect` on the route alone, never on data that arrives during the visit, and do not write the same event in two effects.")
+        fail(name, kind.id, sample, "I7: what the fixture marks as once per visit (an analytics event, a read marked seen) happens once in the visit to $sample", "In one visit it happened more than once: ${twice.entries.joinToString { "${it.key} x${it.value}" }}. An effect that restarts when a key changes runs again: key `LaunchedOnceShown`/`LaunchedEffect` on the route alone, never on data that arrives during the visit, and do not write the same event in two effects.")
       }
       val rule = "I6: after the park nothing of the visit is alive: no coroutine, no call"
       val hint = "Launch the visit's work in a LaunchedEffect keyed on the route, not into a scope that outlives it."
@@ -193,7 +195,7 @@ public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fi
 }
 
 /** What every event of the kind's content did, one line each; and the events the harness could not fire. */
-private class EventOutcomes(val lines: List<String>, val notFired: List<String>)
+private class EventOutcomes(val lines: List<String>, val notFired: List<String>, val threw: List<String>)
 
 /**
  * Fires each event the bound kind offers, with no arguments, putting the stack back after each. An event with arguments the harness
@@ -203,6 +205,7 @@ private fun <R : Any, A : R> KindGuest<R, A>.fireAll(): EventOutcomes {
   val stack0 = stack
   val lines = mutableListOf<String>()
   val notFired = mutableListOf<String>()
+  val threw = mutableListOf<String>()
   var i = 0
   while (i < tree.kindEventCandidates(bound = true).size && i < 200) {
     val event = tree.kindEventCandidates(bound = true)[i]
@@ -212,14 +215,17 @@ private fun <R : Any, A : R> KindGuest<R, A>.fireAll(): EventOutcomes {
       when (val r = fire(event)) {
         FireResult.NotAnEvent -> Unit
         FireResult.NeedsArguments -> notFired += "$event (its arguments are of a type other than Boolean, Int, Double or String)"
-        is FireResult.Done -> lines += "#$i $event${if (r.args.isEmpty()) "" else " with ${r.args}"}: calls ${r.calls}, stack after ${r.stack}${r.threw?.let { ", $it" }.orEmpty()}"
+        is FireResult.Done -> {
+          lines += "#$i $event${if (r.args.isEmpty()) "" else " with ${r.args}"}: calls ${r.calls}, stack after ${r.stack}${r.threw?.let { ", $it" }.orEmpty()}"
+          r.threw?.let { threw += "$event: $it" }
+        }
       }
     }
     restoreStack(stack0)
     runFor(3, 100)
     i++
   }
-  return EventOutcomes(lines, notFired)
+  return EventOutcomes(lines, notFired, threw)
 }
 
 /**
@@ -236,6 +242,8 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
     fail(name, kind.id, kind.samples.first(), "I7: a rebind is checked from one sample to another", "The kind declares one sample: add another.")
   }
   val notFired = linkedSetOf<String>()
+  val lateNotRun = linkedSetOf<String>()
+  val threw = linkedSetOf<String>()
   runTest {
     for (n in kind.samples) {
       for (m in kind.samples) {
@@ -279,6 +287,9 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
             g.runFor(VISIT_FRAMES - VISIT_FRAMES / 2, VISIT_STEP_MILLIS)
             g.tree.kindDump(bound = true)
           }
+          if (held == 0 && kind.dataArrives != KeliverNavDataArrives.Arguments) {
+            lateNotRun += "$m -> $n"
+          }
           if (held > 0 && late.isEmpty() && fresh.isNotEmpty()) {
             fail(name, kind.id, n, "I6: a visit left while its request is still out leaves nothing running, so the entry is parked and the next tap binds it", "After the visit to $m (its request not yet answered) the entry was not parked but disposed, so the rebind to $n composed nothing prepared: something of the visit still runs after the pop (a loop that is not keyed on the route, such as an animation that runs for as long as the data is awaited). Key it on the route, so that the park ends it.")
           }
@@ -304,6 +315,8 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
         }
         notFired += fresh.notFired
         notFired += rebound.notFired
+        threw += fresh.threw
+        threw += rebound.threw
         if (fresh.lines != rebound.lines) {
           val i = fresh.lines.indices.firstOrNull { it >= rebound.lines.size || fresh.lines[it] != rebound.lines[it] } ?: fresh.lines.size
           fail(name, kind.id, n, "I7: each event of a kind rebound to $n after a visit to $m does what the same event of a fresh bind to $n does", "A fresh bind: ${fresh.lines.getOrNull(i) ?: "(no such event)"}. After the visit to $m: ${rebound.lines.getOrNull(i) ?: "(no such event)"}. A handler remembered without the route as its key still acts on $m.${notFiredNote(notFired)}")
@@ -311,6 +324,10 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
       }
     }
   }
+  if (lateNotRun.isNotEmpty()) {
+    println("$name: kind '${kind.id}': the late-answer check did not run for ${lateNotRun.joinToString()}: no request was still out after the visit's ${VISIT_FRAMES * VISIT_STEP_MILLIS} ms of virtual time (a kind that declares ${kind.dataArrives} makes one; one that starts after a longer delay is not seen).")
+  }
+  if (threw.isNotEmpty()) println("$name: kind '${kind.id}': the app's own handler threw when fired, the same in both runs (so it passes; listed so that it is seen): ${threw.joinToString()}.")
   if (notFired.isNotEmpty()) println("$name: kind '${kind.id}': events not fired (the harness cannot make up their arguments): ${notFired.joinToString()}.")
 }
 
@@ -380,6 +397,10 @@ private class Look(val sample: Any?, val now: List<GuestNode>, val again: List<G
  * compared:** the guest's frame clock is virtual time, so the bound kind and the shell are at the same phase when both are as old as
  * the prepare (an animation of time starts at its first frame). The one exemption left is a value that changes with FRAMES while
  * no time passes (a counter of frames, which is not an animation of time); it is printed, so it never hides.
+ *
+ * **What this covers:** the shell's FIRST phase only. The prepared shell's effects are held, so it never moves off the phase of its
+ * first frame, and the comparison is of the bound kind at that phase. Two infinite animations of different periods therefore give
+ * no false red, and an animation that differs only LATER in its cycle is not compared.
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
