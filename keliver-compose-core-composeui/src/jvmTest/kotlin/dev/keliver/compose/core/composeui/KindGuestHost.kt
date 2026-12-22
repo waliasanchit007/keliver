@@ -23,16 +23,20 @@ import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.Change
+import dev.keliver.protocol.Event
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocolAdapter
 import dev.keliver.protocol.host.UiChange
+import dev.keliver.protocol.host.UiEvent
+import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.protocol.host.hostRedwoodVersion
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import dev.keliver.widget.EventBatch
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -87,12 +91,34 @@ internal class KindGuestHost(backDispatcher: OnBackPressedDispatcher? = null) {
   /** The batches the guest produced, each as it was sent (a test reads what travelled, and that nothing travelled). */
   val batches = mutableListOf<List<Change>>()
 
+  /**
+   * What the host sent, one entry per Zipline task, each the events of the task in the order they were handled by the guest. A sink
+   * that honours [EventBatch] (as `TreehouseAppContent`'s does) makes one task of what a batch holds, so a test reads whether the
+   * reveal and the click shared one, and in which order. [pumps] counts the guest's frames, to say none ran inside a task.
+   */
+  val tasks = mutableListOf<List<Event>>()
+  var pumps = 0
+    private set
+
+  private val sink = object : UiEventSink {
+    override fun sendEvent(uiEvent: UiEvent) {
+      if (EventBatch.take(this, uiEvent, ::deliver)) return
+      deliver(listOf(uiEvent))
+    }
+
+    private fun deliver(events: List<Any>) {
+      val protocol = events.map { (it as UiEvent).toProtocol() }
+      tasks += protocol
+      for (event in protocol) guestAdapter.sendEvent(event)
+    }
+  }
+
   private val hostAdapter = HostProtocolAdapter(
     guestVersion = guestRedwoodVersion,
     container = root,
     protocol = protocol,
     widgetSystem = coreWidgetSystem(null),
-    eventSink = { event -> guestAdapter.sendEvent(event.toProtocol()) },
+    eventSink = sink,
     leakDetector = LeakDetector.none(),
   )
 
@@ -104,6 +130,7 @@ internal class KindGuestHost(backDispatcher: OnBackPressedDispatcher? = null) {
   fun pump(clock: BroadcastFrameClock = mainClock): Boolean {
     Snapshot.sendApplyNotifications()
     frameNanos += 16_666_667L
+    pumps++
     clock.sendFrame(frameNanos)
     Snapshot.sendApplyNotifications()
     val changes = guestAdapter.takeChanges()
