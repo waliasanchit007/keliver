@@ -16,7 +16,10 @@
 package dev.keliver.nav.entry
 
 import androidx.compose.runtime.Applier
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -55,6 +58,9 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   var kinds: KeliverNavKinds<R>? = null
 
   var env: KindEnv? = null
+
+  /** The reveal engine, while a container attached a channel (NF5 B2 S6); null: no reveals, everything as before. */
+  var reveal: RevealEngine<R>? by mutableStateOf(null)
 
   /** Prepared or parked entries, at most one per kind, in the order they were made. */
   val prepared: SnapshotStateList<KindEntry<R>> = mutableStateListOf()
@@ -172,10 +178,13 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     entry.parkPending = false
     entry.parkRecord = null
     entry.parkReported.clear()
+    // A revealed bind counts its first show at revealLive (3.2); any other bind, now.
+    val revealed = reveal?.isRevealing(entry.nav.id) == true
     Snapshot.withMutableSnapshot {
       prepared.remove(entry)
       entry.route = kind.match(route)
       entry.epoch++
+      entry.visitShows = if (revealed) 0 else 1
       entry.nav.route = route
       entry.phase = KindPhase.Bound
       controller.entries.add(entry.nav)

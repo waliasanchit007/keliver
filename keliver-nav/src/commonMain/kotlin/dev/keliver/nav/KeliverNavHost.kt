@@ -35,6 +35,7 @@ import dev.keliver.nav.entry.KindContentHost
 import dev.keliver.nav.entry.KindDriver
 import dev.keliver.nav.entry.KindEntryEmit
 import dev.keliver.nav.entry.KindEnv
+import dev.keliver.nav.entry.RevealAnswers
 import kotlin.coroutines.ContinuationInterceptor
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -237,8 +238,13 @@ private fun <R : Any> KeliverNavHostImpl(
       )
     }
     KindDriver(kindController)
+    RevealAnswers(kindController)
     DisposableEffect(controller) {
-      onDispose { kindController.discardAll() }
+      onDispose {
+        kindController.discardAll()
+        kindController.reveal?.close()
+        kindController.reveal = null
+      }
     }
   } else {
     kindController.env = null

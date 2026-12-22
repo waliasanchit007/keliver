@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import dev.keliver.nav.entry.KindController
 import dev.keliver.nav.entry.KindEntry
+import dev.keliver.nav.entry.RevealEngine
 
 /**
  * Guest-side typed navigation controller. Owns a back stack of routes
@@ -146,9 +147,30 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    */
   public fun pop(): Boolean {
     prepared = null
-    if (entries.size <= 1) return false
-    kindController.afterRemove(entries.removeAt(entries.lastIndex), park = true)
-    return true
+    return popTop() != null
+  }
+
+  /** Pops the top entry (parking or disposing a kind's as [pop] does); null at the root. Does not touch [prepared]. */
+  internal fun popTop(): NavEntry<R>? {
+    if (entries.size <= 1) return null
+    val popped = entries.removeAt(entries.lastIndex)
+    kindController.afterRemove(popped, park = true)
+    return popped
+  }
+
+  /**
+   * Attaches the guest's reveal engine (NF5 B2 S6, docs/SHOW_BEFORE_COMPUTE.md 3.2) to [channel] and returns its event
+   * entry points, which the container's `reveal`, `cancelReveal` and `revealLive` events call (B4). An earlier engine is
+   * closed. The engine answers and cancels only where the host has kinds active ([KeliverNavKinds] on a host with
+   * retained container 2); nothing is attached unless a host with the reveal feature calls this, so an app without it
+   * behaves as before.
+   */
+  @ExperimentalKeliverNavKindApi
+  public fun attachRevealChannel(channel: RevealChannel): KeliverNavReveal {
+    kindController.reveal?.close()
+    val engine = RevealEngine(this, channel)
+    kindController.reveal = engine
+    return engine
   }
 
   /**
