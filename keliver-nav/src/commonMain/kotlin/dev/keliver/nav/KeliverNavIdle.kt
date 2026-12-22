@@ -58,6 +58,13 @@ import kotlinx.coroutines.launch
  *   end of the last input (or from `ready`, if later), so a guest that writes state every frame (a shimmer, a countdown, a
  *   price feed) cannot keep the gate shut. Input holds it for as long as it lasts.
  *
+ * **Bounds.** A call that started before the host's "active" arrives runs to its end: one call (about 100 ms of guest work), and
+ * a click that arrives meanwhile can wait behind that one call, no more. Touches in the shipped overlays (menus, dialogs, sheets)
+ * are not seen by the host yet (flings in them are). A host repeats "active" every 10 s while a touch or fling goes on, and
+ * this gate treats 30 s without one as idle again (a lost "idle" cannot hold preparation for ever); a scroll that never stops (an
+ * auto-advancing pager) keeps the host saying "active", so nothing is prepared on such a screen. "In front" is the activity's
+ * lifecycle: one of the app's own native screens on top counts as the background and drops every prepared kind.
+ *
  * **It never polls.** Its answer is snapshot state written by ONE timer on the guest's dispatcher (`delay`: a test's
  * virtual clock) that measures the time since the last change, so a closed gate asks the driver for no frame; the driver
  * is woken by the write. Once the cap opened it, further guest changes do not close it until the next input.
