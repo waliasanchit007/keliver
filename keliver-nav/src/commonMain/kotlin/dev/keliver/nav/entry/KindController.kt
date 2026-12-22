@@ -73,8 +73,13 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   var leakedParks: Int = 0
     private set
 
-  /** Debug: what the controller did, for tests. */
-  val log: MutableList<String> = mutableListOf()
+  /** Debug: what the controller did, for tests: the last [LOG_LIMIT] lines only (a long-lived app must not grow it). */
+  val log: MutableList<String> = ArrayDeque()
+
+  private fun note(line: String) {
+    log += line
+    if (log.size > LOG_LIMIT) log.removeAt(0)
+  }
 
   val active: Boolean get() = kinds != null
 
@@ -93,7 +98,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   /** Drops [kind]'s prepared or parked entry (a memory trim, B3's policy): its compositions are disposed. */
   fun discard(kind: KeliverNavKind<R, *>) {
     val entry = prepared.firstOrNull { it.kind === kind } ?: return
-    log += "discard ${entry.nav.id}"
+    note("discard ${entry.nav.id}")
     dispose(entry)
   }
 
@@ -160,7 +165,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val ready = entry.phase == KindPhase.Prepared ||
       (entry.phase == KindPhase.Parked && (!entry.parkPending || !bindOnlyComposedParks))
     if (!ready) {
-      log += "tap during preparation or an uncomposed park: ${entry.nav.id} dropped (${entry.phase})"
+      note("tap during preparation or an uncomposed park: ${entry.nav.id} dropped (${entry.phase})")
       dispose(entry)
       return null
     }
@@ -189,7 +194,9 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     @Suppress("UNCHECKED_CAST")
     val entry = nav.kindEntry as KindEntry<R>? ?: return
     if (entry.phase == KindPhase.Disposed) return
-    if (!park || !active || prepared.any { it.kind === entry.kind } || !entry.complete) {
+    // At most one entry per kind, and at most MAX_PREPARED_KINDS kinds at once, a park included: another kind's
+    // entries are not displaced, this one is disposed (it could not have been kept by prepare either).
+    if (!park || !active || prepared.any { it.kind === entry.kind } || prepared.size >= MAX_PREPARED_KINDS || !entry.complete) {
       dispose(entry)
       return
     }
@@ -200,8 +207,11 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       entry.phase = KindPhase.Parked
       prepared.add(entry)
     }
+    // A composition whose dispatcher is still ARMED at the hold has not applied its bind recomposition: the visit
+    // ran nothing in it (what is queued never started and is not a leak), so its part of the record is empty.
+    val visited = entry.compositions.filter { !it.held.armed }
     entry.holdAll()
-    entry.parkRecord = ParkRecord(entry.compositions.map { it.effectsRoot })
+    entry.parkRecord = ParkRecord(visited.map { it.effectsRoot })
     entry.parkReported.clear()
     entry.parkPending = true
     entry.preparedBase = entry.changeCount()
@@ -221,7 +231,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val leaked = entry.parkRecord?.leaked() ?: 0
     entry.parkRecord = null
     if (leaked > 0) {
-      log += "park check: ${entry.nav.id} disposed, $leaked coroutines from the visit alive"
+      note("park check: ${entry.nav.id} disposed, $leaked coroutines from the visit alive")
       leakedParks++
       dispose(entry)
     }
@@ -234,5 +244,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   companion object {
     /** At most this many kinds are prepared at once (docs/nf5-b2/DESIGN.md 2.3). */
     const val MAX_PREPARED_KINDS: Int = 2
+
+    private const val LOG_LIMIT: Int = 50
   }
 }

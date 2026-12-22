@@ -19,7 +19,10 @@ import androidx.compose.runtime.Applier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.Recomposer
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -47,7 +50,16 @@ internal class EntryComposition(
 ) {
   val held: HeldDispatcher = HeldDispatcher(effects)
   private val effectJob = Job()
-  val recomposer: Recomposer = Recomposer(held + effectJob)
+
+  // An exception thrown by an effect must reach the host as on the plain path, where the guest's scope has a
+  // CoroutineExceptionHandler that reports it (StandardAppLifecycle). The effect job is a ROOT (it must outlive
+  // nothing of the host's, and the park check reads its tree), and a root job leaves a child's exception to the
+  // child's own handler, so without one the exception would go to the platform's fallback and this entry's
+  // recomposer would stop silently. So the host scope's handler is taken, rather than parenting the job to the
+  // host scope's: a parent would cancel the whole guest scope for one entry's failing effect, which is not what
+  // the entry's own death should do; it reports, as the plain path does, and the host decides.
+  private val handler: CoroutineContext = loopScope.coroutineContext[CoroutineExceptionHandler] ?: EmptyCoroutineContext
+  val recomposer: Recomposer = Recomposer(held + effectJob + handler)
 
   @Suppress("UNCHECKED_CAST")
   private val composition = Composition(EntryApplier(mainApplier as Applier<Any?>, entryNode), recomposer)

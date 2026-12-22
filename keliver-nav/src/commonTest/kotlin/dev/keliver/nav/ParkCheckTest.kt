@@ -184,10 +184,10 @@ class ParkCheckTest {
   }
 
   @Test
-  fun aPopBeforeTheBindAppliedDisposesTheEntryAndSoLosesOnlyTheFastBack() = runTest {
-    // The note's text (4.2) says this over-counts only for constant-key effects. It also counts the unbound key's effect
-    // composed at the prepare and still unstarted at the hold: the pop comes before any recomposition, so nothing
-    // cancels it. Conservative, correct and rare (a back inside the guest frame after the tap); pinned here.
+  fun aPopBeforeTheBindAppliedParksWithAnEmptyRecord() = runTest {
+    // The dispatcher is still ARMED at the hold (the bind's recomposition never applied): the visit ran nothing, so
+    // what is queued (the unbound key's effect, composed at the prepare and never started) is not a leak, and the
+    // entry parks. (S1's first version counted it and disposed the entry: correct but needlessly slow, 4.2.)
     val r = rig { route, probe ->
       Leaf("profile:${route?.id}")
       LaunchedEffect(route) {
@@ -200,7 +200,8 @@ class ParkCheckTest {
       r.nav.navigate(KRoute.Profile(7))
       r.nav.pop() // same task: no frame between
       r.h.settle()
-      assertEquals(1, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(0, r.nav.kindController.leakedParks, "${r.nav.kindController.log}")
+      assertEquals(1, r.nav.kindController.prepared.size, "parked, not disposed")
       assertEquals(emptyList(), r.probe.log, "nothing ran")
     } finally {
       r.close()

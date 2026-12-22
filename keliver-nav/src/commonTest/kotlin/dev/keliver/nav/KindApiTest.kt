@@ -93,13 +93,13 @@ class KindApiTest {
       id = "profile",
       match = { it as? KRoute.Profile },
       paneTitle = { "Profile" },
-      dataArrives = DataArrives.Fetch,
+      dataArrives = KeliverNavDataArrives.Fetch,
       samples = listOf(KRoute.Profile(1)),
       revealable = false,
     ) { }
     assertEquals("profile", kind.id)
     assertEquals("Profile", kind.paneTitle?.invoke())
-    assertEquals(DataArrives.Fetch, kind.dataArrives)
+    assertEquals(KeliverNavDataArrives.Fetch, kind.dataArrives)
     assertEquals(listOf(KRoute.Profile(1)), kind.samples)
     assertEquals(false, kind.revealable)
   }

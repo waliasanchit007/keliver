@@ -18,6 +18,10 @@ open annotation class dev.keliver.nav/ExperimentalKeliverNavScreenStateApi : kot
     constructor <init>() // dev.keliver.nav/ExperimentalKeliverNavScreenStateApi.<init>|<init>(){}[0]
 }
 
+open annotation class dev.keliver.nav/KeliverNavTestingApi : kotlin/Annotation { // dev.keliver.nav/KeliverNavTestingApi|null[0]
+    constructor <init>() // dev.keliver.nav/KeliverNavTestingApi.<init>|<init>(){}[0]
+}
+
 open annotation class dev.keliver.nav/ScreenState : kotlin/Annotation { // dev.keliver.nav/ScreenState|null[0]
     constructor <init>(kotlin/String) // dev.keliver.nav/ScreenState.<init>|<init>(kotlin.String){}[0]
 
@@ -25,16 +29,16 @@ open annotation class dev.keliver.nav/ScreenState : kotlin/Annotation { // dev.k
         final fun <get-name>(): kotlin/String // dev.keliver.nav/ScreenState.name.<get-name>|<get-name>(){}[0]
 }
 
-final enum class dev.keliver.nav/DataArrives : kotlin/Enum<dev.keliver.nav/DataArrives> { // dev.keliver.nav/DataArrives|null[0]
-    enum entry Arguments // dev.keliver.nav/DataArrives.Arguments|null[0]
-    enum entry Cache // dev.keliver.nav/DataArrives.Cache|null[0]
-    enum entry Fetch // dev.keliver.nav/DataArrives.Fetch|null[0]
+final enum class dev.keliver.nav/KeliverNavDataArrives : kotlin/Enum<dev.keliver.nav/KeliverNavDataArrives> { // dev.keliver.nav/KeliverNavDataArrives|null[0]
+    enum entry Arguments // dev.keliver.nav/KeliverNavDataArrives.Arguments|null[0]
+    enum entry Cache // dev.keliver.nav/KeliverNavDataArrives.Cache|null[0]
+    enum entry Fetch // dev.keliver.nav/KeliverNavDataArrives.Fetch|null[0]
 
-    final val entries // dev.keliver.nav/DataArrives.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.nav/DataArrives> // dev.keliver.nav/DataArrives.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val entries // dev.keliver.nav/KeliverNavDataArrives.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.nav/KeliverNavDataArrives> // dev.keliver.nav/KeliverNavDataArrives.entries.<get-entries>|<get-entries>#static(){}[0]
 
-    final fun valueOf(kotlin/String): dev.keliver.nav/DataArrives // dev.keliver.nav/DataArrives.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<dev.keliver.nav/DataArrives> // dev.keliver.nav/DataArrives.values|values#static(){}[0]
+    final fun valueOf(kotlin/String): dev.keliver.nav/KeliverNavDataArrives // dev.keliver.nav/KeliverNavDataArrives.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.nav/KeliverNavDataArrives> // dev.keliver.nav/KeliverNavDataArrives.values|values#static(){}[0]
 }
 
 final enum class dev.keliver.nav/KeliverNavEntryLifecycle : kotlin/Enum<dev.keliver.nav/KeliverNavEntryLifecycle> { // dev.keliver.nav/KeliverNavEntryLifecycle|null[0]
@@ -98,7 +102,7 @@ abstract interface dev.keliver.nav/KeliverNavPress { // dev.keliver.nav/KeliverN
 
 final class <#A: kotlin/Any, #B: #A> dev.keliver.nav/KeliverNavKind { // dev.keliver.nav/KeliverNavKind|null[0]
     final val dataArrives // dev.keliver.nav/KeliverNavKind.dataArrives|{}dataArrives[0]
-        final fun <get-dataArrives>(): dev.keliver.nav/DataArrives // dev.keliver.nav/KeliverNavKind.dataArrives.<get-dataArrives>|<get-dataArrives>(){}[0]
+        final fun <get-dataArrives>(): dev.keliver.nav/KeliverNavDataArrives // dev.keliver.nav/KeliverNavKind.dataArrives.<get-dataArrives>|<get-dataArrives>(){}[0]
     final val id // dev.keliver.nav/KeliverNavKind.id|{}id[0]
         final fun <get-id>(): kotlin/String // dev.keliver.nav/KeliverNavKind.id.<get-id>|<get-id>(){}[0]
     final val paneTitle // dev.keliver.nav/KeliverNavKind.paneTitle|{}paneTitle[0]
@@ -112,7 +116,7 @@ final class <#A: kotlin/Any, #B: #A> dev.keliver.nav/KeliverNavKind { // dev.kel
     final fun toString(): kotlin/String // dev.keliver.nav/KeliverNavKind.toString|toString(){}[0]
 
     final object Companion { // dev.keliver.nav/KeliverNavKind.Companion|null[0]
-        final fun <#A2: kotlin/Any, #B2: #A2> simple(kotlin/String, kotlin/Function1<#A2, #B2?>, kotlin/Function0<kotlin/String>? = ..., dev.keliver.nav/DataArrives = ..., kotlin.collections/List<#B2> = ..., kotlin/Boolean = ..., kotlin/Function3<#B2?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): dev.keliver.nav/KeliverNavKind<#A2, #B2> // dev.keliver.nav/KeliverNavKind.Companion.simple|simple(kotlin.String;kotlin.Function1<0:0,0:1?>;kotlin.Function0<kotlin.String>?;dev.keliver.nav.DataArrives;kotlin.collections.List<0:1>;kotlin.Boolean;kotlin.Function3<0:1?,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any>;1§<0:0>}[0]
+        final fun <#A2: kotlin/Any, #B2: #A2> simple(kotlin/String, kotlin/Function1<#A2, #B2?>, kotlin/Function0<kotlin/String>? = ..., dev.keliver.nav/KeliverNavDataArrives = ..., kotlin.collections/List<#B2> = ..., kotlin/Boolean = ..., kotlin/Function3<#B2?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): dev.keliver.nav/KeliverNavKind<#A2, #B2> // dev.keliver.nav/KeliverNavKind.Companion.simple|simple(kotlin.String;kotlin.Function1<0:0,0:1?>;kotlin.Function0<kotlin.String>?;dev.keliver.nav.KeliverNavDataArrives;kotlin.collections.List<0:1>;kotlin.Boolean;kotlin.Function3<0:1?,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any>;1§<0:0>}[0]
     }
 }
 

@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 
 /** How the data of a kind's screen arrives (docs/nf5-b2/DESIGN.md 3.3). Declared, and checked by the kind's tests (S5). */
 @ExperimentalKeliverNavKindApi
-public enum class DataArrives {
+public enum class KeliverNavDataArrives {
   /** In the route: everything the screen shows is in its route, so the bind carries the data. */
   Arguments,
 
@@ -53,20 +53,26 @@ public enum class DataArrives {
  * KeliverNavPrepare(controller, ProfileKind)                 // on the list, once its data is there
  * ```
  *
- * The rules of a content that is composed before it has a route: **its effects do not run until the bind**
- * (they are held, I6), a `produceState`/`remember` keyed on the route (not on a constant) is the only way
- * to keep the previous visit's data out of the next, and work that needs the item is written
- * `route?.let { LaunchedEffect(it) { … } }`. An effect keyed on a constant outlives the visit and makes
- * the entry unparkable (the park check disposes it).
+ * The rules of a content that is composed before it has a route (SHOW_BEFORE_COMPUTE I6):
+ * - **Coroutines wait for the bind.** `LaunchedEffect`, `produceState`, `collectAsState`, a `snapshotFlow` and
+ *   anything launched into a remembered scope are held and start once the bind has applied.
+ * - **Plain effect bodies do NOT wait.** A `DisposableEffect` or `SideEffect` body, and a [KeliverNavPrepare]
+ *   inside the content, run when the content is composed, at PREPARE time, hidden, before any tap. What
+ *   must not be in them: analytics, a read that marks something as seen or read, a request that changes
+ *   the server's state, anything a user who never opens the screen must not have caused. Put it in a
+ *   `LaunchedEffect` keyed on the route.
+ * - A `produceState`/`remember` keyed on the route (not on a constant) is the only way to keep the previous
+ *   visit's data out of the next, and work that needs the item is written `route?.let { LaunchedEffect(it) { … } }`.
+ *   An effect keyed on a constant outlives the visit and makes the entry unparkable (the park check disposes it).
  */
 @ExperimentalKeliverNavKindApi
-public class KeliverNavKind<R : Any, A : R> private constructor(
+public class KeliverNavKind<R : Any, A : R> internal constructor(
   /** Unique among the kinds of one host. */
   public val id: String,
   internal val match: (R) -> A?,
   /** The title the host announces for the screen at the bind (accessibility, 3.2); null: none. */
   public val paneTitle: (() -> String)?,
-  public val dataArrives: DataArrives,
+  public val dataArrives: KeliverNavDataArrives,
   /** Routes the kind's generated tests open it with (S5). */
   public val samples: List<A>,
   /** Whether a press reveals it before the guest answers (B4). */
@@ -102,7 +108,7 @@ public class KeliverNavKind<R : Any, A : R> private constructor(
       id: String,
       match: (R) -> A?,
       paneTitle: (() -> String)? = null,
-      dataArrives: DataArrives = DataArrives.Arguments,
+      dataArrives: KeliverNavDataArrives = KeliverNavDataArrives.Arguments,
       samples: List<A> = emptyList(),
       revealable: Boolean = true,
       content: @Composable (A?) -> Unit,

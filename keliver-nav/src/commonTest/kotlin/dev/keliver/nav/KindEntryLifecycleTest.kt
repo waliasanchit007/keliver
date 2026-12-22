@@ -299,6 +299,29 @@ class KindEntryLifecycleTest {
   }
 
   @Test
+  fun aParkAlsoRespectsTheCapOfTwoPreparedKinds() = runTest {
+    val order = KeliverNavKind.simple<KRoute, KRoute.Order>("order", { it as? KRoute.Order }) { Leaf("order") }
+    val plain = KeliverNavKind.simple<KRoute, KRoute.Plain>("plain", { it as? KRoute.Plain }) { Leaf("plain") }
+    val r = KindRig(this, extraKinds = listOf(order, plain)) { Leaf("profile:${it?.id}") }
+    try {
+      r.prepare()
+      r.nav.navigate(KRoute.Profile(7)) // binds the profile entry: it leaves the prepared set
+      r.h.settle()
+      r.nav.kindController.prepare(order)
+      r.nav.kindController.prepare(plain)
+      r.h.settle()
+      assertEquals(2, r.nav.kindController.prepared.size, "the other two kinds, at the cap")
+      r.nav.pop()
+      r.h.settle()
+      assertEquals(2, r.nav.kindController.prepared.size, "the cap holds at the park: the profile entry is not kept as a third")
+      assertEquals(setOf(order, plain), r.nav.kindController.prepared.map { it.kind }.toSet())
+      assertEquals(0, r.nav.kindController.parks)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
   fun replacingTheStackDisposesABoundKindsEntry() = runTest {
     val r = rig()
     try {

@@ -102,7 +102,7 @@ val DetailKind = KeliverNavKind.sectioned<Route, Route.Detail, OrderModel, Order
   presenter = { route, events -> OrderPresenter(route?.id, events) },
   sections = listOf(Summary, Lines, Actions),       // N is known before anything is composed
   paneTitle = { "Order" },                          // announced at the bind (3.2)
-  dataArrives = DataArrives.Fetch,                  // checked by assertDataArrival (decision 7)
+  dataArrives = KeliverNavDataArrives.Fetch,                  // checked by assertDataArrival (decision 7)
   samples = listOf(Route.Detail(1), Route.Detail(2)),
 ) {                                                 // the skeleton: a KindSkeletonScope, no route, no model
   Column(Modifier.fillMaxSize()) {
@@ -601,10 +601,11 @@ the hold are the park composition's own relaunches and never count.
   is `recorded jobs that are still active`. Coroutines of the visit keyed on the old item were cancelled by the
   park composition's key change (inactive, not counted); a flow collector under `LaunchedEffect(Unit)` is still
   active and counts; the relaunch for the unbound key was created after the record and does not.
-- **The one case it over-counts:** a pop before the bind's recomposition applied (an immediate back after the
-  tap): the new key's effects exist, unstarted, at the hold, and are active at the check unless the park
-  composition cancelled them (it does, by the key change) or they are constant-key loading effects (then the
-  entry is disposed: the slow path, correct, rare).
+- **A pop before the bind's recomposition applied (an immediate back after the tap)** counts nothing (decided
+  in S1's review round, replacing the earlier "over-counts" rule): a composition whose dispatcher is still
+  armed at the hold has applied no bind recomposition, so the visit ran nothing in it, and what is queued in
+  it (the unbound key's effects, composed at the prepare and never started) is not a leak. Its part of the
+  record is empty and the entry parks.
 
 **What the check cannot see** (stated, not solved; each is the author's rule and the generated
 `assertInertAfterVisit(kind)`'s job to catch what it can): a coroutine **launched detached from the job tree**
@@ -807,7 +808,7 @@ list kind is **not prepared in 0.5.0** and opens the ordinary way. S8's 2 days b
 
 ### 8.2 S1: what it builds (a coding session starts from this section alone)
 
-**S1 status (2026-12-22): built, draft PR `feat/nf5-b2-s1-entry`** (entry machinery, simple kind, park check, `keliver-nav-core-frame`; usage in [`S1_USAGE.md`](S1_USAGE.md)); where it differs from the text below: a fourth frame hook (`DeclaredEntry`), the public `LocalKeliverNavEntryLoopContext`, no `PausableComposition`, inline entries are not parked (see the PR).
+**S1 status (2026-12-22): built, draft PR `feat/nf5-b2-s1-entry`** (entry machinery, simple kind, park check, `keliver-nav-core-frame`; usage in [`S1_USAGE.md`](S1_USAGE.md)); where it differs from the text below: a fourth frame hook (`DeclaredEntry`), `LocalKeliverNavEntryLoopContext` (public, under its own test-only opt-in `KeliverNavTestingApi`), no `PausableComposition`, inline entries are not parked, a pop before the bind applied parks with an empty record (4.2), a park also respects the cap of two prepared kinds, a kind dropped during a tap or a park check is prepared again only by B3 (see the PR).
 
 S1 is the entry machinery and the **simple kind** in keliver-nav, with B0's real container as the host. It is **the
 same under option (a), (b) and (c)'s successors**: nothing in it is about sections, a presenter, events or shared
@@ -835,15 +836,17 @@ are priced in the slices).
   `KeliverNavKind.simple<R, A>(id, match, paneTitle, dataArrives, samples, revealable, content: @Composable (A?) -> Unit)`
   on the companion, every parameter with its final type and default now (`paneTitle: (() -> String)?`, `samples: List<A>`,
   `revealable: Boolean`): adding a parameter later breaks binary compatibility;
-  `DataArrives { Arguments, Cache, Fetch }`; `@Composable fun Destination(route: A)` (the inline path); an internal
+  `KeliverNavDataArrives { Arguments, Cache, Fetch }`; `@Composable fun Destination(route: A)` (the inline path); an internal
   sealed `KindPlan` whose only S1 member is the simple plan.
 - `KeliverNavKinds.kt` (public): `KeliverNavKinds(vararg kinds)`; a new overload
   `KeliverNavHost(controller, kinds, content)`, and `kinds` on the full overload (`retention`, `entryRetention`) as well,
   non-null, so that `KeliverNavHost(nav, null)` still resolves to the retention overload; `KeliverNavPrepare(controller, kind)`.
 - `KeliverNavKindFrame.kt` (public, experimental): **`KeliverNavKindFrame : KeliverNavHostFrame`**, a *new*
-  interface with three kind hooks: `KindEntry(entryId, state, epoch, hostBack, onNode)`; `EntryContent(content)`, the
-  entry's slot for child widgets (the spike's `EntryChildren`, which `EntryComposition` wraps around its content: the slot
-  belongs to the core schema, so keliver-nav cannot emit it); and `EpochRoot(epoch, content)`.
+  interface with four kind hooks (S1 built a fourth, `DeclaredEntry`): `KindEntry(entryId, state, epoch, hostBack, onNode)`;
+  `DeclaredEntry(entryId, state, epoch, hostBack, content)`, the entry of a BOUND or inline kind route, whose content the
+  main composition itself composes; `EntryContent(content)`, the entry's slot for child widgets (the spike's
+  `EntryChildren`, which `EntryComposition` wraps around its content: the slot belongs to the core schema, so keliver-nav
+  cannot emit it); and `EpochRoot(epoch, content)`.
 - `NavEntry` (`KeliverNavController.kt`, today an internal `data class(id, route: R)`) stops being a data class (identity
   equality) and its `route` becomes `mutableStateOf`. A `KindEntry` owns one `NavEntry`, whose id survives park and unpark
   (the `SaveableStateHolder` key, T10); that `NavEntry` is added to `entries` at the bind and removed at the park.
@@ -857,7 +860,7 @@ are priced in the slices).
   `ExtraContentEpoch`, with the two schema-specific guest composables the spike had in gatea (`SubcomposedEntry`,
   `EntryChildren`); depends on keliver-nav and `keliver-compose-core-compose`.
 
-**Public API S1 adds:** `KeliverNavKind` (+ `simple`, `Destination`), `DataArrives`, `KeliverNavKinds`, the
+**Public API S1 adds:** `KeliverNavKind` (+ `simple`, `Destination`), `KeliverNavDataArrives`, `KeliverNavKinds`, the
 `KeliverNavHost` overloads, `KeliverNavPrepare`, `KeliverNavKindFrame`, `CoreKeliverNavFrame`, all behind ONE opt-in
 annotation. **Not in S1:**
 sections, `Slot`, presenters, events, the state composition, the ordered clock, the public gate, the listener,

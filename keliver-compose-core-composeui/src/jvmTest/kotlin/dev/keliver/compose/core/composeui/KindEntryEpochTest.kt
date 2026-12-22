@@ -15,7 +15,9 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.ComposeUiTest
@@ -38,6 +40,7 @@ import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.KeliverNavKinds
 import dev.keliver.nav.KeliverNavPrepare
 import dev.keliver.nav.KeliverNavRetention
+import dev.keliver.nav.KeliverNavTestingApi
 import dev.keliver.nav.LocalKeliverNavEntryLoopContext
 import dev.keliver.nav.core.CoreKeliverNavFrame
 import dev.keliver.nav.rememberKeliverNavController
@@ -52,11 +55,12 @@ import kotlin.test.assertTrue
  * entry's OWN, from two recomposers with a frame clock each, so every order of the two is forced and the epoch rule
  * (I14, `RetainedEntryStatesTest`) is shown to hold for what keliver-nav emits; and I4b: binding keeps the host's widgets.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverNavTestingApi::class)
 class KindEntryEpochTest {
   private sealed interface Route {
     data object List : Route
     data class Detail(val id: Int) : Route
+    data object Other : Route
   }
 
   private class Back : HostBackDispatcher {
@@ -76,13 +80,26 @@ class KindEntryEpochTest {
     }
   }
 
-  private class Rig(val features: Set<String> = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2)) {
+  private class Rig(
+    val features: Set<String> = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
+    /** False: the host declares no kind at all (an app that has none, on a container that has `@2`). */
+    val kinds: Boolean = true,
+    /** A second kind (for [Route.Other]), prepared too. */
+    val twoKinds: Boolean = false,
+    /** Shared by two rigs: what a guest's code swap must not disturb. */
+    val disposed: MutableList<String> = mutableListOf(),
+  ) {
     val back = Back()
     val host = KindGuestHost(back)
     val effects = mutableListOf<String>()
     val kind = KeliverNavKind.simple<Route, Route.Detail>("detail", { it as? Route.Detail }) { route ->
       GuestText("detail ${route?.id}")
       LaunchedEffect(route) { effects += "load ${route?.id}" }
+      DisposableEffect(route) { onDispose { disposed += "detail ${route?.id}" } }
+    }
+    val second = KeliverNavKind.simple<Route, Route.Other>("other", { it as? Route.Other }) { route ->
+      GuestText("other ${route != null}")
+      DisposableEffect(route) { onDispose { disposed += "other ${route != null}" } }
     }
     lateinit var nav: KeliverNavController<Route>
 
@@ -93,13 +110,22 @@ class KindEntryEpochTest {
           LocalHostFeatures provides features,
           LocalKeliverNavEntryLoopContext provides host::entryContext,
         ) {
-          KeliverNavHost(nav, KeliverNavRetention(CoreKeliverNavFrame, 2), { KeliverNavEntryRetention.Retain }, KeliverNavKinds(kind)) { route ->
+          val screen: @Composable (Route) -> Unit = { route ->
             when (route) {
               Route.List -> GuestText("list")
               is Route.Detail -> kind.Destination(route)
+              Route.Other -> second.Destination(Route.Other)
             }
           }
-          KeliverNavPrepare(nav, kind)
+          val retention = KeliverNavRetention(CoreKeliverNavFrame, 2)
+          if (kinds) {
+            val all = if (twoKinds) KeliverNavKinds(kind, second) else KeliverNavKinds(kind)
+            KeliverNavHost(nav, retention, { KeliverNavEntryRetention.Retain }, all, screen)
+            KeliverNavPrepare(nav, kind)
+            if (twoKinds) KeliverNavPrepare(nav, second)
+          } else {
+            KeliverNavHost(nav, retention, { KeliverNavEntryRetention.Retain }, screen)
+          }
         }
       }
       test.setContent {
@@ -283,6 +309,73 @@ class KindEntryEpochTest {
       assertDrawn("detail 7")
     } finally {
       r.host.close()
+    }
+  }
+
+  /** The changes an app WITHOUT kinds sends over a navigation to a screen and back, on a host with [features]. */
+  private fun plainWire(features: Set<String>): List<List<dev.keliver.protocol.Change>> {
+    var wire: List<List<dev.keliver.protocol.Change>> = emptyList()
+    runComposeUiTest {
+      val r = Rig(features = features, kinds = false)
+      try {
+        r.start(this)
+        r.nav.navigate(Route.Detail(7))
+        r.sync(this)
+        assertDrawn("detail 7")
+        r.nav.pop()
+        r.sync(this)
+        assertDrawn("list")
+        wire = r.host.batches.toList()
+      } finally {
+        r.host.close()
+      }
+    }
+    return wire
+  }
+
+  @Test
+  fun aContainer2HostWithAnAppThatHasNoKindsSendsWhatThePlainPathSends() {
+    val container1 = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1)
+    val container2 = container1 + KeliverHostFeatures.NAV_RETAINED_CONTAINER_2
+    val plain = plainWire(container1)
+    val withContainer2 = plainWire(container2)
+    assertTrue(plain.isNotEmpty())
+    assertEquals(plain, withContainer2, "no extra change on the wire: no entry state, no epoch root, no content epoch")
+    assertTrue(withContainer2.flatten().none { it is dev.keliver.protocol.Create && it.tag.value % 1_000_000 == 509 }, "no ExtraContentEpoch")
+  }
+
+  @Test
+  fun closingTheGuestDisposesABoundAndAPreparedEntryAndASwappedGuestStartsClean() {
+    val disposed = mutableListOf<String>()
+    runComposeUiTest {
+      val r = Rig(twoKinds = true, disposed = disposed)
+      r.start(this)
+      r.nav.navigate(Route.Detail(7)) // the detail entry is BOUND; the second kind's is still PREPARED
+      r.sync(this)
+      assertDrawn("detail 7")
+      assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+      disposed.clear()
+      r.host.close() // the guest is closed (a code swap's first half)
+      assertTrue(r.host.uncaught.isEmpty(), "nothing was reported: ${r.host.uncaught}")
+      assertTrue("detail 7" in disposed, "the bound entry's content was disposed: $disposed")
+      assertTrue("other false" in disposed, "the prepared entry's content was disposed: $disposed")
+      // Closing again is harmless.
+      r.host.close()
+    }
+    // The swap's second half: a new guest on a new host tree starts from nothing and works.
+    runComposeUiTest {
+      val r = Rig(twoKinds = true, disposed = disposed)
+      try {
+        r.start(this)
+        assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_PREPARED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+        r.nav.navigate(Route.Detail(7))
+        r.sync(this)
+        assertDrawn("detail 7")
+        assertEquals(listOf("load 7"), r.effects, "this guest's own effects only")
+        assertTrue(r.host.uncaught.isEmpty(), "${r.host.uncaught}")
+      } finally {
+        r.host.close()
+      }
     }
   }
 }

@@ -32,12 +32,13 @@ internal class KindRig(
   retentionDepth: Int = 2,
   declareKinds: Boolean = true,
   extraKinds: List<KeliverNavKind<KRoute, *>> = emptyList(),
+  isolated: Boolean = false,
   content: @Composable (KRoute.Profile?) -> Unit,
 ) {
   val probe = Probe()
   val kind: KeliverNavKind<KRoute, KRoute.Profile> =
     KeliverNavKind.simple("profile", { it as? KRoute.Profile }, content = content)
-  val h = KHarness(scope)
+  val h = KHarness(scope, isolated)
   val nav = KeliverNavController<KRoute>(KRoute.Home)
   private var prepareComposed by mutableStateOf(false)
 

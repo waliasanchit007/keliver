@@ -31,6 +31,9 @@ import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -150,11 +153,19 @@ internal sealed interface KRoute {
 }
 
 /** A composition driven by hand, as [KeliverNavRetentionTest]'s: [frame] is one guest frame, [settle] runs frames until quiet. */
-internal class KHarness(val scope: TestScope) {
+internal class KHarness(val scope: TestScope, isolated: Boolean = false) {
   val root = KNode("root")
   val applier = KApplier(root)
   private val clock = BroadcastFrameClock()
-  private val recomposer = Recomposer(scope.coroutineContext + clock)
+
+  /**
+   * What the guest scope's handler was told (StandardAppLifecycle reports each to the host): the plain path's effects and
+   * every entry's take this handler. [isolated] gives the recomposer a root job of its own, as the guest's scope has, so
+   * a failing effect is reported to the handler (and does not end the test's scope).
+   */
+  val uncaught = mutableListOf<Throwable>()
+  private val handler = CoroutineExceptionHandler { _, e -> uncaught += e }
+  private val recomposer = Recomposer(scope.coroutineContext + clock + handler + (if (isolated) Job() else EmptyCoroutineContext))
   private val composition = Composition(applier, recomposer)
   private var frameNanos = 0L
 

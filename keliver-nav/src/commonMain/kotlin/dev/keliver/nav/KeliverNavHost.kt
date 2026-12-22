@@ -184,9 +184,14 @@ public fun <R : Any> KeliverNavHost(
 /**
  * Prepares [kind] (NF5 B2): once this is composed, [controller] composes the kind's screen, hidden, one call per frame, so
  * that a [KeliverNavController.navigate] to one of its routes binds the route to it in place. Call it where the kind's tap
- * target is, once the data it shows is there. One entry per kind (and at most two kinds at once); an entry that is parked
- * after a visit is the prepared one again. Does nothing where the host has no kinds active (see [KeliverNavHost]).
+ * target is, once the data it shows is there. One entry per kind (and at most two kinds at once, a park included); an entry
+ * that is parked after a visit is the prepared one again. Does nothing where the host has no kinds active (see [KeliverNavHost]).
  * Leaving the composition does not drop the entry: [KeliverNavController.discard] does.
+ *
+ * It prepares **once**, when it enters the composition. A kind whose entry was dropped (a tap during its preparation, a park
+ * check that disposed it, `discard`, `replaceAll`) stays unprepared for as long as the calling screen stays composed, and the
+ * next tap composes inline; the re-preparation is B3's (the idle policy). The effects, in the kind's content, of a
+ * `DisposableEffect`, a `SideEffect` or another `KeliverNavPrepare` run at prepare time (see [KeliverNavKind]).
  */
 @ExperimentalKeliverNavKindApi
 @Composable
@@ -198,7 +203,7 @@ public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind
 }
 
 @Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class)
+@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
 @Composable
 private fun <R : Any> KeliverNavHostImpl(
   controller: KeliverNavController<R>,

@@ -1261,7 +1261,7 @@ sealed interface Route {
 val DetailKind = KeliverNavKind(
   id = "detail", unbound = Route.DetailShell, revealable = true,
   paneTitle = { "Order" },                   // announced at the bind (3.2)
-  dataArrives = DataArrives.Fetch,           // checked by assertDataArrival (decision 7)
+  dataArrives = KeliverNavDataArrives.Fetch,           // checked by assertDataArrival (decision 7)
   samples = listOf(Route.Detail(1), Route.Detail(2)),   // for the generated tests below
 )
 

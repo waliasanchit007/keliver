@@ -1,12 +1,3 @@
-public final class dev/keliver/nav/DataArrives : java/lang/Enum {
-	public static final field Arguments Ldev/keliver/nav/DataArrives;
-	public static final field Cache Ldev/keliver/nav/DataArrives;
-	public static final field Fetch Ldev/keliver/nav/DataArrives;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/nav/DataArrives;
-	public static fun values ()[Ldev/keliver/nav/DataArrives;
-}
-
 public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavKindApi : java/lang/annotation/Annotation {
 }
 
@@ -34,6 +25,15 @@ public final class dev/keliver/nav/KeliverNavController {
 
 public final class dev/keliver/nav/KeliverNavControllerKt {
 	public static final fun rememberKeliverNavController (Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)Ldev/keliver/nav/KeliverNavController;
+}
+
+public final class dev/keliver/nav/KeliverNavDataArrives : java/lang/Enum {
+	public static final field Arguments Ldev/keliver/nav/KeliverNavDataArrives;
+	public static final field Cache Ldev/keliver/nav/KeliverNavDataArrives;
+	public static final field Fetch Ldev/keliver/nav/KeliverNavDataArrives;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/nav/KeliverNavDataArrives;
+	public static fun values ()[Ldev/keliver/nav/KeliverNavDataArrives;
 }
 
 public final class dev/keliver/nav/KeliverNavDefaults {
@@ -111,9 +111,8 @@ public final class dev/keliver/nav/KeliverNavHostKt {
 public final class dev/keliver/nav/KeliverNavKind {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/nav/KeliverNavKind$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/DataArrives;Ljava/util/List;ZLdev/keliver/nav/KindPlan;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun Destination (Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V
-	public final fun getDataArrives ()Ldev/keliver/nav/DataArrives;
+	public final fun getDataArrives ()Ldev/keliver/nav/KeliverNavDataArrives;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getPaneTitle ()Lkotlin/jvm/functions/Function0;
 	public final fun getRevealable ()Z
@@ -122,8 +121,8 @@ public final class dev/keliver/nav/KeliverNavKind {
 }
 
 public final class dev/keliver/nav/KeliverNavKind$Companion {
-	public final fun simple (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/DataArrives;Ljava/util/List;ZLkotlin/jvm/functions/Function3;)Ldev/keliver/nav/KeliverNavKind;
-	public static synthetic fun simple$default (Ldev/keliver/nav/KeliverNavKind$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/DataArrives;Ljava/util/List;ZLkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/keliver/nav/KeliverNavKind;
+	public final fun simple (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/KeliverNavDataArrives;Ljava/util/List;ZLkotlin/jvm/functions/Function3;)Ldev/keliver/nav/KeliverNavKind;
+	public static synthetic fun simple$default (Ldev/keliver/nav/KeliverNavKind$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ldev/keliver/nav/KeliverNavDataArrives;Ljava/util/List;ZLkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/keliver/nav/KeliverNavKind;
 }
 
 public abstract interface class dev/keliver/nav/KeliverNavKindFrame : dev/keliver/nav/KeliverNavHostFrame {
@@ -203,6 +202,9 @@ public final class dev/keliver/nav/KeliverNavRetentionKt {
 	public static final fun LaunchedOnceShown ([Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun LaunchedWhileVisible ([Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun keliverNavEntryLifecycle (Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+}
+
+public abstract interface annotation class dev/keliver/nav/KeliverNavTestingApi : java/lang/annotation/Annotation {
 }
 
 public final class dev/keliver/nav/MissingScreenStateFixturesException : dev/keliver/nav/ScreenStateException {

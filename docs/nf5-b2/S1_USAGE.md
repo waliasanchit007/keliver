@@ -39,9 +39,16 @@ entry; it is not parked afterwards).
 
 ## Rules for the content of a kind
 
-- Its **effects do not run until the bind** (they are held while the entry is only prepared or parked), and they start
-  after the bind's recomposition has applied: an effect composed for the shell (`LaunchedEffect(route)` with `route == null`)
-  never runs, and the effect for the real route starts about a frame after the tap.
+- **Coroutines wait for the bind; plain effect bodies do not** (SHOW_BEFORE_COMPUTE I6). `LaunchedEffect`, `produceState`,
+  `collectAsState`, a `snapshotFlow` and anything launched into a remembered scope are held while the entry is only prepared
+  or parked, and start after the bind's recomposition has applied: an effect composed for the shell
+  (`LaunchedEffect(route)` with `route == null`) never runs, and the effect for the real route starts about a frame after
+  the tap. A **`DisposableEffect` or `SideEffect` body, and a `KeliverNavPrepare` inside the kind's content, run when the
+  content is composed, at PREPARE time**, hidden, before any tap. Keep out of them what a user who never opens the screen must
+  not have caused: analytics, a read that marks something seen or read, a request that changes the server's state. Put
+  that in a `LaunchedEffect` keyed on the route.
+- An exception thrown by a released effect is reported to the host exactly as one from the plain path is (the entry's
+  effects take the host scope's `CoroutineExceptionHandler`).
 - Anything keyed on the route (`LaunchedEffect(route)`, `produceState(null, route)`, `remember(route)`) is the way to keep
   one visit's data out of the next. State remembered with no route in its key survives the park.
 - Work that needs the item: `route?.let { LaunchedEffect(it) { … } }`.
@@ -49,7 +56,13 @@ entry; it is not parked afterwards).
   that existed at the pop and is still active when the park has composed (a collector under `LaunchedEffect(Unit)`, a launch
   in a remembered scope) makes keliver-nav dispose the entry, and the next tap composes inline. The check cannot see a
   coroutine launched in a detached job or an app-wide scope, nor `NonCancellable` work after cancellation.
-- A pop before the bind's first recomposition (a back inside the guest frame after the tap) also disposes the entry.
+- A pop before the bind's first recomposition (a back inside the guest frame after the tap) parks the entry: the visit ran
+  nothing, so there is nothing to leak.
+- **A dropped kind stays unprepared.** A tap during preparation, a park check that disposes the entry, `discard` or
+  `replaceAll` leave the kind with no entry, and `KeliverNavPrepare` prepares once, when it enters the composition: while
+  the screen that calls it stays composed the kind is **not** prepared again (the next tap composes inline). Re-preparation
+  is B3's (the idle policy). Until then, leaving and re-entering the calling screen is what prepares it again.
+- At most two kinds are prepared or parked at once, a park included: a third kind's popped entry is disposed.
 
 ## Not in S1
 

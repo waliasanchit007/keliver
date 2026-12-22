@@ -21,7 +21,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.coroutines.CoroutineContext
 
-/** An entry's state as a kind's frame declares it to the host (the container's `Shown`, `Retained`, `Prepared`; I14). */
+/**
+ * An entry's state as a kind's frame declares it to the host (the container's `Shown`, `Retained`, `Prepared`; I14).
+ * New values may be added in any release while the API is experimental (B4's reveal is one), so a frame's `when` over
+ * it must expect that.
+ */
 @ExperimentalKeliverNavKindApi
 public enum class KeliverNavEntryState {
   /** The entry on screen. */
@@ -95,8 +99,8 @@ public interface KeliverNavKindFrame : KeliverNavHostFrame {
  * Where an entry composition's recomposer loop runs, as a factory called once per composition (so a
  * harness can give each its own frame clock and drive the compositions in any order, as the epoch rule
  * is tested). Null (the default): the context of the host's composition, so the entries share the
- * guest's frame clock.
+ * guest's frame clock. For harnesses only (hence the opt-in): an app has no use for it.
  */
-@ExperimentalKeliverNavKindApi
+@KeliverNavTestingApi
 public val LocalKeliverNavEntryLoopContext: ProvidableCompositionLocal<(() -> CoroutineContext)?> =
   staticCompositionLocalOf { null }

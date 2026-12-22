@@ -34,6 +34,7 @@ import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,14 +54,18 @@ internal class KindGuestHost(backDispatcher: OnBackPressedDispatcher? = null) {
   val mainClock = BroadcastFrameClock()
   val entryClocks = mutableListOf<BroadcastFrameClock>()
   private val job = Job()
-  private val scope = CoroutineScope(Dispatchers.Unconfined + mainClock + job)
+
+  /** What the guest scope's handler (the one `StandardAppLifecycle` has) was told. */
+  val uncaught = mutableListOf<Throwable>()
+  private val handler = CoroutineExceptionHandler { _, e -> uncaught += e }
+  private val scope = CoroutineScope(Dispatchers.Unconfined + mainClock + job + handler)
   private var frameNanos = 0L
 
-  /** What `LocalKeliverNavEntryLoopContext` is given: a context with a frame clock of its own. */
+  /** What `LocalKeliverNavEntryLoopContext` is given: a context with a frame clock of its own (and the guest scope's handler). */
   fun entryContext(): CoroutineContext {
     val clock = BroadcastFrameClock()
     entryClocks += clock
-    return Dispatchers.Unconfined + clock + job
+    return Dispatchers.Unconfined + clock + job + handler
   }
 
   private val guestAdapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
