@@ -433,6 +433,11 @@ drive title Stockroom P7; fold "P7: Stockroom offline" $?
 if [ "$LIBRARIES" = local-maven ]; then
   # shellcheck source=ms4-04/android-mismatch.sh
   . "$HERE/ms4-04/android-mismatch.sh"
+  # NF5 B2 S10: the prepared item screen, only when a run asked for it (reference-app.yml's nf5_kind input).
+  if [ -n "${KELIVER_NF5_KIND:-}" ]; then
+    # shellcheck source=nf5/android-kind.sh
+    . "$HERE/nf5/android-kind.sh"
+  fi
   echo "ROWS local-maven: P1-P7, MS4-04 S1-S4, U0, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T0-T4)" >> "$EV/device.results"
   # shellcheck source=w3/android-static.sh
   . "$HERE/w3/android-static.sh"

@@ -111,8 +111,9 @@ fun InventoryApp(prepareItem: Boolean = false) {
         Route.Inventory -> {
           if (prepareItem) {
             Column {
-              InventoryScreen(listBindings(InventoryPresenter(state), state, nav))
+              // Above the screen: the screen may fill what is left (a list), and the line must stay on screen.
               Text(text = counts.line(), fontSize = 12.sp)
+              InventoryScreen(listBindings(InventoryPresenter(state), state, nav))
             }
             KeliverNavPrepare(nav, ItemKind)
           } else {
