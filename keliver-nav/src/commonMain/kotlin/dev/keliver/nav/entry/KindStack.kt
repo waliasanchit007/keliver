@@ -142,7 +142,10 @@ internal fun <R : Any> KindContent(
           LocalKeliverNavEntryShows provides entry.visitShowsState,
           LocalKeliverNavEntryVisit provides entry.epochState,
         ) {
-          env.frame.EpochRoot(epoch) { KindBody(entry, route) }
+          // The screen's name is announced when the bound content goes live (B4e): only while a route is bound, never on the shell
+          // or a parked entry (their route is null), so it is never read for them. Read here, so a title that changes is observed.
+          val paneTitle = if (route != null) entry.kind.paneTitle?.invoke() else null
+          env.frame.EpochRoot(epoch, paneTitle) { KindBody(entry, route) }
         }
       }
       if (context != null) CompositionLocalProvider(context, body) else body()

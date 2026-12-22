@@ -32,6 +32,8 @@ import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
 import dev.keliver.compose.extras.entryKindWire
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.semantics.paneTitle
+import dev.keliver.compose.ui.semantics.semantics
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavEntryState
@@ -124,8 +126,14 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
   }
 
   @Composable
-  override fun EpochRoot(epoch: Int, content: @Composable () -> Unit) {
-    ExtraContentEpoch(epoch = epoch, modifier = Modifier.fillMaxSize()) { content() }
+  override fun EpochRoot(epoch: Int, paneTitle: String?, content: @Composable () -> Unit) {
+    // A kind with no title sends exactly what it always did (the same modifier; a golden holds that). A title is a semantics
+    // modifier on the root: Compose announces a pane when its title appears, so TalkBack and VoiceOver say the screen's name once
+    // per visit. Remembered by title, so the same title is the same modifier and nothing is resent for it.
+    val modifier = remember(paneTitle) {
+      if (paneTitle == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().semantics { this.paneTitle = paneTitle }
+    }
+    ExtraContentEpoch(epoch = epoch, modifier = modifier) { content() }
   }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * NF5 B4b: what the container costs an ordinary screen (no reveal anywhere): its compositions, layout passes, the entries it
@@ -87,6 +88,54 @@ class RetainedLayoutCostTest {
     val cost = costAfterIdle(host)
     println("COST states+lifecycle compositions/layouts/measured/placed/frames=$cost")
     assertEquals(EXPECT_STATES, cost)
+  }
+
+  /** B4e: a guest that cannot reveal pays what one that can does, for an ordinary screen (no keeper, no sentinel, no extra read). */
+  @Test
+  fun aGuestThatCannotRevealPaysTheSameForAnOrdinaryScreen() = runComposeUiTest {
+    val host = DrawHost(handlesReveals = false)
+    host.addEntry("list", ENTRY_STATE_SHOWN, 1)
+    host.content("list", 1, "list 0")
+    startHost(host)
+    batch {
+      host.addEntry("shell", ENTRY_STATE_PREPARED, 1)
+      host.content("shell", 1, "shell")
+    }
+    repeat(5) { n -> batch { host.probes.getValue("list").text = "list ${n + 1}" } }
+    assertEquals(EXPECT_STATES, costAfterIdle(host))
+    assertEquals(null, host.container.focusKeeper)
+  }
+
+  /**
+   * B4e: `revealing` is derived, so a reveal's frames in between recompose the container not at all: it is composed at the tap, at
+   * the end, and once when the live region starts (the 500 ms flip), and in no other frame.
+   */
+  @Test
+  fun aRevealRecomposesTheContainerOnlyWhenItsStateChanges() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    val host = DrawHost()
+    host.addEntry("list", ENTRY_STATE_SHOWN, 1)
+    host.content("list", 1, "list")
+    host.addEntry("detail", ENTRY_STATE_PREPARED, 1)
+    host.content("detail", 1, "shell")
+    startHost(host)
+    val c = host.container.counts
+    repeat(2) { mainClock.advanceTimeByFrame() }
+    val before = c.compositions
+    val tap = host.container.revealTap("detail", "detail")
+    assertTrue(tap is RevealTap.Reveal)
+    mainClock.advanceTimeByFrame()
+    val atTap = c.compositions - before
+    host.now = 100
+    repeat(5) { mainClock.advanceTimeByFrame() }
+    val inBetween = c.compositions - before - atTap
+    host.now = 600
+    repeat(3) { mainClock.advanceTimeByFrame() }
+    val liveRegion = c.compositions - before - atTap - inBetween
+    repeat(5) { mainClock.advanceTimeByFrame() }
+    val stillInert = c.compositions - before - atTap - inBetween - liveRegion
+    println("COST reveal compositions atTap/inBetween/liveRegion/stillInert=$atTap/$inBetween/$liveRegion/$stillInert")
+    assertEquals(listOf(1, 0, 1, 0), listOf(atTap, inBetween, liveRegion, stillInert))
   }
 
   private companion object {

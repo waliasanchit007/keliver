@@ -169,7 +169,7 @@ public final class dev/keliver/nav/KeliverNavKind$Companion {
 public abstract interface class dev/keliver/nav/KeliverNavKindFrame : dev/keliver/nav/KeliverNavHostFrame {
 	public abstract fun DeclaredEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun EntryContent (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public abstract fun EpochRoot (ILkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun EpochRoot (ILjava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLjava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 }
 

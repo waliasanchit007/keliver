@@ -57,11 +57,12 @@ internal class RevealRig(
   val kinds: Boolean = true,
   /** The list screen (B4c's rows); the default is the one text the earlier slices' tests read. */
   val list: @Composable (RevealRig) -> Unit = { GuestText("list") },
+  paneTitle: (() -> String)? = null,
   /** The kind's own content (null route = the shell); the default is the text the earlier tests read. */
   val detail: @Composable (RevealRig, RevealRoute.Detail?) -> Unit = { _, route -> GuestText("detail ${route?.id}") },
 ) {
   val host = KindGuestHost()
-  val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }) { route ->
+  val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }, paneTitle) { route ->
     detail(this, route)
   }
   lateinit var nav: KeliverNavController<RevealRoute>

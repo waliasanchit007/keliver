@@ -4,7 +4,7 @@ public final class dev/keliver/nav/core/CoreKeliverNavFrame : dev/keliver/nav/Ke
 	public fun DeclaredEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun Entry (ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun EntryContent (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public fun EpochRoot (ILkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun EpochRoot (ILjava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun HostEntry (Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun HostStack (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLjava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
