@@ -145,11 +145,9 @@ class RevealClickTest {
       val listKey = r.keyOf(ENTRY_STATE_SHOWN)
       val detailKey = r.keyOf(ENTRY_STATE_PREPARED)
       assertEquals("list", r.screen(listKey, detailKey))
-      val pumpsBefore = r.host.pumps
       tap("row 1")
-      // The task: reveal(1, key) then the click, in ONE task; the guest ran no frame inside it.
+      // The task: reveal(1, key) then the click, in ONE task (the one-task proof is FrameTapWiringTest's, on the real Zipline service).
       assertEquals(listOf(listOf("reveal", "click")), r.tasks())
-      assertEquals(pumpsBefore, r.host.pumps, "no guest frame ran between the tap and the host's task")
       val revealEvent = r.host.tasks.single().first()
       assertEquals(detailKey, (revealEvent.args[1] as kotlinx.serialization.json.JsonPrimitive).content, "the reveal names the kind's prepared entry")
       // Frame 1 (the tap's own host frame): the shell, inert. The guest has not answered yet.
@@ -436,19 +434,73 @@ class RevealClickTest {
     }
   }
 
+  /**
+   * A click that arrives while an entry is inert is DROPPED: a keyboard's Enter or a screen reader's click sends no pointer event the
+   * container could consume. The call is what a second marked click does (the generated lambda calls `clickWithReveal`).
+   */
   @Test
-  fun aSecondTapWhileTheFirstIsOutstandingIsAnOrdinaryClick() = runComposeUiTest {
+  fun aClickThatArrivesWhileAnEntryIsInertIsDropped() = runComposeUiTest {
     val r = begin(RevealRig(features = reveal, list = rows))
     try {
       val effects = mutableListOf<RevealEffect>()
       r.container().revealEffectSink = { effects += it }
       tap("row 1")
-      // Call the container as a second click of a marked row would, still before any frame: the machine holds one token.
+      assertTrue(r.container().revealMachine.inert)
       var sent = 0
       r.container().clickWithReveal("detail") { sent++ }
-      assertEquals(1, sent, "the click is sent")
+      assertEquals(0, sent, "the inert click never reaches the guest")
       assertTrue(effects.any { it == RevealEffect.Telemetry("nav.revealSkipped", "detail", "outstanding") })
-      assertEquals(1, r.tasks().count { "reveal" in it }, "one reveal only")
+      assertEquals(listOf(listOf("reveal", "click")), r.tasks(), "only the first tap's task left")
+      guestFrame(r)
+      assertEquals(listOf<RevealRoute>(RevealRoute.List, RevealRoute.Detail(1)), r.nav.backstack)
+    } finally {
+      r.host.close()
+    }
+  }
+
+  /** In `Cancelled` (not inert) the click still goes to the guest: H4's re-tap after a back. */
+  @Test
+  fun aClickInCancelledStillGoesToTheGuest() = runComposeUiTest {
+    val r = begin(RevealRig(features = reveal, list = rows))
+    try {
+      tap("row 1")
+      assertTrue(r.container().revealBack(), "the reveal took the back")
+      assertTrue(r.container().revealMachine.state is RevealState.Cancelled)
+      assertFalse(r.container().revealMachine.inert)
+      var sent = 0
+      r.container().clickWithReveal("detail") { sent++ }
+      assertEquals(1, sent, "a click in Cancelled is an ordinary click")
+      assertEquals(1, r.tasks().count { "reveal" in it }, "no second reveal")
+    } finally {
+      r.host.close()
+    }
+  }
+
+  /**
+   * An UNMARKED widget under the shell cannot send a click at all: its lambda is the guest's own, with no hook to drop it by, so the
+   * container makes it unreachable. The list entry is not placed (no pointer event), its slot has no semantics (no screen reader or
+   * switch click) and refuses focus (no keyboard Enter).
+   */
+  @Test
+  fun anUnmarkedWidgetUnderTheShellIsUnreachable() = runComposeUiTest {
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = { rig ->
+          Column {
+            Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { rig.nav.navigate(RevealRoute.Detail(1)) }.revealsPrepared(rig.kind)) { GuestText("marked") }
+            Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { rig.nav.navigate(RevealRoute.Login) }) { GuestText("unmarked") }
+          }
+        },
+      ),
+    )
+    try {
+      tap("marked")
+      frame()
+      assertEquals(true, r.container().counts.placedInert)
+      onAllNodesWithText("unmarked", useUnmergedTree = true).assertCountEquals(0)
+      onAllNodesWithText("marked", useUnmergedTree = true).assertCountEquals(0)
+      assertEquals(1, r.tasks().size, "nothing else was sent")
     } finally {
       r.host.close()
     }
