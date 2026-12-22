@@ -25,8 +25,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.HostSignalHub
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.LocalHostSignals
 import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
@@ -238,9 +240,10 @@ internal object NoBackDispatcher : OnBackPressedDispatcher {
 
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
 @Composable
-internal fun FeaturesProvided(features: Set<String>, content: @Composable () -> Unit) {
+internal fun FeaturesProvided(features: Set<String>, signals: Any? = null, content: @Composable () -> Unit) {
   CompositionLocalProvider(
     LocalHostFeatures provides features,
+    LocalHostSignals provides signals as HostSignalHub?,
     LocalOnBackPressedDispatcher provides NoBackDispatcher,
     content = content,
   )

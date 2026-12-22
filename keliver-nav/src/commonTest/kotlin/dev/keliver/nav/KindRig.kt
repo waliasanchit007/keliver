@@ -33,6 +33,8 @@ internal class KindRig(
   declareKinds: Boolean = true,
   extraKinds: List<KeliverNavKind<KRoute, *>> = emptyList(),
   isolated: Boolean = false,
+  /** The host's signal hub (B3b): provided as `LocalHostSignals`; null: the host sends none. */
+  signals: Any? = null,
   /** `KeliverNavPrepare` is composed by the Home screen itself (the idle policy's "the calling screen is in front"), not next to the host. */
   prepareInHome: Boolean = false,
   /** The content of the ordinary `Plain` route (not a kind's). */
@@ -62,7 +64,7 @@ internal class KindRig(
     nav.kindController.timeSource = FakeTime()
     val kinds = KeliverNavKinds(kind, *extraKinds.toTypedArray())
     h.setContent {
-      FeaturesProvided(features) {
+      FeaturesProvided(features, signals) {
         val screen: @Composable (KRoute) -> Unit = { route ->
           when (route) {
             KRoute.Home -> {
