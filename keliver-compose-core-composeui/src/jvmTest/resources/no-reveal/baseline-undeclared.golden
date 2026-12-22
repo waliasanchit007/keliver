@@ -1,0 +1,46 @@
+== list alone
+actions=[OnClick, OnLongClick, RequestFocus]
+  text=[list]
+text=[list heading], heading
+editableText=, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+editableText=, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+focused: []
+tab order: [[], [list1], [list1], [list1]]
+== list2 focused
+actions=[OnClick, OnLongClick, RequestFocus]
+  text=[list]
+text=[list heading], heading
+editableText=		, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+editableText=, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+focused: [list2]
+== detail on top
+actions=[OnClick, OnLongClick, RequestFocus]
+  text=[detail]
+text=[detail heading], heading
+editableText=, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+editableText=, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+(node)
+  actions=[OnClick, OnLongClick, RequestFocus]
+    text=[list]
+  text=[list heading], heading
+  editableText=		, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+    (node)
+  editableText=, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+    (node)
+focused: []
+tab order: [[], [detail1], [detail1], [detail1]]
+== back to the list
+actions=[OnClick, OnLongClick, RequestFocus]
+  text=[list]
+text=[list heading], heading
+editableText=		, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+editableText=, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+focused: []
