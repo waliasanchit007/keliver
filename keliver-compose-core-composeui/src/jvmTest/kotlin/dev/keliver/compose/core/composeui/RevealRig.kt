@@ -72,6 +72,10 @@ internal class RevealRig(
   val guestBackHandler: Boolean = false,
   /** Whether the app has marked a row of its kind (the reveal's wire starts with the first mark); false: an app with kinds that marks none. */
   val marked: Boolean = true,
+  /** The template's way: [back] is the REVEAL's dispatcher only (`LocalRevealBackDispatcher`); NF1's host back (`LocalHostBackDispatcher`) is left null. */
+  val revealBackOnly: Boolean = false,
+  /** No back local at all: main's container, given no dispatcher ([back] is then only what a test reads). */
+  val noBackLocal: Boolean = false,
 ) {
   val bridge = GuestBackBridge(back)
   val host = KindGuestHost(if (guestBackHandler) bridge else null)
@@ -110,7 +114,12 @@ internal class RevealRig(
       }
     }
     test.setContent {
-      CompositionLocalProvider(LocalHostBackDispatcher provides back) { if (present) host.root.Render(null) }
+      val backLocal = when {
+        noBackLocal -> LocalHostBackDispatcher provides null
+        revealBackOnly -> LocalRevealBackDispatcher provides back
+        else -> LocalHostBackDispatcher provides back
+      }
+      CompositionLocalProvider(backLocal) { if (present) host.root.Render(null) }
     }
     sync(test)
   }

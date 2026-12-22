@@ -496,6 +496,9 @@ internal class ComposeUiExtraRetained :
   /** Where the shell's own back buttons are (`Modifier.revealBack()`), and the container's coordinates they are read in. */
   private val backTargets = RevealBackTargets()
 
+  /** Whether the container reads its own place (only a container that can reveal does: a test reads it, nothing else does). */
+  internal val revealPlaced: Boolean get() = backTargets.container != null
+
   override fun revealBackTarget(token: Any, owner: Any?, coordinates: androidx.compose.ui.layout.LayoutCoordinates?) {
     backTargets.set(token, owner, coordinates)
   }

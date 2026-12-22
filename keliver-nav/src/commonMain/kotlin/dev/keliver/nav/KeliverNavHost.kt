@@ -348,7 +348,7 @@ private fun <R : Any> KeliverNavHostImpl(
         prepared = prepared,
         kindAhead = if (kindsActive) kindController.prepared.map { it.nav } else emptyList(),
         kindEmit = if (kindsActive && kindFrame != null) {
-          { item, id, state, hostBack, entryContent -> KindEntryEmit(kindFrame, item, id, state, hostBack, revealHook != null, entryContent) }
+          { item, id, state, hostBack, entryContent -> KindEntryEmit(kindFrame, item, id, state, hostBack, revealHook?.started?.invoke() == true, entryContent) }
         } else {
           null
         },
