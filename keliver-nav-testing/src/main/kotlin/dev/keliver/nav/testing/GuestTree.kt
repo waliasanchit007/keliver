@@ -25,10 +25,14 @@ import dev.keliver.protocol.Id
 import dev.keliver.protocol.ModifierChange
 import dev.keliver.protocol.ModifierElement
 import dev.keliver.protocol.PropertyChange
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** A node of the tree the guest sent: its widget, its properties (by tag), its modifier, and its children (by children tag). */
 internal class GuestNode(
+  val id: Int,
   val widget: Int,
   val properties: Map<Int, JsonElement>,
   val modifier: List<ModifierElement>,
@@ -83,22 +87,38 @@ internal class GuestTree(val root: List<GuestNode>) {
 
   fun kindDump(bound: Boolean): String = kindContent(bound).joinToString(";") { it.dump() }
 
-  /** Every string anywhere in the kind's content (a property value, as JSON text). */
-  fun kindText(bound: Boolean): String = kindDump(bound)
+  /** Every string VALUE in the kind's content (a text property, at any depth of an object): not the dump, whose tag numbers a short string would match. */
+  fun kindStrings(bound: Boolean): List<String> = kindContent(bound).flatMap { it.descendants() }.flatMap { node -> node.properties.values.flatMap { it.stringValues() } }
+
+  /** The events the kind's content offers now, in tree order: a node's true-valued property that answers an event with no arguments. */
+  fun kindEventCandidates(bound: Boolean): List<NodeEvent> = kindContent(bound).flatMap { it.descendants() }.flatMap { node ->
+    node.properties.entries.sortedBy { it.key }.filter { (it.value as? JsonPrimitive)?.let { p -> !p.isString && p.content == "true" } == true }.map { NodeEvent(node.id, node.widget, it.key) }
+  }
+}
+
+/** A property that may be an event (events and boolean properties are both `true` in the tree: firing it tells which). */
+internal data class NodeEvent(val id: Int, val widget: Int, val tag: Int) {
+  override fun toString(): String = "widget $widget event $tag"
+}
+
+private fun JsonElement.stringValues(): List<String> = when (this) {
+  is JsonPrimitive -> if (isString) listOf(content) else emptyList()
+  is JsonObject -> values.flatMap { it.stringValues() }
+  is JsonArray -> flatMap { it.stringValues() }
 }
 
 /** Folds the guest's batches into a tree, as the host would apply them. */
 internal class TreeFolder {
-  private class Mutable(val widget: Int) {
+  private class Mutable(val id: Int, val widget: Int) {
     val properties = mutableMapOf<Int, JsonElement>()
     var modifier: List<ModifierElement> = emptyList()
     val children = sortedMapOf<Int, MutableList<Mutable>>()
 
-    fun freeze(): GuestNode = GuestNode(widget, properties.toMap(), modifier, children.map { (tag, list) -> tag to list.map { it.freeze() } })
+    fun freeze(): GuestNode = GuestNode(id, widget, properties.toMap(), modifier, children.map { (tag, list) -> tag to list.map { it.freeze() } })
   }
 
   private val nodes = mutableMapOf<Int, Mutable>()
-  private val root = Mutable(-1)
+  private val root = Mutable(Id.Root.value, -1)
 
   init {
     nodes[Id.Root.value] = root
@@ -107,7 +127,7 @@ internal class TreeFolder {
   fun apply(changes: List<Change>) {
     for (change in changes) {
       when (change) {
-        is Create -> nodes[change.id.value] = Mutable(change.tag.value)
+        is Create -> nodes[change.id.value] = Mutable(change.id.value, change.tag.value)
         is PropertyChange -> nodes.getValue(change.id.value).properties[change.propertyTag.value] = change.value
         is ModifierChange -> nodes.getValue(change.id.value).modifier = change.elements
         is ChildrenChange.Add -> {

@@ -79,8 +79,92 @@ class KindAssertionsBiteTest {
   }
 
   @Test
-  fun dataArrivalFailsOnFetchDeclaredOnAKindThatFetchesNothing() = expectFailure("assertDataArrival", "dataArrives = Fetch", "No http call was made") {
+  fun dataArrivalFailsOnFetchDeclaredOnAKindThatFetchesNothing() = expectFailure("assertDataArrival", "dataArrives = Fetch", "No network call was made", "do not go through KindCallLog", "KindChannel.Network") {
     assertDataArrival(BrokenKinds.FetchButNothingIsFetched, fixtures())
+  }
+
+  // B3: fakes that skip the call log prove nothing, so a Fetch kind whose answered visit records no call fails, saying so.
+  @Test
+  fun inertChecksFailWhenTheFakesDoNotGoThroughTheCallLog() {
+    val unlogged = fixtures(http = { FakeHttp(null) })
+    expectFailure("assertInertWhenPrepared", "sample route Profile(id=7)", "recorded no call", "do not go through KindCallLog", "this test proves nothing") {
+      assertInertWhenPrepared(GoodKinds.Fetch, unlogged)
+    }
+    expectFailure("assertInertAfterVisit", "recorded no call", "do not go through KindCallLog") {
+      assertInertAfterVisit(GoodKinds.Fetch, unlogged)
+    }
+    expectFailure("assertDataArrival", "do not go through KindCallLog") {
+      assertDataArrival(GoodKinds.Fetch, unlogged)
+    }
+  }
+
+  @Test
+  fun anArgumentsKindThatRecordsNoCallIsFine() {
+    val f = fixtures(strings = { emptyList() }, route = { listOf("User #${it.id}") })
+    assertInertWhenPrepared(GoodKinds.Arguments, f)
+    assertInertAfterVisit(GoodKinds.Arguments, f)
+  }
+
+  // B4: 30 s of virtual time while prepared: a prefetch delayed one second after the composition is seen.
+  @Test
+  fun inertWhenPreparedSeesACallDelayedByASecond() = expectFailure("assertInertWhenPrepared", "no route (prepared", "Rule: I6", "http \"HEAD /ping\"") {
+    assertInertWhenPrepared(BrokenKinds.PrefetchAfterOneSecond, fixtures())
+  }
+
+  // B5: calls are counted from the bind: a network call made only by the prepared shell is not the kind's fetch.
+  @Test
+  fun dataArrivalCountsCallsFromTheBind() = expectFailure("assertDataArrival", "dataArrives = Fetch", "No network call was made after the bind", "(calls: none)") {
+    assertDataArrival(BrokenKinds.NetworkCallOnlyAtPrepare, fixtures())
+  }
+
+  // B6: the samples must tell the arguments apart; two that share the tab leave its text unexplained, and the message says so.
+  @Test
+  fun shellIsLoadingUiSaysWhenTheSamplesDoNotTellAnArgumentApart() = expectFailure("assertShellIsLoadingUi", "kind 'tabbed'", "the samples do not tell the argument that feeds it apart") {
+    assertShellIsLoadingUi(BrokenKinds.TabbedSamplesAgree, tabbedFixtures())
+  }
+
+  @Test
+  fun shellIsLoadingUiCombinesTheDifferencesOfAllSamples() = assertShellIsLoadingUi(GoodKinds.TabbedArguments, tabbedFixtures())
+
+  // O1: the stale handler. Fire each event of the rebound and of the fresh tree.
+  @Test
+  fun rebindEquivalentFiresEventsAndSeesAStaleClickHandler() = expectFailure("assertRebindEquivalent", "kind 'profile'", "Rule: I7", "each event", "Other(id=7)", "Other(id=8)", "still acts on") {
+    assertRebindEquivalent(BrokenKinds.StaleClickHandler, fixtures())
+  }
+
+  // O3: a collector in the guest's own scope outlives the park.
+  @Test
+  fun inertAfterVisitSeesACollectorInTheGuestsOwnScope() = expectFailure("assertInertAfterVisit", "sample route Profile(id=7)", "Rule: I6", "guest's own scope") {
+    assertInertAfterVisit(BrokenKinds.CollectorInGuestScope, fixtures())
+  }
+
+  // O6: an exception an effect threw fails with its text.
+  @Test
+  fun anEffectThatThrowsFailsWithItsText() = expectFailure("assertInertAfterVisit", "It threw", "IllegalStateException", "boom: the profile of 7 has no avatar") {
+    assertInertAfterVisit(BrokenKinds.EffectThrows, fixtures())
+  }
+
+  // O7: strings are searched by value, not in the dump (whose tag numbers a short string matches).
+  @Test
+  fun aShortStringIsNotFoundInTagNumbers() {
+    assertShellHasNoData(GoodKinds.Fetch, fixtures(strings = { listOf("1", "0", "{") }))
+  }
+
+  // O8: an empty shell tested nothing.
+  @Test
+  fun anEmptyShellFailsSayingNothingWasTested() {
+    expectFailure("assertShellHasNoData", "kind 'profile'", "The shell is empty", "nothing was tested") {
+      assertShellHasNoData(BrokenKinds.EmptyShell, fixtures())
+    }
+    expectFailure("assertShellIsLoadingUi", "The shell is empty", "nothing was tested") {
+      assertShellIsLoadingUi(BrokenKinds.EmptyShell, fixtures())
+    }
+  }
+
+  // O4: a call recorded off the test thread names the dispatcher problem.
+  @Test
+  fun aCallFromAnotherThreadNamesTheDispatcherProblem() = expectFailure("assertDataArrival", "A call was made from another thread", "io-fake", "Dispatchers.IO", "virtual time") {
+    assertDataArrival(BrokenKinds.FetchesOnAnotherThread, fixtures())
   }
 
   @Test
@@ -110,6 +194,6 @@ class KindAssertionsBiteTest {
 
   @Test
   fun aKindWhoseFixturesNameNoDataStringsDoesNotPassSilently() = expectFailure("assertDataArrival", "dataStrings", "Nothing was tested") {
-    assertDataArrival(GoodKinds.Fetch, fixtures { emptyList() })
+    assertDataArrival(GoodKinds.Fetch, fixtures(strings = { emptyList() }))
   }
 }

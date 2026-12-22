@@ -34,6 +34,10 @@ import kotlinx.coroutines.test.runTest
 private const val VISIT_FRAMES = 6
 private const val VISIT_STEP_MILLIS = 100L
 
+/** How long a prepared or a parked kind is watched: 30 s of virtual time, in frames of one second. */
+private const val WATCH_FRAMES = 30
+private const val WATCH_STEP_MILLIS = 1_000L
+
 private fun fail(assertion: String, kindId: String, sample: Any?, rule: String, detail: String): Nothing {
   val where = if (sample == null) "no route (prepared, not yet bound)" else "sample route $sample"
   throw AssertionError("$assertion failed: kind '$kindId', $where. Rule: $rule. $detail")
@@ -55,10 +59,27 @@ private fun <R : Any, A : R> TestScope.guest(
   mode: KindCapabilityMode,
 ): KindGuest<R, A> = KindGuest(this, kind, fixtures, KindCallLog(mode))
 
-private fun <R : Any, A : R, T> KindGuest<R, A>.use(block: (KindGuest<R, A>) -> T): T = try {
-  block(this)
-} finally {
-  close()
+private fun Throwable.isCapabilityCall(): Boolean = generateSequence(this) { it.cause }.any { it is KindCapabilityCalled }
+
+/**
+ * Runs [block] on the guest, closes it, then reports what only the end of the run shows (O4, O6): a call made from another thread
+ * than the test's, and an exception an effect threw (a capability that was told to fail is not one: it is the point of the run).
+ */
+private fun <R : Any, A : R, T> KindGuest<R, A>.use(assertion: String, kind: KeliverNavKind<R, A>, sample: Any?, block: (KindGuest<R, A>) -> T): T {
+  val result = try {
+    block(this)
+  } finally {
+    close()
+  }
+  val offThread = log.callsOffTheTestThread
+  if (offThread.isNotEmpty()) {
+    fail(assertion, kind.id, sample, "the test runs on virtual time on ONE thread, so every capability call is made on it", "A call was made from another thread: ${offThread.take(3).joinToString()}. Work on `Dispatchers.IO` or `Default` is outside virtual time, so the test cannot tell what it did. The app's fakes must answer on the dispatcher they are called on, and the kind's repository must take its dispatcher from the app (give it the test's), not name `Dispatchers.IO`.")
+  }
+  val threw = uncaught.filterNot { it.isCapabilityCall() }
+  if (threw.isNotEmpty()) {
+    fail(assertion, kind.id, sample, "an effect of the kind does not throw", "It threw: ${threw.take(3).joinToString { "$it" }}.")
+  }
+  return result
 }
 
 /** The first place two dumps differ, a few characters around it. */
@@ -68,9 +89,25 @@ private fun firstDifference(a: String, b: String): String {
   return "first difference at character $i: «${around(a)}» against «${around(b)}»"
 }
 
+private fun hintKindCallLog(declared: KeliverNavDataArrives): String = when (declared) {
+  KeliverNavDataArrives.Cache -> "route the fake storage through `log.callNow(KindChannel.Storage, \"read key\") { … }` (or `log.call(KindChannel.Storage, …)` if it suspends)"
+  else -> "route the fake HTTP, and the fake bridge that fetches, through `log.call(KindChannel.Network, \"GET /path\", label = \"http\") { … }` (the channel says what the call is, the label is the app's own word for it)"
+}
+
 /**
- * I6: the kind's shell, composed Prepared against capabilities that fail on any call, runs frames; nothing may be called.
- * A load, an analytics event or a read marked "seen" in a plain effect body or in the composition itself fails it.
+ * B3: for a `Fetch` or `Cache` kind, an answered visit to [sample] records at least one call. If it records none, the app's fakes
+ * do not go through [KindCallLog] and every check that counts calls proves nothing.
+ */
+private fun <R : Any, A : R> requireRecorded(assertion: String, kind: KeliverNavKind<R, A>, sample: A, recorded: List<KindCall>) {
+  if (kind.dataArrives != KeliverNavDataArrives.Arguments && recorded.isEmpty()) {
+    fail(assertion, kind.id, sample, "a kind that declares ${kind.dataArrives} makes a call after the bind, and the test sees it", "The answered visit recorded no call: the app's fakes do not go through KindCallLog, so this test proves nothing. ${hintKindCallLog(kind.dataArrives).replaceFirstChar { it.uppercase() }}.")
+  }
+}
+
+/**
+ * I6: the kind's shell, composed Prepared against capabilities that fail on any call, runs frames (30 s of virtual time); nothing
+ * may be called. A load, an analytics event or a read marked "seen" in a plain effect body, in the composition itself or in a
+ * coroutine started there and delayed fails it.
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertInertWhenPrepared(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
@@ -78,20 +115,32 @@ public fun <R : Any, A : R> assertInertWhenPrepared(kind: KeliverNavKind<R, A>, 
   kind.requireSamples(name)
   runTest {
     val g = guest(kind, fixtures, KindCapabilityMode.FailOnAnyCall)
-    g.use {
+    g.use(name, kind, null) {
       g.prepare()
-      g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
+      g.runFor(WATCH_FRAMES, WATCH_STEP_MILLIS)
     }
     val called = g.log.calls
     if (called.isNotEmpty()) {
       fail(name, kind.id, null, "I6: a prepared screen runs before any tap, so it calls no capability (HTTP, bridge, storage, analytics)", "It called: ${called.joinToString()}. Put the call in a LaunchedEffect keyed on the route (held until the bind), not in the composition or a SideEffect/DisposableEffect body.")
     }
+    // The run above proves nothing if the app's fakes do not record: one answered visit must record a call (a kind whose data is its route's records none).
+    val sample = kind.samples.first()
+    val answered = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce)
+    var recorded: List<KindCall> = emptyList()
+    answered.use(name, kind, sample) {
+      answered.prepare()
+      val mark = answered.log.calls.size
+      answered.bind(sample)
+      answered.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
+      recorded = answered.log.calls.drop(mark)
+    }
+    requireRecorded(name, kind, sample, recorded)
   }
 }
 
 /**
- * I6: bind to each sample route, run its effects, pop. After the park no coroutine from the visit is alive and no call is made in
- * the following frames (the capabilities fail, and 30 s of virtual time pass).
+ * I6: bind to each sample route, run its effects, pop. After the park no coroutine from the visit is alive (in the application's
+ * scope, nor in the guest's own) and no call is made in the following frames (the capabilities fail, and 30 s of virtual time pass).
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
@@ -101,24 +150,35 @@ public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fi
     for (sample in kind.samples) {
       val g = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce)
       var after: List<KindCall> = emptyList()
+      var visit: List<KindCall> = emptyList()
       var before = 0
       var alive = 0
-      g.use {
+      var guestBefore = 0
+      var guestAlive = 0
+      g.use(name, kind, sample) {
         g.prepare()
         before = g.appJobsAlive
+        guestBefore = g.guestJobsAlive
+        val bindMark = g.log.calls.size
         g.bind(sample)
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
+        visit = g.log.calls.drop(bindMark)
         g.pop()
         alive = g.appJobsAlive
+        guestAlive = g.guestJobsAlive
         g.log.mode = KindCapabilityMode.FailOnAnyCall
         val mark = g.log.calls.size
-        g.runFor(30, 1_000)
+        g.runFor(WATCH_FRAMES, WATCH_STEP_MILLIS)
         after = g.log.calls.drop(mark)
       }
+      requireRecorded(name, kind, sample, visit)
       val rule = "I6: after the park nothing of the visit is alive: no coroutine, no call"
       val hint = "Launch the visit's work in a LaunchedEffect keyed on the route, not into a scope that outlives it."
       if (alive > before) {
         fail(name, kind.id, sample, rule, "${alive - before} coroutine(s) started during the visit are still running in the application's scope after the pop. $hint")
+      }
+      if (guestAlive > guestBefore) {
+        fail(name, kind.id, sample, rule, "${guestAlive - guestBefore} coroutine(s) started during the visit are still running in the guest's own scope after the pop (a collector or a loop launched into a scope that the composition outlives the visit with, such as one the app provides). $hint")
       }
       if (after.isNotEmpty()) {
         fail(name, kind.id, sample, rule, "After the pop, with every capability failing, it called: ${after.take(5).joinToString()}${if (after.size > 5) " (and ${after.size - 5} more)" else ""}. $hint")
@@ -127,9 +187,37 @@ public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fi
   }
 }
 
+/** What every event of the kind's content did, one line each; and the events the harness could not fire. */
+private class EventOutcomes(val lines: List<String>, val notFired: List<String>)
+
+/**
+ * Fires each event the bound kind offers, with no arguments, putting the stack back after each. An event with arguments the harness
+ * cannot make up is in `notFired`: the caller says so, never skips in silence.
+ */
+private fun <R : Any, A : R> KindGuest<R, A>.fireAll(): EventOutcomes {
+  val stack0 = stack
+  val lines = mutableListOf<String>()
+  val notFired = mutableListOf<String>()
+  var i = 0
+  while (i < tree.kindEventCandidates(bound = true).size && i < 200) {
+    val event = tree.kindEventCandidates(bound = true)[i]
+    when (val r = fire(event)) {
+      FireResult.NotAnEvent -> Unit
+      FireResult.NeedsArguments -> notFired += "$event (needs arguments)"
+      is FireResult.Done -> lines += "#$i $event: calls ${r.calls}, stack after ${r.stack}${r.threw?.let { ", $it" }.orEmpty()}"
+    }
+    restoreStack(stack0)
+    runFor(3, 100)
+    i++
+  }
+  return EventOutcomes(lines, notFired)
+}
+
 /**
  * I7: a fresh bind to `N` and a bind to `N` after a visit to `M` fold to the same tree, ids aside, both while the data is awaited
- * (capabilities that never answer) and once it has arrived. Fails a kind that keeps M's state under N.
+ * (capabilities that never answer) and once it has arrived; and each event of the rebound tree does what the same event of the
+ * fresh tree does (the calls it makes, the stack it leaves). Fails a kind that keeps M's state under N, or a handler that still acts
+ * on M.
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
@@ -138,19 +226,20 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
   if (kind.samples.size < 2) {
     fail(name, kind.id, kind.samples.first(), "I7: a rebind is checked from one sample to another", "The kind declares one sample: add another.")
   }
+  val notFired = linkedSetOf<String>()
   runTest {
     for (n in kind.samples) {
       for (m in kind.samples) {
         if (m == n) continue
         // M's visit is always answered (its data is loaded: that is what N must not show); N's own data is awaited or arrives.
         for (mode in listOf(KindCapabilityMode.NeverAnswer, KindCapabilityMode.AnswerAtOnce)) {
-          val fresh = guest(kind, fixtures, mode).use { g ->
+          val fresh = guest(kind, fixtures, mode).use(name, kind, n) { g ->
             g.prepare()
             g.bind(n)
             g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
             g.tree.kindDump(bound = true)
           }
-          val rebound = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce).use { g ->
+          val rebound = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce).use(name, kind, n) { g ->
             g.prepare()
             g.bind(m)
             g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
@@ -164,34 +253,70 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
             fail(name, kind.id, n, "I7: a kind rebound to $n after a visit to $m draws what a fresh bind to $n draws, whatever it showed before", "With $n's data ${if (mode == KindCapabilityMode.NeverAnswer) "never answered" else "answered at once"} after a visit to $m that was answered, ${firstDifference(fresh, rebound)}. A remember not keyed on the route, or a produceState (which keeps its value when its key changes), shows the previous visit's value until the new one arrives.")
           }
         }
+        // The events: handlers reach the tree only as present or absent, so fire them (data answered, as a user taps).
+        val fresh = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce).use(name, kind, n) { g ->
+          g.prepare()
+          g.bind(n)
+          g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
+          g.fireAll()
+        }
+        val rebound = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce).use(name, kind, n) { g ->
+          g.prepare()
+          g.bind(m)
+          g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
+          g.pop()
+          g.bind(n)
+          g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
+          g.fireAll()
+        }
+        notFired += fresh.notFired
+        notFired += rebound.notFired
+        if (fresh.lines != rebound.lines) {
+          val i = fresh.lines.indices.firstOrNull { it >= rebound.lines.size || fresh.lines[it] != rebound.lines[it] } ?: fresh.lines.size
+          fail(name, kind.id, n, "I7: each event of a kind rebound to $n after a visit to $m does what the same event of a fresh bind to $n does", "A fresh bind: ${fresh.lines.getOrNull(i) ?: "(no such event)"}. After the visit to $m: ${rebound.lines.getOrNull(i) ?: "(no such event)"}. A handler remembered without the route as its key still acts on $m.${notFiredNote(notFired)}")
+        }
       }
     }
   }
+  if (notFired.isNotEmpty()) println("$name: kind '${kind.id}': events not fired (the harness cannot make up their arguments): ${notFired.joinToString()}.")
 }
 
-private fun <R : Any, A : R> KindFixtures<R, A>.allStrings(kind: KeliverNavKind<R, A>): List<Pair<A, String>> =
-  kind.samples.flatMap { s -> dataStrings(s).map { s to it } }
+private fun notFiredNote(notFired: Set<String>): String =
+  if (notFired.isEmpty()) "" else " Events not fired (the harness cannot make up their arguments): ${notFired.joinToString()}."
+
+/** What the fixtures say the route and the data of [kind]'s samples put on screen: the strings a shell must not hold. */
+private fun <R : Any, A : R> KindFixtures<R, A>.itemStrings(kind: KeliverNavKind<R, A>): List<Pair<A, String>> =
+  kind.samples.flatMap { s -> (routeStrings(s) + dataStrings(s)).map { s to it } }
+
+/** O8: an empty shell passes every shell check without testing anything. */
+private fun <R : Any, A : R> failIfShellEmpty(assertion: String, kind: KeliverNavKind<R, A>, shell: List<GuestNode>) {
+  if (shell.isEmpty()) {
+    fail(assertion, kind.id, null, "M7: a revealable kind's shell draws its loading look", "The shell is empty (the kind draws nothing without a route): nothing was tested. Draw the loading look in `content(null)`, or declare the kind not revealable.")
+  }
+}
 
 /**
  * M7: the shell holds nothing of an item: after a visit to each sample (and the park) it is the fresh shell, and neither holds a
- * string the samples' data puts on screen. (That no frame ever shows item 7 under item 8's tap is I14's host test, not this one.)
+ * string the samples' route or data puts on screen. (That no frame ever shows item 7 under item 8's tap is I14's host test, not this one.)
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertShellHasNoData"
   if (!kind.revealable) return
   kind.requireSamples(name)
-  val strings = fixtures.allStrings(kind)
+  val strings = fixtures.itemStrings(kind)
   if (strings.isEmpty()) {
-    fail(name, kind.id, kind.samples.first(), "M7: the shell holds no item's data, checked against the strings the fixtures name", "The fixtures' dataStrings are empty for every sample: name the strings the data puts on screen. Nothing was tested.")
+    fail(name, kind.id, kind.samples.first(), "M7: the shell holds no item's data, checked against the strings the fixtures name", "The fixtures' routeStrings and dataStrings are empty for every sample: name the strings the route and the data put on screen. Nothing was tested.")
   }
   runTest {
     val g = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce)
-    g.use {
+    g.use(name, kind, null) {
       g.prepare()
+      failIfShellEmpty(name, kind, g.tree.kindContent(bound = false))
       val fresh = g.tree.kindDump(bound = false)
+      val freshStrings = g.tree.kindStrings(bound = false)
       for ((sample, s) in strings) {
-        if (fresh.contains(s)) fail(name, kind.id, sample, "M7: the shell holds no item's data", "The fresh shell already holds «$s».")
+        if (freshStrings.any { it.contains(s) }) fail(name, kind.id, sample, "M7: the shell holds no item's data", "The fresh shell already holds «$s».")
       }
       for (sample in kind.samples) {
         g.bind(sample)
@@ -199,8 +324,9 @@ public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fix
         g.pop()
         g.settle()
         val after = g.tree.kindDump(bound = false)
+        val afterStrings = g.tree.kindStrings(bound = false)
         for ((owner, s) in strings) {
-          if (after.contains(s)) {
+          if (afterStrings.any { it.contains(s) }) {
             fail(name, kind.id, sample, "M7: after a visit and the park the shell holds nothing of the item", "The shell after the visit holds «$s» (a string of $owner). A shell that keeps item 7's title shows it to the next tap.")
           }
         }
@@ -214,7 +340,9 @@ public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fix
 
 /**
  * M7: the shell is the loading UI. Each sample route bound against capabilities whose loads never complete folds to the shell's tree,
- * except at the nodes the arguments feed (those that differ between two samples' bound trees).
+ * except at the nodes the arguments feed (those that differ between this sample's bound tree and ANY other's) and at the values that
+ * animate while nothing loads (an infinite animation in the loading look: its value is sampled twice, and the two differing is the
+ * exemption; it is printed, so it never hides).
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
@@ -222,34 +350,47 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
   if (!kind.revealable) return
   kind.requireSamples(name)
   runTest {
-    val shell = guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use { g ->
+    val shell = guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use(name, kind, null) { g ->
       g.prepare()
       g.tree.kindContent(bound = false)
     }
+    failIfShellEmpty(name, kind, shell)
+    // Each sample's bound tree, and the same a moment later: what changes by itself is an animation.
     val bound = kind.samples.map { sample ->
-      sample to guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use { g ->
+      guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use(name, kind, sample) { g ->
         g.prepare()
         g.bind(sample)
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
-        g.tree.kindContent(bound = true)
+        val a = g.tree.kindContent(bound = true)
+        g.runFor(3, 37)
+        Triple(sample, a, g.tree.kindContent(bound = true))
       }
     }
-    val (firstSample, first) = bound.first()
-    for ((sample, tree) in bound.drop(1)) {
+    val (firstSample, first) = bound.first().let { it.first to it.second }
+    for ((sample, tree, _) in bound.drop(1)) {
       if (tree.size != first.size) fail(name, kind.id, sample, "M7: the shell is the loading UI, whatever the route", "Bound to $sample the kind draws ${tree.size} roots, bound to $firstSample ${first.size}.")
     }
-    for ((sample, tree) in bound) {
+    for ((index, entry) in bound.withIndex()) {
+      val (sample, tree, later) = entry
       if (tree.size != shell.size) {
         fail(name, kind.id, sample, "M7: a revealable kind's shell is its loading UI", "The shell draws ${shell.size} roots; bound with loads that never complete, the kind draws ${tree.size}.")
       }
       for (i in tree.indices) {
-        // The nodes the arguments feed: what differs between this sample's tree and another's, the loads being equally pending.
-        val other = bound.first { it.first != sample }.second
-        val mask = tree[i].differences(other[i]) ?: fail(name, kind.id, sample, "M7: the shell is the loading UI, whatever the route", "The structure of the loading state depends on the route.")
-        val a = shell[i].dump(mask = mask.toSet())
-        val b = tree[i].dump(mask = mask.toSet())
+        // The nodes the arguments feed: what differs between this sample's tree and any other's, the loads being equally pending.
+        val fed = mutableSetOf<Pair<String, Int>>()
+        for ((j, other) in bound.withIndex()) {
+          if (j == index) continue
+          fed += tree[i].differences(other.second[i]) ?: fail(name, kind.id, sample, "M7: the shell is the loading UI, whatever the route", "The structure of the loading state depends on the route.")
+        }
+        val animated = tree[i].differences(later[i]) ?: fail(name, kind.id, sample, "M7: the loading look keeps its structure while nothing loads", "The structure of the loading state changes by itself.")
+        if (animated.isNotEmpty()) println("$name: kind '${kind.id}', $sample: ${animated.size} animated value(s) in the loading look exempted from the comparison (they change by themselves): ${animated.take(3).joinToString()}.")
+        val mask = fed + animated
+        val a = shell[i].dump(mask = mask)
+        val b = tree[i].dump(mask = mask)
         if (a != b) {
-          fail(name, kind.id, sample, "M7: a revealable kind's shell is its loading UI: the same tree, texts the arguments feed aside", firstDifference(a, b))
+          val unexplained = shell[i].differences(tree[i])?.filter { it !in mask }.orEmpty()
+          val note = if (unexplained.isEmpty()) "" else ". The bound kind differs from the shell at ${unexplained.size} place(s) that the samples do not explain: every sample draws the same there, so the samples do not tell the argument that feeds it apart (if one does, declare samples whose arguments differ in it)"
+          fail(name, kind.id, sample, "M7: a revealable kind's shell is its loading UI: the same tree, texts the arguments feed aside", firstDifference(a, b) + note)
         }
       }
     }
@@ -257,9 +398,10 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
 }
 
 /**
- * Decision 7: the kind's declared `dataArrives` is what it does. Each sample route bound against capabilities that never answer:
- * a `Fetch` kind makes at least one `http` call after the bind and draws none of the sample's data until it is answered (and does
- * once it is); an `Arguments` kind draws its data with every capability failing; a `Cache` kind calls only `storage` and draws it.
+ * Decision 7: the kind's declared `dataArrives` is what it does. Each sample route bound (the calls counted from the bind, not
+ * the prepare) against capabilities that never answer: a `Fetch` kind makes at least one network call and draws none of the sample's
+ * fetched data until it is answered (and does once it is); an `Arguments` kind draws what its route carries with every capability
+ * failing; a `Cache` kind calls only storage (which answers; anything else never does) and draws the cached data.
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertDataArrival(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
@@ -267,52 +409,64 @@ public fun <R : Any, A : R> assertDataArrival(kind: KeliverNavKind<R, A>, fixtur
   kind.requireSamples(name)
   runTest {
     for (sample in kind.samples) {
-      val strings = fixtures.dataStrings(sample)
-      if (strings.isEmpty()) {
-        fail(name, kind.id, sample, "decision 7: the declared dataArrives is checked against the data the fixtures name", "The fixtures' dataStrings for this sample are empty: name the strings its data puts on screen. Nothing was tested.")
-      }
       val declared = kind.dataArrives
-      val mode = if (declared == KeliverNavDataArrives.Arguments) KindCapabilityMode.FailOnAnyCall else KindCapabilityMode.NeverAnswer
+      val data = fixtures.dataStrings(sample)
+      val route = fixtures.routeStrings(sample)
+      // Arguments: the route carries the data, so what it puts on screen counts; Fetch and Cache: only what is fetched or cached.
+      val strings = if (declared == KeliverNavDataArrives.Arguments) route + data else data
+      if (strings.isEmpty()) {
+        fail(name, kind.id, sample, "decision 7: the declared dataArrives is checked against the data the fixtures name", "The fixtures' ${if (declared == KeliverNavDataArrives.Arguments) "routeStrings and dataStrings are" else "dataStrings are"} empty for this sample: name the strings its ${if (declared == KeliverNavDataArrives.Arguments) "route" else "data"} puts on screen. Nothing was tested.")
+      }
+      val mode = when (declared) {
+        KeliverNavDataArrives.Arguments -> KindCapabilityMode.FailOnAnyCall
+        KeliverNavDataArrives.Cache -> KindCapabilityMode.AnswerStorageOnly
+        else -> KindCapabilityMode.NeverAnswer
+      }
       val g = guest(kind, fixtures, mode)
       var calls: List<KindCall> = emptyList()
-      var text = ""
-      g.use {
+      var drawn: List<String> = emptyList()
+      g.use(name, kind, sample) {
         g.prepare()
+        val mark = g.log.calls.size
         g.bind(sample)
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
-        calls = g.log.calls
-        text = g.tree.kindText(bound = true)
+        calls = g.log.calls.drop(mark)
+        drawn = g.tree.kindStrings(bound = true)
       }
-      val missing = strings.filter { !text.contains(it) }
-      val early = strings.filter { text.contains(it) }
+      val missing = strings.filter { s -> drawn.none { it.contains(s) } }
+      val early = strings.filter { s -> drawn.any { it.contains(s) } }
       when (declared) {
         KeliverNavDataArrives.Arguments -> if (missing.isNotEmpty()) {
           fail(name, kind.id, sample, "decision 7: dataArrives = Arguments means the route carries everything the screen shows", "With every capability failing, the kind does not draw ${missing.joinToString { "«$it»" }}${if (calls.isNotEmpty()) " (it called ${calls.joinToString()})" else ""}. Declare Fetch or Cache, or put the data in the route.")
         }
         KeliverNavDataArrives.Fetch -> {
-          if (calls.none { it.channel == "http" }) {
-            fail(name, kind.id, sample, "decision 7: dataArrives = Fetch means the kind starts a network call after the bind", "No http call was made after the bind (calls: ${calls.ifEmpty { null } ?: "none"}).")
+          if (calls.none { it.channel == KindChannel.Network }) {
+            fail(name, kind.id, sample, "decision 7: dataArrives = Fetch means the kind starts a network call after the bind", "No network call was made after the bind (calls: ${calls.ifEmpty { null } ?: "none"}). If the kind does fetch, the app's fakes do not go through KindCallLog; ${hintKindCallLog(declared)}.")
           }
           if (early.isNotEmpty()) {
             fail(name, kind.id, sample, "decision 7: a Fetch kind draws none of the sample's data until the fetch is answered", "It drew ${early.joinToString { "«$it»" }} with a fetch that never answered.")
           }
           val answered = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce)
-          var answeredText = ""
-          answered.use {
+          var answeredStrings: List<String> = emptyList()
+          var answeredCalls: List<KindCall> = emptyList()
+          answered.use(name, kind, sample) {
             answered.prepare()
+            val mark = answered.log.calls.size
             answered.bind(sample)
             answered.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
-            answeredText = answered.tree.kindText(bound = true)
+            answeredCalls = answered.log.calls.drop(mark)
+            answeredStrings = answered.tree.kindStrings(bound = true)
           }
-          val absent = strings.filter { !answeredText.contains(it) }
+          requireRecorded(name, kind, sample, answeredCalls)
+          val absent = strings.filter { s -> answeredStrings.none { it.contains(s) } }
           if (absent.isNotEmpty()) {
             fail(name, kind.id, sample, "decision 7: once the fetch is answered the data is drawn", "Answered at once, the kind does not draw ${absent.joinToString { "«$it»" }}.")
           }
         }
         KeliverNavDataArrives.Cache -> {
-          val other = calls.filter { it.channel != "storage" }
+          val other = calls.filter { it.channel != KindChannel.Storage }
           if (other.isNotEmpty() || calls.isEmpty()) {
-            fail(name, kind.id, sample, "decision 7: dataArrives = Cache means the kind reads only the app's storage", if (calls.isEmpty()) "It made no storage call." else "It also called ${other.joinToString()}.")
+            fail(name, kind.id, sample, "decision 7: dataArrives = Cache means the kind reads only the app's storage", if (calls.isEmpty()) "It made no storage call. If the kind does read storage, the app's fakes do not go through KindCallLog; ${hintKindCallLog(declared)}." else "It also called ${other.joinToString()}.")
           }
           if (missing.isNotEmpty()) {
             fail(name, kind.id, sample, "decision 7: a Cache kind draws the cached data at the bind", "It does not draw ${missing.joinToString { "«$it»" }}.")

@@ -43,6 +43,9 @@ import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.core.CoreKeliverNavFrame
 import dev.keliver.nav.rememberKeliverNavController
 import dev.keliver.protocol.Change
+import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
+import dev.keliver.protocol.Id
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
 import dev.keliver.protocol.host.hostRedwoodVersion
@@ -60,6 +63,13 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+
+/** What firing one event did: [calls] it made, the [stack] after it, and what it threw. */
+internal sealed interface FireResult {
+  data class Done(val calls: List<String>, val stack: String, val threw: String?) : FireResult
+  data object NotAnEvent : FireResult
+  data object NeedsArguments : FireResult
+}
 
 /**
  * A guest with ONE kind on the stock core frame, driven by hand: the real guest Compose runtime and protocol (its changes
@@ -89,6 +99,47 @@ internal class KindGuest<R : Any, A : R>(
 
   /** The coroutines running in the app's scope now. */
   val appJobsAlive: Int get() = appJob.children.count { it.isActive }
+
+  /**
+   * The coroutines running under the guest's own scope now, the composition's included (so compare two counts of the same guest,
+   * never one to a constant): a collector the visit started in a scope that the guest's composition keeps (one the app gave the
+   * kind through its `provide`, say) is in it and outlives the park.
+   */
+  val guestJobsAlive: Int get() = activeDescendants(job)
+
+  private fun activeDescendants(j: Job): Int = j.children.sumOf { (if (it.isActive) 1 else 0) + activeDescendants(it) }
+
+  /** The routes of the stack now, bottom first. */
+  val stack: List<R> get() = nav.backstack
+
+  /** Puts the stack back to [routes] (after an event moved it), as the app would by navigating. */
+  fun restoreStack(routes: List<R>) {
+    if (nav.backstack == routes) return
+    // Popping what was pushed keeps the kind's entry as it is; replacing the stack is for a click that went somewhere else.
+    while (nav.backstack.size > routes.size && nav.backstack.take(routes.size) == routes) nav.pop()
+    if (nav.backstack != routes) nav.replaceStack(routes)
+    settle()
+  }
+
+  /**
+   * Sends [event] with no arguments, then runs frames. [FireResult.NotAnEvent] if the property is a plain boolean,
+   * [FireResult.NeedsArguments] if the event takes arguments the harness cannot make up.
+   */
+  fun fire(event: NodeEvent): FireResult {
+    val before = log.calls.size
+    try {
+      adapter.sendEvent(Event(Id(event.id), EventTag(event.tag)))
+    } catch (e: IllegalArgumentException) {
+      if (e.message.orEmpty().startsWith("Unknown event tag")) return FireResult.NotAnEvent
+      return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e")
+    } catch (e: IndexOutOfBoundsException) {
+      return FireResult.NeedsArguments
+    } catch (e: Throwable) {
+      return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e")
+    }
+    runFor(3, 100)
+    return FireResult.Done(log.calls.drop(before).map { it.toString() }, nav.backstack.toString(), null)
+  }
   private var frameNanos = 0L
 
   private val adapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
@@ -117,7 +168,7 @@ internal class KindGuest<R : Any, A : R>(
       CompositionLocalProvider(
         LocalHostFeatures provides setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
       ) {
-        fixtures.provide(KindEnvironment(log, appScope)) {
+        fixtures.provide(KindEnvironment(log, appScope, nav)) {
           // A route that is not the kind's draws nothing: the kind's routes never reach this lambda (the host emits their entry).
           val screen: @Composable (R) -> Unit = { }
           KeliverNavHost(nav, KeliverNavRetention(CoreKeliverNavFrame, 2), { KeliverNavEntryRetention.Retain }, KeliverNavKinds(kind), screen)
