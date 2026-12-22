@@ -51,6 +51,7 @@ import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.widget.EventBatch
 
 /**
  * A host's back dispatcher for retained stacks ([ExtraRetained]): the platform dispatcher the guest's
@@ -112,7 +113,8 @@ public val LocalRetainedHidden: ProvidableCompositionLocal<Boolean> = compositio
  */
 internal class ComposeUiExtraRetained :
   ExtraRetained<@Composable (Modifier) -> Unit>,
-  GeneratedWidget {
+  GeneratedWidget,
+  RevealHost {
   override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
   override var modifierEventSink: ((Int) -> Unit)? = null
 
@@ -303,6 +305,30 @@ internal class ComposeUiExtraRetained :
     return tap
   }
 
+  /**
+   * NF5 B4c (3.2): the click of a row marked `revealsPrepared(kind)`, [send] being the row's own click (what would go to the
+   * guest). If the guest handles reveals ([sendReveal]) and this container has an entry of [kind] that is effectively `Prepared`
+   * and no reveal is outstanding, the entry is revealed (drawn in this frame, the machine takes its token) and `reveal(t)` and
+   * the click leave in ONE task, `reveal` first ([EventBatch]); otherwise the click goes alone, exactly as an unmarked row's.
+   */
+  override fun clickWithReveal(kind: String, send: () -> Unit) {
+    val sendReveal = sendReveal
+    if (sendReveal == null || kind.isEmpty()) {
+      send()
+      return
+    }
+    val prepared = entries.widgets.firstOrNull {
+      it is ComposeUiExtraRetainedEntry && it.kind == kind && it.effective() == EffectiveState.Prepared
+    } as? ComposeUiExtraRetainedEntry
+    when (val tap = revealTap(kind, prepared?.key)) {
+      is RevealTap.Reveal -> EventBatch.together {
+        sendReveal(tap.token, prepared!!.key!!)
+        send()
+      }
+      is RevealTap.Skipped -> send()
+    }
+  }
+
   /** B4d's plug: the reveal's own back. True if the reveal took it. */
   internal fun revealBack(): Boolean {
     val (consumed, effects) = revealMachine.back()
@@ -473,7 +499,10 @@ internal class ComposeUiExtraRetained :
           key(widget) {
             val isInert = inert && index == shown
             RetainedSlot(hidden = index != shown, inert = isInert) {
-              widget.value(Modifier.applyScoped(widget.modifier, null))
+              // NF5 B4c: a row marked `revealsPrepared` finds this container through the local (RevealClick.kt).
+              CompositionLocalProvider(LocalRevealHost provides this@ComposeUiExtraRetained) {
+                widget.value(Modifier.applyScoped(widget.modifier, null))
+              }
               if (isInert) {
                 // New touches meet the scrim first and stop there; the indicator draws over the shell.
                 InertScrim { onShellPressed() }
@@ -588,6 +617,14 @@ internal class ComposeUiExtraRetainedEntry :
 
   override fun epoch(epoch: Int) {
     this.epoch = epoch
+  }
+
+  /** The id of the kind this entry is the prepared entry of (NF5 B4c, extras level 7); "" for an entry of no kind. */
+  var kind: String by mutableStateOf("")
+    private set
+
+  override fun kind(kind: String) {
+    this.kind = kind
   }
 
   /** The epoch of the applied content root, null until a root that carries one has been applied. */

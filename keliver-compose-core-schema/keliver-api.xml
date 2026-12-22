@@ -1806,4 +1806,7 @@
     <property name="visible" type="kotlin.Boolean" />
     <property name="zIndexInOverlay" type="kotlin.Float" />
   </modifier>
+  <modifier tag="519" type="dev.keliver.compose.core.ExtraRevealsPrepared">
+    <property name="kind" type="kotlin.String" />
+  </modifier>
 </schema>

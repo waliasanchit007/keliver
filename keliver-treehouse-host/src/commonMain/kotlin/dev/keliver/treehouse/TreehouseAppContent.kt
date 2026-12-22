@@ -30,6 +30,7 @@ import dev.keliver.treehouse.Content.State
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import dev.keliver.widget.EventBatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -632,6 +633,8 @@ private class EventBridge(
 
   /** Send an event from the UI to Zipline. */
   override fun sendEvent(uiEvent: UiEvent) {
+    // NF5 B4c: inside EventBatch.together (a reveal and the click it belongs to) the events leave as ONE Zipline task.
+    if (EventBatch.take(this, uiEvent, ::sendTogether)) return
     // Send UI events on the zipline dispatcher.
     val dispatcher = this.ziplineDispatcher ?: return
     val bindingScope = this.bindingScope ?: return
@@ -640,6 +643,15 @@ private class EventBridge(
       val event = uiEvent.toProtocol()
 
       delegate?.sendEvent(event)
+    }
+  }
+
+  /** The events of one [EventBatch], in the order they were sent, in a single task: no guest frame can run between them. */
+  private fun sendTogether(events: List<Any>) {
+    val dispatcher = this.ziplineDispatcher ?: return
+    val bindingScope = this.bindingScope ?: return
+    bindingScope.launch(dispatcher) {
+      for (uiEvent in events) delegate?.sendEvent((uiEvent as UiEvent).toProtocol())
     }
   }
 }

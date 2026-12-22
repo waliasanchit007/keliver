@@ -91,9 +91,10 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
     state: KeliverNavEntryState,
     epoch: Int,
     hostBack: Boolean,
+    kind: String,
     onNode: (Any) -> Unit,
   ) {
-    SubcomposedEntry(entryId, hostBack, state.code(), epoch, onNode)
+    SubcomposedEntry(entryId, hostBack, state.code(), epoch, kind, onNode)
   }
 
   @Composable
@@ -145,6 +146,7 @@ private fun SubcomposedEntry(
   hostBack: Boolean,
   state: Int,
   epoch: Int,
+  kind: String,
   onNode: (Any) -> Unit,
 ) {
   val modifier = remember { Modifier.fillMaxSize() }
@@ -166,6 +168,13 @@ private fun SubcomposedEntry(
       set(epoch) {
         recordChanged()
         widget.epoch(it)
+      }
+      // Level 7: declared only where the host reveals (kind is "" elsewhere), so the entry's node is what it was.
+      set(kind) {
+        if (it.isNotEmpty()) {
+          recordChanged()
+          widget.kind(it)
+        }
       }
       set(modifier, WidgetNode.SetModifiers)
       set(onNode) { it(this) }

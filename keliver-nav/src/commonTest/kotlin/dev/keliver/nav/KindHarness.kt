@@ -104,7 +104,7 @@ internal object KFrame : KeliverNavKindFrame {
   override fun Entry(visible: Boolean, content: @Composable () -> Unit) = HostEntry("", false, content)
 
   @Composable
-  override fun KindEntry(entryId: String, state: KeliverNavEntryState, epoch: Int, hostBack: Boolean, onNode: (Any) -> Unit) {
+  override fun KindEntry(entryId: String, state: KeliverNavEntryState, epoch: Int, hostBack: Boolean, kind: String, onNode: (Any) -> Unit) {
     ComposeNode<KNode, Applier<*>>(
       factory = { KNode("entry") },
       update = {

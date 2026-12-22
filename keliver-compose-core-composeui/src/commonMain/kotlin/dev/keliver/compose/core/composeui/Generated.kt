@@ -152,6 +152,7 @@ import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
+import dev.keliver.compose.core.modifier.ExtraRevealsPrepared
 import dev.keliver.compose.core.modifier.ExtraScrollable
 import dev.keliver.compose.core.modifier.ExtraSemantics
 import dev.keliver.compose.core.modifier.ExtraSharedElement
@@ -1569,7 +1570,7 @@ internal class ComposeUiGenSurface2 : GenSurface2<@Composable (Modifier) -> Unit
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: RectangleShape
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.surface
@@ -1653,7 +1654,7 @@ internal class ComposeUiGenCard2 : GenCard2<@Composable (Modifier) -> Unit>, Gen
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: CardDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.CardColors?)?.toCompose() ?: CardDefaults.cardColors()
@@ -1699,7 +1700,7 @@ internal class ComposeUiGenButton1 : GenButton1<@Composable (Modifier) -> Unit>,
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: ButtonDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ButtonColors?)?.toCompose() ?: ButtonDefaults.buttonColors()
@@ -1747,7 +1748,7 @@ internal class ComposeUiGenTextButton1 : GenTextButton1<@Composable (Modifier) -
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: ButtonDefaults.textShape
       val colors = (p_colors as dev.keliver.compose.material3.ButtonColors?)?.toCompose() ?: ButtonDefaults.textButtonColors()
@@ -1795,7 +1796,7 @@ internal class ComposeUiGenOutlinedButton1 : GenOutlinedButton1<@Composable (Mod
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: ButtonDefaults.outlinedShape
       val colors = (p_colors as dev.keliver.compose.material3.ButtonColors?)?.toCompose() ?: ButtonDefaults.outlinedButtonColors()
@@ -1837,7 +1838,7 @@ internal class ComposeUiGenIconButton1 : GenIconButton1<@Composable (Modifier) -
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.IconButtonColors?)?.toCompose() ?: IconButtonDefaults.iconButtonColors()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: IconButtonDefaults.standardShape
@@ -1983,7 +1984,7 @@ internal class ComposeUiGenFloatingActionButton1 : GenFloatingActionButton1<@Com
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.shape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
@@ -2080,7 +2081,7 @@ internal class ComposeUiGenSurface3 : GenSurface3<@Composable (Modifier) -> Unit
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: RectangleShape
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.surface
@@ -2215,7 +2216,7 @@ internal class ComposeUiGenElevatedCard2 : GenElevatedCard2<@Composable (Modifie
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: CardDefaults.elevatedShape
       val colors = (p_colors as dev.keliver.compose.material3.CardColors?)?.toCompose() ?: CardDefaults.elevatedCardColors()
@@ -2293,7 +2294,7 @@ internal class ComposeUiGenOutlinedCard2 : GenOutlinedCard2<@Composable (Modifie
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: CardDefaults.outlinedShape
       val colors = (p_colors as dev.keliver.compose.material3.CardColors?)?.toCompose() ?: CardDefaults.outlinedCardColors()
@@ -2339,7 +2340,7 @@ internal class ComposeUiGenElevatedButton1 : GenElevatedButton1<@Composable (Mod
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: ButtonDefaults.elevatedShape
       val colors = (p_colors as dev.keliver.compose.material3.ButtonColors?)?.toCompose() ?: ButtonDefaults.elevatedButtonColors()
@@ -2387,7 +2388,7 @@ internal class ComposeUiGenFilledTonalButton1 : GenFilledTonalButton1<@Composabl
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: ButtonDefaults.filledTonalShape
       val colors = (p_colors as dev.keliver.compose.material3.ButtonColors?)?.toCompose() ?: ButtonDefaults.filledTonalButtonColors()
@@ -2429,7 +2430,7 @@ internal class ComposeUiGenFilledIconButton1 : GenFilledIconButton1<@Composable 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: IconButtonDefaults.filledShape
       val colors = (p_colors as dev.keliver.compose.material3.IconButtonColors?)?.toCompose() ?: IconButtonDefaults.filledIconButtonColors()
@@ -2465,7 +2466,7 @@ internal class ComposeUiGenFilledTonalIconButton1 : GenFilledTonalIconButton1<@C
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: IconButtonDefaults.filledShape
       val colors = (p_colors as dev.keliver.compose.material3.IconButtonColors?)?.toCompose() ?: IconButtonDefaults.filledTonalIconButtonColors()
@@ -2503,7 +2504,7 @@ internal class ComposeUiGenOutlinedIconButton1 : GenOutlinedIconButton1<@Composa
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: IconButtonDefaults.outlinedShape
       val colors = (p_colors as dev.keliver.compose.material3.IconButtonColors?)?.toCompose() ?: IconButtonDefaults.outlinedIconButtonColors()
@@ -2709,7 +2710,7 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: AssistChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: AssistChipDefaults.assistChipColors()
@@ -2759,7 +2760,7 @@ internal class ComposeUiGenElevatedAssistChip1 : GenElevatedAssistChip1<@Composa
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: AssistChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: AssistChipDefaults.elevatedAssistChipColors()
@@ -2812,7 +2813,7 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FilterChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.SelectableChipColors?)?.toCompose() ?: FilterChipDefaults.filterChipColors()
@@ -2866,7 +2867,7 @@ internal class ComposeUiGenElevatedFilterChip1 : GenElevatedFilterChip1<@Composa
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FilterChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.SelectableChipColors?)?.toCompose() ?: FilterChipDefaults.elevatedFilterChipColors()
@@ -2923,7 +2924,7 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: InputChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.SelectableChipColors?)?.toCompose() ?: InputChipDefaults.inputChipColors()
@@ -2970,7 +2971,7 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SuggestionChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: SuggestionChipDefaults.suggestionChipColors()
@@ -3016,7 +3017,7 @@ internal class ComposeUiGenElevatedSuggestionChip1 : GenElevatedSuggestionChip1<
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SuggestionChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: SuggestionChipDefaults.elevatedSuggestionChipColors()
@@ -3305,7 +3306,7 @@ internal class ComposeUiGenTriStateCheckbox1 : GenTriStateCheckbox1<@Composable 
     version
     if (p_state !== Unset) {
       val state = (p_state as dev.keliver.compose.ui.state.ToggleableState).toCompose()
-      val onClick = (p_onClick as (() -> Unit)?)
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?)
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.CheckboxColors?)?.toCompose() ?: CheckboxDefaults.colors()
       androidx.compose.material3.TriStateCheckbox(
@@ -3377,7 +3378,7 @@ internal class ComposeUiGenRadioButton1 : GenRadioButton1<@Composable (Modifier)
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?)
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?)
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.RadioButtonColors?)?.toCompose() ?: RadioButtonDefaults.colors()
       androidx.compose.material3.RadioButton(
@@ -4157,7 +4158,7 @@ internal class ComposeUiGenSmallFloatingActionButton1 : GenSmallFloatingActionBu
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.smallShape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
@@ -4197,7 +4198,7 @@ internal class ComposeUiGenLargeFloatingActionButton1 : GenLargeFloatingActionBu
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.largeShape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
@@ -4237,7 +4238,7 @@ internal class ComposeUiGenExtendedFloatingActionButton1 : GenExtendedFloatingAc
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.extendedFabShape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
@@ -4280,7 +4281,7 @@ internal class ComposeUiGenExtendedFloatingActionButton2 : GenExtendedFloatingAc
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val expanded = (p_expanded as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.extendedFabShape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
@@ -4808,7 +4809,7 @@ internal class ComposeUiGenNavigationRailItem1 : GenNavigationRailItem1<@Composa
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val alwaysShowLabel = (p_alwaysShowLabel as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.NavigationRailItemColors?)?.toCompose() ?: NavigationRailItemDefaults.colors()
@@ -4897,7 +4898,7 @@ internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<
     version
     if (p_selected !== Unset && p_railExpanded !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val railExpanded = (p_railExpanded as kotlin.Boolean)
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val iconPosition = (p_iconPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.NavigationItemIconPosition>() ?: if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
@@ -5188,7 +5189,7 @@ internal class ComposeUiGenTab1 : GenTab1<@Composable (Modifier) -> Unit>, Gener
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val selectedContentColor = (p_selectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: LocalContentColor.current
       val unselectedContentColor = (p_unselectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: selectedContentColor
@@ -5229,7 +5230,7 @@ internal class ComposeUiGenTab2 : GenTab2<@Composable (Modifier) -> Unit>, Gener
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val selectedContentColor = (p_selectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: LocalContentColor.current
       val unselectedContentColor = (p_unselectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: selectedContentColor
@@ -5270,7 +5271,7 @@ internal class ComposeUiGenLeadingIconTab1 : GenLeadingIconTab1<@Composable (Mod
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val selectedContentColor = (p_selectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: LocalContentColor.current
       val unselectedContentColor = (p_unselectedContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: selectedContentColor
@@ -5617,7 +5618,7 @@ internal class ComposeUiGenNavigationDrawerItem1 : GenNavigationDrawerItem1<@Com
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: CircleShape
       val colors = (p_colors as dev.keliver.compose.material3.NavigationDrawerItemColors?)?.toCompose() ?: NavigationDrawerItemDefaults.colors()
       androidx.compose.material3.NavigationDrawerItem(
@@ -5951,7 +5952,7 @@ internal class ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 :
     version
     if (p_selected !== Unset && p_shape !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape).toCompose()
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.SegmentedButtonColors?)?.toCompose() ?: SegmentedButtonDefaults.colors()
@@ -6046,7 +6047,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
-      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val onClick = revealingClick(modifier, p_onClick as (() -> Unit)?) ?: {}
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val alwaysShowLabel = (p_alwaysShowLabel as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.NavigationBarItemColors?)?.toCompose() ?: NavigationBarItemDefaults.colors()
@@ -6284,6 +6285,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraAnchoredDraggable(value: @Composable (Modifier) -> Unit, modifier: ExtraAnchoredDraggable) {}
   override fun ExtraScrollable(value: @Composable (Modifier) -> Unit, modifier: ExtraScrollable) {}
   override fun ExtraSharedElement(value: @Composable (Modifier) -> Unit, modifier: ExtraSharedElement) {}
+  override fun ExtraRevealsPrepared(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealsPrepared) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6295,6 +6297,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
   chain.forEachScoped { if (it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) hasInPlace = true }
   if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
+  val reveal = revealOf(elements)
   val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()
   for (e in elements) {
@@ -6346,7 +6349,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenBackground1 -> run { val color = e.color.toCompose().animated(pending, "color"); val shape = e.shape.toCompose(); m.background(color = color, shape = shape) }
         is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, color = color, shape = shape) }
         is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.border(border = border, shape = shape) }
-        is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); m.clip(shape = shape) }
@@ -6392,6 +6395,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner)
         is ExtraScrollable -> m.applyExtraScrollable(e, owner)
         is ExtraSharedElement -> m.applyExtraSharedElement(e, owner)
+        is ExtraRevealsPrepared -> m.applyExtraRevealsPrepared(e, owner)
         else -> m
       }
     }

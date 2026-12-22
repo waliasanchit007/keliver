@@ -850,6 +850,18 @@
           "default": true
         }
       }
+    },
+    "519": {
+      "name": "ExtraRevealsPrepared",
+      "since": 7,
+      "members": {
+        "property:kind": {
+          "name": "kind",
+          "type": "kotlin.String",
+          "since": 7,
+          "default": false
+        }
+      }
     }
   },
   "jsonShapes": {

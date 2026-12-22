@@ -66,6 +66,8 @@ public interface KeliverNavKindFrame : KeliverNavHostFrame {
     state: KeliverNavEntryState,
     epoch: Int,
     hostBack: Boolean,
+    /** The id of the entry's kind where the host declares `keliver.nav.reveal@1` (NF5 B4c), so a row marked `revealsPrepared(kind)` finds it; "" otherwise. */
+    kind: String,
     onNode: (Any) -> Unit,
   )
 

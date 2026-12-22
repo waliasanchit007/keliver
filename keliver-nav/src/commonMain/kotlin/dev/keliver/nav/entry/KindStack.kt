@@ -97,11 +97,13 @@ internal fun <R : Any> KindEntryEmit(
   state: KeliverNavEntryState,
   hostBack: Boolean,
   content: @Composable () -> Unit,
+  /** Whether the entry declares its kind's id (NF5 B4c): only where the host declares `keliver.nav.reveal@1`. */
+  declareKind: Boolean = false,
 ) {
   val entry = item.kindEntry
   if (entry != null) {
     if (entry.phase != KindPhase.Planned) {
-      frame.KindEntry(entryId, state, entry.epoch, hostBack) { entry.node = it }
+      frame.KindEntry(entryId, state, entry.epoch, hostBack, if (declareKind) entry.kind.id else "") { entry.node = it }
     }
     content()
   } else {
