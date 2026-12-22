@@ -181,6 +181,9 @@ class RevealEngineTest {
       val published = s.ch.wires.sumOf { w -> w.answers.count { it.token == 1 } } // wires repeat what they already said
       assertEquals(1, s.ch.wires.size, "one publish: $published answers over ${s.ch.wires.size} wires")
       assertEquals(1, s.answers().count { it.token == 1 })
+      // A second commit of the same answer (a recomposition that read the pending answer twice) says nothing more.
+      (s.reveal as RevealEngine<*>).commit(s.answers().single())
+      assertEquals(1, s.ch.wires.size)
     } finally {
       s.r.close()
     }
