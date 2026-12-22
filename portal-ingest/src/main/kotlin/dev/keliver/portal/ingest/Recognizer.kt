@@ -88,7 +88,7 @@ data class Recognized(
   val rawReasons: List<String> = emptyList(),
   internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
   /** NF5 B2: the kind declarations the file makes at its top level ([KindSyntax]), kept as written by write-back. */
-  val kinds: List<KindDeclaration> = emptyList(),
+  internal val kinds: List<KindDeclaration> = emptyList(),
   /** NF5 B2: the screen takes a kind's nullable route (`route: A?`): write-back reads and spells a field null-safely. */
   internal val nullableRoute: Boolean = false,
 )
@@ -185,8 +185,12 @@ object Recognizer {
     val decls = typeDecls(file)
     val ifaceTypes = ifaceClass?.let { memberTypes(it, decls) }
     val unknownWhy = unlistedFieldsWhy(target, ifaceTypes)
-    // NF5 B2: a first parameter declared nullable that is no Bindings interface is a kind's route (`A?`, null = the shell).
-    val nullableRoute = ifaceClass == null && fn.valueParameters.firstOrNull()?.typeReference?.typeElement is KtNullableType
+    // NF5 B2: route mode is a kind's, and only a kind's: a kind declared in this file calls this function and passes the route
+    // whole (`{ route -> F(route) }`), and F's first parameter is declared nullable (`A?`, null = the shell). Any other screen,
+    // whatever its first parameter, is read as it always was.
+    val nullableRoute = ifaceClass == null &&
+      fn.valueParameters.firstOrNull()?.typeReference?.typeElement is KtNullableType &&
+      KindSyntax.declarations(file).any { it.contentFunction == fn.name && it.passesRouteWhole(fn) }
     val screenCtx = NameCtx.Screen(
       bindingsParam,
       fieldTypes = ifaceTypes?.types.orEmpty(),
@@ -1689,7 +1693,8 @@ object Recognizer {
     val dot = expr as? KtDotQualifiedExpression ?: return null
     val recv = dot.receiverExpression.text.trim()
     val items = when (ctx) {
-      is NameCtx.Screen -> ctx.bindingsParam?.let {
+      // A kind's route has no list to repeat over: its fields are read as text only.
+      is NameCtx.Screen -> ctx.bindingsParam?.takeIf { !ctx.nullableRoute }?.let {
         Regex("^${Regex.escape(it)}\\.([A-Za-z_][A-Za-z0-9_]*)$").find(recv)?.groupValues?.get(1)
       }
       is NameCtx.Component -> recv.takeIf { it in ctx.valueParams }
@@ -1746,12 +1751,18 @@ object Recognizer {
     }
     val bindingsParam = (ctx as NameCtx.Screen).bindingsParam
     // b.field / b::action / { b.action() }
-    if (bindingsParam != null) {
-      // NF5 B2: a kind's route is `A?`: `route?.id` and `route?.title ?: ""` (the shell's empty text) read the field.
-      if ((ctx as NameCtx.Screen).nullableRoute) {
-        Regex("^${Regex.escape(bindingsParam)}\\?\\.([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\?:\\s*\"\")?$").find(t)
-          ?.let { return PropValue.Bind(it.groupValues[1]) }
+    if (bindingsParam != null && ctx.nullableRoute) {
+      // NF5 B2: a kind's route is `A?`, and ONE spelling is read in each place, the one the writer spells there: in the data
+      // branch (`if (route == null) … else { HERE }`) the smart-cast `route.x`; everywhere else `route?.x ?: ""`. Any other
+      // spelling (`route?.x` without a default, `route.x` outside the data branch) is code: written back it would change.
+      val field = "([A-Za-z_][A-Za-z0-9_]*)"
+      val re = if (KindSyntax.inDataBranch(expr, bindingsParam)) {
+        "^${Regex.escape(bindingsParam)}\\.$field$"
+      } else {
+        "^${Regex.escape(bindingsParam)}\\?\\.$field\\s*\\?:\\s*\"\"$"
       }
+      Regex(re).find(t)?.let { return PropValue.Bind(it.groupValues[1]) }
+    } else if (bindingsParam != null) {
       Regex("^${Regex.escape(bindingsParam)}\\.([A-Za-z_][A-Za-z0-9_]*)$").find(t)
         ?.let { return PropValue.Bind(it.groupValues[1]) }
       Regex("^${Regex.escape(bindingsParam)}::([A-Za-z_][A-Za-z0-9_]*)$").find(t)

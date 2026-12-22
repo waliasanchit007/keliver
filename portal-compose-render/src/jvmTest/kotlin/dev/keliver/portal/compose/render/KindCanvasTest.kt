@@ -33,6 +33,9 @@ class KindCanvasTest {
     import androidx.compose.runtime.Composable
     import dev.keliver.compose.foundation.layout.Column
     import dev.keliver.compose.material3.Text
+    import dev.keliver.nav.KeliverNavKind
+
+    val OrderKind = KeliverNavKind.simple<Route, Route.Detail>(id = "order", match = { it as? Route.Detail }) { route -> OrderScreen(route) }
 
     @Composable
     fun OrderScreen(route: Route.Detail?) {
@@ -41,7 +44,7 @@ class KindCanvasTest {
         if (route == null) {
           Text(text = "Loading")
         } else {
-          Text(text = "Loaded")
+          Text(text = route.title)
         }
       }
     }
@@ -58,7 +61,8 @@ class KindCanvasTest {
     wire.cancel()
     assertEquals(emptyList(), problems)
     assertTrue("Order 17" in text, text)
-    assertTrue("Loaded" in text && "Loading" !in text, text)
+    // The data branch is drawn: its bound `route.title` shows the same mock; the shell's "Loading" is not.
+    assertTrue("Loading" !in text && text.split("Order 17").size == 3, text)
     assertTrue(rec.root is DocNode.Widget)
   }
 }

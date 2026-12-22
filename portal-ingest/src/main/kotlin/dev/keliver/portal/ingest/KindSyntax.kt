@@ -15,10 +15,14 @@
  */
 package dev.keliver.portal.ingest
 
+import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
 
@@ -28,20 +32,36 @@ import org.jetbrains.kotlin.psi.KtProperty
  * calls ([contentFunction]); every other argument of the declaration is kept as written, and the write-back refuses an edit
  * that would change the declaration ([KindSyntax.guard]).
  */
-data class KindDeclaration(
+internal data class KindDeclaration(
   /** The declared property (`OrderKind`). */
   val property: String,
   /** The argument names in the order written (`id`, `match`, …): a reorder is a change. */
   val arguments: List<String>,
   /** The `id` argument when it is a plain string literal. */
   val id: String?,
-  /** The `@Composable` the content lambda calls with its parameter and nothing else; null when it is not that shape ([why] says). */
+  /**
+   * The composable the content lambda is ONE call of, whatever its arguments (`{ route -> F(route) }`, `{ F(it) }`,
+   * `{ route -> F(route?.userId) }`); null when the content is not such a call ([why] says). It is the screen only when the file
+   * declares it ([KindSyntax.screenKind]).
+   */
   val contentFunction: String?,
-  /** Why the content is not a screen the editor reads, or null. */
+  /** The content lambda's parameter: `route`, or `it` when it names none. */
+  val routeParam: String? = null,
+  /** The call's arguments as written, `(name or null, text)` in order, without a trailing lambda. */
+  val callArguments: List<Pair<String?, String>> = emptyList(),
+  /** Why the content is not a call of a screen the editor reads, or null. */
   val why: String?,
   /** The declaration's source text, as written (the write-back keeps it byte for byte). */
-  internal val text: String,
-)
+  val text: String,
+) {
+  /** Whether the call passes the route whole, as the argument that binds [screen]'s FIRST parameter. */
+  fun passesRouteWhole(screen: KtNamedFunction): Boolean {
+    val first = screen.valueParameters.firstOrNull()?.name ?: return false
+    return callArguments.withIndex().any { (i, a) ->
+      a.second == routeParam && (if (a.first == null) i == 0 else a.first == first)
+    }
+  }
+}
 
 internal object KindSyntax {
   /** The kind declarations a file makes at its top level, in order. */
@@ -60,33 +80,78 @@ internal object KindSyntax {
       ?.getArgumentExpression()?.text?.trim()
       ?.let { dev.keliver.portal.parseKotlinStringLiteral(it) }
     val lambda = call.lambdaArguments.singleOrNull()?.getLambdaExpression()
-    val (fn, why) = contentCall(lambda)
-    return KindDeclaration(name, args, id, fn, why, p.text)
+    val content = contentCall(lambda)
+    return KindDeclaration(name, args, id, content.function, content.param, content.args, content.why, p.text)
   }
 
-  /** `{ route -> F(route) }`: the one shape the editor reads; any other content stays code, and says why. */
-  private fun contentCall(lambda: KtLambdaExpression?): Pair<String?, String?> {
-    if (lambda == null) return null to "the kind has no content lambda"
-    val param = lambda.valueParameters.singleOrNull()?.name
-      ?: return null to "the content lambda does not name its route parameter (`{ route -> OrderScreen(route) }`)"
+  private class Content(
+    val function: String?,
+    val param: String?,
+    val args: List<Pair<String?, String>>,
+    val why: String?,
+  )
+
+  /**
+   * The content lambda is ONE call of a composable (any arguments, named ones and a trailing lambda too): that function is the
+   * kind's screen. Any other content (several statements, an inline `Column { … }`, a dotted call) stays code and says why.
+   */
+  private fun contentCall(lambda: KtLambdaExpression?): Content {
+    fun no(why: String) = Content(null, null, emptyList(), why)
+    if (lambda == null) return no("the kind has no content lambda")
+    if (lambda.valueParameters.size > 1) return no("the content lambda takes one parameter, the route")
+    val param = lambda.valueParameters.singleOrNull()?.name ?: "it"
     val st = lambda.bodyExpression?.statements?.singleOrNull()
-      ?: return null to "the content is not one call of a screen composable (`{ $param -> OrderScreen($param) }`): it stays code"
+      ?: return no("the content is not one call of a screen composable (`{ $param -> OrderScreen($param) }`): it stays code")
     val call = st as? KtCallExpression
-      ?: return null to "the content is not one call of a screen composable (`{ $param -> OrderScreen($param) }`): it stays code"
-    val callee = call.calleeExpression?.text
-    val onlyRoute = call.valueArguments.singleOrNull()?.let { it.getArgumentName() == null && it.getArgumentExpression()?.text?.trim() == param } == true
-    if (callee == null || !onlyRoute || call.lambdaArguments.isNotEmpty()) {
-      return null to "the content calls `${st.text.take(60)}`: the editor reads a screen that takes the route itself (`$param -> $callee($param)`)"
-    }
-    return callee to null
+      ?: return no("the content is not one call of a screen composable (`{ $param -> OrderScreen($param) }`): it stays code")
+    val callee = (call.calleeExpression as? KtNameReferenceExpression)?.getReferencedName()
+      ?: return no("the content calls `${st.text.take(60)}`, which is not a plain composable name")
+    val args = call.valueArgumentList?.arguments.orEmpty().map { it.getArgumentName()?.asName?.asString() to (it.getArgumentExpression()?.text?.trim() ?: "") }
+    return Content(callee, param, args, null)
   }
 
-  /** The `@Composable` function the file's kind content names, when the file declares it. */
-  fun contentScreen(file: KtFile): KtNamedFunction? {
-    val names = declarations(file).mapNotNull { it.contentFunction }
-    return names.firstNotNullOfOrNull { n ->
-      file.declarations.filterIsInstance<KtNamedFunction>().firstOrNull { f -> f.name == n && f.isComposable() }
+  /** The kind and `@Composable` it calls, when the file declares that composable: the first kind that does. */
+  fun screenKind(file: KtFile): Pair<KindDeclaration, KtNamedFunction>? = declarations(file).firstNotNullOfOrNull { k ->
+    val n = k.contentFunction ?: return@firstNotNullOfOrNull null
+    file.declarations.filterIsInstance<KtNamedFunction>().firstOrNull { f -> f.name == n && f.isComposable() }?.let { k to it }
+  }
+
+  /**
+   * The screen of a file that declares a kind: the composable its content is a call of. Null when no kind's content is such a
+   * call of a function the file declares: the editor then shows NO screen for the file (the content composes inline code or
+   * calls a screen elsewhere, so the first `@Composable` would be a guess at best).
+   */
+  fun contentScreen(file: KtFile): KtNamedFunction? = screenKind(file)?.second
+
+  /** Why [file], which declares kinds, has no screen the editor reads; null when it has one or declares no kind. */
+  fun noScreenWhy(file: KtFile): String? {
+    val kinds = declarations(file)
+    if (kinds.isEmpty() || screenKind(file) != null) return null
+    return kinds.joinToString("; ") { k ->
+      k.why ?: "`${k.property}`'s content calls `${k.contentFunction}`, which this file does not declare as a @Composable"
     }
+  }
+
+  /**
+   * Whether [e] stands in the DATA branch of a test of [route] (`if (route == null) … else { HERE }`, or the first branch of
+   * `if (route != null) { HERE }`): the one place where the smart-cast `route.x` compiles, and so the one place it is read and
+   * written. Everywhere else a bound field is `route?.x ?: ""`. The reader and the writer both ask this of the same PSI.
+   */
+  fun inDataBranch(e: PsiElement, route: String): Boolean {
+    var p: PsiElement? = e.parent
+    while (p != null && p !is KtNamedFunction && p !is KtFile) {
+      if (p is KtIfExpression) {
+        val c = p.condition?.text?.filterNot { it.isWhitespace() }
+        val data = when (c) {
+          "$route==null" -> p.`else`
+          "$route!=null" -> p.then
+          else -> null
+        }
+        if (data != null && PsiTreeUtil.isAncestor(data, e, false)) return true
+      }
+      p = p.parent
+    }
+    return false
   }
 
   fun KtNamedFunction.isComposable(): Boolean = annotationEntries.any { it.shortName?.asString() == "Composable" }

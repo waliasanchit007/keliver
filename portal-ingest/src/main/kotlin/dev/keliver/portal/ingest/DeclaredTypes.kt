@@ -123,8 +123,8 @@ internal fun sameFileClass(ref: KtTypeReference?, decls: Map<String, KtClass>): 
  */
 fun declaredScreenFunctionName(fileName: String, text: String): String? {
   val parsed = runCatching { PsiEnv.parse(fileName, text) }.getOrNull()
-  // NF5 B2: a file that declares a kind is named for the screen the kind's content calls.
-  parsed?.let { KindSyntax.contentScreen(it) }?.name?.let { return it }
+  // NF5 B2: a file that declares a kind is named for the screen the kind's content calls, or has none (no guess).
+  if (parsed != null && KindSyntax.declarations(parsed).isNotEmpty()) return KindSyntax.contentScreen(parsed)?.name
   val composables = parsed?.declarations.orEmpty()
     .filterIsInstance<KtNamedFunction>()
     .filter { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
@@ -132,12 +132,16 @@ fun declaredScreenFunctionName(fileName: String, text: String): String? {
 }
 
 /**
- * A screen file's screen function: the `@Composable` a kind declaration of the file calls with its route
- * ([KindSyntax]), else its first `@Composable` function (null = not a screen).
+ * A screen file's screen function: in a file that declares a kind, the `@Composable` the kind's content is a call of
+ * ([KindSyntax]), or none when no content is such a call (no guess at the first `@Composable`); else its first
+ * `@Composable` function (null = not a screen).
  */
-internal fun screenFunction(file: KtFile): KtNamedFunction? = KindSyntax.contentScreen(file)
-  ?: file.declarations.filterIsInstance<KtNamedFunction>()
+internal fun screenFunction(file: KtFile): KtNamedFunction? = if (KindSyntax.declarations(file).isNotEmpty()) {
+  KindSyntax.contentScreen(file)
+} else {
+  file.declarations.filterIsInstance<KtNamedFunction>()
     .firstOrNull { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+}
 
 /**
  * K4: what the screen's bindings parameter (its first) names, read from its

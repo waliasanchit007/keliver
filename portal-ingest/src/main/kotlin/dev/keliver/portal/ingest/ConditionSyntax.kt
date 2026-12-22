@@ -281,7 +281,8 @@ internal class CondReader(
       val head = r.substringBefore('.')
       when {
         '.' !in r -> null
-        head == ctx.bindingsParam -> r.substringAfter('.').takeIf { '.' !in it }
+        // A kind's route is tested for null only (`route == null`): a field of it is no condition (it is not smart-cast outside the data branch).
+        head == ctx.bindingsParam -> r.substringAfter('.').takeIf { '.' !in it && !ctx.nullableRoute }
         head in itemScope -> r.takeIf { r.count { it == '.' } == 1 }
         else -> null
       }
