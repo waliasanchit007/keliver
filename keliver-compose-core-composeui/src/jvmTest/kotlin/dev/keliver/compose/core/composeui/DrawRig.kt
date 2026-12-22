@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -71,7 +72,11 @@ internal class DrawProbe(
   /** Called in its click handler, for a test that wants the click to do something (reveal, say). */
   var onClick: () -> Unit = {}
 
+  /** How many times its remembered state was created: 1 while the node lives, more if the container recreated it. */
+  var rememberInits = 0
+
   override val value: @Composable (Modifier) -> Unit = { incoming ->
+    remember { ++rememberInits }
     val sized = if (size != null) Modifier.offset(y = top).size(size.first, size.second) else Modifier
     Layout(
       content = { BasicText(text) },
@@ -209,6 +214,11 @@ internal class DrawHost(handlesReveals: Boolean = true) {
       newRoot.content.insert(i, probe)
     }
     entry.content.insert(0, newRoot)
+  }
+
+  /** The batch that moves an entry's applied content root to [epoch], its nodes as they are (what a bound shell does). */
+  fun bumpContent(key: String, epoch: Int) {
+    (entries.getValue(key).content.widgets.single() as ComposeUiExtraContentEpoch).epoch(epoch)
   }
 
   fun entry(key: String): ComposeUiExtraRetainedEntry = entries.getValue(key)

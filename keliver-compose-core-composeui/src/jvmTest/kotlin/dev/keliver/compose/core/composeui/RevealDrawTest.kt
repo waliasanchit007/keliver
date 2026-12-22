@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -78,6 +79,7 @@ class RevealDrawTest {
   /** `list` shown at epoch 1, `detail` prepared as a shell at epoch 1 (as keliver-nav declares them), started and drawn. */
   private fun ComposeUiTest.begin(
     owner: TestLifecycle? = null,
+    containerModifier: Modifier = Modifier.size(200.dp),
     content: (DrawHost) -> Unit = {
       it.addEntry("list", ENTRY_STATE_SHOWN, 1)
       it.content("list", 1, "list", box)
@@ -89,7 +91,7 @@ class RevealDrawTest {
     val host = DrawHost()
     content(host)
     // No owner given: the test scene's own, which is started (what an ordinary host's is).
-    startHost(host) { inner ->
+    startHost(host, containerModifier) { inner ->
       if (owner == null) inner() else CompositionLocalProvider(LocalLifecycleOwner provides owner) { inner() }
     }
     frame(2)
@@ -181,26 +183,48 @@ class RevealDrawTest {
     onAllNodesWithText("bound").assertCountEquals(1)
   }
 
-  /** I4b: the shell's nodes are the bound content's nodes, in the same place. */
+  /**
+   * What the CONTAINER does to a shell's nodes when it goes live: it keeps them (the same composed nodes, so the remembered state
+   * inside them survives) and does not move them, at two container sizes. That a shell's own layout is stable between the
+   * shell and the bound content is I4b proper, and `assertShellLayoutStable`'s; this pins the container's half of it.
+   */
   @Test
-  fun theHostNodesAreTheSameFromTheShellToTheBoundContentAndTheyDoNotMove() = runComposeUiTest {
-    val host = begin()
-    val root = host.entry("detail").content.widgets.single()
-    val probe = host.probes.getValue("detail")
-    val token = host.tap()
-    frame()
-    val shellBounds = assertNotNull(probe.bounds)
-    runOnUiThread {
-      host.answers(host.bind(token, "detail"))
-      host.declare("detail", ENTRY_STATE_SHOWN, 2)
-      host.content("detail", 2, "bound")
-    }
-    frame()
-    assertSame(root, host.entry("detail").content.widgets.single())
-    assertSame(probe, host.probes.getValue("detail"))
-    val boundBounds = assertNotNull(probe.bounds)
-    for ((a, b) in listOf(shellBounds.left to boundBounds.left, shellBounds.top to boundBounds.top, shellBounds.right to boundBounds.right, shellBounds.bottom to boundBounds.bottom)) {
-      assertTrue(abs(a - b) <= 1f, "a shared node moved from $shellBounds to $boundBounds (bounds within 1 dp)")
+  fun theContainerKeepsTheEntrysNodesAndTheirRememberedStateAndPlacesThemWhereTheyWereWhenTheShellGoesLiveAtTwoSizes() {
+    for (containerSize in listOf(200.dp, 320.dp)) {
+      runComposeUiTest {
+        val host = begin(containerModifier = Modifier.size(containerSize)) {
+          it.addEntry("list", ENTRY_STATE_SHOWN, 1)
+          it.content("list", 1, "list", box)
+          it.addEntry("detail", ENTRY_STATE_PREPARED, 1)
+          it.rows("detail", 1, listOf("one", "two", "three"))
+        }
+        val names = listOf("one", "two", "three")
+        val probes = names.map { host.probes.getValue(it) }
+        val root = host.entry("detail").content.widgets.single()
+        val token = host.tap()
+        frame()
+        assertEquals("detail (inert)", host.screen().substringBefore(":"))
+        val shell = probes.map { assertNotNull(it.bounds) }
+        assertEquals(listOf(1, 1, 1), probes.map { it.rememberInits }, "remembered once, as a Prepared entry's nodes are composed once")
+        runOnUiThread {
+          host.answers(host.bind(token, "detail"))
+          host.declare("detail", ENTRY_STATE_SHOWN, 2)
+          host.bumpContent("detail", 2)
+          names.forEach { host.probes.getValue(it).text = "$it bound" }
+        }
+        frame(2)
+        assertEquals("detail", host.screen().substringBefore(":"), "live ($containerSize)")
+        assertSame(root, host.entry("detail").content.widgets.single())
+        names.forEachIndexed { i, name -> assertSame(probes[i], host.probes.getValue(name)) }
+        assertEquals(listOf(1, 1, 1), probes.map { it.rememberInits }, "no node was recreated: the remembered state survived ($containerSize)")
+        val live = probes.map { assertNotNull(it.bounds) }
+        for (i in names.indices) {
+          for ((a, b) in listOf(shell[i].left to live[i].left, shell[i].top to live[i].top, shell[i].right to live[i].right, shell[i].bottom to live[i].bottom)) {
+            val moved = with(density) { abs(a - b).toDp() }
+            assertTrue(moved.value <= 0.5f, "${names[i]} moved by $moved at container $containerSize: from ${shell[i]} to ${live[i]}")
+          }
+        }
+      }
     }
   }
 
@@ -757,17 +781,21 @@ class RevealDrawTest {
   @Test
   fun aResetLeavesNoInertShellAndNoCallbackAndANewContainerStartsWithNoReveal() = runComposeUiTest {
     val host = begin()
-    host.tap()
+    val token = host.tap()
     frame()
     assertEquals("detail (inert): shell", host.screen())
     runOnUiThread { host.container.resetReveal() }
     frame()
     assertEquals("list: list", host.screen())
+    assertNull(host.container.revealMachine.state)
     assertFalse(host.container.revealMachine.backCallbackRegistered)
     assertTrue(host.effects.contains(RevealEffect.RemoveBackCallback))
+    // A new container (a new view, new code) starts with no reveal, and a token the process already handed out is never reused:
+    // a guest's late answer to the old one is never read as the new one's.
     val fresh = DrawHost()
-    assertNull(fresh.container.revealMachine.state, "a new container (a new view, new code) starts with no reveal")
-    assertFalse(fresh.container.display().inert)
+    assertFalse(fresh.container.revealMachine.inert, "no reveal until a tap")
+    val next = fresh.container.revealTap("detail", "detail")
+    assertEquals(token + 1, assertIs<RevealTap.Reveal>(next).token)
   }
 }
 
