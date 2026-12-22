@@ -244,6 +244,26 @@ public final class dev/keliver/nav/KeliverNavRetentionKt {
 	public static final fun keliverNavEntryLifecycle (Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
 }
 
+public final class dev/keliver/nav/KeliverNavRevealEvents {
+	public static final field $stable I
+	public final fun cancelReveal (I)V
+	public final fun reveal (ILjava/lang/String;)V
+	public final fun revealLive (I)V
+}
+
+public abstract interface class dev/keliver/nav/KeliverNavRevealFrame : dev/keliver/nav/KeliverNavKindFrame {
+	public abstract fun RevealStack (ILkotlin/jvm/functions/Function1;Ldev/keliver/nav/KeliverNavRevealWire;Ldev/keliver/nav/KeliverNavRevealEvents;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/keliver/nav/KeliverNavRevealWire {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAck ()Ljava/lang/String;
+	public final fun getAnswers ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface annotation class dev/keliver/nav/KeliverNavTestingApi : java/lang/annotation/Annotation {
 }
 
