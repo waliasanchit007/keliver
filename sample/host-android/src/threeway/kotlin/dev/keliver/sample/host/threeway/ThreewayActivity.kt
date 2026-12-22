@@ -1144,7 +1144,8 @@ class ThreewayActivity : ComponentActivity() {
     for ((name, at) in times.sortedBy { it.value }) o.put(name, at - tap)
     for ((name, value) in values) {
       when {
-        name.startsWith("u_") -> o.put(name.removePrefix("u_"), value - upUs)
+        // Only the kit's forms (core, native) arm `upUs` at the UP; every other series is unchanged.
+        name.startsWith("u_") -> if (b5Probes) o.put(name.removePrefix("u_"), value - upUs)
         // The calls' wall-clock ends are the input of the call-to-frame lookup below, not a result.
         name.startsWith("n_pce") -> Unit
         else -> o.put(name, value)
