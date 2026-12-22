@@ -100,8 +100,10 @@ class KeliverNavIdleTest {
     val r = rig(idle)
     try {
       idle.userInputActive(true) // the entry waits with both calls left
-      r.quiet(60_000)
-      r.quiet(60_000)
+      repeat(12) {
+        r.quiet(10_000)
+        idle.userInputActive(true) // the host's heartbeat, every 10 s while a touch goes on
+      }
       assertEquals(emptyList(), r.calls(), "two minutes with the finger down: not one call")
       assertEquals(2, r.nav.pendingCalls)
       assertFalse(r.h.framesAsked, "the closed gate polls nothing")
@@ -110,7 +112,10 @@ class KeliverNavIdleTest {
       assertEquals(2, r.calls().size)
       r.nav.discard(r.kind) // a dropped kind waits for the next quiet period too
       idle.userInputActive(true)
-      r.quiet(60_000)
+      repeat(6) {
+        r.quiet(10_000)
+        idle.userInputActive(true)
+      }
       assertTrue(r.nav.kindController.prepared.isEmpty(), "not even prepared again while the finger is down")
       assertEquals(2, r.calls().size)
       assertFalse(r.h.framesAsked)
@@ -526,6 +531,7 @@ class KeliverNavIdleTest {
         tick++
         r.h.advance(1_000)
         r.h.settle(1)
+        if (it % 10 == 9) idle.userInputActive(true) // the host's heartbeat
       }
       assertEquals(emptyList(), r.calls(), "input holds it for as long as it lasts, the cap does not apply")
       idle.userInputActive(false)

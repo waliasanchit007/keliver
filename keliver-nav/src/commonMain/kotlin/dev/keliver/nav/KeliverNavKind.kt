@@ -16,6 +16,9 @@
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** How the data of a kind's screen arrives (docs/nf5-b2/DESIGN.md 3.3). Declared, and checked by the kind's tests (S5). */
 @ExperimentalKeliverNavKindApi
@@ -94,6 +97,20 @@ public class KeliverNavKind<R : Any, A : R> internal constructor(
     when (val p = plan) {
       is KindPlan.Simple -> p.content(route)
     }
+  }
+
+  private var revealMark by mutableStateOf(false)
+
+  /** Whether a row marked `revealsPrepared` was ever made for this kind (snapshot state; the reveal's wire starts with the first). */
+  internal val revealMarked: Boolean get() = revealMark
+
+  /**
+   * Called by `Modifier.revealsPrepared(kind)` (keliver-nav-core-frame) when it marks a row of this kind: from now on the host's
+   * container is sent the reveal's wire. Until the first mark an app with kinds sends exactly what it sent without the reveal.
+   * Not for apps: `revealsPrepared` calls it.
+   */
+  public fun noteRevealMark() {
+    if (!revealMark) revealMark = true
   }
 
   override fun toString(): String = "KeliverNavKind($id)"

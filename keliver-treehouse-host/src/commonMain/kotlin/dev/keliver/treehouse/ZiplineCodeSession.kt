@@ -19,12 +19,14 @@ import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineApiMismatchException
 import app.cash.zipline.ZiplineScope
 import app.cash.zipline.withScope
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.protocol.host.HostProtocol
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
 internal class ZiplineCodeSession<A : AppService>(
   dispatchers: TreehouseDispatchers,
   eventPublisher: EventPublisher,
@@ -35,6 +37,7 @@ internal class ZiplineCodeSession<A : AppService>(
   private val leakDetector: LeakDetector,
   override val hostProtocol: HostProtocol,
   private val hostFeatures: Set<String> = emptySet(),
+  private val hostSignals: HostSignals? = null,
 ) : CodeSession<A>(
   dispatchers = dispatchers,
   eventPublisher = eventPublisher,
@@ -66,6 +69,7 @@ internal class ZiplineCodeSession<A : AppService>(
       eventPublisher = eventPublisher,
       codeSession = this,
       features = hostFeatures,
+      hostSignals = hostSignals,
     )
 
     appLifecycle.start(host)

@@ -255,6 +255,7 @@ import dev.keliver.schema.StyleToken
     ExtraSharedElement::class,
     ExtraRevealsPrepared::class,
     ExtraEntryKind::class,
+    ExtraRevealBack::class,
   ],
   dependencies = [
   ],

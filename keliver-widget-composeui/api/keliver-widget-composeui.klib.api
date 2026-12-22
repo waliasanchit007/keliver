@@ -31,6 +31,16 @@ final class dev.keliver.widget.compose/FrameListening { // dev.keliver.widget.co
     final fun untrack(kotlin/Function0<kotlin/Unit>) // dev.keliver.widget.compose/FrameListening.untrack|untrack(kotlin.Function0<kotlin.Unit>){}[0]
 }
 
+final class dev.keliver.widget.compose/HostInput { // dev.keliver.widget.compose/HostInput|null[0]
+    constructor <init>(kotlin/Function1<kotlin/Boolean, kotlin/Unit> = ...) // dev.keliver.widget.compose/HostInput.<init>|<init>(kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
+
+    final val active // dev.keliver.widget.compose/HostInput.active|{}active[0]
+        final fun <get-active>(): kotlin/Boolean // dev.keliver.widget.compose/HostInput.active.<get-active>|<get-active>(){}[0]
+
+    final fun registerScroll(kotlin/Function0<kotlin/Boolean>): kotlin/AutoCloseable // dev.keliver.widget.compose/HostInput.registerScroll|registerScroll(kotlin.Function0<kotlin.Boolean>){}[0]
+    final fun touch(kotlin/Any, kotlin/Boolean) // dev.keliver.widget.compose/HostInput.touch|touch(kotlin.Any;kotlin.Boolean){}[0]
+}
+
 final class dev.keliver.widget.compose/RootObjects { // dev.keliver.widget.compose/RootObjects|null[0]
     constructor <init>() // dev.keliver.widget.compose/RootObjects.<init>|<init>(){}[0]
 
@@ -43,17 +53,23 @@ final val dev.keliver.widget.compose/LocalFrameListening // dev.keliver.widget.c
     final fun <get-LocalFrameListening>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.widget.compose/FrameListening?> // dev.keliver.widget.compose/LocalFrameListening.<get-LocalFrameListening>|<get-LocalFrameListening>(){}[0]
 final val dev.keliver.widget.compose/LocalFrameReplay // dev.keliver.widget.compose/LocalFrameReplay|{}LocalFrameReplay[0]
     final fun <get-LocalFrameReplay>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // dev.keliver.widget.compose/LocalFrameReplay.<get-LocalFrameReplay>|<get-LocalFrameReplay>(){}[0]
+final val dev.keliver.widget.compose/LocalHostInput // dev.keliver.widget.compose/LocalHostInput|{}LocalHostInput[0]
+    final fun <get-LocalHostInput>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.widget.compose/HostInput?> // dev.keliver.widget.compose/LocalHostInput.<get-LocalHostInput>|<get-LocalHostInput>(){}[0]
 final val dev.keliver.widget.compose/LocalRootObjects // dev.keliver.widget.compose/LocalRootObjects|{}LocalRootObjects[0]
     final fun <get-LocalRootObjects>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.widget.compose/RootObjects?> // dev.keliver.widget.compose/LocalRootObjects.<get-LocalRootObjects>|<get-LocalRootObjects>(){}[0]
 final val dev.keliver.widget.compose/dev_keliver_widget_compose_ComposeWidgetChildren$stableprop // dev.keliver.widget.compose/dev_keliver_widget_compose_ComposeWidgetChildren$stableprop|#static{}dev_keliver_widget_compose_ComposeWidgetChildren$stableprop[0]
 final val dev.keliver.widget.compose/dev_keliver_widget_compose_FrameListening$stableprop // dev.keliver.widget.compose/dev_keliver_widget_compose_FrameListening$stableprop|#static{}dev_keliver_widget_compose_FrameListening$stableprop[0]
+final val dev.keliver.widget.compose/dev_keliver_widget_compose_HostInput$stableprop // dev.keliver.widget.compose/dev_keliver_widget_compose_HostInput$stableprop|#static{}dev_keliver_widget_compose_HostInput$stableprop[0]
 final val dev.keliver.widget.compose/dev_keliver_widget_compose_RootObjects$stableprop // dev.keliver.widget.compose/dev_keliver_widget_compose_RootObjects$stableprop|#static{}dev_keliver_widget_compose_RootObjects$stableprop[0]
 
 final var dev.keliver.widget.compose/keliverVisualModifierApplier // dev.keliver.widget.compose/keliverVisualModifierApplier|{}keliverVisualModifierApplier[0]
     final fun <get-keliverVisualModifierApplier>(): kotlin/Function2<androidx.compose.ui/Modifier, dev.keliver/Modifier, androidx.compose.ui/Modifier> // dev.keliver.widget.compose/keliverVisualModifierApplier.<get-keliverVisualModifierApplier>|<get-keliverVisualModifierApplier>(){}[0]
     final fun <set-keliverVisualModifierApplier>(kotlin/Function2<androidx.compose.ui/Modifier, dev.keliver/Modifier, androidx.compose.ui/Modifier>) // dev.keliver.widget.compose/keliverVisualModifierApplier.<set-keliverVisualModifierApplier>|<set-keliverVisualModifierApplier>(kotlin.Function2<androidx.compose.ui.Modifier,dev.keliver.Modifier,androidx.compose.ui.Modifier>){}[0]
 
+final fun (androidx.compose.ui/Modifier).dev.keliver.widget.compose/observeHostInput(dev.keliver.widget.compose/HostInput?, kotlin/Any = ...): androidx.compose.ui/Modifier // dev.keliver.widget.compose/observeHostInput|observeHostInput@androidx.compose.ui.Modifier(dev.keliver.widget.compose.HostInput?;kotlin.Any){}[0]
+final fun dev.keliver.widget.compose/ProvideHostInput(kotlin/Function1<kotlin/Boolean, kotlin/Unit>, kotlin/Function0<kotlin/Unit>?, kotlin/Long, kotlin/Function3<dev.keliver.widget.compose/HostInput, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.widget.compose/ProvideHostInput|ProvideHostInput(kotlin.Function1<kotlin.Boolean,kotlin.Unit>;kotlin.Function0<kotlin.Unit>?;kotlin.Long;kotlin.Function3<dev.keliver.widget.compose.HostInput,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.widget.compose/ProvideRootObjects(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.widget.compose/ProvideRootObjects|ProvideRootObjects(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.widget.compose/dev_keliver_widget_compose_ComposeWidgetChildren$stableprop_getter(): kotlin/Int // dev.keliver.widget.compose/dev_keliver_widget_compose_ComposeWidgetChildren$stableprop_getter|dev_keliver_widget_compose_ComposeWidgetChildren$stableprop_getter(){}[0]
 final fun dev.keliver.widget.compose/dev_keliver_widget_compose_FrameListening$stableprop_getter(): kotlin/Int // dev.keliver.widget.compose/dev_keliver_widget_compose_FrameListening$stableprop_getter|dev_keliver_widget_compose_FrameListening$stableprop_getter(){}[0]
+final fun dev.keliver.widget.compose/dev_keliver_widget_compose_HostInput$stableprop_getter(): kotlin/Int // dev.keliver.widget.compose/dev_keliver_widget_compose_HostInput$stableprop_getter|dev_keliver_widget_compose_HostInput$stableprop_getter(){}[0]
 final fun dev.keliver.widget.compose/dev_keliver_widget_compose_RootObjects$stableprop_getter(): kotlin/Int // dev.keliver.widget.compose/dev_keliver_widget_compose_RootObjects$stableprop_getter|dev_keliver_widget_compose_RootObjects$stableprop_getter(){}[0]

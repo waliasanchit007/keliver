@@ -66,6 +66,35 @@ final class dev.keliver.compose/FrameScope { // dev.keliver.compose/FrameScope|n
     final fun variantChanged(kotlin/String?) // dev.keliver.compose/FrameScope.variantChanged|variantChanged(kotlin.String?){}[0]
 }
 
+final class dev.keliver.compose/HostSignalHub { // dev.keliver.compose/HostSignalHub|null[0]
+    constructor <init>(kotlin/Function1<kotlin/Boolean, kotlin/Unit> = ...) // dev.keliver.compose/HostSignalHub.<init>|<init>(kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
+
+    final val wanted // dev.keliver.compose/HostSignalHub.wanted|{}wanted[0]
+        final fun <get-wanted>(): kotlin/Boolean // dev.keliver.compose/HostSignalHub.wanted.<get-wanted>|<get-wanted>(){}[0]
+
+    final fun dispatch(kotlin/Int) // dev.keliver.compose/HostSignalHub.dispatch|dispatch(kotlin.Int){}[0]
+    final fun listen(dev.keliver.compose/HostSignalHub.Listener): kotlin/AutoCloseable // dev.keliver.compose/HostSignalHub.listen|listen(dev.keliver.compose.HostSignalHub.Listener){}[0]
+
+    abstract interface Listener { // dev.keliver.compose/HostSignalHub.Listener|null[0]
+        abstract fun appInFront(kotlin/Boolean) // dev.keliver.compose/HostSignalHub.Listener.appInFront|appInFront(kotlin.Boolean){}[0]
+        abstract fun memoryPressure() // dev.keliver.compose/HostSignalHub.Listener.memoryPressure|memoryPressure(){}[0]
+        abstract fun userInputActive(kotlin/Boolean) // dev.keliver.compose/HostSignalHub.Listener.userInputActive|userInputActive(kotlin.Boolean){}[0]
+    }
+}
+
+final object dev.keliver.compose/HostSignalCodes { // dev.keliver.compose/HostSignalCodes|null[0]
+    final const val INPUT_ACTIVE // dev.keliver.compose/HostSignalCodes.INPUT_ACTIVE|{}INPUT_ACTIVE[0]
+        final fun <get-INPUT_ACTIVE>(): kotlin/Int // dev.keliver.compose/HostSignalCodes.INPUT_ACTIVE.<get-INPUT_ACTIVE>|<get-INPUT_ACTIVE>(){}[0]
+    final const val INPUT_IDLE // dev.keliver.compose/HostSignalCodes.INPUT_IDLE|{}INPUT_IDLE[0]
+        final fun <get-INPUT_IDLE>(): kotlin/Int // dev.keliver.compose/HostSignalCodes.INPUT_IDLE.<get-INPUT_IDLE>|<get-INPUT_IDLE>(){}[0]
+    final const val IN_BACKGROUND // dev.keliver.compose/HostSignalCodes.IN_BACKGROUND|{}IN_BACKGROUND[0]
+        final fun <get-IN_BACKGROUND>(): kotlin/Int // dev.keliver.compose/HostSignalCodes.IN_BACKGROUND.<get-IN_BACKGROUND>|<get-IN_BACKGROUND>(){}[0]
+    final const val IN_FRONT // dev.keliver.compose/HostSignalCodes.IN_FRONT|{}IN_FRONT[0]
+        final fun <get-IN_FRONT>(): kotlin/Int // dev.keliver.compose/HostSignalCodes.IN_FRONT.<get-IN_FRONT>|<get-IN_FRONT>(){}[0]
+    final const val MEMORY_PRESSURE // dev.keliver.compose/HostSignalCodes.MEMORY_PRESSURE|{}MEMORY_PRESSURE[0]
+        final fun <get-MEMORY_PRESSURE>(): kotlin/Int // dev.keliver.compose/HostSignalCodes.MEMORY_PRESSURE.<get-MEMORY_PRESSURE>|<get-MEMORY_PRESSURE>(){}[0]
+}
+
 final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/KeliverHostFeatures|null[0]
     final const val ANIMATED_CONTENT_1 // dev.keliver.compose/KeliverHostFeatures.ANIMATED_CONTENT_1|{}ANIMATED_CONTENT_1[0]
         final fun <get-ANIMATED_CONTENT_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.ANIMATED_CONTENT_1.<get-ANIMATED_CONTENT_1>|<get-ANIMATED_CONTENT_1>(){}[0]
@@ -77,6 +106,8 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-FOCUS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.FOCUS_1.<get-FOCUS_1>|<get-FOCUS_1>(){}[0]
     final const val FRAME_SCOPE_1 // dev.keliver.compose/KeliverHostFeatures.FRAME_SCOPE_1|{}FRAME_SCOPE_1[0]
         final fun <get-FRAME_SCOPE_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.FRAME_SCOPE_1.<get-FRAME_SCOPE_1>|<get-FRAME_SCOPE_1>(){}[0]
+    final const val HOST_SIGNALS_1 // dev.keliver.compose/KeliverHostFeatures.HOST_SIGNALS_1|{}HOST_SIGNALS_1[0]
+        final fun <get-HOST_SIGNALS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.HOST_SIGNALS_1.<get-HOST_SIGNALS_1>|<get-HOST_SIGNALS_1>(){}[0]
     final const val NAV_RETAINED_CONTAINER_1 // dev.keliver.compose/KeliverHostFeatures.NAV_RETAINED_CONTAINER_1|{}NAV_RETAINED_CONTAINER_1[0]
         final fun <get-NAV_RETAINED_CONTAINER_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.NAV_RETAINED_CONTAINER_1.<get-NAV_RETAINED_CONTAINER_1>|<get-NAV_RETAINED_CONTAINER_1>(){}[0]
     final const val NAV_RETAINED_CONTAINER_2 // dev.keliver.compose/KeliverHostFeatures.NAV_RETAINED_CONTAINER_2|{}NAV_RETAINED_CONTAINER_2[0]
@@ -115,6 +146,8 @@ final val dev.keliver.compose/LocalBackHandlersEnabled // dev.keliver.compose/Lo
     final fun <get-LocalBackHandlersEnabled>(): androidx.compose.runtime/ProvidableCompositionLocal<androidx.compose.runtime/State<kotlin/Boolean>> // dev.keliver.compose/LocalBackHandlersEnabled.<get-LocalBackHandlersEnabled>|<get-LocalBackHandlersEnabled>(){}[0]
 final val dev.keliver.compose/LocalHostFeatures // dev.keliver.compose/LocalHostFeatures|{}LocalHostFeatures[0]
     final fun <get-LocalHostFeatures>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin.collections/Set<kotlin/String>> // dev.keliver.compose/LocalHostFeatures.<get-LocalHostFeatures>|<get-LocalHostFeatures>(){}[0]
+final val dev.keliver.compose/LocalHostSignals // dev.keliver.compose/LocalHostSignals|{}LocalHostSignals[0]
+    final fun <get-LocalHostSignals>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.compose/HostSignalHub?> // dev.keliver.compose/LocalHostSignals.<get-LocalHostSignals>|<get-LocalHostSignals>(){}[0]
 final val dev.keliver.compose/LocalOnBackPressedDispatcher // dev.keliver.compose/LocalOnBackPressedDispatcher|{}LocalOnBackPressedDispatcher[0]
     final fun <get-LocalOnBackPressedDispatcher>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.ui/OnBackPressedDispatcher> // dev.keliver.compose/LocalOnBackPressedDispatcher.<get-LocalOnBackPressedDispatcher>|<get-LocalOnBackPressedDispatcher>(){}[0]
 final val dev.keliver.compose/LocalUiConfiguration // dev.keliver.compose/LocalUiConfiguration|{}LocalUiConfiguration[0]
@@ -132,6 +165,8 @@ final val dev.keliver.compose/current // dev.keliver.compose/current|@dev.kelive
 final val dev.keliver.compose/dev_keliver_compose_FrameCacheMarker$stableprop // dev.keliver.compose/dev_keliver_compose_FrameCacheMarker$stableprop|#static{}dev_keliver_compose_FrameCacheMarker$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_FrameCachePolicy$stableprop // dev.keliver.compose/dev_keliver_compose_FrameCachePolicy$stableprop|#static{}dev_keliver_compose_FrameCachePolicy$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop // dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop|#static{}dev_keliver_compose_FrameScope$stableprop[0]
+final val dev.keliver.compose/dev_keliver_compose_HostSignalCodes$stableprop // dev.keliver.compose/dev_keliver_compose_HostSignalCodes$stableprop|#static{}dev_keliver_compose_HostSignalCodes$stableprop[0]
+final val dev.keliver.compose/dev_keliver_compose_HostSignalHub$stableprop // dev.keliver.compose/dev_keliver_compose_HostSignalHub$stableprop|#static{}dev_keliver_compose_HostSignalHub$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop // dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop|#static{}dev_keliver_compose_KeliverHostFeatures$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop // dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop|#static{}dev_keliver_compose_RedwoodComposeContent$stableprop[0]
 final val dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop // dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop|#static{}dev_keliver_compose_ThemeSnapshotState$stableprop[0]
@@ -147,6 +182,8 @@ final fun dev.keliver.compose/ConsumeInsets(dev.keliver.ui/Margin?, kotlin/Funct
 final fun dev.keliver.compose/dev_keliver_compose_FrameCacheMarker$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_FrameCacheMarker$stableprop_getter|dev_keliver_compose_FrameCacheMarker$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_FrameCachePolicy$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_FrameCachePolicy$stableprop_getter|dev_keliver_compose_FrameCachePolicy$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_FrameScope$stableprop_getter|dev_keliver_compose_FrameScope$stableprop_getter(){}[0]
+final fun dev.keliver.compose/dev_keliver_compose_HostSignalCodes$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_HostSignalCodes$stableprop_getter|dev_keliver_compose_HostSignalCodes$stableprop_getter(){}[0]
+final fun dev.keliver.compose/dev_keliver_compose_HostSignalHub$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_HostSignalHub$stableprop_getter|dev_keliver_compose_HostSignalHub$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_KeliverHostFeatures$stableprop_getter|dev_keliver_compose_KeliverHostFeatures$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_RedwoodComposeContent$stableprop_getter|dev_keliver_compose_RedwoodComposeContent$stableprop_getter(){}[0]
 final fun dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop_getter(): kotlin/Int // dev.keliver.compose/dev_keliver_compose_ThemeSnapshotState$stableprop_getter|dev_keliver_compose_ThemeSnapshotState$stableprop_getter(){}[0]

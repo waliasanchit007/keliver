@@ -58,11 +58,13 @@ public object KeliverHostFeatures {
    * [NAV_RETAINED_CONTAINER_2]** (the reveal acts on the entry states and epochs `@2` adds): a host that declares this without
    * `@2` is treated as declaring neither, and keliver-nav checks both before it sends a reveal-related property or
    * marks a row. That a host without it never receives the new properties holds because of MS4-23's manifest gate (extras level
-   * 6), as for `@2`. No host template declares it yet (NF5 B4f declares it, after the iOS check).
+   * 6), as for `@2`. The 0.5 host templates declare it (NF5 B4f).
    *
-   * **A host must not declare this before NF5 B4d.** Until then the container sends and reads the reveal's wire but draws
-   * nothing for it and takes no back for it, so a guest would answer reveals nobody shows. Like the whole object, it is behind
-   * [ExperimentalKeliverHostFeaturesApi]: declaring it is an explicit opt-in.
+   * **A host declares this only if it does all of it:** the container draws and takes input for the reveal (core composeui's retained
+   * container), a host back for it where the platform has one (Android: `LocalHostBackDispatcher`; iOS: the shell's own back
+   * button), and a screen reader told the screen changed once the bound screen is drawn (iOS). Declaring it without them has a guest
+   * answer reveals nobody shows. Like the whole object, it is behind [ExperimentalKeliverHostFeaturesApi]: declaring it is an
+   * explicit opt-in.
    */
   public const val NAV_REVEAL_1: String = "keliver.nav.reveal@1"
 
@@ -151,6 +153,20 @@ public object KeliverHostFeatures {
   public const val THEME_SNAPSHOT_1: String = "keliver.themeSnapshot@1"
 
   /**
+   * NF5 B3b (docs/nf5-b2/DESIGN.md 3.4): the host tells the guest, with `AppLifecycle.hostSignal`, when a touch is down or a
+   * fling runs, when the system warned about memory and when the app is in front or in the background
+   * ([HostSignalCodes]), **and only after the guest has said it wants them** (`AppLifecycle.Host.hostSignalsWanted`, which a
+   * guest sends while something listens: keliver-nav's `KeliverNavIdle`). A guest that listens to nothing is sent nothing.
+   * Declare it only if the host sends all three: touch (from one observer of every pointer in the content, and
+   * from each guest widget in the slots of the shipped overlays, menus, dialogs and sheets, which are windows of their own; a touch
+   * on the chrome Material draws around the guest's widgets (a sheet's drag handle, the scrim, a dialog's padding) is not seen), memory (iOS
+   * `didReceiveMemoryWarning`; Android `onTrimMemory`, and from API 34 `lowMemory`, read once the input is idle) and front or
+   * background (the activity's lifecycle: one of the app's own native screens on top counts as background). While a touch or
+   * fling goes on the host repeats "active" every 10 s. A guest without the feature behaves as before: `KeliverNavIdle` then waits for a quiet guest only.
+   */
+  public const val HOST_SIGNALS_1: String = "keliver.hostSignals@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -170,6 +186,7 @@ public object KeliverHostFeatures {
     SHARED_TRANSITION_1 to setOf(ANIMATED_CONTENT_1),
     ANIMATION_AUDIT_1 to emptySet(),
     THEME_SNAPSHOT_1 to emptySet(),
+    HOST_SIGNALS_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */

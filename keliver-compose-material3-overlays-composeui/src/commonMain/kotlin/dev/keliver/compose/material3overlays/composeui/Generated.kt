@@ -81,6 +81,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
+      RegisterHostSheetMotion(sheetState)
       androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1),
@@ -92,7 +93,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
         contentColor = contentColor,
         tonalElevation = tonalElevation,
         scrimColor = scrimColor,
-        content = { this@ComposeUiGenModalBottomSheet1.content.Render(this) },
+        content = { this@ComposeUiGenModalBottomSheet1.content.Render(this, window = true) },
       )
     }
   }
@@ -215,12 +216,12 @@ internal class ComposeUiGenAlertDialog1 : GenAlertDialog1<@Composable (Modifier)
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: AlertDialogDefaults.TonalElevation
       androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = { this@ComposeUiGenAlertDialog1.confirmButton.Render(null) },
+        confirmButton = { this@ComposeUiGenAlertDialog1.confirmButton.Render(null, window = true) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAlertDialog1),
-        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenAlertDialog1.dismissButton.Render(null) }) else null,
-        icon = if (p_iconPresent == true) ({ this@ComposeUiGenAlertDialog1.icon.Render(null) }) else null,
-        title = if (p_titlePresent == true) ({ this@ComposeUiGenAlertDialog1.title.Render(null) }) else null,
-        text = if (p_textPresent == true) ({ this@ComposeUiGenAlertDialog1.text.Render(null) }) else null,
+        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenAlertDialog1.dismissButton.Render(null, window = true) }) else null,
+        icon = if (p_iconPresent == true) ({ this@ComposeUiGenAlertDialog1.icon.Render(null, window = true) }) else null,
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenAlertDialog1.title.Render(null, window = true) }) else null,
+        text = if (p_textPresent == true) ({ this@ComposeUiGenAlertDialog1.text.Render(null, window = true) }) else null,
         shape = shape,
         containerColor = containerColor,
         iconContentColor = iconContentColor,
@@ -250,7 +251,7 @@ internal class ComposeUiGenBasicAlertDialog1 : GenBasicAlertDialog1<@Composable 
       androidx.compose.material3.BasicAlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicAlertDialog1),
-        content = { this@ComposeUiGenBasicAlertDialog1.content.Render(null) },
+        content = { this@ComposeUiGenBasicAlertDialog1.content.Render(null, window = true) },
       )
     }
   }
@@ -292,6 +293,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.ShadowElevation
       val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
+      RegisterHostScroll { scrollState.isScrollInProgress }
       androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -302,7 +304,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
-        content = { this@ComposeUiGenDropdownMenu1.content.Render(this) },
+        content = { this@ComposeUiGenDropdownMenu1.content.Render(this, window = true) },
       )
     }
   }
@@ -653,6 +655,7 @@ internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : Gen
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.ShadowElevation
       val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
+      RegisterHostScroll { scrollState.isScrollInProgress }
       val receiver = nearestScope(scope, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.ExposedDropdownMenu", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope) else receiver.ExposedDropdownMenu(
         expanded = expanded,
@@ -665,7 +668,7 @@ internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : Gen
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
-        content = { this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1.content.Render(this) },
+        content = { this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1.content.Render(this, window = true) },
       )
     }
   }

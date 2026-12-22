@@ -397,6 +397,30 @@ public final class dev/keliver/treehouse/HiddenEntryPolicy$Companion {
 	public final fun getNothingHidden ()Ldev/keliver/treehouse/HiddenEntryPolicy;
 }
 
+public final class dev/keliver/treehouse/HostSignals {
+	public static final field Companion Ldev/keliver/treehouse/HostSignals$Companion;
+	public static final field TRIM_MEMORY_BACKGROUND I
+	public static final field TRIM_MEMORY_RUNNING_CRITICAL I
+	public static final field TRIM_MEMORY_RUNNING_LOW I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/time/TimeSource;)V
+	public synthetic fun <init> (Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun appInFront (Z)V
+	public final fun getLowMemoryReader ()Lkotlin/jvm/functions/Function0;
+	public final fun getWanted ()Z
+	public final fun memoryPressure ()V
+	public final fun onTrimMemory (I)V
+	public final fun refreshInputActive ()V
+	public final fun setLowMemoryReader (Lkotlin/jvm/functions/Function0;)V
+	public final fun userInputActive (Ljava/lang/Object;Z)V
+	public final fun userInputActive (Z)V
+}
+
+public final class dev/keliver/treehouse/HostSignals$Companion {
+	public final fun getINPUT_REFRESH_EVERY-UwyO8pc ()J
+	public final fun getLOW_MEMORY_READ_EVERY-UwyO8pc ()J
+}
+
 public abstract interface class dev/keliver/treehouse/HostedWidgets {
 	public abstract fun widgetsUnder-bJ_u3iY (I)Ljava/util/Map;
 }
@@ -558,6 +582,7 @@ public abstract class dev/keliver/treehouse/TreehouseApp : java/lang/AutoCloseab
 	public abstract fun close ()V
 	public abstract fun createContent (Ldev/keliver/treehouse/TreehouseContentSource;)Ldev/keliver/treehouse/Content;
 	public abstract fun getDispatchers ()Ldev/keliver/treehouse/TreehouseDispatchers;
+	public final fun getHostSignals ()Ldev/keliver/treehouse/HostSignals;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun getZipline ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun restart ()V

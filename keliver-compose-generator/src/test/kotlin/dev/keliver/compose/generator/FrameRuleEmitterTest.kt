@@ -362,6 +362,8 @@ class FrameRuleEmitterTest {
         // NF5 B4c: the reveal's two markers (a row's `revealsPrepared`, an entry's kind) draw nothing and matter only to a LIVE click
         // the host turns into `reveal(t)` + click; a cached frame has no guest to answer, so they are never replayed.
         "ExtraRevealsPrepared", "ExtraEntryKind",
+        // NF5 B4d: the shell's own back button's marker likewise (it matters only while a live reveal's shell is inert).
+        "ExtraRevealBack",
       ),
       "coil" to emptySet(),
       "material3-pickers" to emptySet(),

@@ -4,6 +4,9 @@ functions = [
   # fun close(): kotlin.Unit
   "moYx+T3e",
 
+  # fun hostSignal(kotlin.Int): kotlin.Unit
+  "TlRSqysX",
+
   # fun sendFrame(kotlin.Long): kotlin.Unit
   "5nQA0rL/",
 
@@ -22,6 +25,9 @@ functions = [
 
   # fun handleUncaughtException(kotlin.Throwable): kotlin.Unit
   "Hls+uhG7",
+
+  # fun hostSignalsWanted(kotlin.Boolean): kotlin.Unit
+  "/61ya6t1",
 
   # fun onUnknownEvent(dev.keliver.protocol.WidgetTag, dev.keliver.protocol.EventTag): kotlin.Unit
   "eB8ZywgG",

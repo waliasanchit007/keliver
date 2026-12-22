@@ -36,6 +36,14 @@ public interface AppLifecycle : ZiplineService {
 
   public fun sendFrame(timeNanos: @Contextual Long)
 
+  /**
+   * One of the host's signals (NF5 B3b: `dev.keliver.compose.HostSignalCodes`: a touch is down or a fling runs, the system
+   * warned about memory, the app is in front or in the background). **A host calls it only after the guest said it wants
+   * signals** ([Host.hostSignalsWanted]) **and declared `keliver.hostSignals@1`**, so a guest built before it never receives
+   * the call. It does not ask for a frame. Added in 0.5.0.
+   */
+  public fun hostSignal(code: Int) {}
+
   /** Platform features to the guest application. */
   public interface Host : ZiplineService {
     /**
@@ -53,6 +61,15 @@ public interface AppLifecycle : ZiplineService {
     public val hostFeatures: List<String>
 
     public fun requestFrame()
+
+    /**
+     * The guest wants the host's signals ([AppLifecycle.hostSignal]) while [wanted] is true, and none while it is false.
+     * Sent when the first listener arrives and when the last one leaves; **a guest sends it only to a host that declared
+     * `keliver.hostSignals@1`**. A host that gets it replays the current state (a finger down, the app in the background)
+     * and then sends changes only. Added in 0.5.0: a host older than it fails the call with a `ZiplineApiMismatchException`,
+     * which the guest reads as "no signals".
+     */
+    public fun hostSignalsWanted(wanted: Boolean) {}
 
     /** Notify the host that an event was unrecognized and will be ignored. */
     public fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag)

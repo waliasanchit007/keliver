@@ -14,6 +14,7 @@ final class dev.keliver.treehouse/StandardAppLifecycle : dev.keliver.treehouse/A
     final val guestProtocolVersion // dev.keliver.treehouse/StandardAppLifecycle.guestProtocolVersion|{}guestProtocolVersion[0]
         final fun <get-guestProtocolVersion>(): dev.keliver.protocol/RedwoodVersion // dev.keliver.treehouse/StandardAppLifecycle.guestProtocolVersion.<get-guestProtocolVersion>|<get-guestProtocolVersion>(){}[0]
 
+    final fun hostSignal(kotlin/Int) // dev.keliver.treehouse/StandardAppLifecycle.hostSignal|hostSignal(kotlin.Int){}[0]
     final fun sendFrame(kotlin/Long) // dev.keliver.treehouse/StandardAppLifecycle.sendFrame|sendFrame(kotlin.Long){}[0]
     final fun start(dev.keliver.treehouse/AppLifecycle.Host) // dev.keliver.treehouse/StandardAppLifecycle.start|start(dev.keliver.treehouse.AppLifecycle.Host){}[0]
 }

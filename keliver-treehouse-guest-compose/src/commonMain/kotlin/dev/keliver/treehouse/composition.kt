@@ -17,7 +17,9 @@ package dev.keliver.treehouse
 
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.HostSignalHub
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.LocalHostSignals
 import dev.keliver.compose.RedwoodComposition
 
 // Inline at callsite once https://github.com/Kotlin/kotlinx.serialization/issues/1454 is fixed.
@@ -30,8 +32,14 @@ public fun RedwoodComposition.bind(treehouseUi: TreehouseUi) {
 /** [bind], with [hostFeatures] provided as [LocalHostFeatures] to the whole UI. */
 @ExperimentalKeliverHostFeaturesApi
 public fun RedwoodComposition.bind(treehouseUi: TreehouseUi, hostFeatures: Set<String>) {
+  bind(treehouseUi, hostFeatures, null)
+}
+
+/** [bind], with [hostSignals] provided as [LocalHostSignals] too (null: the host sends no signals). NF5 B3b. */
+@ExperimentalKeliverHostFeaturesApi
+public fun RedwoodComposition.bind(treehouseUi: TreehouseUi, hostFeatures: Set<String>, hostSignals: HostSignalHub?) {
   setContent {
-    CompositionLocalProvider(LocalHostFeatures provides hostFeatures) {
+    CompositionLocalProvider(LocalHostFeatures provides hostFeatures, LocalHostSignals provides hostSignals) {
       treehouseUi.Show()
     }
   }

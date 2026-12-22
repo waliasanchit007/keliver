@@ -141,6 +141,14 @@ public abstract class TreehouseApp<A : AppService> : AutoCloseable {
   public abstract val dispatchers: TreehouseDispatchers
 
   /**
+   * What the host tells the guest about the phone (a touch is down or a fling runs, memory, front and background): NF5 B3b,
+   * feature `keliver.hostSignals@1`. The host feeds it, from the main thread; it sends only while the guest asked. One per app,
+   * kept across code loads.
+   */
+  @ExperimentalKeliverHostFeaturesApi
+  public val hostSignals: HostSignals = HostSignals()
+
+  /**
    * Returns the current zipline attached to this host, or null if Zipline hasn't loaded yet. The
    * returned value will be invalid when new code is loaded.
    *

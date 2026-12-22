@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.ObserverHandle
 import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.HostSignalHub
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -37,12 +39,12 @@ import kotlinx.coroutines.launch
  * controller.preparationGate = KeliverNavIdle(ready = { orders.isNotEmpty() })   // the list's data is there
  * ```
  *
- * **What holds today (B3a, the guest half).** The host does not send its events yet (B3b), so an app that installs this gate
- * gets: **the screen is `ready`, and nothing in the guest changed for [quietMillis] (300), or [maxWaitMillis] (1000) at
- * most**. A call may therefore start while a finger is down, and the memory and background rules never trigger by
- * themselves. A call is about 100 ms of guest work and a tap still composes inline, so that is tolerable, but **preparation
- * is not recommended for users before B3b**. What follows describes the policy once the host sends the three events
- * (`userInputActive`, `memoryPressure`, `appInFront`: internal to this module until B3b wires them).
+ * **What holds (B3b, the host half).** On a host that declares `keliver.hostSignals@1` (the 0.5 templates), the host sends the
+ * three events below, and **only while this gate is installed** (its host composition registers it, which tells the host to
+ * send: an app that installs no gate is sent nothing). **On a host without the feature** the gate sees none of them: it
+ * opens when the screen is `ready` and nothing in the guest changed for [quietMillis] (300), or [maxWaitMillis] (1000) at
+ * most, a call may start while a finger is down, and the memory and background rules never trigger by themselves. A call is
+ * about 100 ms of guest work and a tap still composes inline. The host's signals have not been measured on a phone yet (B5).
  *
  * **Open** only when all of these hold:
  * - the screen is `ready` (the first screen has its data). [ready] defaults to `{ true }`; **it must read snapshot state**
@@ -55,6 +57,13 @@ import kotlinx.coroutines.launch
  *   restarts at each such change, **but guest changes push the opening back by at most [maxWaitMillis]**, counted from the
  *   end of the last input (or from `ready`, if later), so a guest that writes state every frame (a shimmer, a countdown, a
  *   price feed) cannot keep the gate shut. Input holds it for as long as it lasts.
+ *
+ * **Bounds.** A call that started before the host's "active" arrives runs to its end: one call (about 100 ms of guest work), and
+ * a click that arrives meanwhile can wait behind that one call, no more. Touches in the shipped overlays (menus, dialogs, sheets)
+ * are not seen by the host yet (flings in them are). A host repeats "active" every 10 s while a touch or fling goes on, and
+ * this gate treats 30 s without one as idle again (a lost "idle" cannot hold preparation for ever); a scroll that never stops (an
+ * auto-advancing pager) keeps the host saying "active", so nothing is prepared on such a screen. "In front" is the activity's
+ * lifecycle: one of the app's own native screens on top counts as the background and drops every prepared kind.
  *
  * **It never polls.** Its answer is snapshot state written by ONE timer on the guest's dispatcher (`delay`: a test's
  * virtual clock) that measures the time since the last change, so a closed gate asks the driver for no frame; the driver
@@ -80,6 +89,7 @@ import kotlinx.coroutines.launch
  * when it leaves. Setting another gate on a controller detaches this one from it.
  */
 @ExperimentalKeliverNavKindApi
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
 public class KeliverNavIdle(
   private val ready: () -> Boolean = { true },
   /** The quiet period after the finger is up or something changed, in ms of the guest's clock. */
@@ -122,6 +132,21 @@ public class KeliverNavIdle(
   /** The cap opened the gate: guest changes leave it open until the next input. */
   private var capped = false
 
+  /** The host's signals ([HostSignalHub]): registered while a host runs this gate, which is what makes the host send them. */
+  private var signalHandle: AutoCloseable? = null
+
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  private val signalListener = object : HostSignalHub.Listener {
+    override fun userInputActive(active: Boolean) = this@KeliverNavIdle.userInputActive(active)
+
+    override fun memoryPressure() = this@KeliverNavIdle.memoryPressure()
+
+    override fun appInFront(inFront: Boolean) = this@KeliverNavIdle.appInFront(inFront)
+  }
+
+  /** Debug and tests: whether this gate listens to a host's signals now. */
+  internal val listeningToHost: Boolean get() = signalHandle != null
+
   private class Host(val scope: CoroutineScope, val ownWrites: () -> Boolean, val discardAll: (KeliverNavDiscardReason) -> Unit)
 
   private val hosts = mutableListOf<Host>()
@@ -162,10 +187,40 @@ public class KeliverNavIdle(
    * false only when the finger is up and no fling is running). While true, no preparation call starts.
    */
   internal fun userInputActive(active: Boolean) {
+    if (active) startInputWatchdog() else stopInputWatchdog()
     if (inputActive == active) return
     inputActive = active
     if (active) closeGate() else reanchor()
   }
+
+  /**
+   * The last resort against an "active" whose "idle" never came (a lost message, a host that went wrong): after
+   * [inputStaleMillis] (30 s) without a new "active" the gate treats input as idle again. The host repeats "active" every 10 s
+   * while a touch or fling goes on (`HostSignals.refreshInputActive`), so a real hold of two minutes keeps refreshing this and
+   * still holds; a host that does not repeat would lose a hold longer than 30 s, which only starts preparing a little early.
+   */
+  private fun startInputWatchdog() {
+    stopInputWatchdog()
+    val s = runner ?: return
+    inputWatchdog = s.launch {
+      delay(inputStaleMillis.milliseconds)
+      inputWatchdog = null
+      if (inputActive) {
+        inputActive = false
+        reanchor()
+      }
+    }
+  }
+
+  private fun stopInputWatchdog() {
+    inputWatchdog?.cancel()
+    inputWatchdog = null
+  }
+
+  private var inputWatchdog: Job? = null
+
+  /** The time without a new "active" after which input counts as idle again (tests advance their virtual clock past it). */
+  internal var inputStaleMillis: Long = 30_000L
 
   /** The system warned about memory (Android: see DESIGN.md 3.4; iOS `didReceiveMemoryWarning`). */
   internal fun memoryPressure() {
@@ -276,9 +331,12 @@ public class KeliverNavIdle(
     readyJob = null
     holdJob?.cancel()
     holdJob = null
+    inputWatchdog?.cancel()
+    inputWatchdog = null
     quiet = false
     val s = hosts.firstOrNull()?.scope
     runner = s
+    if (s != null && inputActive) startInputWatchdog()
     if (s == null) return
     val now = markNow()
     anchor = now
@@ -301,8 +359,15 @@ public class KeliverNavIdle(
    * A host starts the gate on its [scope] (while it is composed); [ownWrites] tells whether that host's controller is
    * applying writes of its own (a call, a re-preparation), which are not "something happened".
    */
-  internal fun start(scope: CoroutineScope, ownWrites: () -> Boolean, discardAll: (KeliverNavDiscardReason) -> Unit) {
+  internal fun start(
+    scope: CoroutineScope,
+    ownWrites: () -> Boolean,
+    discardAll: (KeliverNavDiscardReason) -> Unit,
+    signals: HostSignalHub? = null,
+  ) {
     hosts += Host(scope, ownWrites, discardAll)
+    // B3b: listening is what tells the host to send. One registration for all the hosts that share this gate.
+    if (signals != null && signalHandle == null) signalHandle = signals.listen(signalListener)
     if (observer == null) {
       val own = ownStates()
       observer = Snapshot.registerApplyObserver { changed, _ ->
@@ -316,6 +381,8 @@ public class KeliverNavIdle(
   internal fun stop(scope: CoroutineScope) {
     hosts.removeAll { it.scope === scope }
     if (hosts.isEmpty()) {
+      signalHandle?.close()
+      signalHandle = null
       observer?.dispose()
       observer = null
       rebind() // runner = null: nothing runs

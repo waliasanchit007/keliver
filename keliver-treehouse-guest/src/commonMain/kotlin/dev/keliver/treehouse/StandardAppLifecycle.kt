@@ -18,6 +18,9 @@ package dev.keliver.treehouse
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.MonotonicFrameClock
 import app.cash.zipline.ZiplineApiMismatchException
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.HostSignalHub
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.RedwoodVersion
@@ -70,6 +73,33 @@ public class StandardAppLifecycle(
     } catch (e: Exception) {
       if (!e.isApiMismatch()) report("Keliver: the host's features could not be read; the guest sees none: $e")
       emptySet()
+    }
+  }
+
+  /**
+   * The host's signals (NF5 B3b): the guest listens here, and the host is told it is wanted only while someone does.
+   * [hostSignalsFor] gives it only to a host that declares `keliver.hostSignals@1`: nothing is asked of any other.
+   */
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  private val signalHub = HostSignalHub(::tellHostSignalsWanted)
+
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  internal fun hostSignalsFor(features: Set<String>): HostSignalHub? =
+    if (KeliverHostFeatures.HOST_SIGNALS_1 in features) signalHub else null
+
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  override fun hostSignal(code: Int) {
+    signalHub.dispatch(code)
+  }
+
+  private fun tellHostSignalsWanted(wanted: Boolean) {
+    if (!started) return
+    try {
+      host.hostSignalsWanted(wanted)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      if (!e.isApiMismatch()) report("Keliver: the host's signals could not be requested: $e")
     }
   }
 

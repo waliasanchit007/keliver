@@ -23,12 +23,16 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import dev.keliver.compose.ExperimentalKeliverBackApi
@@ -56,6 +60,7 @@ import dev.keliver.treehouse.FrameStore
 import dev.keliver.treehouse.FrameTap
 import dev.keliver.treehouse.FrameWriteExecutor
 import dev.keliver.treehouse.HiddenEntryPolicy
+import dev.keliver.treehouse.HostSignals
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.LateHostedWidgets
 import dev.keliver.treehouse.RecordingFrameTap
@@ -153,6 +158,9 @@ internal fun <A : AppService> KeliverTreehouseContent(
   backEnabled: Boolean,
 ) {
   val frames = if (HostFeatures.cachedFrames && backEnabled) KeliverCachedFrames.installed else null
+  // NF5 B3b: the content on show tells its guest the app is in front or not and when the system warns about memory (a touch is
+  // observed by TreehouseContent itself). Content composed hidden beneath does not: it is not the one the user sees.
+  if (backEnabled) KeliverHostSignals(treehouseApp.hostSignals)
   // MS4-14b: the Material 3 theme is around both the live content and the cached first frame, so each draws, and the guest
   // reads, the same light or dark scheme. KeliverTheme's page Surface DOES take part in layout: it fills the space it is given
   // (whatever the content's own modifier), paints the scheme's background and takes the pointer input that reaches it (as a
@@ -167,6 +175,29 @@ internal fun <A : AppService> KeliverTreehouseContent(
       }
     }
   }
+}
+
+/**
+ * NF5 B3b (docs/nf5-b2/DESIGN.md 3.4): what this host tells the guest, with the touch that `TreehouseContent` observes. Front and
+ * background come from the lifecycle this host already observes (the activity's or the view controller's: STARTED is in front,
+ * STOPPED is not); memory comes from the platform ([PlatformMemorySignals]). [signals] sends only while the guest asked for them
+ * (HostFeatures.kt declares `keliver.hostSignals@1` because all three are fed here), and only on a change.
+ */
+@Composable
+private fun KeliverHostSignals(signals: HostSignals) {
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  DisposableEffect(signals, lifecycle) {
+    val observer = LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_START) {
+        signals.appInFront(true)
+      } else if (event == Lifecycle.Event.ON_STOP) {
+        signals.appInFront(false)
+      }
+    }
+    lifecycle.addObserver(observer)
+    onDispose { lifecycle.removeObserver(observer) }
+  }
+  PlatformMemorySignals(signals)
 }
 
 /**
@@ -207,16 +238,20 @@ private fun <A : AppService> LiveTreehouseContent(
 ) {
   // MS4-14: the host's theme as numbers for a guest that reads a theme value; the content sends it in its UiConfiguration.
   CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot()) {
-    TreehouseContent(
-      treehouseApp = treehouseApp,
-      widgetSystem = widgetSystem,
-      contentSource = contentSource,
-      modifier = modifier,
-      dynamicContentWidgetFactory = dynamicContentWidgetFactory,
-      backEnabled = backEnabled,
-      frameObserver = frameObserver,
-      frameTap = frameTap,
-    )
+    // NF5 B4f: the reveal's host half (KeliverReveal.kt): the container's counts, the platform's back for a reveal, and the
+    // screen reader told once a revealed screen is drawn. Nothing reveals until an app marks a row.
+    KeliverRevealHost(backEnabled) {
+      TreehouseContent(
+        treehouseApp = treehouseApp,
+        widgetSystem = widgetSystem,
+        contentSource = contentSource,
+        modifier = modifier,
+        dynamicContentWidgetFactory = dynamicContentWidgetFactory,
+        backEnabled = backEnabled,
+        frameObserver = frameObserver,
+        frameTap = frameTap,
+      )
+    }
   }
 }
 

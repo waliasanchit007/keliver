@@ -206,13 +206,13 @@ internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable 
       val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
       androidx.compose.material3.DatePickerDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = { this@ComposeUiGenDatePickerDialog1.confirmButton.Render(null) },
+        confirmButton = { this@ComposeUiGenDatePickerDialog1.confirmButton.Render(null, window = true) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePickerDialog1),
-        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenDatePickerDialog1.dismissButton.Render(null) }) else null,
+        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenDatePickerDialog1.dismissButton.Render(null, window = true) }) else null,
         shape = shape,
         tonalElevation = tonalElevation,
         colors = colors,
-        content = { this@ComposeUiGenDatePickerDialog1.content.Render(this) },
+        content = { this@ComposeUiGenDatePickerDialog1.content.Render(this, window = true) },
       )
     }
   }
@@ -249,14 +249,14 @@ internal class ComposeUiGenTimePickerDialog1 : GenTimePickerDialog1<@Composable 
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TimePickerDialogDefaults.containerColor
       androidx.compose.material3.TimePickerDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = { this@ComposeUiGenTimePickerDialog1.confirmButton.Render(null) },
-        title = { this@ComposeUiGenTimePickerDialog1.title.Render(null) },
+        confirmButton = { this@ComposeUiGenTimePickerDialog1.confirmButton.Render(null, window = true) },
+        title = { this@ComposeUiGenTimePickerDialog1.title.Render(null, window = true) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTimePickerDialog1),
-        modeToggleButton = if (p_modeToggleButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.modeToggleButton.Render(null) }) else null,
-        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.dismissButton.Render(null) }) else null,
+        modeToggleButton = if (p_modeToggleButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.modeToggleButton.Render(null, window = true) }) else null,
+        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.dismissButton.Render(null, window = true) }) else null,
         shape = shape,
         containerColor = containerColor,
-        content = { this@ComposeUiGenTimePickerDialog1.content.Render(this) },
+        content = { this@ComposeUiGenTimePickerDialog1.content.Render(this, window = true) },
       )
     }
   }

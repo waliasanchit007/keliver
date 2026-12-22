@@ -159,6 +159,7 @@ final class <#A: kotlin/Any, #B: #A> dev.keliver.nav/KeliverNavKind { // dev.kel
         final fun <get-samples>(): kotlin.collections/List<#B> // dev.keliver.nav/KeliverNavKind.samples.<get-samples>|<get-samples>(){}[0]
 
     final fun Destination(#B, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavKind.Destination|Destination(1:1;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun noteRevealMark() // dev.keliver.nav/KeliverNavKind.noteRevealMark|noteRevealMark(){}[0]
     final fun toString(): kotlin/String // dev.keliver.nav/KeliverNavKind.toString|toString(){}[0]
 
     final object Companion { // dev.keliver.nav/KeliverNavKind.Companion|null[0]
@@ -303,6 +304,8 @@ final class dev.keliver.nav/KeliverNavRevealEvents { // dev.keliver.nav/KeliverN
 final class dev.keliver.nav/KeliverNavRevealStackParams { // dev.keliver.nav/KeliverNavRevealStackParams|null[0]
     final val events // dev.keliver.nav/KeliverNavRevealStackParams.events|{}events[0]
         final fun <get-events>(): dev.keliver.nav/KeliverNavRevealEvents // dev.keliver.nav/KeliverNavRevealStackParams.events.<get-events>|<get-events>(){}[0]
+    final val started // dev.keliver.nav/KeliverNavRevealStackParams.started|{}started[0]
+        final fun <get-started>(): kotlin/Boolean // dev.keliver.nav/KeliverNavRevealStackParams.started.<get-started>|<get-started>(){}[0]
     final val wire // dev.keliver.nav/KeliverNavRevealStackParams.wire|{}wire[0]
         final fun <get-wire>(): dev.keliver.nav/KeliverNavRevealWire // dev.keliver.nav/KeliverNavRevealStackParams.wire.<get-wire>|<get-wire>(){}[0]
 

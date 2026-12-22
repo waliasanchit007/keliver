@@ -26,16 +26,23 @@ NF5_MAIN="$APP/src/jsMain/kotlin/device/Main.kt"
 NF5_OFF='^private const val NF5_PREPARE_ITEM_KIND = false$'
 NF5_ON='private const val NF5_PREPARE_ITEM_KIND = true'
 NF5_SAVED="$EV/Main.kt.before-nf5-kind"
-nf5_restore() { [ -f "$NF5_SAVED" ] && cp "$NF5_SAVED" "$NF5_MAIN"; return 0; }
+# NF5 B4f: the same bundle also reveals: the list's rows carry `.revealsPrepared(ItemKind)` and the kind is revealable (logic/InventoryApp.kt).
+NF5_LOGIC="$APP/src/jsMain/kotlin/logic/InventoryApp.kt"
+NF5_REVEAL_OFF='^internal const val NF5_REVEAL_ITEM_ROW = false$'
+NF5_REVEAL_ON='internal const val NF5_REVEAL_ITEM_ROW = true'
+NF5_LOGIC_SAVED="$EV/InventoryApp.kt.before-nf5-kind"
+nf5_restore() { [ -f "$NF5_SAVED" ] && cp "$NF5_SAVED" "$NF5_MAIN"; [ -f "$NF5_LOGIC_SAVED" ] && cp "$NF5_LOGIC_SAVED" "$NF5_LOGIC"; return 0; }
 cp "$NF5_MAIN" "$NF5_SAVED"
+cp "$NF5_LOGIC" "$NF5_LOGIC_SAVED"
 # ios.sh's own cleanup still runs; the flag is put back first, so that a leg that dies here leaves the work copy as it was.
 trap 'nf5_restore; cleanup' EXIT
 if [ -z "$TAP_BUILT" ]; then
   bad "NF5-K0: the tap driver did not build (ios-tap-build.log), so the kind row cannot run"
 elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
   sed "s/$NF5_OFF/$NF5_ON/" "$NF5_SAVED" > "$NF5_MAIN"
-  if grep -qx "$NF5_ON" "$NF5_MAIN" && portal_up "$APP" "$EV/relay-A-nf5-kind.log"; then
-    ok "NF5-K0: the item kind's preparation is on, for one bundle"
+  grep -q "$NF5_REVEAL_OFF" "$NF5_LOGIC" && sed "s/$NF5_REVEAL_OFF/$NF5_REVEAL_ON/" "$NF5_LOGIC_SAVED" > "$NF5_LOGIC"
+  if grep -qx "$NF5_ON" "$NF5_MAIN" && grep -qx "$NF5_REVEAL_ON" "$NF5_LOGIC" && portal_up "$APP" "$EV/relay-A-nf5-kind.log"; then
+    ok "NF5-K0: the item kind's preparation and its reveal row are on, for one bundle"
     curl -s -m 900 -X POST "http://localhost:$RELAY_PORT/publish" > "$EV/publish-nf5-kind.log" 2>&1
     NF5_SEQ="$(grep -o 'publish OK: bundle v[0-9]*' "$EV/publish-nf5-kind.log" | head -1 | grep -o '[0-9]*$')"
     if [ -n "$NF5_SEQ" ]; then
@@ -58,6 +65,17 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
           && ok "NF5-K1..K5: $out" || bad "NF5-K1..K5: $out"
       else
         bad "NF5-K1..K5: the browse driver failed: $(grep -E 'error: |BrowseItems: |ios-tap: ' "$EV/nf5-kind-browse.log" | head -3 | cut -c1-200 | tr '\n' ' ')"
+      fi
+      # NF5 B4f: the host's own counts (KeliverReveal.kt): one line on the host's console (stdout, through the template's
+      # consoleLine; NOT NSLog, which crashes with a Kotlin string) when the app goes to the background; another app in front
+      # is what sends it there. It is in the console file this launch wrote; read as text, as the Android row does (K7).
+      xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 3
+      grep 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" > "$EV/nf5-kind-reveal-counts.txt" 2>&1
+      NF5_LINE="$(grep -o 'reveal: live=.*' "$EV/nf5-kind-reveal-counts.txt" | tail -1)"
+      if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
+        ok "NF5-K7: the host's counts: $NF5_LINE"
+      else
+        bad "NF5-K7: the host's counts line is missing or wrong (want live>=1, timeout=0 cancelTimeout=0, no declined[item:otherKind]): '${NF5_LINE:-none}' (nf5-kind-reveal-counts.txt)"
       fi
       kill "$NF5_PID" 2>/dev/null; wait "$NF5_PID" 2>/dev/null
     else

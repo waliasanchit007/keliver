@@ -15,6 +15,7 @@ BrowseItems: K2 Add 1: On hand: 13
 BrowseItems: K3 back: Prepared item screen: parked 1, disposed 0, leaked 0
 BrowseItems: K4 opened Oat milk 1L: On hand: 24, MILK-010 · Cold room, No adjustments yet; nothing of Espresso beans
 BrowseItems: K5 back: Prepared item screen: parked 2, disposed 0, leaked 0
+BrowseItems: K6 back right after the tap: the list, none of the item's data; the row again: On hand: 13, BEAN-001 · Aisle 1
 Test Case '-[IosTapUITests.BrowseItems testBrowseItems]' passed (30.1 seconds).
 """
 
@@ -39,6 +40,8 @@ _lines = GOOD.splitlines()
 _lines[2], _lines[3] = _lines[3], _lines[2]  # K2 before K1
 case("out of order", "\n".join(_lines), False, "out of order")
 case("no lines", "Test Case started\n", False, "K0: no line")
+case("the test stopped before K6", "\n".join(GOOD.splitlines()[:7]), False, "K6: no line")
+case("K6 reads the item's data after the back", GOOD.replace("none of the item's data", "the item's data"), False, "K6")
 
 with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as f:
     f.write(GOOD)
@@ -52,4 +55,4 @@ if failures:
     for x in failures:
         print("  " + x)
     sys.exit(1)
-print("browse_log_test: 10 cases passed")
+print("browse_log_test: 12 cases passed")

@@ -522,6 +522,34 @@ the seam is the gate and `discardAll`.
 - `memoryPressure()` once per system warning: iOS `didReceiveMemoryWarning`; Android below API 34 `onTrimMemory` at `TRIM_MEMORY_RUNNING_LOW` or worse.
 - On Android 34 and later, `TRIM_MEMORY_RUNNING_*` is no longer delivered to apps (checked: `ComponentCallbacks2` in the SDK sources, android-36.1: "Apps are not notified of this level since API level 34"), so there B3b should send `memoryPressure()` at finger-up (it sends an event then anyway) when `ActivityManager.MemoryInfo.lowMemory` is true. That `lowMemory` is the right reading there is a proposal: B3b tries it on a device. The A12's Android version decides which of the two paths a device run exercises (below 34: the first).
 - Time and ordering: all calls are on the guest's main thread, idempotent, and may repeat (`userInputActive(true)` twice in a row is one touch).
+- **As built (B3b).** The events travel as ONE host-to-guest service call, `AppLifecycle.hostSignal(code)`, with codes in
+  `dev.keliver.compose.HostSignalCodes`, behind the host feature `keliver.hostSignals@1`; the guest says it wants them with
+  `AppLifecycle.Host.hostSignalsWanted(Boolean)` (while a `KeliverNavIdle` runs), and the host's `HostSignals` sends nothing before
+  that, and only changes after it (a tap: 2 messages; a fling: 2; none per move). Neither call asks for a frame. The touch is ONE
+  observer of the content's pointers (`HostInput`, in `TreehouseContent`), with scroll containers registering their fling and a
+  lift staying "active" for two frames; the retained container's idle measure of a `Prepared` entry reads it. Memory: iOS
+  `didReceiveMemoryWarning`; Android below API 34 `onTrimMemory` at `RUNNING_LOW`, `RUNNING_CRITICAL` and `BACKGROUND` and worse
+  (`UI_HIDDEN` is the background signal's, not memory's); from API 34 `lowMemory`, read at finger-up at most every 10 s.
+  Popups: `Modifier.observeHostInput(input, source)` is what a window of its own adds to its content. **As built (overlay
+  follow-up):** the generated renderer of every window (the rule: a declaration with an `onDismissRequest`, minus the config's
+  `notWindows`, today `TooltipBox`; so `DropdownMenu`, `ExposedDropdownMenu`, `AlertDialog`, `BasicAlertDialog`, `ModalBottomSheet`
+  and the two picker dialogs) renders its slots with `ScopedChildren.Render(scope, window = true)`, and that puts
+  `observeHostInput(LocalHostInput.current, <the child>)` last on each child widget's modifier, each child a source of its own. The
+  window's own `modifier` is NOT used: Material puts a sheet's drag offset after it, so it cannot see the content. With no
+  `HostInput` there is no modifier node (`observeHostInput(null)` is the modifier itself), no semantics and no layout change; the
+  observer consumes nothing, so a drag to dismiss a sheet goes as before. A window that closes under the finger ends the touch
+  (Compose delivers a consumed release when the observer leaves). A new overlay in a schema gets it by the rule, or
+  `WindowHostInputTest` fails. **Also seen:** a menu's own `scrollState` (its fling) and a sheet's drag from its handle with the
+  settle after it (`RegisterHostScroll`, `RegisterHostSheetMotion`; a sheet's own slide in is not the user's). **Not seen:** the chrome
+  Material draws around the guest's widgets (the scrim, a dialog's padding; a touch there is a short tap); a child that moves itself with `offset` is observed where it was put, not where it is drawn.
+  **Review round (2026-12-22):** the touch's "down" never sticks (a content that leaves while active tells idle; several
+  contents of one app are counted per source; the host repeats "active" every 10 s and the guest treats 30 s without a repeat
+  as idle: a real two-minute hold refreshes it); the Android memory read is posted out of the frame callback; "background" is
+  the activity's lifecycle, so one of the app's own native screens on top drops the prepared kinds; a scroll that never stops
+  (an auto-advancing pager) keeps the answer "active" and nothing is prepared there; a call that started before "active"
+  arrives runs to its end (one call), and a click can wait behind that one call.
+  **Still open:** a phone check of a menu item tapped during a preparation call (the JVM tests use the compose test engine's
+  touches).
 
 ## 4. The rules SECTIONS.md left to B2
 
