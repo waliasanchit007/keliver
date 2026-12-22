@@ -18,6 +18,7 @@ package dev.keliver.tooling.codegen
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEqualTo
 import dev.keliver.schema.Children
 import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
@@ -27,6 +28,22 @@ import dev.keliver.tooling.schema.parseTestSchema
 import org.junit.Test
 
 object RowScope
+
+// Top level: a nested class's flat name carries its outer class's name.
+@Widget(11)
+data class GenText1(@Children(1) val content: () -> Unit)
+
+@Widget(12)
+data class GenBox2(@Children(1) val content: () -> Unit)
+
+@Widget(14)
+data class GenFoo(@Children(1) val content: () -> Unit)
+
+@Widget(15)
+data class GenFoo1Bar(@Children(1) val content: () -> Unit)
+
+@Widget(16)
+data class Gen1(@Children(1) val content: () -> Unit)
 
 class ComposeGenerationTest {
   @Schema(
@@ -62,6 +79,23 @@ class ComposeGenerationTest {
       |public interface RowScope
       """.trimMargin(),
     )
+  }
+
+  @Schema([GenText1::class, GenBox2::class, Row::class, GenFoo::class, GenFoo1Bar::class, Gen1::class])
+  interface NodeGroupSchema
+
+  /**
+   * Pins the exact set of node functions that lose their restart group (docs/nf5-b1/SPEED.md): `Gen<Widget><n>`, the
+   * names the compose generator's lock gives a generated group's widgets (Lock.kt), and nothing else. A schema widget
+   * is matched by that NAME: a hand-written widget called `GenFoo1` would match too, so the prefix `Gen` plus a
+   * trailing number is reserved for the generated API.
+   */
+  @Test fun `only the generated api's node functions are non-restartable`() {
+    val schema = parseTestSchema(NodeGroupSchema::class).schema
+    val nonRestartable = schema.widgets
+      .filter { "NonRestartableComposable" in generateComposable(schema, it).toString() }
+      .map { it.type.flatName }
+    assertThat(nonRestartable).isEqualTo(listOf("GenText1", "GenBox2"))
   }
 
   @Schema(
