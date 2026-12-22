@@ -130,6 +130,7 @@ public class TextFieldState(public val remote: RemoteObject) {
     initialSelection: TextRange = TextRange(initialText.length),
   ) : this(
     newRemote().also { r ->
+      r.seed(TextFieldStateMembers.Text, JsonPrimitive(initialText))
       seedSelection(r, initialText, initialSelection)
     },
   )

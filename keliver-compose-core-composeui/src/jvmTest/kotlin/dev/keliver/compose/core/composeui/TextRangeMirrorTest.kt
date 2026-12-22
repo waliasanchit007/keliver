@@ -54,7 +54,7 @@ class TextRangeMirrorTest {
         assertEquals(real.intersects(real2), guest.intersects(guest2), "$at intersects $s2,$e2")
         assertEquals(real == real2, guest == guest2, "$at == $s2,$e2")
       }
-      assertEquals(composeCoerceIn(real, 2, 6).let { it.start to it.end }, guest.coerceIn(2, 6).let { it.start to it.end }, "$at coerceIn")
+      assertEquals(real.composeCoerceIn(2, 6).let { it.start to it.end }, guest.coerceIn(2, 6).let { it.start to it.end }, "$at coerceIn")
       assertEquals("abcdefghijklmnopqrstuvwxyz".composeSubstring(ComposeTextRange(s, e)), "abcdefghijklmnopqrstuvwxyz".substring(guest), "$at substring")
     }
   }
