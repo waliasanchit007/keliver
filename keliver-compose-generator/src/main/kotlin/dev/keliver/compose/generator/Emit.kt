@@ -1394,13 +1394,18 @@ class Emitter(
     widgets.filter { it.decl.objectOwner != null }.flatMap { w -> w.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { it.param.type.fq } }.toSet()
   }
 
+  /** The renderer classes of the `TopAppBar` family whose `navigationIcon` slot hears the reveal's back (`ComposeUiGen…TopAppBar1`). */
+  private val topBarClass = Regex("ComposeUiGen(CenterAligned|Medium|Large)?TopAppBar\\d*")
+
   private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList()): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
     val plain = "this@$cls.$n.Render($scope)"
-    val render = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
+    val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
+    // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
+    val render = if (n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
