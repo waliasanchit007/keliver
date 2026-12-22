@@ -126,6 +126,17 @@ class KindAssertionsBiteTest {
   @Test
   fun shellIsLoadingUiCombinesTheDifferencesOfAllSamples() = assertShellIsLoadingUi(GoodKinds.TabbedArguments, tabbedFixtures())
 
+  // O5: animated values are compared (the frame clock is virtual time), not exempted.
+  @Test
+  fun shellIsLoadingUiComparesAnAnimationThatStartsAtTheWrongPhase() = expectFailure("assertShellIsLoadingUi", "kind 'profile'", "sample route Profile(id=", "Rule: M7", "its loading UI", "Loading...") {
+    assertShellIsLoadingUi(BrokenKinds.TimedLoadingStartsAtTheWrongPhase, fixtures())
+  }
+
+  @Test
+  fun shellIsLoadingUiComparesAnAnimatedTextThatSaysAnotherWord() = expectFailure("assertShellIsLoadingUi", "kind 'profile'", "Rule: M7", "its loading UI", "Fetching") {
+    assertShellIsLoadingUi(BrokenKinds.TimedLoadingSaysAnotherWord, fixtures())
+  }
+
   // O1: the stale handler. Fire each event of the rebound and of the fresh tree.
   @Test
   fun rebindEquivalentFiresEventsAndSeesAStaleClickHandler() = expectFailure("assertRebindEquivalent", "kind 'profile'", "Rule: I7", "each event", "Other(id=7)", "Other(id=8)", "still acts on") {

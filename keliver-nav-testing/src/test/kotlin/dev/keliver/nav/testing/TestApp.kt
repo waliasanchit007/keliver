@@ -259,8 +259,40 @@ object GoodKinds {
     }
   }
 
+  /**
+   * An infinite animation of TIME in the loading look (the first frame is its start, the phase one step per 100 ms): the guest's
+   * frame clock is virtual time, so it is compared with the shell, not exempted.
+   */
+  val FetchWithTimedLoading = timedLoading(startPhase = 0, label = "Loading")
+
   /** B6: three samples, two of which share the id and two the tab: each text is told apart by SOME pair. */
   val TabbedArguments: KeliverNavKind<Route, Route.Tabbed> = tabbedKind(listOf(Route.Tabbed(1, "posts"), Route.Tabbed(2, "posts"), Route.Tabbed(1, "likes")))
+}
+
+/**
+ * A loading look whose dots follow time. [startPhase] is where the animation begins (0 is the shell's look); [label] is the word the
+ * bound kind draws while loading (the shell draws "Loading").
+ */
+private fun timedLoading(startPhase: Int, label: String): KeliverNavKind<Route, Route.Profile> = kind(KeliverNavDataArrives.Fetch) { route ->
+  val http = LocalHttp.current
+  var name by remember(route) { mutableStateOf<String?>(null) }
+  LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+  val visiting = route != null
+  var phase by remember(visiting) { mutableStateOf(0) }
+  LaunchedEffect(visiting, name == null) {
+    if (visiting && name == null) {
+      var t0 = -1L
+      while (true) {
+        val n = androidx.compose.runtime.withFrameNanos { it }
+        if (t0 < 0) t0 = n
+        phase = ((n - t0) / 100_000_000L + startPhase).toInt() % 8
+      }
+    }
+  }
+  Column {
+    Text("Profile")
+    Text(name ?: (if (visiting) label else "Loading") + ".".repeat(phase))
+  }
 }
 
 private fun tabbedKind(samples: List<Route.Tabbed>): KeliverNavKind<Route, Route.Tabbed> = KeliverNavKind.simple(
@@ -515,6 +547,12 @@ object BrokenKinds {
     LaunchedEffect(route) { if (route != null) name = http.getFromAnotherThread("/user/${route.id}") }
     Screen(name)
   }
+
+  /** The animation begins at the wrong phase: at the bind its dots are not the shell's (it was exempted when animated values were). */
+  val TimedLoadingStartsAtTheWrongPhase = timedLoading(startPhase = 3, label = "Loading")
+
+  /** A skeleton whose animated text is a different word from the shell's. */
+  val TimedLoadingSaysAnotherWord = timedLoading(startPhase = 0, label = "Fetching")
 
   /** B6: two samples that agree on the tab: the samples do not tell the tab text apart, which differs from the shell's. */
   val TabbedSamplesAgree: KeliverNavKind<Route, Route.Tabbed> = tabbedKind(listOf(Route.Tabbed(1, "posts"), Route.Tabbed(2, "posts")))

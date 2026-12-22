@@ -170,6 +170,24 @@ class ProfileFetchWithTypedEventsKindTest {
   @Test fun dataArrival() = assertDataArrival(kind, fixtures)
 }
 
+/** An animation of time in the loading look: compared with the shell at the same phase, not exempted. */
+class ProfileFetchWithTimedLoadingKindTest {
+  private val kind = GoodKinds.FetchWithTimedLoading
+  private val fixtures = fixtures()
+
+  @Test fun inertWhenPrepared() = assertInertWhenPrepared(kind, fixtures)
+
+  @Test fun inertAfterVisit() = assertInertAfterVisit(kind, fixtures)
+
+  @Test fun rebindEquivalent() = assertRebindEquivalent(kind, fixtures)
+
+  @Test fun shellHasNoData() = assertShellHasNoData(kind, fixtures)
+
+  @Test fun shellIsLoadingUi() = assertShellIsLoadingUi(kind, fixtures)
+
+  @Test fun dataArrival() = assertDataArrival(kind, fixtures)
+}
+
 class ProfileCacheKindTest {
   private val kind = GoodKinds.Cache
   private val fixtures = fixtures()

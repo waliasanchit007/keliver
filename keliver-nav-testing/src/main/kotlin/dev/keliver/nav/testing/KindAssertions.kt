@@ -366,11 +366,15 @@ public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fix
   }
 }
 
+/** One sample's bound loading look: at the shell's age, after more frames at that same time, and after time has passed. */
+private class Look(val sample: Any?, val now: List<GuestNode>, val again: List<GuestNode>, val later: List<GuestNode>)
+
 /**
  * M7: the shell is the loading UI. Each sample route bound against capabilities whose loads never complete folds to the shell's tree,
- * except at the nodes the arguments feed (those that differ between this sample's bound tree and ANY other's) and at the values that
- * animate while nothing loads (an infinite animation in the loading look: its value is sampled twice, and the two differing is the
- * exemption; it is printed, so it never hides).
+ * except at the nodes the arguments feed (those that differ between this sample's bound tree and ANY other's). **Animated values are
+ * compared:** the guest's frame clock is virtual time, so the bound kind and the shell are at the same phase when both are as old as
+ * the prepare (an animation of time starts at its first frame). The one exemption left is a value that changes with FRAMES while
+ * no time passes (a counter of frames, which is not an animation of time); it is printed, so it never hides.
  */
 @ExperimentalKeliverNavKindApi
 public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
@@ -380,27 +384,33 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
   runTest {
     val shell = guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use(name, kind, null) { g ->
       g.prepare()
+      g.settle() // the frames a bind takes, so that the shell has seen as many as the bound kind below
       g.tree.kindContent(bound = false)
     }
     failIfShellEmpty(name, kind, shell)
-    // Each sample's bound tree, and the same a moment later: what changes by itself is an animation.
+    // Each sample's bound tree at the AGE of the shell's (no virtual time has passed since the prepare: the frame clock is virtual time,
+    // so an animation that is a function of time is at the same phase in both), then after more frames at the same time (what
+    // changes now is counted in FRAMES: it cannot be put at the shell's phase), then after time has passed (the structure must hold).
     val bound = kind.samples.map { sample ->
       guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use(name, kind, sample) { g ->
         g.prepare()
         g.bind(sample)
+        val now = g.tree.kindContent(bound = true)
+        g.settle()
+        val again = g.tree.kindContent(bound = true)
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
-        val a = g.tree.kindContent(bound = true)
-        g.runFor(3, 37)
-        Triple(sample, a, g.tree.kindContent(bound = true))
+        Look(sample, now, again, g.tree.kindContent(bound = true))
       }
     }
-    val (firstSample, first) = bound.first().let { it.first to it.second }
-    for ((sample, tree, _) in bound.drop(1)) {
-      if (tree.size != first.size) fail(name, kind.id, sample, "M7: the shell is the loading UI, whatever the route", "Bound to $sample the kind draws ${tree.size} roots, bound to $firstSample ${first.size}.")
+    val firstSample = bound.first().sample
+    val first = bound.first().now
+    for (look in bound.drop(1)) {
+      if (look.now.size != first.size) fail(name, kind.id, look.sample, "M7: the shell is the loading UI, whatever the route", "Bound to ${look.sample} the kind draws ${look.now.size} roots, bound to $firstSample ${first.size}.")
     }
-    for ((index, entry) in bound.withIndex()) {
-      val (sample, tree, later) = entry
-      if (tree.size != shell.size) {
+    for ((index, look) in bound.withIndex()) {
+      val sample = look.sample
+      val tree = look.now
+      if (tree.size != shell.size || look.again.size != tree.size || look.later.size != tree.size) {
         fail(name, kind.id, sample, "M7: a revealable kind's shell is its loading UI", "The shell draws ${shell.size} roots; bound with loads that never complete, the kind draws ${tree.size}.")
       }
       for (i in tree.indices) {
@@ -408,11 +418,14 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
         val fed = mutableSetOf<Pair<String, Int>>()
         for ((j, other) in bound.withIndex()) {
           if (j == index) continue
-          fed += tree[i].differences(other.second[i]) ?: fail(name, kind.id, sample, "M7: the shell is the loading UI, whatever the route", "The structure of the loading state depends on the route.")
+          fed += tree[i].differences(other.now[i]) ?: fail(name, kind.id, sample, "M7: the shell is the loading UI, whatever the route", "The structure of the loading state depends on the route.")
         }
-        val animated = tree[i].differences(later[i]) ?: fail(name, kind.id, sample, "M7: the loading look keeps its structure while nothing loads", "The structure of the loading state changes by itself.")
-        if (animated.isNotEmpty()) println("$name: kind '${kind.id}', $sample: ${animated.size} animated value(s) in the loading look exempted from the comparison (they change by themselves): ${animated.take(3).joinToString()}.")
-        val mask = fed + animated
+        tree[i].differences(look.later[i]) ?: fail(name, kind.id, sample, "M7: the loading look keeps its structure while nothing loads", "The structure of the loading state changes by itself.")
+        // The one exemption left: a value that changes with frames while no time passes (a counter of frames, not an animation of
+        // time) cannot be at the shell's phase, which has not run an effect. It is printed, so it never hides.
+        val counted = tree[i].differences(look.again[i]) ?: fail(name, kind.id, sample, "M7: the loading look keeps its structure while nothing loads", "The structure of the loading state changes by itself.")
+        if (counted.isNotEmpty()) println("$name: kind '${kind.id}', $sample: ${counted.size} value(s) of the loading look change with each FRAME at the same virtual time (a count of frames, not an animation of time) and are exempted from the comparison: ${counted.take(3).joinToString()}.")
+        val mask = fed + counted
         val a = shell[i].dump(mask = mask)
         val b = tree[i].dump(mask = mask)
         if (a != b) {
