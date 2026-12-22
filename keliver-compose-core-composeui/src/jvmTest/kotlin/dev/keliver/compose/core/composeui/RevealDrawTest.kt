@@ -34,6 +34,10 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,7 +77,7 @@ class RevealDrawTest {
 
   /** `list` shown at epoch 1, `detail` prepared as a shell at epoch 1 (as keliver-nav declares them), started and drawn. */
   private fun ComposeUiTest.begin(
-    started: HostStarted? = null,
+    owner: TestLifecycle? = null,
     content: (DrawHost) -> Unit = {
       it.addEntry("list", ENTRY_STATE_SHOWN, 1)
       it.content("list", 1, "list", box)
@@ -84,7 +88,10 @@ class RevealDrawTest {
     mainClock.autoAdvance = false
     val host = DrawHost()
     content(host)
-    startHost(host) { inner -> CompositionLocalProvider(LocalHostStarted provides started) { inner() } }
+    // No owner given: the test scene's own, which is started (what an ordinary host's is).
+    startHost(host) { inner ->
+      if (owner == null) inner() else CompositionLocalProvider(LocalLifecycleOwner provides owner) { inner() }
+    }
     frame(2)
     return host
   }
@@ -696,18 +703,21 @@ class RevealDrawTest {
   }
 
   @Test
-  fun stopAndStartPauseBothLimitsThroughAndroidsLifecycle() = runComposeUiTest {
-    val started = HostStarted()
-    val host = begin(started)
+  fun stopAndStartPauseBothLimitsThroughTheHostsLifecycleOwner() = runComposeUiTest {
+    val owner = TestLifecycle()
+    val host = begin(owner)
     val token = host.tap()
+    frame(2)
     host.now = 200
-    started.onAndroidLifecycleEvent(AndroidLifecycleEvent.OnStop)
+    owner.state = Lifecycle.State.STARTED // ON_PAUSE (a dialog over the activity): it still draws, nothing changes
+    frame(2)
+    owner.state = Lifecycle.State.CREATED // ON_STOP
     frame(2)
     host.now = 10_200 // ten seconds away
     frame(2)
     assertEquals("detail (inert): shell", host.screen())
     assertTrue(host.cancels.isEmpty(), "no timeout while stopped")
-    started.onAndroidLifecycleEvent(AndroidLifecycleEvent.OnStart)
+    owner.state = Lifecycle.State.STARTED // ON_START
     frame(2)
     runOnUiThread {
       host.answers(host.bind(token, "detail"))
@@ -721,17 +731,18 @@ class RevealDrawTest {
   }
 
   @Test
-  fun stopAndStartPauseBothLimitsThroughIosSceneState() = runComposeUiTest {
-    val started = HostStarted()
-    val host = begin(started)
+  fun theLimitsGoOnWithWhatWasLeftWhenTheHostIsStartedAgain() = runComposeUiTest {
+    val owner = TestLifecycle()
+    val host = begin(owner)
     host.tap()
+    frame(2)
     host.now = 200
-    started.onIosSceneState(IosSceneState.Background)
+    owner.state = Lifecycle.State.CREATED
     frame(2)
     host.now = 10_200
     frame(2)
     assertTrue(host.cancels.isEmpty())
-    started.onIosSceneState(IosSceneState.ForegroundActive)
+    owner.state = Lifecycle.State.RESUMED
     frame(2)
     host.now = 10_200 + REVEAL_LIMIT_MS - 200 - 1
     frame()
@@ -758,4 +769,15 @@ class RevealDrawTest {
     assertNull(fresh.container.revealMachine.state, "a new container (a new view, new code) starts with no reveal")
     assertFalse(fresh.container.display().inert)
   }
+}
+
+/** A host's lifecycle owner, resumed, that a test moves. */
+internal class TestLifecycle : LifecycleOwner {
+  private val registry = LifecycleRegistry.createUnsafe(this).also { it.currentState = Lifecycle.State.RESUMED }
+  override val lifecycle: Lifecycle get() = registry
+  var state: Lifecycle.State
+    get() = registry.currentState
+    set(value) {
+      registry.currentState = value
+    }
 }

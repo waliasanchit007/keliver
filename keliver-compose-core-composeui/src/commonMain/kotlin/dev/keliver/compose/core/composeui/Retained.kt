@@ -44,6 +44,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraEntrySection
@@ -348,17 +350,20 @@ internal class ComposeUiExtraRetained :
   /**
    * The reveal's frame loop: frames are asked for ONLY while a token is outstanding, and the loop leaves the composition the
    * frame the token ends, so an idle container asks for none (a test counts). The limits read the injected clock, not the
-   * frame's time. [LocalHostStarted] pauses them: Android stops frames at `ON_STOP`, and the machine stops counting with them.
+   * frame's time. The host's lifecycle pauses them: the platform's own owner ([LocalLifecycleOwner], which Compose Multiplatform
+   * provides on Android and on iOS) is "started" at STARTED or above, as frames are (Android stops them at `ON_STOP`, iOS's
+   * display link in the background), and the machine stops counting with them. Read only while a reveal is outstanding: an
+   * ordinary screen has no coroutine for it. No template or host code feeds it, and nothing is public.
    */
   @Composable
   private fun RevealLoop() {
-    val started = LocalHostStarted.current
-    if (started != null) {
-      LaunchedEffect(started) {
-        snapshotFlow { started.started }.collect { revealMachine.setStarted(it) }
+    val state = revealMachine.state
+    if (state != null) {
+      val lifecycle = LocalLifecycleOwner.current.lifecycle
+      LaunchedEffect(lifecycle) {
+        lifecycle.currentStateFlow.collect { revealMachine.setStarted(it.isAtLeast(Lifecycle.State.STARTED)) }
       }
     }
-    val state = revealMachine.state
     if (state is RevealState.Cancelled && state.released) {
       // No limit is left to count: the list stays until the guest's ack (N3), and a frame every vsync would wait for it for
       // as long as it takes, perhaps for ever. Resolve again when the ack or an entry changes, and not before.
@@ -446,6 +451,7 @@ internal class ComposeUiExtraRetained :
   }
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
+    counts.compositions++
     val display = display()
     val shown = display.index
     val inert = display.inert
@@ -777,6 +783,9 @@ internal enum class EffectiveState(val drawable: Boolean) {
 /** NF5 B4b: how often the container laid out, measured and placed an entry, and how many frames its reveal loop asked for. */
 internal class RetainedCounts {
   var layouts = 0
+
+  /** How many times the container's own content composed (its first composition and each recomposition). */
+  var compositions = 0
   var measured = 0
   var placed = 0
   var framesAsked = 0
