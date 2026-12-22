@@ -81,6 +81,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
+      RegisterHostSheetMotion(sheetState)
       androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1),
@@ -292,6 +293,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.ShadowElevation
       val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
+      RegisterHostScroll { scrollState.isScrollInProgress }
       androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -653,6 +655,7 @@ internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : Gen
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.ShadowElevation
       val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
+      RegisterHostScroll { scrollState.isScrollInProgress }
       val receiver = nearestScope(scope, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.ExposedDropdownMenu", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope) else receiver.ExposedDropdownMenu(
         expanded = expanded,
