@@ -45,6 +45,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraProgressSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public synthetic fun ExtraRevealBack (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraRevealBack;)V
+	public fun ExtraRevealBack (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraRevealBack;)V
 	public synthetic fun ExtraRevealsPrepared (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraRevealsPrepared;)V
 	public fun ExtraRevealsPrepared (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraRevealsPrepared;)V
 	public synthetic fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V

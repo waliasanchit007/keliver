@@ -12,6 +12,11 @@ public final class dev/keliver/nav/core/CoreKeliverNavFrame : dev/keliver/nav/Ke
 	public fun Stack (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class dev/keliver/nav/core/RevealBackKt {
+	public static final fun KeliverNavBackButton (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun revealBack (Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
+}
+
 public final class dev/keliver/nav/core/RevealsPreparedKt {
 	public static final fun revealsPrepared (Ldev/keliver/Modifier;Ldev/keliver/nav/KeliverNavKind;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
 }

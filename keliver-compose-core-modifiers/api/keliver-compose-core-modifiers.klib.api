@@ -148,6 +148,11 @@ abstract interface dev.keliver.compose.core.modifier/ExtraProgressSemantics : de
         abstract fun <get-value>(): kotlin/Float // dev.keliver.compose.core.modifier/ExtraProgressSemantics.value.<get-value>|<get-value>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraRevealBack : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraRevealBack|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/ExtraRevealBack.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraRevealBack.enabled.<get-enabled>|<get-enabled>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraRevealsPrepared : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraRevealsPrepared|null[0]
     abstract val kind // dev.keliver.compose.core.modifier/ExtraRevealsPrepared.kind|{}kind[0]
         abstract fun <get-kind>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraRevealsPrepared.kind.<get-kind>|<get-kind>(){}[0]
