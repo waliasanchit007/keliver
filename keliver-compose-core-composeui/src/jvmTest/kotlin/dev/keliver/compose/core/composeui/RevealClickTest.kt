@@ -156,7 +156,7 @@ class RevealClickTest {
       guestFrame(r)
       assertEquals("detail", r.screen(listKey, detailKey), "live in the frame its state and content were both applied")
       onNodeWithText("detail 1").assertExists()
-      assertEquals(listOf(RevealAnswer(lastRevealToken,RevealOutcome.Bind(detailKey))), r.container().revealAnswers)
+      assertEquals(listOf(RevealAnswer(lastRevealToken, RevealOutcome.Bind(detailKey))), r.container().revealAnswers)
       assertEquals(listOf<RevealRoute>(RevealRoute.List, RevealRoute.Detail(1)), r.nav.backstack)
     } finally {
       r.host.close()
@@ -329,7 +329,7 @@ class RevealClickTest {
       frame()
       assertEquals("detail (inert)", r.screen(listKey, detailKey))
       guestFrame(r)
-      assertEquals(listOf(RevealAnswer(lastRevealToken,RevealOutcome.Decline(RevealDecline.OtherKind))), r.container().revealAnswers)
+      assertEquals(listOf(RevealAnswer(lastRevealToken, RevealOutcome.Decline(RevealDecline.OtherKind))), r.container().revealAnswers)
       onNodeWithText("login").assertExists()
       assertTrue(r.container().counts.placedKey != listKey, "the list was not placed in the decline's frame")
     } finally {
@@ -352,7 +352,7 @@ class RevealClickTest {
       val detailKey = r.keyOf(ENTRY_STATE_PREPARED)
       tap("row 8")
       guestFrame(r)
-      assertEquals(listOf(RevealAnswer(lastRevealToken,RevealOutcome.Decline(RevealDecline.NoNavigation))), r.container().revealAnswers)
+      assertEquals(listOf(RevealAnswer(lastRevealToken, RevealOutcome.Decline(RevealDecline.NoNavigation))), r.container().revealAnswers)
       repeat(3) { frame() }
       assertEquals("list", r.screen(listKey, detailKey))
     } finally {
@@ -534,5 +534,4 @@ class RevealClickTest {
       r.host.close()
     }
   }
-
 }

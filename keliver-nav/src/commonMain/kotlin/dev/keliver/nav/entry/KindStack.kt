@@ -96,9 +96,9 @@ internal fun <R : Any> KindEntryEmit(
   entryId: String,
   state: KeliverNavEntryState,
   hostBack: Boolean,
-  content: @Composable () -> Unit,
   /** Whether the entry declares its kind's id (NF5 B4c): only where the host declares `keliver.nav.reveal@1`. */
-  declareKind: Boolean = false,
+  declareKind: Boolean,
+  content: @Composable () -> Unit,
 ) {
   val entry = item.kindEntry
   if (entry != null) {
