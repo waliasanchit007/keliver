@@ -1,0 +1,75 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.nav.testing
+
+import kotlin.test.Test
+
+/*
+ * THE FORM of the file the scaffolder writes for each declared kind (NF5 B2 S5; the templates are S10's): one test class per
+ * kind, named after it, one test per generated assertion, the fixtures at the top for the app to fill in. Here it is checked in
+ * and run against the GOOD kinds of this module's test app, one for each way data arrives.
+ */
+class ProfileFetchKindTest {
+  // FILL IN: the kind, and what the app's tests give it.
+  private val kind = GoodKinds.Fetch
+  private val fixtures = fixtures()
+
+  @Test fun inertWhenPrepared() = assertInertWhenPrepared(kind, fixtures)
+
+  @Test fun inertAfterVisit() = assertInertAfterVisit(kind, fixtures)
+
+  @Test fun rebindEquivalent() = assertRebindEquivalent(kind, fixtures)
+
+  @Test fun shellHasNoData() = assertShellHasNoData(kind, fixtures)
+
+  @Test fun shellIsLoadingUi() = assertShellIsLoadingUi(kind, fixtures)
+
+  @Test fun dataArrival() = assertDataArrival(kind, fixtures)
+}
+
+class ProfileArgumentsKindTest {
+  private val kind = GoodKinds.Arguments
+  private val fixtures = fixtures { listOf("User #${it.id}") }
+
+  @Test fun inertWhenPrepared() = assertInertWhenPrepared(kind, fixtures)
+
+  @Test fun inertAfterVisit() = assertInertAfterVisit(kind, fixtures)
+
+  @Test fun rebindEquivalent() = assertRebindEquivalent(kind, fixtures)
+
+  @Test fun shellHasNoData() = assertShellHasNoData(kind, fixtures)
+
+  @Test fun shellIsLoadingUi() = assertShellIsLoadingUi(kind, fixtures)
+
+  @Test fun dataArrival() = assertDataArrival(kind, fixtures)
+}
+
+class ProfileCacheKindTest {
+  private val kind = GoodKinds.Cache
+  private val fixtures = fixtures()
+
+  @Test fun inertWhenPrepared() = assertInertWhenPrepared(kind, fixtures)
+
+  @Test fun inertAfterVisit() = assertInertAfterVisit(kind, fixtures)
+
+  @Test fun rebindEquivalent() = assertRebindEquivalent(kind, fixtures)
+
+  @Test fun shellHasNoData() = assertShellHasNoData(kind, fixtures)
+
+  @Test fun shellIsLoadingUi() = assertShellIsLoadingUi(kind, fixtures)
+
+  @Test fun dataArrival() = assertDataArrival(kind, fixtures)
+}

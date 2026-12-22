@@ -219,6 +219,8 @@ include ':keliver-image'
 include ':keliver-nav'
 // NF5 B2: the stock core-schema frame for keliver-nav's prepared screens (CoreKeliverNavFrame).
 include ':keliver-nav-core-frame'
+// NF5 B2 S5: the generated tests of a declared kind, as functions (dev.keliver.nav.testing). Not published yet.
+include ':keliver-nav-testing'
 // MS4-28: a small app with routes, presenters, @ScreenState declarations and HTTP fixture sets;
 // its tests open each state of its generated registry. Not published.
 include ':keliver-screen-states-fixture'
