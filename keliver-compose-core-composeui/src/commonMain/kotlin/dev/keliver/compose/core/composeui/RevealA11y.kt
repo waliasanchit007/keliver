@@ -15,15 +15,20 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.restoreFocusedChild
 import androidx.compose.ui.focus.saveFocusedChild
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -35,6 +40,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.unit.dp
 
 /*
  * NF5 B4e (docs/SHOW_BEFORE_COMPUTE.md 3.2, "Accessibility", docs/nf5-b4/DESIGN.md 4c): what a reveal is for a screen reader, a
@@ -51,15 +57,11 @@ internal const val REVEAL_LIVE_REGION_DELAY_MS: Long = 500L
  * a polite live region (from [REVEAL_LIVE_REGION_DELAY_MS]); [onDismiss], when given, is the escape gesture (VoiceOver's two-finger scrub).
  * It has no click and no focusable child.
  */
-internal fun Modifier.revealLoadingSemantics(live: Boolean, onDismiss: (() -> Unit)?): Modifier = clearAndSetSemantics {
+internal fun Modifier.revealLoadingSemantics(live: Boolean, onDismiss: (() -> Boolean)?): Modifier = clearAndSetSemantics {
   progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
   if (live) liveRegion = LiveRegionMode.Polite
-  if (onDismiss != null) {
-    dismiss {
-      onDismiss()
-      true
-    }
-  }
+  // The action answers what the reveal's back answered: a back that consumed nothing is not "handled".
+  if (onDismiss != null) dismiss { onDismiss() }
 }
 
 /** One entry slot's focus: whether a field in it has it, whether the slot is unreachable, and what a reveal took from it. */
@@ -73,7 +75,8 @@ internal class FocusHolder {
   /** Whether the keyboard was up when that field lost focus. */
   var keyboardWasOpen = false
 
-  val requester = FocusRequester()
+  /** Made only for a slot of a container whose guest can reveal (an ordinary screen never asks for it). */
+  val requester by lazy(LazyThreadSafetyMode.NONE) { FocusRequester() }
 
   /**
    * The slot's focus rule, run after each composition of it. An unreachable slot must not keep focus (or the keyboard a focused text
@@ -85,30 +88,49 @@ internal class FocusHolder {
     if (!unreachable) return
     if (hasFocus) {
       restoreAfterReveal = revealing && keeper != null
-      if (restoreAfterReveal) {
-        keyboardWasOpen = keeper!!.keyboardOpen()
+      if (restoreAfterReveal && keeper != null) {
+        keyboardWasOpen = keeper.keyboardOpen()
         // The group remembers which of its children had focus; a plain clear forgets it.
         requester.saveFocusedChild()
+        focusManager.clearFocus(force = true)
+        // Focus waits on the keeper's own node while the reveal is on, so that "nobody else took it" can be seen at the end.
+        keeper.hold()
+      } else {
+        focusManager.clearFocus(force = true)
       }
-      focusManager.clearFocus(force = true)
     } else if (!revealing) {
       restoreAfterReveal = false
     }
   }
 
-  /** After layout, in the frame the slot is placed again: the field gets focus back, the keyboard only if it was up. */
+  /**
+   * After layout, in the frame the slot is placed again: focus goes back to the exact field that had it, or nowhere. It is not given
+   * back if something else took the focus meanwhile ([FocusKeeper.held] is false), nor to a container (when Compose cannot name the
+   * field, `restoreFocusedChild` answers false and the keeper's hold ends with its layer: nothing is focused). The keyboard is hidden
+   * only if it was down.
+   */
   fun restoreIfDue(keeper: FocusKeeper?) {
     if (!restoreAfterReveal || hidden || keeper == null) return
     restoreAfterReveal = false
+    val held = keeper.held
+    keeper.held = false
+    if (!held) return
     if (requester.restoreFocusedChild()) keeper.restores++
     if (!keyboardWasOpen) keeper.hideKeyboard()
   }
 }
 
-/** The slot's group takes focus back to the field that had it ([FocusHolder.restoreIfDue], in the frame the slot is placed). */
+/** Names the slot's focus group (put BEFORE `focusGroup()`), so the group can remember which child had focus. None without a [keeper]. */
+internal fun Modifier.nameFocusGroup(focus: FocusHolder, keeper: FocusKeeper?): Modifier =
+  if (keeper == null) this else focusRequester(focus.requester)
+
+/**
+ * Put AFTER `focusGroup()`: the slot's group takes focus back to the field that had it ([FocusHolder.restoreIfDue], in the frame the
+ * slot is placed). With no [keeper] (a guest that cannot reveal) this is [Modifier] itself: no position callback.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun Modifier.giveFocusBack(focus: FocusHolder, keeper: FocusKeeper?): Modifier =
-  onGloballyPositioned { focus.restoreIfDue(keeper) }
+  if (keeper == null) this else onGloballyPositioned { focus.restoreIfDue(keeper) }
 
 /**
  * B4e, focus (docs/nf5-b4/DESIGN.md 4c): what the container needs to give a text field's focus back after a reveal that ended without
@@ -124,6 +146,49 @@ internal class FocusKeeper {
 
   /** How often focus was given back (a plain counter; a test reads it). */
   var restores = 0
+
+  /** The node focus waits on while a reveal is on (in the layer over the shell), and whether it has focus now. */
+  val sentinel = FocusRequester()
+  var held = false
+
+  /** Whether the machine still wants the layer (an inert shell is drawn); set by the container. */
+  var layerWanted: () -> Boolean = { false }
+
+  /** Takes focus to the sentinel. A layer not composed (yet) means nothing is held and nothing will be given back. */
+  fun hold() {
+    held = false
+    pending = !tryRequest()
+  }
+
+  /** The sentinel is new in the frame of the tap: if it could not take focus before it was placed, it does so when it is. */
+  fun holdIfPending() {
+    if (pending) pending = !tryRequest()
+  }
+
+  private var pending = false
+
+  private fun tryRequest(): Boolean = try {
+    sentinel.requestFocus()
+  } catch (_: IllegalStateException) {
+    false // no layer yet
+  }
+}
+
+/** The keeper's node: focusable, no semantics, no size to speak of. Whoever else takes focus makes [FocusKeeper.held] false. */
+@Composable
+internal fun FocusSentinel(keeper: FocusKeeper) {
+  Box(
+    Modifier
+      .size(1.dp)
+      .focusRequester(keeper.sentinel)
+      .onFocusChanged {
+        // The layer's own removal also ends its focus: that is not "someone else took it" (the machine no longer wants the layer).
+        if (it.isFocused) keeper.held = true else if (keeper.layerWanted()) keeper.held = false
+      }
+      .focusTarget()
+      .onGloballyPositioned { keeper.holdIfPending() }
+      .clearAndSetSemantics {},
+  )
 }
 
 /** Binds [keeper] to the window's keyboard. Composed only while the guest can reveal (an ordinary screen composes none of it). */

@@ -181,7 +181,7 @@ class RevealFocusWhereTest {
     }
     frame(3)
     val hides = IntArray(1)
-    host.container.focusKeeper.hideKeyboard = { hides[0]++ }
+    host.container.focusKeeper!!.hideKeyboard = { hides[0]++ }
     return Fixture(host, shape, hides, outside, outsideFocused)
   }
 
@@ -286,7 +286,7 @@ class RevealFocusWhereTest {
     frame(2)
     assertTrue(f.focusedNames().isEmpty(), "the outside field took the focus in the meantime; b must not take it from it: ${f.focusedNames()}")
     assertTrue(f.outsideFocused[0], "the outside field keeps it")
-    assertEquals(0, f.host.container.focusKeeper.restores)
+    assertEquals(0, f.host.container.focusKeeper!!.restores)
   }
 
   /** Focus given to another field of the list while the slot is inert is refused (the slot is not enterable), so the owed focus still returns to b. */

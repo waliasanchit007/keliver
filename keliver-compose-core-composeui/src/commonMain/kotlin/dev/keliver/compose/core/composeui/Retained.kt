@@ -25,6 +25,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -219,8 +220,10 @@ internal class ComposeUiExtraRetained :
   /** Whether the default indicator is up; written by the frame loop and by a press on the shell, read in composition. */
   private var indicatorOn by mutableStateOf(false)
 
-  /** B4e: gives a text field's focus back after a reveal that did not end live. */
-  internal val focusKeeper = FocusKeeper()
+  private val keeperOnce by lazy(LazyThreadSafetyMode.NONE) { FocusKeeper().also { it.layerWanted = ::drawnInert } }
+
+  /** B4e: gives a field's focus back after a reveal that did not end live. Null (and never made) for a guest that cannot reveal. */
+  internal val focusKeeper: FocusKeeper? get() = if (sendReveal != null) keeperOnce else null
 
   /** B4e: whether the inert shell's one node is a live region yet (from [REVEAL_LIVE_REGION_DELAY_MS] after the tap); the frame loop writes it. */
   private var liveRegionOn by mutableStateOf(false)
@@ -302,9 +305,7 @@ internal class ComposeUiExtraRetained :
   }
 
   /** B4e: the escape gesture on the shell's one node is the reveal's back. */
-  private fun revealEscape() {
-    revealBack()
-  }
+  private fun revealEscape(): Boolean = revealBack()
 
   /** The machine's effects: the sends here (reveal itself goes with the click, in B4c's one task), all of them on to the sink. */
   internal fun applyRevealEffects(effects: List<RevealEffect>) {
@@ -476,8 +477,11 @@ internal class ComposeUiExtraRetained :
     settle
     SideEffect { if (display() != display) settle++ }
     RevealLoop()
-    val revealing = revealMachine.state != null
-    if (sendReveal != null) BindFocusKeeper(focusKeeper)
+    // Derived: read through it, the container's own body is not what reads the machine's state here (B4e). With no reveal possible
+    // there is no keeper, no focus bookkeeping and no node of it.
+    val revealing by remember { derivedStateOf { revealMachine.state != null } }
+    val keeper = focusKeeper
+    if (keeper != null) BindFocusKeeper(keeper)
     val enabled = canGoBack
     val dispatcher = LocalHostBackDispatcher.current
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
@@ -526,14 +530,14 @@ internal class ComposeUiExtraRetained :
           val widget = widgets[index]
           key(widget) {
             val isInert = inert && index == shown
-            RetainedSlot(hidden = index != shown, inert = isInert, revealing = revealing, keeper = focusKeeper) {
+            RetainedSlot(hidden = index != shown, inert = isInert, revealing = revealing, keeper = keeper) {
               widget.value(Modifier.applyScoped(widget.modifier, null))
             }
           }
         }
         // The layer over the shell is a sibling of the entries, after them (so on top, and hit first), and not part of the entry's
         // slot: the entry's constraints and size are the ones it had before the tap. New touches meet it first and stop there.
-        if (inert) InertLayer(onPress = ::onShellPressed, indicator = indicatorOn, live = liveRegionOn, onDismiss = ::revealEscape)
+        if (inert) InertLayer(onPress = ::onShellPressed, indicator = indicatorOn, live = liveRegionOn, onDismiss = ::revealEscape, keeper = keeper)
       },
     ) { measurables, constraints ->
       counts.layouts++
@@ -596,7 +600,7 @@ private fun RetainedSlot(
       .then(if (unreachable) Modifier.clearAndSetSemantics {} else Modifier)
       .onFocusChanged { focus.hasFocus = it.hasFocus }
       .focusProperties { onEnter = { if (focus.hidden) cancelFocusChange() } }
-      .focusRequester(focus.requester) // before the group: it names the group, so the group can remember which child had focus (B4e)
+      .nameFocusGroup(focus, keeper) // before the group: it names the group, so the group can remember which child had focus (B4e)
       .focusGroup()
       .giveFocusBack(focus, keeper),
     propagateMinConstraints = true,

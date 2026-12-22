@@ -404,8 +404,8 @@ class RevealA11yTest {
       root.content.insert(1, fields)
     }
     frame(2)
-    host.container.focusKeeper.keyboardOpen = { keyboardOpen }
-    host.container.focusKeeper.hideKeyboard = { hides[0]++ }
+    host.container.focusKeeper!!.keyboardOpen = { keyboardOpen }
+    host.container.focusKeeper!!.hideKeyboard = { hides[0]++ }
     if (focus != null) {
       runOnUiThread { fields.requesters.getValue(focus).requestFocus() }
       frame()
@@ -426,7 +426,7 @@ class RevealA11yTest {
     assertEquals(listOf(token), f.host.cancels)
     assertEquals(false, f.fields.focused["a"])
     assertEquals(true, f.fields.focused["b"], "b, the field that had it, in the frame the list is drawn again")
-    assertEquals(1, f.host.container.focusKeeper.restores)
+    assertEquals(1, f.host.container.focusKeeper!!.restores)
   }
 
   @Test
@@ -462,7 +462,7 @@ class RevealA11yTest {
     frame(3)
     assertEquals("list: list", f.host.screen())
     assertTrue(f.fields.focused.values.none { it })
-    assertEquals(0, f.host.container.focusKeeper.restores)
+    assertEquals(0, f.host.container.focusKeeper!!.restores)
   }
 
   @Test
@@ -495,7 +495,7 @@ class RevealA11yTest {
     assertTrue(f.host.container.revealBack())
     frame()
     assertTrue(f.fields.focused.values.none { it })
-    assertEquals(0, f.host.container.focusKeeper.restores)
+    assertEquals(0, f.host.container.focusKeeper!!.restores)
     assertEquals(0, f.keyboardHides[0])
   }
 
