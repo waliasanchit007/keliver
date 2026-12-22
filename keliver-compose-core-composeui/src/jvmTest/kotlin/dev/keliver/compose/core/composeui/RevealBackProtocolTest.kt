@@ -691,11 +691,14 @@ class RevealBackProtocolTest {
       // The cancel undoes the navigation, the guest's BackHandler is disabled, the ack lands: the enabled flow has not arrived.
       guestApplied(r)
       assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack, "the cancel undid the navigation")
-      frame()
-      // The state lands within a frame of the ack.
+      // Frames until the host sees the ack. The guest's new back state has NOT landed at that moment (it travels on its own flow)...
+      var frames = 0
+      while (r.container().revealMachine.state != null && frames++ < 8) frame()
+      assertNull(r.container().revealMachine.state, "the ack ended the reveal")
+      assertEquals(0, box.activityBacks, "the held back did not go to the stale callback and is not yet dispatched")
+      // ...and lands within a frame of it.
       r.bridge.flush()
       repeat(4) { frame() }
-      assertNull(r.container().revealMachine.state)
       assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack, "no stale pop() ran")
       assertEquals(1, box.activityBacks, "the held back reached the activity: the list is the root")
     } finally {
