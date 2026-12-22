@@ -127,10 +127,10 @@ class CanvasCorpusTest {
     // default spring where the compiled sample sends the tween. Exact cause: the spec is read and kept in the document, not drawn.
     "GeneratedCorpus.kt:S008" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
     "GeneratedCorpus.kt:S010" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
-    // MS4-29 (slot parameter): S284's content now reads and draws, so its one remaining difference shows: Scaffold's
+    // MS4-29 (slot parameter): S287's content now reads and draws, so its one remaining difference shows: Scaffold's
     // `floatingActionButtonPosition = FabPosition.Center` is read by ingest and kept in the document, but the generated renderer sends the
     // stub's default (`FabPosition.End`, tag 6) for that parameter, as it does for every call record it has no codec for.
-    "GeneratedCorpus.kt:S284" to "floatingActionButtonPosition: the canvas sends the stub's default FabPosition.End, the compiled sample sends Center (tag 6)",
+    "GeneratedCorpus.kt:S287" to "floatingActionButtonPosition: the canvas sends the stub's default FabPosition.End, the compiled sample sends Center (tag 6)",
   )
 
   private fun generated(file: String, entries: List<CorpusEntry>): List<Sample> {

@@ -129,6 +129,11 @@ class ComposeCatalog(
   private val modifiersByName: Map<String, List<Entry>> = modifiers.groupBy { it.name }
   private val byType: Map<String, Entry> = widgets.associateBy { it.type }
 
+  private val widgetsBySimpleName: Map<String, List<Entry>> = widgets.groupBy { it.guest.substringAfterLast('.') }
+
+  /** Every widget whose guest name ends in [simpleName] (a call's callee as written, imports not resolved), or empty. */
+  internal fun widgetsNamed(simpleName: String): List<Entry> = widgetsBySimpleName[simpleName].orEmpty()
+
   /** Every overload of the widget [guest] names, or empty. */
   fun widgetOverloads(guest: String): List<Entry> = widgetsByGuest[guest].orEmpty()
 

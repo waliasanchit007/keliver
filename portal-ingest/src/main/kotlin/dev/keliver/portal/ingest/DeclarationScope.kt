@@ -80,7 +80,7 @@ object DeclarationScope {
    * compile and read something else. Nodes that only move within the slot, and nodes that never read the name, move freely.
    */
   private fun slotParamProblem(was: Places, now: Places): String? {
-    val names = was.nodes.values.flatMap { slotParamNames(it) }.toSet().ifEmpty { return null }
+    val names = was.nodes.values.flatMap { slotParamNames(it) }.toSet().ifEmpty { return gainedSlotParamUse(was, now) }
     for ((h, node) in was.nodes) {
       val after = now.nodes[h] ?: continue // deleted: not a move
       for (name in names) {
@@ -96,6 +96,27 @@ object DeclarationScope {
         } else {
           "${label(after)} uses the slot parameter `$name` of $where; there it would read another declaration of `$name` instead (make this change in code)"
         }
+      }
+    }
+    return gainedSlotParamUse(was, now)
+  }
+
+  /**
+   * A GAINED use of a slot parameter: a node that reads the name where no declaration of it is in scope now, and did not read it so
+   * before. An `InsertNode` of a copied reader outside its slot, or a `SetProp` / `SetModifier` that binds the name outside it, would
+   * otherwise be written as a name nothing declares (it fails to compile, or reads a field of that name). Nodes that read it outside
+   * before this change stay as they were.
+   */
+  private fun gainedSlotParamUse(was: Places, now: Places): String? {
+    val names = (was.nodes.values + now.nodes.values).flatMap { slotParamNames(it) }.toSet().ifEmpty { return null }
+    for ((h, node) in now.nodes) {
+      for (name in names) {
+        val word = wordOf(name)
+        if (!usesItem(node, name, word, deep = false) || nearestDeclarer(now, h, name) != null) continue
+        val before = was.nodes[h]
+        if (before != null && usesItem(before, name, word, deep = false) && nearestDeclarer(was, h, name) == null) continue
+        return "${label(node)} uses `$name`, the slot parameter of another content, outside it; there it would not compile " +
+          "or would read another value (make this change in code)"
       }
     }
     return null

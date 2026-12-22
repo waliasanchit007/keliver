@@ -335,7 +335,7 @@ private fun instanceArgument(v: PropValue, items: Map<String, Any?>, env: Canvas
  */
 internal const val COMPONENT_FORWARDS_MODIFIER_PROP = "portal.forwardsModifier"
 
-/** portal-core's `SLOT_PARAM_PROP_PREFIX` (a test in portal-ingest keeps the two equal): the prop that names a slot lambda's parameter. */
+/** portal-core's `SLOT_PARAM_PROP_PREFIX` (`SlotParameterIngestTest` checks portal-core's copy only; the canvas tests, which read the prop by this copy, fail if the two differ): the prop that names a slot lambda's parameter. */
 internal const val SLOT_PARAM_PROP_PREFIX = "portal.slotParam:"
 
 private const val PLACEHOLDER_BOX = "dev.keliver.compose.foundation.layout.Box#1"

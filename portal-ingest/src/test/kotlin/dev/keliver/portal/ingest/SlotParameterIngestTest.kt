@@ -261,7 +261,120 @@ class SlotParameterIngestTest {
     assertTrue(rec.rawReasons.any { "slot parameter `b`" in it && "Bindings" in it }, rec.rawReasons.toString())
   }
 
+  @Test fun aParameterNamedLikeAClassPropertyOfTheFileIsRefused() {
+    // `object Dimens { val padding = 16.dp }`: an edit of the reader would write `Modifier.padding(b.padding)` or read Dimens' value.
+    val src = source(scaffold.replace("innerPadding", "padding")) + "\nobject Dimens {\n  val padding = 16\n}\n"
+    val rec = recognize(src, expectRaw = true)
+    assertTrue(rec.rawReasons.any { "slot parameter `padding`" in it && "class property of this file" in it }, rec.rawReasons.toString())
+    assertTrue(paddingBinds(rec).isEmpty())
+  }
+
+  @Test fun aParameterNamedLikeABindingsFieldIsRefused() {
+    val src = source(scaffold.replace("innerPadding", "padding")).replace("  val title: String", "  val title: String\n  val padding: String")
+    val rec = recognize(src, expectRaw = true)
+    assertTrue(rec.rawReasons.any { "slot parameter `padding`" in it && "Bindings field" in it }, rec.rawReasons.toString())
+  }
+
+  @Test fun aParameterNamedLikeAFieldTheBodyReadsIsRefusedWhenTheBindingsAreElsewhere() {
+    val src = source("Scaffold { padding -> Column(Modifier.padding(padding)) { Text(b.padding) } }")
+      .substringBefore("interface SBindings")
+    val rec = recognize(src, expectRaw = true)
+    assertTrue(rec.rawReasons.any { "slot parameter `padding`" in it && "`b.padding`" in it }, rec.rawReasons.toString())
+  }
+
+  @Test fun onlyAPaddingSlotsLambdaDeclaresAParameterNameForTheWriteBack() {
+    // The Bindings are in another file, with a field called `it`: the `topBar` lambda is no padding slot, so its Text is bound as `b.it`
+    // (the implicit `it` of the content lambda, a padding slot, stays a bare name).
+    val src = source(
+      """
+      Scaffold(topBar = { Text("Bar") }) { innerPadding ->
+        Column(Modifier.padding(innerPadding)) { Text("x") }
+      }
+      """,
+    ).substringBefore("interface SBindings")
+    val rec = recognize(src)
+    val before = doc(rec)
+    val bar = widgets(rec.root).first { it.type.contains(".Text#") }
+    val bound = before.apply(DocOp.SetProp(bar.handle, "text", PropValue.Bind("it")))
+    val edited = write(src, before, bound.doc)
+    assertTrue("Text(b.it)" in edited, edited)
+  }
+
+  @Test fun anItemsBlockInsideASlotHidesTheOuterParameter() {
+    // Both read before the slot parameter existed; the inner lambda's `it` / `padding` hides the outer one.
+    val implicitIt = source(
+      """
+      Scaffold {
+        LazyColumn {
+          items(b.names) { Text("x") }
+        }
+      }
+      """,
+    )
+    val rec1 = recognize(implicitIt)
+    assertEquals(PropValue.Lit("s", s = "it"), owner(rec1).props[SLOT_PARAM_PROP_PREFIX + "content"])
+    val named = source(
+      """
+      Scaffold { padding ->
+        LazyColumn(contentPadding = padding) {
+          items(b.names) { padding -> Text(padding) }
+        }
+      }
+      """,
+    )
+    val rec2 = recognize(named)
+    val lazy = widgets(rec2.root).first { it.type.contains(".LazyColumn#") }
+    assertEquals(PropValue.Bind("padding"), lazy.props["contentPadding"])
+    assertEquals(named, write(named, doc(rec2), doc(rec2)))
+  }
+
   // --- the editor: a node that reads the parameter stays under its declaration -------------------------------------------------
+
+  private fun gainedUse(op: (UiDocument, DocNode.Widget) -> DocOp): String? {
+    val rec = recognize(source(movable))
+    val reader = widgets(rec.root).first { it.type.contains(".Column#") && it.modifiers.values.any { v -> v is PropValue.Bind } }
+    return problem(rec) { op(it, reader) }
+  }
+
+  @Test fun insertingACopiedReaderOutsideTheSlotIsRefusedByName() {
+    val why = gainedUse { d, reader -> DocOp.InsertNode(d.root.handle, null, reader.copy(handle = dev.keliver.portal.document.Handle(1000), children = emptyList())) }
+    assertNotNull(why)
+    assertTrue("`innerPadding`" in why && "outside" in why, why)
+  }
+
+  @Test fun insertingACopyInsideTheSlotIsAllowed() {
+    val rec = recognize(source(movable))
+    val reader = widgets(rec.root).first { it.type.contains(".Column#") && it.modifiers.values.any { v -> v is PropValue.Bind } }
+    val content = owner(rec).children.filterIsInstance<DocNode.Widget>().first { it.type == "slot:content" }
+    assertNull(problem(rec) { DocOp.InsertNode(content.handle, null, reader.copy(handle = dev.keliver.portal.document.Handle(1000), children = emptyList())) })
+  }
+
+  @Test fun bindingTheSlotsNameOutsideItIsRefusedByNameForAPropAndAModifier() {
+    val rec = recognize(source(movable))
+    val after = widgets(rec.root).first { it.type.contains(".Text#") && (it.props["text"] as? PropValue.Lit)?.s == "after" }
+    val prop = problem(rec) { DocOp.SetProp(after.handle, "text", PropValue.Bind("innerPadding")) }
+    assertNotNull(prop)
+    assertTrue("`innerPadding`" in prop && "outside" in prop, prop)
+    val reader = widgets(rec.root).first { it.type.contains(".Column#") && it.modifiers.values.any { v -> v is PropValue.Bind } }
+    val key = reader.modifiers.keys.first()
+    val outer = widgets(rec.root).first { it.type.contains(".Column#") && it.handle != reader.handle }
+    val modifier = problem(rec) { DocOp.SetModifier(outer.handle, key, PropValue.Bind("innerPadding")) }
+    assertNotNull(modifier)
+    assertTrue("`innerPadding`" in modifier && "outside" in modifier, modifier)
+  }
+
+  @Test fun aBatchThatInsertsACopiedReaderOutsideTheSlotIsRefusedByName() {
+    val rec = recognize(source(movable))
+    val before = doc(rec)
+    val reader = widgets(rec.root).first { it.type.contains(".Column#") && it.modifiers.values.any { v -> v is PropValue.Bind } }
+    val batch = before.applyBatch(
+      listOf(DocOp.InsertNode(rec.root.handle, null, reader.copy(handle = dev.keliver.portal.document.Handle(1000), children = emptyList()))),
+    )
+    val after = batch.result?.doc ?: error("the batch was refused by the document itself")
+    val why = DeclarationScope.problem(before, after)
+    assertNotNull(why)
+    assertTrue("`innerPadding`" in why, why)
+  }
 
   private val movable = """
     Column {

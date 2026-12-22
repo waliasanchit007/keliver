@@ -736,9 +736,11 @@ object Recognizer {
         val had = itemVar in itemTypes
         val outer = itemTypes[itemVar]
         itemTypes[itemVar] = itemMemberTypes(items)
+        val outerSlot = slotParams.remove(itemVar) // the item hides an enclosing slot parameter of its name
         val children = try {
           bodyStmts.map { statementToNode(it, itemScope + itemVar, parentType) }
         } finally {
+          outerSlot?.let { slotParams[itemVar] = it }
           if (had) itemTypes[itemVar] = outer else itemTypes.remove(itemVar)
         }
         return DocNode.Widget(
@@ -975,6 +977,17 @@ object Recognizer {
               is NameCtx.Component -> n in c.valueParams || n in c.eventParams || n in c.slotParams
             }
             if (taken) return listOf(raw(lambda, "slot parameter `$n` has the name of the ${if (ctx is NameCtx.Screen) "screen's Bindings" else "component's own parameter"}; rename it to read it"))
+            // A name a Bindings field or a class property of the file also has would be written (or read back) as the field, not the
+            // parameter: `Modifier.padding(b.padding)`, or the canvas giving the field the slot's value. Refused by name, as `b` is.
+            val clash = when {
+              (ctx as? NameCtx.Screen)?.fieldTypes?.containsKey(n) == true -> "the screen's Bindings field"
+              lambda.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>().any { it.isMember && it.name == n } ->
+                "a class property of this file"
+              // The Bindings are declared elsewhere: a field of that name is seen only where the body reads it (`b.padding`).
+              (ctx as? NameCtx.Screen)?.bindingsParam?.let { b -> readsBindingsField(lambda, b, n) } == true -> "a Bindings field this body reads (`${(ctx as NameCtx.Screen).bindingsParam}.$n`)"
+              else -> null
+            }
+            if (clash != null) return listOf(raw(lambda, "slot parameter `$n` has the name of $clash; rename it to read it"))
           }
         } else if (declaredParams.isNotEmpty()) {
           val n = declaredParams.first().name ?: "(destructured)"
@@ -1041,10 +1054,13 @@ object Recognizer {
       val scope = if (name == "_") itemScope else itemScope + name
       val outerIndex = indexNames
       indexNames = if (name == "_") outerIndex else outerIndex + name
+      val outerSlot = slotParams[name] // the page parameter hides an enclosing slot parameter of its name
+      slotParams.remove(name)
       val children = try {
         // MS4-29e: a carousel item's content is in CarouselItemScope (`maskClip`), a pager's page in none.
         lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, if (carousel) "lazy:carousel" else "lazy:page") }
       } finally {
+        outerSlot?.let { slotParams[name] = it }
         indexNames = outerIndex
       }
       return DocNode.Widget(track(nextTemp(), lambda), "lazy:page", mapOf("item" to PropValue.Lit("s", s = name)), children = children)
@@ -1125,6 +1141,9 @@ object Recognizer {
       // MS4-29f: a name this block declares shadows an outer scalar item; its own item is one when the list's element is a scalar.
       val outerScalars = HashMap(itemScalarTypes)
       (declared + implicit).forEach { itemScalarTypes.remove(it) }
+      // The same names hide an enclosing slot parameter (`Scaffold { padding -> … items(xs) { padding -> } }`, an implicit `it`).
+      val outerSlotParams = HashMap(slotParams)
+      (declared + implicit).forEach { slotParams.remove(it) }
       // An item named like an enclosing index (a pager's implicit `it`, an outer `index`) would read as that index: not read.
       if (typed != null && typed !in indexNames) scalarElementType(field!!)?.let { itemScalarTypes[typed] = it }
       val outerIndex = indexNames
@@ -1134,6 +1153,8 @@ object Recognizer {
         lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, scope, "$blockScope$name") }
       } finally {
         indexNames = outerIndex
+        slotParams.clear()
+        slotParams.putAll(outerSlotParams)
         if (typed != null) if (had) itemTypes[typed] = outer else itemTypes.remove(typed)
         itemScalarTypes.clear()
         itemScalarTypes.putAll(outerScalars)
@@ -1232,6 +1253,15 @@ object Recognizer {
           is ComposeValues.Read.No -> no(r.why)
         }
       }
+    }
+
+    /** Whether [lambda]'s body reads the field [field] of the Bindings parameter [bindings] (`b.padding`, `b::padding`). */
+    private fun readsBindingsField(lambda: KtLambdaExpression, bindings: String, field: String): Boolean {
+      val body = lambda.bodyExpression ?: return false
+      return body.collectDescendantsOfType<KtDotQualifiedExpression>().any { it.receiverExpression.text == bindings && it.selectorExpression?.text?.substringBefore('(') == field } ||
+        body.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtCallableReferenceExpression>().any {
+          it.receiverExpression?.text == bindings && it.callableReference.getReferencedName() == field
+        }
     }
 
     /**

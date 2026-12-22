@@ -62,7 +62,7 @@ internal object ComposeWriteBack {
     val imports = LinkedHashSet<String>()
     val spell = Speller(bindingsParam, imports)
     spell.indexScope = indexNamesAround(call)
-    spell.lambdaParams = lambdaParamsAround(call)
+    spell.lambdaParams = lambdaParamsAround(call, catalog)
     spell.memberFields = call.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
       .filter { it.isMember }.mapNotNull { it.name }.toSet()
     // 1. The modifier list (the modifier argument's expression, in place).
@@ -129,18 +129,34 @@ internal object ComposeWriteBack {
   private fun intFields(c: KtCallExpression): Set<String> = c.containingFile.collectDescendantsOfType<org.jetbrains.kotlin.psi.KtProperty>()
     .filter { it.typeReference?.text?.trim() == "Int" }.mapNotNull { it.name }.toSet()
 
-  /** MS4-29: the declared parameter names of the lambdas around [call], and `it` when [call] stands in any lambda. */
-  private fun lambdaParamsAround(call: KtCallExpression): Set<String> {
+  /**
+   * MS4-29: the parameter names of the PADDING-slot lambdas around [call] (`Scaffold { innerPadding -> }`; `it` for an implicit one),
+   * and only those: a lambda of an `items { row -> }` block declares an item, never the slot's value. The recognizer refuses a slot
+   * parameter named like a Bindings field or a class property of its file, so a name here is never also a contract field.
+   */
+  private fun lambdaParamsAround(call: KtCallExpression, catalog: ComposeCatalog): Set<String> {
     val out = HashSet<String>()
+    val hidden = HashSet<String>() // a nearer lambda's own parameter (or implicit `it`) hides an outer slot parameter of that name
     var e: org.jetbrains.kotlin.com.intellij.psi.PsiElement? = call.parent
     while (e != null) {
       if (e is org.jetbrains.kotlin.psi.KtLambdaExpression) {
-        out += "it"
-        e.valueParameters.mapNotNullTo(out) { it.name?.takeIf { n -> n != "_" } }
+        val names = e.valueParameters.mapNotNull { it.name?.takeIf { n -> n != "_" } }.ifEmpty { if (e.valueParameters.isEmpty()) listOf("it") else emptyList() }
+        if (isPaddingSlotLambda(e, catalog)) out += names.filter { it !in hidden }
+        hidden += names
       }
       e = e.parent
     }
     return out
+  }
+
+  /** Whether [lambda] is the argument of a call's slot whose metadata says it takes the PaddingValues (`slotArg == "padding"`). */
+  private fun isPaddingSlotLambda(lambda: org.jetbrains.kotlin.psi.KtLambdaExpression, catalog: ComposeCatalog): Boolean {
+    val arg = lambda.parent?.let { if (it is KtLambdaArgument) it else it.parent as? KtValueArgument } ?: return false
+    val outer = arg.parent?.let { if (it is KtCallExpression) it else it.parent as? KtCallExpression } ?: return false
+    val callee = outer.calleeExpression?.text ?: return false
+    return catalog.widgetsNamed(callee).any { entry ->
+      binding(outer, entry).any { (name, a) -> a === arg && entry.param(name)?.slotArg == "padding" }
+    }
   }
 
   private fun indexNamesAround(call: KtCallExpression): Pair<Set<String>, Set<String>> {
@@ -480,7 +496,7 @@ internal object ComposeWriteBack {
 
     fun bindText(field: String): String? {
       val (inScope, inFile) = indexScope
-      if ('.' !in field && field in lambdaParams && field !in memberFields) return field
+      if ('.' !in field && field in lambdaParams) return field
       // A bare index name is written as itself; one that is no index here (its block is elsewhere) would not compile,
       // unless the contract also has a field of that name: outside the block that name is the field (`b.index`).
       if (field in inScope) return field
