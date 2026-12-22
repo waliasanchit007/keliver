@@ -530,20 +530,25 @@ the seam is the gate and `discardAll`.
   lift staying "active" for two frames; the retained container's idle measure of a `Prepared` entry reads it. Memory: iOS
   `didReceiveMemoryWarning`; Android below API 34 `onTrimMemory` at `RUNNING_LOW`, `RUNNING_CRITICAL` and `BACKGROUND` and worse
   (`UI_HIDDEN` is the background signal's, not memory's); from API 34 `lowMemory`, read at finger-up at most every 10 s.
-  Popups: `Modifier.observeHostInput(input, source)` is what a window of its own adds to its content; the generated overlay
-  widgets (`DropdownMenu`, `AlertDialog`, `ModalBottomSheet`, `BasicAlertDialog`, `ExposedDropdownMenu`) do not add it yet:
-  **a touch in them is not seen, a fling in them is** (scroll containers register through the composition local).
+  Popups: `Modifier.observeHostInput(input, source)` is what a window of its own adds to its content. **As built (overlay
+  follow-up):** the generated renderer of every window (the rule: a declaration with an `onDismissRequest`, minus the config's
+  `notWindows`, today `TooltipBox`; so `DropdownMenu`, `ExposedDropdownMenu`, `AlertDialog`, `BasicAlertDialog`, `ModalBottomSheet`
+  and the two picker dialogs) renders its slots with `ScopedChildren.Render(scope, window = true)`, and that puts
+  `observeHostInput(LocalHostInput.current, <the child>)` last on each child widget's modifier, each child a source of its own. The
+  window's own `modifier` is NOT used: Material puts a sheet's drag offset after it, so it cannot see the content. With no
+  `HostInput` there is no modifier node (`observeHostInput(null)` is the modifier itself), no semantics and no layout change; the
+  observer consumes nothing, so a drag to dismiss a sheet goes as before. A window that closes under the finger ends the touch
+  (Compose delivers a consumed release when the observer leaves). A new overlay in a schema gets it by the rule, or
+  `WindowHostInputTest` fails. **Not seen:** the chrome Material draws around the guest's widgets (a sheet's drag handle, the
+  scrim, a dialog's padding); a child that moves itself with `offset` is observed where it was put, not where it is drawn.
   **Review round (2026-12-22):** the touch's "down" never sticks (a content that leaves while active tells idle; several
   contents of one app are counted per source; the host repeats "active" every 10 s and the guest treats 30 s without a repeat
   as idle: a real two-minute hold refreshes it); the Android memory read is posted out of the frame callback; "background" is
   the activity's lifecycle, so one of the app's own native screens on top drops the prepared kinds; a scroll that never stops
   (an auto-advancing pager) keeps the answer "active" and nothing is prepared there; a call that started before "active"
   arrives runs to its end (one call), and a click can wait behind that one call.
-  **Follow-up, costed (not built here: #552 changes the overlay generator and renderers):** give each overlay renderer
-  `observeHostInput(LocalHostInput.current, source = <the overlay's own object>)` on its content root, plus one test per
-  overlay with a touch in it (`HostInputTest`'s popup pattern). About one agent-day once #552 is on main: five renderers,
-  five tests, the generator's template if the renderers are generated, and a phone check of a menu item tapped during a
-  preparation call.
+  **Still open:** a phone check of a menu item tapped during a preparation call (the JVM tests use the compose test engine's
+  touches).
 
 ## 4. The rules SECTIONS.md left to B2
 
