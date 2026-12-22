@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(RedwoodCodegenApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(RedwoodCodegenApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverFrameMarksApi::class)
 
 package dev.keliver.protocol.guest
 
@@ -42,6 +42,7 @@ import dev.keliver.compose.rememberFrameScope
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.FrameCacheTags
 import dev.keliver.protocol.Id
+import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.widget.WidgetSystem
