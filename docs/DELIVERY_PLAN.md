@@ -1143,8 +1143,79 @@ their required checks pass (Standing constraints, below).
 | MS4-47 slice 1, draggable callbacks, scrollable and NestedScrollConnection errors, PR #429 | **merged 2026-12-13** (`865b08a85`): `Modifier.draggable` with `rememberDraggableState` (delta/start/stop as K11 events, exact floats, wire tag 513; the callbacks run in the composition's scope with its frame clock, cancelled with the modifier); `scrollable`/`rememberScrollableState` as K13 errors with Compose's signatures (a host-owned `ScrollState` gets a "not yet" message); `NestedScrollConnection` implementation an error (`@SubclassOptInRequired` ERROR marker), `nestedScroll` sends host-resolved connections only (wire tag 514), a guest object throws in a debug host and reports through `AnimationMismatches` in a release host. No lock lines (hand-written extras). Gap for the freeze checklist: no `interactionSource` handle on 513. Not built: anchoredDraggable, transformable, TopAppBar collapse gate and its observable registry (about 2.5–3 d). Design §41, KNOWN_BUGS U64. | PR #429 |
 | MS4-32 slice 2: the 0.5 line on the generated root, ported reference app, compare jobs, PR #430 | **merged 2026-12-13** (`780974073`): generated-only 0.5 host, optional groups, app-0.5 port on the local-maven route, Android/iOS compare jobs; review fixes H1-H4, M1-M2, L1-L4; `legacyOnlyBundle` removed (0.4.1 fixtures: one BundleIndex.kt line per manifest) | PR #430 |
 | ktlint `condition-wrapping` named (disabled) in the build plugin, PR #431 | **merged 2026-12-13** (`2645bba1e`): local and CI spotless verdicts no longer depend on the JVM (#420, #377). | PR #431 |
+| **Records fold, 2026-12-21 and 2026-12-22: PRs #520 to #553.** One row each; all merged 2026-12-22 IST. **Not folded: #432 to #519 (2026-12-13 to 2026-12-20) have no rows here yet; their records are in `docs/MS4_PLAN.md`'s rows and in the pull request texts.** | listed below | this fold |
+| NF5 B1: the bind's cost across a sectioned shell, PR #520 | **merged 2026-12-22** (`8698492a0`): measured on the Mac (heavy kind, A12 estimate at x11.5: one go 241 ms, 235 to 250 ms across 2 to 6 sections); it fits G ≤ 25 in no design; nothing run on a phone; SECTIONS.md "Bind cost". | PR #520 |
+| MS4-36 item (8): frame rules for the draw-scope and semantics text paths, PR #521 | **merged 2026-12-22** (`bd13239b0`): `@TextPaths` on JSON strings, `drawBehind`, `drawWithContent`, `graphicsLayer` and `Modifier.semantics {}` replayable; ratchets unchanged (549 samples: 480 equal, 28 differ, 41 not recorded); `docs/SHOW_BEFORE_COMPUTE.md`. | PR #521 |
+| Lows batch of 2026-12-21, PR #522 | **merged 2026-12-22** (`56204072f`): Recognizer and Recognise2 nits, every component written by the generated emitter, every `TextStyle` field read by the ingest, a `*Defaults` border test (MS4-29's left item was already done). | PR #522 |
+| MS4-51b: three-value forms and offset over two values, PR #523 | **merged 2026-12-22**, carried by #541 (`bc65ed1fe`): wire version 2, no lock change, QuickJS-checked; left: a host-reported sampled check, probes after the first frame, a fourth value, the phone's probe time. | PR #523 |
+| Docs: merged statuses in MS4_PLAN and SHOW_BEFORE_COMPUTE, PR #524 | **merged 2026-12-22** (`b898009c9`): 17 lines; docs only. | PR #524 |
+| MS4-40: the note for retiring the gatea prototype, PR #525 | **merged 2026-12-22** (`a66d0779c`): `docs/MS4_40_RETIRE_PROTOTYPE.md`, slices S0 to S5 (3.25 agent-days); the owner decides whether it waits for B2's S2 (B2's Q9). | PR #525 |
+| NF5 B0b: an entry's sections in the production retained container, PR #526 | **merged 2026-12-22** (`73a39e901`): `ExtraEntrySection` (tag 510, extras level 5), I14 over every registered section; a section in a lazy item is a B2 rule. | PR #526 |
+| NF5 B2: the design note, PR #527 | **merged 2026-12-22** (`969ca8f6a`): `docs/nf5-b2/DESIGN.md`; about 19.5 agent-days for all of it, 12.0 for the simple kind only, S1 4.5 under every scope; owner: scope, Q3 split, Q9 with MS4-40's Q1, Q12. | PR #527 |
+| MS4-20c: `animateItem`'s specs, PR #528 | **merged 2026-12-22** (`867eb199f`): core lock level 30 to 31; MS4-08 keeps default case 3 and other nullable modifier parameters (1.5 days); a level-30 bundle on a level-31 host is accepted until the freeze reset (U67). | PR #528 |
+| MS4-33 slice 2: the reference app's goldens and the canvas's protocol equality, PR #529 | **merged 2026-12-22** (`795c27192`): 7 states recorded on CI's emulator (run 50905922099) and compared (run 50911611774); allowance 16 pixels at 1/255, the control fails. | PR #529 |
+| NF5 B1 (d): the iOS simulator ratio arm, PR #530 | **merged 2026-12-22** (`fc8cfb640`): simulator over Mac 0.95 to 1.03 (fixed order, loaded Mac); the iPhone ratio is still to measure (a wrapper app, about 1.5 agent-days, and the owner's Xcode sign-in). | PR #530 |
+| NF5 B1: the A12 kit's sectioned heavy shell and animated-values arm, PR #531 | **merged 2026-12-22** (`a7407927e`): built and dry-run on an emulator (its bind stage fixed), not run on a phone; about 80 minutes at R = 3. | PR #531 |
+| MS4-05d: Google's samples on the iOS simulator, PR #532 | **merged 2026-12-22** (`6658a8ccd`): 164 rendered, 163 equal, 1 listed difference (as the JVM); `SliderSample` moved to jvm-only; the JS leg costed at 1.5 to 2 agent-days, not built. | PR #532 |
+| MS4-30: browser tests for New field, the component drop and a required event, PR #533 | **merged 2026-12-22** (`5b2c4558d`): four generated-only E2E tests, 39 passed in the suite; no product bug found. | PR #533 |
+| NF5 B1: the list kind's sections and lazy creation, PR #534 | **merged 2026-12-22** (`07d0b66e6`): 3 rows per section recommended; the data's arrival in one call 363 ms (A12 estimate); S8 option (iii) or (iv) is open. | PR #534 |
+| MS4-29: a slot's parameter in the ingest and on the canvas, PR #535 | **merged 2026-12-22** (`8b51a24fb`): `Scaffold { padding -> }` read, drawn and written back; four generated samples and `ScaffoldList` unlocked. | PR #535 |
+| MS4-33: the Android corpus goldens gate and the pagers' missing page (U66), PR #536 | **merged 2026-12-22** (`e3889ef28`): U66 was a product bug, fixed; run 50932998597 green with the switch at '0' (549 samples, 507 equal pixels, 42 overlays not compared). | PR #536 |
+| MS4-33: the editor canvas draws the reference app's states as the device does, PR #537 | **merged 2026-12-22** (`420d0dc6a`): U41 for 7 states; `StyledText` was the one named difference (U83). | PR #537 |
+| MS4-33: the reference app's goldens on the iOS simulator, PR #538 | **merged 2026-12-22** (`4abb25150`): recorded (run 50930263718) and compared (run 50935750196) on macos-15 with iOS 18.5: 0 differing pixels in 7 states. | PR #538 |
+| U83: an app's own components on the canvas, PR #539 | **merged 2026-12-22** (`0a9eff74c`): `StyledText` drawn from a fingerprint-guarded table; hosting the app's own group costed at 4 to 6 agent-days (ROADMAP priority 15), not 0.5.0. | PR #539 |
+| MS4-31: pictures of legacy screens against their converted form, PR #540 | **merged 2026-12-22** (`0c188c6cb`): 83 pairs, 64 equal, 19 named, 0 unexpected; owner: `ListItem` keeps `.fillMaxWidth()` or not. | PR #540 |
+| MS4-51b: the per-frame probe's cost, PR #541 | **merged 2026-12-22** (`bc65ed1fe`): first open 2 to 3 times cheaper on the Mac, remembered forms verified; the A12's first open estimated at 60 to 765 ms by form, A12 run pending; NF5's preparation fills the memo. | PR #541 |
+| NF5 B2 S1: prepared entries for simple kinds in keliver-nav, PR #542 | **merged 2026-12-22** (`93cf915a0`): the entry machinery, `KeliverNavKind.simple`, `keliver-nav-core-frame`; API additions only; inline entries are not parked and memory trim does not discard kinds yet. | PR #542 |
+| NF5 B2 S6: the guest's reveal engine, PR #543 | **merged 2026-12-22** (`d3bc0abfb`): behind a `RevealChannel` seam, internal; the CI wasm step's Kotlin daemon is 5 GB. | PR #543 |
+| NF5 B2: the editor reads and writes a simple kind, PR #544 | **merged 2026-12-22** (`862915ac0`): 0 RawCode on a real screen made a kind; left: the canvas with the kind's samples (about 1 day), editing the shell condition (0.5), moving between branches (0.5), sections (1.5). | PR #544 |
+| NF5 B2: the preparation gate, listener and per-visit counts (S4), PR #545 | **merged 2026-12-22**, carried by #546 (`54403c9f3`): left: per-visit helpers (about 0.5 day), the `dataArrives` check, the host's own counters (S10). | PR #545 |
+| NF5 B2 S5 (simple half): the generated tests of a simple kind, PR #546 | **merged 2026-12-22** (`54403c9f3`): six assertions in `keliver-nav-testing`, unpublished; the layout assertion (about 1.2 agent-days) waits for B4 and `Modifier.shellOnly()`; owner: publish the module. | PR #546 |
+| NF5 B2 S10: a prepared screen in the 0.5 templates and the reference app, PR #547 | **merged 2026-12-22** (`53cd6af6c`): built except the host's counts; the item kind is behind `NF5_PREPARE_ITEM_KIND` (false); the two device rows and `route-test.sh` were never run, the maintainer runs them. | PR #547 |
+| NF5 B3a: the idle policy in the guest, PR #548 | **merged 2026-12-22** (`c611e06c1`): `KeliverNavIdle`; the host half (B3b: touch-down, background and memory events) is not built, so preparation is not recommended for users. | PR #548 |
+| NF5 B4a: the reveal's wire and the host's state machine, PR #549 | **merged 2026-12-22** (`7ad57ddb6`): extras level 6, `keliver.nav.reveal@1` declared by no template; a reveal does not survive a recreation of the activity or the scene (decided); `docs/nf5-b4/DESIGN.md` (B4b to B4g remain, 5.75 agent-days). | PR #549 |
+| NF5 B4b: the container draws the reveal, PR #550 | **merged 2026-12-22** (`f2d678a89`): unreachable until a host declares the feature; open: B4g's inactive iOS scene and B5's list still flinging under the shell. | PR #550 |
+| NF5 B4e: a reveal for screen readers, keyboards and focus, PR #551 | **merged 2026-12-22**, carried by #553 (`feb2cd67e`): pane title, focus to the exact field or nowhere, no cost without reveals; the phone checks wait for B4g. | PR #551 |
+| NF5 B4c: a tap on a marked row reveals the prepared screen, PR #552 | **merged 2026-12-22**, carried by #553 (`feb2cd67e`): extras level 7 (519, 520), `Modifier.revealsPrepared`, one task per click and reveal. | PR #552 |
+| The editor reads a row that reveals a prepared screen, PR #553 | **merged 2026-12-22** (`feb2cd67e`): the marker is one element of a chain; its text said the root `apiCheck` failed in four modules whose dumps #552 had not updated (check main). | PR #553 |
 
 ## Next action
+
+**2026-12-22 (records fold: PRs #520 to #553, merged 2026-12-21 and 2026-12-22; `main` at `53cd6af6c` when written; #557 and #558 merged after it).** This entry
+supersedes the open lists of the older entries below where they differ. Status rows are above; the CHANGELOG has the
+entries and a 0.5.0 block for a new adopter.
+- **Not folded:** #432 to #519 (2026-12-13 to 2026-12-20) have no Status rows or CHANGELOG entries. Fold them from
+  `docs/MS4_PLAN.md`'s rows and the pull request texts before the candidate (about 0.5 to 1 agent-day, an estimate).
+- **Check first:** root `apiCheck` on `main`. #553's text said four modules' dumps (keliver-nav, keliver-nav-core-frame,
+  keliver-compose-core-compose, keliver-widget) were not updated on the stack after #552; the merge's own checks
+  were not read here.
+- **NF5 (B), the work that is left:** B2 S2 (sections, `Slot`, a presenter, events), S3 and S8 (the list kind, option
+  (iii) or (iv)), S5's rest (the layout assertion, about 1.2 agent-days, and the sections' assertions, 0.7), S10's host
+  counts; B3b (the host sends touch-down, background and memory events; until then preparation is not for users); B4d
+  (back), B4f (templates declare `keliver.nav.reveal@1`, telemetry), B4g (phone checks, iOS inactive scene); B5. Then
+  the A12 and iPhone sessions of C11, C14 and C15: the kit (#531) is built and not run on a phone.
+- **Owner's questions, open:**
+  - NF5 B2: scope (about 19.5 agent-days for all, 12.0 for the simple kind only), Q3's split, Q9 together with MS4-40's
+    Q1, Q12 (the tap during a running call), and the quick yeses Q5 and Q10 (#527).
+  - Publish `dev.keliver:keliver-nav-testing` with the 0.5.0 libraries? Recommended yes, still experimental (#546).
+  - `ListItem` in the migration tool: keep `.fillMaxWidth()` or drop it (#540).
+  - U83: confirm hosting the app's own component group in the editor (4 to 6 agent-days) as the end state, and the
+    recipe table as a bridge only (#539).
+  - MS4-51b: is a frozen animated value in the first second acceptable for lambdas nothing can seed, and does the host
+    keep remembered forms across launches (#541)?
+  - MS4-40: does it wait for B2's S2, or pay about 1 day to run on its plan day (#525)?
+- **Maintainer, to run:** `reference/inventory/ci/local-maven/route-test.sh` and the two kind rows of #547 by hand
+  (`reference-app.yml` and `ios-host.yml`, `libraries=local-maven`, `nf5_kind`): never run. `scripts/keliver-lock-levels-check.py`
+  was not run for #523, #526 or #528. The nightly of 2026-12-21 ran both local-maven legs green on `44009e457`
+  (docs/MS4_PLAN.md, C7).
+- **The candidate** still needs: C1 to C12 and C14 to C16 as in `docs/MS4_PLAN.md` section 3; the freeze (a release
+  step); the size measurement (nothing since 2026-12-04's link map); C7 against the candidate; the CHANGELOG block
+  filled in (below). Nothing here promises a date.
+- **For the CHANGELOG at the candidate:** the version and the date; the final toolchain list; the numbers that are
+  estimates today (the A12 figures, the size figures) replaced by the candidate's measurements; what `session()` and
+  `discardPrefetched()` finally are (the Android template still has `discardPrefetched()`, and the cached frame's
+  `session(id)` is off as shipped); the tools release that carries `keliver-migrate`; the state of the reveal and of
+  preparation; KNOWN_BUGS re-read; #432 to #519 folded into the log.
 
 **2026-12-05 (records fold: PRs merged since #375, #373–#394).**
 - **Merged, folded above (IST dates; merge shas in the Status rows):**
