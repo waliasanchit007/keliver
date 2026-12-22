@@ -651,7 +651,25 @@ private class EventBridge(
     val dispatcher = this.ziplineDispatcher ?: return
     val bindingScope = this.bindingScope ?: return
     bindingScope.launch(dispatcher) {
-      for (uiEvent in events) delegate?.sendEvent((uiEvent as UiEvent).toProtocol())
+      deliverEach(events) { uiEvent -> delegate?.sendEvent((uiEvent as UiEvent).toProtocol()) }
     }
   }
+}
+
+/**
+ * Sends each of [events] with [send], in order, each on its own: one that throws (the guest failing on a `reveal`) does not take
+ * the ones after it (the click) with it. The first failure is rethrown after the last event, the others suppressed under it, so
+ * nothing is swallowed.
+ */
+internal fun <E> deliverEach(events: List<E>, send: (E) -> Unit) {
+  var failure: Throwable? = null
+  for (event in events) {
+    try {
+      send(event)
+    } catch (t: Throwable) {
+      if (t is kotlinx.coroutines.CancellationException) throw t
+      if (failure == null) failure = t else failure.addSuppressed(t)
+    }
+  }
+  if (failure != null) throw failure
 }
