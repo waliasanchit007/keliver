@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
@@ -160,7 +161,34 @@ class StubRecompositionPinTest {
     assertEquals(EXPECTED_LAMBDA_PARAMETER, Probe.report())
   }
 
+  @Test
+  fun aChangedModifierRecomposesTheStubButNotTheUnchangedContent() {
+    Probe.reset()
+    var tick by mutableIntStateOf(0)
+    Probe.host.setContent {
+      val t = tick
+      Probe.hit("parent t=$t")
+      // A new click lambda each pass: the stub runs again; the content lambda captures nothing.
+      Row(Modifier.clickable { Probe.hit("click $t") }) {
+        Probe.hit("row content")
+        Text("x")
+      }
+      Column(Modifier.clickable { Probe.hit("click $t") }) {
+        Probe.hit("column content")
+        Box(Modifier) { Probe.hit("box content") }
+      }
+    }
+    Probe.host.settle()
+    tick = 1
+    Probe.host.settle()
+    tick = 2
+    Probe.host.settle()
+    assertEquals(EXPECTED_CHANGED_MODIFIER, Probe.report())
+  }
+
   private companion object {
+    // The stubs ran again (a new click lambda), the content did not, and nothing new went over the wire.
+    const val EXPECTED_CHANGED_MODIFIER = "{box content=1, column content=1, parent t=0=1, parent t=1=1, parent t=2=1, row content=1} 1 batches, 2162 chars, hash 1088750733"
     // The unchanged component's lambdas ran once in three passes; the parent ran in each.
     const val EXPECTED_UNCHANGED = "{box=1, column=1, parent t=0=1, parent t=1=1, parent t=2=1, row=1} 1 batches, 2278 chars, hash -612269579"
     const val EXPECTED_CHANGED_PARENT = "{column=2, row t=0=1, row t=1=1} 2 batches, 2935 chars, hash 1055676154"
