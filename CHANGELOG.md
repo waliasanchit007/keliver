@@ -171,7 +171,10 @@ unless built with `-PkeliverLegacy`. When they are deleted is not decided (docs/
 
 ## 0.5.0: the running log (unreleased)
 
-One entry per change, with its pull request. The block above is the summary.
+One entry per change, with its pull request. The block above is the summary. **This log is incomplete:** the pull
+requests merged from 2026-12-13 to 2026-12-20 (#432 to #519, 12 days) have no entry here yet; their records are in
+docs/MS4_PLAN.md and the pull request texts. Those of 2026-12-21 and 2026-12-22 (#520 to #553) are below; docs-only
+pull requests (#524, #525, #527) have none.
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
 1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
@@ -513,6 +516,84 @@ New:
   `onDragStarted`/`onDragStopped` run in the composition's scope); `rememberScrollableState`/`Modifier.scrollable`
   and guest `NestedScrollConnection` implementations are compile errors that name the alternatives;
   `Modifier.nestedScroll` accepts host-resolved connections (#429).
+- Frame rules for the draw-scope and semantics text paths: `@TextPaths` is allowed on a `String` that holds JSON
+  (`"@scope"` for a recorded scope block, `"@json:<path>"`; a path starting with `@` on a non-String is refused).
+  `drawBehind`, `drawWithContent`, `graphicsLayer` and `Modifier.semantics {}` are `@Replayable`. A `Shell` frame
+  replaces every string of a recorded block except the recorder's code arguments (`pathData`, `fontFeatureSettings`,
+  `mask`, the `inf`/`-inf`/`NaN` sentinels), drops the progress-bar range command (935), and a replayed frame offers
+  no semantics action. Wire unchanged (#521).
+- Per-frame forms over three host values: a `graphicsLayer {}` setter or a per-frame lambda may follow one or two of
+  three host values (`in3`), and `Modifier.offset { … }` over two values binds (`rnd`: a rounded sum, product or
+  shifted product). Wire version 2: no new version, existing forms byte-identical, no lock change. A lambda that
+  follows all three values, or that only looks separable, is refused (`NOT_SEPARABLE`); an offset over a NaN draws
+  its fallback. A new form kind after 0.5.0 needs a wire version bump (#523).
+- keliver-compose-values: the per-frame probe recognises a form 2 to 3 times faster on the Mac (the same forms for the
+  nine harness lambdas) and remembers the forms it has seen; a remembered form is verified against the lambda on its
+  next open and any miss recognises in full. Additive `PerFrameProbeStats` members (`@KeliverGeneratedApi`):
+  `profiling`, `phaseReport`, `phaseReset`, `memoHits`, `memoMisses`, `memoLastMiss`, `memoClear`, `memoEnabled`. The
+  first open of a three-value or rounded form is estimated at 0.5 to 0.7 s on the A12 (the Mac's time at 12 times;
+  not run on the phone) (#541; KNOWN_BUGS U57).
+- Core extras: `ExtraEntrySection` (tag 510, extras level 5; `contentEpoch` Int, one children slot,
+  `@Replayable`). The retained container's entry provides a registry; a section joins it when composed under the
+  entry. An entry with a declared state takes effect only when the chrome root and every registered section carry
+  its epoch; else it stays `Pending`. A section inside a lazy item is not covered: sections are declared on the kind
+  (#526).
+- Generated core API: `Modifier.animateItem(fadeInSpec, placementSpec, fadeOutSpec)` on the list, grid and staggered
+  grid item scopes. An explicit `null` crosses as `AnimationSpecWire.ExplicitNull`. Core lock level 30 to 31. A bundle
+  built at level 30 on a level-31 host throws `MissingFieldException`, and the compatibility gate admits it (30 is
+  not above 31): accepted until the freeze reset, as no published host or bundle has level 30 (KNOWN_BUGS U67) (#528).
+- keliver-nav (experimental, `@ExperimentalKeliverNavKindApi`): prepared screens, the simple kind.
+  `KeliverNavKind.simple<R, A>(id, match, paneTitle, dataArrives, samples, revealable) { route: A? -> … }`,
+  `KeliverNavKinds`, `KeliverNavHost(controller, kinds, content)`, `KeliverNavPrepare(controller, kind)`,
+  `KeliverNavController.discard(kind)`, `KeliverNavKindFrame`, `KeliverNavEntryState`, `KeliverNavDataArrives`,
+  `LocalKeliverNavEntryLoopContext` (under `@KeliverNavTestingApi`). A kind has its own composition under the
+  container entry, prepared one call per frame, and is bound in place at the tap (one snapshot write of the route and
+  the epoch). Effects that wait (`LaunchedEffect`, `produceState`, `collectAsState`, `snapshotFlow`) start after the
+  bind; a `DisposableEffect` or `SideEffect` body runs at prepare time. A tap during a preparation, or with nothing
+  prepared, composes inline. Active only on a host that declares `keliver.nav.retainedContainer@2` with a retention
+  of depth 1 or more; elsewhere nothing new is emitted and an app that declares no kind is unchanged. New module
+  `keliver-nav-core-frame` (`CoreKeliverNavFrame`, the stock core-schema frame). API additions only (#542;
+  docs/nf5-b2/S1_USAGE.md).
+- keliver-nav (experimental): `KeliverNavPreparationGate` (`maySpendCall`), `KeliverNavController.preparationGate`,
+  `pendingCalls`, `discardAll(KeliverNavDiscardReason)`; `KeliverNavListener` (`prepareCall`, `preparedDropped`,
+  `prepareTooSlow`, `parked`, `disposed`) with `KeliverNavDropReason`. The show effects of a kind are per visit:
+  `LaunchedOnceShown` once per visit and never for the shell, `LaunchedOnReturn` never on a visit's first show,
+  `LaunchedWhileVisible` per visit. A call longer than twice the limit marks the kind `tooSlow` for the session (#545).
+- keliver-nav (experimental): `KeliverNavIdle(ready, quietMillis = 300, maxReprepares = 3, maxWaitMillis = 1000,
+  memoryHoldMillis = 60_000, maxTapReprepares = 10)`, an idle gate for prepared kinds, installed by one line
+  (`controller.preparationGate = KeliverNavIdle(…)`), plus `KeliverNavListener.preparedAgain` and `reprepareStopped`.
+  Today it waits for `ready` and for 300 ms in which the guest changed nothing (1 s at most). The host does not yet
+  send touch-down, background or memory-pressure events: preparation is not recommended for users until it does
+  (#548).
+- keliver-nav (experimental): `KeliverNavDefaults` chooses a `KeliverNavKindFrame` host frame on a host that declares
+  `retainedContainer@2` as well as `@1` when `hostFrameFeature` is left at its default, so an app names no host
+  feature. A kind that is declared but can never be active is reported once in debug (`println` and
+  `kindController.debugErrors`) with the reason and the fix; a composition bound to no host stays silent. No API
+  change (#547).
+- Reveal wire, core extras level 6: `ExtraRetained` gains `revealAnswers` and `revealAck` (JSON in a string) and the
+  events `reveal(Int, String)`, `cancelReveal(Int)` and `revealLive(Int)`, all with defaults. Host feature
+  `keliver.nav.reveal@1` (`KeliverHostFeatures.NAV_REVEAL_1`, requires `retainedContainer@2`; no template declares
+  it, and a host must not declare it before the reveal's back handling is built). keliver-nav: `KeliverNavRevealFrame`,
+  `KeliverNavRevealStackParams`, `KeliverNavRevealWire`, `KeliverNavRevealEvents`; `CoreKeliverNavFrame` implements
+  the frame. A guest with kinds inactive answers every `reveal` with `Decline(noNavigation)`. The host's
+  `RevealStateMachine` and the reveal's limits are internal. A host below level 6 refuses bundles built on it, as at
+  every level. Decided: a reveal does not survive a recreation of the activity or the scene (#549).
+- keliver-compose-core-composeui: the retained container draws the reveal the state machine holds: the entry shown
+  at the tap is inert, input follows what is drawn, a finger that was down at the tap never clicks, and a default
+  indicator is drawn in a layer beside the entries. Nothing public; unreachable until a host declares
+  `keliver.nav.reveal@1` and a row is marked (#550).
+- keliver-nav (experimental): `KeliverNavKind.paneTitle` is emitted on the bound root of a kind
+  (`KeliverNavKindFrame.EpochRoot(epoch, paneTitle, content)`), and a screen reader announces it once per visit; never
+  for the shell or a parked entry. The container gives an inert shell one node in semantics (a progress indicator and a
+  polite live region from 500 ms, with a `dismiss` action), and gives focus back to the exact field after a cancel, or
+  to nothing. An app without reveals pays nothing (#551).
+- Reveal on click, core extras level 7: `Modifier.revealsPrepared(kind)` (keliver-nav-core-frame, experimental, an
+  ordinary modifier function) marks a row or a widget's own `onClick`; the wire carries it as `ExtraRevealsPrepared`
+  (519) on the row and `ExtraEntryKind` (520) on the retained entry (only where the host declares
+  `keliver.nav.reveal@1`). On a marked click the host takes a reveal token, draws the entry and sends `reveal(t, key)`
+  and the click in one task (`EventBatch.together`, `@RedwoodCodegenApi`). A click that arrives while an entry is
+  inert is dropped; the guest binds the entry the reveal names. A host without the feature draws and clicks as before
+  (#552).
 
 Changed:
 
@@ -557,9 +638,17 @@ Changed:
   parameter can take (iOS −0.25 MB, Android −33 KB measured). No API or wire change (#379).
 - `TooltipDefaults` is declared by `keliver-compose-core-compose` (was `keliver-compose-values`; same package and
   members) (#425).
+- keliver-nav (experimental): `KeliverNavKindFrame.KindEntry` gained a `kind` parameter (#552) and
+  `KeliverNavKindFrame.EpochRoot` gained `paneTitle` (#551); a custom `KeliverNavKindFrame` implements both.
 
 Fixed:
 
+- keliver-compose-core-compose: a lazy list, grid, pager or carousel no longer leaves its last visible item a
+  placeholder when the host's first viewport report equals the guest's assumed first window. The first load composed
+  the items before the end of the preload, and a report that wrote equal values changed nothing the composition read.
+  The window now bumps a snapshot counter when the loaded window does not cover the report; a covered report
+  recomposes nothing. Visible before the fix: a grey placeholder for the last visible row or page of the first
+  screen when the viewport was exactly 3 pages or 16 rows or cells (KNOWN_BUGS U66) (#536).
 - The host's protocol adapter releases its widget system when closed, so iOS widget factories are not kept alive
   after a screen closes (upstream Redwood #2899) (#297).
 - A lambda modifier (`Modifier.clickable { … }`, press signal, size and focus callbacks, `toggleable`) whose
@@ -591,6 +680,29 @@ Build:
   Tooling test modules fork a fresh JVM every four test classes (#376).
 - ktlint's `condition-wrapping` rule is disabled by name, so `spotlessCheck` gives the same verdict in every JVM
   (#431).
+- The reference app's seven named states are compared with checked-in golden pictures and accessibility trees on the
+  Android emulator (`ReferenceAppGoldenAndroidTest`, #529) and on the iOS simulator (`ReferenceAppGoldenIosTest`,
+  #538), recorded and compared by `corpus-golden.yml` (`reference_goldens` = `compare`, `record`, `compare-only`,
+  `record-only`). A comparison allows up to 16 pixels off by 1/255 in a channel; the control (one pixel changed) must
+  fail. `StyledText` is drawn by a stand-in on Android. The Android corpus golden run is a gate:
+  `KELIVER_GOLDEN_REPORT_ONLY` is `'0'` (#536). The editor canvas's wire equals the compiled screens' for the same
+  seven states (`ReferenceAppCanvasTest`, #537).
+- Google's vendored samples also run on the iOS simulator, with the JVM's ratchet (172 of 695 compile, 164 render, 163
+  equal; `SliderSample` uses `String.format` and moved to jvm-only, so the JVM counts went from 173 and 165). The
+  JavaScript leg is costed, not built (#532).
+- `keliver-nav-testing` (new, JVM only, **not published**): `assertInertWhenPrepared`, `assertInertAfterVisit`,
+  `assertRebindEquivalent`, `assertShellHasNoData`, `assertShellIsLoadingUi` and `assertDataArrival`, each with a test
+  of the test, for a prepared simple kind and the fixtures an app gives (`KindFixtures`, `KindCallLog`,
+  `KindChannel`). The shell-layout assertion waits for the reveal (#546).
+- Migration tool pictures: `migration-pictures` (new, unpublished) draws each legacy widget with the legacy host
+  beside its conversion with the generated host: 83 pairs, 64 equal, 19 with a named difference, 0 unexpected, against
+  a checked-in table of known differences with bounds (docs/MIGRATION_TOOL.md, "The picture comparison") (#540).
+- The editor's browser tests cover New field, a component dropped from the palette and a required event (#533).
+- NF5 B1 measurements, in the repository and not published: the bind's cost across a sectioned shell, the list kind's
+  sections and lazy creation, an iOS simulator arm against the Mac (0.95 to 1.03 of the Mac's JVM time, fixed order on
+  a loaded Mac), and the A12 kit's sectioned heavy shell and animated-values arm (built, not run on a phone)
+  (docs/nf5-b1; #520, #530, #531, #534).
+- CI: the step that compiles two editors' wasm test executables gives the Kotlin daemon 5 GB instead of 3 GB (#543).
 
 Tools bundle (its own release line; in the next tools release, not in 0.5.0):
 
@@ -730,6 +842,28 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   `Overflow.Scroll`, plain lazy lists and `animateContentSize()` without `--accept-rawcode` (#428).
 - The production hosts' 0.5 line is the generated root (core, coil, values, icons-core; `--pickers`/`--overlays`
   add the optional groups); an `--embed` host leaves the app's Coil singleton alone (#430).
+- Editor: reads every `TextStyle(...)` field (`fontFeatureSettings`, `background`, `hyphens`, `lineBreak`, `shadow`,
+  `brush`, `textIndent`, and the rest; an unknown key is an `IllegalArgumentException` that names it), and a component
+  on a generated screen is always written by the generated emitter, falling back to the older emitter when it refuses
+  (#522).
+- Editor: a slot lambda's `PaddingValues` parameter (`Scaffold { innerPadding -> … }`) is read, kept under the author's
+  name, drawn on the canvas and written back byte for byte. Moving a reader out of its slot, or using its name outside
+  it, is refused by name. Used as an expression (`innerPadding.calculateTopPadding()`), typed or destructured, a
+  `decorationBox` placer or a `BoxWithConstraints` scope stay RawCode with a reason (#535).
+- Editor: an app's own `StyledText` is drawn on the canvas as text with its size, weight, colour and alignment, not a
+  placeholder. The editor expands only the migration tool's recipe, and only when the package, the parameter types and
+  the file's fingerprint (a digest of its tokens) are the known ones; any other component, or an edited copy, is a box
+  with its name and up to three text arguments. The relay's `/components` sends `package` and `fingerprint`. The
+  expansion is behind `@ExperimentalRecipeExpansions` (KNOWN_BUGS U83) (#539).
+- Editor: a screen that a `KeliverNavKind.simple` kind calls with its nullable route reads `route?.f ?: ""` (and
+  `route.f` in the data branch of `route == null`) with 0 RawCode and writes each back in the same spelling; the kind
+  declaration is kept whole. A kind whose content is not one call of a composable of the same file shows no screen
+  for that file (#544).
+- Editor: `Modifier.revealsPrepared(Kind)` is read as one element of a modifier chain, kept in its place, and the row
+  stays editable. Two markers, a non-name argument or a qualified kind are RawCode with a reason; a marker on a widget
+  with no click is a note, not an error (#553).
+- `keliver-migrate` prints a review item (`SCROLL_FILL_REVIEW`, a note and not a refusal) for
+  `Column(height = Fill, overflow = Scroll)`: the legacy host centred short content in a filling scroll column (#540).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)
