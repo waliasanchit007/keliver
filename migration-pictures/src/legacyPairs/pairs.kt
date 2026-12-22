@@ -158,8 +158,10 @@ import dev.keliver.ui.Margin
     margin = Margin(horizontal = Dp(16.0), vertical = Dp(8.0)),
     horizontalAlignment = CrossAxisAlignment.Center,
   ) {
-    Text(text = "centred")
-    Text(text = "a longer line of text")
+    // Fixed even widths: a text's own width is the font's, and centring an odd number of pixels is rounded the other way by
+    // the legacy container (one pixel; docs/MIGRATION_TOOL.md).
+    Text(text = "centred", modifier = Modifier.width(Dp(80.0)))
+    Text(text = "a longer line of text", modifier = Modifier.width(Dp(200.0)))
   }
 }
 @Composable fun pair_RowSpaced() {

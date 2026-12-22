@@ -282,7 +282,9 @@ equal, with the named differences it shows and a bound on each measurement.
   channel (a different colour). A pair that breaks one of these fails, whatever the table says.
 - **Equal by default (a pair that is not in the table):** the content's size and every text's and clickable's edges
   within 0.5 dp of the legacy one, every text's colour within 8 of 255 per channel, and fewer than 0.02 % of the window's
-  pixels different. That is the rasteriser's rounding: nothing a person sees. **The colour rule, exactly:** 8 by default;
+  pixels different. That is the rasteriser's rounding: nothing a person sees. (One more rounding is known: a child whose width
+  is an odd number of pixels may sit ONE PIXEL further left or right when it is centred, because the legacy container rounds
+  the other way; seen on CI's Linux font.) **The colour rule, exactly:** 8 by default;
   up to 36 only in the four `text-colour-in-container` rows (Material 3's `onSurface` against black is 32, plus the 4
   steps of margin every bound has), which the table bounds at 36 each. Anywhere else a colour change of more than 8
   (the 34 steps between `secondary` and `onSurfaceVariant`, say) fails.
