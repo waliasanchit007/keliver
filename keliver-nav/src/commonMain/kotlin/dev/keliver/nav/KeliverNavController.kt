@@ -142,6 +142,8 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
   public var preparationGate: KeliverNavPreparationGate
     get() = kindController.gate
     set(value) {
+      // A KeliverNavIdle serves this controller only while its host runs it (the driver starts and stops it, keyed on the
+      // gate): replacing the gate takes the old one away, so it can no longer discard this controller's kinds.
       kindController.gate = value
     }
 
