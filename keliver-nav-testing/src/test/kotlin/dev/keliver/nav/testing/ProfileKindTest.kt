@@ -152,6 +152,24 @@ class ProfileFetchWithAnimatedLoadingKindTest {
   @Test fun dataArrival() = assertDataArrival(kind, fixtures)
 }
 
+/** Events that take arguments (a checkbox, a clickable): fired with an argument made up from their type. */
+class ProfileFetchWithTypedEventsKindTest {
+  private val kind = GoodKinds.FetchWithTypedEvents
+  private val fixtures = fixtures()
+
+  @Test fun inertWhenPrepared() = assertInertWhenPrepared(kind, fixtures)
+
+  @Test fun inertAfterVisit() = assertInertAfterVisit(kind, fixtures)
+
+  @Test fun rebindEquivalent() = assertRebindEquivalent(kind, fixtures)
+
+  @Test fun shellHasNoData() = assertShellHasNoData(kind, fixtures)
+
+  @Test fun shellIsLoadingUi() = assertShellIsLoadingUi(kind, fixtures)
+
+  @Test fun dataArrival() = assertDataArrival(kind, fixtures)
+}
+
 class ProfileCacheKindTest {
   private val kind = GoodKinds.Cache
   private val fixtures = fixtures()

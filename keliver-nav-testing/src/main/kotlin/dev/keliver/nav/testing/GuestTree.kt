@@ -92,13 +92,40 @@ internal class GuestTree(val root: List<GuestNode>) {
 
   /** The events the kind's content offers now, in tree order: a node's true-valued property that answers an event with no arguments. */
   fun kindEventCandidates(bound: Boolean): List<NodeEvent> = kindContent(bound).flatMap { it.descendants() }.flatMap { node ->
-    node.properties.entries.sortedBy { it.key }.filter { (it.value as? JsonPrimitive)?.let { p -> !p.isString && p.content == "true" } == true }.map { NodeEvent(node.id, node.widget, it.key) }
+    node.properties.entries.sortedBy { it.key }.filter { (it.value as? JsonPrimitive)?.let { p -> !p.isString && p.content == "true" } == true }.flatMap { (tag, _) ->
+      if (tag == MODIFIER_EVENT_TAG) node.modifierEvents() else listOf(NodeEvent(node.id, node.widget, tag))
+    }
   }
 }
 
-/** A property that may be an event (events and boolean properties are both `true` in the tree: firing it tells which). */
-internal data class NodeEvent(val id: Int, val widget: Int, val tag: Int) {
-  override fun toString(): String = "widget $widget event $tag"
+/** The reserved property of every widget that carries modifier events (`clickable`, `onSizeChanged`, …): one Int event, the element's handle. */
+private const val MODIFIER_EVENT_TAG = 1000
+
+/** The modifier events a click-like element accepts with its handle alone (the others send payload words before the handle). */
+private val HandleOnlyEvents = setOf("onClick", "onLongClick", "onDoubleClick")
+
+/** One event per handle in the node's modifier: the value the host would echo for that element, which the element carries. */
+private fun GuestNode.modifierEvents(): List<NodeEvent> = modifier.flatMap { element ->
+  (element.value as? JsonObject).orEmpty().entries.filter { (key, v) ->
+    key.length > 2 && key.startsWith("on") && (v as? JsonPrimitive)?.let { !it.isString && it.content.toIntOrNull() != null } == true
+  }.map { (key, v) ->
+    NodeEvent(id, widget, MODIFIER_EVENT_TAG, fixedArgs = listOf(v), label = "modifier event $key", notFiredBecause = if (key in HandleOnlyEvents) null else "it sends payload words the harness cannot make up")
+  }
+}
+
+/**
+ * A property that may be an event (events and boolean properties are both `true` in the tree: firing it tells which). [fixedArgs]
+ * are the arguments known beforehand (a modifier event's handle); the harness makes up the rest from the event's type.
+ */
+internal data class NodeEvent(
+  val id: Int,
+  val widget: Int,
+  val tag: Int,
+  val fixedArgs: List<JsonElement> = emptyList(),
+  val label: String? = null,
+  val notFiredBecause: String? = null,
+) {
+  override fun toString(): String = "widget $widget ${label ?: "event $tag"}"
 }
 
 private fun JsonElement.stringValues(): List<String> = when (this) {

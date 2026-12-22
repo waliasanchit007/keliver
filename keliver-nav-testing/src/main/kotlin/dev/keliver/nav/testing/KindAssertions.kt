@@ -201,10 +201,14 @@ private fun <R : Any, A : R> KindGuest<R, A>.fireAll(): EventOutcomes {
   var i = 0
   while (i < tree.kindEventCandidates(bound = true).size && i < 200) {
     val event = tree.kindEventCandidates(bound = true)[i]
-    when (val r = fire(event)) {
-      FireResult.NotAnEvent -> Unit
-      FireResult.NeedsArguments -> notFired += "$event (needs arguments)"
-      is FireResult.Done -> lines += "#$i $event: calls ${r.calls}, stack after ${r.stack}${r.threw?.let { ", $it" }.orEmpty()}"
+    if (event.notFiredBecause != null) {
+      notFired += "$event (${event.notFiredBecause})"
+    } else {
+      when (val r = fire(event)) {
+        FireResult.NotAnEvent -> Unit
+        FireResult.NeedsArguments -> notFired += "$event (its arguments are of a type other than Boolean, Int, Double or String)"
+        is FireResult.Done -> lines += "#$i $event${if (r.args.isEmpty()) "" else " with ${r.args}"}: calls ${r.calls}, stack after ${r.stack}${r.threw?.let { ", $it" }.orEmpty()}"
+      }
     }
     restoreStack(stack0)
     runFor(3, 100)

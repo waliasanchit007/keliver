@@ -63,13 +63,25 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 /** What firing one event did: [calls] it made, the [stack] after it, and what it threw. */
 internal sealed interface FireResult {
-  data class Done(val calls: List<String>, val stack: String, val threw: String?) : FireResult
+  data class Done(val calls: List<String>, val stack: String, val threw: String?, val args: List<JsonElement> = emptyList()) : FireResult
   data object NotAnEvent : FireResult
   data object NeedsArguments : FireResult
 }
+
+/**
+ * What an event argument is made up as, in the order tried: a Boolean (`Checkbox`, `Switch`), an Int or Double (a slider, a handle), a
+ * String (a text field). Each is JSON of that type only (the guest's decoder is strict: a `true` is not a String, a `0` is not a
+ * Boolean), so the one that decodes IS the event's type. A type outside these (an object, a list) is not made up: the event is
+ * listed as not fired.
+ */
+private val ArgumentGuesses: List<JsonElement> = listOf(JsonPrimitive(true), JsonPrimitive(0), JsonPrimitive("keliver-test"))
+private const val MAX_EVENT_ARGUMENTS = 4
 
 /**
  * A guest with ONE kind on the stock core frame, driven by hand: the real guest Compose runtime and protocol (its changes
@@ -127,18 +139,34 @@ internal class KindGuest<R : Any, A : R>(
    */
   fun fire(event: NodeEvent): FireResult {
     val before = log.calls.size
-    try {
-      adapter.sendEvent(Event(Id(event.id), EventTag(event.tag)))
-    } catch (e: IllegalArgumentException) {
-      if (e.message.orEmpty().startsWith("Unknown event tag")) return FireResult.NotAnEvent
-      return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e")
-    } catch (e: IndexOutOfBoundsException) {
-      return FireResult.NeedsArguments
-    } catch (e: Throwable) {
-      return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e")
+    // The arguments are made up from the event's type, which only the guest's own decoding knows: it reads the arguments in order,
+    // so a missing one is an IndexOutOfBounds (add a slot), and a slot of the wrong type is a SerializationException (try the next
+    // type). The first value that decodes is the one fired. Nothing is invoked until every argument decodes.
+    val args = event.fixedArgs.toMutableList()
+    val tried = mutableListOf<Int>().also { repeat(args.size) { _ -> it += 0 } }
+    while (true) {
+      try {
+        adapter.sendEvent(Event(Id(event.id), EventTag(event.tag), args.toList()))
+        break
+      } catch (e: SerializationException) {
+        // Only a slot the search added (one past the fixed arguments) is retried with another type.
+        val slot = args.lastIndex
+        if (slot < event.fixedArgs.size || tried[slot] + 1 >= ArgumentGuesses.size) return FireResult.NeedsArguments
+        tried[slot]++
+        args[slot] = ArgumentGuesses[tried[slot]]
+      } catch (e: IndexOutOfBoundsException) {
+        if (args.size >= MAX_EVENT_ARGUMENTS) return FireResult.NeedsArguments
+        args += ArgumentGuesses[0]
+        tried += 0
+      } catch (e: IllegalArgumentException) {
+        if (e.message.orEmpty().startsWith("Unknown event tag")) return FireResult.NotAnEvent
+        return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
+      } catch (e: Throwable) {
+        return FireResult.Done(emptyList(), nav.backstack.toString(), "threw $e", args.toList())
+      }
     }
     runFor(3, 100)
-    return FireResult.Done(log.calls.drop(before).map { it.toString() }, nav.backstack.toString(), null)
+    return FireResult.Done(log.calls.drop(before).map { it.toString() }, nav.backstack.toString(), null, args.toList())
   }
 
   /** The virtual time at which this guest began: its frame clock counts from there, so that two guests are at the same phase at the same age. */

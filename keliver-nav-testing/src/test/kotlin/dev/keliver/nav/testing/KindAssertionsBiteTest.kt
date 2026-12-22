@@ -132,6 +132,20 @@ class KindAssertionsBiteTest {
     assertRebindEquivalent(BrokenKinds.StaleClickHandler, fixtures())
   }
 
+  // Events that take arguments: the harness makes the argument up from the event's type, so a stale handler is found there too.
+  @Test
+  fun rebindEquivalentFiresACheckboxWithABooleanAndSeesAStaleHandler() = expectFailure("assertRebindEquivalent", "kind 'profile'", "sample route Profile(id=", "Rule: I7", "with [true]", "Other(id=7)", "Other(id=8)", "still acts on") {
+    assertRebindEquivalent(BrokenKinds.StaleCheckboxHandler, fixtures())
+  }
+
+  @Test
+  fun rebindEquivalentFiresAModifierEventAndSeesAStaleClickable() = expectFailure("assertRebindEquivalent", "kind 'profile'", "Rule: I7", "modifier event onClick", "Other(id=7)", "Other(id=8)", "still acts on", "onSizeChanged (it sends payload words the harness cannot make up)") {
+    assertRebindEquivalent(BrokenKinds.StaleClickableModifier, fixtures())
+  }
+
+  @Test
+  fun typedEventsOfAGoodKindPass() = assertRebindEquivalent(GoodKinds.FetchWithTypedEvents, fixtures())
+
   // O2: a late answer. Item 7's request comes back after the kind was rebound to item 8.
   @Test
   fun rebindEquivalentSeesALateAnswerOfThePreviousVisit() = expectFailure("assertRebindEquivalent", "kind 'profile'", "sample route Profile(id=", "Rule: I7", "arrives after the kind was rebound", "still out were answered", "Grace Hopper", "launched into a scope that outlives the visit") {

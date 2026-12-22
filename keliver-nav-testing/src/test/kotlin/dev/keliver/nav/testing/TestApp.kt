@@ -29,7 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.Checkbox
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.layout.onSizeChanged
 import dev.keliver.compose.material3.Text
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.KeliverNavController
@@ -215,6 +219,23 @@ object GoodKinds {
       Text("Profile")
       Text(name ?: "Loading…")
       Button(onClick = { route?.let { nav.navigate(Route.Other(it.id)) } }) { Text("More") }
+    }
+  }
+
+  /** Events that take arguments: a checkbox (a Boolean) and a clickable column (a modifier event), both reading the route as it is NOW. */
+  val FetchWithTypedEvents = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    var checked by remember(route) { mutableStateOf(false) }
+    Column(modifier = Modifier.clickable { route?.let { nav.navigate(Route.Other(it.id)) } }.onSizeChanged { }) {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Checkbox(checked = checked, onCheckedChange = { on ->
+        checked = on
+        if (on) route?.let { nav.navigate(Route.Other(it.id)) }
+      })
     }
   }
 
@@ -415,6 +436,39 @@ object BrokenKinds {
       Text("Profile")
       Text(name ?: "Loading…")
       Button(onClick = { first[0]?.let { nav.navigate(Route.Other(it.id)) } }) { Text("More") }
+    }
+  }
+
+  /** A checkbox whose handler was remembered without the route as its key: it still opens item 7 under item 8. */
+  val StaleCheckboxHandler = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    val first = remember { arrayOfNulls<Route.Profile>(1) }
+    if (first[0] == null && route != null) first[0] = route
+    var checked by remember(route) { mutableStateOf(false) }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Checkbox(checked = checked, onCheckedChange = { on ->
+        checked = on
+        if (on) first[0]?.let { nav.navigate(Route.Other(it.id)) }
+      })
+    }
+  }
+
+  /** A `clickable` (a modifier event) with the same mistake. */
+  val StaleClickableModifier = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    val first = remember { arrayOfNulls<Route.Profile>(1) }
+    if (first[0] == null && route != null) first[0] = route
+    Column(modifier = Modifier.clickable { first[0]?.let { nav.navigate(Route.Other(it.id)) } }.onSizeChanged { }) {
+      Text("Profile")
+      Text(name ?: "Loading…")
     }
   }
 
