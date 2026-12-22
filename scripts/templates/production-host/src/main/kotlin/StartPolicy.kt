@@ -197,6 +197,26 @@ internal fun afterParallelLookup(namedUrl: String?, namedSha256: String?, cached
 internal fun retryAfterShownCache(step: ParallelStep, namedUrl: String?, namedSha256: String?): Pair<String, String>? =
   if (step == ParallelStep.SHOW_CACHED && namedUrl != null && namedSha256 != null) namedUrl to namedSha256 else null
 
+/** How long a first start pauses before it asks the bundle server again ([lookupAgainAfter]). */
+internal const val LOOKUP_AGAIN_PAUSE_MILLIS = 1_000L
+
+/** The least of the lookup's budget worth one more request ([lookupAgainAfter]). */
+internal const val LOOKUP_AGAIN_LEAST_MILLIS = 1_000L
+
+/**
+ * A start's lookup request got no answer at all (it could not connect, the name did not resolve,
+ * or the connection closed before a response): the pause before asking again, or null to give up
+ * now. Only a start with [nothingCached] asks again, and only within what is [leftMillis] of the
+ * lookup's one budget (LOOKUP_BUDGET_MILLIS): with something cached, the cached release is what
+ * a failed lookup shows, and waiting longer only delays it; with nothing cached, giving up shows
+ * "No bundle", so the rest of the budget is better spent on another try. A connection that stalls
+ * for a few seconds (a network coming up, a phone between cells, an emulator still booting) is
+ * over by then more often than not. An answer, any answer (an HTTP error too), is never asked
+ * again: the server spoke.
+ */
+internal fun lookupAgainAfter(nothingCached: Boolean, leftMillis: Long): Long? =
+  if (nothingCached && leftMillis >= LOOKUP_AGAIN_PAUSE_MILLIS + LOOKUP_AGAIN_LEAST_MILLIS) LOOKUP_AGAIN_PAUSE_MILLIS else null
+
 /**
  * One TreehouseApp's code loads, as the host sees them (a PARALLEL start's cached load, and an
  * update after a start from the cache, each load in an app of their own):

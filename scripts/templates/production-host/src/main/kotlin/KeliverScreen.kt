@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -336,12 +337,15 @@ fun DefaultLoading(host: KeliverHost) {
  */
 @Composable
 fun DefaultUnavailable(host: KeliverHost, state: KeliverHostState.Unavailable) {
-  if (host.showsDeveloperText) MessageScreen(state.title, state.message)
-  else MessageScreen("Not available", "This screen can't be shown right now. Please try again later.")
+  // "No bundle" (the lookup failed and nothing is cached) is the one state a tap can change: the
+  // host looks up again (Loading meanwhile), as a screen opened later or brought back to the front does.
+  val tryAgain = if (state.outcome == "no-bundle") ({ host.start() }) else null
+  if (host.showsDeveloperText) MessageScreen(state.title, state.message, tryAgain)
+  else MessageScreen("Not available", "This screen can't be shown right now. Please try again later.", tryAgain)
 }
 
 @Composable
-private fun MessageScreen(title: String, message: String?) {
+private fun MessageScreen(title: String, message: String?, tryAgain: (() -> Unit)? = null) {
   Column(
     modifier = Modifier.fillMaxSize().padding(24.dp),
     verticalArrangement = Arrangement.Center,
@@ -350,6 +354,10 @@ private fun MessageScreen(title: String, message: String?) {
     if (message != null) {
       Spacer(Modifier.height(12.dp))
       Text(text = message)
+    }
+    if (tryAgain != null) {
+      Spacer(Modifier.height(12.dp))
+      TextButton(onClick = tryAgain) { Text(text = "Try again") }
     }
   }
 }

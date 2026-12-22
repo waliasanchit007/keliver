@@ -966,7 +966,8 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val lookup = LookupContext(server, capabilities, lookupClient, prefs, floor, cacheName)
     lastLookupAt = SystemClock.elapsedRealtime()
     val lookUp = suspend {
-      withContext(Dispatchers.IO) { lookupBundle(lookupClient, server, capabilities, facts) { recordStartOverride(prefs, cacheName, it) } }
+      // Nothing cached: a lookup that gets no answer is "No bundle", so it asks again within its budget.
+      withContext(Dispatchers.IO) { lookupBundle(lookupClient, server, capabilities, facts, { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null) }
         .also { recordSeen(prefs, cacheName, it) }
     }
     // Start policy (StartPolicy.kt): decided before the lookup, from what earlier lookups left.
@@ -1157,11 +1158,27 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     facts: HostFacts,
     /** The index's text, each time one is read (null: the server serves none), for the start policy's override. */
     onIndex: (String?) -> Unit = {},
+    /** A start with nothing cached: a request that got no answer is asked again within the budget (lookupAgainAfter). */
+    nothingCached: Boolean = false,
   ): Lookup? = runCatching {
     val deadline = SystemClock.elapsedRealtime() + LOOKUP_BUDGET_MILLIS
     val indexUrl = server.newBuilder().addPathSegments("bundles/index.json").build()
     val request = Request.Builder().url(indexUrl).header("Cache-Control", "no-cache").build()
-    okhttp.newCall(request).within(deadline).execute().use { response ->
+    var asked = 1
+    var answer: Response? = null
+    while (answer == null) {
+      answer = try {
+        okhttp.newCall(request).within(deadline).execute()
+      } catch (e: java.io.IOException) {
+        val pause = lookupAgainAfter(nothingCached, deadline - SystemClock.elapsedRealtime()) ?: throw e
+        asked++
+        Log.w(TAG, "bundle lookup: no answer from $server (${e.javaClass.simpleName}: ${e.message}); nothing is cached, so asking again in $pause ms (attempt $asked, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
+        Thread.sleep(pause)
+        null
+      }
+    }
+    if (asked > 1) Log.i(TAG, "bundle lookup: the bundle server answered at attempt $asked")
+    checkNotNull(answer).use { response ->
       if (response.code == 404) {
         Log.d(TAG, "no bundles/index.json at $server; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
         onIndex(null)
@@ -1840,6 +1857,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   /** A [KeliverScreen] started showing (its lifecycle reached STARTED); it also opens a new bundle's crash window (WS6). Main thread. */
   fun screenShown() {
     screensShown++
+    // "No bundle" (the lookup failed, nothing is cached, nothing was created): a screen that comes
+    // back to the front looks again, as one composed later does; the first screen's own start is
+    // not this (the state is Loading then).
+    if ((mutableState.value as? KeliverHostState.Unavailable)?.outcome == "no-bundle") start()
     syncLiveListener()
     crash?.screens(true) // WS6: code still loading has its marker set only while a screen shows
     syncCrashWindow()
