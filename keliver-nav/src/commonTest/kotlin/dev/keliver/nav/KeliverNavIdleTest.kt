@@ -294,7 +294,13 @@ class KeliverNavIdleTest {
     val r = rig(KeliverNavIdle(ready = { true }))
     try {
       r.nav.kindController.timeSource = ScriptedTime(250, 250) // two preparations in a row with a slow call
-      r.quiet() // slow: dropped, prepared again at once (the quiet period has passed), slow again: marked
+      r.quiet() // slow: dropped; the drop closes the gate, so nothing is prepared before the NEXT quiet period
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
+      r.quiet(299, 2)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "299 ms after the slow call: not prepared again")
+      assertEquals(1, r.calls().size, "no second call yet")
+      r.quiet(2) // the quiet period has passed: prepared again, slow again: marked
       assertTrue(r.kind in r.nav.kindController.tooSlow)
       assertEquals(1, r.recorded.events.count { it == "marked profile" }, "${r.recorded.events}")
       r.quiet(60_000)
@@ -312,9 +318,14 @@ class KeliverNavIdleTest {
       r.nav.kindController.timeSource = ScriptedTime(250) // the first call of the guest only
       r.quiet()
       assertTrue(r.recorded.events.contains("dropped profile TooSlow 1"), "slow C0: the unfinished entry was dropped: ${r.recorded.events}")
+      assertEquals(0, r.nav.kindController.repreparationsOf(r.kind), "not at once: the drop closed the quiet period")
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      r.quiet(299, 2)
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      r.quiet(2)
       assertEquals(1, r.nav.kindController.repreparationsOf(r.kind))
       assertFalse(r.kind in r.nav.kindController.tooSlow)
-      assertEquals(1, r.nav.kindController.prepared.size, "prepared again by the idle policy")
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again by the idle policy, at the next quiet period")
       assertEquals(0, r.nav.pendingCalls)
       assertTrue(r.recorded.events.none { it.startsWith("marked") }, "${r.recorded.events}")
     } finally {

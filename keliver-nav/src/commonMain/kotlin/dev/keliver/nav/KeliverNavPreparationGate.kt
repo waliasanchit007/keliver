@@ -111,17 +111,12 @@ public interface KeliverNavListener {
   /**
    * Call [callIndex] of [kind] took [millis] ms, more than twice the limit. Reported for EVERY such call. One slow
    * preparation does not stop the kind: its unfinished entry is dropped (a finished one is kept) and the kind is
-   * prepared again under the usual policy; only two preparations in a row with a slow call mark it
-   * ([prepareMarkedTooSlow]).
+   * prepared again under the usual policy (at the next quiet period); only two preparations in a row with a slow call
+   * mark it. [marked] is true for the call that completes the mark: two preparations of [kind] in a row had a call over
+   * twice the limit, so [kind] is opened inline for the rest of the session. True at most once per kind; a call with
+   * [marked] false is "slow once".
    */
-  public fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {}
-
-  /**
-   * Two preparations of [kind] in a row had a call over twice the limit: [kind] is opened inline for the rest of the
-   * session. Reported once per kind, right after the [prepareTooSlow] of the second slow preparation; a [prepareTooSlow]
-   * without this one is "slow once".
-   */
-  public fun prepareMarkedTooSlow(kind: KeliverNavKind<*, *>) {}
+  public fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) {}
 
   /** [kind]'s entry was popped and kept, ready to be bound again. */
   public fun parked(kind: KeliverNavKind<*, *>) {}

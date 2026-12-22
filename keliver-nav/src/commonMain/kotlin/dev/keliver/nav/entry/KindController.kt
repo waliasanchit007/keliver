@@ -150,10 +150,8 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) =
       guard { listener.preparedDropped(kind, reason, callIndex) }
 
-    override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) =
-      guard { listener.prepareTooSlow(kind, callIndex, millis) }
-
-    override fun prepareMarkedTooSlow(kind: KeliverNavKind<*, *>) = guard { listener.prepareMarkedTooSlow(kind) }
+    override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) =
+      guard { listener.prepareTooSlow(kind, callIndex, millis, marked) }
 
     override fun parked(kind: KeliverNavKind<*, *>) = guard { listener.parked(kind) }
 
@@ -400,17 +398,27 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       // were slow); the kind is marked for the session at the second strike in a row. A slow call is always reported; the
       // entry that has an unfinished plan is dropped (the kind is prepared again under the usual policy unless marked), a
       // complete one is kept for the next tap (a tap pays nothing for it).
-      safe.prepareTooSlow(entry.kind, index, millis)
+      var marked = false
+      // `slowCall` is read only here and in the reset below: it is what makes a preparation ONE strike however many of its calls
+      // were slow. With the two-call plan a slow call either drops the entry or finishes it, so it is false at every slow call
+      // today; it is there for plans with sections (more calls per entry), where a second slow call of one entry must not count twice.
       if (!entry.slowCall) {
         entry.slowCall = true
         val strikes = (slowPreparations[entry.kind] ?: 0) + 1
         slowPreparations[entry.kind] = strikes
         if (strikes >= SLOW_PREPARATIONS_TO_MARK) {
           tooSlow += entry.kind
-          safe.prepareMarkedTooSlow(entry.kind)
+          marked = true
         }
       }
-      if (!entry.complete) dispose(entry, KeliverNavDropReason.TooSlow)
+      safe.prepareTooSlow(entry.kind, index, millis, marked)
+      if (!entry.complete) {
+        dispose(entry, KeliverNavDropReason.TooSlow)
+        // The second try waits for the NEXT quiet period: a slow call is almost always a busy moment (a cold start, a collection),
+        // and a retry one frame later lands inside it. The drop closes the idle gate, as a guest change does. Without the idle gate
+        // nothing is prepared again at all (`reprepareCandidate`), so there is nothing to hold back.
+        (gate as? KeliverNavIdle)?.slowCallDropped()
+      }
     } else if (entry.complete && !entry.slowCall) {
       // A preparation that finished with no slow call: the count starts over.
       slowPreparations.remove(entry.kind)

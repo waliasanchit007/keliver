@@ -44,12 +44,9 @@ internal class RecordingListener : KeliverNavListener {
     events += "dropped ${kind.id} $reason $callIndex"
   }
 
-  override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {
+  override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) {
     events += "tooSlow ${kind.id} $callIndex $millis"
-  }
-
-  override fun prepareMarkedTooSlow(kind: KeliverNavKind<*, *>) {
-    events += "marked ${kind.id}"
+    if (marked) events += "marked ${kind.id}"
   }
 
   override fun parked(kind: KeliverNavKind<*, *>) {
@@ -505,6 +502,33 @@ class KindGateTest {
         listOf("parked profile", "dropped profile LeakedPark 2", "disposed profile true"),
         r.recorded.events,
       )
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aPreparationDroppedByATapOrByMemoryNeitherCountsNorResetsTheStrikes() = runTest {
+    val r = rig()
+    try {
+      // Review of #564: "a dropped preparation neither counts nor resets". Mutation `reset the count in dispose` fails this.
+      r.nav.kindController.timeSource = ScriptedTime(250, 250)
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6) // slow C0: strike 1, dropped
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
+      r.nav.kindController.prepare(r.kind)
+      r.nav.kindController.discardAll(KeliverNavDropReason.MemoryPressure) // dropped by memory before any call
+      r.nav.kindController.prepare(r.kind)
+      r.h.runTasks()
+      r.nav.navigate(KRoute.Profile(7)) // dropped by a tap before any call
+      r.h.settle()
+      assertTrue(r.recorded.events.any { it == "dropped profile MemoryPressure 0" }, "${r.recorded.events}")
+      assertTrue(r.recorded.events.any { it == "dropped profile Tap 0" }, "${r.recorded.events}")
+      assertFalse(r.kind in r.nav.kindController.tooSlow, "two drops are neither a strike nor a reset: not marked yet")
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6) // slow C0: strike 2
+      assertTrue(r.kind in r.nav.kindController.tooSlow, "slow, dropped (tap, memory), slow: marked")
+      assertEquals(1, r.recorded.events.count { it == "marked profile" }, "${r.recorded.events}")
     } finally {
       r.close()
     }

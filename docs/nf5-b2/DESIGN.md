@@ -376,7 +376,7 @@ an idle phone. A call is `slice` plus `emit` (that call's batch).
   prepared.
 - *In release:* each call is timed on the guest's clock (millisecond resolution). A call over **2 × the limit**
   is a strike; **two preparations in a row with a strike** mark the kind `tooSlow` for the session: no more preparation of
-  it, it opens the ordinary way, counted (`nav.prepareTooSlow`; the mark, `prepareMarkedTooSlow`). Decided, 10.1 (Q6; two
+  it, it opens the ordinary way, counted (`nav.prepareTooSlow`; the mark: its `marked` argument). Decided, 10.1 (Q6; two
   strikes since 2026-12-23).
 
 ### 3.2 One call per frame, and a tap during a preparation (gate B-3)
@@ -1052,8 +1052,9 @@ later wastes none of it (8.2).
   run of the A12 kit one call took 296 ms because the machine was busy (usually 50 ms), and all 22 later opens of the
   kind went the ordinary way; a phone has such moments (a cold start, a garbage collection, another app). A
   preparation with a slow call is one strike; a preparation that finishes without one starts the count over;
-  the second strike in a row marks the kind. `prepareTooSlow` is reported for every slow call and the new
-  `prepareMarkedTooSlow` (empty default) once, at the mark. No new setting. **B5 still counts `prepareTooSlow` on
+  the second strike in a row marks the kind. The second try waits for the NEXT quiet period (a slow call that drops the
+  entry closes the idle gate, as a guest change does): a retry one frame later would land in the same busy moment.
+  `prepareTooSlow` is reported for every slow call, with `marked` true once, at the mark. No new setting. **B5 still counts `prepareTooSlow` on
   the A12 to confirm two is enough.**
 - **Q7 (decided: keep 2 kinds, measure in B5).** `maxPreparedKinds` stays 2 because memory per prepared entry is
   unmeasured and the owner's 2026-12-05 rule defers size measurement to one run before 0.5.0.

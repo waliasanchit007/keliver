@@ -221,7 +221,7 @@ entry; it is not parked afterwards).
   Turn nothing on in the reference app until B5. A dropped kind is prepared again at the next quiet period while a screen that asked for it is
   `Visible` and no entry of the kind is on the stack. Not prepared again: a kind marked too slow (two preparations in a row had a call over twice the limit, 200 ms by default; one
   slow moment only drops an unfinished entry, keeps a finished one, and the kind is prepared again; a preparation with no slow
-  call starts the count over; `prepareTooSlow` is reported for each slow call, `prepareMarkedTooSlow` once for the mark), a kind the app `discard`ed
+  call starts the count over; `prepareTooSlow` is reported for each slow call, with `marked` true once for the mark; the retry waits for the next quiet period), a kind the app `discard`ed
   (until the screen that asked for it is entered again), a kind past its bound. Only **leaked parks** count for the bound
   (`maxReprepares`, 3 in a row, a clean park starts over); taps that drop the entry have a cap of their own (10, a
   successful bind starts over); memory, background, `discard` and the host leaving never count. Without the idle gate nothing
@@ -231,7 +231,7 @@ entry; it is not parked afterwards).
 ## What a simple kind has now, and what it does not (2026-12-22, after #543 to #546 and S10)
 
 **Has:** the entry machinery and the park check (S1); the per-visit show counts (`LaunchedOnceShown`, `LaunchedWhileVisible`,
-`LaunchedOnReturn`) and the guest's `KeliverNavListener` (`parked`, `disposed(kind, leaked)`, `preparedDropped`, `prepareTooSlow`, `prepareMarkedTooSlow`)
+`LaunchedOnReturn`) and the guest's `KeliverNavListener` (`parked`, `disposed(kind, leaked)`, `preparedDropped`, `prepareTooSlow`)
 and the public `KeliverNavPreparationGate` (S4); the guest half of the reveal, `RevealEngine` and `KeliverNavReveal` (S6); the
 generated tests as functions an app's test calls (`assertInertWhenPrepared` and its siblings, S5, `keliver-nav-testing`, JVM,
 unpublished); the portal reading and writing a simple kind's declaration with 0 RawCode (S9); the 0.5 hosts declaring
