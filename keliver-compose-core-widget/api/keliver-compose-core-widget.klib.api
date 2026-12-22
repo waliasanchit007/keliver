@@ -59,7 +59,12 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraRetaine
         abstract fun <get-entries>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/ExtraRetained.entries.<get-entries>|<get-entries>(){}[0]
 
     abstract fun backHandled(kotlin/Int) // dev.keliver.compose.core.widget/ExtraRetained.backHandled|backHandled(kotlin.Int){}[0]
+    abstract fun cancelReveal(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/ExtraRetained.cancelReveal|cancelReveal(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onBack(kotlin/Function1<kotlin/String, kotlin/Unit>) // dev.keliver.compose.core.widget/ExtraRetained.onBack|onBack(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    abstract fun reveal(kotlin/Function2<kotlin/Int, kotlin/String, kotlin/Unit>?) // dev.keliver.compose.core.widget/ExtraRetained.reveal|reveal(kotlin.Function2<kotlin.Int,kotlin.String,kotlin.Unit>?){}[0]
+    abstract fun revealAck(kotlin/String) // dev.keliver.compose.core.widget/ExtraRetained.revealAck|revealAck(kotlin.String){}[0]
+    abstract fun revealAnswers(kotlin/String) // dev.keliver.compose.core.widget/ExtraRetained.revealAnswers|revealAnswers(kotlin.String){}[0]
+    abstract fun revealLive(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/ExtraRetained.revealLive|revealLive(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraRetainedEntry : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/ExtraRetainedEntry|null[0]
