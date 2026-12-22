@@ -288,22 +288,6 @@ class Emitter(
   private fun childScope(t: TypeRef): TypeRef? =
     if (t.receiver?.fq == BOX_WITH_CONSTRAINTS_SCOPE) TypeRef("androidx.compose.foundation.layout.BoxScope") else t.receiver
 
-  /** A modifier's schema properties: value parameters (a case-2 one also gets `…IsDefault`), and an event's handle. */
-  private fun modifierProps(m: Plan.Generated): List<Triple<String, String, String?>> = buildList {
-    for (c in m.params) {
-      val p = c.param
-      when (c.kind) {
-        ParamKind.VALUE -> {
-          val literal = if (c.defaultCase == DefaultCase.LITERAL && p.defaultText in setOf("true", "false")) p.defaultText else null
-          add(Triple(p.name, TypeMap.wireType(p.type, false), literal))
-          if (c.defaultCase == DefaultCase.EXPRESSION) add(Triple("${p.name}IsDefault", "kotlin.Boolean", null))
-        }
-        ParamKind.EVENT -> add(Triple(p.name, "kotlin.Int", null))
-        else -> {}
-      }
-    }
-  }
-
   // ---------------------------------------------------------------------------------------------
   // Guest stubs in dev.keliver.compose.* (§4, §5)
 

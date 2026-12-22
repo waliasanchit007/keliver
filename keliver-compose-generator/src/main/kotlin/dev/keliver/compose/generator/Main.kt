@@ -242,6 +242,8 @@ class Output(
   val excludedConstants: List<String> = emptyList(),
   /** rv-417 M2: the swept constants whose Compose `@Deprecated` WARNING the guest carries (`Owner.name: message`). */
   val carriedDeprecations: List<String> = emptyList(),
+  /** U67 (open half): a new wire field of an existing entry whose generated property has no default ([newWireFieldsWithoutDefault]). */
+  val wireDefaultProblems: List<String> = emptyList(),
 )
 
 /** The corpus's file, in the guest and native sample folders (MS4-05a). */
@@ -494,6 +496,7 @@ fun generate(
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
     excludedConstants = defaults.excludedConstants,
     carriedDeprecations = defaults.carriedDeprecations,
+    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans),
   )
 }
 
@@ -630,7 +633,7 @@ fun runGroup(args: List<String>): List<String> {
   val stale = roots.flatMap { r -> r.root.walk().filter { it.name in r.ownFileNames }.toList() }
     .filter { it !in expected }
 
-  val problems = (checkAppendOnly(oldLock, out.lock) + extras?.third.orEmpty()).toMutableList()
+  val problems = (checkAppendOnly(oldLock, out.lock) + out.wireDefaultProblems + extras?.third.orEmpty()).toMutableList()
   if (check) {
     for ((file, text) in expected) if (!file.exists() || file.readText() != text) problems += "$file is out of date"
     stale.forEach { problems += "$it is stale" }
