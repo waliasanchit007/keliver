@@ -54,6 +54,11 @@ public class B1Env(
   public val loopScope: () -> CoroutineScope,
   public val effects: CoroutineDispatcher,
   public val sliced: Boolean = true,
+  /**
+   * NF5 B1 lazy creation (SECTIONS.md, "Lazy creation"): a Prepared entry's section compositions are
+   * created at their own call ([SectionSet.sliceNext]), not all when the chrome is applied.
+   */
+  public val lazySections: Boolean = false,
 )
 
 /** One entry. A kind's entry is rebindable: its [route] and [epoch] change in place (bind, park). */

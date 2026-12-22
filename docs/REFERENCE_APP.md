@@ -578,10 +578,10 @@ end, and fails with the list of the runtimes on the image if 18.5 is missing: ch
 `reference-app-compare/exactness.tsv` (pixels off, largest step, per state, also when it passes). **Reproducibility on one
 Mac** (2026-12-22, macOS 27.3, Xcode 27.3, iOS 26.4.1 simulator, iPhone18,1): a recording, a second recording and a compare
 against the first are 0 differing pixels in all seven states and equal semantics. The drawing is CPU-only, so the pictures
-do not depend on a GPU; they depend on the iOS version's fonts, hence the configuration line. What is NOT known: whether
-CI's iOS 18.5 simulator draws the same pixels as this one (the iOS version is not this Mac's, so its `config.txt` will
-differ and this Mac's pictures are not checked in), and whether a new build of the same iOS version on the image changes a
-pixel (it is not refused: if it does, the message names both builds).
+do not depend on a GPU; they depend on the iOS version's fonts, hence the configuration line. **Status (2026-12-22): recorded** by run
+50930263718 on CI's iOS 18.5 simulator (22F77) and compared by run 50935750196: 0 pixels differ in all seven states. What is
+NOT known: whether a new build of the same iOS version on the image changes a pixel (it is not refused: if it does, the message
+names both builds). This Mac's pictures are not checked in (another iOS version).
 
 ## Reproducing
 

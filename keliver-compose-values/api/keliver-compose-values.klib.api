@@ -716,9 +716,13 @@ final class dev.keliver.compose.animation.core/AnimationSpecWire { // dev.kelive
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.animation.core/AnimationSpecWire.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/AnimationSpecWire.hashCode|hashCode(){}[0]
+    final fun isExplicitNull(): kotlin/Boolean // dev.keliver.compose.animation.core/AnimationSpecWire.isExplicitNull|isExplicitNull(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.animation.core/AnimationSpecWire.toString|toString(){}[0]
 
     final object Companion { // dev.keliver.compose.animation.core/AnimationSpecWire.Companion|null[0]
+        final val ExplicitNull // dev.keliver.compose.animation.core/AnimationSpecWire.Companion.ExplicitNull|{}ExplicitNull[0]
+            final fun <get-ExplicitNull>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.animation.core/AnimationSpecWire.Companion.ExplicitNull.<get-ExplicitNull>|<get-ExplicitNull>(){}[0]
+
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.animation.core/AnimationSpecWire> // dev.keliver.compose.animation.core/AnimationSpecWire.Companion.serializer|serializer(){}[0]
     }
 }
