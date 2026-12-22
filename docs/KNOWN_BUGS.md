@@ -3798,7 +3798,7 @@ with their bounds until then.
 
 **Fixed (design §33.3):** the lock reads each member's default from the schema sources (`--extras-source`) and records `default`; generation fails
 naming a new property of an existing extra that has none, and a lost default is refused (`ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`,
-`theLockRecordsEachMembersDefault`). Members that already lack a default stay: their level never shipped. The original report follows.
+`theLockRecordsEachMembersDefault`). Members that already lack a default stay: their level never shipped. **Still open (2026-12-22, PR #528):** the refusal covers the extras lock only. The generated groups' locks (`core.lock.json` and the others) have no such check: MS4-20c's `animateItem` specs gave an existing modifier six required fields at core level 31 (accepted until the freeze reset, design §36.2), and nothing would refuse the same after the freeze. Before the freeze, the group lock check must refuse a new wire field of an existing modifier whose generated property has no default. The original report follows.
 
 `keliver-api.xml` carries no `default=` for a modifier member, and the extras lock (design §33.2) reads only that file. Suppose a modifier gains a member
 without a default. A newer host admits an older bundle (`extras@1 ≤ 2`), then throws `MissingFieldException` in `decodeFromJsonElement` when the
@@ -3933,3 +3933,17 @@ feature and by 0 at all of 80 frames with it. A real host declares the feature, 
 `recordedDraw@1` for the guest of `renderPair` (JVM, iOS simulator) and of the Android corpus run; the sample joined `PAUSED_CLOCK_SAMPLES` (it was never in it:
 the 149 pixels left after the feature were its clock phase); its line left `expected-differences.txt`. All 540 corpus samples and Google's other samples keep
 their results.
+
+### U83. The editor draws the reference app's `StyledText` as a placeholder: none of its text, size or weight shows in the portal — OPEN (found 2026-12-22, MS4-33 U41, PR #537)
+
+`ReferenceAppCanvasTest` draws the app's two screens with each named state's values. Every `StyledText(...)` call (2 to 5 per state: the title, the
+summary, the empty message, an item's name, details, quantity, low-stock warning and history) is, in the editor, a tinted box reading "▢ StyledText: name
+'StyledText' collides with a reserved/primitive widget"; the device sends the app's own widget (`GenStyledText1`, 14 properties). The author of the app sees
+these boxes in the portal, not the screen's headings and numbers, and a changed `StyledText` text or size is invisible to the canvas's comparison (the
+test holds that blind spot as an assertion). Everything else on both screens (every other widget, property, child, modifier, in order) is equal.
+Cause: the component's name is a legacy widget's (`Recognizer.recognizeComponent` reserves it, `Recognizer.kt:273`), so the registry's spec is opaque with no
+body; and were the name accepted, the body (`components/.../legacy/recipes/StyledText.kt`) has a derived `val` and `when` expressions, and passes `Int` and
+`Boolean` parameters on as `sp` and weights, which are values the canvas cannot draw from preview data ("a bound Compose value").
+**Cost to draw it (an estimate, not measured):** about 0.5 day to let an app component shadow a legacy widget name in Compose-shaped code, plus about 2 to 3 days
+to read the body (a derived `val`, `when` as a value, `Int.sp`) and have the canvas evaluate them from the instance's arguments. Alternative: the editor
+draws a component the app marks with a preview body of plain `Text(text = text, fontSize = fontSize.sp)` (the same value problem for `.sp`).

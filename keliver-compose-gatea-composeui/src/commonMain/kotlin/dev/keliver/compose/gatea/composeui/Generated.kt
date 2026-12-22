@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope.Companion.DefaultFilterQ
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -1579,7 +1580,7 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxSize(fraction = fraction) } }
       e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxWidth(fraction = fraction) } }
       e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxHeight(fraction = fraction) } }
-      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
+      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
       else -> m
     }
   }

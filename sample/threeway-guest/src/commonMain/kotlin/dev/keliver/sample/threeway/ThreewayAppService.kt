@@ -56,7 +56,8 @@ public interface ThreewayGuestStats : ZiplineService {
 /**
  * Benchmark-only guest service (NF5 B1's A12 kit, `x=b1`; docs/nf5-b1/README.md, "A12 shells run"):
  * one command to the guest's B1 stack per call, answered with a JSON object. `prep:<shell>`,
- * `ready`, `now`, `start`, `slice:<checks>`, `reset`, `gone`, `nop` (B1Kit.kt). The host makes each
+ * `ready`, `now`, `start`, `slice:<checks>`, `call` (one section per call), `reset`, `gone`, `nop`
+ * (B1Kit.kt); `prep:anim-<plain|animated>-<n>` is MS4-20d's arm. The host makes each
  * call on the Zipline thread and times it there.
  */
 public interface ThreewayB1 : ZiplineService {

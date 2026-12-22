@@ -496,7 +496,7 @@ material3/SegmentedButtonSamples.kt/SegmentedButtonMultiSelectSample	ms4	MS4-19 
 material3/SegmentedButtonSamples.kt/SegmentedButtonSingleSelectSample	compiles
 material3/SliderSamples.kt/RangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
 material3/SliderSamples.kt/RangeSliderWithCustomComponents	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
-material3/SliderSamples.kt/SliderSample	compiles
+material3/SliderSamples.kt/SliderSample	jvm-only	uses a JVM-only stdlib API (String.format) (guest code is JS; Kotlin/Native has none)
 material3/SliderSamples.kt/SliderWithCustomThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
 material3/SliderSamples.kt/SliderWithCustomTrackAndThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
 material3/SliderSamples.kt/StepRangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]

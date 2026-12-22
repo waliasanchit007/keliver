@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 30,
+  "level": 31,
   "nextWidgetTag": 127,
   "nextModifierTag": 73,
   "widgets": {
@@ -3882,7 +3882,11 @@
         "fadeOutSpec": 3
       },
       "since": 6,
-      "wire": {}
+      "wire": {
+        "fadeInSpec": 31,
+        "placementSpec": 31,
+        "fadeOutSpec": 31
+      }
     },
     "androidx.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridItemScope#animateItem(fadeInSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?,placementSpec:androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?,fadeOutSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?)": {
       "tag": 61,
@@ -3893,7 +3897,11 @@
         "fadeOutSpec": 3
       },
       "since": 6,
-      "wire": {}
+      "wire": {
+        "fadeInSpec": 31,
+        "placementSpec": 31,
+        "fadeOutSpec": 31
+      }
     },
     "androidx.compose.foundation.lazy/LazyItemScope#animateItem(fadeInSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?,placementSpec:androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?,fadeOutSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?)": {
       "tag": 30,
@@ -3904,7 +3912,11 @@
         "fadeOutSpec": 3
       },
       "since": 1,
-      "wire": {}
+      "wire": {
+        "fadeInSpec": 31,
+        "placementSpec": 31,
+        "fadeOutSpec": 31
+      }
     },
     "androidx.compose.foundation.lazy/LazyItemScope#fillParentMaxHeight(fraction:kotlin.Float)": {
       "tag": 29,

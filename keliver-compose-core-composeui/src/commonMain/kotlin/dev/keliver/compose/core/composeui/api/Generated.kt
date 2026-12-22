@@ -12,7 +12,7 @@ public object ComposeApi {
   public const val KEY: String = "10"
 
   /** The level of the lock these renderers were generated at. */
-  public const val LEVEL: Int = 30
+  public const val LEVEL: Int = 31
 }
 
 /**
@@ -25,5 +25,5 @@ public object ExtrasApi {
   public const val KEY: String = "extras"
 
   /** The level of the extras lock these renderers implement. */
-  public const val LEVEL: Int = 4
+  public const val LEVEL: Int = 5
 }

@@ -117,7 +117,11 @@ class CanvasCorpusTest {
     // The guest's factory elides the arguments equal to the default (pressed, focused, hovered elevation = defaultElevation here);
     // portal-ingest keeps all six as written. The same elevations, a different wire.
     // MS4-17e/f: S375 before four new samples were generated ahead of it (CardDefaults.outlinedCardElevation's sample).
-    "GeneratedCorpus.kt:S379" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
+    // MS4-20c (PR #528): S379 before the three `animateItem` explicit samples were generated ahead of it (the list's is S098).
+    "GeneratedCorpus.kt:S382" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
+    // MS4-20c (§36.2): the editor canvas draws `animateItem`'s default specs (as it does `animateContentSize`'s, Gate B-e); the compiled
+    // sample sends its tweens. The specs are read and kept in the document, not drawn.
+    "GeneratedCorpus.kt:S098" to "animateItem specs: the canvas draws the stub's default springs (Gate B-e), the compiled sample sends its tweens",
     // MS4-29f: ingest reads `animateContentSize(animationSpec = tween(300))` now, but the generated renderer takes the stub's default for an
     // animation spec by design (the canvas draws the start state: the emitter's "animation spec (Gate B-e)" rule), so the canvas sends the
     // default spring where the compiled sample sends the tween. Exact cause: the spec is read and kept in the document, not drawn.
@@ -393,10 +397,12 @@ class CanvasCorpusTest {
     // no values), not drawn and equal.
     // MS4-20c (#495): + four K5 samples (AnimatedContent, Crossfade: hand-written, not in the generated catalog): RawCode 288 -> 292.
     // #499 / U73: StaggeredDots.kt adds two samples (Dot, StaggeredDots), both RawCode (`graphicsLayer {}` and a private helper are not read): 609 -> 611, RawCode 292 -> 294.
-    // MS4-29 (slot parameter): `Scaffold { padding -> }` and `BottomSheetScaffold` read and draw: S283, S005, S006 and ScaffoldList draw
-    // and equal (a count literal `items(12)` is drawn as the indices 0 until 12), S284 draws with a named exemption (FabPosition); the hand
+    // MS4-20c (PR #528): + 3 samples (one explicit `animateItem` per scope): exempt 3 -> 4 (S098, the canvas draws the default specs) and
+    // lazy grid, pager or carousel 22 -> 24 (the grid's and the staggered grid's).
+    // MS4-29 (slot parameter): `Scaffold { padding -> }` and `BottomSheetScaffold` read and draw: S286, S005, S006 and ScaffoldList draw
+    // and equal (a count literal `items(12)` is drawn as the indices 0 until 12), S287 draws with a named exemption (FabPosition); the hand
     // ScaffoldScreen, ScaffoldArithmetic and M3ScaffoldComplete read their padding but stay RawCode on their next cause. RawCode 298 -> 293,
-    // drawn and equal 242 -> 246, exempt 3 -> 4.
-    const val EXPECTED_TOTALS = "618 samples: {K11 event=1, RawCode=293, drawn and equal=246, drawn, exempt or unequal=4, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    // drawn and equal 242 -> 246, exempt 4 -> 5.
+    const val EXPECTED_TOTALS = "621 samples: {K11 event=1, RawCode=293, drawn and equal=246, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
   }
 }

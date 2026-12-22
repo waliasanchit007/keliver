@@ -132,6 +132,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -230,6 +231,7 @@ import dev.keliver.compose.core.modifier.GenWrapContentWidth1
 import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraCrossfade
+import dev.keliver.compose.core.widget.ExtraEntrySection
 import dev.keliver.compose.core.widget.ExtraInlineContent
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
@@ -6204,6 +6206,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraInlineContent(): ExtraInlineContent<@Composable (Modifier) -> Unit> = ComposeUiExtraInlineContent()
   override fun ExtraSharedTransitionLayout(): ExtraSharedTransitionLayout<@Composable (Modifier) -> Unit> = ComposeUiExtraSharedTransitionLayout()
   override fun ExtraContentEpoch(): ExtraContentEpoch<@Composable (Modifier) -> Unit> = ComposeUiExtraContentEpoch()
+  override fun ExtraEntrySection(): ExtraEntrySection<@Composable (Modifier) -> Unit> = ComposeUiExtraEntrySection()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
@@ -6413,9 +6416,9 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxSize(fraction = fraction) } }
       e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxWidth(fraction = fraction) } }
       e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxHeight(fraction = fraction) } }
-      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
-      e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { m.animateItem() }
-      e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { m.animateItem() }
+      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+      e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+      e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
       else -> ScopedModifiers.apply(e, scope, m)
     }
   }

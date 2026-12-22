@@ -287,7 +287,7 @@ Reproduce: see "How to rerun".
 SPEED.md put productizing sections at 7-9 agent-days. **B2's estimate is not moved by this step, but a
 B0 ADDITION comes before B2** (item 1); the rest is inside the 7-9:
 
-1. **Sections need a B0 ADDITION before B2, at extras level 5.** B0 (PR #517, merging at extras level 4)
+1. **Sections need a B0 ADDITION before B2, at extras level 5.** B0 (PR #517, merged at extras level 4)
    takes an entry's epoch from ONE `ExtraContentEpoch`, the content's direct root, and the production
    host cannot walk widget trees (this spike's walk is reflection, `B1Host.kt` `childrenOf`, test code).
    With sections, a host that implements #517 as it stands looks only at the chrome's root: that is
@@ -315,6 +315,26 @@ B0 ADDITION comes before B2** (item 1); the rest is inside the 7-9:
    schema beyond a "section node" was wrong: it is a schema change with its own lock-file step.
    Rule to write down: **every Section exists from the skeleton's first apply**, because a section that
    appears later breaks the entry (item 6).
+
+   **State (B0b, PR #526, "NF5 B0b: an entry's sections in the production retained container (extras level 5)"):
+   built.** `ExtraEntrySection` is tag 510 at extras level 5 (`contentEpoch` `@NotData`, one children slot, `@Replayable`);
+   the registry is a composition local the entry provides, joined by a `RememberObserver` when the section is composed
+   (no reflection, no tree walk), left when it leaves the composition; the rule and the stuck-Pending decision are in
+   SHOW_BEFORE_COMPUTE.md 3.5. The host-relevant cases of `B1SectionsTest` are ported to `RetainedEntrySectionsTest` (24
+   orders of the four senders, both paths, a lagging section, a park that waits for every root, a detached section, a late
+   section, and one test over the real protocol). Two differences from the sketch above: the registration is at
+   composition rather than at the widget factory (the host's widgets are created by the factory but only the composition
+   knows the enclosing entry), and the container now decides placement at layout time from the state as composed, so the
+   frame in which a section that composes with its entry joins never places the entry. **That does not hold for a section
+   inside a lazy item** (a `LazyColumn` row): it composes during MEASURE, after layout chose the entry to place, so
+   scrolled onto a `Shown` entry it is drawn one frame with the section at 0 and the entry then goes `Pending` until the
+   section's epoch arrives (the screen vanishes behind the entry below). The host does not fix this; **B2 requirement:
+   sections are never lazy items**, every section is a direct part of the chrome from the skeleton's first apply, and a
+   list kind's rows live inside ONE section (item 2's `SectionSlot` API makes that the only form). Pinned by
+   `aSectionComposedByALazyItemJoinsLateAndHoldsTheShownEntryPending`. Also not done: the late section stays the guest's
+   hazard (B2 requirement 4); the host only makes it `Pending`, never worse. Between a batch that adds a section and
+   the next composition the section is not registered, so a back press can pick an entry whose new section lags and
+   sends it to the guest as the back target; the entry is never drawn, and the guest answers with its own state.
 2. **B2's section API: the route rule is enforced by the API's shape.** Documented only, the rule is
    not enforceable by a lint (a lint cannot know which captured values the bind changes). The shape
    that enforces it: **sections are declared on the kind, outside composition**, with a typed route:
@@ -351,13 +371,295 @@ B0's schema DOES change (item 1: a section widget, extras level 5). What does no
 reveal protocol (3.2): no invariant needed one, since a half-prepared entry is simply never `Prepared
 and effective`, so the existing tap rules apply unchanged. B2's gate is unchanged.
 
+## The list kind
+
+Added 2026-12-22 (the step "What is left" named). **Question:** can the list kind's loading UI, the
+viewport-sized skeleton, be prepared as a skeleton-only chrome plus sections of rows, with the same four
+invariants and every call under 100 ms on the A12 estimate? **Zipline QuickJS on the Mac for the cost, the
+JVM host tests for the invariants; nothing run on a phone.**
+
+**Answer.** **Preparing the skeleton fits the budget, with three rows per section; what it buys is the
+reveal, not the rows.** The largest call is **67 ms on the A12 estimate (p90 70)** for the skeleton chrome, a
+frame section and four sections of three rows (the last of two), **under 100 ms with a margin of a third**;
+four rows per section is 88 ms (93), two rows is 58 ms (61). The whole preparation is **+20 to +28%**
+against the 11-row skeleton in one go (24.7 ms Mac, 284 ms A12 est.), in seven calls. The invariants pass
+the same matrix the heavy kind passes (I4b, I14, I12/I13, I6, the two hazard tests), in 15 tests per run,
+**with two limits that matter as much as the 67 ms:**
+
+- **I4b passes only because the fixture fills the rows in place** (`DetailListKind`: a row section's
+  texts change, no node moves). **The real bind replaces them**: the skeleton's rows are bars, and the data's
+  rows are a `LazyColumn`'s items, a different set of nodes. I4b is not what a list's data arrival does;
+  "The list kind's bind" below measures the real thing.
+- **The matrix was first run on a list of the frame and ONE row section** (four recomposers, 24 orders), not
+  on the measured shape (the frame and four row sections). The measured shape now runs too
+  (`B1ListMeasuredShapeSectionsTest`, six recomposers): **720 orders do not fit the 512 MB test JVM, so
+  36 are run: EVERY order of the main composition, the chrome and the frame section (6), each with six
+  seeded placements (seed 534) of the four row sections among them.** All 15 tests pass on it.
+
+**What the user gets from the preparation** (details in "The list kind's bind"): the skeleton is on screen
+at the tap, and the 284 ms of guest work it would cost to compose it then is saved. The prepared row
+sections are **thrown away** when the data arrives, and the data's rows cost the same prepared or not
+(31.6 ms Mac against 32.3 for the ordinary open, 363 against 371 ms on the A12 estimate).
+
+### What was built
+
+- **The shell** (`B1Shells.kt`): `ListShellSectioned(rows, perSection, section)`: the entry's own
+  composition is a Column holding only `section(i)` placeholders, no widget of its own (the skeleton rule
+  of "What a section costs"). **Section 0 is the list's frame** (the header, the two actions and the
+  count line: 11 widgets, `ListFrame`); the 11 skeleton rows follow in sections of `perSection` rows
+  (`ListRow`: 8 widgets each; the last section takes what is left). Each section is wrapped in one Column.
+  `list11` is the same 11 rows in one go (99 widgets); the old 16-row `list` shell is unchanged.
+- **Why 11 rows:** SECTIONS.md's bind-cost reading found 11 skeleton rows of 72 dp, with the 128 dp of
+  frame, are 920 dp: the first viewport (891 dp is the tallest the design tests use). The skeleton
+  covers the viewport and no more; a list's rows below the fold are not in the entry (the data's rows
+  come from the list's own lazy layout, see "Not covered").
+- **Why 3 rows per section:** 100 ms on the A12 is about 8.7 ms Mac; B2's note budgets **35 nodes per call**
+  (`MAX_NODES_PER_CALL`). A row is 8 widgets, a section of 3 rows 24 + 1 (its Column) + the spike's 3
+  placeholder nodes = 28: 5.8 ms measured. Four rows are 32 + 1 + 3 = **36 with the spike's nodes**, over
+  the 35 budget (34 with #526's single section node: it would pass by one node, with no margin) and 7.7 ms
+  measured, within 12% of the limit. Two rows (4.2 ms) pay more sections for no gain. (An earlier draft said
+  "30 widgets"; that was the same 100 ms line read off the heavy kind's 8.7 ms, and 35 is the figure to use.) Cut at the screen's own blocks: the frame is its own
+  section (3.5 ms), and the rows, which have no block structure of their own, are cut by count.
+- **The suite** (`B1SectionsTest.kt`): one abstract suite, `B1SectionsTestBase(list, lazy)`, run five
+  ways: `B1SectionsTest` (heavy, as before), `B1ListSectionsTest` (frame and one row section),
+  `B1ListMeasuredShapeSectionsTest` (frame and four row sections), and the two lazy variants below.
+  The fixture's list kind (`B1Fixture(listKind = true)`, `DetailListKind`) has a chrome that holds the
+  Column and the placeholders and nothing else; section 0 holds the fixed "Summary", the bound "Order n"
+  and the action "Pay" (everything the heavy kind's chrome holds), sections 1.. the rows, with the same
+  texts, so the tests' assertions apply to both kinds (those that differ branch on `list`: where
+  "Order n" changes, and that the chrome has nothing of its own to bind).
+- **The measurement:** the shells `list11`, `list-r2`, `list-r3`, `list-r4` (`B1Shell`, `rowsPerSection`),
+  run with the same `b1sec=1` harness; it now checks the number of calls for every sectioned shell.
+
+### The invariants
+
+**The matrix.** All 24 orders of the four recomposers (the main composition, the skeleton chrome, the
+frame section, the rows section): I4b, I14 (revealing and non-revealing paths, one section lagging),
+I12/I13 (a tap or a memory trim between the calls, a cancel while a section lags, 24 orders), I6 (effects
+held per composition, released together, held again at the park, a leaking effect disposing only after
+every composition composed the park). **All pass.** The hazard tests apply as they are: the route rule
+(a section lambda capturing the chrome's `id`: the same stale window, with the chrome now only a
+skeleton, because the lambda still captures a value of the chrome's composition), and the late section
+(a section that appears after the bind: same broken behaviour, pinned, B2 requirement 4). The
+heavy kind's tests of the first step were generalized to N sections, not rewritten: the heavy run is the
+same tests with N = 2.
+**The measured shape** (the frame and four row sections, six recomposers): 36 of 720 orders, as chosen
+under "Answer" (every order of the main composition, the chrome and the frame; six seeded placements of
+the row sections each). A five-recomposer run of all 120 orders was tried and ran the 512 MB test JVM out
+of heap across the suite's loops (one `runComposeUiTest` per order), so it is not in the PR.
+**A mutation re-applied to the list kind:** the first step's "the host's rule looks at the chrome's root
+only" (`allContentAt` = `contentEpoch == epoch`): **14 of the 30 tests of `B1ListSectionsTest` and
+`B1ListMeasuredShapeSectionsTest` fail**, so the matrix bites on the list kind (reverted).
+
+### What a list section costs
+
+Zipline QuickJS (2026-06-04 fork), the Mac, 3 warm-up + 20 iterations, **three separate runs**
+(`build/lazylist/r1-r3`: the ten shells in three different orders: forward, reverse, shuffled); the
+median of the three runs' medians, the range in brackets, ms. A12 = Mac x 11.5, p90 = +5% (SPEED.md).
+Calls are as in "What a section costs": slice plus emit; the entry start (1.2-1.5 ms) is paid once.
+**The Mac was shared with other agents' builds during the runs** (the heavy-build lock admits two): the
+three runs' totals drifted up to 8%, so compare inside a run.
+
+| Design | Calls (slice + emit), Mac | Largest call, Mac | Largest call, A12 est. (p90) | Total (start + calls), Mac | vs one go |
+|---|---|---|---|---|---|
+| **One go** (11-row skeleton, 99 widgets) | 24.68 (23.71-24.84) | 24.68 | 284 (298) | 24.68 | |
+| **2 rows per section** (chrome, frame, 6 sections) | chrome 5.01, frame 3.51, rows 4.17 (4.10-4.29), last (1 row) 2.55 | 5.02 (4.90-5.21) | **58 (61)** | 33.33 (32.56-34.34) | +32 to +41% |
+| **3 rows per section** (chrome, frame, 4 sections) | chrome 3.92, frame 3.49, rows 5.79 (5.69-6.03), last (2 rows) 4.17 | 5.84 (5.70-6.07) | **67 (70)** | 30.26 (29.68-31.60) | +20 to +28% |
+| **4 rows per section** (chrome, frame, 3 sections) | chrome 3.50, frame 3.53, rows 7.60 (7.35-7.68), last (3 rows) 5.98 | 7.69 (7.38-7.76) | **88 (93)** | 29.85 (28.45-30.39) | +15 to +28% |
+
+"vs one go": the range of the same-run ratios. The one-go row is `list11`; the same shells in one go
+unpaused (the sections' structure without the calls) are 32-34 ms (2 rows), 29-32 (3) and 28-31 (4).
+
+Reading:
+
+- **Every call fits 100 ms on the A12 estimate for 2, 3 and 4 rows per section**: 58, 67 and 88 ms
+  (p90 61, 70, 93). The rule from the heavy kind holds for the list: the skeleton chrome (3.5-5 ms) is not
+  the largest call, and a section's call is about **0.29 ms per widget** (5.8 ms / 20 in the heavy
+  kind, 5.8 ms / 28 here, which includes the section's own nodes). **3 rows** is the one to use: 33% under
+  the limit, against 12% for 4 rows, where a slower phone state or a page of heavier rows (the skeleton's
+  rows are 8 widgets; a real row skeleton may have more) crosses it. The sections' overhead is the same
+  as before: **about 1.1-1.3 ms Mac per section** (total over one go, divided by the sections).
+- **The chrome's call grows with the number of sections** (3.5 ms for 4 sections, 5.0 for 7): the
+  compositions' creation, 0.2 ms each, which "Lazy creation" below moves.
+- **The preparation is 7 calls (start, skeleton, frame, four row sections), 348 ms of guest work on the
+  A12 estimate against 284 in one go**, at least 7 frames of wall time (112 ms on an idle phone): the
+  same "a tap during the preparation is likelier" cost as the heavy kind's eight calls, and a tap during it
+  composes the list fresh in one go with the sections' overhead (about 30 ms Mac, 340 ms A12).
+
+## Lazy creation
+
+Added 2026-12-22 (SECTIONS.md's B3 item: "create each section's composition at its own call"). **Question:**
+what changes when a Prepared entry's section compositions (each a `Recomposer`, a `Job`, a coroutine, a
+`PausableComposition`) are created at their own call rather than all when the chrome is applied, for the
+heavy and the list kind; and what does it cost the invariants?
+
+**Answer.** **It lowers the chrome's call and nothing else: about 1 ms Mac (the skeleton's call falls 27%
+for six sections), moved into the section calls (+0.15-0.2 ms each); the total is unchanged (-3.6% to
++1.5%, inside the noise) and the largest call is lower only when the chrome is the largest.** That is
+true of one design here, the heavy kind's four sections (chrome 9.32 -> 8.57 ms: 107 -> **99 ms** on the A12
+estimate, p90 113 -> 104), which still is not a design to choose over the skeleton chrome. With a
+skeleton chrome the largest call is a section's and it rises by 0.2 ms (+2 ms A12). The invariants hold:
+the same 15 tests pass with it on, for the heavy and the list kind.
+
+### What was built
+
+`B1Env(lazySections = true)`; `SectionSet.register` keeps a lazy registration (node, locals, body) instead
+of a composition when the entry is Prepared and sliced, and `sliceNext` creates the next section's
+composition in the call that composes it; `pendingCount()` counts registered sections whether created or
+not, `hasPending()` and `dispose()` cover the lazy registrations; `compositions` is only what exists.
+The measurement shells `heavy-s4-lazy`, `heavy-s6-lazy`, `list-r3-lazy`. About 20 lines of guest code.
+
+### The table
+
+Same method and the same three runs as "What a list section costs".
+
+| Design | Chrome call, Mac: eager -> lazy | A section's call: eager -> lazy | Largest call, Mac: eager -> lazy | Largest call, A12 est. (p90): eager -> lazy | Total, Mac: eager -> lazy |
+|---|---|---|---|---|---|
+| **Heavy, 4 sections** (chrome 30 widgets) | 9.32 -> 8.56 | 5.78 -> 5.95 | 9.33 -> 8.57 | 107 (113) -> **99 (104)** | 33.65 -> 33.61 |
+| **Heavy, 6 sections** (skeleton) | 4.55 -> 3.35 | 5.81 -> 5.99 (blocks) | 5.93 -> 6.03 | 68 (72) -> 69 (73) | 36.78 -> 36.29 (-1.4 to +0.07 by run) |
+| **List, 3 rows per section** | 3.92 -> 2.99 | 5.79 -> 6.01 (rows) | 5.84 -> 6.07 | 67 (70) -> 70 (73) | 30.26 -> 30.40 |
+
+The same-run differences are consistent (every run has the lazy chrome 0.5-1.2 ms lower and each section
+0.1-0.25 ms higher): about **0.2 ms Mac per section moves from the chrome's call to that section's call**,
+the cost of creating one composition. Nothing is saved, because every composition is created before the
+entry is revealable anyway (I14: the entry is Pending until every section is composed).
+
+### What it costs the invariants
+
+- **I4b, I14, I12/I13, I6: pass** (24 orders each, all four runs). A lazy section that is not created yet
+  is a placeholder with no content root, which is exactly what I14 already treats as Pending.
+- **What it adds:** `compositions()` is shorter than the registered sections until the last call, so
+  every check that walks `compositions()` for "is the preparation finished" must use `hasPending()` /
+  `pendingCount()` (done in the spike's controller; a B2 implementer who reads `compositions` alone gets
+  a half-prepared entry that looks complete). A tap between the calls drops the entry and the sections
+  that were never created need no disposal (tested: the half-prepared entry's created compositions are
+  all disposed, the others never existed). The late section is unchanged (registered, never created).
+- **A bug the host tests did not catch:** the first version of `sliceNext` read the removed entry's key
+  after `remove`; the JVM's `LinkedHashMap` tolerates it and the guest's JavaScript map throws
+  `ConcurrentModificationException` ("the backing map has been modified after this entry was obtained").
+  Only the QuickJS profile run found it: **a change to the section controller needs the profile run, not
+  only the JVM tests.**
+- **Verdict:** not worth it for the skeleton designs; worth keeping as a lever only for a chrome that
+  holds widgets and is the largest call. B3's schedule needs no per-section creation.
+
+Reproduce:
+
+```
+./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*B1*'
+./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+  "-PprofileArgs=b1sec=1,shells=list11+list-r2+list-r3+list-r4+list-r3-lazy+heavy+heavy-s4+heavy-s4-lazy+heavy-s6+heavy-s6-lazy,warmup=3,iterations=20,label=lst" -PprofileOut=<dir>
+```
+
+The list kind's bind: `-PprofileArgs=b1list=1,shells=blist-r3+blist-open,warmup=3,iterations=20,label=bl` (three
+runs, `blist-open+blist-r3` in one). Run it three times with the shells in another order. Code: `Sections.kt` (`SectionSet`, `B1Env.lazySections`
+in `B1Nav.kt`), `B1Shells.kt` (`ListShellSectioned`, `ListFrame`, `ListRow`, the `B1Shell` entries),
+`B1Slices.kt`, `QuickJsProfile.kt` (`b1SectionRuns`), `B1Fixture.kt` (`listKind`, `lazySections`),
+`B1SectionsTest.kt`.
+
+## The list kind's bind
+
+Added 2026-12-22 (review of #534: the one measurement the list step lacked). **Question:** what does the
+list kind's REAL data arrival cost on the guest, and what does preparing the skeleton buy? **Zipline QuickJS
+on the Mac, three runs (shells in another order each: skeleton first, open first, skeleton first), 3 warm-up
++ 20 iterations, median of the runs' medians (range), A12 = Mac x 11.5; nothing on a phone, the floor step and
+the data's fetch not included.**
+
+**What was built** (bench code: `B1BoundShells.kt` `ListShellSectionedBound`, `ListDataRow`, `ListOpenShell`,
+`B1BindState.rows`; `GuestProfileMain.kt` `b1rows`, `b1rowsstep`; `QuickJsProfile.kt` `b1ListRuns`, run with
+`b1list=1`). `blist-r3` is the prepared 3-row skeleton (the frame section and four row sections, as in "The
+list kind"), the tap's bind (`b1bind`, the epoch), then **the data's arrival: the four row sections are
+removed and a `LazyColumn` of 11 data rows is composed in the chrome in their place** (S8's option (iii); the
+LazyColumn lives in the chrome so that no section is ever a lazy item). A data row is `ItemRow`'s shape (8
+widgets and the lazy item's own node: the 11 rows are 99 nodes). Two schedules: **one call** (the write, then
+every recomposer) and **steps of 3 rows per frame** (3, 6, 9, 11; each a call with its own batch).
+`blist-open` is **the ordinary open of the same screen**, unprepared: the frame and the same LazyColumn of 11
+data rows composed in one go. Every iteration checks the last row ("Order 1010") is in the batches.
+
+| | Mac | A12 est. (p90) | Batch |
+|---|---|---|---|
+| The tap's bind (`b1bind`, the epoch marker) | 3.32 (3.18-3.49) | 38 | |
+| **Arrival in ONE call** (rows replace the row sections) | **31.55 (30.32-31.89)** | **363 (381)** | 64.8 KB |
+| Arrival in steps of 3 rows: step 1 (also removes the four row sections) | 11.96 (11.92-12.34) | **138** | |
+| step 2 (rows 4-6) | 10.29 (9.99-10.76) | 118 | |
+| step 3 (rows 7-9) | 10.87 (10.39-11.28) | 125 | |
+| step 4 (rows 10-11) | 8.41 (8.15-8.91) | 97 | |
+| **Steps, total** | **41.92 (41.58-43.48)** | **482** (+ at least 3 frame gaps) | |
+| **The ordinary open** (unprepared, one go, the same rows) | **32.29 (32.26-32.65)** | **371 (386)** | 70.8 KB |
+| *For reference, the skeleton in one go (`list11`, "What a list section costs")* | 24.68 | 284 | |
+
+Reading:
+
+- **The data's rows cost the same prepared or not:** 31.6 ms against 32.3 (the prepared arrival is within the
+  open's range). The prepared skeleton does nothing for the rows: its nodes are removed (the removal and
+  the LazyColumn's creation are in the arrival's cost) and the data's nodes are created from nothing.
+  **The 348 ms of preparation (the skeleton, seven calls) is thrown away at the data's arrival.**
+- **A data row costs about 1.8 times a skeleton row** (3 rows: about 10 ms Mac, 118-125 ms, against 5.8 ms
+  for 3 skeleton rows), because it has texts and a lazy item node. **Steps of 3 rows do not fit 100 ms on the
+  A12 estimate** (118-138 ms; 97 for the last step of two rows): 2 rows per frame would (about 7 ms Mac, 80 ms).
+  Stepping also **costs 33% more in total** (41.9 against 31.6 ms: each step re-runs the lazy list's
+  composition and ships its own batch) and the rows arrive over about 480 ms plus the frame gaps against 363 ms
+  in one call. The first step is the largest (138 ms): it pays for removing the four sections' compositions.
+- **What the user sees, and when** (A12 estimates of guest work from the tap or the data, the floor step and the
+  fetch not included; the reveal's own first draw is the host's, R1 measured 12 to 32 ms for the heavy kind):
+  - **Prepared (this design):** the **skeleton is drawn at the tap** (the reveal; the tap's own guest call is 38
+    ms), the rows follow **363 ms after the data arrives** in one call, all at once (or 138 ms for the first 3
+    rows and about 480 ms for the 11 in steps of 3, which is 2 or 3 long frames fewer).
+  - **Not prepared, the data in hand at the tap:** nothing changes on screen until the floor step plus **371
+    ms** of guest work, then the real rows: the skeleton is never shown. **Not prepared, a fetch (the
+    skeleton first, then the data):** the skeleton after the floor step plus **284 ms**, then the rows 363 ms
+    after the data.
+  - So **the preparation buys the skeleton at the tap, 284 ms of guest work earlier than the unprepared
+    skeleton, and (for a fetch whose data arrives sooner than that) up to 284 ms on the rows; it does not
+    shorten the rows' own 363 ms.**
+- **What this does to the invariants:** the row sections are REMOVED at the arrival: I14 and the host's
+  stuck-Pending rule (#526) are not violated (a registered section that is removed stops holding the entry
+  Pending; the removal is in the chrome's batch), but **I4b does not hold for the rows**: the skeleton's row
+  nodes are replaced, not filled, so the "shell does not move under the data" promise covers the frame
+  section and the chrome only. That is what S8's option (iii) says ("it moves nodes: I4b"); this is its measured
+  cost, not a surprise. The matrix above passes because its list fills in place; the replacement itself has
+  no host test yet (the test it needs is `assertFillInPlace`'s list counterpart, B2 S5).
+
+## The reading for B2 (the list kind and lazy creation)
+
+**It changes B2's design, in one place: S8.** What "The list kind" built, several row sections in a
+non-lazy skeleton that the data's `LazyColumn` replaces, is **option (iii) of `docs/nf5-b2` section 8.1, and it
+conflicts with #526's sentence** (`SECTIONS.md`, item 1, and `EntrySections`' KDoc): **sections are never lazy
+items, and a list kind's rows live inside ONE section.** The measured shape has four row sections; #526's
+rule has one. The shape that stays inside #526's rules (and the one the bind table measured): **the skeleton's
+row sections are direct parts of the chrome from its first apply (so no section is late or lazy), they are
+REMOVED at the data's arrival (a registered section that goes away does not hold the entry Pending, the
+stuck-Pending rule allows it), and the `LazyColumn` of data rows lives in the chrome, not in any section.**
+Rows inside that `LazyColumn` are not sections. What this adds to S8:
+
+- **Prepare the frame and the skeleton sections, because the reveal shows the skeleton at the tap** and saves
+  284 ms of guest work. **The preparation does not buy the bind:** the prepared row nodes are thrown away and
+  the rows cost 363 ms on the A12 estimate, the same as the ordinary open's 371.
+- **The choice between (iii) and (iv) is the reveal for list screens.** (iv) (not prepared) forfeits the
+  skeleton at the tap, and the list opens after the floor step plus 371 ms with nothing earlier. (iii) delivers
+  the skeleton at the tap and then pays the same 363 ms for the rows; **recommended if list screens are meant
+  to feel native on open**, with two conditions the measurement sets: the arrival is scheduled (2 rows per
+  frame fit 100 ms, 3 do not: 138 ms for the first step, and the total is 33% more than one call), or accepted
+  as one 363 ms call; and the rows' own cost, which is the dominant cost of the open, is a separate problem
+  that the preparation cannot touch (it belongs to `LazyColumn`'s per-row cost: 1.8 skeleton rows).
+- **The budget:** the rule is **35 nodes per call** (`MAX_NODES_PER_CALL`), not 30: 3 rows are 26 nodes with
+  #526's section node, and 4 rows are 34 (36 with the spike's three nodes per section), which `assertCallBudget`
+  would pass by one node with no margin. **3 rows per section** (the measured 67 ms).
+- **`assertFillInPlace` (S5) does not apply to the list's skeleton rows**: they are replaced by design. B2 needs
+  a rule for "removed at the arrival" (counted, bounded by the budget of the arrival call: the first step's
+  138 ms above is that count) and the I4b statement for list kinds narrows to the frame section.
+- Lazy creation changes nothing in B2's design (not recommended; B3's schedule needs no per-section creation).
+- **Not covered:** the list's rows below the first viewport (the `LazyColumn`'s own windowing, past the first 11
+  rows), the host's cost to apply 64.8 KB, the A12 run, and a fetch's latency.
+
 ## Not covered
 
 - The A12: the sectioned shells (this document's six-section skeleton included) on the phone; SPEED.md's
   "A12 follow-up (c)", 1 agent-day, now with `b1call`.
 - The host's cost of applying N batches in the reveal (the guest's bind is measured: "Bind cost"), and
   the bind's A12 run.
-- The list kind (sections of rows, the viewport-sized skeleton), `heavy=2` (varied structure), iOS,
+- The list kind's bind on the A12 and the host's cost of its 64.8 KB ("The list kind's bind" is the guest on the
+  Mac), the list's rows below the first viewport, all 720 orders of the measured list shape (36 are run),
+  a host test of the rows' REPLACEMENT (the matrix fills in place), `heavy=2` (varied structure), iOS,
   nested sections, a tap that arrives while a call runs (a call is synchronous; it cannot), a Section
   that appears conditionally (pinned as broken, B2 requirement 4).
 - The host's section lookup uses reflection over the widgets (test code).
@@ -369,10 +671,13 @@ Next steps BEFORE B2, in this order:
 - (a) **The bind's cost across the 7 compositions: MEASURED on the Mac, 2026-12-21 ("Bind cost" above)**;
   what is left of it is the host applying N batches in the reveal, with the A12 run of the sectioned shells
   (prepare and bind), 1.5.
-- (b) **B0's section node** (item 1 above: `ExtraEntrySection` at extras level 5, the host's registry and
-  the rule, the 24-order matrix ported): about 1.5, in or after #517.
-- The list kind's sections and the 11-row skeleton on this stack: 0.5-1.
-- The lazy-creation variant (each section's composition at its own call), measured: 0.5.
+- (b) **B0's section node: DONE in #526** (item 1 above: `ExtraEntrySection` at extras level 5, the host's registry and
+  the rule, the 24-order matrix ported).
+- **The list kind's sections and the 11-row skeleton: DONE 2026-12-22 ("The list kind"); its bind MEASURED
+  ("The list kind's bind")**; what is left of it is the A12 run, a host test of the rows' replacement, and
+  **reconciling the shape with #526's one-section rule** ("The reading for B2": the row sections are removed at
+  the arrival and the `LazyColumn` lives in the chrome; S8 of the B2 note decides (iii) or (iv)).
+- **The lazy-creation variant: MEASURED 2026-12-22 ("Lazy creation")**: not worth it for the skeleton designs.
 - Productizing sections (B2): 7-9, not moved by this step (the B0 addition above is separate).
 
 ## How to rerun

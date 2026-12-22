@@ -27,6 +27,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.LocalKeliverNavPress
 import dev.keliver.sample.threeway.B1BindState
+import dev.keliver.sample.threeway.B1KitStack
 import dev.keliver.sample.threeway.B1Shell
 import dev.keliver.sample.threeway.GateAPress
 import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
@@ -189,6 +190,11 @@ internal class ProfileRun(
   private val bridge: String = "none",
   /** NF5 B1's slice measurement (`b1=1`, B1Slices.kt): the detail composed hidden, in slices. */
   b1: Boolean = false,
+  /**
+   * NF5 B1's A12 kit (sample/threeway-guest B1Kit.kt, the stack the sample's `x=b1` uses): the app composes with
+   * [B1KitStack], and the kit's commands run through [kitCommand] (B1KitCommandsTest). Not a measurement.
+   */
+  kit: Boolean = false,
 ) {
   private val preparedStack = if (prepared >= 0) PreparedThreewayStack(prepared) else null
   private val nf5Stack = nf5?.let(::Nf5Stack)
@@ -209,6 +215,35 @@ internal class ProfileRun(
   private var bytes = 0
   private var hash = 0
   private val b1Stack = if (b1) B1SliceStack(scope, dispatcher, clock) else null
+  private val kitStack = if (kit) B1KitStack else null
+
+  init {
+    // The kit's `emit`, `nowframe` and `bind*` run the guest's frame on the spot: the clock's frame (every
+    // recomposer on it recomposes and applies in its callback) and the batch, as StandardAppLifecycle.sendFrame does.
+    if (kit) B1KitStack.sendFrame = { nanos -> clock.sendFrame(nanos); adapter.emitChanges() }
+  }
+
+  /** The kit's command ([B1KitStack.command]): one synchronous call, as the host makes it on the Zipline thread. */
+  fun kitCommand(command: String): String = B1KitStack.command(command)
+
+  /**
+   * What happens between the host's calls: the guest's event loop runs what is queued (a recomposer's loop
+   * reaching its frame request, a released effect), then the host's own frame for the guest's clock, if one is
+   * due, and the batch. Compositions with a clock of their own (a bound shell's) are not stepped.
+   */
+  fun kitTick() {
+    dispatcher.drain()
+    if (clock.hasAwaiters) {
+      frameNanos += 16_666_667L
+      clock.sendFrame(frameNanos)
+    }
+    dispatcher.drain()
+    adapter.emitChanges()
+    if (errors.isNotEmpty()) throw errors.first()
+  }
+
+  /** The bytes of the batches sent since the last call (0: none), and the last of them as JSON. */
+  fun kitTakeBatch(): Pair<Int, String> = (bytes to lastWire).also { bytes = 0 }
 
   val adapter = ProfileAdapter(
     json = Json,
@@ -343,7 +378,7 @@ internal class ProfileRun(
   fun first(): StepResult {
     reset()
     val start = now()
-    val stack = nf5Stack ?: b1Stack ?: preparedStack ?: if (retain) RetainedThreewayStack else null
+    val stack = nf5Stack ?: b1Stack ?: kitStack ?: preparedStack ?: if (retain) RetainedThreewayStack else null
     // NF3 (`press=1`): a host that declares the press signal, and the app's binding for it.
     val features = if (press) setOf(PRESS_HOST_FEATURE) else emptySet()
     val signal = if (press) GateAPress else null
@@ -547,6 +582,20 @@ internal class ProfileRun(
     if (k == 0) stack.bindWrite(BIND_DATA)
     settleClocks(listOf(stack.clocks[k]))
     return result("b1bindstep", start)
+  }
+
+  /**
+   * NF5 B1 list kind (SECTIONS.md, "The list kind's bind"): the data's arrival on a prepared, bound `blist-r3`
+   * entry: [rows] data rows replace the skeleton's row sections (a LazyColumn in the chrome). `all`: every
+   * composition in this one call; else only the chrome's frame (the rows grow in steps: one call each).
+   */
+  fun b1Rows(rows: Int, all: Boolean): StepResult {
+    val stack = checkNotNull(b1Stack) { "b1rows needs b1=1" }
+    reset()
+    val start = now()
+    stack.rowsWrite(rows)
+    settleClocks(if (all) stack.clocks.toList() else listOf(stack.clocks[1]))
+    return result("b1rows", start)
   }
 
   fun b1Clocks(): Int = checkNotNull(b1Stack).clocks.size
@@ -772,6 +821,9 @@ private fun command(c: String): String {
     "b1bind" -> current!!.b1BindAll().toJson()
     "b1bindstep" -> current!!.b1BindStep(arg.toInt()).toJson()
     "b1clocks" -> current!!.b1Clocks().toString()
+    // NF5 B1 list kind's data arrival: b1rows:<n> (every composition, one call), b1rowsstep:<n> (the chrome only).
+    "b1rows" -> current!!.b1Rows(arg.toInt(), all = true).toJson()
+    "b1rowsstep" -> current!!.b1Rows(arg.toInt(), all = false).toJson()
     "b1emit" -> current!!.b1Emit().toJson()
     "b1cancel" -> {
       current!!.b1Cancel()
