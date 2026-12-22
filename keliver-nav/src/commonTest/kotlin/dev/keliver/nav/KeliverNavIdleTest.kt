@@ -472,13 +472,15 @@ class KeliverNavIdleTest {
     var tick by mutableStateOf(0)
     val r = rig(KeliverNavIdle(ready = { true }, maxWaitMillis = 1_000))
     try {
-      repeat(56) { // 896 ms of a write per frame
+      repeat(56) {
+        // 896 ms of a write per frame
         tick++
         r.h.advance(16)
         r.h.frame()
       }
       assertEquals(emptyList(), r.calls(), "896 ms in: the quiet period never came, the cap has not")
-      repeat(14) { // up to 1120 ms
+      repeat(14) {
+        // up to 1120 ms
         tick++
         r.h.advance(16)
         r.h.frame()
@@ -494,7 +496,8 @@ class KeliverNavIdleTest {
     var tick by mutableStateOf(0)
     val r = rig(KeliverNavIdle(ready = { true }, maxWaitMillis = 1_000))
     try {
-      repeat(4) { // 800 ms
+      repeat(4) {
+        // 800 ms
         tick++
         r.h.advance(200)
         r.h.settle(1)
@@ -518,7 +521,8 @@ class KeliverNavIdleTest {
     val r = rig(idle)
     try {
       idle.userInputActive(true)
-      repeat(120) { // a write per second for two minutes
+      repeat(120) {
+        // a write per second for two minutes
         tick++
         r.h.advance(1_000)
         r.h.settle(1)

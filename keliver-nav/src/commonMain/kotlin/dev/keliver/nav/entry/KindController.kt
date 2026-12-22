@@ -27,8 +27,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavController
-import dev.keliver.nav.KeliverNavEntryLifecycle
 import dev.keliver.nav.KeliverNavDropReason
+import dev.keliver.nav.KeliverNavEntryLifecycle
 import dev.keliver.nav.KeliverNavIdle
 import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.KeliverNavKindFrame
