@@ -1,0 +1,134 @@
+// MS4-31 remainder (1) (docs/MIGRATION_TOOL.md, "The picture comparison"): a legacy widget, drawn by the real legacy host
+// widgets (keliver-material-composeui), beside its converted form, drawn by the generated host, in one JVM Compose window
+// at the same size, theme and density. No device and no emulator: Compose Desktop's headless Skia, as the hosts' own
+// jvmTests use it. Unpublished.
+// - src/legacyPairs/pairs.kt: one @Composable per pair, written as LEGACY code (package pictures.pairs).
+// - convertPairs runs THE TOOL on it (its command line, --write); the legacy copy is compiled as pictures.legacy and the
+//   converted one as pictures.converted, against the legacy guest API and the generated guest API respectively.
+// - src/test: PictureComparisonTest measures each pair and holds the result to src/test/resources/known-differences.tsv.
+apply plugin: 'org.jetbrains.kotlin.jvm'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+configurations {
+  migrateTool { canBeConsumed = false }
+}
+
+dependencies {
+  migrateTool projects.portalMigrate
+
+  // The legacy guest API (what a legacy screen calls) and the legacy host widgets (what drew it).
+  implementation projects.keliverMaterialCompose
+  implementation projects.keliverLayoutCompose
+  implementation projects.keliverLazylayoutCompose
+  implementation projects.keliverMaterialComposeui
+  implementation projects.keliverLayoutComposeui
+  implementation projects.keliverLazylayoutComposeui
+  implementation projects.keliverComposeui
+
+  // The generated guest API (what the converted screen calls) and its host: the product's root.
+  implementation projects.keliverComposeCoreCompose
+  implementation projects.keliverComposeIconsCoreCompose
+  implementation projects.keliverComposeCoilCompose
+  implementation projects.keliverComposeCoilComposeui
+  // AlertDialog and BasicAlertDialog are the overlays group's (MS4-18: no dialog in core).
+  implementation projects.keliverComposeMaterial3OverlaysCompose
+  implementation projects.keliverComposeMaterial3OverlaysComposeui
+  implementation projects.keliverComposeRootComposeui
+  implementation projects.keliverComposeRootProtocolGuest
+  implementation projects.keliverComposeRootProtocolHost
+  implementation projects.keliverProtocolGuest
+  implementation projects.keliverProtocolHost
+  implementation projects.keliverCompose
+  implementation projects.keliverLeakDetector
+  // The recipes' real generated guest stubs: a converted screen that names StyledText compiles against them.
+  implementation projects.migrationRecipesGroupCompose
+
+  implementation libs.jetbrains.compose.foundation
+  implementation libs.jetbrains.compose.material3
+  implementation libs.jetbrains.compose.ui
+  implementation libs.jetbrains.compose.runtime
+  testImplementation libs.junit
+  testImplementation libs.kotlin.test.junit
+  testImplementation libs.kotlinx.coroutines.test
+  testImplementation libs.jetbrains.compose.ui.test
+  testImplementation rootProject.ext.skikoHostRuntime()
+  testImplementation libs.coil.compose
+  testImplementation libs.kotlinx.serialization.json
+}
+
+// ---- the pairs -------------------------------------------------------------------------------------------------
+def rawDir = layout.buildDirectory.dir('generated/pairs-raw')
+def convertedRaw = layout.buildDirectory.dir('generated/pairs-converted')
+def legacySrc = layout.buildDirectory.dir('generated/legacy-pairs/kotlin')
+def convertedSrc = layout.buildDirectory.dir('generated/converted-pairs/kotlin')
+
+// The reference app's two screens, legacy (reference/inventory/app) and converted by the tool (no hand edit): the
+// whole-screen comparison.
+def screens = [
+  rootProject.file('reference/inventory/app/src/jsMain/kotlin/screens/item.kt'),
+  rootProject.file('reference/inventory/app/src/jsMain/kotlin/screens/inventory.kt'),
+]
+
+def copyRaw = tasks.register('copyPairs', Copy) {
+  from('src/legacyPairs')
+  from(screens) { into('screens') }
+  into(rawDir)
+}
+def convertPairs = tasks.register('convertPairs', JavaExec) {
+  description = 'Runs the migration tool on the pairs and the reference app screens (it fails if it reports anything).'
+  dependsOn(copyRaw)
+  classpath = configurations.migrateTool
+  mainClass = 'dev.keliver.portal.migrate.MainKt'
+  inputs.dir(rawDir)
+  outputs.dir(convertedRaw)
+  doFirst {
+    project.delete(convertedRaw)
+    project.copy { it.from(rawDir); it.into(convertedRaw) }
+    args = ['--write', convertedRaw.get().asFile.absolutePath]
+  }
+}
+def legacyCopy = tasks.register('legacyPairsSource', Copy) {
+  from(rawDir)
+  into(legacySrc)
+  filter { line -> line.replace('package pictures.pairs', 'package pictures.legacy').replace('package inventory.screens', 'package pictures.legacy.screens') }
+  dependsOn(copyRaw)
+}
+def convertedCopy = tasks.register('convertedPairsSource', Copy) {
+  from(convertedRaw)
+  into(convertedSrc)
+  // The filter below is code Gradle cannot see: changing it must change this input (v1: the StyledText shim).
+  inputs.property('filterVersion', 'v1')
+  filter { line ->
+    line.replace('package pictures.pairs', 'package pictures.converted')
+      .replace('package inventory.screens', 'package pictures.converted.screens')
+      // The recipe has no host here: StyledTextShim.kt (the recipe's body on the generated API) stands in for it.
+      .replace('import dev.keliver.legacy.recipes.StyledText', '// StyledText: pictures.converted.screens.StyledText (StyledTextShim.kt)')
+  }
+  dependsOn(convertPairs)
+}
+sourceSets.test.kotlin.srcDir(legacySrc)
+sourceSets.test.kotlin.srcDir(convertedSrc)
+tasks.named('compileTestKotlin') { dependsOn(legacyCopy, convertedCopy) }
+
+tasks.named('test').configure {
+  // The document and the table are read through File(): declared inputs, or an edit leaves the test UP-TO-DATE.
+  def doc = rootProject.file('docs/MIGRATION_TOOL.md')
+  systemProperty('dev.keliver.pictures.doc', doc.absolutePath)
+  inputs.file(doc).withPropertyName('migrationToolDoc')
+  def members = rootProject.file('portal-migrate/src/main/resources/dev/keliver/migrate/legacy-members.json')
+  systemProperty('dev.keliver.pictures.members', members.absolutePath)
+  inputs.file(members).withPropertyName('legacyMembers')
+  // Where the pictures are written when -Pkeliver.pictures.out=<dir> is given.
+  if (project.hasProperty('keliver.pictures.out')) {
+    systemProperty('dev.keliver.pictures.out', project.property('keliver.pictures.out'))
+  }
+  maxHeapSize = '1g'
+}
+
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude('build/**', 'src/legacyPairs/**')
+    }
+  }
+}

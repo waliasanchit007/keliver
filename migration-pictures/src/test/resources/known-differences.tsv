@@ -1,0 +1,27 @@
+# MS4-31 (docs/MIGRATION_TOOL.md, "The picture comparison"): every pair whose converted picture is NOT equal to the legacy one.
+# A pair that is not listed must be equal (size and every text and clickable within 0.5 dp, every text's colour within 8 per
+# channel, under 0.02 % of the window's pixels different). A pair that is listed must show a difference (a named one that has
+# gone fails), name only differences the document lists (its "known differences" table), and stay within the bounds below;
+# `-` means that measurement must be equal. The bounds are what the pair measured, rounded up with a margin, in dp (size: the
+# content's width or height; move: a text or clickable's edge), per channel (ink), in per cent of the window (pixels).
+# A bound looser than twice what its pair measures, plus a little, fails: tighten it when a difference shrinks.
+# The texts, their order and the clickables are not here: they may never differ.
+#
+# pair	known differences	size dp	move dp	ink	pixels %
+Divider	fill-in-wrapping-parent	391	-	-	0.7
+VerticalDivider	fill-in-wrapping-parent	571	-	-	0.5
+FillWidthAspect	fill-in-wrapping-parent	365	365	-	-
+Corners	fill-in-wrapping-parent	563	563	-	21.3
+FillMaxSize	fill-in-wrapping-parent	571	571	-	-
+ListItem	listitem-width	265	265	-	0.3
+ListItemHeadlineOnly	listitem-width	256	-	-	-
+TabRow	tab-indicator	-	-	-	0.5
+Dialog	dialog-width	-	125	-	-
+Card	text-colour-in-container	-	-	40	0.2
+ElevatedCard	text-colour-in-container	-	-	40	0.3
+OutlinedCard	text-colour-in-container	-	-	40	0.2
+Surface	text-colour-in-container	-	-	40	0.2
+ScrollColumn	scroll-fill-centres	-	286	-	0.5
+LazyRow	lazy-row-box	21	-	-	-
+screen:item-long-name	text-wraps	31	31	-	12.2
+screen:inventory	listitem-width	60	222	-	0.3
