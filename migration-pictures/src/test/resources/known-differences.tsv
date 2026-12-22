@@ -10,6 +10,8 @@
 # `*` in the pixels column: not gated, because the share is the glyphs' own area (a font changes it) and the size, the
 # move and the ink are gated. The texts, their order and the clickables are not here: they may never differ.
 #
+# screen:item-long-name's move is "where the second line ends": CI's Linux font measures 195 dp, a Mac's less (2026-12-22).
+#
 # pair	known differences	size dp	move dp	ink	pixels %
 Divider	fill-in-wrapping-parent	327	-	-	0.5
 VerticalDivider	fill-in-wrapping-parent	460	-	-	0.35
@@ -28,5 +30,5 @@ ScrollColumn	scroll-fill-centres	-	232	-	0.45
 LazyRow	lazy-row-box	20	-	-	-
 StyledTextMaxLines	text-wraps	28	525	-	*
 StyledTextEllipsis	text-wraps	-	525	-	*
-screen:item-long-name	text-wraps	28	175	-	*
+screen:item-long-name	text-wraps	28	215	-	*
 screen:inventory	listitem-width	78	208	-	*
