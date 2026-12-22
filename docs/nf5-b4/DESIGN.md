@@ -69,6 +69,24 @@ B4a: **nothing.** B4 as a whole: `Modifier.revealsPrepared(kind)` on a row that 
 means no reveal) and, only in a custom shell with its own back button, `Modifier.revealBack()` (`KeliverNavBackButton` does it itself);
 the kind declaration itself is B2's. No other app code changes.
 
+## 4b. What B4b decided (2026-12-22)
+
+- **`Declining` draws the shell, not the entry shown at the tap.** 3.2 and the prototype keep the shell inert until what replaces
+  it is effective ("no list frame shows between"); only `Cancelled` (and an entry removed by the guest) draws the entry shown at the
+  tap. `display()` in `Retained.kt` is the one function that says so, and `aDeclineForAnotherKindKeepsTheShell...` pins it.
+- **Input is consumed at the event, not from a modifier composed for it.** A modifier added when the state turns inert would wait
+  for the next frame, and H4's second finger lands in the frame of the click. The container's one pointer handler (already
+  there for the idle-measure rule) reads `revealMachine.inert` at each event and consumes; a scrim over the inert entry keeps a
+  finger that goes down later from reaching it (a node that takes a hit keeps its siblings out of the hit test). A finger that
+  went down on the shell never clicks the live entry: the hit path of that finger was the scrim.
+- **The indicator is a default, no slot.** `revealIndicator` as a slot would be a schema member (extras level 7+); nothing asks for it
+  yet. It is a thin indeterminate bar at the top of the shell, from `REVEAL_LIMIT` less 300 ms or at once at a press.
+- **The started signal is `HostStarted`** (public, `LocalHostStarted`), fed by two seams, `onAndroidLifecycleEvent` (ON_START and
+  ON_STOP; ON_PAUSE does not stop) and `onIosSceneState` (foreground active or inactive is started). No template provides it yet
+  (B4d, with the callback it also needs from the host).
+- **The container never sends `reveal(t)`:** that is B4c's one task with the click. It sends `cancelReveal` and `revealLive`, and
+  hands every effect to `revealEffectSink` (B4c, B4d, B4f).
+
 ## 5. Owner questions (each with a recommendation)
 
 1. **When do the templates declare `reveal@1`?** Recommendation: in B4f, together for Android and iOS, only after B4g's simulator check
