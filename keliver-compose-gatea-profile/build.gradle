@@ -112,8 +112,9 @@ def ziplineCompile = tasks.named('compileProductionExecutableKotlinJsZipline')
 // -PprofileBundle=<dir>: run an already built (and copied) bundle instead of building one, so two builds of the
 // guest (main's generator and a change) can be measured interleaved, run after run, without rebuilding.
 def savedBundle = providers.gradleProperty('profileBundle')
-// -PsaveTo=<dir>: copy the built bundle there (for -PprofileBundle later).
-tasks.register('saveBundle', Sync) {
+// -PsaveTo=<dir>: copy the built bundle there (for -PprofileBundle later). A Copy, not a Sync: a Sync deletes
+// everything else in the directory (a second bundle, a log).
+tasks.register('saveBundle', Copy) {
   dependsOn(ziplineCompile)
   from(ziplineCompile.flatMap { it.outputDir })
   into(providers.gradleProperty('saveTo').orElse(layout.buildDirectory.dir('saved-bundle').map { it.asFile.path }))
