@@ -261,6 +261,9 @@ tasks.matching { it.name == 'jvmTest' }.configureEach {
     .withPropertyName('productLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   // ProductCorpusFrameGateTest (MS4-36) reads its expected list from the working directory.
   inputs.file('frame-gate.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
+  // RetainedEmitterLockTest (NF5 B4a) pins the hand-written retained container emitter against the extras lock.
+  inputs.files(rootProject.files('keliver-compose-generator/core-extras.lock.json'))
+    .withPropertyName('extrasLock').withPathSensitivity(PathSensitivity.RELATIVE)
   // The Shell pass (MS4-36 slice 2c, item 10) has its own list.
   inputs.file('frame-gate-shell.expected.txt').withPropertyName('frameGateShellExpected').withPathSensitivity(PathSensitivity.RELATIVE)
 }

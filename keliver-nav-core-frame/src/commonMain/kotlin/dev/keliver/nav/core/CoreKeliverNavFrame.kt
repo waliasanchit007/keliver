@@ -24,8 +24,8 @@ import dev.keliver.compose.RedwoodComposeContent
 import dev.keliver.compose.RedwoodComposeNode
 import dev.keliver.compose.WidgetNode
 import dev.keliver.compose.core.compose.ExtraContentEpoch
-import dev.keliver.compose.core.compose.ExtraRetained
 import dev.keliver.compose.core.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.widget.ExtraRetained as ExtraRetainedWidget
 import dev.keliver.compose.core.widget.ExtraRetainedEntry as ExtraRetainedEntryWidget
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
 import dev.keliver.compose.foundation.layout.fillMaxSize
@@ -33,7 +33,10 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavEntryState
-import dev.keliver.nav.KeliverNavKindFrame
+import dev.keliver.nav.KeliverNavRevealEvents
+import dev.keliver.nav.KeliverNavRevealFrame
+import dev.keliver.nav.KeliverNavRevealStackParams
+import dev.keliver.nav.KeliverNavRevealWire
 
 /**
  * The stock frame of keliver-nav's prepared screens on the **core** schema (NF5 B2, docs/nf5-b2/DESIGN.md 5.4): the
@@ -49,10 +52,22 @@ import dev.keliver.nav.KeliverNavKindFrame
  */
 @ExperimentalKeliverNavKindApi
 @OptIn(ExperimentalKeliverNavRetentionApi::class)
-public object CoreKeliverNavFrame : KeliverNavKindFrame {
+public object CoreKeliverNavFrame : KeliverNavRevealFrame {
   @Composable
   override fun HostStack(backHandled: Int, onBack: (entryId: String) -> Unit, content: @Composable () -> Unit) {
-    ExtraRetained(backHandled = backHandled, onBack = onBack, modifier = Modifier.fillMaxSize()) { content() }
+    // Not the generated `ExtraRetained(...)`: since extras level 6 it sets the reveal's five members too, defaults included,
+    // and an app without reveals must send what it always sent (a golden in core-composeui holds that).
+    RetainedStack(backHandled, onBack, null, null, content)
+  }
+
+  @Composable
+  override fun RevealStack(
+    backHandled: Int,
+    onBack: (entryId: String) -> Unit,
+    reveal: KeliverNavRevealStackParams,
+    content: @Composable () -> Unit,
+  ) {
+    RetainedStack(backHandled, onBack, reveal.wire, reveal.events, content)
   }
 
   @Composable
@@ -156,6 +171,65 @@ private fun SubcomposedEntry(
       set(onNode) { it(this) }
     },
     content = {},
+  )
+}
+
+/**
+ * The retained container, as the generated `ExtraRetained` composable emits it up to extras level 5: the two properties, the
+ * modifier and the entries. With [wire] and [events] it sets the reveal's members as well (level 6): the guest's two texts, and
+ * the three events forwarded to keliver-nav. Without them it sets none, so the container's node is exactly what it was.
+ */
+@OptIn(RedwoodCodegenApi::class)
+@Composable
+private fun RetainedStack(
+  backHandled: Int,
+  onBack: (String) -> Unit,
+  wire: KeliverNavRevealWire?,
+  events: KeliverNavRevealEvents?,
+  content: @Composable () -> Unit,
+) {
+  val modifier = remember { Modifier.fillMaxSize() }
+  val reveal = remember(events) { events?.let { e -> { token: Int, key: String -> e.reveal(token, key) } } }
+  val cancel = remember(events) { events?.let { e -> { token: Int -> e.cancelReveal(token) } } }
+  val live = remember(events) { events?.let { e -> { token: Int -> e.revealLive(token) } } }
+  RedwoodComposeNode<KeliverComposeCoreWidgetFactoryOwner<Any>, ExtraRetainedWidget<Any>, Any>(
+    factory = { it.KeliverComposeCore.ExtraRetained() },
+    update = {
+      set(backHandled) {
+        recordChanged()
+        widget.backHandled(it)
+      }
+      set(onBack) {
+        recordChanged()
+        widget.onBack(it)
+      }
+      if (wire != null) {
+        set(wire.answers) {
+          recordChanged()
+          widget.revealAnswers(it)
+        }
+        set(wire.ack) {
+          recordChanged()
+          widget.revealAck(it)
+        }
+        set(reveal) {
+          recordChanged()
+          widget.reveal(it)
+        }
+        set(cancel) {
+          recordChanged()
+          widget.cancelReveal(it)
+        }
+        set(live) {
+          recordChanged()
+          widget.revealLive(it)
+        }
+      }
+      set(modifier, WidgetNode.SetModifiers)
+    },
+    content = {
+      Children(ExtraRetainedWidget<Any>::entries) { content() }
+    },
   )
 }
 
