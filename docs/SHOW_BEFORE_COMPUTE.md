@@ -988,6 +988,10 @@ between them) it answers:
   guest busy) → `Decline(cancelled)`, with `cancelAcked = t`, and the click's navigation already
   undone in the same composition.
 
+The answer is read in the composition that declares the entry's new state (a snapshot-backed wire whose answers already
+include the pending one), so both leave in one batch. **A new `reveal` answers an older unanswered token first**, from
+the stack as it is, so no token goes unanswered; a host that keeps one token outstanding never triggers this.
+
 **What the guest's cancel undoes (H2, M1): token t's navigation, and only while it is in effect.**
 On `cancelReveal(t)`, keliver-nav compares its stack with the one it recorded at `reveal(t)`. If
 the stack still holds what t's click pushed on top of the recorded one (a bound detail, or a login
@@ -1045,6 +1049,7 @@ navigation, `Pending` until its content lands, and then drawn in its content's f
 click is in the ack's own batch, `e_ack` is still e+2 (the epoch right after the cancel, L1), the
 host applies e+3 with it, so `Cancelled` ends, and item 8 is drawn, in the frame item 8's content is
 applied (a batch later if its content lags: `Pending` until then): no extra frame either way.
+**Correction (S6, round 6):** this holds when the entry the cancel parked has composed its park before item 8's click; with no frame between cancel and click (one task) the park has not composed, so keliver-nav composes item 8 **fresh** (S1's rule for a park that has not composed) and disposes the revealed entry, and the ack lists the revealed entry at e+2 all the same; item 8 is then a plain navigation to a new entry, not `(Shown, e+3)` of the revealed one. B4's I13 timed test must cover both orders.
 
 **If the revealed entry disappears** while `Revealed` or `Binding` (M2: the guest dropped it on
 memory pressure or in the background, reset its navigation on a logout, or the click bound a fresh
