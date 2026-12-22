@@ -158,6 +158,7 @@ public final class dev/keliver/nav/KeliverNavKind {
 	public final fun getPaneTitle ()Lkotlin/jvm/functions/Function0;
 	public final fun getRevealable ()Z
 	public final fun getSamples ()Ljava/util/List;
+	public final fun noteRevealMark ()V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -273,6 +274,7 @@ public abstract interface class dev/keliver/nav/KeliverNavRevealFrame : dev/keli
 public final class dev/keliver/nav/KeliverNavRevealStackParams {
 	public static final field $stable I
 	public final fun getEvents ()Ldev/keliver/nav/KeliverNavRevealEvents;
+	public final fun getStarted ()Z
 	public final fun getWire ()Ldev/keliver/nav/KeliverNavRevealWire;
 	public fun toString ()Ljava/lang/String;
 }
