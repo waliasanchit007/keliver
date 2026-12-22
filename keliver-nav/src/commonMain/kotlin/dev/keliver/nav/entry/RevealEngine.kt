@@ -144,7 +144,9 @@ internal class RevealEngine<R : Any>(
       !pushedByToken(rec) -> RevealOutcome.Decline(RevealDeclineReason.NoNavigation)
       else -> {
         val top = controller.entries.last()
-        if (rec.kindId != null && top.kindEntry?.kind?.id == rec.kindId) {
+        // The kind of the pushed route, not of its entry: a fresh entry composed inline (nothing was prepared) is a bind of
+        // the kind too, with its own key, and the host treats a key that is not the revealed one as `otherKind`.
+        if (rec.kindId != null && kinds.kinds?.kindOf(top.route)?.id == rec.kindId) {
           RevealOutcome.Bind(top.id.toString())
         } else {
           RevealOutcome.Decline(RevealDeclineReason.OtherKind)
