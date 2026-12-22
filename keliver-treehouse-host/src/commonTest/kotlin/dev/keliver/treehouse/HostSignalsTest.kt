@@ -178,8 +178,7 @@ class HostSignalsTest {
     override fun close() {}
   }
 
-  private class Session(dispatchers: TreehouseDispatchers, appScope: CoroutineScope) :
-    CodeSession<FakeAppService>(dispatchers, FakeEventPublisher(), appScope, FakeAppService("app", EventLog())) {
+  private class Session(dispatchers: TreehouseDispatchers, appScope: CoroutineScope) : CodeSession<FakeAppService>(dispatchers, FakeEventPublisher(), appScope, FakeAppService("app", EventLog())) {
     override val hostProtocol: HostProtocol get() = error("not used")
     override val guestProtocolVersion: RedwoodVersion get() = hostRedwoodVersion
 

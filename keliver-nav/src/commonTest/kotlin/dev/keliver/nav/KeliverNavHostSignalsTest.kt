@@ -74,6 +74,7 @@ class KeliverNavHostSignalsTest {
       hub.dispatch(HostSignalCodes.INPUT_ACTIVE)
       r.quiet(5_000)
       assertEquals(emptyList(), r.calls(), "the touch-down arrived: nothing starts, however long the finger stays")
+      assertFalse(r.h.framesAsked, "a signal costs the guest no frame: it only writes the gate's own state")
       hub.dispatch(HostSignalCodes.INPUT_IDLE)
       r.quiet(299, 2)
       assertEquals(emptyList(), r.calls(), "the finger is up: the quiet period has not passed")

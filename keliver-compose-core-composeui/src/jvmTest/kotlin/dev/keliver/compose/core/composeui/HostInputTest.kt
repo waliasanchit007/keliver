@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Keliver contributors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use file except in compliance with the License.
+ * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
@@ -24,11 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import dev.keliver.widget.compose.HostInput
@@ -59,9 +59,11 @@ class HostInputTest {
     setContent {
       ProvideHostInput(onChange = { changes += it }) { host ->
         input = host
-        if (moving != null) androidx.compose.runtime.DisposableEffect(host) {
-          val registration = host.registerScroll(moving)
-          onDispose { registration.close() }
+        if (moving != null) {
+          androidx.compose.runtime.DisposableEffect(host) {
+            val registration = host.registerScroll(moving)
+            onDispose { registration.close() }
+          }
         }
         Box(Modifier.fillMaxSize().then(if (observed) Modifier.observeHostInput(host) else Modifier).testTag("root")) {
           Box(Modifier.size(100.dp).testTag("child"))
