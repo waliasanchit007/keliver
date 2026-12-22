@@ -786,12 +786,6 @@ public final class dev/keliver/compose/extras/PressKt {
 	public static final fun pressSignal (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Ldev/keliver/Modifier;
 }
 
-public final class dev/keliver/compose/extras/RevealsPreparedWireKt {
-	public static final fun entryKindWire (Ldev/keliver/Modifier;Ljava/lang/String;)Ldev/keliver/Modifier;
-	public static final fun revealBackWire (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
-	public static final fun revealsPreparedWire (Ldev/keliver/Modifier;Ljava/lang/String;)Ldev/keliver/Modifier;
-}
-
 public final class dev/keliver/compose/extras/ShimmerKt {
 	public static final fun Shimmer (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)V
 }
