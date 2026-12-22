@@ -293,6 +293,17 @@ internal class RevealStateMachine(private val clock: () -> Long) {
     return effects
   }
 
+  /** Milliseconds since the tap while the shell is inert (`Revealed`, `Binding`, `Declining`), counted as the limits are; else null. */
+  fun sinceTap(): Long? {
+    val start = when (val r = state) {
+      is RevealState.Revealed -> r.start
+      is RevealState.Binding -> r.start
+      is RevealState.Declining -> r.start
+      else -> return null
+    }
+    return elapsed() - start
+  }
+
   /** Whether the reveal's indicator shows: from `REVEAL_LIMIT` less 300 ms after the tap, or at a press on the shell, while it is up. */
   fun indicatorVisible(shellPressed: Boolean): Boolean {
     val start = when (val r = state) {

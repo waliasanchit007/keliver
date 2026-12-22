@@ -218,6 +218,9 @@ internal class ComposeUiExtraRetained :
   /** Whether the default indicator is up; written by the frame loop and by a press on the shell, read in composition. */
   private var indicatorOn by mutableStateOf(false)
 
+  /** B4e: whether the inert shell's one node is a live region yet (from [REVEAL_LIVE_REGION_DELAY_MS] after the tap); the frame loop writes it. */
+  private var liveRegionOn by mutableStateOf(false)
+
   private val revealView = object : RevealView {
     override val answers: List<RevealAnswer> get() = revealAnswers
     override val ack: RevealAck? get() = revealAck
@@ -291,6 +294,12 @@ internal class ComposeUiExtraRetained :
     applyRevealEffects(revealMachine.resolve(revealView))
     if (!revealMachine.inert) shellPressed = false
     indicatorOn = revealMachine.indicatorVisible(shellPressed)
+    liveRegionOn = (revealMachine.sinceTap() ?: -1L) >= REVEAL_LIVE_REGION_DELAY_MS
+  }
+
+  /** B4e: the escape gesture on the shell's one node is the reveal's back. */
+  private fun revealEscape() {
+    revealBack()
   }
 
   /** The machine's effects: the sends here (reveal itself goes with the click, in B4c's one task), all of them on to the sink. */
@@ -331,6 +340,7 @@ internal class ComposeUiExtraRetained :
     applyRevealEffects(revealMachine.reset())
     shellPressed = false
     indicatorOn = false
+    liveRegionOn = false
   }
 
   /** Whether the default indicator is on screen now (an inert shell, once its time has come or a finger pressed on it). */
@@ -517,7 +527,7 @@ internal class ComposeUiExtraRetained :
         }
         // The layer over the shell is a sibling of the entries, after them (so on top, and hit first), and not part of the entry's
         // slot: the entry's constraints and size are the ones it had before the tap. New touches meet it first and stop there.
-        if (inert) InertLayer(onPress = ::onShellPressed, indicator = indicatorOn)
+        if (inert) InertLayer(onPress = ::onShellPressed, indicator = indicatorOn, live = liveRegionOn, onDismiss = ::revealEscape)
       },
     ) { measurables, constraints ->
       counts.layouts++
