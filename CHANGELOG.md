@@ -172,7 +172,7 @@ unless built with `-PkeliverLegacy`. When they are deleted is not decided (docs/
 ## 0.5.0: the running log (unreleased)
 
 One entry per change, with its pull request. The block above is the summary. **This log is incomplete:** the pull
-requests merged from 2026-12-13 to 2026-12-20 (#432 to #519, 12 days) have no entry here yet; their records are in
+requests merged from 2026-12-13 to 2026-12-20 (#432 to #519) have no entry here yet; their records are in
 docs/MS4_PLAN.md and the pull request texts. Those of 2026-12-21 and 2026-12-22 (#520 to #553) are below; docs-only
 pull requests (#524, #525, #527) have none.
 

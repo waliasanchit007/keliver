@@ -1181,6 +1181,42 @@ their required checks pass (Standing constraints, below).
 
 ## Next action
 
+**2026-12-22 (records fold: PRs #520 to #553, merged 2026-12-21 and 2026-12-22; `main` at `53cd6af6c`).** This entry
+supersedes the open lists of the older entries below where they differ. Status rows are above; the CHANGELOG has the
+entries and a 0.5.0 block for a new adopter.
+- **Not folded:** #432 to #519 (2026-12-13 to 2026-12-20) have no Status rows or CHANGELOG entries. Fold them from
+  `docs/MS4_PLAN.md`'s rows and the pull request texts before the candidate (about 0.5 to 1 agent-day, an estimate).
+- **Check first:** root `apiCheck` on `main`. #553's text said four modules' dumps (keliver-nav, keliver-nav-core-frame,
+  keliver-compose-core-compose, keliver-widget) were not updated on the stack after #552; the merge's own checks
+  were not read here.
+- **NF5 (B), the work that is left:** B2 S2 (sections, `Slot`, a presenter, events), S3 and S8 (the list kind, option
+  (iii) or (iv)), S5's rest (the layout assertion, about 1.2 agent-days, and the sections' assertions, 0.7), S10's host
+  counts; B3b (the host sends touch-down, background and memory events; until then preparation is not for users); B4d
+  (back), B4f (templates declare `keliver.nav.reveal@1`, telemetry), B4g (phone checks, iOS inactive scene); B5. Then
+  the A12 and iPhone sessions of C11, C14 and C15: the kit (#531) is built and not run on a phone.
+- **Owner's questions, open:**
+  - NF5 B2: scope (about 19.5 agent-days for all, 12.0 for the simple kind only), Q3's split, Q9 together with MS4-40's
+    Q1, Q12 (the tap during a running call), and the quick yeses Q5 and Q10 (#527).
+  - Publish `dev.keliver:keliver-nav-testing` with the 0.5.0 libraries? Recommended yes, still experimental (#546).
+  - `ListItem` in the migration tool: keep `.fillMaxWidth()` or drop it (#540).
+  - U83: confirm hosting the app's own component group in the editor (4 to 6 agent-days) as the end state, and the
+    recipe table as a bridge only (#539).
+  - MS4-51b: is a frozen animated value in the first second acceptable for lambdas nothing can seed, and does the host
+    keep remembered forms across launches (#541)?
+  - MS4-40: does it wait for B2's S2, or pay about 1 day to run on its plan day (#525)?
+- **Maintainer, to run:** `reference/inventory/ci/local-maven/route-test.sh` and the two kind rows of #547 by hand
+  (`reference-app.yml` and `ios-host.yml`, `libraries=local-maven`, `nf5_kind`): never run. `scripts/keliver-lock-levels-check.py`
+  was not run for #523, #526 or #528. The nightly of 2026-12-21 ran both local-maven legs green on `44009e457`
+  (docs/MS4_PLAN.md, C7).
+- **The candidate** still needs: C1 to C12 and C14 to C16 as in `docs/MS4_PLAN.md` section 3; the freeze (a release
+  step); the size measurement (nothing since 2026-12-04's link map); C7 against the candidate; the CHANGELOG block
+  filled in (below). Nothing here promises a date.
+- **For the CHANGELOG at the candidate:** the version and the date; the final toolchain list; the numbers that are
+  estimates today (the A12 figures, the size figures) replaced by the candidate's measurements; what `session()` and
+  `discardPrefetched()` finally are (the Android template still has `discardPrefetched()`, and the cached frame's
+  `session(id)` is off as shipped); the tools release that carries `keliver-migrate`; the state of the reveal and of
+  preparation; KNOWN_BUGS re-read; #432 to #519 folded into the log.
+
 **2026-12-05 (records fold: PRs merged since #375, #373–#394).**
 - **Merged, folded above (IST dates; merge shas in the Status rows):**
   - L1 (product spine, MS4): #373 (MS4-05a, corpus), #374 (MS4-51a note, 12-04), #377 (MS4-16, Material 3 part 1), #381 (MS4-29a), #382 (MS4-29b, editor ingest on by default), #383 (MS4-17, inputs), #388 (follow-ups from the 12-04 reviews).
