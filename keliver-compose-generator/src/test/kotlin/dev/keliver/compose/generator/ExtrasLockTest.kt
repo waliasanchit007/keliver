@@ -20,6 +20,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** The extras' level history (levels 4 to 7) is pinned until the freeze: once the frozen copy exists the reset has rewritten it. */
+internal fun extrasHistoryIsPinned(copyExists: Boolean): Boolean = !copyExists
+
 /** MS4-23 (design §33.2): the hand-written extras' lock, the `extras` key of `keliver.compose`. */
 class ExtrasLockTest {
   private val core = loadConfig(File("core.json"))
@@ -73,11 +76,23 @@ class ExtrasLockTest {
   /**
    * The pre-freeze reset (C3a, RELEASING.md row F2) deletes the extras lock and regenerates it at level 1 with every `since` 1:
    * the level history the tests below pin (levels 4 to 7) is gone by design, so they are SKIPPED (visible in the report, not
-   * passed) on a lock below the level they pin. The freeze's own guards (the append-only check against the frozen copy, the
-   * level-went-backwards check) do not depend on the history.
+   * passed) once the FROZEN COPY exists, never by the level's number: after the freeze a third addition brings the lock back to
+   * level 4, which would revive the level-4 test against a lock whose `since` is 1. The freeze's own guards (the append-only
+   * check against the frozen copy, the level-went-backwards check) do not depend on the history.
    */
   private fun historyUpTo(level: Int) =
-    org.junit.Assume.assumeTrue("the extras lock was reset (C3a): its level history below $level is gone", checkedIn.level >= level)
+    org.junit.Assume.assumeTrue("the extras lock was frozen (C3a): its level history up to $level is gone", extrasHistoryIsPinned(frozenCopyExists))
+
+  private val frozenCopyExists = File("src/test/resources/product-0.5.0/core-extras.lock.json").exists()
+
+  /** The rule itself, with the copy's existence as its only input: a lock at the old level number after the freeze is still skipped. */
+  @Test fun theHistoryTestsSkipWhenTheFrozenCopyExistsWhateverTheLevel() {
+    for (level in 1..9) {
+      val lock = checkedIn.copy(level = level)
+      assertEquals(false, extrasHistoryIsPinned(copyExists = true), "a lock at level ${lock.level} with the copy in the tree")
+      assertEquals(true, extrasHistoryIsPinned(copyExists = false), "a lock at level ${lock.level} before the freeze")
+    }
+  }
 
   @Test fun theEntryStatesAreLockedAtLevelFourWithDefaults() {
     historyUpTo(4)
@@ -245,14 +260,16 @@ class ExtrasLockTest {
    * its `since` above its extra's still marks it as added later, and without a default it is refused.
    */
   @Test fun aMemberAddedLaterWithoutADefaultIsRefusedEvenWhenTheLockAlreadyHasIt() {
-    val fling = checkedIn.modifiers.getValue("516")
+    // A fixture made by hand, so the rule stays guarded after the C3a reset (the real lock has every `since` at 1 then):
+    // the extra is at level 1, the member at level 2, and the lock at level 2.
+    val real = checkedIn.modifiers.getValue("516")
+    val fling = real.copy(since = 1, members = real.members + ("property:fling" to real.members.getValue("property:fling").copy(since = 2, default = true)))
+    val lock = checkedIn.copy(level = maxOf(checkedIn.level, 2), modifiers = checkedIn.modifiers + ("516" to fling))
     val member = fling.members.getValue("property:fling")
-    // After the C3a reset the member and its extra share level 1: nothing marks it as added later.
-    org.junit.Assume.assumeTrue("the extras lock was reset (C3a): the member's later level is gone", member.since > fling.since)
     assertTrue(member.since > fling.since && member.default, "$member")
-    assertEquals(emptyList(), update(checkedIn).second)
+    assertEquals(emptyList(), update(lock).second)
     val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = false)
-    val problems = update(checkedIn, defaults = noDefault).second
+    val problems = update(lock, defaults = noDefault).second
     assertTrue(problems.any { "ExtraAnchoredDraggable" in it && "property:fling" in it && "has no default" in it }, "$problems")
   }
 
