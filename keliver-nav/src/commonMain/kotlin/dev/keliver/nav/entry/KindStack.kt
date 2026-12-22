@@ -28,11 +28,11 @@ import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavEntryLifecycle
 import dev.keliver.nav.KeliverNavEntryState
+import dev.keliver.nav.KeliverNavKindFrame
+import dev.keliver.nav.KindPlan
 import dev.keliver.nav.LocalKeliverNavEntryLifecycle
 import dev.keliver.nav.LocalKeliverNavEntryShows
 import dev.keliver.nav.LocalKeliverNavEntryVisit
-import dev.keliver.nav.KeliverNavKindFrame
-import dev.keliver.nav.KindPlan
 import dev.keliver.nav.NavEntry
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
