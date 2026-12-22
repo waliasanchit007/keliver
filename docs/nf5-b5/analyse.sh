@@ -302,6 +302,8 @@ END {
     ex = kextras[k]; sub(/^--ei /, "", ex); if (ex == "") ex = "-"
     printf "OPENS  %-7s %-6s %s %-14s %s\n", kstage[k], karm_[k], ksize[k], ex, mixtxt(k)
     if (plive[k] > 0) printf "         (%d of the parked opens were also revealed live by the container)\n", plive[k]
+    # The older proxy, for every reveal row: the shell was drawn before the data (the first draw more than 8 ms before the data draw).
+    if (revarm(karm_[k]) && paired[k] > 0) printf "         shell drawn before the data on %d of %d opens (the proxy; the container s own counts above are the proof)\n", shellFirst[k] + 0, paired[k]
     own = ownof(karm_[k])
     if (kstep[k] == "open" && wtot[k] > 0 && wc[k, own] * 2 < wtot[k]) printf "!! %s %s %s: only %d of %d opens were %s: the rows of this arm are NOT MEASURED\n", kstage[k], karm_[k], ksize[k], wc[k, own] + 0, wtot[k], own
   }
