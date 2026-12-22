@@ -124,6 +124,9 @@ internal class ComposeUiExtraRetained :
 
   override val entries: ScopedChildren = ScopedChildren()
 
+  /** What the container's layout and frame loop did (plain counters, not state; a test reads them, nothing else does). */
+  internal val counts = RetainedCounts()
+
   override fun backHandled(backHandled: Int) {
     guestHandled = backHandled
     if (backHandled >= sent) hostShown = null
@@ -309,6 +312,7 @@ internal class ComposeUiExtraRetained :
         }
       },
     ) { measurables, constraints ->
+      counts.layouts++
       // Only the shown entry is placed: a hidden one is not laid out, drawn or hit. Decided HERE, from the state as the
       // composition left it, not from `shown` read before the entries' own content composed: a section registers with its
       // entry while that content composes (NF5 B0b), after this container read the entry as effective, and this frame
@@ -316,6 +320,7 @@ internal class ComposeUiExtraRetained :
       // (semantics, focus) is corrected by the next recomposition, one frame later. State read here is observed.
       val shownNow = shownIndex
       val placeable = measurables.getOrNull(shownNow)?.measure(constraints)
+      if (placeable != null) counts.measured++
       // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
       // frame only places it. The read of `input.active` lays this out again when the finger lifts; it is not read
       // for a guest that declares no state (`&&` short-circuits), so an old guest never re-lays out on a touch.
@@ -323,10 +328,14 @@ internal class ComposeUiExtraRetained :
       // tree's layout. B3's "user input active" signal (touch down or a fling runs) replaces this container-local read.
       if (statesDeclared && !input.active) {
         for (index in measurables.indices) {
-          if (index != shownNow && effectiveState(index) == EffectiveState.Prepared) measurables[index].measure(constraints)
+          if (index != shownNow && effectiveState(index) == EffectiveState.Prepared) {
+            measurables[index].measure(constraints)
+            counts.measured++
+          }
         }
       }
       layout(placeable?.width ?: constraints.minWidth, placeable?.height ?: constraints.minHeight) {
+        if (placeable != null) counts.placed++
         placeable?.place(0, 0)
       }
     }
@@ -543,6 +552,14 @@ internal enum class EffectiveState(val drawable: Boolean) {
   Retained(true),
   Prepared(false),
   Pending(false),
+}
+
+/** NF5 B4b: how often the container laid out, measured and placed an entry, and how many frames its reveal loop asked for. */
+internal class RetainedCounts {
+  var layouts = 0
+  var measured = 0
+  var placed = 0
+  var framesAsked = 0
 }
 
 private class InputActive {
