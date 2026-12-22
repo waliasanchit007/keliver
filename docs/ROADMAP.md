@@ -568,6 +568,12 @@ the 2026-10-27 documentation audit. No security or data-loss defect is open
 15. **App components (tag 100) on the editor canvas.** The canvas has no interpreter for an app's own
     `@KeliverAppComponent`s (e.g. the `StyledText` recipe); until this step they are drawn as a placeholder.
     About 1 agent-day, after MS4-32 slice 3; a follow-up row of its own.
+    **State 2026-12-22 (U83, PR #539):** the `StyledText` recipe is drawn from a table (`RecipeExpansions`, experimental,
+    fingerprint-guarded; an edited recipe or any other app component with a host-Compose body is a labelled box).
+    **End state (not 0.5.0): host the app's own component group in its editor**, so the canvas draws the app's own widget
+    (`GenStyledText1`) from the app's own compiled code and nothing can drift. 4–6 agent-days; the first question is whether
+    the app's `compose` and `composeui` modules can get a `wasmJs` target (a reviewer's plausibility check is conditional
+    on it). It replaces the table.
 
 ### Priorities of 2026-09-23 (superseded)
 

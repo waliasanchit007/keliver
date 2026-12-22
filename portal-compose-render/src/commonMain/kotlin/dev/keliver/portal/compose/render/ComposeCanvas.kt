@@ -148,6 +148,7 @@ public interface CanvasComponent {
    * for a component whose definition is not read as a [body]: an app component is the host's own Compose code (`Int.sp`, a
    * derived `val`, `when`), which the ingest does not read. Used only when [body] is null; null, or a null result: the placeholder.
    */
+  @ExperimentalRecipeExpansions
   public val expand: ((args: Map<String, Any?>) -> DocNode.Widget?)? get() = null
 }
 
@@ -281,6 +282,7 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
     val given = node.props[p]
     args[p] = if (given != null) instanceArgument(given, items, env) else component.defaults[p]
   }
+  @OptIn(ExperimentalRecipeExpansions::class)
   val body = component.body ?: if (cycle) null else component.expand?.invoke(args)
   // The instance's own modifiers: the Compose elements are drawn on the box around the expansion (the placeholder's own box
   // when it is one); any other (a legacy-shaped modifier, which a generated screen's instance gets from the recognizer) is reported.
@@ -296,7 +298,7 @@ private fun ComponentInstance(node: DocNode.Widget, component: CanvasComponent, 
     val texts = node.props.keys.filter { it in component.params }.mapNotNull { k ->
       val given = node.props.getValue(k)
       (if (given is PropValue.Lit && given.tag == "c") null else args[k] as? String)?.takeIf { it.isNotBlank() }
-    }
+    }.take(MAX_SHOWN_TEXTS).map { it.replace(LINE_BREAKS, " ").let { s -> if (s.length > MAX_SHOWN_LENGTH) s.take(MAX_SHOWN_LENGTH) + "…" else s } }
     CanvasNode(placeholderNode(node, component.name, reason, own, texts), env.inComponent(frame), items, scopes)
     return
   }
@@ -354,6 +356,11 @@ private const val PLACEHOLDER_TEXT = "dev.keliver.compose.material3.Text#7"
 
 /** The canvas's own node type for "the component's body goes here" (inside the Box that carries the instance's modifiers). */
 private const val COMPONENT_BODY = "keliver.canvas.ComponentBody"
+
+/** The fallback box shows at most this many of the call's text arguments, each cut to this many characters, line breaks flattened. */
+private const val MAX_SHOWN_TEXTS = 3
+private const val MAX_SHOWN_LENGTH = 40
+private val LINE_BREAKS = Regex("\\s*[\\r\\n]+\\s*")
 
 /**
  * Decision 8's placeholder: a tinted box with the component's name and why it is not drawn, standing at the instance's

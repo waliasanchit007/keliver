@@ -248,10 +248,16 @@ object Recognizer {
     source: String,
     components: ComponentRegistry = EmptyComponentRegistry,
     tokens: TokenTable = TokenTable.EMPTY,
-  ): RecognizedComponent? = recognizeComponent(fileName, source, components, tokens, null)
+  ): RecognizedComponent? = fingerprinted(recognizeComponent(fileName, source, components, tokens, null))
 
   internal fun recognizeComponentNamed(fileName: String, source: String, functionName: String): RecognizedComponent? =
-    recognizeComponent(fileName, source, EmptyComponentRegistry, TokenTable.EMPTY, functionName)
+    fingerprinted(recognizeComponent(fileName, source, EmptyComponentRegistry, TokenTable.EMPTY, functionName))
+
+  /** U83: every spec carries the [ComponentFingerprint] of its definition file (the editor draws a known recipe only for its own). */
+  private fun fingerprinted(rc: RecognizedComponent?): RecognizedComponent? {
+    val file = rc?.file ?: return rc
+    return rc.copy(spec = rc.spec.copy(fingerprint = ComponentFingerprint.of(file)))
+  }
 
   private fun recognizeComponent(
     fileName: String,

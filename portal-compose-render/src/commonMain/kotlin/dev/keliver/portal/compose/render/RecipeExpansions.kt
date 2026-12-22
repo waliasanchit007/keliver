@@ -18,6 +18,15 @@ package dev.keliver.portal.compose.render
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.Handle
 import dev.keliver.portal.document.PropValue
+import kotlin.math.abs
+
+/**
+ * U83: the table of migration recipes ([RecipeExpansions]) and [CanvasComponent.expand] are temporary (the follow-up replaces
+ * them with the app's own component group in the editor) and may change or go in any release.
+ */
+@RequiresOptIn(level = RequiresOptIn.Level.ERROR, message = "The recipe table is temporary (U83) and may change or go in any release.")
+@Retention(AnnotationRetention.BINARY)
+public annotation class ExperimentalRecipeExpansions
 
 /**
  * U83: what the canvas draws for the migration tool's recipes (MIGRATION_TOOL.md), which are an app's own components whose
@@ -28,12 +37,61 @@ import dev.keliver.portal.document.PropValue
  * app's, so its evaluation is written once and tested against the body. An app's OWN component is drawn by
  * [CanvasComponent.body] (a Compose-shaped body) or by the placeholder; the general route (hosting the app's component
  * group in its editor) is U83's follow-up, and replaces this table.
+ *
+ * A recipe is drawn from this table only when it IS the recipe: the package is `legacy.recipes`, the parameters' types are
+ * exactly the recipe's, and the ingest's [fingerprint of the definition file](STYLED_TEXT_FINGERPRINT) (its text without
+ * comments and whitespace, nothing else) is the one this table was written against. An edited recipe, or another component
+ * of the same name, is drawn as the fallback box ([EDITED_REASON]), never as the original.
  */
+@ExperimentalRecipeExpansions
 public object RecipeExpansions {
-  /** The expansion of the recipe called [name] (the canvas's [CanvasComponent.expand]), or null when [name] is no known recipe. */
-  public fun forName(name: String): ((Map<String, Any?>) -> DocNode.Widget?)? = when (name) {
-    "StyledText" -> ::styledText
-    else -> null
+  /** The package of the migration tool's recipes. */
+  public const val RECIPES_PACKAGE: String = "legacy.recipes"
+
+  /** Why the fallback box stands in for a recipe's name that is not the recipe this table knows. */
+  public const val EDITED_REASON: String = "edited: the editor cannot draw it yet"
+
+  /**
+   * The ingest's `ComponentFingerprint` of `migration-recipes/.../legacy/recipes/StyledText.kt` (and of the reference app's copy
+   * of it). A test (`RecipeFingerprintTest`) hashes both files against this constant, so it moves with the recipe or the build fails.
+   */
+  public const val STYLED_TEXT_FINGERPRINT: String = "45fbe26ce7400e05d5bf5c1b862334b59dc0653edf5c6a57770d9a5439e47f5b"
+
+  private val STYLED_TEXT_PARAMS: Map<String, String> = mapOf(
+    "text" to "String",
+    "modifier" to "Modifier",
+    "fontSize" to "Int",
+    "bold" to "Boolean",
+    "colorArgb" to "Int",
+    "align" to "Int",
+    "maxLines" to "Int",
+    "overflow" to "Int",
+    "lineHeightSp" to "Int",
+    "letterSpacingX100" to "Int",
+    "italic" to "Boolean",
+    "underline" to "Boolean",
+    "strikethrough" to "Boolean",
+    "weight" to "Int",
+    "colorRole" to "Int",
+  )
+
+  /** The table's expansion of [name] with NO identity check: for tests that draw it, which test the guard separately ([resolve]). */
+  internal fun unguarded(name: String): ((Map<String, Any?>) -> DocNode.Widget?)? = if (name == "StyledText") ::styledText else null
+
+  /** True when [name] is the name of a recipe this table knows (whether or not the component is that recipe). */
+  public fun isRecipeName(name: String): Boolean = name == "StyledText"
+
+  /** How the canvas draws a component named [name]: [expand] when it is the known recipe, else [reason]. */
+  public class Resolution(public val expand: ((Map<String, Any?>) -> DocNode.Widget?)?, public val reason: String?)
+
+  /**
+   * The expansion of the component [name], or, when [name] is a recipe's name but the component is not that recipe (another
+   * package, other parameter types, another fingerprint: edited), none and [EDITED_REASON]. For any other name: none and [diagnostic].
+   */
+  public fun resolve(name: String, packageName: String?, paramTypes: Map<String, String>, fingerprint: String?, diagnostic: String?): Resolution {
+    if (!isRecipeName(name)) return Resolution(null, diagnostic)
+    val known = packageName == RECIPES_PACKAGE && paramTypes == STYLED_TEXT_PARAMS && fingerprint == STYLED_TEXT_FINGERPRINT
+    return if (known) Resolution(::styledText, diagnostic) else Resolution(null, EDITED_REASON)
   }
 
   private const val TEXT = "dev.keliver.compose.material3.Text#7"
@@ -74,11 +132,12 @@ public object RecipeExpansions {
     val lineHeight = int(args, "lineHeightSp")
     if (lineHeight > 0) props["lineHeight"] = lit("c", "\"${lineHeight}sp\"")
     val spacing = int(args, "letterSpacingX100")
-    if (spacing != 0) props["letterSpacing"] = lit("c", "\"${if (spacing % 100 == 0) (spacing / 100).toString() else (spacing / 100f).toString()}sp\"")
-    val role = ROLES.getOrNull(int(args, "colorRole") - 1)
+    if (spacing != 0) props["letterSpacing"] = lit("c", "\"${hundredths(spacing)}sp\"")
+    // The recipe: `colorRole > 0` names a role (1..9) and a role above 9 is unspecified, `colorArgb` NOT consulted; only role 0 reads it.
+    val colorRole = int(args, "colorRole")
     val argb = int(args, "colorArgb")
     when {
-      role != null -> props["color"] = lit("c", "{\"ref\":\"colorScheme.$role\"}")
+      colorRole > 0 -> ROLES.getOrNull(colorRole - 1)?.let { props["color"] = lit("c", "{\"ref\":\"colorScheme.$it\"}") }
       argb != 0 -> props["color"] = lit("c", (argb.toLong() and 0xFFFFFFFFL).toString())
     }
     props["textAlign"] = lit(
@@ -102,6 +161,13 @@ public object RecipeExpansions {
     if (maxLines > 0) props["maxLines"] = PropValue.Lit("i", i = maxLines)
     props[COMPONENT_FORWARDS_MODIFIER_PROP] = PropValue.Lit("b", b = true)
     return DocNode.Widget(handle = Handle(-1), type = TEXT, props = props)
+  }
+
+  /** [n] hundredths as decimal text with at most two fixed decimals (150 -> "1.5", -25 -> "-0.25", 300 -> "3"): no `Float.toString`, which differs between the JVM and wasm. */
+  private fun hundredths(n: Int): String {
+    val a = abs(n.toLong())
+    val frac = (a % 100).toString().padStart(2, '0').trimEnd('0')
+    return (if (n < 0) "-" else "") + (a / 100) + (if (frac.isEmpty()) "" else ".$frac")
   }
 
   private val ROLES = listOf("primary", "onPrimary", "secondary", "surface", "onSurface", "onSurfaceVariant", "background", "error", "outline")

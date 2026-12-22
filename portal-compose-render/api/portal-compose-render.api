@@ -49,9 +49,23 @@ public final class dev/keliver/portal/compose/render/ComposeCanvasKt {
 	public static final fun ComposeCanvas (Ldev/keliver/portal/document/DocNode;Ldev/keliver/portal/compose/render/CanvasEnv;Landroidx/compose/runtime/Composer;I)V
 }
 
+public abstract interface annotation class dev/keliver/portal/compose/render/ExperimentalRecipeExpansions : java/lang/annotation/Annotation {
+}
+
 public final class dev/keliver/portal/compose/render/RecipeExpansions {
 	public static final field $stable I
+	public static final field EDITED_REASON Ljava/lang/String;
 	public static final field INSTANCE Ldev/keliver/portal/compose/render/RecipeExpansions;
-	public final fun forName (Ljava/lang/String;)Lkotlin/jvm/functions/Function1;
+	public static final field RECIPES_PACKAGE Ljava/lang/String;
+	public static final field STYLED_TEXT_FINGERPRINT Ljava/lang/String;
+	public final fun isRecipeName (Ljava/lang/String;)Z
+	public final fun resolve (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/portal/compose/render/RecipeExpansions$Resolution;
+}
+
+public final class dev/keliver/portal/compose/render/RecipeExpansions$Resolution {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function1;Ljava/lang/String;)V
+	public final fun getExpand ()Lkotlin/jvm/functions/Function1;
+	public final fun getReason ()Ljava/lang/String;
 }
 

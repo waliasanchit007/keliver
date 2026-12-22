@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalRecipeExpansions::class)
+
 package dev.keliver.portal.compose.render
 
 import dev.keliver.portal.document.DocNode
@@ -356,7 +358,7 @@ class CanvasComponentTest {
     params = setOf("text", "fontSize", "bold", "colorArgb", "align", "maxLines", "overflow", "italic", "underline", "strikethrough", "weight", "colorRole", "lineHeightSp", "letterSpacingX100"),
     defaults = mapOf("fontSize" to 14, "bold" to false, "weight" to 0),
     reason = "its body is the host's",
-    expand = RecipeExpansions.forName("StyledText"),
+    expand = RecipeExpansions.unguarded("StyledText"),
   ).let { it to instance(100, "StyledText", *args) }
 
   private fun styled(vararg args: Pair<String, PropValue>, problems: MutableList<String> = mutableListOf()): String {
@@ -423,6 +425,57 @@ class CanvasComponentTest {
     val badgeWithExpand = TestComponent(name = "Badge", body = badge.body, params = badge.params, expand = { error("a body wins") })
     val actual = wire(w(1, column, children = listOf(instance(100, "Badge", "label" to lit("Hi")))), env(extra = listOf(badgeWithExpand)))
     assertEquals(wire(w(1, column, children = listOf(badgeInline("Hi"))), env()), actual)
+  }
+
+  private val styledTextTypes = mapOf(
+    "text" to "String", "modifier" to "Modifier", "fontSize" to "Int", "bold" to "Boolean", "colorArgb" to "Int", "align" to "Int",
+    "maxLines" to "Int", "overflow" to "Int", "lineHeightSp" to "Int", "letterSpacingX100" to "Int", "italic" to "Boolean",
+    "underline" to "Boolean", "strikethrough" to "Boolean", "weight" to "Int", "colorRole" to "Int",
+  )
+
+  /** U83: only the recipe itself (package, exact parameter types, known fingerprint) is expanded; anything else is the box that says "edited". */
+  @Test fun onlyTheKnownRecipeIsExpanded() {
+    val f = RecipeExpansions.STYLED_TEXT_FINGERPRINT
+    val ok = RecipeExpansions.resolve("StyledText", "legacy.recipes", styledTextTypes, f, "d")
+    assertTrue(ok.expand != null, "the recipe: expanded")
+    val refused = listOf(
+      RecipeExpansions.resolve("StyledText", "legacy.recipes", styledTextTypes, "0".repeat(64), "d"), // edited: another fingerprint
+      RecipeExpansions.resolve("StyledText", "legacy.recipes", styledTextTypes, null, "d"), // no fingerprint
+      RecipeExpansions.resolve("StyledText", "my.app", styledTextTypes, f, "d"), // the same name in another package
+      RecipeExpansions.resolve("StyledText", null, styledTextTypes, f, "d"),
+      RecipeExpansions.resolve("StyledText", "legacy.recipes", styledTextTypes + ("fontSize" to "Long"), f, "d"), // another type
+      RecipeExpansions.resolve("StyledText", "legacy.recipes", styledTextTypes - "weight", f, "d"), // another signature
+    )
+    for (r in refused) {
+      assertEquals(null, r.expand)
+      assertEquals("edited: the editor cannot draw it yet", r.reason)
+    }
+    val other = RecipeExpansions.resolve("Badge", "legacy.recipes", styledTextTypes, f, "its body is the host's")
+    assertEquals(null, other.expand, "no other name is a recipe")
+    assertEquals("its body is the host's", other.reason, "its own reason stands")
+  }
+
+  @Test fun aColourRoleAboveNineIsUnspecifiedAsTheRecipeHasItAndLetterSpacingIsFixedDecimals() {
+    // The recipe: `colorRole > 0 -> colorForRole(role)` (Unspecified above 9), so `colorArgb` is not consulted.
+    val above = styled("text" to lit("a"), "colorRole" to PropValue.Lit("i", i = 10), "colorArgb" to PropValue.Lit("i", i = -16711936))
+    assertEquals(wire(w(1, column, children = listOf(textNode())), env()), above)
+    val argb = styled("text" to lit("a"), "colorArgb" to PropValue.Lit("i", i = -16711936))
+    assertEquals(wire(w(1, column, children = listOf(textNode("color" to PropValue.Lit("c", s = "4278255360")))), env()), argb, "role 0 reads colorArgb")
+    for ((hundredths, shown) in listOf(150 to "1.5", -25 to "-0.25", 300 to "3", 5 to "0.05", -100 to "-1", 1234 to "12.34")) {
+      val s = styled("text" to lit("a"), "letterSpacingX100" to PropValue.Lit("i", i = hundredths))
+      assertEquals(wire(w(1, column, children = listOf(textNode("letterSpacing" to PropValue.Lit("c", s = "\"${shown}sp\"")))), env()), s, "$hundredths")
+    }
+  }
+
+  /** U83: the box names at most three text arguments, each cut at 40 characters with its line breaks flattened. */
+  @Test fun theFallbackBoxCapsWhatItShowsOfTheCallsText() {
+    val opaque = TestComponent(name = "Opaque", body = null, params = setOf("a", "b", "c", "d"), reason = "r")
+    val long = "x".repeat(60)
+    val call = instance(100, "Opaque", "a" to lit("one\ntwo\r\nthree"), "b" to lit(long), "c" to lit("third"), "d" to lit("fourth"))
+    val text = wire(w(1, column, children = listOf(call)), testEnv(component = { if (it == "Opaque") opaque else null }))
+    assertTrue("▢ Opaque “one two three” “${"x".repeat(40)}…” “third”: r" in text, text)
+    assertFalse("fourth" in text, "the fourth is not shown")
+    assertFalse("x".repeat(41) in text)
   }
 
   @Test fun aBodyEventRunsTheInstancesActionWithTheRightArgument() {

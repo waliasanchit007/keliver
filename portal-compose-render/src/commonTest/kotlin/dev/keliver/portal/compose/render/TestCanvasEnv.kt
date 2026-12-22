@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalRecipeExpansions::class)
+
 package dev.keliver.portal.compose.render
 
 import dev.keliver.portal.document.DocNode

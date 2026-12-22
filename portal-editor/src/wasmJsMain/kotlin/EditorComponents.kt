@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalRecipeExpansions::class)
+
 import dev.keliver.portal.Bind
 import dev.keliver.portal.ComponentEventSpec
 import dev.keliver.portal.ComponentRegistry
@@ -25,6 +27,7 @@ import dev.keliver.portal.PropKind
 import dev.keliver.portal.PropSpec
 import dev.keliver.portal.WidgetNode
 import dev.keliver.portal.compose.render.CanvasComponent
+import dev.keliver.portal.compose.render.ExperimentalRecipeExpansions
 import dev.keliver.portal.compose.render.RecipeExpansions
 import dev.keliver.portal.deserializeTree
 import dev.keliver.portal.document.DocJson
@@ -94,6 +97,13 @@ internal fun canvasComponentOf(
   val spec = registry.spec(name) ?: return null
   val events = spec.events.mapTo(HashSet()) { it.name }
   val slots = spec.slots.mapTo(LinkedHashSet()) { it.name }
+  // U83: a migration recipe's body is the host's Compose code, which no relay reads: the canvas evaluates it (RecipeExpansions),
+  // only when the component IS the known recipe (package, parameter types, fingerprint); an edited one says so in its box.
+  val recipe = if (bodies[name] == null) {
+    RecipeExpansions.resolve(name, spec.packageName, spec.paramTypes, spec.fingerprint, spec.diagnostic)
+  } else {
+    null
+  }
   return EditorCanvasComponent(
     name = name,
     body = bodies[name],
@@ -101,9 +111,8 @@ internal fun canvasComponentOf(
     events = events,
     defaults = spec.defaults,
     slots = slots,
-    reason = spec.diagnostic ?: "its definition is not read from Compose code",
-    // U83: a migration recipe's body is the host's Compose code, which no relay reads: the canvas evaluates it (RecipeExpansions).
-    expand = if (bodies[name] == null) RecipeExpansions.forName(name) else null,
+    reason = (recipe?.reason ?: spec.diagnostic) ?: "its definition is not read from Compose code",
+    expand = recipe?.expand,
   )
 }
 
@@ -194,6 +203,8 @@ internal fun parseComponents(json: String): ComponentRegistry = runCatching {
       transparent = o["transparent"]!!.jsonPrimitive.boolean,
       dependencies = o["dependencies"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet(),
       diagnostic = o["diagnostic"]?.jsonPrimitive?.content,
+      packageName = o["package"]?.jsonPrimitive?.content,
+      fingerprint = o["fingerprint"]?.jsonPrimitive?.content,
     )
   }
   MapComponentRegistry(specs)

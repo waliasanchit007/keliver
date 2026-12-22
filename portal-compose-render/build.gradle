@@ -40,6 +40,15 @@ def appSources = tasks.register('copyReferenceAppSources', Sync) {
   into layout.buildDirectory.dir('samples/referenceApp')
 }
 
+// U83: the migration tool's StyledText recipe, compiled as native Compose in the JVM tests (RecipeExpansionBodyTest runs its body
+// and compares it with the canvas's table), and hashed against the table's fingerprint (RecipeFingerprintTest).
+def recipeFile = rootProject.file('migration-recipes/src/commonMain/kotlin/legacy/recipes/StyledText.kt')
+def referenceRecipeFile = rootProject.file('reference/inventory/app-0.5/components/src/commonMain/kotlin/legacy/recipes/StyledText.kt')
+def recipeSources = tasks.register('copyRecipeSources', Sync) {
+  from(recipeFile)
+  into layout.buildDirectory.dir('samples/recipe')
+}
+
 kotlin {
   jvm()
   wasmJs { browser() }
@@ -75,7 +84,9 @@ kotlin {
       // The same sample as native Compose: what the canvas's pixels are compared with.
       kotlin.srcDir(sampleSources('jvmTestNative', 'native', ['SampleCard.kt'], []))
       kotlin.srcDir(appSources.map { it.destinationDir })
+      kotlin.srcDir(recipeSources.map { it.destinationDir })
       dependencies {
+        implementation projects.keliverComposeAnnotations
         implementation projects.portalIngest
         implementation projects.keliverComposeRootComposeui
         implementation projects.keliverComposeRootProtocolHost
@@ -125,6 +136,11 @@ tasks.named('jvmTest').configure {
   def appComponents = new File(appRoot, 'app-0.5/components/src/commonMain/kotlin/legacy/recipes')
   inputs.files(fileTree(appComponents) { include('StyledText.kt') }).withPropertyName('referenceAppComponents').withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty('dev.keliver.portal.referenceApp.components', appComponents.absolutePath)
+  // RecipeFingerprintTest hashes the migration tool's recipe and the app's copy of it: both are inputs, so a cached pass cannot outlive an edit.
+  inputs.file(recipeFile).withPropertyName('migrationRecipe').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(referenceRecipeFile).withPropertyName('referenceRecipe').withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty('dev.keliver.portal.recipe.migration', recipeFile.absolutePath)
+  systemProperty('dev.keliver.portal.recipe.reference', referenceRecipeFile.absolutePath)
 }
 
 // The generator writes the dispatcher Generated.kt and each group's GeneratedEditorRender_<Group>.kt
