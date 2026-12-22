@@ -23,11 +23,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.animation.AnimatedVisibility
 import dev.keliver.compose.foundation.clickable
-import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.Spacer
+import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
@@ -235,7 +235,7 @@ class StubRecompositionPinTest {
     var inner by mutableIntStateOf(0)
     var tick by mutableIntStateOf(0)
     Probe.host.setContent {
-      Probe.hit("parent t=${tick}")
+      Probe.hit("parent t=$tick")
       // RowScope.() -> Unit, and AnimatedVisibilityScope.() -> Unit
       Row {
         Probe.hit("row receiver inner=$inner")
@@ -261,7 +261,7 @@ class StubRecompositionPinTest {
     var count by mutableIntStateOf(3)
     var tick by mutableIntStateOf(0)
     Probe.host.setContent {
-      Probe.hit("parent t=${tick}")
+      Probe.hit("parent t=$tick")
       LazyColumn {
         items(count) { index ->
           Probe.hit("item $index")

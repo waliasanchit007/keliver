@@ -30,15 +30,20 @@ import org.junit.Test
 object RowScope
 
 // Top level: a nested class's flat name carries its outer class's name.
-@Widget(11) data class GenText1(@Children(1) val content: () -> Unit)
+@Widget(11)
+data class GenText1(@Children(1) val content: () -> Unit)
 
-@Widget(12) data class GenBox2(@Children(1) val content: () -> Unit)
+@Widget(12)
+data class GenBox2(@Children(1) val content: () -> Unit)
 
-@Widget(14) data class GenFoo(@Children(1) val content: () -> Unit)
+@Widget(14)
+data class GenFoo(@Children(1) val content: () -> Unit)
 
-@Widget(15) data class GenFoo1Bar(@Children(1) val content: () -> Unit)
+@Widget(15)
+data class GenFoo1Bar(@Children(1) val content: () -> Unit)
 
-@Widget(16) data class Gen1(@Children(1) val content: () -> Unit)
+@Widget(16)
+data class Gen1(@Children(1) val content: () -> Unit)
 
 class ComposeGenerationTest {
   @Schema(

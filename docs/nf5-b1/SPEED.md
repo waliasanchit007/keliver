@@ -295,19 +295,36 @@ does. What survives keeps the public stub (restartable, skippable) and drops the
 the `Gen*` node function the schema codegen emits (`@NonRestartableComposable`; `keliver-tooling-codegen`,
 `composeGeneration.kt`). Nothing an app sees changes: `StubRecompositionPinTest` pins, on main's generator and
 unchanged with the change, how often an app's lambdas run (an unchanged component, a changed parent, state read in
-a content lambda, a lambda parameter, a changed modifier) and the hash of the batches. The batch of every shell is
+a content lambda, a lambda parameter, a changed modifier, a lambda with a receiver, lazy items) and the hash of the
+batches, and, from Compose's own trace markers, how often each generated stub itself ran (an unchanged stub that ran
+again does not show in the app's lambdas). The rejected variant (public stubs non-restartable) fails three of those
+tests, as the mutation of the review round showed; main's generator passes all of them. The batch of every shell is
 byte for byte main's (hash 620780640 / 1572146553 / 977053625).
 
 Measured on the real generated API of the Gate A group (the sample's own `B1Shells.kt`, `shells=simple+heavy+list`,
 no hand-written primitives), main's bundle against the change's, interleaved, 5 runs each, 20 iterations, slice
 median in ms (median, min-max). The Mac was busy (load average 7 to 15: other agents' builds), so a run is
-sometimes disturbed; the first table row of the PR shows every run.
+sometimes disturbed; the first table row of the PR shows every run. **The five interleaved runs of `simple` and `heavy`
+were not repeated in the review round** (the load average was 5 to 8 when checked; the brief asks for under 4).
+How to rerun them: "How to rerun" below.
 
 | | simple | heavy | list (16 rows) | open (ordinary screen) | back |
 |---|---|---|---|---|---|
 | main | 6.01 (5.81-6.54) | 24.86 (23.62-27.05) | 29.78 (29.12-30.16) | 10.60 (9.99-11.16) | 43.05 (41.07-43.95) |
 | change | 5.65 (5.34-8.35) | 22.59 (21.49-23.56) | 27.70 (26.40-28.50) | 9.72 (9.39-9.81) | 40.35 (39.59-41.32) |
-| | -6.0% (one disturbed run, 8.35; 4 of 5 clear of main) | **-9.1%, distinguishable** | **-7.0%, distinguishable** | -8.3%, distinguishable | -6.3% (4 of 5 clear) |
+| | -6.0%, **ND** (one disturbed run, 8.35; the ranges overlap) | **-9.1%, distinguishable**, but by 0.06 ms at the ranges' ends (change max 23.56, main min 23.62) | **-7.0%, distinguishable** | -8.3%, distinguishable | -6.3%, **ND** (4 of 5 clear is not the rule) |
+
+By the rule at the top (a gain is distinguishable only if the change's whole range lies on one side of main's
+range), `simple` and `back` are **not distinguishable**, and heavy clears main by 0.06 ms at the ends of the ranges,
+on a loaded machine; list and open are clear. The gate of the brief (heavy and list each better than 4%) is met by the
+medians; the figures are Mac figures. **No A12 run has happened** (README, "A12 follow-up"): the phone's
+confirmation is below, under the cost.
+
+**Why one group less (-9% / -7%) beats the earlier two-group variant (-8% / -3%)**, a likely reason and not a fact:
+the two variants were measured against different baselines (the earlier one against `@v`'s hand-written primitives,
+the sample shell's own timing in another session) and on a machine with another load, and a session-to-session drift
+of up to 11% is measured above; the two sets of percentages are not on one scale. This section compares main's
+bundle with the change's, interleaved on the same machine, and that comparison is the one to trust.
 
 Limiting it to the five widgets of the shells (Text, Row, Column, Box, Spacer) gives simple -7.7%, heavy -7.3%, list
 -2.5% (not distinguishable): the list's widgets outside the five matter, so the change applies to every `Gen*` node
@@ -321,7 +338,7 @@ copies the node's code into each stub, which the size budget does not want).
 | Item | Gain (Mac, vs sample shell) | Cost (agent-days) | Modules | Published API |
 |---|---|---|---|---|
 | Sections as sub-compositions (decision (ii)), per kind | per call: heavy 273 → 59-80 ms; list 314 → 70-114 ms (3-4 rows), see (c) (A12 estimates, p90 about 5% higher) | **7-9** (was 5-6; the review's reading): the section API in keliver-nav (a `section` entry per block, a skeleton that adds containers in one step, the per-section apply and ack), host tests for I4b/I14/I12/I13 with N+1 recomposers, B1's test bench. A first step of 1-1.5 days (below, "What a first step would prove") decides whether to go on | keliver-nav, keliver-compose-gatea-composeui (b1Guest → product), guest runtime | yes (new nav API) |
-| Generator: node-direct, non-restartable public stubs (`fast`) | vs the sample shell: simple -6%, heavy -8% (distinguishable), list -3% (not); every composition, not only shells; the `LocalTextStyle` reads kept cost nothing measurable; a sentinel design is unmeasured | 3-4: generator, regenerate gate-A and core, apiCheck dumps, the host protocol tests (batch unchanged, hash-checked) | keliver-compose-generator, -gatea-compose, -core-compose | no (signatures unchanged; apiCheck dump text may change) |
+| Generator: node-direct, non-restartable public stubs (`fast`) | **Rejected as measured** (hand-written primitives, public stubs non-restartable: an unchanged component would recompose with its caller). **What is built instead** (PR #558, section "The generator's `fast`, measured on the real generated API"): the `Gen*` node functions lose their own restart group, the public stubs keep theirs. On the real generated API, main's bundle against the change's, interleaved: heavy -9.1% (the ranges' ends 0.06 ms apart), list -7.0%, open -8.3% distinguishable; simple -6.0% and back -6.3% not (ND). | **About 1 day, done** (the change plus its pin test); **left: the A12 session** confirms it on the phone (0.5 day, with the sectioned shells) | keliver-tooling-codegen (`composeGeneration.kt`) | no (signatures unchanged; the annotation changes no JVM or klib signature) |
 | Direct modifier encoder | -15% / -17% / -22% alone (the stand-in, medians of three; clear of noise) | 4-5 (GUEST_PROFILE.md's earlier estimate; a design, not the cache) | keliver-compose-gatea-compose, protocol-guest | no |
 | Layout guidance (`size`, `flat`, `spacer`) | **none against the sample shell** (+6% to +9%, not distinguishable); not recommended for time | 0.5 as a style note only | docs, app code | no |
 | Viewport-sized list skeleton (11 rows) | list -30% (distinguishable) | 1: a doc section and a lint note; the viewport rows from NF3's report | docs, app code | no |
@@ -344,7 +361,11 @@ leaves little margin.** In detail (estimate; ×1.05 for a p90 in brackets):
   guidance (not distinguishable from noise).** With the generator change `fast` (and the `lts` reads
   kept) it is 62 ms (65 as a p90; 59 ms with the layout trims on top, which are not distinguishable
   from noise by themselves), about 49-53 ms with a cheaper modifier encoder: 75 ms is realistic
-  **after** the generator work (3-4 days), not before.
+  **after** the generator work, not before. That work is now the smaller change of the section "The generator's
+  `fast`, measured on the real generated API" (about a day, built in PR #558), whose gain on the real stubs is
+  smaller than the hand-written variant's: simple -6.0% is **not distinguishable** (ND) and heavy's clearance is
+  0.06 ms. So the 75 ms limit for simple stays **unproven until the A12 session** confirms the gain and the margin on
+  the phone (a p90 per launch, against the 70 ms measured p90 of today's shell); keep 100 ms until then.
 - **Heavy kind: sections of at most about 20 widgets, 100 ms.** The largest section (19 widgets) is
   59 ms slice alone / 80 ms with its start and batch in one call (`@v`, a root entry); 52 / 73 ms with
   the trims (p90: 55 / 77). **75 ms is borderline** (it needs the trims and the start and batch kept
@@ -374,7 +395,8 @@ total**, depending on whether each section pays its own entry start; see (c)).
 - The sectioned shells on the A12 (README "A12 follow-up (c)", with a `part` loop in `B1Kit`): 1.
 - A first step on sections (two sections of one kind, I4b, I14 with 3 recomposers, a cancel between
   them): 1-1.5, before committing to the rest.
-- Productizing sections (decision (ii)): **7-9**. Generator `fast`: 3-4. Direct modifier encoder: 4-5.
+- Productizing sections (decision (ii)): **7-9**. Generator `fast`: done in PR #558 (about 1 day); the A12
+  confirmation of it (and of simple's 75 ms) is 0.5, with the sectioned shells. Direct modifier encoder: 4-5.
 - Not run: iOS; `heavy=2` (varied structure); a tap arriving during a section; the serializer-lookup
   patch on shells; `@NonRestartableComposable` helpers in the app's own layout.
 
@@ -387,6 +409,16 @@ total**, depending on whether each section pays its own entry start; see (c)).
 ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
   "-PprofileArgs=b1=1,b1mode=kotlinx,shells=heavy+heavy@v+heavy@v-fast,budgets=16+1000000,warmup=3,iterations=20,label=speed" -PprofileOut=<dir>
 # b1mode=none|direct|modcache: the recording bounds. "QJS B1 shape" lines print the batch hash and counts.
+# main's bundle against a change's, interleaved (the "generator's fast" section): build each side's bundle ONCE, from
+# its own checkout (saveBundle is a Copy: it keeps what else is in the directory), then alternate the runs
+./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:saveBundle -PsaveTo=<dir>/bundle-main    # on main
+./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:saveBundle -PsaveTo=<dir>/bundle-change  # on the branch
+for i in 1 2 3 4 5; do for side in main change; do
+  ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs -PprofileBundle=<dir>/bundle-$side \
+    "-PprofileArgs=b1=1,b1mode=kotlinx,shells=simple+heavy+list,budgets=1000000,warmup=3,iterations=20,label=$side-$i" \
+    -PprofileOut=<dir>/out-$side-$i
+done; done
+# the slice medians are in each run's "QJS B1 shape" / slice lines; check the machine's load average first (under 4)
 # the CPU profile of one shell (Node, jitless), then its summary
 ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:jsNodeProductionRun -PprofileJitless \
   "-PprofileArgs=b1shell=heavy,iterations=300,warmup=5" -PprofileCpu -PprofileOut=<dir>
