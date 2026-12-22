@@ -32,6 +32,8 @@ import kotlin.test.assertTrue
 class RevealClickAllocationTest {
   private val host = object : RevealHost {
     override fun clickWithReveal(kind: String, send: () -> Unit) = send()
+
+    override fun revealBackTarget(token: Any, owner: Any?, coordinates: androidx.compose.ui.layout.LayoutCoordinates?) = Unit
   }
 
   private val handler: () -> Unit = {}

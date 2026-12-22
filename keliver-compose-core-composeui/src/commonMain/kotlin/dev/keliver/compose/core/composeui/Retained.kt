@@ -44,6 +44,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -318,6 +319,11 @@ internal class ComposeUiExtraRetained :
       }
       if (start != null) revealReports?.invoke("nav.revealLive", before.kind, (revealMachine.elapsed() - start).toString())
     }
+    // The guest's own callbacks are added asynchronously and the newest wins: the reveal's goes in again after every host frame
+    // while it is registered (a batch is applied between two frames), so a `BackHandler` that composes in the bound detail never
+    // gets ahead of it. The dispatcher cannot say whether something newer is ahead, so this is once per frame, for at most the
+    // reveal's own limits.
+    if (revealMachine.backCallbackRegistered) addRevealBackCallback()
     if (!revealMachine.inert) shellPressed = false
     indicatorOn = revealMachine.indicatorVisible(shellPressed)
     liveRegionOn = (revealMachine.sinceTap() ?: -1L) >= REVEAL_LIVE_REGION_DELAY_MS
@@ -333,9 +339,78 @@ internal class ComposeUiExtraRetained :
         is RevealEffect.SendCancel -> sendCancelReveal?.invoke(effect.token)
         is RevealEffect.SendLive -> sendRevealLive?.invoke(effect.token)
         is RevealEffect.Telemetry -> revealReports?.invoke(effect.name, effect.kind, effect.detail)
+        RevealEffect.AddBackCallback -> addRevealBackCallback()
+        RevealEffect.RemoveBackCallback -> removeRevealBackCallback()
+        RevealEffect.RedispatchBack -> redispatchBack()
         else -> Unit
       }
       revealEffectSink?.invoke(effect)
+    }
+  }
+
+  // ---- NF5 B4d: the reveal's back (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13) -------------------------------------------------
+
+  /** The host's back dispatcher as the container's last composition saw it: the tap reaches it without waiting for a frame. */
+  private var hostDispatcher: HostBackDispatcher? = null
+
+  /** The reveal's own callback on [hostDispatcher], null when none is registered. */
+  private var revealBackRegistration: Cancellable? = null
+
+  /**
+   * Registered in the very call that starts the reveal (the tap's), as the newest callback, so it is ahead of the guest's own and
+   * of this container's retained back (whose callback only goes away when the container next recomposes): no frame has a back
+   * that closes the app or reaches the guest. Never two: a callback still there is removed first. A host with no dispatcher
+   * (null [LocalHostBackDispatcher]) registers nothing, and [revealBack] is the way back (iOS has no system back).
+   */
+  private fun addRevealBackCallback() {
+    removeRevealBackCallback()
+    val dispatcher = hostDispatcher ?: return
+    revealBackRegistration = dispatcher.addCallback(
+      object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+          // The machine says no only when it has nothing of its own (released, or no reveal): pass the press on, never swallow it.
+          if (!revealBack()) {
+            isEnabled = false
+            dispatcher.onBackPressed()
+          }
+        }
+      },
+    )
+  }
+
+  private fun removeRevealBackCallback() {
+    revealBackRegistration?.cancel()
+    revealBackRegistration = null
+  }
+
+  /**
+   * A held back is released ([RevealEffect.RedispatchBack], once, the reveal's callback already gone) as a back on the list: the
+   * stack's own back if it can go back now (what its callback would take), else the host's dispatcher, which hands it to the
+   * guest's callback if the guest's last reported back state is enabled and to the activity otherwise. The one seam of the
+   * redispatch; each target has a test.
+   */
+  private fun redispatchBack() {
+    if (goBack()) return
+    // At the ack (no reveal left) the guest's back state travels on a flow of its own, not ordered with the ack's batch: the
+    // callback of a guest whose list is the root may still say "enabled", and its stale `pop()` would swallow the press. The press
+    // waits one host frame for the state to land. At `CANCEL_LIMIT` (the reveal still `Cancelled`) the state is long fresh.
+    if (revealMachine.state == null) {
+      redispatchPending = true
+      return
+    }
+    hostDispatcher?.onBackPressed()
+  }
+
+  /** A held back released by the ack, waiting for the next host frame (the guest's back state has landed by then). */
+  private var redispatchPending by mutableStateOf(false)
+
+  @Composable
+  private fun PendingRedispatch() {
+    if (!redispatchPending) return
+    LaunchedEffect(Unit) {
+      withFrameMillis { }
+      redispatchPending = false
+      if (!goBack()) hostDispatcher?.onBackPressed()
     }
   }
 
@@ -383,7 +458,17 @@ internal class ComposeUiExtraRetained :
   /** The fingers down in this container: a finger down at a tap never clicks (H4). */
   private val fingers = Fingers()
 
-  /** B4d's plug: the reveal's own back. True if the reveal took it. */
+  /** Where the shell's own back buttons are (`Modifier.revealBack()`), and the container's coordinates they are read in. */
+  private val backTargets = RevealBackTargets()
+
+  override fun revealBackTarget(token: Any, owner: Any?, coordinates: androidx.compose.ui.layout.LayoutCoordinates?) {
+    backTargets.set(token, owner, coordinates)
+  }
+
+  /**
+   * The reveal's own back: the callback's, the accessibility escape's (`revealBack()` is its name), and a tap on the shell's own
+   * back button. True if the reveal took it.
+   */
   internal fun revealBack(): Boolean {
     val (consumed, effects) = revealMachine.back()
     applyRevealEffects(effects)
@@ -393,6 +478,8 @@ internal class ComposeUiExtraRetained :
   /** A code swap, or the guest replaced: no reveal, no inert shell, no callback (M6). A new container needs no call: it starts so. */
   internal fun resetReveal() {
     applyRevealEffects(revealMachine.reset())
+    removeRevealBackCallback()
+    redispatchPending = false
     shellPressed = false
     indicatorOn = false
     liveRegionOn = false
@@ -494,9 +581,16 @@ internal class ComposeUiExtraRetained :
    * `Pending` entry is never a back target: back goes to the nearest drawable entry below.
    */
   private fun keyBelowShown(): String? {
-    // Under a reveal back is the reveal's (B4d), never the retained back's.
-    if (revealMachine.state != null) return null
-    val index = shownIndex
+    // Under a reveal back is the reveal's (B4d), until it is cancelled. A cancelled reveal draws the entry shown at the tap (the
+    // list), and a back on it is the stack's own back computed from THAT entry, without the reveal: a back released at
+    // `CANCEL_LIMIT`, and every later one while the ack is awaited, goes to the entry below the list, and reaches the guest or the
+    // activity only when the list is the root.
+    val reveal = revealMachine.state
+    val index = when (reveal) {
+      null -> shownIndex
+      is RevealState.Cancelled -> indexOfKey(reveal.shownAtTap)
+      else -> return null
+    }
     if (index <= 0 || onBack == null) return null
     val widgets = entries.widgets
     if ((widgets[index] as? ComposeUiExtraRetainedEntry)?.hostBack != true) return null
@@ -527,6 +621,7 @@ internal class ComposeUiExtraRetained :
     settle
     SideEffect { if (display() != display) settle++ }
     RevealLoop()
+    PendingRedispatch()
     // Derived: read through it, the container's own body is not what reads the machine's state here (B4e). With no reveal possible
     // there is no keeper, no focus bookkeeping and no node of it.
     val revealing by remember { derivedStateOf { revealMachine.state != null } }
@@ -534,8 +629,23 @@ internal class ComposeUiExtraRetained :
     if (keeper != null) BindFocusKeeper(keeper)
     val enabled = canGoBack
     val dispatcher = LocalHostBackDispatcher.current
+    // B4f: the host's reports, as this composition saw them (a plain field, read where a report is made).
     val reports = LocalRevealReports.current
     SideEffect { revealReports = reports }
+    // B4d: the tap registers the reveal's callback on this dispatcher in its own call, and the container leaving the composition
+    // (a code swap, the guest's death, a recreation, the view detached) takes the reveal and its callback with it.
+    DisposableEffect(this) { onDispose { resetReveal() } }
+    // The prototype's attach and detach (N4): the callback follows the dispatcher this container sees. A different dispatcher takes
+    // it over (it is added there as the newest); none (the container's entry is hidden) removes it, for the callback must not act for
+    // a hidden screen. A held back released while there is none is dropped, as a swap drops it.
+    DisposableEffect(dispatcher) {
+      hostDispatcher = dispatcher
+      if (revealMachine.backCallbackRegistered) addRevealBackCallback()
+      onDispose {
+        removeRevealBackCallback()
+        if (hostDispatcher === dispatcher) hostDispatcher = null
+      }
+    }
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
     DisposableEffect(dispatcher, enabled) {
       val cancellable: Cancellable? = if (dispatcher != null && enabled) {
@@ -562,7 +672,10 @@ internal class ComposeUiExtraRetained :
     val input = remember { InputActive() }
     val hostInput = LocalHostInput.current
     Layout(
-      modifier = incoming.applyGenerated(modifier, this).pointerInput(input) {
+      modifier = incoming.applyGenerated(modifier, this).then(
+        // Only a container that can reveal needs its place (the back buttons are read in it): an ordinary one adds no node.
+        if (sendReveal != null) Modifier.onGloballyPositioned { backTargets.container = it } else Modifier,
+      ).pointerInput(input) {
         awaitPointerEventScope {
           while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -574,7 +687,13 @@ internal class ComposeUiExtraRetained :
             // removed, a decline whose shell is gone), and the fingers that were down when the reveal began, until they lift (a
             // finger that sent nothing while inert would else click the list, or the live entry, on its lift). A guest that cannot
             // reveal (no `reveal@1`) never starts one: nothing here for it.
-            if (sendReveal != null) fingers.onEvent(event.changes, drawnInert(), ::onShellPressed)
+            if (sendReveal != null) {
+              val inertNow = drawnInert()
+              fingers.onEvent(event.changes, inertNow, ::onShellPressed)
+              // B4d: a tap on the shell's own back button (the shell hears nothing itself) is the reveal's back.
+              val displayed = if (inertNow) entries.widgets.getOrNull(display().index) else null
+              if (backTargets.onEvent(event.changes, inertNow, displayed, viewConfiguration.touchSlop)) revealBack()
+            }
           }
         }
       },
@@ -585,7 +704,7 @@ internal class ComposeUiExtraRetained :
             val isInert = inert && index == shown
             RetainedSlot(hidden = index != shown, inert = isInert, revealing = revealing, keeper = keeper) {
               // NF5 B4c: a row marked `revealsPrepared` finds this container through the local (RevealClick.kt).
-              CompositionLocalProvider(LocalRevealHost provides this@ComposeUiExtraRetained) {
+              CompositionLocalProvider(LocalRevealHost provides this@ComposeUiExtraRetained, LocalRevealEntry provides widget) {
                 widget.value(Modifier.applyScoped(widget.modifier, null))
               }
             }

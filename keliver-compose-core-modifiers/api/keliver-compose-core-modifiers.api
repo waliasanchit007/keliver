@@ -93,6 +93,10 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraProgressS
 	public abstract fun getValue ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraRevealBack : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraRevealsPrepared : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getKind ()Ljava/lang/String;
 }

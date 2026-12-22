@@ -608,3 +608,19 @@ public data class ExtraRevealsPrepared(
 public data class ExtraEntryKind(
   val kind: String,
 )
+
+/*
+ * NF5 B4d (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13), extras level 8. A shell's own back button: the shell of a revealed screen is
+ * inert and nothing reaches the guest, and a tap on this one acts as back (the host cancels the reveal). Nothing else is added.
+ */
+
+/**
+ * `Modifier.revealBack()`: the widget that carries it is the shell's back button. While a revealed screen is inert a tap on it is
+ * the host's back (the reveal ends in `Cancelled`, the list is shown, `cancelReveal(t)` goes to the guest); with no reveal
+ * outstanding it is an ordinary widget and its own click is an ordinary click. The guest sends it only to a host that declares
+ * `keliver.nav.reveal@1`. Draws and lays out nothing. [enabled] is always true: a modifier needs a member for the lock to hold.
+ */
+@Modifier(521)
+public data class ExtraRevealBack(
+  val enabled: Boolean = true,
+)
