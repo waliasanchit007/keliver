@@ -1251,7 +1251,7 @@ same PR (B2). This also changes NF3's prepared entries, which are off by default
 |---|---|---|
 | A route's **kind**, separate from its arguments: `KeliverNavKind(id, unbound, revealable, paneTitle: (R) -> String?, dataArrives)` (`dataArrives`: `Arguments`, `Cache` or `Fetch`, decision 7), given to the controller by `KeliverNavKinds<R>(kindOf: (R) -> KeliverNavKind?)`. Null: not rebindable | `KeliverNavController.kt` | full route equality (`prepared?.route == route`) |
 | `NavEntry.route` backed by snapshot state; `navigate(route)` binds the parked or prepared entry of the same kind | `KeliverNavController.kt` | the route is a `val` |
-| **An epoch per entry**, incremented in the same snapshot as every route change (prepare, bind, park). The container entry carries `(state, epoch)`; the entry's content root carries `ContentEpoch(epoch)`, emitted by whichever composition composes that content (I14); built in B0 as the transparent wrapper widget `ExtraContentEpoch` (tag 509), the content's only root, not a modifier (one integer, no modifier machinery; pending the owner's approval) | `KeliverNavController.kt`, the host frame (`KeliverNavHostBack.kt`) | none |
+| **An epoch per entry**, incremented in the same snapshot as every route change (prepare, bind, park). The container entry carries `(state, epoch)`; the entry's content root carries `ContentEpoch(epoch)`, emitted by whichever composition composes that content (I14); built in B0 as the transparent wrapper widget `ExtraContentEpoch` (tag 509), the content's only root, not a modifier (one integer, no modifier machinery; **approved by the owner, 2026-12-22**) | `KeliverNavController.kt`, the host frame (`KeliverNavHostBack.kt`) | none |
 | **The reveal's answers**: `reveal(t)` (recording the stack), `cancelReveal(t)` and `revealLive(t)` handled; `revealAnswers` (one per token) and `cancelAcked` emitted (3.2); the cancel restores the stack recorded at `reveal(t)` only while t's navigation is in effect, else only acks; the visit's first show counted at `revealLive` for a revealed bind | new, `KeliverNavReveal.kt` | none |
 | At most one prepared entry per kind, at most `maxPreparedKinds` (default 2) | `KeliverNavController.kt` | one prepared entry, dropped at any stack change |
 | Pop parks a rebindable entry (3.3), or disposes it | `KeliverNavController.kt` (`pop`, `popWithResult`) | popped entries are disposed |
@@ -1376,7 +1376,7 @@ It changes:
 - three host features (`retainedContainer@2`, `reveal@1`, and the two signals'), and three
   modifiers (`revealsPrepared`, `revealBack`, `shellOnly`) and the `ContentEpoch` marker, which B0 builds as a
   transparent wrapper widget, `ExtraContentEpoch` (tag 509), not a modifier: it is one integer, and a widget needs
-  no modifier machinery and gives the entry the single content root B1 used (**pending the owner's approval**);
+  no modifier machinery and gives the entry the single content root B1 used (**approved by the owner, 2026-12-22**);
 - keliver-nav's behaviour for prepared entries (held effects) and, for apps that declare kinds,
   popped entries (parked).
 

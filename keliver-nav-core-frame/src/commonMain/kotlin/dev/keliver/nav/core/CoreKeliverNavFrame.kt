@@ -44,8 +44,13 @@ import dev.keliver.nav.KeliverNavRevealWire
  * and the content root `ExtraContentEpoch`. Provide it to keliver-nav as the host frame of the app's defaults:
  *
  * ```
- * CompositionLocalProvider(LocalKeliverNavDefaults provides KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)) { … }
+ * CompositionLocalProvider(
+ *   LocalKeliverNavDefaults provides KeliverNavDefaults(hostFrame = CoreKeliverNavFrame),
+ * ) { … }
  * ```
+ *
+ * The defaults choose this frame on a host that declares `retainedContainer@2` (every 0.5 host template) or `@1`: the app names no
+ * host feature.
  *
  * A host renders it only if it declares `keliver.nav.retainedContainer@2` (keliver-nav checks the feature before it
  * emits an entry through the kind hooks); with `@1` alone it is a plain host frame, as any other.

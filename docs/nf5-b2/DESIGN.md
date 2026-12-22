@@ -858,6 +858,43 @@ choice is the reveal for list screens, not the bind.
 
 **S4 status (2026-12-22): built for the simple kind, same PR:** the per-visit show counts (`LaunchedOnceShown` and `LaunchedWhileVisible` per visit, `LaunchedOnReturn` after a visit's first show; the three are keyed on the entry's epoch, which is also what stops them being a park-check leak) and the docs half (the KDoc of the three and of `KeliverNavPrepare`, `SCREEN_ARCHITECTURE.md`'s "Style B in a prepared kind"). **Not in it, still S4's:** `dataArrives`' check (S5's generated test), the per-visit helpers (`rememberPerVisit`, `rememberSaveablePerVisit`, `rememberPerVisitLazyListState`: public API over the epoch local this PR adds internally, about 0.5 day), and the host-side `nav.parked` / `nav.disposed` counts of 3.5 (templates, S10: the guest listener here is the guest's view, the host's counters come from the container's wire).
 
+**S10 status (2026-12-22): built except the host counts and I4b's host side, draft PR `feat/nf5-b2-s10-templates`** (stacked on #546).
+- **The reference app did not use keliver-nav** (the brief's fact, with the lines): `app/.../logic/InventoryApp.kt:10-17` switches on
+  `InventoryState.selectedId` (`InventoryState.kt:48`, set by `open` at `:63`, cleared by `back` at `:64`; the presenters call them,
+  `InventoryPresenter.kt:24`, `ItemPresenter.kt:24`), and `device/Main.kt:51` mounts it. **The smallest change keeps `KeliverNavHost`
+  untouched** (no library change at all): the 0.5 port's own `logic/InventoryApp.kt` (a port file, `lm_port_files`) runs the same two
+  screens in a plain `KeliverNavHost`, with the open and the back going through the controller and `InventoryState` in the same click, so the presenters,
+  the texts, E1 to E10 and the legacy route are as they were. With no retention provided (the shipped default) the host composes only the top
+  entry, as the old switch did, and `selectedId` and the controller move together, so back, the list's search text and quantities
+  (state remembered above the host), and a code swap (the guest restarts at the list) behave as before. No existing row's expectation had to change.
+- **A finding the templates would have hit, now fixed in the library:** `KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)` looked for
+  `retainedContainer@1` only (`hostFrameFeature` defaults to it), which no 0.5 template declares (it declares `@2`), so the frame was never
+  chosen and the kinds never active, silently; the first version of this slice made every adopter write
+  `hostFrameFeature = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2`. With `hostFrameFeature` left at its default, a frame that is a
+  `KeliverNavKindFrame` is now chosen on a host that declares `@2` or `@1` (no API change; `KindActivationTest`), and the app names no
+  feature. Kinds that are declared and can never be active are said once in debug, with the reason and the fix (S1_USAGE.md).
+- **Hosts:** both 0.5 templates already declared `@2` since B0; `HostFeaturesTemplateTest` now holds it both ways (declared and not rendered fails,
+  rendered and not declared fails, with the check's own two failing cases asserted), and the 0.4 line stays at no features.
+- **Guest template:** the starter has no navigation, so nothing is added to it; S1_USAGE.md's "What an app adds" is compiled in CI.
+- **Host-side counts (3.5's row), NOT done, wire not changed.** The container's renderer sees, per entry, `key` (an opaque entry id),
+  `state`, `epoch` (`ExtraRetainedEntry`), and the entry's removal. It does **not** receive the kind's id (so `nav.parked(kind)` cannot be
+  per kind) nor `leaked` (a park-check disposal is a removal like any other). The host could count `Shown -> Prepared` transitions as parks and
+  removals of a state-declaring entry as disposals, with no kind and no leak flag. Carrying them needs two new `ExtraRetainedEntry` properties
+  (`kind: String`, and a `dispose reason` the guest sends before it removes the entry), a core extras level bump with the lock reset (MS4-23's
+  manifest gate, one C3a line more), the host renderer, a `KeliverHost` listener and B-9's script: **about 1 day** (0.5 schema and lock, 0.5 host and
+  listener); or **0.5 day** for the kind-less, leak-less count. Until then the guest's listener has both, and the reference app shows its
+  counts as a line of text in the prepared mode, which the kind rows read.
+- **The reference app's kind:** `ItemKind` (a simple kind with `samples`), prepared from the list by `KeliverNavPrepare` once the list is on
+  screen, **only when `NF5_PREPARE_ITEM_KIND` is true** in `device/Main.kt` (false as shipped; only the two dispatch-only rows switch it on, in
+  their own work copy). Its generated tests are **not** run from the app: `keliver-nav-testing` is a JVM module that is not published
+  (so not on the local-maven route) and the app's guest is Kotlin/JS; moving them needs the module published and a JS-capable harness
+  (about 1 day with S5's `assertShellLayoutStable` host half).
+- **The rows:** `ci/nf5/android-kind.sh` (reference-app.yml, input `nf5_kind`) and `ci/nf5/ios-kind.sh` (ios-host.yml, `nf5_kind`), by hand
+  only, local-maven only: prepare, tap, the detail shown with its own data, Add 1, back (parked 1, disposed 0, leaked 0), another item
+  with its own data only, back (parked 2). Texts and counts, no wall time. **I4b's host half is not asserted:** neither XCUITest nor
+  UI Automator can tell that the host's widgets are the same objects, and the host logs no creation count; it needs a debug counter in the
+  host template's timing configuration (about 0.5 day) and a log line for the row to read. **Not run on an emulator or a simulator by the author.**
+
 S1 is the entry machinery and the **simple kind** in keliver-nav, with B0's real container as the host. It is **the
 same under option (a), (b) and (c)'s successors**: nothing in it is about sections, a presenter, events or shared
 state. Estimated 4.5 days: the machinery and the park check 1.5; kinds API and controller 1; frame hooks and the new

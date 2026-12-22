@@ -246,6 +246,42 @@ def scenario_frames():
         check(f"F{i + 1}", f"Add 1 -> On hand: {n + i}", ok, [x for x in t if "On hand" in x])
 
 
+def scenario_kind():
+    """NF5 B2 S10 (ci/nf5/android-kind.sh): the item screen as a prepared kind, in a bundle built with it on.
+
+    Text only, and no wall time: the list prepares the kind; a tap shows the item (its own data); a back parks the entry
+    (the guest's listener counted it, shown on the list); the next item shows its own data, none of the first visit's."""
+    line = lambda parked, disposed=0, leaked=0: f"Prepared item screen: parked {parked}, disposed {disposed}, leaked {leaked}"
+    ok, t, root = wait_for("K0", lambda t: has(t, ESP) and has(t, line(0)), timeout=90)
+    check("K0", "the list is on screen with the prepared-kind line, nothing parked yet", ok, [x for x in t if x.startswith("Prepared")] or t)
+    if not ok:
+        return
+    # The kind's preparation (one call per frame, two for a simple kind) is done before the tap, so the tap binds it: wait
+    # for the guest's own count of the calls instead of a sleep.
+    ok, t, root = wait_for("K0-prepared", lambda t: has(t, "Item screen preparation: calls 2"))
+    check("K0", "the kind's preparation has run both its calls before the tap", ok, [x for x in t if x.startswith("Item screen")] or t)
+    if not ok:
+        return
+    tap_text(root, ESP)
+    ok, t, root = wait_for("K1", lambda t: has(t, "On hand: 12"))
+    check("K1", "Espresso beans opens: BEAN-001 · Aisle 1, On hand: 12, No adjustments yet",
+          ok and has(t, "BEAN-001 · Aisle 1") and has(t, "No adjustments yet"), [x for x in t if "On hand" in x or "BEAN" in x])
+    ok, t, root = tap_and_read(root, "Add 1", "K2", "kind-add", "On hand: 13")
+    check("K2", "Add 1 on the bound item: On hand: 13, 1 adjustments: +1 (net +1)", ok and has(t, "1 adjustments: +1 (net +1)"), t)
+    tap_text(root, "Back to inventory")
+    ok, t, root = wait_for("K3", lambda t: has(t, line(1)))
+    check("K3", "back: the list shows the entry parked once (parked 1, disposed 0, leaked 0), the row reads 13 on hand",
+          ok and has(t, "BEAN-001 · 13 on hand"), [x for x in t if x.startswith("Prepared")] or t)
+    tap_text(root, "Oat milk 1L")
+    ok, t, root = wait_for("K4", lambda t: has(t, "On hand: 24"))
+    check("K4", "Oat milk opens with its own data only: MILK-010 · Cold room, On hand: 24, No adjustments yet, nothing of Espresso beans",
+          ok and has(t, "MILK-010 · Cold room") and has(t, "No adjustments yet")
+          and not has(t, "BEAN-001 · Aisle 1") and not has(t, ESP) and not has(t, "On hand: 13"), t)
+    tap_text(root, "Back to inventory")
+    ok, t, root = wait_for("K5", lambda t: has(t, line(2)))
+    check("K5", "back: parked 2, disposed 0, leaked 0 (every pop parked; nothing disposed or leaked)", ok, [x for x in t if x.startswith("Prepared")] or t)
+
+
 def scenario_dev():
     ok, t, root = wait_for("E1", lambda t: has(t, TITLE) and has(t, "8 items · 2 low on stock"), timeout=90)
     check("E1", f"launch: title {TITLE!r} and '8 items · 2 low on stock'", ok, t)
@@ -310,7 +346,7 @@ def scenario_dev():
           [x for x in t if x.startswith("On hand") or "adjust" in x])
 
 
-{"dev": scenario_dev, "title": scenario_title, "prod": scenario_prod, "frames": scenario_frames}[SCENARIO]()
+{"dev": scenario_dev, "title": scenario_title, "prod": scenario_prod, "frames": scenario_frames, "kind": scenario_kind}[SCENARIO]()
 
 with open(os.path.join(EV, f"{LABEL}.results.json"), "w") as f:
     json.dump(results, f, indent=1, ensure_ascii=False)
