@@ -4579,7 +4579,7 @@ field that an existing lock entry did not send and the new plan does:
 
 Tests: `WireDefaultsTest` (a modifier field without a default; a literal-default boolean passes; a widget's required non-null field; a widget's defaulted or
 nullable field passes; an entry that already shipped a field is not "new"). **What today's locks would have failed:** 9 modifier fields, all of core
-level 31 (MS4-20c, accepted until the freeze): `fadeInSpec`, `placementSpec` and `fadeOutSpec` of the three `animateItem` modifiers (`GenLazyItemScopeAnimateItem1`,
+level 31 (MS4-20c). They are harmless for this reason: the `core` lock is NOT reset at C3a (only the extras lock is, RELEASING F2) and stays at level 31, but F1's channel reset removes every bundle that could hold a core level below 31, so no bundle that omits these fields reaches a host after the freeze: `fadeInSpec`, `placementSpec` and `fadeOutSpec` of the three `animateItem` modifiers (`GenLazyItemScopeAnimateItem1`,
 `GenLazyGridItemScopeAnimateItem1`, `GenLazyStaggeredGridItemScopeAnimateItem1`); a test pins that this is the whole set of late modifier fields. Of the 43 late widget
 fields (`keyboardOptions`, `visualTransformation`, `valueRange`, `contentPadding`, `scrollBehavior`, …), none would have failed: each has a Compose default or a nullable
 wire type (read in the host's renderers). The check does not touch the app-components group (`AppComponents.kt` has its own append-only check; an app's own components have no
