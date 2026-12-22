@@ -17,6 +17,8 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -57,12 +59,19 @@ internal class RevealRig(
   val kinds: Boolean = true,
   /** The list screen (B4c's rows); the default is the one text the earlier slices' tests read. */
   val list: @Composable (RevealRig) -> Unit = { GuestText("list") },
+  /** The kind's screen (B4d's back button); the default is the one text the earlier slices' tests read. */
+  val detail: @Composable (RevealRig, RevealRoute.Detail?) -> Unit = { _, route -> GuestText("detail ${route?.id}") },
+  /** The host's back dispatcher (B4d); the default takes nothing. */
+  val back: HostBackDispatcher = NoBack,
 ) {
   val host = KindGuestHost()
   val kind = KeliverNavKind.simple<RevealRoute, RevealRoute.Detail>("detail", { it as? RevealRoute.Detail }) { route ->
-    GuestText("detail ${route?.id}")
+    detail(this@RevealRig, route)
   }
   lateinit var nav: KeliverNavController<RevealRoute>
+
+  /** Whether the host draws the guest's content at all: false is the guest's death or a code swap (B4d), true again a new view. */
+  var present by androidx.compose.runtime.mutableStateOf(true)
 
   fun start(test: ComposeUiTest) {
     host.setContent {
@@ -88,7 +97,7 @@ internal class RevealRig(
       }
     }
     test.setContent {
-      CompositionLocalProvider(LocalHostBackDispatcher provides NoBack) { host.root.Render(null) }
+      CompositionLocalProvider(LocalHostBackDispatcher provides back) { if (present) host.root.Render(null) }
     }
     sync(test)
   }
@@ -111,7 +120,7 @@ internal class RevealRig(
   fun wireText(): String = host.batches.joinToString("\n") { Json.encodeToString(ListSerializer(Change.serializer()), it) } + "\n"
 }
 
-private object NoBack : HostBackDispatcher {
+internal object NoBack : HostBackDispatcher {
   override fun onBackPressed() = Unit
 
   override fun addCallback(onBackPressedCallback: dev.keliver.ui.OnBackPressedCallback): dev.keliver.ui.Cancellable = object : dev.keliver.ui.Cancellable {

@@ -38,6 +38,9 @@ internal val LocalRevealHost = staticCompositionLocalOf<RevealHost?> { null }
 internal interface RevealHost {
   /** [send] is the row's own click (what would go to the guest); the host reveals first when it can, and sends both in one task. */
   fun clickWithReveal(kind: String, send: () -> Unit)
+
+  /** NF5 B4d: where a widget marked `Modifier.revealBack()` is ([coordinates]), or gone from the composition (null). */
+  fun revealBackTarget(token: Any, coordinates: androidx.compose.ui.layout.LayoutCoordinates?)
 }
 
 /** A widget's `revealsPrepared(kind)` mark and the container its click asks. */

@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -395,7 +396,17 @@ internal class ComposeUiExtraRetained :
   /** The fingers down in this container: a finger down at a tap never clicks (H4). */
   private val fingers = Fingers()
 
-  /** B4d's plug: the reveal's own back. True if the reveal took it. */
+  /** Where the shell's own back buttons are (`Modifier.revealBack()`), and the container's coordinates they are read in. */
+  private val backTargets = RevealBackTargets()
+
+  override fun revealBackTarget(token: Any, coordinates: androidx.compose.ui.layout.LayoutCoordinates?) {
+    backTargets.set(token, coordinates)
+  }
+
+  /**
+   * The reveal's own back: the callback's, the accessibility escape's (`revealBack()` is its name), and a tap on the shell's own
+   * back button. True if the reveal took it.
+   */
   internal fun revealBack(): Boolean {
     val (consumed, effects) = revealMachine.back()
     applyRevealEffects(effects)
@@ -570,7 +581,7 @@ internal class ComposeUiExtraRetained :
     // The container cannot tell about a fling, or a touch outside it, until B3's signals.
     val input = remember { InputActive() }
     Layout(
-      modifier = incoming.applyGenerated(modifier, this).pointerInput(input) {
+      modifier = incoming.applyGenerated(modifier, this).onGloballyPositioned { backTargets.container = it }.pointerInput(input) {
         awaitPointerEventScope {
           while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -582,7 +593,12 @@ internal class ComposeUiExtraRetained :
             // removed, a decline whose shell is gone), and the fingers that were down when the reveal began, until they lift (a
             // finger that sent nothing while inert would else click the list, or the live entry, on its lift). A guest that cannot
             // reveal (no `reveal@1`) never starts one: nothing here for it.
-            if (sendReveal != null) fingers.onEvent(event.changes, drawnInert(), ::onShellPressed)
+            if (sendReveal != null) {
+              val inertNow = drawnInert()
+              fingers.onEvent(event.changes, inertNow, ::onShellPressed)
+              // B4d: a tap on the shell's own back button (the shell hears nothing itself) is the reveal's back.
+              if (backTargets.onEvent(event.changes, inertNow)) revealBack()
+            }
           }
         }
       },

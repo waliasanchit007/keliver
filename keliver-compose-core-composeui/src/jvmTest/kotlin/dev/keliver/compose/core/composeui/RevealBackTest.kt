@@ -34,6 +34,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+/** The guest's own callback as the bridge adds it to the dispatcher: older than anything the host registers later. */
+internal class GuestBack(val enabled: Boolean = true) {
+  var presses = 0
+  val callback = object : OnBackPressedCallback(enabled) {
+    override fun handleOnBackPressed() {
+      presses++
+    }
+  }
+}
+
 /**
  * NF5 B4d (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13), the container's half of back during a reveal, on the real container and a
  * dispatcher that behaves as the platform's does (the newest enabled callback takes a press, else the activity). The tap is made
@@ -83,16 +93,6 @@ class RevealBackTest {
     val tap = container.revealTap("detail", "detail")
     assertIs<RevealTap.Reveal>(tap)
     return tap.token
-  }
-
-  /** The guest's own callback as the bridge adds it to the dispatcher: older than anything the host registers later. */
-  private class GuestBack(val enabled: Boolean = true) {
-    var presses = 0
-    val callback = object : OnBackPressedCallback(enabled) {
-      override fun handleOnBackPressed() {
-        presses++
-      }
-    }
   }
 
   /** The guest's answers to the click, as the wire carries them: the entry bound, its state and content applied. */
