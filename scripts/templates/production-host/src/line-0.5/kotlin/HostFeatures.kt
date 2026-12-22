@@ -63,6 +63,10 @@ internal object HostFeatures {
     // MS4-14b: that theme (KeliverTheme) is Material 3's light or dark scheme by the system's setting, so what a guest reads
     // changes with it.
     "keliver.themeSnapshot@1",
+    // NF5 B3b: the host tells the guest, once it asked, when a touch is down or a fling runs (TreehouseContent observes every
+    // pointer of the content), when the system warns about memory (PlatformMemorySignals) and when the app is in front or in the
+    // background (KeliverLine.kt's KeliverHostSignals, from the lifecycle). Declared because all three are sent.
+    "keliver.hostSignals@1",
   )
 
   /**

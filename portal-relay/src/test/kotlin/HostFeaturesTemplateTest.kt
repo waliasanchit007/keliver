@@ -57,6 +57,32 @@ class HostFeaturesTemplateTest {
     assertEquals(emptySet(), declared.getValue("0.4"))
   }
 
+  /**
+   * NF5 B3b, both ways: a line declares `keliver.hostSignals@1` exactly when its host feeds all three kinds (touch is
+   * `TreehouseContent`'s own observer; memory and front or background are the line's), on BOTH platforms; and the 0.4 line,
+   * whose libraries have no `HostSignals`, names none of it.
+   */
+  @Test
+  fun hostSignalsAreDeclaredExactlyWhereAllThreeAreFed() {
+    val src = File(templates, "production-host/src")
+    fun text(path: String) = File(src, path).readText()
+    val line = text("line-0.5/kotlin/KeliverLine.kt")
+    val android = text("line-0.5/android/KeliverPlatformSignals.kt")
+    val ios = text("line-0.5/ios/KeliverPlatformSignals.kt")
+    val front = "KeliverHostSignals(treehouseApp.hostSignals)" in line && "signals.appInFront(true)" in line && "signals.appInFront(false)" in line &&
+      "Lifecycle.Event.ON_START" in line && "Lifecycle.Event.ON_STOP" in line
+    val memory = "PlatformMemorySignals(signals)" in line &&
+      ("signals.onTrimMemory(level)" in android && "signals.lowMemoryReader" in android && "sdkInt >= 34" in android) &&
+      ("UIApplicationDidReceiveMemoryWarningNotification" in ios && "signals.memoryPressure()" in ios)
+    val touch = "observeHostInput" in File("../keliver-treehouse-host-composeui/src/commonMain/kotlin/dev/keliver/treehouse/composeui/TreehouseContent.kt").readText()
+    assertEquals(front && memory && touch, "keliver.hostSignals@1" in declared.getValue("0.5"), "front=$front memory=$memory touch=$touch")
+    assertTrue(front && memory && touch, "front=$front memory=$memory touch=$touch")
+    for (f in listOf("line-0.4/kotlin/KeliverLine.kt", "line-0.4/kotlin/HostFeatures.kt")) {
+      assertFalse("HostSignals" in text(f) || "hostSignals" in text(f), "the 0.4 line's $f names the host signals")
+    }
+    assertFalse(File(src, "line-0.4/android").exists() && File(src, "line-0.4/android/KeliverPlatformSignals.kt").exists())
+  }
+
   /** Names outside `keliver.` are an app's own; Keliver neither defines nor checks them. */
   @Test
   fun everyKeliverNameALineDeclaresIsOneKeliverDefines() {
