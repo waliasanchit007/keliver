@@ -1,6 +1,6 @@
 {
   "group": "gatea",
-  "level": 5,
+  "level": 6,
   "nextWidgetTag": 30,
   "nextModifierTag": 37,
   "widgets": {
@@ -927,7 +927,11 @@
         "fadeOutSpec": 3
       },
       "since": 4,
-      "wire": {}
+      "wire": {
+        "fadeInSpec": 6,
+        "placementSpec": 6,
+        "fadeOutSpec": 6
+      }
     },
     "androidx.compose.foundation.lazy/LazyItemScope#fillParentMaxHeight(fraction:kotlin.Float)": {
       "tag": 30,

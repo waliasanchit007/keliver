@@ -250,9 +250,9 @@ core dev.keliver.compose.foundation.lazy.LazyColumn#11
   overscrollEffect: unsupported = rememberOverscrollEffect() (doc)
   content: lazy-content (doc)
 core dev.keliver.compose.foundation.lazy.LazyItemScope.animateItem#30
-  fadeInSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (doc)
-  placementSpec: unsupported = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) (doc)
-  fadeOutSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (doc)
+  fadeInSpec: finiteAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow) (doc)
+  placementSpec: finiteAnimationSpec = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) (doc)
+  fadeOutSpec: finiteAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow) (doc)
 core dev.keliver.compose.foundation.lazy.LazyItemScope.fillParentMaxHeight#29
   fraction: float = 1f
 core dev.keliver.compose.foundation.lazy.LazyItemScope.fillParentMaxSize#27
@@ -271,9 +271,9 @@ core dev.keliver.compose.foundation.lazy.LazyRow#12
   overscrollEffect: unsupported = rememberOverscrollEffect() (doc)
   content: lazy-content (doc)
 core dev.keliver.compose.foundation.lazy.grid.LazyGridItemScope.animateItem#60
-  fadeInSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (doc)
-  placementSpec: unsupported = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) (doc)
-  fadeOutSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (doc)
+  fadeInSpec: finiteAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow) (doc)
+  placementSpec: finiteAnimationSpec = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) (doc)
+  fadeOutSpec: finiteAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow) (doc)
 core dev.keliver.compose.foundation.lazy.grid.LazyHorizontalGrid#36
   rows: gridCells (doc)
   modifier: modifier (doc)
@@ -311,9 +311,9 @@ core dev.keliver.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGr
   overscrollEffect: unsupported = rememberOverscrollEffect() (doc)
   content: lazy-content (doc)
 core dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope.animateItem#61
-  fadeInSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (doc)
-  placementSpec: unsupported = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) (doc)
-  fadeOutSpec: unsupported = spring(stiffness = Spring.StiffnessMediumLow) (doc)
+  fadeInSpec: finiteAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow) (doc)
+  placementSpec: finiteAnimationSpec = spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) (doc)
+  fadeOutSpec: finiteAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow) (doc)
 core dev.keliver.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid#37
   columns: staggeredGridCells (doc)
   modifier: modifier (doc)

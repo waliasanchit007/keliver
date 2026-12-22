@@ -1518,7 +1518,14 @@
   <modifier tag="29" type="dev.keliver.compose.core.GenLazyItemScopeFillParentMaxHeight1">
     <property name="fraction" type="kotlin.Float" />
   </modifier>
-  <modifier tag="30" type="dev.keliver.compose.core.GenLazyItemScopeAnimateItem1" />
+  <modifier tag="30" type="dev.keliver.compose.core.GenLazyItemScopeAnimateItem1">
+    <property name="fadeInSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeInSpecIsDefault" type="kotlin.Boolean" />
+    <property name="fadeOutSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeOutSpecIsDefault" type="kotlin.Boolean" />
+    <property name="placementSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="placementSpecIsDefault" type="kotlin.Boolean" />
+  </modifier>
   <modifier tag="31" type="dev.keliver.compose.core.GenOffset1">
     <property name="x" type="dev.keliver.compose.ui.unit.Dp" />
     <property name="y" type="dev.keliver.compose.ui.unit.Dp" />
@@ -1630,8 +1637,22 @@
     <property name="onClick" type="kotlin.Int" />
     <property name="state" type="dev.keliver.compose.ui.state.ToggleableState" />
   </modifier>
-  <modifier tag="60" type="dev.keliver.compose.core.GenLazyGridItemScopeAnimateItem1" />
-  <modifier tag="61" type="dev.keliver.compose.core.GenLazyStaggeredGridItemScopeAnimateItem1" />
+  <modifier tag="60" type="dev.keliver.compose.core.GenLazyGridItemScopeAnimateItem1">
+    <property name="fadeInSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeInSpecIsDefault" type="kotlin.Boolean" />
+    <property name="fadeOutSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeOutSpecIsDefault" type="kotlin.Boolean" />
+    <property name="placementSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="placementSpecIsDefault" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="61" type="dev.keliver.compose.core.GenLazyStaggeredGridItemScopeAnimateItem1">
+    <property name="fadeInSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeInSpecIsDefault" type="kotlin.Boolean" />
+    <property name="fadeOutSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="fadeOutSpecIsDefault" type="kotlin.Boolean" />
+    <property name="placementSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
+    <property name="placementSpecIsDefault" type="kotlin.Boolean" />
+  </modifier>
   <modifier tag="62" type="dev.keliver.compose.core.GenFocusTarget1" />
   <modifier tag="63" type="dev.keliver.compose.core.GenFocusGroup1" />
   <modifier tag="64" type="dev.keliver.compose.core.GenOnSizeChanged1">

@@ -124,6 +124,16 @@ internal class B1Fixture(
   loginRebindable: Boolean = false,
   /** NF5 B1 sections: the detail is a chrome plus two [Section]s, each its own composition. */
   private val sectioned: Boolean = false,
+  /**
+   * NF5 B1 list kind (SECTIONS.md, "The list kind"): with [sectioned], the detail's chrome is only the
+   * skeleton, one placeholder per section and nothing else: the frame (the fixed labels, the bound
+   * title, the action) is section 0, the rows are sections 1..[rowSections].
+   */
+  private val listKind: Boolean = false,
+  /** The list kind's row sections after the frame (section 0): 1 is the 24-order matrix, 2 a wider run. */
+  private val rowSections: Int = 1,
+  /** NF5 B1 lazy creation: a section's composition is created at its own call (B1Env.lazySections). */
+  private val lazySections: Boolean = false,
 ) {
   val dispatcher = FakeBackDispatcher()
   val host = B1Host { test.mainClock.currentTime }
@@ -180,7 +190,7 @@ internal class B1Fixture(
     g.sink = host::onEvent
     val n = nav
     g.setContent {
-      B1Stack(n, B1Env(loopScope = g::loopScope, effects = g.tasks, sliced = true)) { Screen(n, it) }
+      B1Stack(n, B1Env(loopScope = g::loopScope, effects = g.tasks, sliced = true, lazySections = lazySections)) { Screen(n, it) }
     }
     return g
   }
@@ -222,7 +232,13 @@ internal class B1Fixture(
       }
       // One call site for the shell and every item (M7): a bind updates the same nodes and effects.
       is Route.Detail, Route.DetailShell ->
-        if (sectioned) DetailSectioned(nav, (route as? Route.Detail)?.id) else Detail(nav, (route as? Route.Detail)?.id)
+        if (sectioned && listKind) {
+          DetailListKind((route as? Route.Detail)?.id)
+        } else if (sectioned) {
+          DetailSectioned(nav, (route as? Route.Detail)?.id)
+        } else {
+          Detail(nav, (route as? Route.Detail)?.id)
+        }
       Route.Login -> Text("Login screen")
       Route.LoginShell -> Text("Login shell")
     }
@@ -303,6 +319,33 @@ internal class B1Fixture(
       Section(1) { route -> SectionBody(1, (route as? Route.Detail)?.id) }
       if (lateSection && id != null) Section(2) { route -> SectionBody(2, (route as? Route.Detail)?.id) }
       Text("Pay", Modifier.clickable { pays += id })
+    }
+  }
+
+  /**
+   * The list kind's skeleton chrome (SECTIONS.md, "The list kind"): the entry's own composition holds the
+   * Column and the placeholders and NOTHING else, not a fixed label, not the bound title. Section 0 is
+   * the list's frame (the fixed "Summary" header, the bound "Order n", the action "Pay": everything the
+   * detail's chrome holds in [DetailSectioned]), the others are groups of rows. The same texts as
+   * [DetailSectioned] so that the sections' tests run on both; `id` is the chrome's own and only the
+   * hazard ([captureChromeId]) reads it.
+   */
+  @Composable
+  private fun DetailListKind(id: Int?) {
+    composed += "chrome:$id"
+    LaunchedEffect(Unit) { effectStarts += "chrome" }
+    Column {
+      Section(0) { route ->
+        val routeId = (route as? Route.Detail)?.id
+        Column {
+          Text("Summary")
+          Text(if (routeId == null) "Order …" else "Order $routeId")
+          Text("Pay", Modifier.clickable { pays += routeId })
+          SectionBody(0, if (captureChromeId) id else routeId)
+        }
+      }
+      for (k in 1..rowSections) Section(k) { route -> SectionBody(k, (route as? Route.Detail)?.id) }
+      if (lateSection && id != null) Section(rowSections + 1) { route -> SectionBody(rowSections + 1, (route as? Route.Detail)?.id) }
     }
   }
 

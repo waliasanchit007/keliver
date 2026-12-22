@@ -2981,8 +2981,8 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
   stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
   `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
-  style offset lambdas (those functions take no lambda), and `animateItem`'s spec overload.
-- **Not built: `animateItem`'s spec overload.** It needs the §5 wire marker for a nullable parameter with a non-null default,
+  style offset lambdas (those functions take no lambda); `animateItem`'s spec overload was one too until §36.2.
+- **Built in §36.2 (2026-12-21): `animateItem`'s spec overload.** The paragraph below is the reason it waited. It needs the §5 wire marker for a nullable parameter with a non-null default,
   a generator change of its own; left for a follow-up row. (2026-12-19: that wire change is MS4-08's nullable-modifier half
   (`animateItem` is a scoped modifier, whose serializer cannot carry a nullable property, which `Classify` drops), so the marker
   and the three specs are folded into MS4-08, which lands after MS4-40; about 1 agent-day of its 1.5.)
@@ -3019,6 +3019,52 @@ C4 says every lock entry has a generated sample. `AnimatedContent` and `Crossfad
   same class as `BasicTextField`: a time-driven widget the recorder never replays), so `frame-gate.expected.txt` gains those
   four lines and no existing line moves.
 - **Not covered.** `Transition<S>.AnimatedContent`/`Crossfade` stay error stubs (above); no sample, and no row.
+
+### 36.2 `animateItem`'s specs (MS4-20c's remainder, the §5 marker for a nullable modifier parameter)
+
+`Modifier.animateItem(fadeInSpec, placementSpec, fadeOutSpec)` has three `FiniteAnimationSpec<…>?` parameters whose defaults
+are springs, not `null`: an explicit `null` means "no fade in" (or no fade out, or no placement animation), which is not the
+default. A modifier's serializer cannot carry a nullable property (§19), so `Classify` had dropped all three and the guest
+could only write `animateItem()`; the host always applied Compose's defaults.
+
+- **The wire.** Each spec is an ordinary non-null property of the modifier, `AnimationSpecWire` (the JSON the animation family
+  already sends: `tween`, `spring`, `snap`, with `repeatable` and the like refused as in `FiniteAnimationSpec`), plus the
+  `…IsDefault` flag every non-literal default already has (§5 case 2, as `animateContentSize`'s). The **§5 marker** is a value
+  of the wire class: `AnimationSpecWire.ExplicitNull`, the object `{"null":1}` (an object, not `JsonNull`, so no protocol
+  path reads it as an absent property), which `isExplicitNull()` recognises. The guest sends
+  `spec?.wire ?: AnimationSpecWire.ExplicitNull` and `specIsDefault = spec == default`; the host takes the default when the flag
+  is set, `null` for the marker, and otherwise `toCompose<Float>()` (or `<IntOffset>`). Three states, one property, no
+  nullable on the modifier. The default is the same expression Compose has, copied (§5 case 2); its local is typed
+  (`val default_fadeInSpec: FiniteAnimationSpec<Float>? = spring(…)`), because a `Float`'s `spring` has no type argument to infer.
+  The spec values are the animation family's mirrors (MS4-20b), so the call records of `tween`/`spring` are the existing
+  `AnimationSpecWire`, not an MS4-42 call record.
+- **Scope of the generator change.** Only a **modifier's** parameter whose type is a `TypeMap.generic` one (nullable, with a
+  non-null default): `TypeMap.modifierExplicitNull`. A widget's nullable-with-a-non-null-default parameter keeps §5's wrap
+  and its own message (`hasExplicitNull`); a nullable modifier parameter of another wire class (`role`, `onClickLabel`) is
+  still dropped. The one new member of the lock is the three properties of `animateItem`'s three declarations.
+- **The lock.** `core.lock.json`'s level 30 becomes **31** (the generator appends it: the three `animateItem` entries' `wire`
+  lists `fadeInSpec`, `placementSpec` and `fadeOutSpec` at 31; their tags and `since` do not move; `core-extras` is not
+  touched). The prototype `gatea.lock.json` goes 5 to 6 the same way (never published; MS4-40 retires it). The core lock is at
+  level 1 of the product freeze (free until it), so a changed wire for an existing modifier is the lock's ordinary append, as
+  `since`/`wire` levels record.
+- **An older bundle on a newer host (the direction that matters).** A level-30 bundle sends `{}` for `animateItem`; the
+  level-31 modifier class has six required fields (three specs, three flags) with no defaults, so the host's decode throws
+  `MissingFieldException`, and MS4-23's gate lets the bundle through (30 <= 31). **Ruling (maintainer): ACCEPTED until the
+  freeze reset.** No published host or bundle has level 30, and PLAN C3a resets every pre-freeze bundle and level. (The other
+  direction, a level-31 bundle on a level-30 host, is refused by the manifest: the requirement is `ComposeApi.LEVEL`.)
+  **After the freeze this is not allowed:** an existing modifier may not gain a required field (KNOWN_BUGS U67). The
+  generator must then give the new field a default (for a spec: the `…IsDefault` flag defaulting to `true`, so an absent
+  property means "Compose's default"). **No test pins this for the generated groups' locks today** (U67's refusal is the
+  extras lock's, `ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`); it is filed as an open item in U67.
+- **The tests.** `AnimateItemSameSourceTest`, native Compose and the guest side by side, frame by frame on the test clock
+  (16, 96, 192, 304, 400 ms and settled after each of three changes: an item added at the top, one removed from the middle,
+  the rest moved), `LazyColumn` with keys, for four panels: Compose's default specs, three 300 ms tweens, `null` for both
+  fades, and `placementSpec = null`; and a guard that the marker reaches the host (the null-fade guest differs from native's
+  default fades while the added item would fade in). Each asserts 0 differing pixels and 0 change batches after the batch that
+  carries the change. The generated corpus samples the three declarations (defaults, and `tween(300)` for every spec).
+- **Not covered.** `animateItem` in a pager's or carousel's item scope (no such modifier in Compose); an `AnimationSpec` that
+  is not a `FiniteAnimationSpec` (`animateItem` takes none); `placementSpec`'s `visibilityThreshold` in the corpus's explicit
+  samples (a `tween` has none).
 
 ## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
 

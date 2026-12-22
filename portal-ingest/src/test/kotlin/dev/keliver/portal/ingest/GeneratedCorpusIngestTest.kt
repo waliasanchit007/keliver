@@ -132,7 +132,9 @@ class GeneratedCorpusIngestTest {
       // MS4-17e/f (§30.2, §30.3): + 5 functions and 5 widgets (the two secure fields' samples, the SwitchDefaults.colors factory sample
       // and the explicit samples that now pass it or a contentPadding): one more "is not an action" row and two "not in the ED0 value
       // table" rows (not traced row by row: the cause list is the same as before, only these counts moved).
-      functions = 445,
+      // MS4-20c (§36.2, PR #528): + one explicit sample per `animateItem` declaration (list, grid, staggered grid; `tween(300)` for each
+      // spec): 3 functions and 12 widgets, no new RawCode (measured: raws unchanged).
+      functions = 448,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -146,7 +148,7 @@ class GeneratedCorpusIngestTest {
       // (the same cause in the hand-written files is pinned by the row inventory below).
       // Then `fadeIn()` / `fadeOut()` (no arguments) and `tween(300)`: "not in the ED0 value table" 3 -> 0, "matches no generated overload"
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
-      widgets = 1081,
+      widgets = 1093,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 151,

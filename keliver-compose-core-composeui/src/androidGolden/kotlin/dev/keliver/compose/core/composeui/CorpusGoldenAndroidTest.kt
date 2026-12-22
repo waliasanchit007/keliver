@@ -353,6 +353,9 @@ class CorpusGoldenAndroidTest {
 
     /** Compared explicit samples whose native picture equals their defaults sample's (CorpusTest's UNOBSERVABLE; overlays are not compared). */
     val EXPECTED_UNOBSERVABLE: Map<String, String> = listOf(
+      "LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit",
+      "LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit",
+      "LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit",
       "animateContentSize(animationSpec,alignment,finishedListener)#explicit",
       "animateContentSize(animationSpec,finishedListener)#explicit",
       "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit",
