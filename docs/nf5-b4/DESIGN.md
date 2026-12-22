@@ -126,6 +126,18 @@ the kind declaration itself is B2's. No other app code changes.
   container provides around each entry's content; the kind's content is composed under that entry, so it works the same way (not tested
   here: B4d).
 
+## 4d. What the editor does with the marker (B4c editor slice, 2026-12-22)
+
+- `.revealsPrepared(Kind)` is a hand modifier in portal-ingest (`HandModifiers`, key `revealsPrepared#520`, one argument of kind
+  `kindref`): read as ONE element of the chain, in its place, its argument kept AS WRITTEN (a bare name, `Lit("s")` in the document,
+  written without quotes). Any other argument and a second marker in one chain stay RawCode with a reason. No new schema; the tag 520
+  is a key only (the guest's composable turns the marker into the entry's kind).
+- Every other element stays editable: an edit of another property, adding or removing another element, moving the row and undo all
+  go through the ordinary chain write-back, which leaves the marker's text alone. Deleting the marker is an ordinary edit.
+- The canvas draws the row as if the marker were not there (`applyHand`).
+- **Not in this slice: ADDING a marker from the editor** (needs a kind picker over the file's `KindDeclaration`s, a property row
+  for a `kindref`, and the import `dev.keliver.nav.core.revealsPrepared`): about 0.5 agent-day.
+
 ## 5. Owner questions (each with a recommendation)
 
 1. **When do the templates declare `reveal@1`?** Recommendation: in B4f, together for Android and iOS, only after B4g's simulator check

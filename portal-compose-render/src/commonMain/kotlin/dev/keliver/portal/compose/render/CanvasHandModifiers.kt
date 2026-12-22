@@ -42,6 +42,9 @@ internal fun applyHand(m: Modifier, key: String, a: CanvasArgs): Modifier? = whe
   "testTag#511" -> a.string("tag")?.let { m.testTag(it) }
   "semantics#511" -> commands(a)?.let { c -> m.semantics(a.bool("mergeDescendants") ?: false) { replay(c) } }
   "clearAndSetSemantics#511" -> commands(a)?.let { c -> m.clearAndSetSemantics { replay(c) } }
+  // NF5 B4c: keliver-nav's `revealsPrepared(kind)` marks a row for the host's reveal; it has no pixels, so the row draws as if it
+  // were not there (the modifier is returned as it came).
+  "revealsPrepared#520" -> m
   else -> null
 }
 
