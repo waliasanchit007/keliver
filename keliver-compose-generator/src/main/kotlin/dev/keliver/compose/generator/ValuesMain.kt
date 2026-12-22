@@ -89,13 +89,23 @@ fun runValues(args: List<String>): ValuesRun {
   // G3's recorded scopes are their own emitter on the same run: they read which types have mirrors,
   // append their members to the same lock, and write their own files (GeneratedRecording.kt, GeneratedScopeReplay.kt).
   val scopes = if (config.scopes.isEmpty()) null else RecordedScopeEmitter(index, src, config, oldLock, calls).generate()
-  val out = if (scopes == null) {
+  val joined = if (scopes == null) {
     calls
   } else {
     val r = calls.report
     val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases)
     ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, calls.editorValues, scopes.lock, report, calls.mirrored)
   }
+  // Design §45: the form grammar the sources name (`--forms-source`, with `--forms-root` the repository), else the old lock's forms as they were.
+  val formProblems = mutableListOf<String>()
+  val lockWithForms = if ("--forms-source" in args) {
+    val (found, problems) = readForms(arg("--forms-source").split(File.pathSeparator).map(::File), File(arg("--forms-root")))
+    formProblems += problems
+    withForms(oldLock, joined.lock, found)
+  } else {
+    joined.lock.copy(forms = oldLock.forms)
+  }
+  val out = ValuesOutput(joined.guest, joined.host, joined.editor, joined.editorValues, lockWithForms, joined.report, joined.mirrored)
 
   val guestRoot = File(arg("--out-guest"))
   val hostRoot = File(arg("--out-host"))
@@ -120,7 +130,7 @@ fun runValues(args: List<String>): ValuesRun {
     editorValuesFile.parentFile.walk().filter { it.name == editorValuesFile.name }.toList()
   val staleFiles = stale.filter { it !in expected }
 
-  val problems = checkValuesAppendOnly(oldLock, out.lock).toMutableList()
+  val problems = (checkValuesAppendOnly(oldLock, out.lock) + formProblems).toMutableList()
   if (check) {
     for ((file, text) in expected) if (!file.exists() || file.readText() != text) problems += "$file is out of date"
     staleFiles.forEach { problems += "$it is stale" }

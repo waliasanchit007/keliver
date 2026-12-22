@@ -320,6 +320,8 @@ public val Dp.Companion.VisibilityThreshold: Dp get() = Dp(0.1f)
  * What a spec sends: `{"tween":[duration,delay,easing]}`, `{"spring":[damping,stiffness],"vt":…}`
  * or `{"snap":delay}`. An easing is `"linear"` or `[a,b,c,d]`; a visibility threshold is a number
  * (Float, Dp) or `[x,y]` (IntSize, IntOffset).
+ *
+ * @form animation-spec v1
  */
 @Immutable
 @Serializable(with = AnimationSpecWireCodec::class)

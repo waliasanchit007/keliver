@@ -1,5 +1,5 @@
 {
-  "level": 3,
+  "level": 4,
   "nextTag": 960,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
@@ -6892,6 +6892,64 @@
       "wire": {
         "traversalIndex": 2
       }
+    }
+  },
+  "forms": {
+    "animation-spec": {
+      "version": 1,
+      "since": 4,
+      "versions": {
+        "1": 4
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/animation/core/AnimationSpec.kt"
+    },
+    "enter-exit-transition": {
+      "version": 1,
+      "since": 4,
+      "versions": {
+        "1": 4
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/animation/Animation.kt"
+    },
+    "per-frame": {
+      "version": 2,
+      "since": 4,
+      "versions": {
+        "2": 4
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/PerFrameForm.kt"
+    },
+    "per-frame-layer": {
+      "version": 2,
+      "since": 4,
+      "versions": {
+        "2": 4
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/PerFrameLayerForm.kt"
+    },
+    "reveal-ack": {
+      "version": 1,
+      "since": 4,
+      "versions": {
+        "1": 4
+      },
+      "source": "keliver-nav/src/commonMain/kotlin/dev/keliver/nav/RevealWireCodec.kt"
+    },
+    "reveal-answers": {
+      "version": 1,
+      "since": 4,
+      "versions": {
+        "1": 4
+      },
+      "source": "keliver-nav/src/commonMain/kotlin/dev/keliver/nav/RevealWireCodec.kt"
+    },
+    "style-wire": {
+      "version": 1,
+      "since": 4,
+      "versions": {
+        "1": 4
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/ui/text/StyleWireCheck.kt"
     }
   }
 }

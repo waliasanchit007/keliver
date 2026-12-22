@@ -31,6 +31,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * The form crosses inside the block's JSON array as one command whose tag is [COMMAND_TAG] (`{"c":-51,"a":{"form":{…}}}`),
  * which no scope command uses: a host that does not know it skips the command and reports it once (the unknown-command
  * rule of G3), and the layer keeps the recording at the value at rest.
+ *
+ * @form per-frame-layer v2
  */
 public object PerFrameLayerForm {
   public const val PREFIX: String = "Layer:"

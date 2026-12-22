@@ -45,6 +45,14 @@ data class ValuesLock(
   @OptIn(ExperimentalSerializationApi::class)
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   val scopes: Map<String, ValuesEntry> = emptyMap(),
+  /**
+   * The form grammar (design §45): each text form a string property carries (animation specs, per-frame forms, styles, the
+   * reveal's answers and ack), by name, with the version the code writes. Read from the forms' own `@form` lines.
+   * Not written while no form is named.
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val forms: Map<String, FormEntry> = emptyMap(),
 )
 
 @Serializable
@@ -117,6 +125,7 @@ fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buil
       entry.wire.any { (p, level) -> now.wire[p] != level } -> add("scope member $key stopped sending a parameter, or changed when it started")
     }
   }
+  addAll(checkFormsAppendOnly(old, new))
   if (new.nextTag < old.nextTag) add("the next-tag counter went backwards")
   if (new.level < old.level) add("the level went backwards")
 }
