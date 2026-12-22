@@ -154,7 +154,9 @@ class HeldDispatcherTest {
 
   /** A delegate with a Delay on VIRTUAL time: what a test scheduler is (a timer is a task at a time). */
   @OptIn(InternalCoroutinesApi::class)
-  private class Clock : CoroutineDispatcher(), Delay {
+  private class Clock :
+    CoroutineDispatcher(),
+    Delay {
     val tasks = ArrayDeque<Runnable>()
     private val timers = mutableListOf<Pair<Long, Runnable>>()
     var now = 0L

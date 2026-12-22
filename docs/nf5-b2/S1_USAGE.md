@@ -117,6 +117,11 @@ without `kinds` is the host it always was. For ONE prepared screen, on top of th
 | `KeliverNavPrepare(nav, DetailKind)` | says on which screen it is prepared, and when its data is there | when B3's idle policy prepares on its own |
 | a test class of six one-liners (`assertInertWhenPrepared(kind, fixtures)` ...) | the gates: nothing runs before the tap, nothing leaks, the rebind is the same, the shell is a loading look | never (the scaffolder writes it) |
 
+**A loop in the loading look is keyed on the visit** (the one thing here that is a rule of the content, not of the harness): an
+animation that runs while the data is awaited (`produceState(0, loading, visiting) { while (loading && visiting) { ... } }`, with
+`visiting = route != null`) must end at the park, because a coroutine still running at a park makes keliver-nav dispose the entry
+(see "Rules for the content", below) and the next tap composes inline. The test cannot tell such a loop from a leak, and neither can
+the park check; and writing the key costs one `route != null` in a loop the screen already has, so nothing is asked to be taken out.
 What the app does **not** write: the host feature name (above), the frame's widgets, a shell route, a "loaded" flag, a
 `LaunchedEffect` keyed so that the unbound key is harmless, the park or the dispose.
 
@@ -147,9 +152,14 @@ before its handle, is listed in the output and in any failure, never skipped sil
 (the guest's frame clock is virtual time, so an animation of time is compared with the shell at the same phase; only a value that
 counts FRAMES while no time passes keeps an exemption, printed); and **the per-visit effects** (`LaunchedOnceShown`,
 `LaunchedOnReturn`, `LaunchedWhileVisible` pass when used as documented; a "screen viewed" fired for the shell, or twice in one
-visit, fails). Not seen: a `delay` inside a kind's own effect runs on keliver-nav's `HeldDispatcher`, which has no `Delay`, so in the
-JVM harness it waits in real time, outside the test's virtual time (a call made after such a delay is not seen); wait on the frame
-clock in a kind's effect, or in the application's scope, until that is fixed. A device-free check of the screen's own texts (the shell is a loading
+visit, fails: "once per visit" is a marker the TEST FIXTURE's fake sets on the calls it records, `KindCall.oncePerVisit`, never
+something the app writes; a call without it may repeat, as a poll, an event logged for two rows or a call made again on
+recomposition does). **`delay` is ordinary:** keliver-nav's `HeldDispatcher` is a `Delay` on the test's virtual time (on the
+host's timer in production); a timer that ends while the entry is held resumes only at the release, and a park cancels it, so a
+debounce in a kind's effect is tested as it runs. A kind that makes no request within the visit's 600 ms of virtual time (a longer
+delay) skips the late-answer check, and the test's output says so. A handler of the app's own that throws is reported as that, not
+as a wrong argument type, and listed. The animation comparison covers the shell's first phase only (the prepared shell's effects are
+held, so it never moves on). A device-free check of the screen's own texts (the shell is a loading
 look, the bound screen the route's item, the park leaves a shell again) is in the same file, and so is a test of the test: the
 pattern the example used to teach (reading the state's selection instead of the route) fails `assertDataArrival`. The app's kind
 is also exercised on a device by the NF5 kind rows (`reference/inventory/ci/nf5`), and the shape of a kind by `UsageDocTest`.

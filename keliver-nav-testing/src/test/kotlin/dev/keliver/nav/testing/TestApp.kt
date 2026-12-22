@@ -567,7 +567,8 @@ object BrokenKinds {
     val http = LocalHttp.current
     val analytics = LocalAnalytics.current
     val scope = LocalAppScope.current
-    SideEffect { // a plain body runs at prepare time and starts a coroutine that calls after a debounce
+    SideEffect {
+      // a plain body runs at prepare time and starts a coroutine that calls after a debounce
       scope.launch {
         delay(300)
         analytics.event("late")

@@ -34,7 +34,9 @@ import kotlinx.coroutines.Runnable
  * it ever starts. At a park [hold] is called in the pop's task.
  */
 @OptIn(InternalCoroutinesApi::class)
-internal class HeldDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher(), Delay {
+internal class HeldDispatcher(private val delegate: CoroutineDispatcher) :
+  CoroutineDispatcher(),
+  Delay {
   /**
    * `delay` in an entry's effect: kotlinx asks the dispatcher in the coroutine's context for a [Delay]. This one forwards to
    * the delegate's (a test scheduler's virtual time, a host's timer), else to kotlinx's own default (production's

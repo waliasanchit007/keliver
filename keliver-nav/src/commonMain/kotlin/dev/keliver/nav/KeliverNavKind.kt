@@ -125,6 +125,9 @@ public class KeliverNavKind<R : Any, A : R> internal constructor(
      * val OrderKind = KeliverNavKind.simple<Route, Route.Order>(id = "order") { route -> OrderScreen(route?.id) }
      * ```
      *
+     * [A] may be a sealed parent or an object route. A GENERIC route type (`Route.Page<T>`) is an erased, unchecked cast: `as? A`
+     * cannot tell `Page<String>` from `Page<Int>`, so give such a kind the explicit `match`.
+     *
      * @param id unique among the kinds of one host.
      * (`paneTitle` comes after `revealable`, so that a call with a positional `match` lambda as its second argument stays the other overload's.)
      */
