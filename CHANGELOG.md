@@ -34,7 +34,7 @@ the project has adopted Keliver").
   layouts, Material 3 (buttons, text fields, cards, chips, sliders, switches, top and bottom bars, tabs, navigation
   bars, rails and drawers, snackbars, carousels), lazy lists, grids and pagers, `AnnotatedString` text, drawing in
   `Canvas` and `drawBehind`, animation (`animate*AsState`, `updateTransition`, `AnimatedContent`, `Crossfade`), focus,
-  accessibility semantics, gestures such as `draggable`, and Coil images. The new entries below list each one.
+  accessibility semantics, gestures such as `draggable` and `anchoredDraggable`, and Coil images. The new entries below list each one.
 - **Checked against real Compose.** The same screens are drawn once by real Compose and once from a guest through
   the protocol, and the pixels and the accessibility trees are compared. On the Android emulator run of 2026-12-22
   (CI run 50932998597) 549 samples had equal accessibility trees and 507 had equal pixels; 42 overlays are not
@@ -137,11 +137,13 @@ Nothing is required for an ordinary screen. Each item below is opt-in, for one s
 From docs/KNOWN_BUGS.md unless another source is named.
 
 - **Some Compose does not compile in a guest**, and the error names the alternative: custom `Layout {}` measuring, raw
-  pointer handlers, `Modifier.scrollable` and nested-scroll connections, `inputTransformation`, `SecureTextField`
-  (use a `String` field with `PasswordVisualTransformation()`), custom snackbars, window insets as arguments, and
-  Compose's experimental FlexBox, Grid and Style (U44, U48; #338, #429).
+  pointer handlers, `Modifier.scrollable` over a state other than a `ScrollState`, guest-written nested-scroll
+  connections, `inputTransformation`, custom snackbars, window insets as arguments, and Compose's experimental FlexBox,
+  Grid and Style (U44, U48; #338, #429, #455). `SecureTextField` and `OutlinedSecureTextField` compile since #508.
 - **A frame of lag.** A visual that follows a drag reads guest state, which changes at least one guest frame after the
-  finger moved. A custom slot that branches on a host-owned field lags a moving gesture by one frame (U64, U51).
+  finger moved. An `AnchoredDraggableState`'s offset read inside `Modifier.offset { … }` follows the drag on the host
+  (#497); read anywhere else it is a frame late. A custom slot that branches on a host-owned field lags a moving
+  gesture by one frame (U64, U51).
 - **Accessibility answers are dropped.** A guest's `true` or `false` from a semantics action is not sent back. Leave an
   action out when it cannot be done (U54).
 - **Leaving content stops updating.** In `AnimatedContent`, the old content keeps its host animation but no longer
@@ -153,7 +155,10 @@ From docs/KNOWN_BUGS.md unless another source is named.
 - **Rich text, defaults and drawing have gaps.** `platformStyle` carries no field, `Color.toString()` prints
   differently, and a few `*Defaults` constants do not cross (U58, U60).
 - **The editor draws some things as boxes.** A component of your own whose body is host Compose shows as a box with
-  its name, except the migration tool's `StyledText` recipe (U83). The made-up root of a file whose root it cannot
+  its name, except the migration tool's `StyledText` recipe (U83). A Compose-shaped component is drawn by expanding its
+  body, also when it forwards `modifier` to one widget or takes a `Color`, `Dp`, `TextUnit` or `Shape` parameter; a
+  modifier forwarded to two widgets, or a `Brush`, `PaddingValues`, `TextStyle` or state parameter, stays a box
+  (#511, #515). The made-up root of a file whose root it cannot
   name is selectable and shows an inspector with inert controls (U71).
 - **Speed is a target, not a result.** The bar is a first response within one frame and a destination within a provisional
   100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). The 0.5 line has not been run on a phone against that bar.
@@ -174,10 +179,10 @@ decided (docs/MS4_PLAN.md, section 0; CLAUDE.md, "Releases").
 
 ## 0.5.0: the running log (unreleased)
 
-One entry per change, with its pull request. The block above is the summary. **This log is incomplete:** the pull
-requests merged from 2026-12-13 to 2026-12-20 (#432 to #519) have no entry here yet; their records are in
-docs/MS4_PLAN.md and the pull request texts. Those merged on 2026-12-22 and after (#520 to #558; #524 merged just after midnight IST) are below; docs-only
-pull requests (#524, #525, #527) have none.
+One entry per change, with its pull request. The block above is the summary. The pull requests merged from
+2026-12-14 to 2026-12-20 (#432 to #519) are in the last section of this log, "Pull requests #432 to #519"; those merged
+on 2026-12-22 and after (#520 to #558; #524 merged just after midnight IST) are in the groups below. Docs-only pull
+requests (#524, #525, #527) have no entry.
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
 1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
@@ -874,6 +879,161 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)
   (#281).
+
+### Pull requests #432 to #519 (merged 2026-12-14 to 2026-12-20)
+
+One line per pull request, written from the pull request texts and `docs/MS4_PLAN.md` (the dates and merge commits
+are in `docs/DELIVERY_PLAN.md`, Status). The wire is not frozen: every lock level named here is pre-freeze and is reset
+by the freeze step (docs/MS4_PLAN.md, section 3). A pull request with nothing an outside reader notices is named in the
+last list.
+
+Guest API (what a screen can write):
+
+- `SpanStyle`, `ParagraphStyle` and `TextStyle` carry every Compose field, in Compose's order, with `copy`, `merge` and
+  `plus`; `keliver-compose-values` adds 20 value types (`Shadow`, `Brush`, `TextIndent`, `LineHeightStyle` and the rest)
+  and depends on `ui-geometry`; the first nine `TextStyle` fields' positional order changed. The wire's value shapes are
+  frozen at 0.5.0: a host reports a newer guest's unknown code or extra element and still draws the rest (#432).
+- `TopAppBarDefaults.pinnedScrollBehavior`, `enterAlwaysScrollBehavior` and `exitUntilCollapsedScrollBehavior` work on
+  the four top app bars; `Modifier.transformable` and `rememberTransformableState` work. `TopAppBarDefaults` moved from
+  `keliver-compose-values` to core's guest; core lock level 28 (#433).
+- `Modifier.anchoredDraggable` with `AnchoredDraggableState` and `DraggableAnchors {}` (`animateTo`, `snapTo`, anchors,
+  current, settled and target value, offset) and `Modifier.scrollable(ScrollState, …)` (#455).
+- The offset of an `AnchoredDraggableState` follows a drag on the host (`Modifier.offset { … requireOffset() … }`,
+  `progress`); `AnchoredDraggableDefaults.flingBehavior` takes a positional-threshold lambda; `animateToWithDecay` exists
+  and its decay-spec overload is an error stub; extras lock level 3 (#497). The offset and velocity cross to the guest
+  only once the guest reads them (#503).
+- `ExposedDropdownMenuDefaults.TrailingIcon`, `.textFieldColors()` (Compose's 38 colour parameters), `.ItemContentPadding`
+  and `Modifier.exposedDropdownSize` generate; `TextFieldState.setTextAndPlaceCursorAtEnd`, `setTextAndSelectAll` and
+  `clearText` are extension functions as in Compose, so callers import them (a source break). Core lock level 29 (#444).
+- `SecureTextField` and `OutlinedSecureTextField`, `TextObfuscationMode`, a `Char` obfuscation argument and
+  `PasswordVisualTransformation(mask)`; `SwitchDefaults.colors(…)` with any of its 16 colours; `contentPadding` on the
+  four text fields. An old host draws the default switch colours and reports it. Core lock level 30, values level 3
+  (#508).
+- `SharedTransitionLayout`, `Modifier.sharedElement` and `rememberSharedContentState` (shared elements inside one
+  screen; host feature `keliver.sharedTransition@1`; `sharedBounds` and the rest are error stubs naming the next
+  slice). `AnimatedContentScope` moved from `keliver-compose-values` to `keliver-compose-core-compose` and now extends
+  `AnimatedVisibilityScope` (#473).
+- `TextStyle.fontSize`, `lineHeight`, `letterSpacing` and `fontWeight` of a theme reference
+  (`MaterialTheme.typography.*`) and the corners of `MaterialTheme.shapes.*` read the host's values; `Shapes.*` are typed
+  `CornerBasedShape` (KNOWN_BUGS U65) (#487). `Color.red`, `green`, `blue` and the new `luminance()` of a theme reference
+  read the host's colour scheme, which `UiConfiguration.theme` carries (#447).
+- A modifier event still in flight after the guest changed the element at its index is dropped instead of reaching the
+  element now there (U64 (6)); the wire shape is unchanged and older hosts and guests interoperate (#472).
+- Per-frame lambdas: `graphicsLayer {}` layer setters and `Density` members work, and `absoluteOffset()` shows Keliver's
+  message (#471). A debug host also re-probes `graphicsLayer {}` blocks, reading a per-frame field outside a lambda is
+  reported, and the re-probe budget reports per stub on Kotlin/JS (#488). A swipe-to-dismiss state's `progress` and
+  `requireOffset()` are per-frame inputs and probes are remembered with a per-site budget (#451). The layer form is
+  remembered and counted, and two-input forms are read (#506). A shifted or scaled product of two inputs
+  (`1f - p * q`) is a new form inside version 2; a host built before it draws the fallback and reports once (#512).
+- Corpus comparison: infinite animations are compared at the same frame (test clock only), and `CornerSize`,
+  `RoundedCornerShape`, theme shapes and `Dp` print as Compose prints them in the guest (#485).
+- The `keliver.compose` gate sees hand-written extras: the grammar gains `extras@<level>` (for example
+  `10@27,extras@1,values@4`), kept by the new `core-extras.lock.json`; every bundle built on this core carries it, and a
+  host that lacks the level skips or refuses the bundle instead of dropping the extra (#457). The extras lock records
+  each member's default and the declared JSON shape of JSON-in-string members; a property without a default added to an
+  existing extra fails generation (#482).
+- The debug label left the `AnimatedRef` wire and `ExtraAnimated` gained `label` (not cached); a wire change made before
+  the freeze (#478).
+- The production retained container understands entry states (`Shown`, `Retained`, `Prepared`) and the epoch rule; the
+  new widget `ExtraContentEpoch` (tag 509) and host feature `keliver.nav.retainedContainer@2`; extras level 3 to 4, so a
+  bundle built on this core needs a host at extras level 4. A guest that declares no state gets the old order rule
+  (#517).
+
+Hosts, scaffolders and templates:
+
+- The host scaffolders write an app with app components a host that renders them and declares their level (key 100):
+  the app root's widget system and protocol, and the app's composeui module from its own build; the 0.4 line and an app
+  without components are unchanged (#437). The reference app's one app component is the migration tool's `StyledText`
+  recipe, with a check that its bundle's signed manifest carries key 100 (#481).
+- `keliver-init` on the 0.5 line scaffolds a generated-only app (core, values, icons-core, coil,
+  `dev.keliver.compose-manifest`, a Compose `home.kt`) and copies `llms.txt`, the agent guide and the group pages;
+  `keliver-new-device-target` and `keliver-new-screen` write the 0.5 line (the generated root's protocol factory, a
+  Bindings-form screen without `StyledText`); the 0.4 line is unchanged (#477, #467, #480). On an app with components,
+  `keliver-new-device-target` writes the app root's protocol factory; `keliver-new-screen` refuses a missing
+  `keliver-runtime-line.sh` and takes `KELIVER_VERSION` (#494).
+- `dev.keliver.compose-manifest` also writes the signed `keliver.bridges` from the generated bridge contracts (each
+  `<Name>Bridge` gains `MANIFEST_ITEM`); a hand-written `keliver.bridges` fails the compile; the bridge codegen refuses a
+  `version` above 999999999 (#439).
+- The 0.5 host templates wrap the content in a Material 3 theme that follows the system light and dark setting (dynamic
+  colour is opt-in, `DYNAMIC_COLOR = false`; the standalone Android host also sets the bars) (#504). The cached first
+  frame is wired into the Android 0.5 template on the generated root's frame rules, off by default (#484). The host
+  baseline profile lists a generated group's renderers and value-codec packages (#447).
+- `dev.keliver.schema.ComposeGroup` marks a generated group's schema and `--host-baseline-profile` keys on it;
+  `keliver-new-device-target.sh` and `keliver-new-production-host.sh --embed` warn when a `dev.keliver.zipline` plugin
+  line is pinned to another version than the libraries (#498).
+- `keliver-compose-generator` is published (`dev.keliver:keliver-compose-generator`, tool mode with no API dump) and the
+  `dev.keliver.app-components` plugin resolves it by coordinate (#436). The plugin gains `agentPage` (#467).
+
+Editor and ingest:
+
+- `portal-core`'s widget catalog is an input (`WidgetCatalog`); legacy's generated catalog and exporter moved to
+  `portal-legacy-catalog`; `UiDocument` takes a `catalog` (not on the wire; JSON decodes to `Empty` until the reader sets
+  one) (#440). `ComposeWidgetCatalog` builds the editor's catalog from the generated groups' metadata, and the app's group
+  set is `composeGroups` in `keliver.portal.json` (written by `--pickers` and `--overlays`; default core, coil, values,
+  icons-core); `PropKind` gains Compose kinds (#469).
+- `portal-compose-render` (`ComposeCanvas`, `CanvasEnv`) is published and draws the product groups; across 597 corpus
+  samples 206 are drawn and equal (#445). The editor shell draws Compose-shaped screens with it, and
+  `keliver-compose-core-composeui` gains the opt-in hook `LocalWidgetDecorator`; `portal-document`'s `DocNode.Widget` gains
+  `synthetic` (binary-incompatible: its 6-argument constructor and `copy` are removed) (#460). Lazy lists, the scope chain
+  and semantics are drawn (219 drawn and equal) (#461).
+- The inspector and outline work on the generated metadata, and write-back takes the inspector's edits and whole
+  `item { }` blocks (#474). The palette inserts generated widgets, and a modifier element and an event handler are added
+  in the inspector; every document is typed against the catalog of its own kind (#491).
+- The published `portal-editor` draws the generated canvas only. Legacy's canvas is in the unpublished
+  `portal-editor-legacy`, plugged in through `runPortalEditor(entry, flows, legacy)`; `portal-preview` is a new published
+  module (same package `dev.keliver.portal.render`); `keliver-material-*`, `portal-render`, `portal-legacy-catalog` and
+  `portal-editor-legacy` publish only with `-PkeliverLegacy` (98 published modules, from 108 in the script's report)
+  (#483). `keliver-new-editor.sh` writes a generated-only per-app editor for 0.5 apps; 0.4 apps get the same editor as
+  before (#492).
+- An app component that is Compose-shaped is drawn by expanding its body (`GET /components` sends `docBody`) (#511); one
+  that forwards `modifier` to one widget or takes a `Color`, `Dp`, `TextUnit` or `Shape` parameter is drawn, and an
+  instance's such arguments and Compose modifiers are edited in the inspector (#515). Inserting an app component writes
+  its required arguments and import, and "New field…" declares a screen field (#518).
+- Enter edits a literal required text in place; the inspector can bind, template and unbind a String, Int, Boolean or
+  Float argument to a declared Bindings field; unbinding a required argument is refused by name (#513).
+- The editor reads `GridCells`, lazy grid content, pager and sheet state factories, `KeyboardOptions(..)` and its sibling
+  alias types, and `padding()` and `AsyncImage` overloads; `keliver-migrate` converts `AsyncImage`, `IconButton`, lazy
+  grids and `keyboardType` 1 to 4 (#449). A string template over a lazy item's or page's index is read as a template
+  (#468). The ingest reads common value types, templates over a lambda parameter and a `val` before the root; empty-lambda
+  handlers stay RawCode (an owner question is open) (#489).
+- The agent pages show an event's callback signature (`onValueChange: (String) -> Unit`); the editor metadata's event
+  parameters carry `eventArgs` (additive) (#505); the metadata also carries `eventParamType`, which nothing passes to
+  `collectContract` yet (#509).
+- `docs-check.sh` refuses merge-conflict markers on added lines, and the agent guide's value-mirrors page lists the
+  generated `*Defaults` objects (#459). `llms.txt`, `docs/AGENT_GUIDE.md` and `docs/agent/<group>.md` are generated from
+  the catalog (`:keliver-compose-generator:generateComposeApiLlms`; `checkComposeApiLlms` guards them). Links to
+  repository-only documents are pinned to `v0.5.0`, a tag that does not exist yet, so they 404 until the release (#438).
+
+Frame rules (NF5; for contributors and host authors):
+
+- Frame rules cover the product groups by category in strict mode, with a checked-in review list
+  (`KeliverComposeFrameRules.review.txt`) and the ratchet `ProductCorpusFrameGateTest`; new public API
+  `KeliverComposeFrameRules` (additive) (#448). Hooks turn 39 refused corpus samples into equal ones (#478). Non-null
+  state handles are recorded only at their origin, and `TextLines` cover `AnnotatedString` text (#486). Empty text fields
+  are replayed empty, timer-driven widgets are held at the guest's value, and every corpus sample recorded at `Shell` is
+  as tall as the live host (#496). A text Material never lays out no longer blocks the Shell frame (U82) (#500).
+- `@Scrolls` is now `@AtOrigin` and `ScrollOrigin` is `FrameOrigin`; the generated lists `scrollingWidgets` and
+  `scrollingModifiers` are `atOriginWidgets` and `atOriginModifiers` (all new in 0.5.0, unreleased) (#493).
+- CI refuses a pull request that writes a lock level the base branch already holds
+  (`scripts/keliver-lock-levels-check.py`) (#482).
+
+Build and CI (for contributors):
+
+- `ci.yml`'s one macOS build became `linux-build` (everything that does not need a Mac, also on drafts) and `build`
+  (Apple compiles, links and simulator tests) (#454). The Build timeout went from 240 to 330 minutes (#453). The
+  workflow `corpus-golden.yml` compares every generated corpus sample native-in-place against the guest, on the Android
+  emulator and the iOS simulator (#450). The editor's browser tests run on a generated fixture (23 passed, 11
+  legacy-only skipped) (#510) and the palette, colour, number and enum tests run on it too (#514).
+- Robolectric's SDK jar is a Gradle dependency and its tests run offline (#507). Zipline's plugin resolves from Maven
+  Central in CI (#476, #490).
+
+Nothing an outside reader notices (CHANGELOG "none" in the pull request, or a test, a harness or a record): #434
+(T0–T4 and S17 rows on the local-maven route), #435 (a batch of lows, 14 ktlint rules named), #441 (a nightly lint
+fix), #442 and #458 (Plugin Portal retries), #443 (W2 harness lows), #446 and #462 (plan and design notes), #452 (U43,
+U46 recorded), #456 (agent guide regenerated), #463 (compile-time harness), #464 (API diff against 0.4.1), #465 and #470
+and #502 (main repaired after merge skew), #466 (local-maven lows), #475 (a relay test), #479 (flake lows), #495 (K5
+samples in the corpus), #499 (U73 was the corpus harness), #501 (U70 tests), #516 and #519 (the speed spike and the
+first sections step, test and bench code).
 
 ## Keliver 0.4.1 - 2026-10-27
 
