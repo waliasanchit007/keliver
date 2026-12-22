@@ -44,6 +44,22 @@ def inventoryScreenSource = tasks.register('inventoryScreenSource', Copy) {
   into layout.buildDirectory.dir('generated/inventoryScreen/kotlin')
 }
 
+// MS4-33 slice 2 (the iOS simulator twin): the reference app's own screens, its hand-owned state and presenters and the
+// StyledText stand-in (one file, the Android golden test's too), compiled into iosTest as they are. ReferenceGolden.kt
+// (src/referenceGolden: the state list, the settle rule, the comparison, the control) is shared with androidTest.
+def inventoryIosSources = tasks.register('inventoryIosSources', Copy) {
+  from(rootProject.file('reference/inventory/app-0.5/src/jsMain/kotlin/screens')) {
+    include 'inventory.kt', 'item.kt'
+  }
+  from(rootProject.file('reference/inventory/app/src/jsMain/kotlin/logic')) {
+    include 'InventoryState.kt', 'InventoryPresenter.kt', 'ItemPresenter.kt'
+  }
+  from('src/androidGolden/kotlin/dev/keliver/compose/core/composeui') {
+    include 'StyledTextStandIn.kt'
+  }
+  into layout.buildDirectory.dir('generated/inventoryIos/kotlin')
+}
+
 kotlin {
   sourceSets {
     commonMain {
@@ -116,6 +132,8 @@ kotlin {
     }
     iosTest {
       dependsOn sameSourceTest
+      kotlin.srcDir(inventoryIosSources)
+      kotlin.srcDir('src/referenceGolden/kotlin')
     }
     jvmTest {
       dependsOn sameSourceTest
@@ -196,6 +214,7 @@ android {
       // A bare path on purpose: passing the Sync task here made AGP configure the release variant too early (2026-12-15).
       java.srcDir('build/generated/androidGolden')
       java.srcDir('src/androidGolden/kotlin')
+      java.srcDir('src/referenceGolden/kotlin') // MS4-33 slice 2: the state list, settle rule, comparison and control, shared with iOS
       assets.srcDir('src/androidGolden/assets') // MS4-33 slice 2: the reference app's checked-in goldens
     }
   }
@@ -257,6 +276,14 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
   // ProductCorpusFrameGateTest's expected lists (the same files the JVM reads), declared so a cached pass cannot outlive a change.
   environment('SIMCTL_CHILD_GATE_IOS_INPUTS', projectDir.absolutePath)
   inputs.files('frame-gate.expected.txt', 'frame-gate-shell.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
+  // MS4-33 slice 2: the reference app's goldens on the simulator (ReferenceAppGoldenIosTest). Off unless the script sets the mode
+  // (compare or record; scripts/reference-golden-ios.sh). The golden folder is src/iosGolden/reference-app, or the one named by
+  // KELIVER_IOS_REFERENCE_DIR (a local check against a temporary recording); either way its files are declared inputs.
+  // (-Pkeliver.iosReferenceGoldens=<mode> and -Pkeliver.iosReferenceDir=<dir> do the same, for a run by hand.)
+  def referenceGoldens = System.getenv('KELIVER_IOS_REFERENCE_DIR') ?: providers.gradleProperty('keliver.iosReferenceDir').getOrElse(file('src/iosGolden/reference-app').absolutePath)
+  environment('SIMCTL_CHILD_GATE_IOS_REFERENCE', System.getenv('KELIVER_IOS_REFERENCE_GOLDENS') ?: providers.gradleProperty('keliver.iosReferenceGoldens').getOrElse(''))
+  environment('SIMCTL_CHILD_GATE_IOS_REFERENCE_DIR', referenceGoldens)
+  inputs.files(fileTree(referenceGoldens)).withPropertyName('referenceGoldens').withPathSensitivity(PathSensitivity.RELATIVE)
   if (iosTestDevice.present) device.set(iosTestDevice.get())
   doFirst { out.mkdirs() }
 }

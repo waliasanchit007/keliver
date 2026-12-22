@@ -105,6 +105,57 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # MS4-33 slice 2, the iOS twin of the Android job's reference-app step: the app's seven named states on CI's simulator,
+  # compared with keliver-compose-core-composeui/src/iosGolden/reference-app (scripts/reference-golden-ios.sh), or recorded
+  # (reference_goldens=record or record-only: the artifact's reference-app/ is laid out as that folder; copy it as it is and
+  # check it in, so the goldens are THIS runner's own). A job of its own: the two -only modes skip the corpus job above, and
+  # the corpus's report-only switch never excuses this verdict. Its artifact is not named corpus-golden-*, so results.tsv
+  # does not read it. Until a golden folder is checked in at all, the NIGHTLY says so and passes; anything checked in is
+  # compared, and a wrong path or a missing file fails by name.
+  #
+  # PINNED, because a golden is for one iOS version's fonts: the fixed image macos-15 (not macos-latest, which moves to a newer
+  # image and a newer default runtime on GitHub's schedule; ios-host.yml pins the same image, IOS_RUNNER=macos-15) and the NAMED
+  # runtime iOS 18.5 (the one Xcode 16.4, that image's default Xcode, ships). The script creates its own iPhone 16 simulator of
+  # that runtime with `xcrun simctl create` and deletes it at its end; a runtime the image lacks fails with the list of the
+  # runtimes it has (then change IOS_RUNTIME to one of them and re-record). It is a job of its own, not a step of the `ios`
+  # job: that job runs the corpus on macos-latest's default simulator, and moving the corpus to this image and runtime would
+  # change what its 540 samples are measured on, which this change does not set out to do.
+  ios_reference:
+    name: iOS simulator, reference app goldens
+    if: ${{ github.repository == 'waliasanchit007/keliver' }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      REFERENCE_GOLDENS: ${{ inputs.reference_goldens || 'compare' }}
+      EVENT: ${{ github.event_name }}
+      IOS_RUNTIME: '18.5'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version-file: .github/workflows/.java-version
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Simulator — the reference app's named states
+        run: |
+          mode="${REFERENCE_GOLDENS%-only}"
+          if [ "$mode" = compare ] && [ "$EVENT" = schedule ] && [ ! -e keliver-compose-core-composeui/src/iosGolden ]; then
+            echo "::warning::no iOS reference goldens are checked in yet, nothing to compare (dispatch with reference_goldens=record-only, then check the artifact in)"
+            exit 0
+          fi
+          bash scripts/reference-golden-ios.sh "$GITHUB_WORKSPACE/evidence" "$mode" "" "create:$IOS_RUNTIME"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: reference-golden-ios
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 30
+
   ios:
     name: iOS simulator
     # Not in the two reference-app-only modes: they skip the corpus, which is all this job runs.

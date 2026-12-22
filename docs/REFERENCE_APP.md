@@ -553,11 +553,35 @@ corpus's baseline switch) never excuses it, and until goldens are checked in a c
 and fails that step only.
 
 **Not covered:** the app's `StyledText` is an app component the module's host does not have, so the goldens draw the
-core `Text` with the same size and weight (`StyledTextStandIn.kt`); the component's own rendering, and the iOS
-simulator, are not golden-tested yet. **Status (2026-12-22): recorded** by run 50905922099 and compared equal by run
+core `Text` with the same size and weight (`StyledTextStandIn.kt`); the component's own rendering is not golden-tested
+yet. **Status (2026-12-22): recorded** by run 50905922099 and compared equal by run
 50911611774, both on CI's emulator. A golden difference fails the nightly run; no pull request runs this check, so a pull
 request that changes these screens, their presenters or the theme re-records on its own branch (`record-only`) and checks
 the pictures in. Leave `emulator_gpu` at its default for both: the goldens are `swiftshader_indirect`'s.
+
+**The iOS simulator twin** (MS4-33 slice 2, PR #538): the same seven states, drawn through the guest and the real protocol on
+`iosSimulatorArm64Test` (`ReferenceAppGoldenIosTest`; the state list, the settle rule, the comparison `referenceMismatch`
+with the same rounding allowance (16 pixels, 1/255) and the control are `src/referenceGolden/.../ReferenceGolden.kt`, one
+file the Android test compiles too; the app's own screens and presenters are compiled from `reference/inventory`), compared
+with `keliver-compose-core-composeui/src/iosGolden/reference-app/` (declared inputs of the test task). `config.txt` is
+checked first and another iOS version (major.minor), slot, density or raster is refused by name; the runtime's build and
+the device model are in it as an `info:` line only, and are named in the message when pixels differ. It runs only with
+the corpus switch (`KELIVER_IOS_CORPUS=1`) AND a mode, so an ordinary build does not RUN it. What an ordinary pull
+request does pay: `ci.yml`'s iOS build compiles seven more files into the iOS test binary (the app's screens and
+presenters, copied by a Gradle task), so a change under `reference/inventory` (`app-0.5` screens, `app` logic) can break
+that build. `corpus-golden.yml`'s job `ios_reference` is PINNED to the fixed image `macos-15` (as `ios-host.yml`) and the
+named runtime iOS 18.5 (Xcode 16.4's; the script creates an iPhone 16 of it with `xcrun simctl create`, deletes it at its
+end, and fails with the list of the runtimes on the image if 18.5 is missing: change `IOS_RUNTIME` and re-record). It runs
+`scripts/reference-golden-ios.sh <evidence> compare|record [golden-dir] [udid | create:<iOS major.minor>]` with the same
+`reference_goldens` input (`record` and `record-only` record, the others compare); a record run's artifact `reference-golden-ios` holds `reference-app/`, laid out as the golden folder: copy it over
+`src/iosGolden/reference-app/` and check it in, so the pictures are CI's own simulator's. A compare run also writes
+`reference-app-compare/exactness.tsv` (pixels off, largest step, per state, also when it passes). **Reproducibility on one
+Mac** (2026-12-22, macOS 27.3, Xcode 27.3, iOS 26.4.1 simulator, iPhone18,1): a recording, a second recording and a compare
+against the first are 0 differing pixels in all seven states and equal semantics. The drawing is CPU-only, so the pictures
+do not depend on a GPU; they depend on the iOS version's fonts, hence the configuration line. **Status (2026-12-22): recorded** by run
+50930263718 on CI's iOS 18.5 simulator (22F77) and compared by run 50935750196: 0 pixels differ in all seven states. What is
+NOT known: whether a new build of the same iOS version on the image changes a pixel (it is not refused: if it does, the message
+names both builds). This Mac's pictures are not checked in (another iOS version).
 
 ## Reproducing
 

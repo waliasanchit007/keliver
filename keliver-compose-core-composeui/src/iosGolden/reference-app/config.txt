@@ -1,0 +1,4 @@
+ios 18.5
+slot 360x640 dp at density 1
+renderer skiko software raster
+info: runtime 18.5 (22F77), iPhone17,3, Version 18.5 (Build 22F77)
