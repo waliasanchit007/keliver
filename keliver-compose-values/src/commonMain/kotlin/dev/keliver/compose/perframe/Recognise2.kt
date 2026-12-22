@@ -162,7 +162,7 @@ internal fun recogniseTwo(
   var firstError: NotBindable? = null
   for ((index, base) in basesOf(rx, ry, restX, restY).withIndex()) {
     val (bx, by) = base
-    if (bestScore <= 0.0) break
+    if (bestScore <= 0.0 && bestMisses == 0) break
     try {
       val c = at(bx, by)
       // A read the guest cannot observe: the same inputs twice (the memo above would hide it).
@@ -212,14 +212,17 @@ internal fun recogniseTwo(
       // just stays inside the cells is not better than the exact one); ties, and every Float lambda, go to the simplest.
       ProbePhases.phase("two:pick") {
         // Each candidate's misses are counted once (a pass over the dense set), not on every comparison.
-        val misses = if (rounded) valid.map { intMisses(it) } else emptyList()
-        val index = if (rounded) valid.indices.minWithOrNull(compareBy({ misses[it] }, { score(valid[it]) })) else valid.indices.minByOrNull { score(valid[it]) }
+        val missesOf = if (rounded) valid.map { intMisses(it) } else emptyList()
+        val index = if (rounded) valid.indices.minWithOrNull(compareBy({ missesOf[it] }, { score(valid[it]) })) else valid.indices.minByOrNull { score(valid[it]) }
         index?.let { i ->
           val c = valid[i]
-          if (score(c) < bestScore || (rounded && best != null && misses[i] < bestMisses)) {
+          // A rounded lambda compares (Int misses, score) together across bases: a simpler candidate from a later base must not
+          // replace one that misses fewer Ints (review of #523, verify round).
+          val misses = if (rounded) missesOf[i] else 0
+          if (misses < bestMisses || (misses == bestMisses && score(c) < bestScore)) {
             best = c
             bestScore = score(c)
-            if (rounded) bestMisses = misses[i]
+            bestMisses = misses
           }
         }
       }

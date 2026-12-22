@@ -142,6 +142,54 @@ class PerFrameThreeInputTest {
     assertTrue("host values" in f.message!!, f.message)
   }
 
+  @Test fun aThresholdBelowTheLowestCheckPointIsRefusedOrDrawnRight() {
+    // Review of #523 (verify round), item 1: the check dropped the lowest grid point, so `scale * (0.05f - p).coerceAtLeast(0f) * 20f`
+    // with p at rest at 1 was recognised without `scale` and drew the wrong alpha wherever p < 0.05 and scale was not at rest.
+    val off = anim(5f, label = "offset")
+    val scale = anim(1f, label = "scale")
+    val p = anim(1f, label = "p")
+    val lambda = { s: Float, pp: Float -> s * (0.05f - pp).coerceAtLeast(0f) * 20f }
+    val form = try {
+      layer { v ->
+        v[LayerSlots.TRANSLATION_X] = off.value
+        v[LayerSlots.ALPHA] = lambda(scale.value, p.value)
+      }
+    } catch (e: PerFrameLambdaException) {
+      println("MS4-51b three inputs | threshold refused | ${e.message!!.replace('\n', ' ')}")
+      return
+    }
+    assertNotNull(form)
+    // Recognised: then it must be right where p is below the threshold and scale moves (inputs in read order: offset, scale, p).
+    val c = form.compile()
+    val alpha = c.ctor!!.removePrefix("Layer:").split(',').indexOf("alpha")
+    println("MS4-51b three inputs | threshold | ${c.ctor} | ${c.components}")
+    for (pp in listOf(-0.3f, 0f, 0.02f)) {
+      for (s in listOf(0.5f, 2f)) {
+        val host = c.eval3(alpha, 5f, s, pp)
+        assertEquals(lambda(s, pp), host, 1e-4f, "p=$pp scale=$s: ${c.components}")
+      }
+    }
+  }
+
+  @Test fun theCheckGridKeepsItsLowestPointSoAThresholdBelowTheUsualRangeIsSeen() {
+    // Same case, straight at the recogniser: `scale` is invisible at every dependence base (p >= 0.4 there), and only the lowest
+    // check point (p = -0.37) shows it. With `thin()` dropping that point, the form `20 * (0.05 - p)` was accepted without `scale`.
+    val ranges = listOf(ProbeRange(0f, 5f), ProbeRange(0f, 1f), ProbeRange(0f, 1f))
+    val f = { _: Float, scale: Float, p: Float -> scale * (-0.2f - p).coerceAtLeast(0f) * 20f }
+    val found = try {
+      recogniseThree(f, ranges, listOf(5f, 1f, 1f)).component
+    } catch (e: NotBindable) {
+      println("MS4-51b three inputs | threshold refused | ${e.message}")
+      return
+    }
+    println("MS4-51b three inputs | threshold recognised | $found")
+    for (p in listOf(-0.5f, -0.3f)) {
+      for (s in listOf(0.5f, 2f)) {
+        assertEquals(f(5f, s, p), found.eval3(5f, s, p), 1e-4f, "p=$p scale=$s: $found")
+      }
+    }
+  }
+
   @Test fun aSetterOverAllThreeIsRefused() {
     val p = anim(0.3f, label = "p")
     val q = anim(0.6f, label = "q")
@@ -345,6 +393,31 @@ class PerFrameThreeInputTest {
     val sp2 = measureInt(c2, 0, 0f..40f, unit, { x, y -> x.toDouble() * y * 0.75 - 17.35 }) { x, y -> (x * y * 0.75f - 17.35f).roundToInt() }
     println("MS4-51b offset over two | non-round k 2 | ${c2.components[0]} | ${sp2.different} of ${sp2.points} differ (max ${sp2.maxDiff}, ${sp2.farFromHalf} far from a half)")
     assertTrue(sp2.maxDiff <= 1 && sp2.farFromHalf == 0, "${c2.components[0]}")
+  }
+
+  @Test fun theBaseWithFewestIntMissesWinsOverASimplerCandidateFromALaterBase() {
+    // Review of #523 (verify round), item 2: the choice between bases compared the score alone.
+    val a = anim(40f, label = "a")
+    val b = anim(0.5f, label = "b")
+    val lambdas = listOf<Pair<(Float, Float) -> Int, (Float, Float) -> Double>>(
+      { x: Float, y: Float -> (x * y * 0.3f + 7.77f).roundToInt() } to { x, y -> x.toDouble() * y * 0.3 + 7.77 },
+      { x: Float, y: Float -> (200.3f - x * y * 0.7f).roundToInt() } to { x, y -> 200.3 - x.toDouble() * y * 0.7 },
+      { x: Float, y: Float -> (x * y * 0.9f + 0.37f).roundToInt() } to { x, y -> x.toDouble() * y * 0.9 + 0.37 },
+      { x: Float, y: Float -> (x * 0.45f + y * 33.3f + 0.2f).roundToInt() } to { x, y -> x * 0.45 + y.toDouble() * 33.3 + 0.2 },
+    )
+    for ((i, pair) in lambdas.withIndex()) {
+      val (f, exact) = pair
+      PerFrameCache.clear()
+      val c = try {
+        perFrameIntOffset("Modifier.offset { … }") { IntOffset(f(a.value, b.value), 0) }.compile()
+      } catch (e: PerFrameLambdaException) {
+        println("MS4-51b offset over two | bases $i | refused")
+        continue
+      }
+      val m = measureInt(c, 0, 0f..40f, unit, exact, f)
+      println("MS4-51b offset over two | bases $i | ${c.components[0]} | ${m.different} of ${m.points} differ (max ${m.maxDiff}, ${m.farFromHalf} far from a half)")
+      assertTrue(m.maxDiff <= 1 && m.farFromHalf == 0, "$i: ${c.components[0]}")
+    }
   }
 
   @Test fun anOffsetOfAnUnroundedMixIsRefused() {

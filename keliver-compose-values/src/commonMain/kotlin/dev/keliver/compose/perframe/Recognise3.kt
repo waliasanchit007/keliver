@@ -33,7 +33,7 @@ import kotlin.math.abs
  * and the component is refused, never drawn wrong.
  */
 
-internal fun thin(g: List<Float>): List<Float> = if (g.size == 7) listOf(g[1], g[2], g[4], g[5], g[6]) else g
+internal fun thin(g: List<Float>): List<Float> = if (g.size == 7) listOf(g[0], g[1], g[2], g[4], g[6]) else g
 
 /**
  * The form of [at0] over three inputs ([r] their ranges, [rest] their values at rest). Throws [NotBindable] when it follows all three,
