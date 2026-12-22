@@ -200,7 +200,9 @@ class HostSignalsTest {
   fun overTheHostServiceNothingGoesBeforeTheGuestAsksAndStopsWhenItStopsAsking() = runTest {
     val guest = RecordingLifecycle()
     val (host, _) = host(guest, signals)
+    advanceUntilIdle() // whatever the host's start does has been done
     signals.userInputActive(true)
+    advanceUntilIdle()
     signals.userInputActive(false)
     signals.memoryPressure()
     advanceUntilIdle()
