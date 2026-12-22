@@ -108,6 +108,22 @@ put core-extras "$FROZEN"
 out="$(run)"; rc=$?
 [[ $rc -eq 0 ]] && ok "a frozen lock at its own level passes" || bad "a frozen lock at its own level passes (rc=$rc: $out)"
 
+# 7d. The extras lock has no frozen flag: once the base holds its frozen copy, a clean reset is refused too.
+EXTRAS_AT2='{"group":"core-extras","level":2,"widgets":{},"modifiers":{"500":{"name":"ExtraA","since":1,"members":{"property:a":{"name":"a","type":"kotlin.Int","since":1},"property:b":{"name":"b","type":"kotlin.Int","since":2}}}}}'
+EXTRAS_RESET='{"group":"core-extras","level":1,"widgets":{},"modifiers":{"500":{"name":"ExtraA","since":1,"members":{"property:a":{"name":"a","type":"kotlin.Int","since":1}}}}}'
+put core-extras "$EXTRAS_AT2"
+mkdir -p "$R/keliver-compose-generator/src/test/resources/product-0.5.0"
+printf '%s\n' "$EXTRAS_AT2" > "$R/keliver-compose-generator/src/test/resources/product-0.5.0/core-extras.lock.json"
+git -C "$R" add -A; git -C "$R" commit -q -m extras-frozen-copy
+BASE="$(git -C "$R" rev-parse HEAD)"
+put core-extras "$EXTRAS_RESET"
+out="$(run)"; rc=$?
+[[ $rc -eq 1 ]] && ok "a clean reset of the extras lock is refused once the base holds its frozen copy" || bad "a clean reset of the extras lock is refused once the base holds its frozen copy (rc=$rc: $out)"
+has "$out" "the base already holds the frozen copy" "it names the copy"
+put core-extras "$EXTRAS_AT2"
+out="$(run)"; rc=$?
+[[ $rc -eq 0 ]] && ok "the extras lock at its own level passes with the copy in the base" || bad "the extras lock at its own level passes with the copy in the base (rc=$rc: $out)"
+
 # 8. A lock the base lacks is not compared.
 put newgroup '{"group":"new","level":1,"widgets":{"N":{"tag":1,"since":1,"wire":{}}}}'
 out="$(run)"; rc=$?
