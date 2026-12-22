@@ -79,13 +79,20 @@ class FormsLockTest {
   @Test fun theCheckedInLockNamesTheSourcesForms() {
     val lock = lockJson.decodeFromString(ValuesLock.serializer(), File("values.lock.json").readText())
     val (found, problems) = readForms(
-      listOf(File(repo, "keliver-compose-values/src/commonMain/kotlin"), File(repo, "keliver-nav/src/commonMain/kotlin")),
+      listOf(
+        File(repo, "keliver-compose-values/src/commonMain/kotlin"),
+        File(repo, "keliver-nav/src/commonMain/kotlin"),
+        File(repo, "keliver-compose-core-compose/src/commonMain/kotlin"),
+      ),
       repo,
     )
     assertEquals(emptyList(), problems)
     assertEquals(found.mapValues { it.value.version }, lock.forms.mapValues { it.value.version }, "values.lock.json forms are stale: run :keliver-compose-generator:generateComposeApiValues")
     assertEquals(
-      setOf("animation-spec", "enter-exit-transition", "per-frame", "per-frame-layer", "reveal-ack", "reveal-answers", "style-wire"),
+      setOf(
+        "animated-ref", "animation-spec", "annotated-string", "call-record", "defaults-call", "enter-exit-transition",
+        "keyboard-actions", "per-frame", "per-frame-layer", "reveal-ack", "reveal-answers", "semantics-actions", "style-wire",
+      ),
       lock.forms.keys,
     )
     // The per-frame form's version is the code's own constant.

@@ -126,6 +126,12 @@ public class AnimatedRef(
   override fun toString(): String = "AnimatedRef(id=$id, spec=$spec, label=$label${if (transition != 0) ", transition=$transition" else ""})"
 }
 
+/**
+ * An animated value's reference as it crosses: `{"id":n,"spec":…,"vt":…,"to":…,"tr":n,"seg":n}`, the last four written only when set;
+ * a reader ignores a key it does not know.
+ *
+ * @form animated-ref v1
+ */
 public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.AnimatedRef") {
   override fun toJson(value: AnimatedRef): JsonElement = buildJsonObject {
     put("id", value.id)

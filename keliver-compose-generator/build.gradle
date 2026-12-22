@@ -250,6 +250,7 @@ def valuesArgs = { List extra ->
     '--forms-source', [
       rootProject.file('keliver-compose-values/src/commonMain/kotlin'),
       rootProject.file('keliver-nav/src/commonMain/kotlin'),
+      rootProject.file('keliver-compose-core-compose/src/commonMain/kotlin'),
     ].collect { it.absolutePath }.join(File.pathSeparator),
   ] + extra
 }
