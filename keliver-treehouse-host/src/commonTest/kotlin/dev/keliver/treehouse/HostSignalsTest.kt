@@ -76,6 +76,19 @@ class HostSignalsTest {
   }
 
   @Test
+  fun aCodeSwapWithAFingerDownTellsTheNewGuestActiveAndAnEndedOneNothing() {
+    val old = attached()
+    signals.userInputActive(true)
+    assertEquals(listOf(HostSignalCodes.INPUT_ACTIVE), received)
+    old.close() // the session is replaced
+    received.clear()
+    signals.userInputActive(false) // the finger lifts between the two sessions: nobody to tell
+    signals.userInputActive(true) // and down again
+    attached() // the new guest asks: it learns the state it missed
+    assertEquals(listOf(HostSignalCodes.INPUT_ACTIVE), received)
+  }
+
+  @Test
   fun theHeartbeatRepeatsActiveOnlyWhileActive() {
     attached()
     signals.refreshInputActive()

@@ -105,6 +105,52 @@ class KeliverNavHostSignalsTest {
   }
 
   @Test
+  fun aRealTwoMinuteHoldStillHoldsBecauseTheHostRepeatsActiveEveryTenSeconds() = runTest {
+    val r = rig(KeliverNavIdle(ready = { true }))
+    try {
+      hub.dispatch(HostSignalCodes.INPUT_ACTIVE)
+      repeat(12) {
+        r.quiet(10_000)
+        hub.dispatch(HostSignalCodes.INPUT_ACTIVE) // HostSignals.refreshInputActive's heartbeat
+      }
+      assertEquals(emptyList(), r.calls(), "two minutes with a finger down: no call started")
+      hub.dispatch(HostSignalCodes.INPUT_IDLE)
+      r.quiet(301)
+      assertEquals(2, r.calls().size)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun anActiveWhoseIdleNeverCameIsTreatedAsIdleAfterThirtySecondsWithoutARepeat() = runTest {
+    val r = rig(KeliverNavIdle(ready = { true }))
+    try {
+      hub.dispatch(HostSignalCodes.INPUT_ACTIVE)
+      r.quiet(29_000)
+      assertEquals(emptyList(), r.calls(), "29 s: still held")
+      r.quiet(2_000) // 31 s without a repeat: the last resort, then the quiet period
+      r.quiet(301)
+      assertEquals(2, r.calls().size, "treated as idle again: preparation resumes")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aFingerAlreadyDownWhenTheGuestAsksHoldsFromTheFirstFrame() = runTest {
+    // The host replays "active" to a guest that asks while a finger is down (HostSignals.attach): it arrives with no gap.
+    val r = rig(KeliverNavIdle(ready = { true }))
+    try {
+      hub.dispatch(HostSignalCodes.INPUT_ACTIVE)
+      r.quiet(301)
+      assertEquals(emptyList(), r.calls())
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
   fun aTouchThatEndsInACancelIsTheHostsIdleLikeAnyOther() = runTest {
     // The host turns a cancelled gesture into "no pointer is down" (all pointers up), which is INPUT_IDLE: a guest has nothing
     // special to handle, and a cancel that never produced the idle would keep the gate shut (the host's test pins that).
