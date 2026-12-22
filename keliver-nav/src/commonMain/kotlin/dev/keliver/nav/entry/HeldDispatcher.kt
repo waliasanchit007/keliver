@@ -41,7 +41,9 @@ internal class HeldDispatcher(private val delegate: CoroutineDispatcher) : Corou
   /** Tasks waiting for a release. */
   val heldTasks: Int get() = queue.size
 
-  override fun isDispatchNeeded(context: CoroutineContext): Boolean = true
+  // While held every task is queued, so dispatch is always needed; otherwise the delegate decides (an unconfined
+  // delegate runs the task where it is, and must not be asked to dispatch it).
+  override fun isDispatchNeeded(context: CoroutineContext): Boolean = held || delegate.isDispatchNeeded(context)
 
   override fun dispatch(context: CoroutineContext, block: Runnable) {
     if (held) queue.addLast(context to block) else delegate.dispatch(context, block)
@@ -67,7 +69,7 @@ internal class HeldDispatcher(private val delegate: CoroutineDispatcher) : Corou
     armed = false
     while (queue.isNotEmpty()) {
       val (context, block) = queue.removeFirst()
-      delegate.dispatch(context, block)
+      if (delegate.isDispatchNeeded(context)) delegate.dispatch(context, block) else block.run()
     }
   }
 }

@@ -109,6 +109,22 @@ class HeldDispatcherTest {
   }
 
   @Test
+  fun anUnconfinedDelegateRunsReleasedTasksWhereTheyAre() {
+    // `Dispatchers.Unconfined` throws if asked to dispatch; it must be asked whether dispatch is needed.
+    val unconfined = object : CoroutineDispatcher() {
+      override fun isDispatchNeeded(context: CoroutineContext): Boolean = false
+
+      override fun dispatch(context: CoroutineContext, block: Runnable) = throw UnsupportedOperationException("dispatch")
+    }
+    val held = HeldDispatcher(unconfined)
+    assertTrue(held.isDispatchNeeded(EmptyCoroutineContext), "held: queued")
+    held.post("a")
+    held.release()
+    assertEquals(listOf("a"), ran)
+    assertFalse(held.isDispatchNeeded(EmptyCoroutineContext), "released: the delegate runs it inline")
+  }
+
+  @Test
   fun everyDispatcherHasItsOwnQueue() {
     val queue = Queue()
     val one = HeldDispatcher(queue)

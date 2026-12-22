@@ -1,0 +1,31 @@
+// The stock core-schema frame for keliver-nav's prepared screens (NF5 B2, docs/nf5-b2/DESIGN.md 5.4): the kind hooks
+// (KeliverNavKindFrame) over the core schema's retained container. keliver-nav knows no widgets, and the core group
+// (generated per schema) must not depend on keliver-nav, so the frame that joins them is a module of its own.
+import dev.keliver.buildsupport.WasmJs
+
+import static dev.keliver.buildsupport.TargetGroup.TreehouseGuest
+
+redwoodBuild {
+  // The same targets as keliver-nav, which the browser editor's device route also loads.
+  targets(TreehouseGuest + WasmJs.Browser)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverNav
+        api projects.keliverComposeCoreCompose
+        implementation projects.keliverCompose
+      }
+    }
+    commonTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
+  }
+}
