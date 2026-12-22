@@ -63,13 +63,30 @@ public class KeliverNavDefaults(
     require(depth >= 0) { "depth must not be negative: $depth" }
   }
 
-  /** The retention for a host with [hostFeatures], or null for none. */
+  /**
+   * The retention for a host with [hostFeatures], or null for none.
+   *
+   * With [hostFrameFeature] left at its default and a [hostFrame] that is a [KeliverNavKindFrame], the frame is chosen
+   * on a host that declares `retainedContainer@2` too (the entry states): the 0.5 hosts declare `@2` and not yet `@1`
+   * (the host-back wiring), and a prepared kind needs `@2`. An ordinary frame, and a [hostFrameFeature] the app named,
+   * are exactly as before.
+   */
+  @OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
   public fun retentionFor(hostFeatures: Set<String>): KeliverNavRetention? {
     if (depth == 0) return null
-    if (hostFrame != null && hostFrameFeature in hostFeatures) return KeliverNavRetention(hostFrame, depth)
+    if (hostFrame != null && hostFrameFeatureIsIn(hostFeatures)) return KeliverNavRetention(hostFrame, depth)
     if (frame != null) return KeliverNavRetention(frame, depth)
     return null
   }
+
+  @OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
+  internal fun hostFrameFeatureIsIn(hostFeatures: Set<String>): Boolean =
+    hostFrameFeature in hostFeatures ||
+      (
+        hostFrame is KeliverNavKindFrame &&
+          hostFrameFeature == RETAINED_CONTAINER_FEATURE &&
+          KeliverHostFeatures.NAV_RETAINED_CONTAINER_2 in hostFeatures
+        )
 
   override fun equals(other: Any?): Boolean =
     other is KeliverNavDefaults &&

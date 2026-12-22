@@ -206,6 +206,7 @@ public fun <R : Any> KeliverNavHost(
 @Composable
 public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind: KeliverNavKind<R, *>) {
   DisposableEffect(controller, kind) {
+    controller.kindController.reportInactiveOnce(fromPrepare = true)
     controller.kindController.prepare(kind)
     onDispose { }
   }
@@ -232,6 +233,12 @@ private fun <R : Any> KeliverNavHostImpl(
   val kindsActive = kinds != null && kinds.kinds.isNotEmpty() && kindFrame != null && retention.depth > 0 &&
     KeliverHostFeatures.NAV_RETAINED_CONTAINER_2 in LocalHostFeatures.current
   kindController.kinds = if (kindsActive) kinds else null
+  val features = LocalHostFeatures.current
+  val declared = kinds != null && kinds.kinds.isNotEmpty()
+  val reason = if (declared && !kindsActive) inactiveKindsReason(retention, LocalKeliverNavDefaults.current, features) else null
+  kindController.inactiveReason = reason?.message
+  kindController.inactiveOnlyWhenPreparing = reason?.onlyWhenPreparing == true
+  if (reason != null) kindController.reportInactiveOnce(fromPrepare = false)
   if (kindsActive && kindFrame != null) {
     val scope = rememberCoroutineScope()
     val loopContext = LocalKeliverNavEntryLoopContext.current
@@ -378,4 +385,48 @@ public inline fun <reified R : Any> currentKeliverNavController(): KeliverNavCon
         "owns navigation.",
     )
   return controller as KeliverNavController<R>
+}
+
+/** Why a host that declared kinds has none active, as the debug message says it ([onlyWhenPreparing]: see [dev.keliver.nav.entry.KindController.inactiveOnlyWhenPreparing]). */
+internal class InactiveKinds(val message: String, val onlyWhenPreparing: Boolean = false)
+
+/**
+ * Kinds are declared and cannot be active: what is wrong and the fix, or null where inline is right. A host that declares no
+ * feature at all (the browser editor, any composition not bound to a host, a host older than features) says nothing, because
+ * the kinds' inline path is what runs there and is correct; nothing is reported on the editor's device route.
+ */
+@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
+internal fun inactiveKindsReason(
+  retention: KeliverNavRetention?,
+  defaults: KeliverNavDefaults?,
+  features: Set<String>,
+): InactiveKinds? {
+  if (features.isEmpty()) return null
+  val prefix = "kinds are declared but can never be active, so every route is composed inline at its tap: "
+  val frameFix = "provide LocalKeliverNavDefaults with KeliverNavDefaults(hostFrame = CoreKeliverNavFrame) (dependency keliver-nav-core-frame)"
+  val host = InactiveKinds(
+    prefix + "this host does not declare keliver.nav.retainedContainer@2 (its features: ${features.sorted()}). " +
+      "Fix: run the bundle on a 0.5 host, or leave kinds out for this host.",
+  )
+  if ((defaults != null && defaults.depth == 0) || (retention != null && retention.depth == 0)) {
+    return InactiveKinds(prefix + "the retention's depth is 0, so nothing is kept. Fix: use a depth of 1 or more (KeliverNavDefaults.depth, KeliverNavRetention).")
+  }
+  if (retention == null) {
+    // No retention was provided at all: an app with preparation off is like that, so only a KeliverNavPrepare says it.
+    return if (defaults == null) {
+      InactiveKinds(prefix + "no frame: there is no retention. Fix: $frameFix.", onlyWhenPreparing = true)
+    } else {
+      host
+    }
+  }
+  val frame = retention.frame
+  if (frame !is KeliverNavKindFrame) {
+    // The defaults fell back to their plain frame because the host lacks the container: the host is what is missing.
+    if (defaults?.hostFrame is KeliverNavKindFrame) return host
+    return InactiveKinds(
+      prefix + "the frame (${frame::class.simpleName}) is not a KeliverNavKindFrame. Fix: use CoreKeliverNavFrame " +
+        "(keliver-nav-core-frame), or a frame that implements KeliverNavKindFrame.",
+    )
+  }
+  return host
 }
