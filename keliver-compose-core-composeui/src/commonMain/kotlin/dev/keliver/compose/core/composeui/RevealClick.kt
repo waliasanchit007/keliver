@@ -54,11 +54,29 @@ internal fun RevealClick?.click(send: () -> Unit) {
  */
 @Composable
 internal fun revealOf(elements: List<Any>): RevealClick? {
+  // An index loop: `for (e in list)` makes an iterator, and this runs for every widget with a `clickable`.
   var kind: String? = null
-  for (e in elements) if (e is ExtraRevealsPrepared) kind = e.kind
+  for (i in elements.indices) {
+    val e = elements[i]
+    if (e is ExtraRevealsPrepared) kind = e.kind
+  }
   val k = kind ?: return null
   val host = LocalRevealHost.current ?: return null
   return RevealClick(k, host)
+}
+
+// The scan below allocates nothing for a chain with no mark: a lambda that captured a local would make an object per call. Main
+// thread only, like every renderer call, so one scratch slot and one lambda for the whole process.
+private val scanSlot = arrayOfNulls<String>(1)
+private val scanMark: (KeliverModifier.UnscopedElement) -> Unit = { if (it is ExtraRevealsPrepared) scanSlot[0] = it.kind }
+
+/** The kind of the last `revealsPrepared` in [chain], or null; allocates nothing. */
+internal fun markOf(chain: KeliverModifier): String? {
+  scanSlot[0] = null
+  chain.forEachUnscoped(scanMark)
+  val kind = scanSlot[0]
+  scanSlot[0] = null
+  return kind
 }
 
 /**
@@ -66,13 +84,15 @@ internal fun revealOf(elements: List<Any>): RevealClick? {
  * chain [chain] carries no mark (the same lambda, so nothing recomposes that did not before), else a click that asks the container first.
  */
 @Composable
-internal fun revealingClick(chain: KeliverModifier, handler: (() -> Unit)?): (() -> Unit)? {
+internal fun revealingClick(chain: KeliverModifier, handler: (() -> Unit)?): (() -> Unit)? =
+  revealingClick(chain, LocalRevealHost.current, handler)
+
+/** [revealingClick] with the container given (no composition needed). */
+internal fun revealingClick(chain: KeliverModifier, host: RevealHost?, handler: (() -> Unit)?): (() -> Unit)? {
   if (handler == null) return null
-  var kind: String? = null
-  chain.forEachUnscoped { if (it is ExtraRevealsPrepared) kind = it.kind }
-  val k = kind ?: return handler
-  val host = LocalRevealHost.current ?: return handler
-  return { host.clickWithReveal(k, handler) }
+  val kind = markOf(chain) ?: return handler
+  if (host == null) return handler
+  return { host.clickWithReveal(kind, handler) }
 }
 
 /** The entry's kind marker draws and lays out nothing: the container reads it from the entry's chain at a tap ([ComposeUiExtraRetainedEntry.kind]). */

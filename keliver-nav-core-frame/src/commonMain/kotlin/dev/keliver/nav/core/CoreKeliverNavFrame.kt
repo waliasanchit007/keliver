@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class, KeliverExperimentalApi::class)
+@file:OptIn(ExperimentalKeliverNavKindApi::class, KeliverExperimentalApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.nav.core
 
