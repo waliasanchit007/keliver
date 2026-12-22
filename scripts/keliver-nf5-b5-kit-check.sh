@@ -136,7 +136,9 @@ parked=0
 for ((i = 1; i <= n; i++)); do
   j=$((i % 3 * 2))
   extra=
-  [ -n "$pm" ] && extra=",\"n_prepCalls\":$pc,\"n_prepMaxMs\":$((pm + j)),\"n_prepSumMs\":$((pm + j + 10)),\"n_prepOver100\":0,\"n_parked\":$parked,\"n_disposed\":0,\"n_leaked\":0,\"n_dropped\":0"
+  # With mainlog the host adds the window of the main thread to the result (n_main*, microseconds).
+  case "$x" in *mainlog*) extra=",\"n_mainMsgs\":3,\"n_mainBusyUs\":9100,\"n_mainMaxUs\":6000,\"n_mainFrameUs\":9000" ;; esac
+  [ -n "$pm" ] && extra="$extra,\"n_prepCalls\":$pc,\"n_prepMaxMs\":$((pm + j)),\"n_prepSumMs\":$((pm + j + 10)),\"n_prepOver100\":0,\"n_parked\":$parked,\"n_disposed\":0,\"n_leaked\":0,\"n_dropped\":0"
   case "$bench" in
     nav|browse)
       line "{\"form\":\"$form\",\"bench\":\"open\",\"i\":$i,\"seq\":$((100000 + 2 * i - 1)),\"x\":\"$x\",\"click\":3,\"inTree\":$((od + j - 4)),\"drawn\":$((od + j)),\"firstDraw\":$((of + j))$extra}"
@@ -145,7 +147,8 @@ for ((i = 1; i <= n; i++)); do
         [ "$size" = h ] && [ $i -le 2 ] && parked=$((parked - 1))
         line "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"seq\":$((100000 + 2 * i)),\"x\":\"$x\",\"drawn\":$((bk + j)),\"firstDraw\":$((bk + j - 1))}"
       fi
-      case "$x" in *mainlog*) line "{\"form\":\"$form\",\"bench\":\"mainlog\",\"step\":\"open\",\"i\":$i,\"maxName\":\"Choreographer\$FrameDisplayEventReceiver\",\"frameName\":\"Choreographer\",\"top\":\"Choreographer:9.1;Zipline:2.0\"}"; esac
+      case "$x" in *mainlog*) line "{\"form\":\"$form\",\"bench\":\"mainlog\",\"step\":\"open\",\"i\":$i,\"maxName\":\"Choreographer\$FrameDisplayEventReceiver\",\"frameName\":\"Choreographer\",\"top\":\"Choreographer:9.1;Zipline:2.0\"}"
+        ;; esac
       ;;
     navprep)
       # The open-prep step: lands in a preparation only with prepdelay 0.
@@ -242,16 +245,16 @@ absent "analysis" "$A" "TIMEOUT"
 expect "B-1 B-2" "$A" \
   "B-1    simple open, tap to data drawn (rev, the real tap)" \
   "B-2    heavy open, tap to data drawn (rev, the real tap)"
-grep -E '^B-1 .*142\.0 +limit 100 +MISSED +\(18 opens\)' "$A" > /dev/null || fail "B-1 line: $(grep '^B-1 ' "$A" | head -1)"
-grep -E '^B-2 .*242\.0 +limit 150 +MISSED +\(18 opens\)' "$A" > /dev/null || fail "B-2 line: $(grep '^B-2 ' "$A" | head -1)"
+grep -E '^B-1 .*142\.0 +limit 100 +MISSED +\(34 opens\)' "$A" > /dev/null || fail "B-1 line: $(grep '^B-1 ' "$A" | head -1)"
+grep -E '^B-2 .*242\.0 +limit 150 +MISSED +\(34 opens\)' "$A" > /dev/null || fail "B-2 line: $(grep '^B-2 ' "$A" | head -1)"
 # B-1r / B-2r: the first draw over native's (rev 52 - nat 42 = 10; heavy 72 - 62 = 10) is within one frame.
-grep -E '^B-1r .*first draw over native.*10\.0 +limit 16\.7 +MET +\(18 opens\)' "$A" > /dev/null || fail "B-1r first draw: $(grep '^B-1r' "$A" | head -2)"
-grep -E '^B-2r .*first draw over native.*10\.0 +limit 16\.7 +MET +\(18 opens\)' "$A" > /dev/null || fail "B-2r first draw"
+grep -E '^B-1r .*first draw over native.*10\.0 +limit 16\.7 +MET +\(34 opens\)' "$A" > /dev/null || fail "B-1r first draw: $(grep '^B-1r' "$A" | head -2)"
+grep -E '^B-2r .*first draw over native.*10\.0 +limit 16\.7 +MET +\(34 opens\)' "$A" > /dev/null || fail "B-2r first draw"
 # B-1f: revf minus natf: first 54 - 42 = 12 (MET), data 282 - 202 = 80 (MET, under 100).
 grep -E '^B-1f .*simple: first draw.*12\.0 +limit 16\.7 +MET' "$A" > /dev/null || fail "B-1f first draw: $(grep '^B-1f' "$A" | head -2)"
 grep -E '^B-1f .*simple: data drawn.*80\.0 +limit 100 +MET' "$A" > /dev/null || fail "B-1f data: $(grep '^B-1f' "$A" | head -4)"
 # B-3: prepdelay 0 landed (open-prep 120+2=122 minus the plain open 142 = -20, MET); prepdelay 40 never met a preparation.
-grep -E '^B-3 .*simple: open-prep \(tap 0 ms after the page\) minus a plain open, landed in 18 of 18 +-20\.0 +limit 0 +MET' "$A" > /dev/null || fail "B-3 delay 0: $(grep '^B-3' "$A" | head -2)"
+grep -E '^B-3 .*simple: open-prep \(tap 0 ms after the page\) minus a plain open, landed in 34 of 34 +-20\.0 +limit 0 +MET' "$A" > /dev/null || fail "B-3 delay 0: $(grep '^B-3' "$A" | head -2)"
 grep -E '^B-3 .*simple: open-prep \(tap 40 ms.*NOT MEASURED the tap never met a preparation' "$A" > /dev/null || fail "B-3 delay 40: $(grep '^B-3' "$A" | head -4)"
 # B-4: rev back (25 + 2 = 27) minus retain back (30 + 2 = 32) = -5, MET.
 grep -E '^B-4 .*simple: back, rev minus retainhost.* -5\.0 +limit 0 +MET' "$A" > /dev/null || fail "B-4: $(grep '^B-4' "$A" | head -4)"
@@ -259,7 +262,7 @@ grep -E '^B-4 .*simple: back, rev minus retainhost.* -5\.0 +limit 0 +MET' "$A" >
 grep -E '^B-9 .*simple.* 100\.0% +limit 95% +MET +\(24 pops; parked 24, disposed 0' "$A" > /dev/null || fail "B-9 simple: $(grep '^B-9' "$A" | head -2)"
 grep -E '^B-9 .*heavy.* 91\.7% +limit 95% +MISSED' "$A" > /dev/null || fail "B-9 heavy: $(grep '^B-9' "$A" | head -2)"
 # B-10 is never a pass; its proxy is printed.
-grep -E '^B-10 .*NOT MEASURED \(the shell was drawn before the data on 24 of 24 opens: a proxy' "$A" > /dev/null || fail "B-10: $(grep '^B-10' "$A" | head -2)"
+grep -E '^B-10 .*NOT MEASURED \(the shell was drawn before the data on 22 of 22 opens: a proxy' "$A" > /dev/null || fail "B-10: $(grep '^B-10' "$A" | head -2)"
 # B-5, B-7, B-8: not measurable here.
 expect "not measurable" "$A" "B-5 " "B-7 " "B-8 " "NOT MEASURED"
 for g in B-5 B-7 B-8; do grep -E "^$g .*NOT MEASURED" "$A" > /dev/null || fail "$g is not NOT MEASURED"; done
@@ -275,6 +278,7 @@ expect "nodefn absent" "$A" "NODEFN NOT MEASURED: 0 build(s)" 'LABEL=main run.sh
 echo 292.4 > "$P/fake/nodefn.ms"
 runkit "$P" LABEL=main -- --continue nodefn
 [ "$(cat "$P/rc.txt")" = 0 ] || fail "nodefn main exited $(cat "$P/rc.txt")"
+expect "one build is not a comparison" "$OUT/analysis.txt" "NODEFN NOT MEASURED: 1 build(s)"
 echo 269.0 > "$P/fake/nodefn.ms"
 runkit "$P" LABEL=direct-stubs -- --continue nodefn
 [ -s "$OUT/nodefn-main.txt" ] && [ -s "$OUT/nodefn-direct-stubs.txt" ] || fail "nodefn files missing"

@@ -71,7 +71,7 @@ kotlin {
 }
 
 dependencies {
-  add("kspCommonMainKotlinMetadata", libs.keliver.treehouse.codegen)
+  add("kspCommonMainMetadata", libs.keliver.treehouse.codegen)
 }
 
 // The common source set reads the metadata KSP's output, so every other compile and KSP task waits for it.

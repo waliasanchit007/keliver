@@ -255,7 +255,7 @@ END {
   print ""
   print "== generated node functions (the heavy shell composed in one go, x=b1,heavy, by two builds)"
   if (ndn < 2) {
-    print "NODEFN NOT MEASURED: " ndn " build(s) in the results; run `LABEL=main run.sh --continue nodefn` and `LABEL=direct-stubs run.sh --continue nodefn`, one per installed APK"
+    print "NODEFN NOT MEASURED: " (ndn + 0) " build(s) in the results; run `LABEL=main run.sh --continue nodefn` and `LABEL=direct-stubs run.sh --continue nodefn`, one per installed APK"
   } else {
     a = ndorder[1]; b = ndorder[2]
     ma = pct("nodefn|" a, "unpaused", 0.5); mb = pct("nodefn|" b, "unpaused", 0.5)
