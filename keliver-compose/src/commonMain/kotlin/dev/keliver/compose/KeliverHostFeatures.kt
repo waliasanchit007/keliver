@@ -58,11 +58,13 @@ public object KeliverHostFeatures {
    * [NAV_RETAINED_CONTAINER_2]** (the reveal acts on the entry states and epochs `@2` adds): a host that declares this without
    * `@2` is treated as declaring neither, and keliver-nav checks both before it sends a reveal-related property or
    * marks a row. That a host without it never receives the new properties holds because of MS4-23's manifest gate (extras level
-   * 6), as for `@2`. No host template declares it yet (NF5 B4f declares it, after the iOS check).
+   * 6), as for `@2`. The 0.5 host templates declare it (NF5 B4f).
    *
-   * **A host must not declare this before NF5 B4d.** Until then the container sends and reads the reveal's wire but draws
-   * nothing for it and takes no back for it, so a guest would answer reveals nobody shows. Like the whole object, it is behind
-   * [ExperimentalKeliverHostFeaturesApi]: declaring it is an explicit opt-in.
+   * **A host declares this only if it does all of it:** the container draws and takes input for the reveal (core composeui's retained
+   * container), a host back for it where the platform has one (Android: `LocalHostBackDispatcher`; iOS: the shell's own back
+   * button), and a screen reader told the screen changed once the bound screen is drawn (iOS). Declaring it without them has a guest
+   * answer reveals nobody shows. Like the whole object, it is behind [ExperimentalKeliverHostFeaturesApi]: declaring it is an
+   * explicit opt-in.
    */
   public const val NAV_REVEAL_1: String = "keliver.nav.reveal@1"
 

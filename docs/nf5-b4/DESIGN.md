@@ -7,7 +7,8 @@ prototype (gatea jvmTest `b1/B1Host.kt`, `B1RevealProtocolTest`, `Wire.kt`, `Ret
 
 **The rule for every slice:** it merges alone, and an app without reveals (no kinds, no `revealsPrepared` row, or a host without
 `keliver.nav.reveal@1`) is exactly as before: the same wire, the same drawing, the same back. **No template declares
-`reveal@1` until the last slice** (a feature nobody declares changes nothing).
+`reveal@1` until B4f** (a feature nobody declares changes nothing); B4f declares it (4f below; on Android that also gives the
+container the activity's back dispatcher).
 
 ## 1. The slices
 
@@ -291,6 +292,60 @@ the kind declaration itself is B2's. No other app code changes.
   host on `flush()`, as `TreehouseAppContent.addOnBackPressedCallback` does it (late); the test fails without the wait.
 - **Not done:** predictive-back animation during a reveal (see the PR: what happens today, costed). The marked widget is read by
   `RevealA11y` (B4e) from the same `revealBack()`; the container's `revealBack()` keeps its name.
+
+## 4f. What B4f decided (2026-12-22)
+
+- **The templates declare `keliver.nav.reveal@1` now, before B4g's simulator check** (question 1 of section 5 recommended after it).
+  The slice was asked for it, and the declaration changes nothing until an app marks a row; the simulator check is still B4g's, and
+  the iOS half (the escape, `.screenChanged`) is compiled but **not run** here. `HostFeaturesTemplateTest` holds both ways: the
+  0.5 line declares it exactly when its `KeliverLine.kt` wires `KeliverRevealHost`, `KeliverReveal.kt` counts through
+  `ProvideRevealReports`, the Android file provides `LocalHostBackDispatcher` and the iOS file posts `.screenChanged`; the 0.4 line
+  names none of it and the scaffolders copy `KeliverReveal.kt` only where the line has it (the 0.4 output is unchanged).
+- **The seam from the container to the host is a composition local of a function type, `LocalRevealReports`, in core composeui**
+  (`(name, kind, detail) -> Unit`: no new type), and `ProvideRevealReports(onReport, onBindDrawn) { }` provides it. The design said
+  "`KeliverHost`'s listener"; that is wrong: `EventListener` is Treehouse's code-load listener (a load's events, on Zipline's thread,
+  per app), and the container is UI, per content, in the host's composition. The counts are the template's: `KeliverRevealCounts`
+  (one counter per `name[kind:detail]`, the tap-to-live times, **main thread, one map increment per report**), and one text line when the
+  app goes to the background. They are not a `KeliverReport` (the host's report channel): its `reason` is a fixed category and its
+  `detail` never leaves the device (W6), so the numbers would not have arrived anywhere; an app that wants them in its own telemetry reads
+  `KeliverRevealCounts.line()` or calls `ProvideRevealReports` itself. In a debug or benchmark build each report is also a
+  `KeliverTiming.mark` (nothing in a release build: the call is empty there).
+- **What is counted:** `nav.revealDeclined(kind, reason)`, `nav.revealSkipped(kind, reason)`, `nav.revealTimeout(kind, state)`,
+  `nav.cancelTimeout(kind)` (the machine's own `Telemetry` effects, B4a, forwarded) and **`nav.revealLive(kind, ms)`**: the live reveal's
+  tap-to-live time on the machine's clock (paused while the host is stopped, as the limits are), reported in the frame that saw the entry
+  live. `RevealStateMachine` is unchanged.
+- **`.screenChanged` after the bind is DRAWN:** `ProvideRevealReports` runs `onBindDrawn` in the first frame callback after the report (the
+  report is made at the start of the frame that draws the bound content; the next callback is the first after it was drawn), as A4b's
+  `swapDrawn` does. The test pins it (0 in the frame of the report, 1 in the next, once per live reveal). The iOS file posts
+  `UIAccessibilityScreenChangedNotification` from it; Android passes nothing (the pane title, B4e). The escape gesture needs nothing
+  more than B4e's `dismiss` action; what VoiceOver does with it is B4g's.
+- **Android gives the container the activity's back dispatcher** (`LocalHostBackDispatcher`, `KeliverPlatformReveal.kt`; `null` for content
+  composed hidden). **This is more than the reveal:** the retained stack's own host back (NF1) uses the same local, so a 0.5 app whose
+  guest declares entries with `hostBack = true` now goes back inside the host in the frame of the press, as `retainedContainer@1`
+  describes; the template still does not declare `@1`. It is what B4d needs (the reveal's callback is added to this dispatcher) and
+  there is no second local. If that change in back behaviour is not wanted, the answer is a second local for the reveal alone (about
+  0.25 day in core composeui and B4d's tests); an app whose guest uses no retained stack has no container to take a back and is unaffected (not measured on a device).
+- **The guest's debug failures.** `otherKind` was in B4c (reported once per pair); **`lateBind` is new**: after a `Decline(noNavigation)` of a
+  kind's reveal, a navigation to a route of that kind within one second (the guest's injected `timeSource`, never the real clock in a
+  test) reports once per kind, naming the kind and the delay. The guest has no debug or release flag: both are `reportDebug`
+  (a console line and the controller's `debugErrors`, once per pair or kind), so "silent in release" holds only in that nothing
+  repeats and nothing is sent anywhere. A reveal declined `noNavigation` for any other reason (a disabled row) is not followed by a
+  navigation, so it never reports.
+- **The host's `nav.parked(kind)` and `nav.disposed(kind)`: not done, costed.** The container would need to see an entry arrive in
+  state Prepared after having been Shown or Retained (parked) and leave (disposed) with its kind (tag 520, there since B4c). `ScopedChildren`
+  is shared by every container and has no insertion or removal hook; adding one, the diff of kinded entries per recomposition would be
+  a cost in the hot path ("a counter" is the bar), and `leaked` is not on the wire (a property of `ExtraRetainedEntry`, sent with
+  every entry's default, breaks the golden bytes, as tag 520's design note said: a modifier or an event, extras level 9). **About 0.75
+  agent-day**: the hook and the counts (0.4), `leaked` as an entry modifier at level 9 with the guest's emit, the lock, the generator and
+  the golden (0.35).
+- **The reference app:** its `ItemKind` is `revealable = NF5_REVEAL_ITEM_ROW` (false, why in the source); the rows that carry the mark are
+  hand-written in `logic/` (`RevealingRows`), used only when the flag is on, because `screens/inventory.kt` is the portal's file, compiled by
+  several modules without `logic/`, and a mark names a kind. `nf5_kind` switches the flag on with the prepare flag: K1 to K5 are then the
+  shell or the bound screen after a tap on a marked row; K6 is a back right after a tap and the row again; K7 reads the host's counts
+  line. **What the rows cannot see:** whether the back arrived while the shell was up (the reveal on a screen that awaits nothing lasts
+  tens of milliseconds, and `adb input` and XCUITest are slower than that), the shell's pixels (text only), VoiceOver's escape and
+  TalkBack's dismiss, the iOS host's reveal at all until someone runs it on a simulator, and anything about a screen that does await
+  data. None of it ran: no emulator or simulator here.
 
 ## 5. Owner questions (each with a recommendation)
 

@@ -89,7 +89,7 @@ val ItemKind = KeliverNavKind.simple<Route, Route.Item>(
   match = { it as? Route.Item },
   dataArrives = KeliverNavDataArrives.Arguments,   // the item is in memory: the route's id is all the screen needs
   samples = listOf(Route.Item("bean-dark"), Route.Item("milk-oat")),
-  revealable = false,                              // nothing is awaited, so there is nothing to reveal early
+  revealable = NF5_REVEAL_ITEM_ROW,                // false as shipped: nothing is awaited, so there is nothing to reveal early
 ) { route ->
   ItemScreen(itemBindings(LocalInventoryState.current, route?.id, currentKeliverNavController<Route>()))
 }
@@ -238,13 +238,36 @@ unpublished); the portal reading and writing a simple kind's declaration with 0 
 memory and background signals from a host that declares `keliver.hostSignals@1` (the 0.5 templates do). Preparation stays **off by
 default** in the reference app until it is measured on a phone (B5).
 
+**Has, for a screen that awaits data and a row the app marks** (B4, 2026-12-22): the reveal. A 0.5 host template declares
+`keliver.nav.reveal@1`, so a new 0.5 app gets it **without writing anything**; nothing reveals until the app marks a row. To
+reveal ONE screen the app writes, on top of the kind above, **one modifier per row that opens it** and nothing else:
+
+```kotlin
+Row(Modifier.clickable { nav.navigate(Route.Order(id)) }.revealsPrepared(OrderKind)) { … }     // dev.keliver.nav.core.revealsPrepared
+```
+
+and, only in a custom shell with its own back button, `Modifier.revealBack()` (`KeliverNavBackButton` writes it itself). The
+kind must be `revealable` (the default) and its data must really arrive after the tap (`dataArrives` not `Arguments`); the reference
+app's item screen awaits nothing, so it is `revealable = false` and only its `nf5_kind` CI row switches it on, to exercise the
+protocol, not because a reveal helps that screen. That is all: no listener, no host call, no template edit. What the host does with
+the mark (the shell at once, input and back held, the bound screen in the frame it is ready, `REVEAL_LIMIT` one second) is
+`docs/nf5-b4/DESIGN.md`. The same apps' host counts it, one line per process, logged when the app goes to the background
+(Android: logcat tag `KeliverReveal`; iOS: the system log, `KeliverReveal: reveal: …`):
+`reveal: live=2 (ms 38 52) timeout=0 cancelTimeout=0 declined[order:noNavigation]=1 skipped[order:notPrepared]=3`, from
+`nav.revealLive(kind, ms)` (tap to live), `nav.revealDeclined(kind, reason)`, `nav.revealSkipped(kind, reason)`,
+`nav.revealTimeout(kind, state)` and `nav.cancelTimeout(kind)`. Two debug failures on the guest, once each, in the debug
+list (`kindController.debugErrors`) and the console: a marked row whose click opened another kind (`otherKind`) and one whose click
+navigated only after a suspend (`lateBind`: the reveal was declined `noNavigation` and the navigation came within a second
+after); the fix for both is not to mark that row.
+
 **Does not have yet:**
-- **The reveal's host half** (B4): `revealable` is declared, and nothing on the host answers a press yet.
+- **The reveal's phone checks** (B4g): the iOS simulator's reveal, back and VoiceOver, and what TalkBack and VoiceOver say.
 - **Sections, `Slot`, a presenter and events, the list kind** (S2, S8): the heavy and list kinds.
 - **The per-visit helpers** (`rememberPerVisit`, `rememberSaveablePerVisit`, `rememberPerVisitLazyListState`): use `remember(id)`.
-- **The host's own park and dispose counts** (SHOW_BEFORE_COMPUTE 3.5): the wire carries neither the kind nor `leaked`; see
-  `DESIGN.md`, "S10 status". The guest's listener has both, and the reference app shows its counts as a line of text in the
-  prepared mode.
+- **The host's own park and dispose counts** (SHOW_BEFORE_COMPUTE 3.5): the entry's kind is on the wire since B4c (tag 520) but
+  `leaked` is not, and the container has no hook for an entry's insertion or removal (`ScopedChildren` is shared by every
+  container); see `DESIGN.md`, "S10 status" and B4f's. The guest's listener has both, and the reference app shows its counts as
+  a line of text in the prepared mode.
 - **Published tests**: `keliver-nav-testing` is not on Maven Central or the local-maven route, so an app's kind tests run only
   where the module is a project dependency.
 

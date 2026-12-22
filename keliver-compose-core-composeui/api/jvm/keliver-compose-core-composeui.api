@@ -365,6 +365,11 @@ public final class dev/keliver/compose/core/composeui/RetainedKt {
 	public static final fun getLocalRetainedHidden ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
+public final class dev/keliver/compose/core/composeui/RevealReportsKt {
+	public static final fun ProvideRevealReports (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalRevealReports ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class dev/keliver/compose/core/composeui/ScopedChildren : dev/keliver/widget/Widget$Children {
 	public static final field $stable I
 	public fun <init> ()V
