@@ -810,6 +810,8 @@ list kind is **not prepared in 0.5.0** and opens the ordinary way. S8's 2 days b
 
 **S1 status (2026-12-22): built, draft PR `feat/nf5-b2-s1-entry`** (entry machinery, simple kind, park check, `keliver-nav-core-frame`; usage in [`S1_USAGE.md`](S1_USAGE.md)); where it differs from the text below: a fourth frame hook (`DeclaredEntry`), `LocalKeliverNavEntryLoopContext` (public, under its own test-only opt-in `KeliverNavTestingApi`), no `PausableComposition`, inline entries are not parked, a pop before the bind applied parks with an empty record (4.2), a park also respects the cap of two prepared kinds, a kind dropped during a tap or a park check is prepared again only by B3 (see the PR).
 
+**S6 status (2026-12-22): built, draft PR `feat/nf5-b2-s6-reveal-guest`** (`RevealEngine`, `KeliverNavReveal`, `RevealChannel`, `KeliverNavController.attachRevealChannel`; `RevealEngineTest` is T12; the host half and the wire are B4's).
+
 S1 is the entry machinery and the **simple kind** in keliver-nav, with B0's real container as the host. It is **the
 same under option (a), (b) and (c)'s successors**: nothing in it is about sections, a presenter, events or shared
 state. Estimated 4.5 days: the machinery and the park check 1.5; kinds API and controller 1; frame hooks and the new
