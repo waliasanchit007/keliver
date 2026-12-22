@@ -31,11 +31,11 @@ internal enum class RevealDeclineReason {
 }
 
 /** What the guest answers for one token: `Bind(entryKey)` (the revealed entry, or another of its kind) or `Decline(reason)`. */
-internal sealed interface RevealOutcome {
+internal sealed class RevealOutcome {
   /** The click bound the entry with this key (the entry the host revealed, or another entry of the same kind: the host compares). */
-  data class Bind(val entryKey: String) : RevealOutcome
+  internal data class Bind(val entryKey: String) : RevealOutcome()
 
-  data class Decline(val reason: RevealDeclineReason) : RevealOutcome
+  internal data class Decline(val reason: RevealDeclineReason) : RevealOutcome()
 }
 
 /** The guest's answer to ONE token (H4): a later token's answer never replaces it. */
