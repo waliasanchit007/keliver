@@ -294,10 +294,7 @@ private fun <R : Any> KeliverNavHostImpl(
     onDispose { /* SaveableStateHolder cleans itself up when the host leaves the tree. */ }
   }
 
-  CompositionLocalProvider(
-    LocalKeliverNavController provides controller,
-    LocalKeliverNavRevealsPrepared provides (revealHook != null),
-  ) {
+  CompositionLocalProvider(LocalKeliverNavController provides controller) {
     if (retention == null || retention.depth == 0) {
       val top = entries.last()
       stateHolder.SaveableStateProvider(top.id) {

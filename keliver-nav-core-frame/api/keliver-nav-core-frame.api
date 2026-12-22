@@ -18,6 +18,6 @@ public final class dev/keliver/nav/core/RevealBackKt {
 }
 
 public final class dev/keliver/nav/core/RevealsPreparedKt {
-	public static final fun revealsPrepared (Ldev/keliver/Modifier;Ldev/keliver/nav/KeliverNavKind;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
+	public static final fun revealsPrepared (Ldev/keliver/Modifier;Ldev/keliver/nav/KeliverNavKind;)Ldev/keliver/Modifier;
 }
 

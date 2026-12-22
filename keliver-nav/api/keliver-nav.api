@@ -286,10 +286,6 @@ public final class dev/keliver/nav/KeliverNavRevealWire {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/keliver/nav/KeliverNavRevealsPreparedKt {
-	public static final fun getLocalKeliverNavRevealsPrepared ()Landroidx/compose/runtime/ProvidableCompositionLocal;
-}
-
 public abstract interface annotation class dev/keliver/nav/KeliverNavTestingApi : java/lang/annotation/Annotation {
 }
 

@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.RedwoodCodegenApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.focusGroup
@@ -389,7 +391,13 @@ internal class ComposeUiExtraRetained :
         sendReveal(tap.token, prepared!!.key!!)
         send()
       }
-      is RevealTap.Skipped -> send()
+      is RevealTap.Skipped -> {
+        // A click that arrives while an entry is inert is DROPPED (a keyboard's Enter, a screen reader's click: neither sends a
+        // pointer event the container could consume, 3.2 "B4c"). In `Cancelled` the machine is not inert and the click goes on:
+        // H4's re-tap after a back must reach the guest.
+        if (tap.reason == "outstanding" && revealMachine.inert) return
+        send()
+      }
     }
   }
 
