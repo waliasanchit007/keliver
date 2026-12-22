@@ -45,6 +45,7 @@ fun loadConfig(file: File): Config {
     extraModifiers = strings("extraModifiers"),
     scrollContainers = strings("scrollContainers"),
     notWindows = strings("notWindows"),
+    windows = strings("windows"),
     base = o["base"]?.jsonPrimitive?.content,
     sharedRuntime = o["sharedRuntime"]?.jsonPrimitive?.boolean ?: false,
     frameRules = o["frameRules"]?.jsonObject?.let(::loadFrameRules),
@@ -184,6 +185,9 @@ fun loadConfig(file: File): Config {
     require(unknownScroll.isEmpty()) { "scrollContainers: not in declarations: $unknownScroll" }
     val unknownNotWindows = c.notWindows.filter { it !in c.declarations }
     require(unknownNotWindows.isEmpty()) { "notWindows: not in declarations: $unknownNotWindows" }
+    val unknownWindows = c.windows.filter { it !in c.declarations }
+    require(unknownWindows.isEmpty()) { "windows: not in declarations: $unknownWindows" }
+    require(c.windows.intersect(c.notWindows.toSet()).isEmpty()) { "a declaration is in both windows and notWindows" }
     if (c.base != null) {
       // A based group's renderers use its base's runtime; anything that runtime would have to
       // dispatch to this group's own code (modifiers, extras, icons) is not supported yet.

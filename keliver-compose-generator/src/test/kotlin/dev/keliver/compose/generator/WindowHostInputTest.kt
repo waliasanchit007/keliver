@@ -76,6 +76,25 @@ class WindowHostInputTest {
     }
   }
 
+  /** The config's `windows` list is the rule's other half: a declaration without an `onDismissRequest` that is a window anyway. */
+  @Test fun aWindowsEntryMakesADeclarationWithoutOnDismissRequestAWindow() {
+    val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+    val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+    val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
+    val src = SourceReader(sources.split(File.pathSeparator).map(::File))
+    val config = loadConfig(File("gatea.json"))
+    val spec = config.declarations.single { it.startsWith("androidx.compose.foundation.lazy.LazyColumn(") }
+    fun hostOf(configured: Config): String =
+      Emitter(configured, plan(configured, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
+    fun with(windows: List<String>) = Config(
+      config.group, config.schemaPackage, config.schemaName, config.dependencies, config.declarations,
+      config.errors, config.typeMessages, config.icons, config.extras, config.animated, config.extraModifiers,
+      windows = windows,
+    )
+    assertFalse("window = true" in hostOf(with(emptyList())), "no onDismissRequest and not listed: no window")
+    assertTrue("window = true" in hostOf(with(listOf(spec))), "listed in `windows`: a window")
+  }
+
   /** The window's own modifier is untouched (no node of ours on it: Material's offset of a sheet puts it outside its content); a tooltip's slots stay plain. */
   @Test fun theModifierIsUntouchedAndATooltipIsPlain() {
     val body = renderers.getValue("ComposeUiGenDropdownMenu1")

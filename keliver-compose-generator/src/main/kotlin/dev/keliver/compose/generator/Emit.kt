@@ -1084,6 +1084,13 @@ class Emitter(
       if (reconcile) {
         body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
       }
+      // NF5 B3b follow-up: a window's own motion is "user input active" while it moves, as a scroll container's is: a menu's
+      // `scrollState`, a sheet's drag (from its handle) and settle. Nothing is registered where the host has no HostInput.
+      if (isWindow(w)) {
+        val values = w.called.filter { it.kind == ParamKind.VALUE }.map { it.param.name }
+        if ("scrollState" in values) body.append("      RegisterHostScroll { scrollState.isScrollInProgress }\n")
+        if ("sheetState" in values) body.append("      RegisterHostSheetMotion(sheetState)\n")
+      }
       // MS4-17b: a required factory-made value (TooltipBox's `positionProvider`) has no default to fall back on when its
       // converter does not know the guest's factory (it reported that once and returned null): the widget is not drawn
       // then, but a wrapper still draws what it wraps (the `else` below).
@@ -1521,7 +1528,8 @@ class Emitter(
    * so each child of its slots observes the host's input (`observeHostInput`, no modifier node and no change where the host has none).
    */
   fun isWindow(p: Plan.Generated): Boolean =
-    p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT }
+    p.decl.spec in config.windows ||
+      (p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT })
 
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names

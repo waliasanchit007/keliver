@@ -87,6 +87,11 @@ class Config(
    */
   val notWindows: List<String> = emptyList(),
   /**
+   * Declarations that are a window though they take no `onDismissRequest` (a rich tooltip's popup, an app's own window): the same
+   * rule's other half, so a miss is not silent. Listing a declaration in both lists is refused.
+   */
+  val windows: List<String> = emptyList(),
+  /**
    * MS4-03: the schema package of the group whose hand-written host runtime this group's renderers
    * use (`dev.keliver.compose.core`): its applier ([sharedRuntime]), converters and widget base. A
    * group with a base is a set of widgets only (coil's `AsyncImage`): its own modifiers, extras and
