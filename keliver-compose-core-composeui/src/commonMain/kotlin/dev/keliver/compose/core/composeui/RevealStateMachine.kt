@@ -197,11 +197,13 @@ internal sealed interface RevealEffect {
 
 /** What a tap on a row marked `revealsPrepared` does. */
 internal sealed class RevealTap {
+  abstract val effects: List<RevealEffect>
+
   /** Show the shell now and send [effects]; the click follows in the same task. */
-  data class Reveal(val token: Int, val effects: List<RevealEffect>) : RevealTap()
+  data class Reveal(val token: Int, override val effects: List<RevealEffect>) : RevealTap()
 
   /** No reveal: the click goes to the guest as an ordinary click. [effects] is the telemetry. */
-  data class Skipped(val reason: String, val effects: List<RevealEffect>) : RevealTap()
+  data class Skipped(val reason: String, override val effects: List<RevealEffect>) : RevealTap()
 }
 
 /**
