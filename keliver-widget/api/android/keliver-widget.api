@@ -2,6 +2,13 @@ public abstract interface class dev/keliver/widget/ChangeListener {
 	public abstract fun onEndChanges ()V
 }
 
+public final class dev/keliver/widget/EventBatch {
+	public static final field INSTANCE Ldev/keliver/widget/EventBatch;
+	public final fun isOpen ()Z
+	public final fun take (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Z
+	public final fun together (Lkotlin/jvm/functions/Function0;)V
+}
+
 public abstract interface class dev/keliver/widget/FrameOrigin {
 	public abstract fun getAtOrigin ()Z
 }

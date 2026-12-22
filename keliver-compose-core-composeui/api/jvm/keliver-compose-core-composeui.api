@@ -27,6 +27,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraDrawBehind (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
 	public synthetic fun ExtraDrawWithContent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
 	public fun ExtraDrawWithContent (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
+	public synthetic fun ExtraEntryKind (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraEntryKind;)V
+	public fun ExtraEntryKind (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraEntryKind;)V
 	public fun ExtraEntrySection ()Ldev/keliver/compose/core/widget/ExtraEntrySection;
 	public synthetic fun ExtraFocusManager (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
 	public fun ExtraFocusManager (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
@@ -52,6 +54,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraProgressSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public synthetic fun ExtraRevealsPrepared (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraRevealsPrepared;)V
+	public fun ExtraRevealsPrepared (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraRevealsPrepared;)V
 	public synthetic fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public fun ExtraScrollable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public synthetic fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V

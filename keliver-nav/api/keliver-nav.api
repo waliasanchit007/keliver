@@ -170,7 +170,7 @@ public abstract interface class dev/keliver/nav/KeliverNavKindFrame : dev/kelive
 	public abstract fun DeclaredEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun EntryContent (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun EpochRoot (ILkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public abstract fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLjava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class dev/keliver/nav/KeliverNavKindFrameKt {
@@ -284,6 +284,10 @@ public final class dev/keliver/nav/KeliverNavRevealWire {
 	public final fun getAnswers ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/nav/KeliverNavRevealsPreparedKt {
+	public static final fun getLocalKeliverNavRevealsPrepared ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public abstract interface annotation class dev/keliver/nav/KeliverNavTestingApi : java/lang/annotation/Annotation {
