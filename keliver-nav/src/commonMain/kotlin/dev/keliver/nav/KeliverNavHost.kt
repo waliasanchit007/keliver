@@ -193,6 +193,14 @@ public fun <R : Any> KeliverNavHost(
  * check that disposed it, `discard`, `replaceAll`) stays unprepared for as long as the calling screen stays composed, and the
  * next tap composes inline; the re-preparation is B3's (the idle policy). The effects, in the kind's content, of a
  * `DisposableEffect`, a `SideEffect` or another `KeliverNavPrepare` run at prepare time (see [KeliverNavKind]).
+ *
+ * **Loads start at the show, not at the prepare.** The kind's coroutines (`LaunchedEffect`, `produceState`,
+ * `collectAsState`) are held while its entry is the shell, and start one guest frame after the bind has applied; so,
+ * unlike NF3's [KeliverNavController.prepare] (which composes a route and lets its effects run on touch-down), a prepared
+ * kind starts no request before the tap, and none later than a fresh open would. Write the load keyed on the route
+ * (`route?.let { LaunchedEffect(it) { … } }`), put "screen viewed" in `LaunchedOnceShown` (once per visit), and expect an
+ * effect that outlives the visit to make the park check dispose the entry. When the preparation runs is the
+ * [KeliverNavController.preparationGate]'s: the default is at once.
  */
 @ExperimentalKeliverNavKindApi
 @Composable
@@ -239,13 +247,6 @@ private fun <R : Any> KeliverNavHostImpl(
     }
     KindDriver(kindController)
     RevealAnswers(kindController)
-    DisposableEffect(controller) {
-      onDispose {
-        kindController.discardAll()
-        kindController.reveal?.close()
-        kindController.reveal = null
-      }
-    }
   } else {
     kindController.env = null
   }
@@ -319,6 +320,18 @@ private fun <R : Any> KeliverNavHostImpl(
           null
         },
       )
+    }
+  }
+
+  // Composed AFTER every slot, so it is forgotten BEFORE them: a prepared or parked entry the host still holds is dropped
+  // for HostLeft here, not for NotKept by its slot's own disposal.
+  if (kindsActive && kindFrame != null) {
+    DisposableEffect(controller) {
+      onDispose {
+        kindController.discardAll(KeliverNavDropReason.HostLeft)
+        kindController.reveal?.close()
+        kindController.reveal = null
+      }
     }
   }
 }

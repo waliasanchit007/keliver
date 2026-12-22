@@ -33,19 +33,28 @@ internal class KindRig(
   declareKinds: Boolean = true,
   extraKinds: List<KeliverNavKind<KRoute, *>> = emptyList(),
   isolated: Boolean = false,
+  /** The content of the ordinary `Plain` route (not a kind's). */
+  plain: @Composable () -> Unit = { Leaf("other") },
   content: @Composable (KRoute.Profile?) -> Unit,
 ) {
   val probe = Probe()
+
+  /** What the controller reported, as lines (see [RecordingListener]). */
+  val recorded = RecordingListener()
   val kind: KeliverNavKind<KRoute, KRoute.Profile> =
     KeliverNavKind.simple("profile", { it as? KRoute.Profile }, content = content)
   val h = KHarness(scope, isolated)
   val nav = KeliverNavController<KRoute>(KRoute.Home)
   private var prepareComposed by mutableStateOf(false)
 
+  /** False: the host leaves the composition (a test's way to end it). */
+  var hostShown by mutableStateOf(true)
+
   /** Composed next to the host, in the same frames: a test's reader of what a container would read. */
   var frameProbe: (@Composable () -> Unit)? by mutableStateOf(null)
 
   init {
+    nav.listener = recorded
     val kinds = KeliverNavKinds(kind, *extraKinds.toTypedArray())
     h.setContent {
       FeaturesProvided(features) {
@@ -53,13 +62,16 @@ internal class KindRig(
           when (route) {
             KRoute.Home -> Leaf("home")
             is KRoute.Profile -> kind.Destination(route)
+            KRoute.Plain -> plain()
             else -> Leaf("other")
           }
         }
-        if (declareKinds) {
-          KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, kinds, screen)
-        } else {
-          KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
+        if (hostShown) {
+          if (declareKinds) {
+            KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, kinds, screen)
+          } else {
+            KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
+          }
         }
         if (prepareComposed) KeliverNavPrepare(nav, kind)
         frameProbe?.invoke()
