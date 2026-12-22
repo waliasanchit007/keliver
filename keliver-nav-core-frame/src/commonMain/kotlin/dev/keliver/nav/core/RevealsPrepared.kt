@@ -19,7 +19,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.extras.revealsPreparedWire
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavKind
 
 /**
@@ -40,7 +40,7 @@ import dev.keliver.nav.KeliverNavKind
  * only at a click and only when it can reveal. A kind declared with `revealable = false` is never marked: this returns the modifier
  * unchanged, and a debug line says so once per kind.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @OptIn(KeliverExperimentalApi::class, RedwoodCodegenApi::class)
 public fun Modifier.revealsPrepared(kind: KeliverNavKind<*, *>): Modifier {
   if (!kind.revealable) {

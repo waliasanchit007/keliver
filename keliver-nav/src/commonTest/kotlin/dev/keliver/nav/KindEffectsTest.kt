@@ -41,7 +41,7 @@ import kotlinx.coroutines.yield
  * (review of PR #542): coroutines are held until the bind, plain effect bodies run at prepare time, a failing effect is
  * reported to the guest scope's handler exactly as on the plain path, and a drop cancels what was held.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindEffectsTest {
   private fun TestScope.rig(isolated: Boolean = false, content: @Composable (KRoute.Profile?, Probe) -> Unit): KindRig {
     lateinit var rig: KindRig

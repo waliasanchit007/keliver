@@ -52,7 +52,7 @@ import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavHostFrame
 import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.KeliverRetainedStack
@@ -92,7 +92,7 @@ import kotlin.test.assertTrue
  * (which, when the root keeps its size, it does inside its own draw): of these phases it sees only
  * recomposition and apply.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class)
 class RetainedBackFrameBenchmark {
   private object HostFrame : KeliverNavHostFrame {
     private val Fill = Modifier.fillMaxSize()

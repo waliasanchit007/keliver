@@ -26,7 +26,7 @@ import kotlin.coroutines.CoroutineContext
  * New values may be added in any release while the API is experimental (B4's reveal is one), so a frame's `when` over
  * it must expect that.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public enum class KeliverNavEntryState {
   /** The entry on screen. */
   Shown,
@@ -51,8 +51,7 @@ public enum class KeliverNavEntryState {
  *
  * A frame that implements the plain [KeliverNavHostFrame] stays valid and is never asked for these.
  */
-@ExperimentalKeliverNavKindApi
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@ExperimentalKeliverNavApi
 @Stable
 public interface KeliverNavKindFrame : KeliverNavHostFrame {
   /**

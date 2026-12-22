@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.nav.testing
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.currentKeliverNavController
 import inventory.logic.InventoryState

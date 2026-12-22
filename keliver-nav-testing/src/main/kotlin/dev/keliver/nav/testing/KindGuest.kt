@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 @file:OptIn(
-  ExperimentalKeliverNavKindApi::class,
-  ExperimentalKeliverNavRetentionApi::class,
+  ExperimentalKeliverNavApi::class,
   ExperimentalKeliverHostFeaturesApi::class,
   RedwoodCodegenApi::class,
 )
@@ -31,8 +30,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavEntryRetention
 import dev.keliver.nav.KeliverNavHost

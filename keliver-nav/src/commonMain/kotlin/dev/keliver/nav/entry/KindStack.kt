@@ -28,8 +28,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.LocalHostSignals
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDiscardReason
 import dev.keliver.nav.KeliverNavDropReason
 import dev.keliver.nav.KeliverNavEntryLifecycle
@@ -49,7 +48,7 @@ import kotlinx.coroutines.flow.first
  * providers: it remembers the locals every composition of the entry reads (the lifecycle, the back handlers, the
  * entry) and disposes the entry when the slot leaves the composition. It emits no widget.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 internal fun <R : Any> KindContentHost(controller: KindController<R>, entry: KindEntry<R>) {
   val context = currentCompositionLocalContext
@@ -92,7 +91,7 @@ private enum class ShowPhase { None, Shown, HiddenAfterShow }
  * kinds must declare, or the container's order rule applies to the whole). [content] is the entry's content
  * with its providers; for a kind's entry it composes no widget (see [KindContentHost]).
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 internal fun <R : Any> KindEntryEmit(
   frame: KeliverNavKindFrame,
@@ -124,7 +123,7 @@ internal const val ORDINARY_EPOCH: Int = 1
  * Its effects release (R-release) after the bind's recomposition applied, from the `SideEffect` here, which
  * runs after every applied recomposition; at a park the entry reports that it composed the park.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 internal fun <R : Any> KindContent(
   controller: KindController<R>,
@@ -157,7 +156,7 @@ internal fun <R : Any> KindContent(
   }
 }
 
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Suppress("UNCHECKED_CAST")
 @Composable
 private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
@@ -171,7 +170,7 @@ private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
  * gate is asked just before the call. A closed gate does not make it poll frames: it waits on a snapshot read of the
  * gate's own answer, so it wakes when state the gate read changes (or another gate is assigned), not before.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 @Composable
 internal fun <R : Any> KindDriver(controller: KindController<R>) {
   LaunchedEffect(controller) {

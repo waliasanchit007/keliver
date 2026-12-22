@@ -31,8 +31,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.material3.Text as GuestText
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavEntryRetention
 import dev.keliver.nav.KeliverNavHost
@@ -55,7 +54,7 @@ import kotlin.test.assertTrue
  * entry's OWN, from two recomposers with a frame clock each, so every order of the two is forced and the epoch rule
  * (I14, `RetainedEntryStatesTest`) is shown to hold for what keliver-nav emits; and I4b: binding keeps the host's widgets.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverNavTestingApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverNavTestingApi::class)
 class KindEntryEpochTest {
   private sealed interface Route {
     data object List : Route

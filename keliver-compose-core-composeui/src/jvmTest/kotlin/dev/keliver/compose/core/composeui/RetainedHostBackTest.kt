@@ -49,7 +49,7 @@ import dev.keliver.compose.foundation.clickable as guestClickable
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavHostFrame
 import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.KeliverRetainedStack
@@ -67,7 +67,7 @@ import kotlin.test.assertTrue
  *
  * The product's copy (docs/MS4_PLAN.md, MS4-02) of the prototype's test, on the generated root.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class)
 class RetainedHostBackTest {
   /** The guest's frame on the container, as the three-way prototype's `retainhost` experiment has it. */
   private object HostFrame : KeliverNavHostFrame {

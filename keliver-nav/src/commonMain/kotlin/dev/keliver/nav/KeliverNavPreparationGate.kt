@@ -40,7 +40,7 @@ package dev.keliver.nav
  *
  * Gates are asked on the guest's main thread, inside a frame or a snapshot read; they must not block.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun interface KeliverNavPreparationGate {
   /**
    * True: the driver may run call [callIndex] of [kind]'s preparation in this frame. False: this frame runs no call,
@@ -50,7 +50,7 @@ public fun interface KeliverNavPreparationGate {
 }
 
 /** Why an app drops every prepared kind ([KeliverNavController.discardAll]): the only reasons a caller may give. */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public enum class KeliverNavDiscardReason {
   /** The system warned about memory. Reported as [KeliverNavDropReason.MemoryPressure]. */
   MemoryPressure,
@@ -64,7 +64,7 @@ public enum class KeliverNavDiscardReason {
  *
  * **More reasons may be added in a later release**, so a `when` over this enum needs an `else` branch.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public enum class KeliverNavDropReason {
   /** A tap arrived during the preparation, or before a park had composed: the route was composed fresh, inline. */
   Tap,
@@ -96,7 +96,7 @@ public enum class KeliverNavDropReason {
  * [KeliverNavController.listener]. Every method has an empty default, so an implementation overrides what it wants,
  * and a method added later breaks nobody. Called on the guest's main thread, once per event.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public interface KeliverNavListener {
   /** A call of [kind]'s preparation ran, number [callIndex] (from 0), taking [millis] ms by the controller's clock. */
   public fun prepareCall(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {}
@@ -125,11 +125,11 @@ public interface KeliverNavListener {
 }
 
 /** The listener nobody set. */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal object NoKeliverNavListener : KeliverNavListener
 
 /** The gate nobody set: always open. */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal object OpenKeliverNavGate : KeliverNavPreparationGate {
   override fun maySpendCall(kind: KeliverNavKind<*, *>, callIndex: Int): Boolean = true
 }

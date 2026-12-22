@@ -26,8 +26,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.material3.Text as GuestText
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavEntryRetention
 import dev.keliver.nav.KeliverNavHost
@@ -54,7 +53,7 @@ internal sealed interface RevealRoute {
  * NF5 B4a: a guest on keliver-nav and the core container (the real guest runtime and protocol, JSON on the wire, the
  * generated host renderers), whose host declares [features] and whose app declares a kind unless [kinds] is false.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverNavTestingApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverNavTestingApi::class)
 internal class RevealRig(
   val features: Set<String> = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
   val kinds: Boolean = true,

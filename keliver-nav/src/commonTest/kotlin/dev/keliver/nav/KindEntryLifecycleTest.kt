@@ -33,7 +33,7 @@ import kotlinx.coroutines.test.runTest
  * prepare (one call per frame), bind, park, unpark, a tap during a preparation, discard, the composed-park rule, and the
  * invariants I6 (a prepared entry runs no effect) and "inert after a visit".
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindEntryLifecycleTest {
   /** A profile screen that logs what its effects do: one keyed on the route (the usual), one on nothing. */
   private fun TestScope.rig(effects: Boolean = true, content: (@Composable (KRoute.Profile?) -> Unit)? = null): KindRig {

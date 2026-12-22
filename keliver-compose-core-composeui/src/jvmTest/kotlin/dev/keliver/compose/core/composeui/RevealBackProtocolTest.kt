@@ -43,7 +43,7 @@ import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.core.KeliverNavBackButton
 import dev.keliver.nav.core.revealsPrepared
 import dev.keliver.protocol.Event
@@ -62,7 +62,7 @@ import kotlin.test.assertTrue
  * One host frame is [frame], one guest frame (both recomposers, the batch applied, then the host's frame) is [guestFrame], each
  * by the test (`mainClock.autoAdvance = false`). Time is [now]: no test reads a real clock.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavKindApi::class, KeliverGeneratedApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavApi::class, KeliverGeneratedApi::class)
 class RevealBackProtocolTest {
   private val reveal = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2, KeliverHostFeatures.NAV_REVEAL_1)
   private var now = 0L
@@ -597,7 +597,7 @@ class RevealBackProtocolTest {
 
   private fun topBarDetail(icon: @Composable (RevealRig) -> Unit): @Composable (RevealRig, RevealRoute.Detail?) -> Unit = { rig, route ->
     Column {
-      @OptIn(ExperimentalKeliverNavKindApi::class)
+      @OptIn(ExperimentalKeliverNavApi::class)
       dev.keliver.compose.material3.TopAppBar(title = { GuestText("title") }, navigationIcon = { icon(rig) })
       GuestText("detail ${route?.id}")
     }

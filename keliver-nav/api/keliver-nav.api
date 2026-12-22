@@ -1,7 +1,4 @@
-public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavKindApi : java/lang/annotation/Annotation {
-}
-
-public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavRetentionApi : java/lang/annotation/Annotation {
+public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavApi : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/nav/ExperimentalKeliverNavScreenStateApi : java/lang/annotation/Annotation {
@@ -172,10 +169,6 @@ public abstract interface class dev/keliver/nav/KeliverNavKindFrame : dev/kelive
 	public abstract fun EntryContent (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun EpochRoot (ILjava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public abstract fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLjava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
-}
-
-public final class dev/keliver/nav/KeliverNavKindFrameKt {
-	public static final fun getLocalKeliverNavEntryLoopContext ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class dev/keliver/nav/KeliverNavKinds {

@@ -21,7 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavKind
 import dev.keliver.nav.NavEntry
 
@@ -52,7 +52,7 @@ internal enum class KindPhase {
  * element: S1 has one) and the park check's bookkeeping. It owns one [NavEntry], whose id survives park and
  * unpark (the `SaveableStateHolder` key); the NavEntry is on the controller's stack only while the entry is bound.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class KindEntry<R : Any>(
   val kind: KeliverNavKind<R, *>,
   val nav: NavEntry<R>,

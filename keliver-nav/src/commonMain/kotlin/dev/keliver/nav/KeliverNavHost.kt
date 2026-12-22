@@ -67,7 +67,7 @@ import kotlinx.coroutines.Dispatchers
  * screen provides [LocalKeliverNavDefaults] again or passes a retention. See [KeliverNavDefaults]
  * for what retention changes for a screen's effects.
  */
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 public fun <R : Any> KeliverNavHost(
   controller: KeliverNavController<R>,
@@ -100,7 +100,7 @@ public fun <R : Any> KeliverNavHost(
  * composed hidden while the finger is down, and [KeliverNavController.navigate] to it shows that
  * composition. See [KeliverPreparedStack] for what preparing does to a screen's effects.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <R : Any> KeliverNavHost(
   controller: KeliverNavController<R>,
@@ -132,7 +132,7 @@ public fun <R : Any> KeliverNavHost(
  * ```
  */
 @Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <R : Any> KeliverNavHost(
   controller: KeliverNavController<R>,
@@ -140,7 +140,7 @@ public fun <R : Any> KeliverNavHost(
   entryRetention: (R) -> KeliverNavEntryRetention,
   content: @Composable (R) -> Unit,
 ) {
-  @OptIn(ExperimentalKeliverNavKindApi::class)
+  @OptIn(ExperimentalKeliverNavApi::class)
   KeliverNavHostImpl(controller, retention, entryRetention, null, content)
 }
 
@@ -156,8 +156,7 @@ public fun <R : Any> KeliverNavHost(
  * Retention is the default's ([defaultKeliverNavRetention]); use the overload with `retention` and `entryRetention` to pass
  * them. Without kinds (`KeliverNavKinds()` with none, or the other overloads) the host is exactly the plain one.
  */
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <R : Any> KeliverNavHost(
   controller: KeliverNavController<R>,
@@ -169,8 +168,7 @@ public fun <R : Any> KeliverNavHost(
 
 /** [KeliverNavHost] with a retention, a per-route [entryRetention] and [kinds]. [kinds] is not null, so `KeliverNavHost(nav, null)` still resolves to the retention overload. */
 @Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
-@ExperimentalKeliverNavRetentionApi
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <R : Any> KeliverNavHost(
   controller: KeliverNavController<R>,
@@ -203,8 +201,7 @@ public fun <R : Any> KeliverNavHost(
  * effect that outlives the visit to make the park check dispose the entry. When the preparation runs is the
  * [KeliverNavController.preparationGate]'s: the default is at once.
  */
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind: KeliverNavKind<R, *>) {
   val owner = LocalKeliverNavEntry.current
@@ -217,7 +214,7 @@ public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind
 }
 
 @Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
+@OptIn(ExperimentalKeliverNavApi::class,ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
 @Composable
 private fun <R : Any> KeliverNavHostImpl(
   controller: KeliverNavController<R>,
@@ -422,7 +419,7 @@ internal class InactiveKinds(val message: String, val onlyWhenPreparing: Boolean
  * feature at all (the browser editor, any composition not bound to a host, a host older than features) says nothing, because
  * the kinds' inline path is what runs there and is correct; nothing is reported on the editor's device route.
  */
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverNavApi::class,ExperimentalKeliverHostFeaturesApi::class)
 internal fun inactiveKindsReason(
   retention: KeliverNavRetention?,
   defaults: KeliverNavDefaults?,
