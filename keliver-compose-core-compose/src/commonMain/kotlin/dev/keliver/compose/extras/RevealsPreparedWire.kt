@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.extras
 
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.core.compose.ExtraEntryKindImpl
 import dev.keliver.compose.core.compose.ExtraRevealsPreparedImpl
@@ -26,6 +27,7 @@ import dev.keliver.compose.ui.Modifier
  * where the host declares `keliver.nav.reveal@1`: a host without the feature does not know the element.
  */
 @KeliverExperimentalApi
+@RedwoodCodegenApi
 public fun Modifier.revealsPreparedWire(kindId: String): Modifier = then(ExtraRevealsPreparedImpl(kind = kindId))
 
 /**
@@ -34,4 +36,5 @@ public fun Modifier.revealsPreparedWire(kindId: String): Modifier = then(ExtraRe
  * `keliver.nav.reveal@1`.
  */
 @KeliverExperimentalApi
+@RedwoodCodegenApi
 public fun Modifier.entryKindWire(kindId: String): Modifier = then(ExtraEntryKindImpl(kind = kindId))

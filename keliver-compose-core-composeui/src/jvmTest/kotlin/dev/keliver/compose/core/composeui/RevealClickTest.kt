@@ -387,20 +387,94 @@ class RevealClickTest {
     }
   }
 
+  /** What an unmarked copy of [rows] draws, to compare with the marked one on a host that cannot reveal. */
+  private val plainRows: @Composable (RevealRig) -> Unit = { rig ->
+    Column {
+      Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { rig.nav.navigate(RevealRoute.Detail(1)) }) { GuestText("row 1") }
+      Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { rig.nav.navigate(RevealRoute.Detail(2)) }) { GuestText("row 2") }
+    }
+  }
+
+  /**
+   * An app on a host that does NOT declare `keliver.nav.reveal@1` (but has the extras level that knows tag 519; an older host cannot
+   * load the bundle at all). The guest sends the mark as it always does, since `revealsPrepared` is an ordinary function: ONE extra
+   * element per marked row, tag 519 with the kind's id (a short string), and nothing on the entries (the kind marker, tag 520, is
+   * sent only where the host declares the feature). The host draws nothing from the element and sends the click alone, as before.
+   */
   @Test
-  fun aHostThatDoesNotDeclareRevealSendsNoModifierAndTheClickGoesAlone() = runComposeUiTest {
-    val r = RevealRig(features = container2, list = rows)
-    r.start(this)
-    mainClock.autoAdvance = false
+  fun aHostThatDoesNotDeclareRevealGetsTheMarkOnTheRowsAndDrawsAndClicksAsBefore() {
+    var plainBounds: List<androidx.compose.ui.geometry.Rect> = emptyList()
+    runComposeUiTest {
+      val r = RevealRig(features = container2, list = plainRows)
+      r.start(this)
+      mainClock.autoAdvance = false
+      try {
+        assertEquals(0, Regex("10000519").findAll(r.wireText()).count())
+        plainBounds = listOf("row 1", "row 2").map { onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+      } finally {
+        r.host.close()
+      }
+    }
+    runComposeUiTest {
+      val r = RevealRig(features = container2, list = rows)
+      r.start(this)
+      mainClock.autoAdvance = false
+      try {
+        val wire = r.wireText()
+        assertEquals(2, Regex("10000519").findAll(wire).count(), "one mark per marked row, nothing else")
+        assertEquals(0, Regex("10000520").findAll(wire).count(), "no kind marker on the entries")
+        assertEquals(plainBounds, listOf("row 1", "row 2").map { onNodeWithText(it).fetchSemanticsNode().boundsInRoot }, "draws the same")
+        assertEquals(null, r.container().sendReveal)
+        tap("row 1")
+        assertEquals(1, r.tasks().size)
+        assertEquals(1, r.tasks().single().size, "the click goes alone")
+        guestFrame(r)
+        assertEquals(listOf<RevealRoute>(RevealRoute.List, RevealRoute.Detail(1)), r.nav.backstack)
+        assertEquals(null, r.container().revealMachine.state)
+        assertEquals("detail", r.screen(r.keyOf(ENTRY_STATE_RETAINED), r.keyOf(ENTRY_STATE_SHOWN)))
+      } finally {
+        r.host.close()
+      }
+    }
+  }
+
+  /** The mark is an ordinary modifier: in a plain helper and in `remember`, a row reveals as it does with the call inline. */
+  private fun GuestModifier.opensDetail(rig: RevealRig): GuestModifier = fillMaxWidth().height(40.dp).revealsPrepared(rig.kind)
+
+  @Test
+  fun aMarkBuiltInAPlainHelperReveals() = runComposeUiTest {
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = { rig ->
+          Row(GuestModifier.opensDetail(rig).clickable { rig.nav.navigate(RevealRoute.Detail(1)) }) { GuestText("helper row") }
+        },
+      ),
+    )
     try {
-      assertFalse(r.wireText().contains("10000519"), "the modifier's tag is nowhere on the wire")
-      assertEquals(null, r.container().sendReveal)
-      tap("row 1")
-      assertEquals(1, r.tasks().size)
-      assertEquals(1, r.tasks().single().size)
+      tap("helper row")
+      assertEquals(listOf(listOf("reveal", "click")), r.tasks(), "the helper's mark revealed")
       guestFrame(r)
-      assertEquals(listOf<RevealRoute>(RevealRoute.List, RevealRoute.Detail(1)), r.nav.backstack)
-      assertEquals(null, r.container().revealMachine.state)
+      assertEquals(RevealRoute.Detail(1), r.nav.backstack.last())
+    } finally {
+      r.host.close()
+    }
+  }
+
+  @Test
+  fun aRememberedMarkReveals() = runComposeUiTest {
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = { rig ->
+          val remembered = androidx.compose.runtime.remember(rig.kind) { GuestModifier.fillMaxWidth().height(40.dp).revealsPrepared(rig.kind) }
+          Row(remembered.clickable { rig.nav.navigate(RevealRoute.Detail(2)) }) { GuestText("remembered row") }
+        },
+      ),
+    )
+    try {
+      tap("remembered row")
+      assertEquals(listOf(listOf("reveal", "click")), r.tasks(), "the remembered mark revealed")
     } finally {
       r.host.close()
     }
@@ -498,8 +572,9 @@ class RevealClickTest {
       tap("marked")
       frame()
       assertEquals(true, r.container().counts.placedInert)
-      onAllNodesWithText("unmarked", useUnmergedTree = true).assertCountEquals(0)
-      onAllNodesWithText("marked", useUnmergedTree = true).assertCountEquals(0)
+      // The merged tree is what a screen reader and a switch client walk: the list's rows are not in it.
+      onAllNodesWithText("unmarked").assertCountEquals(0)
+      onAllNodesWithText("marked").assertCountEquals(0)
       assertEquals(1, r.tasks().size, "nothing else was sent")
     } finally {
       r.host.close()

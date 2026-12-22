@@ -15,6 +15,8 @@
  */
 package dev.keliver.widget
 
+import dev.keliver.RedwoodCodegenApi
+
 /**
  * Events a widget sends while [together] runs go to the guest as ONE unit, in the order they were sent (NF5 B4c, docs/SHOW_BEFORE_COMPUTE.md
  * 3.2): a host reveals a prepared screen and then sends the click that opens it, and no guest frame may run between the two.
@@ -23,6 +25,7 @@ package dev.keliver.widget
  * that cannot never does, and its events go out one by one as always, in the same order, so a batch is never needed for correctness
  * of the order, only for the task.
  */
+@RedwoodCodegenApi
 public object EventBatch {
   private class Group(val owner: Any, val flush: (List<Any>) -> Unit) {
     val events = ArrayList<Any>()
@@ -31,7 +34,7 @@ public object EventBatch {
   private var open: ArrayList<Group>? = null
 
   /** Whether [together] is running on this thread. */
-  public val isOpen: Boolean get() = open != null
+  internal val isOpen: Boolean get() = open != null
 
   /**
    * Takes [event] into the open batch for [owner] (a sink's identity) and returns true; false when no batch is open, and the

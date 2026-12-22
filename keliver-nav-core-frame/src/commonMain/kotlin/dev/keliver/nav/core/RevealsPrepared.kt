@@ -15,17 +15,17 @@
  */
 package dev.keliver.nav.core
 
-import androidx.compose.runtime.Composable
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.extras.revealsPreparedWire
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.KeliverNavKind
-import dev.keliver.nav.LocalKeliverNavRevealsPrepared
 
 /**
  * The row's click opens [kind]'s screen, which the host has prepared: on a tap the host shows it at once and the click then binds
- * it (NF5 B4c, docs/SHOW_BEFORE_COMPUTE.md 3.2). The row's click stays Compose's own:
+ * it (NF5 B4c, docs/SHOW_BEFORE_COMPUTE.md 3.2). An ordinary modifier function, like every other: it can be written in a helper, in
+ * `remember { }`, or in a chain built outside composition. The row's click stays Compose's own:
  *
  * ```
  * Row(Modifier.clickable { nav.navigate(Route.Order(id)) }.revealsPrepared(OrderKind)) { … }
@@ -33,12 +33,37 @@ import dev.keliver.nav.LocalKeliverNavRevealsPrepared
  * ```
  *
  * Mark only a row whose click navigates to [kind]'s route synchronously: a click that checks or loads first is answered "no
- * navigation" and opens the screen the ordinary way, after the shell was shown for nothing. Where the host does not reveal
- * (no `keliver.nav.reveal@1`, no kinds, a frame that cannot carry it), this returns the modifier unchanged and sends nothing; the
- * order in the chain does not matter.
+ * navigation" and opens the screen the ordinary way, after the shell was shown for nothing. The order in the chain does not matter.
+ *
+ * **Where the host does not reveal** (no `keliver.nav.reveal@1`, no container, no prepared entry of the kind) the mark travels with
+ * the row (one element, tag 519, carrying the kind's id) and the host draws and clicks as it always did: the host reads the mark
+ * only at a click and only when it can reveal. A kind declared with `revealable = false` is never marked: this returns the modifier
+ * unchanged, and a debug line says so once per kind.
  */
 @ExperimentalKeliverNavKindApi
-@OptIn(KeliverExperimentalApi::class)
-@Composable
-public fun Modifier.revealsPrepared(kind: KeliverNavKind<*, *>): Modifier =
-  if (LocalKeliverNavRevealsPrepared.current && kind.revealable) revealsPreparedWire(kind.id) else this
+@OptIn(KeliverExperimentalApi::class, RedwoodCodegenApi::class)
+public fun Modifier.revealsPrepared(kind: KeliverNavKind<*, *>): Modifier {
+  if (!kind.revealable) {
+    reportNotRevealable(kind.id)
+    return this
+  }
+  return revealsPreparedWire(kind.id)
+}
+
+private val notRevealableReported = mutableSetOf<String>()
+
+/** Debug and test: what `revealsPrepared` found wrong in the app's own code, each once. */
+internal val revealsPreparedDebugMessages: MutableList<String> = mutableListOf()
+
+private fun reportNotRevealable(kindId: String) {
+  if (!notRevealableReported.add(kindId)) return
+  val message = "Modifier.revealsPrepared($kindId): the kind is declared revealable = false, so the mark does nothing and the row opens it the ordinary way"
+  revealsPreparedDebugMessages += message
+  println("keliver-nav: $message")
+}
+
+/** Test only: forget what was reported. */
+internal fun resetRevealsPreparedDebug() {
+  notRevealableReported.clear()
+  revealsPreparedDebugMessages.clear()
+}

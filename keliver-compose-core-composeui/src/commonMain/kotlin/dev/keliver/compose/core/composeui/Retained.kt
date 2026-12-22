@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.RedwoodCodegenApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.focusGroup
