@@ -95,6 +95,10 @@ public final class dev/keliver/compose/core/compose/ExtraCrossfadeKt {
 	public static final fun ExtraCrossfade (Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimationSpecWire;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/keliver/compose/core/compose/ExtraEntrySectionKt {
+	public static final fun ExtraEntrySection (ILdev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/core/compose/ExtraInlineContentKt {
 	public static final fun ExtraInlineContent-U2nVXjw (Ljava/lang/String;JJILdev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
