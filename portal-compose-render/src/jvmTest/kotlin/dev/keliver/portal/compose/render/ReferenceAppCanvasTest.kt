@@ -13,11 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalRecipeExpansions::class)
+
 package dev.keliver.portal.compose.render
 
 import androidx.compose.runtime.Composable
-import dev.keliver.legacy.recipes.styledTextPlaceholderReason
 import dev.keliver.portal.document.DocNode
+import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.ingest.Recognizer
 import inventory.logic.InventoryPresenter
 import inventory.logic.InventoryState
@@ -40,22 +42,21 @@ import kotlin.test.assertTrue
  * children, modifiers, as [CanvasCorpusTest] compares it: the protocol's JSON, string for string) is compared with the wire the
  * COMPILED screen sends as a guest, calling the same presenter.
  *
- * **A state is "equal except its StyledText nodes", never "equal".** The app's `StyledText` is an app component, and the editor
- * draws it as `canvasComponentOf` does (portal-editor `EditorComponents.kt`): the registry's component from the app's own
- * `components/.../legacy/recipes/StyledText.kt` read by the relay's path (`Recognizer.recognizeComponent`, the body kept when it
- * is transparent and Compose-shaped; mirrored in [editorComponent], because `canvasComponentOf` is internal to the editor's wasm
- * source set). Its body has a `val` and `when` expressions the ingest does not read, so the component is opaque and the editor
- * draws a PLACEHOLDER (decision 8): a tinted box reading "▢ StyledText: <why>". The device sends the app's own widget
- * (`GenStyledText1`: the text, size, weight and eleven more properties). So in every state each `StyledText` call, the title, the
- * summary, the item's name and details and its quantity, is a placeholder in the editor that shows NONE of its text, size or
- * weight; the author of the reference app sees these boxes in the portal. That is the named difference, held to an exact list
- * ([EXPECTED_REPORT]: how many nodes per state), and it is checked from the canvas's wire: the placeholders are counted in it and
- * none of the calls' texts is in it (so the day the editor draws the body, this fails and the row is rewritten).
+ * **What is NOT equal: the app's own widget.** The app's `StyledText` is an app component, and the editor draws it as
+ * `canvasComponentOf` does (portal-editor `EditorComponents.kt`): the registry's component from the app's own
+ * `components/.../legacy/recipes/StyledText.kt` read by the relay's path (`Recognizer.recognizeComponent`; mirrored in
+ * [editorComponent], because `canvasComponentOf` is internal to the editor's wasm source set), expanded from `RecipeExpansions`
+ * only because the file IS the known recipe (package, parameter types, fingerprint). The editor then draws an expanded Material 3
+ * `Text` carrying the call's text, size and weight (U83). The device sends the app's own widget (`GenStyledText1`: the text, size,
+ * weight and eleven more properties). What is left of U83 and of this row: the canvas does not draw the app's own widget, only
+ * an expanded `Text` standing for it, so the comparison is of the canvas with the recipe's body as a table says it, not with the
+ * device's widget; the general route (hosting the app's component group in the editor) is U83's follow-up.
  *
  * The compiled side cannot send `GenStyledText1` here (the app's widget is not in this module's protocol), so
- * [dev.keliver.legacy.recipes.StyledText] composes the placeholder's shape with the guest's own stubs. Everything else on the
- * screens (every other widget, property, child, modifier and event, in order) is compared exactly, and the state's own texts that
- * are not StyledText (the inventory's rows) are checked to be in the canvas's wire.
+ * [dev.keliver.legacy.recipes.StyledText] composes the recipe's `Text` for the app's arguments (text, size, bold) with the guest's
+ * own stubs. Every `StyledText` call's text, size and weight are checked to be in the canvas's wire (the source's own calls), and
+ * everything else on the screens (every other widget, property, child, modifier and event, in order) is compared exactly. The
+ * table against the recipe's body, run, is [RecipeExpansionBodyTest]; the table against the recipe file, [RecipeFingerprintTest].
  *
  * A browser run would add: the editor's wasm build of the same canvas (the JVM draws it through the same common code), the
  * relay's own component registry (here its path is mirrored), the host's pixels and the editor's selection hooks. It would not
@@ -106,6 +107,7 @@ class ReferenceAppCanvasTest {
     val body = rc.root?.takeIf { spec.transparent && composeShaped(it) }
     val events = spec.events.mapTo(HashSet()) { it.name }
     val slots = spec.slots.mapTo(LinkedHashSet()) { it.name }
+    val recipe = if (body == null) RecipeExpansions.resolve(spec.name, spec.packageName, spec.paramTypes, spec.fingerprint, spec.diagnostic) else null
     TestComponent(
       name = spec.name,
       body = body,
@@ -113,12 +115,12 @@ class ReferenceAppCanvasTest {
       events = events,
       defaults = spec.defaults,
       slots = slots,
-      reason = spec.diagnostic ?: "its definition is not read from Compose code",
+      reason = (recipe?.reason ?: spec.diagnostic) ?: "its definition is not read from Compose code",
+      expand = recipe?.expand,
     )
   }
 
   private fun compiled(state: State, inventory: InventoryState): String {
-    styledTextPlaceholderReason = editorComponent.reason!!
     return wire { if (state.screen == "inventory") InventoryScreen(InventoryPresenter(inventory)) else ItemScreen(ItemPresenter(inventory)) }
   }
 
@@ -164,22 +166,35 @@ class ReferenceAppCanvasTest {
     }
   }
 
-  /** What the editor draws for StyledText today: a placeholder (the component's body is not read), and why. */
-  @Test fun theEditorDrawsTheAppsStyledTextAsAPlaceholder() {
-    assertEquals(null, editorComponent.body, "StyledText's body is read by the ingest: the editor now expands it; rewrite the named difference")
-    assertTrue(editorComponent.reason!!.isNotBlank())
-    File("build/reference-app-canvas-reason.txt").apply { parentFile.mkdirs() }.writeText(editorComponent.reason!! + "\n")
+  /** What the editor draws for StyledText: the table's expansion (the body is the host's Compose code, which the ingest does not read). */
+  @Test fun theEditorExpandsTheAppsStyledTextFromTheTable() {
+    assertEquals(null, editorComponent.body, "StyledText's body is read by the ingest: the table is no longer needed; rewrite")
+    assertTrue(editorComponent.expand != null, "the app's StyledText is the known recipe: its fingerprint, package and parameter types match the table")
   }
 
-  @Test fun theCanvasSendsWhatTheCompiledScreenSendsInEachNamedStateExceptStyledText() {
+  /** What the call sites say: each `StyledText` in the screen's tree as (text key, size, bold). The text key is a binding's name or the literal. */
+  private class Call(val text: PropValue, val size: Int, val bold: Boolean)
+
+  private fun calls(n: DocNode, out: MutableList<Call> = mutableListOf()): List<Call> {
+    if (n is DocNode.Widget) {
+      if (n.type == "StyledText") {
+        val size = (n.props["fontSize"] as? PropValue.Lit)?.i ?: 14
+        out += Call(n.props.getValue("text"), size, (n.props["bold"] as? PropValue.Lit)?.b ?: false)
+      }
+      n.children.forEach { calls(it, out) }
+    }
+    return out
+  }
+
+  @Test fun theCanvasSendsWhatTheCompiledScreenSendsInEachNamedState() {
     val report = StringBuilder()
     val unequal = mutableListOf<String>()
     for (state in states) {
       val inventory = InventoryState().also(state.reach)
       val data = previewData(state, inventory)
       val drawn = canvas(state.screen, source(state.screen), data)
-      // The one problem the canvas reports: each StyledText is an app component drawn as a placeholder. Nothing else is not drawn.
-      assertTrue(drawn.problems.all { it.startsWith("StyledText is an app component drawn as a placeholder") }, "${state.name}: the canvas reported what it did not draw: ${drawn.problems}")
+      // The canvas reports nothing: every StyledText is expanded, nothing is a placeholder.
+      assertEquals(emptyList(), drawn.problems, "${state.name}: the canvas reported what it did not draw")
       assertEquals(emptyList(), drawn.rawCode, "${state.name}: RawCode")
       val expected = compiled(state, inventory)
       if (drawn.wire != expected) {
@@ -189,22 +204,35 @@ class ReferenceAppCanvasTest {
           File(it, "${state.name}.canvas.json").writeText(drawn.wire.replace("},{", "},\n{"))
         }
       }
-      // The named difference, from the canvas's wire: how many StyledText placeholders it sends, and that none of their texts is in it.
-      val placeholders = Regex(Regex.escape("▢ StyledText:")).findAll(drawn.wire).count()
-      val styledTexts = if (state.screen == "inventory") {
+      // Every StyledText call's text, size and weight are in the canvas's wire (the calls the source makes: its literal title, and
+      // the bindings this state shows).
+      val shown = if (state.screen == "inventory") {
         listOf("summary") + (if (data["isEmpty"] == true) listOf("emptyMessage") else emptyList())
       } else {
         listOf("name", "details", "quantityLabel", "historyLabel") + (if (data["isLowStock"] == true) listOf("lowStockWarning") else emptyList())
       }
-      for (field in styledTexts) assertTrue((data[field] as String).replace("\"", "\\\"") !in drawn.wire, "${state.name}: the editor's wire shows StyledText's `$field`: it expands the component now")
+      val drawnCalls = calls(Recognizer.recognize("${state.screen}.kt", source(state.screen))!!.root).filter {
+        val t = it.text
+        t is PropValue.Lit || (t is PropValue.Bind && t.field in shown)
+      }
+      for (call in drawnCalls) {
+        val t = call.text
+        val text = if (t is PropValue.Lit) t.s!! else data[(t as PropValue.Bind).field] as String
+        val node = textNodeJson(drawn.wire, text)
+        assertTrue(node != null, "${state.name}: StyledText's text `$text` is in the canvas's wire")
+        // Text's properties on the wire: tag 5 is fontSize and tag 7 fontWeight (the generated catalog's tags, `Text#7`'s properties).
+        assertTrue("\"tag\":5,\"value\":\"${call.size}sp\"" in node!!, "${state.name}: `$text` is drawn at ${call.size}sp: $node")
+        assertTrue("\"tag\":7,\"value\":${if (call.bold) 700 else 400}}" in node, "${state.name}: `$text` is drawn ${if (call.bold) "bold" else "regular"}: $node")
+      }
+      val styledTexts = drawnCalls.size
       // Texts that are not StyledText's (the inventory's rows) are in the canvas's wire.
       if (state.screen == "inventory") {
         for (row in data["items"] as List<*>) assertTrue((row as Map<*, *>)["name"] as String in drawn.wire, "${state.name}: the row's name is in the wire")
       }
-      report.append("${state.name}\t${if (drawn.wire == expected) "equal except StyledText" else "UNEQUAL"}\tStyledText placeholders: $placeholders (device: GenStyledText1 each)\n")
+      report.append("${state.name}\t${if (drawn.wire == expected) "equal" else "UNEQUAL"}\tStyledText calls expanded: $styledTexts (device: GenStyledText1 each)\n")
     }
     File("build/reference-app-canvas.tsv").apply { parentFile.mkdirs() }.writeText(report.toString())
-    assertEquals(emptyList(), unequal, "the named states whose canvas wire differs from the compiled screen's beyond the StyledText placeholders")
+    assertEquals(emptyList(), unequal, "the named states whose canvas wire differs from the compiled screen's")
     assertEquals(EXPECTED_REPORT, report.toString(), "each state's named difference (the exact list)")
   }
 
@@ -235,19 +263,38 @@ class ReferenceAppCanvasTest {
       val changed = canvas(screen, original.replace(change.first, change.second), data.getValue(name))
       assertNotEquals(expected.getValue(name), changed.wire, "$name: `${change.first}` -> `${change.second}` must fail the comparison")
     }
-    // The blind spot, named: a changed StyledText argument is NOT seen (the editor's placeholder carries none of them).
-    val blind = canvas("inventory", source("inventory").replace("\"Inventory\"", "\"Inventorx\"").replace("fontSize = 28", "fontSize = 29"), data.getValue("inventory-list"))
-    assertEquals(expected.getValue("inventory-list"), blind.wire, "a changed StyledText text or size is invisible to the comparison, as to the editor")
+    // A changed StyledText text or size is seen now: the canvas carries them.
+    assertNotEquals(
+      expected.getValue("inventory-list"),
+      canvas("inventory", source("inventory").replace("\"Inventory\"", "\"Inventorx\""), data.getValue("inventory-list")).wire,
+      "a changed StyledText text fails the comparison",
+    )
+    assertNotEquals(
+      expected.getValue("inventory-list"),
+      canvas("inventory", source("inventory").replace("fontSize = 28", "fontSize = 29"), data.getValue("inventory-list")).wire,
+      "a changed StyledText size fails the comparison",
+    )
     // And the unchanged source passes the same comparison (the controls are not failing for another reason).
     val state = states.first()
     assertEquals(expected.getValue(state.name), canvas(state.screen, source(state.screen), data.getValue(state.name)).wire)
   }
 
+  /**
+   * The wire's property events of the widget whose property has the string value [text] (the first such event's widget), joined,
+   * or null when no property has it. The wire is a stream of `{"type":"property","id":..,"widget":W,"tag":T,"value":V}` events.
+   */
+  private fun textNodeJson(wire: String, text: String): String? {
+    val quoted = text.replace("\\", "\\\\").replace("\"", "\\\"")
+    val at = wire.indexOf("\"value\":\"$quoted\"").takeIf { it >= 0 } ?: return null
+    val widget = Regex("\"widget\":(\\d+)").findAll(wire.substring(0, at)).last().groupValues[1]
+    return Regex("\\{\"type\":\"property\"[^{}]*\"widget\":$widget,[^{}]*\\}").findAll(wire).joinToString("\n") { it.value }
+  }
+
   private companion object {
     /**
-     * The one named difference per state, exact: every `StyledText` call is a placeholder in the editor (the title, the summary,
-     * the empty message; an item's name, details, quantity, the low-stock warning when low, the history), where the device sends
-     * `GenStyledText1`. Re-record from build/reference-app-canvas.tsv when a screen or a state changes.
+     * Per state, exact: the canvas's wire equals the compiled screen's, and how many `StyledText` calls it expanded (the title, the
+     * summary, the empty message; an item's name, details, quantity, the low-stock warning when low, the history), where the device
+     * sends `GenStyledText1` (the part not compared: U83). Re-record from build/reference-app-canvas.tsv when a screen or a state changes.
      */
     val EXPECTED_REPORT = listOf(
       "inventory-list" to 2,
@@ -257,6 +304,6 @@ class ReferenceAppCanvasTest {
       "item-adjusted" to 4,
       "item-low-stock" to 5,
       "item-floor" to 5,
-    ).joinToString("") { (name, n) -> "$name\tequal except StyledText\tStyledText placeholders: $n (device: GenStyledText1 each)\n" }
+    ).joinToString("") { (name, n) -> "$name\tequal\tStyledText calls expanded: $n (device: GenStyledText1 each)\n" }
   }
 }

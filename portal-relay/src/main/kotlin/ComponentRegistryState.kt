@@ -166,6 +166,9 @@ object Components {
       "\"transparent\":${s.transparent}," +
       "\"dependencies\":[$deps]," +
       (s.diagnostic?.let { "\"diagnostic\":${str(it)}," } ?: "") +
+      // U83: which definition this is (the editor draws a known migration recipe only for its own package and fingerprint).
+      (s.packageName?.let { "\"package\":${str(it)}," } ?: "") +
+      (s.fingerprint?.let { "\"fingerprint\":${str(it)}," } ?: "") +
       (docBody?.let { "\"docBody\":$it," } ?: "") +
       "\"body\":$body" +
       "}"

@@ -54,6 +54,104 @@ class ComponentRecognizerTest {
     }
   """.trimIndent()
 
+  private fun named(name: String, annotated: Boolean) = """
+    import androidx.compose.material3.Text
+    import androidx.compose.runtime.Composable
+
+    ${if (annotated) "@KeliverAppComponent" else ""}
+    @Composable
+    fun $name(text: String, fontSize: Int = 14) {
+      val size = fontSize + 1
+      Text(text = text)
+    }
+  """.trimIndent()
+
+  /** U83: an app's own `StyledText` is not the legacy widget of that name; a plain component of that name still collides. */
+  @Test fun anAppComponentMayShareALegacyWidgetsNameButNotAReservedOne() {
+    val legacyName = "StyledText"
+    val plain = Recognizer.recognizeComponent("$legacyName.kt", named(legacyName, annotated = false))!!.spec
+    assertEquals("name '$legacyName' collides with a reserved/primitive widget", plain.diagnostic)
+    val app = Recognizer.recognizeComponent("$legacyName.kt", named(legacyName, annotated = true))!!.spec
+    assertTrue(app.diagnostic?.contains("collides") != true, "an app component's name is its own: ${app.diagnostic}")
+    assertEquals(listOf("text", "fontSize"), app.props.map { it.name }, "its signature is read: the author's arguments are known")
+    assertEquals(14, app.defaults["fontSize"])
+    val reserved = Recognizer.recognizeComponent("Repeat.kt", named("Repeat", annotated = true))!!.spec
+    assertEquals("name 'Repeat' collides with a reserved/primitive widget", reserved.diagnostic, "the document's own names stay reserved")
+  }
+
+  private fun recipe(pkg: String = "legacy.recipes", size: Int = 14, bold: String = "FontWeight.Bold", comment: String = "") = """
+    package $pkg
+
+    import androidx.compose.runtime.Composable
+    $comment
+    @KeliverAppComponent
+    @Composable
+    fun StyledText(text: String, fontSize: Int = $size, bold: Boolean = false) {
+      val w = when {
+        bold -> $bold
+        else -> FontWeight.Normal
+      }
+      Text(text = text, fontSize = fontSize.sp, fontWeight = w)
+    }
+  """.trimIndent()
+
+  private fun fingerprint(source: String) = Recognizer.recognizeComponent("StyledText.kt", source)!!.spec.fingerprint
+
+  /** U83: the fingerprint is the file's text without comments and whitespace, nothing else. */
+  @Test fun aComponentsFingerprintIgnoresCommentsAndWhitespaceAndNothingElse() {
+    val original = fingerprint(recipe())
+    assertNotNull(original)
+    assertEquals(64, original.length)
+    // Comments (line, block, KDoc), blank lines, indentation and line endings: the same.
+    assertEquals(original, fingerprint(recipe(comment = "// the author's note\n/* and a block */\n/** a doc */")))
+    assertEquals(original, fingerprint(recipe().replace("\n", "\r\n")))
+    assertEquals(original, fingerprint(recipe().replace("  ", "      ").replace("fun StyledText(", "fun   StyledText(  ")))
+    // Anything else: not.
+    assertTrue(original != fingerprint(recipe(size = 15)), "a changed font size default")
+    assertTrue(original != fingerprint(recipe(bold = "FontWeight.W800")), "a changed branch of the body")
+    assertTrue(original != fingerprint(recipe(pkg = "my.app")), "the same name in another package")
+    assertTrue(original != fingerprint(recipe().replace("Text(text = text,", "Text(text = text.trim(),")), "a changed call")
+    assertTrue(original != fingerprint(recipe().replace("FontWeight.Normal", "FontWeight.Medium")), "a changed else branch")
+  }
+
+  /** U83: a component that collides, or is opaque, carries its fingerprint too (the editor must not take its name for the recipe's). */
+  @Test fun everySpecCarriesItsFingerprint() {
+    assertNotNull(Recognizer.recognizeComponent("StyledText.kt", named("StyledText", annotated = false))!!.spec.fingerprint)
+    assertNotNull(Recognizer.recognizeComponent("StyledText.kt", named("StyledText", annotated = true))!!.spec.fingerprint)
+    assertNotNull(Recognizer.recognizeComponent("Repeat.kt", named("Repeat", annotated = true))!!.spec.fingerprint)
+  }
+
+  /**
+   * U83: in a mixed app a legacy screen calls `StyledText` (the legacy widget) beside the annotated recipe of the same name: the
+   * screen's call stays the legacy widget, the component is the app's, and neither takes the other's spec.
+   */
+  @Test fun aLegacyScreenCallingStyledTextBesideTheAnnotatedRecipeKeepsTheLegacyWidget() {
+    val screen = """
+      @Composable
+      fun Home() {
+        Column {
+          StyledText(text = "Hello")
+          Text(text = "Legacy")
+        }
+      }
+    """.trimIndent()
+    // With no component registry the call is the legacy widget `StyledText`, as before.
+    val legacy = Recognizer.recognize("Home.kt", screen)!!
+    val styled = (legacy.root.children[0] as DocNode.Widget)
+    assertEquals("StyledText", styled.type)
+    assertEquals(emptyList(), legacy.rawReasons)
+    // The annotated recipe in the same project is a component of the same name, read from its own file.
+    val component = Recognizer.recognizeComponent("StyledText.kt", recipe())!!.spec
+    assertTrue(component.diagnostic?.contains("collides") != true, "the annotated recipe is the app's: ${component.diagnostic}")
+    assertEquals(listOf("text", "fontSize", "bold"), component.props.map { it.name })
+    // The legacy widget's own spec is unchanged by the component's existence.
+    assertNotNull(dev.keliver.portal.widgetSpec("StyledText"))
+    // The same screen with the registry that holds the component: the call is that component's, with its signature's props.
+    val withComponent = Recognizer.recognize("Home.kt", screen, MapComponentRegistry(listOf(component)))!!
+    assertEquals("StyledText", (withComponent.root.children[0] as DocNode.Widget).type)
+    assertEquals(emptyList(), withComponent.rawReasons)
+  }
+
   @Test fun signatureToSpecCoversAllScalarsEventsAndDefaults() {
     val rc = Recognizer.recognizeComponent("MenuRow.kt", menuRow)
     assertNotNull(rc)
