@@ -252,7 +252,14 @@ public final class dev/keliver/nav/KeliverNavRevealEvents {
 }
 
 public abstract interface class dev/keliver/nav/KeliverNavRevealFrame : dev/keliver/nav/KeliverNavKindFrame {
-	public abstract fun RevealStack (ILkotlin/jvm/functions/Function1;Ldev/keliver/nav/KeliverNavRevealWire;Ldev/keliver/nav/KeliverNavRevealEvents;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun RevealStack (ILkotlin/jvm/functions/Function1;Ldev/keliver/nav/KeliverNavRevealStackParams;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/keliver/nav/KeliverNavRevealStackParams {
+	public static final field $stable I
+	public final fun getEvents ()Ldev/keliver/nav/KeliverNavRevealEvents;
+	public final fun getWire ()Ldev/keliver/nav/KeliverNavRevealWire;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/keliver/nav/KeliverNavRevealWire {

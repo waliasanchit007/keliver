@@ -141,7 +141,7 @@ abstract interface dev.keliver.nav/KeliverNavPress { // dev.keliver.nav/KeliverN
 }
 
 abstract interface dev.keliver.nav/KeliverNavRevealFrame : dev.keliver.nav/KeliverNavKindFrame { // dev.keliver.nav/KeliverNavRevealFrame|null[0]
-    abstract fun RevealStack(kotlin/Int, kotlin/Function1<kotlin/String, kotlin/Unit>, dev.keliver.nav/KeliverNavRevealWire, dev.keliver.nav/KeliverNavRevealEvents, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavRevealFrame.RevealStack|RevealStack(kotlin.Int;kotlin.Function1<kotlin.String,kotlin.Unit>;dev.keliver.nav.KeliverNavRevealWire;dev.keliver.nav.KeliverNavRevealEvents;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun RevealStack(kotlin/Int, kotlin/Function1<kotlin/String, kotlin/Unit>, dev.keliver.nav/KeliverNavRevealStackParams, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.nav/KeliverNavRevealFrame.RevealStack|RevealStack(kotlin.Int;kotlin.Function1<kotlin.String,kotlin.Unit>;dev.keliver.nav.KeliverNavRevealStackParams;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 final class <#A: kotlin/Any, #B: #A> dev.keliver.nav/KeliverNavKind { // dev.keliver.nav/KeliverNavKind|null[0]
@@ -280,6 +280,15 @@ final class dev.keliver.nav/KeliverNavRevealEvents { // dev.keliver.nav/KeliverN
     final fun revealLive(kotlin/Int) // dev.keliver.nav/KeliverNavRevealEvents.revealLive|revealLive(kotlin.Int){}[0]
 }
 
+final class dev.keliver.nav/KeliverNavRevealStackParams { // dev.keliver.nav/KeliverNavRevealStackParams|null[0]
+    final val events // dev.keliver.nav/KeliverNavRevealStackParams.events|{}events[0]
+        final fun <get-events>(): dev.keliver.nav/KeliverNavRevealEvents // dev.keliver.nav/KeliverNavRevealStackParams.events.<get-events>|<get-events>(){}[0]
+    final val wire // dev.keliver.nav/KeliverNavRevealStackParams.wire|{}wire[0]
+        final fun <get-wire>(): dev.keliver.nav/KeliverNavRevealWire // dev.keliver.nav/KeliverNavRevealStackParams.wire.<get-wire>|<get-wire>(){}[0]
+
+    final fun toString(): kotlin/String // dev.keliver.nav/KeliverNavRevealStackParams.toString|toString(){}[0]
+}
+
 final class dev.keliver.nav/KeliverNavRevealWire { // dev.keliver.nav/KeliverNavRevealWire|null[0]
     final val ack // dev.keliver.nav/KeliverNavRevealWire.ack|{}ack[0]
         final fun <get-ack>(): kotlin/String // dev.keliver.nav/KeliverNavRevealWire.ack.<get-ack>|<get-ack>(){}[0]
@@ -366,6 +375,7 @@ final val dev.keliver.nav/dev_keliver_nav_KeliverNavPreparation$stableprop // de
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop|#static{}dev_keliver_nav_KeliverNavResultKey$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop|#static{}dev_keliver_nav_KeliverNavRetention$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavRevealEvents$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavRevealEvents$stableprop|#static{}dev_keliver_nav_KeliverNavRevealEvents$stableprop[0]
+final val dev.keliver.nav/dev_keliver_nav_KeliverNavRevealStackParams$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavRevealStackParams$stableprop|#static{}dev_keliver_nav_KeliverNavRevealStackParams$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavRevealWire$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavRevealWire$stableprop|#static{}dev_keliver_nav_KeliverNavRevealWire$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop // dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop|#static{}dev_keliver_nav_KindPlan_Simple$stableprop[0]
 final val dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop // dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop|#static{}dev_keliver_nav_MissingScreenStateFixturesException$stableprop[0]
@@ -401,6 +411,7 @@ final fun dev.keliver.nav/dev_keliver_nav_KeliverNavPreparation$stableprop_gette
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavResultKey$stableprop_getter|dev_keliver_nav_KeliverNavResultKey$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavRetention$stableprop_getter|dev_keliver_nav_KeliverNavRetention$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavRevealEvents$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavRevealEvents$stableprop_getter|dev_keliver_nav_KeliverNavRevealEvents$stableprop_getter(){}[0]
+final fun dev.keliver.nav/dev_keliver_nav_KeliverNavRevealStackParams$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavRevealStackParams$stableprop_getter|dev_keliver_nav_KeliverNavRevealStackParams$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KeliverNavRevealWire$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KeliverNavRevealWire$stableprop_getter|dev_keliver_nav_KeliverNavRevealWire$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_KindPlan_Simple$stableprop_getter|dev_keliver_nav_KindPlan_Simple$stableprop_getter(){}[0]
 final fun dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter(): kotlin/Int // dev.keliver.nav/dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter|dev_keliver_nav_MissingScreenStateFixturesException$stableprop_getter(){}[0]
