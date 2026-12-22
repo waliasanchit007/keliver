@@ -93,7 +93,9 @@ internal class Fingers {
       if (fresh) before.remove(id)
       if (inert && fresh) onPress()
       if (inert || id in before) change.consume()
-      if (change.pressed) down.add(id) else {
+      if (change.pressed) {
+        down.add(id)
+      } else {
         down.remove(id)
         before.remove(id)
       }
