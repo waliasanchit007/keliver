@@ -15,7 +15,21 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.restoreFocusedChild
+import androidx.compose.ui.focus.saveFocusedChild
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,5 +60,82 @@ internal fun Modifier.revealLoadingSemantics(live: Boolean, onDismiss: (() -> Un
       onDismiss()
       true
     }
+  }
+}
+
+/** One entry slot's focus: whether a field in it has it, whether the slot is unreachable, and what a reveal took from it. */
+internal class FocusHolder {
+  var hasFocus = false
+  var hidden = false
+
+  /** A field here had focus when a reveal made the slot unreachable, and the reveal has not ended live (yet). */
+  var restoreAfterReveal = false
+
+  /** Whether the keyboard was up when that field lost focus. */
+  var keyboardWasOpen = false
+
+  val requester = FocusRequester()
+
+  /**
+   * The slot's focus rule, run after each composition of it. An unreachable slot must not keep focus (or the keyboard a focused text
+   * field holds). If that is a reveal doing it, the focus is owed back unless the reveal ends with the detail live (then the slot
+   * stays unreachable, and the debt is dropped: an ordinary hide never gives focus back).
+   */
+  fun keepOrDropFocus(unreachable: Boolean, revealing: Boolean, keeper: FocusKeeper?, focusManager: FocusManager) {
+    hidden = unreachable
+    if (!unreachable) return
+    if (hasFocus) {
+      restoreAfterReveal = revealing && keeper != null
+      if (restoreAfterReveal) {
+        keyboardWasOpen = keeper!!.keyboardOpen()
+        // The group remembers which of its children had focus; a plain clear forgets it.
+        requester.saveFocusedChild()
+      }
+      focusManager.clearFocus(force = true)
+    } else if (!revealing) {
+      restoreAfterReveal = false
+    }
+  }
+
+  /** After layout, in the frame the slot is placed again: the field gets focus back, the keyboard only if it was up. */
+  fun restoreIfDue(keeper: FocusKeeper?) {
+    if (!restoreAfterReveal || hidden || keeper == null) return
+    restoreAfterReveal = false
+    if (requester.restoreFocusedChild()) keeper.restores++
+    if (!keyboardWasOpen) keeper.hideKeyboard()
+  }
+}
+
+/** The slot's group takes focus back to the field that had it ([FocusHolder.restoreIfDue], in the frame the slot is placed). */
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun Modifier.giveFocusBack(focus: FocusHolder, keeper: FocusKeeper?): Modifier =
+  onGloballyPositioned { focus.restoreIfDue(keeper) }
+
+/**
+ * B4e, focus (docs/nf5-b4/DESIGN.md 4c): what the container needs to give a text field's focus back after a reveal that ended without
+ * the detail going live. The keyboard's state is read where it is known (the window's insets) and written where it is known (the
+ * platform's keyboard controller), both bound by [BindFocusKeeper]; a test sets them.
+ */
+internal class FocusKeeper {
+  /** Whether the soft keyboard is up now. */
+  var keyboardOpen: () -> Boolean = { false }
+
+  /** Hides it. */
+  var hideKeyboard: () -> Unit = {}
+
+  /** How often focus was given back (a plain counter; a test reads it). */
+  var restores = 0
+}
+
+/** Binds [keeper] to the window's keyboard. Composed only while the guest can reveal (an ordinary screen composes none of it). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun BindFocusKeeper(keeper: FocusKeeper) {
+  val controller = LocalSoftwareKeyboardController.current
+  val insets = WindowInsets.ime
+  val density = LocalDensity.current
+  SideEffect {
+    keeper.keyboardOpen = { insets.getBottom(density) > 0 }
+    keeper.hideKeyboard = { controller?.hide() }
   }
 }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -217,6 +218,9 @@ internal class ComposeUiExtraRetained :
 
   /** Whether the default indicator is up; written by the frame loop and by a press on the shell, read in composition. */
   private var indicatorOn by mutableStateOf(false)
+
+  /** B4e: gives a text field's focus back after a reveal that did not end live. */
+  internal val focusKeeper = FocusKeeper()
 
   /** B4e: whether the inert shell's one node is a live region yet (from [REVEAL_LIVE_REGION_DELAY_MS] after the tap); the frame loop writes it. */
   private var liveRegionOn by mutableStateOf(false)
@@ -472,6 +476,8 @@ internal class ComposeUiExtraRetained :
     settle
     SideEffect { if (display() != display) settle++ }
     RevealLoop()
+    val revealing = revealMachine.state != null
+    if (sendReveal != null) BindFocusKeeper(focusKeeper)
     val enabled = canGoBack
     val dispatcher = LocalHostBackDispatcher.current
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
@@ -520,7 +526,7 @@ internal class ComposeUiExtraRetained :
           val widget = widgets[index]
           key(widget) {
             val isInert = inert && index == shown
-            RetainedSlot(hidden = index != shown, inert = isInert) {
+            RetainedSlot(hidden = index != shown, inert = isInert, revealing = revealing, keeper = focusKeeper) {
               widget.value(Modifier.applyScoped(widget.modifier, null))
             }
           }
@@ -573,22 +579,26 @@ internal class ComposeUiExtraRetained :
  * [LocalRetainedHidden] true (host animations in it stop).
  */
 @Composable
-private fun RetainedSlot(hidden: Boolean, inert: Boolean = false, content: @Composable () -> Unit) {
+private fun RetainedSlot(
+  hidden: Boolean,
+  inert: Boolean = false,
+  revealing: Boolean = false,
+  keeper: FocusKeeper? = null,
+  content: @Composable () -> Unit,
+) {
   val focus = remember { FocusHolder() }
   val focusManager = LocalFocusManager.current
-  // An inert shell (a revealed entry, NF5 B4b) is placed but is neither in semantics nor focusable: B4e adds its one "Loading" node.
+  // An inert shell (a revealed entry, NF5 B4b) is placed but is neither in semantics nor focusable; the layer over it has the one node (B4e).
   val unreachable = hidden || inert
-  SideEffect {
-    focus.hidden = unreachable
-    // A hidden entry must not keep focus (or the keyboard a focused text field holds).
-    if (unreachable && focus.hasFocus) focusManager.clearFocus(force = true)
-  }
+  SideEffect { focus.keepOrDropFocus(unreachable, revealing, keeper, focusManager) }
   Box(
     Modifier
       .then(if (unreachable) Modifier.clearAndSetSemantics {} else Modifier)
       .onFocusChanged { focus.hasFocus = it.hasFocus }
       .focusProperties { onEnter = { if (focus.hidden) cancelFocusChange() } }
-      .focusGroup(),
+      .focusRequester(focus.requester) // before the group: it names the group, so the group can remember which child had focus (B4e)
+      .focusGroup()
+      .giveFocusBack(focus, keeper),
     propagateMinConstraints = true,
   ) {
     CompositionLocalProvider(
@@ -599,10 +609,6 @@ private fun RetainedSlot(hidden: Boolean, inert: Boolean = false, content: @Comp
   }
 }
 
-private class FocusHolder {
-  var hasFocus = false
-  var hidden = false
-}
 
 /** One entry of a retained stack: its key, whether the host may go back from it, and its content. */
 internal class ComposeUiExtraRetainedEntry :
