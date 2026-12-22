@@ -48,6 +48,10 @@ internal class RecordingListener : KeliverNavListener {
     events += "tooSlow ${kind.id} $callIndex $millis"
   }
 
+  override fun prepareMarkedTooSlow(kind: KeliverNavKind<*, *>) {
+    events += "marked ${kind.id}"
+  }
+
   override fun parked(kind: KeliverNavKind<*, *>) {
     events += "parked ${kind.id}"
   }
@@ -62,6 +66,23 @@ internal class RecordingListener : KeliverNavListener {
 
   override fun reprepareStopped(kind: KeliverNavKind<*, *>, count: Int) {
     events += "stopped ${kind.id} $count"
+  }
+}
+
+/**
+ * A call clock that says how long each call took, in the order the calls run (one `markNow` per call); after the list every
+ * call takes 0 ms. Nothing here reads a real clock.
+ */
+internal class ScriptedTime(vararg millis: Long) : TimeSource {
+  private val script = millis.toList()
+  var marks = 0
+    private set
+
+  override fun markNow(): TimeMark {
+    val took = script.getOrElse(marks++) { 0L }
+    return object : TimeMark {
+      override fun elapsedNow() = took.milliseconds
+    }
   }
 }
 
@@ -237,21 +258,18 @@ class KindGateTest {
   }
 
   @Test
-  fun aSlowLastCallKeepsTheFinishedEntryAndOnlyStopsPreparingTheKindAgain() = runTest {
-    val time = FakeTime()
-    val r = rig { route ->
-      time.advance(250) // the content takes 250 ms by the injected clock; the limit is 100
-      Leaf("profile:${route?.id}")
-    }
+  fun aSlowLastCallKeepsTheFinishedEntryAndIsOneStrikeNotAMark() = runTest {
+    val r = rig()
     try {
-      r.nav.kindController.timeSource = time
+      r.nav.kindController.timeSource = ScriptedTime(0, 250) // the content takes 250 ms by the injected clock; the limit is 100
       r.nav.kindController.prepare(r.kind)
       r.h.settle(6)
       assertEquals(
         listOf("call profile 0 0", "call profile 1 250", "tooSlow profile 1 250"),
         r.recorded.events,
-        "marked for the session, and nothing dropped: C1 was the last call",
+        "slow once, not marked, and nothing dropped: C1 was the last call",
       )
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
       assertEquals(1, r.nav.kindController.prepared.size, "the finished entry is kept for the next tap")
       assertEquals(0, r.nav.pendingCalls)
       r.nav.navigate(KRoute.Profile(7))
@@ -262,39 +280,128 @@ class KindGateTest {
       r.nav.kindController.discard(r.kind)
       r.h.settle()
       r.nav.kindController.prepare(r.kind)
-      assertTrue(r.nav.kindController.prepared.isEmpty(), "not prepared again this session")
+      r.h.settle(6)
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again: one slow moment did not stop the kind")
     } finally {
       r.close()
     }
   }
 
   @Test
-  fun aSlowFirstCallStillDropsTheUnfinishedEntryAndTheKindOpensInline() = runTest {
-    val slowOnce = object : TimeSource {
-      var marks = 0
-
-      override fun markNow(): TimeMark {
-        val millis = if (marks++ == 0) 250L else 0L
-        return object : TimeMark {
-          override fun elapsedNow() = millis.milliseconds
-        }
-      }
-    }
+  fun aSlowFirstCallOfAColdGuestDropsTheEntryAndTheKindIsPreparedAgain() = runTest {
     val r = rig()
     try {
-      r.nav.kindController.timeSource = slowOnce
+      r.nav.kindController.timeSource = ScriptedTime(250) // the very first call of the guest; every later one is instant
       r.nav.kindController.prepare(r.kind)
       r.h.settle(6)
       assertEquals(
         listOf("call profile 0 250", "tooSlow profile 0 250", "dropped profile TooSlow 1", "disposed profile false"),
         r.recorded.events,
+        "slow once: reported, the unfinished entry dropped, no mark",
       )
       assertTrue(r.nav.kindController.prepared.isEmpty(), "the unfinished entry is gone")
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again, and complete")
+      assertEquals(0, r.nav.pendingCalls)
+      assertTrue(r.recorded.events.none { it.startsWith("marked") }, "${r.recorded.events}")
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S2][epoch(2)[profile:7]]]]", r.dump, "the second preparation was bound")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun twoSlowPreparationsInARowMarkTheKindAndItOpensInline() = runTest {
+    val r = rig()
+    try {
+      r.nav.kindController.timeSource = ScriptedTime(250, 250) // C0 of the first preparation, C0 of the second
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertFalse(r.kind in r.nav.kindController.tooSlow, "one strike")
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertEquals(
+        listOf(
+          "call profile 0 250", "tooSlow profile 0 250", "dropped profile TooSlow 1", "disposed profile false",
+          "call profile 0 250", "tooSlow profile 0 250", "marked profile", "dropped profile TooSlow 1", "disposed profile false",
+        ),
+        r.recorded.events,
+        "every slow call is reported; the mark once, at the second",
+      )
+      assertTrue(r.kind in r.nav.kindController.tooSlow)
       r.nav.kindController.prepare(r.kind)
       assertTrue(r.nav.kindController.prepared.isEmpty(), "not prepared again this session")
       r.nav.navigate(KRoute.Profile(7))
       r.h.settle()
       assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S1][epoch(1)[profile:7]]]]", r.dump, "composed inline, an ordinary entry")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aSlowLastCallOfTheSecondPreparationMarksTheKindAndKeepsItsFinishedEntry() = runTest {
+    val r = rig()
+    try {
+      // A slow C0 drops its entry (strike 1); the next preparation is complete, and its slow C1 is the second strike.
+      r.nav.kindController.timeSource = ScriptedTime(250, 0, 250)
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertTrue(r.kind in r.nav.kindController.tooSlow, "slow, then slow again in the next preparation: marked")
+      assertEquals(1, r.nav.kindController.prepared.size, "the second preparation was complete (its last call was the slow one): kept")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aPreparationWithoutASlowCallBetweenTwoSlowOnesStartsTheCountOver() = runTest {
+    val r = rig()
+    try {
+      r.nav.kindController.timeSource = ScriptedTime(250, 0, 0, 250)
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6) // slow C0: dropped, one strike
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6) // C0, C1 fast: complete, the count starts over
+      r.nav.kindController.discard(r.kind)
+      r.h.settle()
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6) // slow C0: one strike again, not two
+      assertFalse(r.kind in r.nav.kindController.tooSlow, "slow, fast, slow: not marked")
+      assertTrue(r.recorded.events.none { it.startsWith("marked") }, "${r.recorded.events}")
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertEquals(1, r.nav.kindController.prepared.size, "still prepared")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun theCountIsPerKind() = runTest {
+    val orders = KeliverNavKind.simple<KRoute, KRoute.Order>("order", { it as? KRoute.Order }) { Leaf("order") }
+    val r = KindRig(this, extraKinds = listOf(orders), content = { Leaf("profile") })
+    try {
+      val kc = r.nav.kindController
+      kc.timeSource = ScriptedTime(250, 250, 250) // profile slow, orders slow, profile slow
+      kc.prepare(r.kind)
+      r.h.settle(6)
+      kc.prepare(orders)
+      r.h.settle(6)
+      assertFalse(r.kind in kc.tooSlow || orders in kc.tooSlow, "one strike each")
+      kc.prepare(r.kind)
+      r.h.settle(6)
+      assertTrue(r.kind in kc.tooSlow, "profile's second strike")
+      assertFalse(orders in kc.tooSlow, "orders has one strike only")
+      kc.prepare(orders)
+      r.h.settle(6)
+      assertEquals(listOf(orders), kc.prepared.map { it.kind }, "orders is still prepared")
     } finally {
       r.close()
     }

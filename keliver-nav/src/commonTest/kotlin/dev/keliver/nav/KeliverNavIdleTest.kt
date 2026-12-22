@@ -291,23 +291,33 @@ class KeliverNavIdleTest {
 
   @Test
   fun aTooSlowKindIsNotPreparedAgain() = runTest {
-    val slowOnce = object : TimeSource {
-      var marks = 0
-      override fun markNow(): TimeMark {
-        val millis = if (marks++ == 0) 250L else 0L
-        return object : TimeMark {
-          override fun elapsedNow() = millis.milliseconds
-        }
-      }
-    }
     val r = rig(KeliverNavIdle(ready = { true }))
     try {
-      r.nav.kindController.timeSource = slowOnce
+      r.nav.kindController.timeSource = ScriptedTime(250, 250) // two preparations in a row with a slow call
+      r.quiet() // slow: dropped, and prepared again at the next quiet period
+      assertFalse(r.kind in r.nav.kindController.tooSlow, "one strike")
       r.quiet()
       assertTrue(r.kind in r.nav.kindController.tooSlow)
       r.quiet(60_000)
       assertTrue(r.nav.kindController.prepared.isEmpty())
-      assertEquals(0, r.nav.kindController.repreparationsOf(r.kind))
+      assertEquals(1, r.nav.kindController.repreparationsOf(r.kind), "prepared again once, after the first slow one")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun oneSlowMomentUnderTheIdleGateIsPreparedAgainAndKeptWhenItIsFast() = runTest {
+    val r = rig(KeliverNavIdle(ready = { true }))
+    try {
+      r.nav.kindController.timeSource = ScriptedTime(250) // the first call of the guest only
+      r.quiet()
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "slow C0: the unfinished entry was dropped")
+      r.quiet()
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again by the idle policy")
+      assertEquals(0, r.nav.pendingCalls)
+      assertTrue(r.recorded.events.none { it.startsWith("marked") }, "${r.recorded.events}")
     } finally {
       r.close()
     }

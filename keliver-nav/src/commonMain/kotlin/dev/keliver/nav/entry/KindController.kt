@@ -153,6 +153,8 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) =
       guard { listener.prepareTooSlow(kind, callIndex, millis) }
 
+    override fun prepareMarkedTooSlow(kind: KeliverNavKind<*, *>) = guard { listener.prepareMarkedTooSlow(kind) }
+
     override fun parked(kind: KeliverNavKind<*, *>) = guard { listener.parked(kind) }
 
     override fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) = guard { listener.disposed(kind, leaked) }
@@ -262,10 +264,14 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   var callLimitMillis: Long = CALL_LIMIT_MILLIS
 
   /**
-   * Kinds that took more than twice the limit in a call: not prepared again this session (Q6). If the slow call was the
-   * last one, its finished entry is kept for the next tap; otherwise the unfinished entry is dropped.
+   * Kinds marked too slow: [SLOW_PREPARATIONS_TO_MARK] preparations in a row each had a call over twice the limit. Not
+   * prepared again this session (Q6). The slow call that completes the mark keeps a finished entry for the next tap;
+   * an unfinished one is dropped.
    */
   val tooSlow: MutableSet<KeliverNavKind<R, *>> = HashSet()
+
+  /** Preparations in a row, per kind, that had a call over twice the limit; a preparation without one starts it over. */
+  private val slowPreparations = HashMap<KeliverNavKind<R, *>, Int>()
 
   /** True while a call runs: the gate must never be asked then (a test's check). */
   var callRunning: Boolean = false
@@ -390,11 +396,24 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val millis = started.elapsedNow().inWholeMilliseconds
     safe.prepareCall(entry.kind, index, millis)
     if (millis > 2 * callLimitMillis) {
-      // Q6: one call over twice the limit marks the kind for the session. If it was the LAST call the entry is complete:
-      // it is kept for the next tap (a tap pays nothing for it); the kind is only not prepared again.
-      tooSlow += entry.kind
+      // Q6 (two strikes, 2026-12-23): a preparation with a call over twice the limit is one strike (however many of its calls
+      // were slow); the kind is marked for the session at the second strike in a row. A slow call is always reported; the
+      // entry that has an unfinished plan is dropped (the kind is prepared again under the usual policy unless marked), a
+      // complete one is kept for the next tap (a tap pays nothing for it).
       safe.prepareTooSlow(entry.kind, index, millis)
+      if (!entry.slowCall) {
+        entry.slowCall = true
+        val strikes = (slowPreparations[entry.kind] ?: 0) + 1
+        slowPreparations[entry.kind] = strikes
+        if (strikes >= SLOW_PREPARATIONS_TO_MARK) {
+          tooSlow += entry.kind
+          safe.prepareMarkedTooSlow(entry.kind)
+        }
+      }
       if (!entry.complete) dispose(entry, KeliverNavDropReason.TooSlow)
+    } else if (entry.complete && !entry.slowCall) {
+      // A preparation that finished with no slow call: the count starts over.
+      slowPreparations.remove(entry.kind)
     }
     return true
   }
@@ -532,6 +551,9 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
 
     /** A call's limit: 100 ms of guest work on the A12, provisional (docs/nf5-b2/DESIGN.md 3.1). */
     const val CALL_LIMIT_MILLIS: Long = 100L
+
+    /** Preparations in a row with a call over twice the limit that mark a kind too slow (Q6; one slow moment is not enough). */
+    const val SLOW_PREPARATIONS_TO_MARK: Int = 2
 
     /** The calls of a simple kind's plan: C0 (the entry starts) and C1 (its content). */
     const val PLAN_CALLS: Int = 2
