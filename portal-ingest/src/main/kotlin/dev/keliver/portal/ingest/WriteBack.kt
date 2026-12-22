@@ -110,6 +110,7 @@ object WriteBack {
     lookup.set(rec.tokenLookup)
     conds.set(rec.condParser)
     bindings.set(rec.bindingsParam)
+    ComposeWriteBack.routeScreen.set(rec.nullableRoute)
     why.set(null)
     moves.set(ids?.let { MoveContext(rec, fileName, it, targetRoot) })
     try {
@@ -128,6 +129,7 @@ object WriteBack {
       lookup.remove()
       conds.remove()
       bindings.remove()
+      ComposeWriteBack.routeScreen.remove()
       why.remove()
       moves.remove()
     }
@@ -139,6 +141,8 @@ object WriteBack {
     // back as the target — one more parse per write.
     val back = runCatching { Recognizer.recognize(fileName, out, components, tokens, asComponent) }.getOrNull()
       ?: return no("the edited file would no longer read as a screen")
+    // NF5 B2: a kind declaration is the author's, whole: an edit that lost, reordered or rewrote one is refused.
+    KindSyntax.guard(rec.kinds, back.kinds)?.let { return no(it) }
     if (!sameTree(back.root, targetRoot)) {
       val diff = firstDifference(back.root, targetRoot) ?: "it reads back differently"
       println("write-back: surgical merge of $fileName does not read back as the document: $diff")

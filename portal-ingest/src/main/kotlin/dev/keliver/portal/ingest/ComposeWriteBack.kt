@@ -38,6 +38,9 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * it, and an edit that leaves a call with no arguments whose overload is then ambiguous.
  */
 internal object ComposeWriteBack {
+  /** NF5 B2: set by [WriteBack.attempt] while it merges a screen that takes a kind's nullable route; read by [Speller]. */
+  val routeScreen = ThreadLocal<Boolean?>()
+
   sealed interface Result {
     /** Written in place; [imports] are what the new text names. */
     class Ok(val imports: Set<String>) : Result
@@ -453,6 +456,9 @@ internal object ComposeWriteBack {
   class Speller(val bindingsParam: String?, val imports: MutableSet<String>) {
     var why: String? = null
 
+    /** NF5 B2: the screen takes a kind's nullable route: a bound field is read null-safely (`route?.title ?: ""`). */
+    private val nullableRoute: Boolean = routeScreen.get() == true
+
     fun <T> no(reason: String): T? = null.also { why = reason }
 
     /** [v] as the argument of [p], or null ([why]). */
@@ -474,7 +480,12 @@ internal object ComposeWriteBack {
         }
         else -> no("a `${v.tag}` literal is not a Compose argument")
       }
-      is PropValue.Bind -> bindText(v.field)
+      is PropValue.Bind -> when {
+        !nullableRoute || '.' in v.field || v.field in lambdaParams || v.field in indexScope.first -> bindText(v.field)
+        // The route is `A?`: only a String argument has a shell value the editor can write (`""`).
+        p.type == "kotlin.String" -> bindText(v.field)?.let { it.replaceFirst(".", "?.") + " ?: \"\"" }
+        else -> no("a field of a kind's route is written only for a String argument (`route?.${v.field} ?: \"\"`); `${p.name}` is not one")
+      }
       is PropValue.Action -> {
         val call = "${actionTarget(v.name)}(${v.arg ?: ""})"
         "{ $call }"

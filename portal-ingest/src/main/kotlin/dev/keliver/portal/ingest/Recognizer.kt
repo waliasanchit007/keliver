@@ -87,6 +87,10 @@ data class Recognized(
   /** Why each RawCode node is not grammar, in source order — the screen's diagnostics. */
   val rawReasons: List<String> = emptyList(),
   internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
+  /** NF5 B2: the kind declarations the file makes at its top level ([KindSyntax]), kept as written by write-back. */
+  val kinds: List<KindDeclaration> = emptyList(),
+  /** NF5 B2: the screen takes a kind's nullable route (`route: A?`): write-back reads and spells a field null-safely. */
+  internal val nullableRoute: Boolean = false,
 )
 
 /**
@@ -112,6 +116,11 @@ internal sealed interface NameCtx {
      * `unlistedFieldsUnknown`. Null = the interface is read whole.
      */
     val unknownWhy: String? = null,
+    /**
+     * NF5 B2: the screen takes a kind's route, `route: Route.Detail?` (null is the shell): [bindingsParam] names it,
+     * and it is read null-safely — `route?.id`, `route?.title ?: ""` — and tested `route == null` / `route != null`.
+     */
+    val nullableRoute: Boolean = false,
   ) : NameCtx
   data class Component(
     val valueParams: Set<String>,
@@ -176,11 +185,14 @@ object Recognizer {
     val decls = typeDecls(file)
     val ifaceTypes = ifaceClass?.let { memberTypes(it, decls) }
     val unknownWhy = unlistedFieldsWhy(target, ifaceTypes)
+    // NF5 B2: a first parameter declared nullable that is no Bindings interface is a kind's route (`A?`, null = the shell).
+    val nullableRoute = ifaceClass == null && fn.valueParameters.firstOrNull()?.typeReference?.typeElement is KtNullableType
     val screenCtx = NameCtx.Screen(
       bindingsParam,
       fieldTypes = ifaceTypes?.types.orEmpty(),
       undeclared = if (unknownWhy != null) UNKNOWN_TYPE else null,
       unknownWhy = unknownWhy,
+      nullableRoute = nullableRoute,
     )
     val walk = Walker(screenCtx, components, lookup, decls, composeContext(file))
     val root = walk.rootOf(body)
@@ -205,6 +217,8 @@ object Recognizer {
         (CondReader(screenCtx, lookup, { f -> if ('.' in f) null else screenCtx.fieldTypes[f] ?: screenCtx.undeclared }).read(t) as? CondRead.Ok)?.cond
       },
       bindingsParam, walk.rawReasons.toList(), walk.rawReasonByHandle.toMap(),
+      kinds = KindSyntax.declarations(file),
+      nullableRoute = nullableRoute,
     )
   }
 
@@ -1733,6 +1747,11 @@ object Recognizer {
     val bindingsParam = (ctx as NameCtx.Screen).bindingsParam
     // b.field / b::action / { b.action() }
     if (bindingsParam != null) {
+      // NF5 B2: a kind's route is `A?`: `route?.id` and `route?.title ?: ""` (the shell's empty text) read the field.
+      if ((ctx as NameCtx.Screen).nullableRoute) {
+        Regex("^${Regex.escape(bindingsParam)}\\?\\.([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\?:\\s*\"\")?$").find(t)
+          ?.let { return PropValue.Bind(it.groupValues[1]) }
+      }
       Regex("^${Regex.escape(bindingsParam)}\\.([A-Za-z_][A-Za-z0-9_]*)$").find(t)
         ?.let { return PropValue.Bind(it.groupValues[1]) }
       Regex("^${Regex.escape(bindingsParam)}::([A-Za-z_][A-Za-z0-9_]*)$").find(t)
