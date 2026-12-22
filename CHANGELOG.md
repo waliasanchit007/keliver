@@ -16,8 +16,9 @@ every pull request follows this block under "0.5.0: the running log".*
 
 You write a screen as ordinary Jetpack Compose. You compile it to a signed bundle. Your Android and iOS apps
 download the bundle and draw the screen with the real Compose functions, so you can change a screen without a
-store release. Below, the **host** is that app: the Android or iOS app that downloads and draws bundles. The names, parameters and defaults are Compose's own; only the imports differ
-(`dev.keliver.compose.*`) (docs/ADOPTER_NOTES_0.5.0.md; docs/PLAN_2026-11.md, "The bar").
+store release. Below, the **host** is that app: the Android or iOS app that downloads and draws bundles, and the
+**guest** is your screen code inside the bundle. The names, parameters and defaults are Compose's own; only the
+imports differ (`dev.keliver.compose.*`) (docs/ADOPTER_NOTES_0.5.0.md; docs/PLAN_2026-11.md, "The bar").
 
 The 0.5 line is a rewrite of the widget API. Keliver generates it from Compose itself, so a name that exists in
 Compose works the same way here. In 0.4 you wrote Keliver's own widgets (`StyledText`, `Margin`, `Constraint`).
@@ -147,8 +148,8 @@ From docs/KNOWN_BUGS.md unless another source is named.
   follows the guest's state while it leaves (U53).
 - **Value lambdas must stay simple.** Keliver reads `progress = { … }`, `offset { … }` and `graphicsLayer { … }` once
   and replays them on the device each frame. Keep them to simple arithmetic: anything else fails in a debug build and
-  shows the starting value in a release build (U57). Each animated value costs guest time on an opening screen; the figure for a phone is
-  an estimate, not a measurement (U61).
+  shows the starting value in a release build (U57). Each animated value costs guest time on an opening screen; the
+  figure for a phone is an estimate, not a measurement (U61).
 - **Rich text, defaults and drawing have gaps.** `platformStyle` carries no field, `Color.toString()` prints
   differently, and a few `*Defaults` constants do not cross (U58, U60).
 - **The editor draws some things as boxes.** A component of your own whose body is host Compose shows as a box with
