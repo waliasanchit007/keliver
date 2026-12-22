@@ -214,7 +214,7 @@ public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind
 }
 
 @Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
-@OptIn(ExperimentalKeliverNavApi::class,ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
 @Composable
 private fun <R : Any> KeliverNavHostImpl(
   controller: KeliverNavController<R>,
@@ -419,7 +419,7 @@ internal class InactiveKinds(val message: String, val onlyWhenPreparing: Boolean
  * feature at all (the browser editor, any composition not bound to a host, a host older than features) says nothing, because
  * the kinds' inline path is what runs there and is correct; nothing is reported on the editor's device route.
  */
-@OptIn(ExperimentalKeliverNavApi::class,ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 internal fun inactiveKindsReason(
   retention: KeliverNavRetention?,
   defaults: KeliverNavDefaults?,
