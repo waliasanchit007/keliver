@@ -136,6 +136,19 @@ public final class dev/keliver/nav/KeliverNavHostKt {
 	public static final fun getLocalKeliverNavController ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
+public final class dev/keliver/nav/KeliverNavIdle : dev/keliver/nav/KeliverNavPreparationGate {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function0;JIJJI)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;JIJJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMaxReprepares ()I
+	public final fun getMaxTapReprepares ()I
+	public final fun getMaxWaitMillis ()J
+	public final fun getMemoryHoldMillis ()J
+	public final fun getQuietMillis ()J
+	public fun maySpendCall (Ldev/keliver/nav/KeliverNavKind;I)Z
+}
+
 public final class dev/keliver/nav/KeliverNavKind {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/nav/KeliverNavKind$Companion;
@@ -174,7 +187,9 @@ public abstract interface class dev/keliver/nav/KeliverNavListener {
 	public fun parked (Ldev/keliver/nav/KeliverNavKind;)V
 	public fun prepareCall (Ldev/keliver/nav/KeliverNavKind;IJ)V
 	public fun prepareTooSlow (Ldev/keliver/nav/KeliverNavKind;IJ)V
+	public fun preparedAgain (Ldev/keliver/nav/KeliverNavKind;I)V
 	public fun preparedDropped (Ldev/keliver/nav/KeliverNavKind;Ldev/keliver/nav/KeliverNavDropReason;I)V
+	public fun reprepareStopped (Ldev/keliver/nav/KeliverNavKind;I)V
 }
 
 public final class dev/keliver/nav/KeliverNavPreparation {

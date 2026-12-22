@@ -189,8 +189,19 @@ entry; it is not parked afterwards).
   nothing, so there is nothing to leak.
 - **A dropped kind stays unprepared.** A tap during preparation, a park check that disposes the entry, `discard` or
   `replaceAll` leave the kind with no entry, and `KeliverNavPrepare` prepares once, when it enters the composition: while
-  the screen that calls it stays composed the kind is **not** prepared again (the next tap composes inline). Re-preparation
-  is B3's (the idle policy). Until then, leaving and re-entering the calling screen is what prepares it again.
+  the screen that calls it stays composed the kind is **not** prepared again (the next tap composes inline), **unless the
+  controller's gate is a `KeliverNavIdle`** (B3a: `controller.preparationGate = KeliverNavIdle(ready = { data.isNotEmpty() })`).
+  **What holds today (B3a, before the host sends its events in B3b):** a kind is prepared when the screen is `ready` (default
+  `{ true }`; it must read snapshot state) and nothing in the guest changed for `quietMillis` (300), guest changes pushing the
+  opening back by at most `maxWaitMillis` (1000). **A call may start with a finger down, and memory pressure and the
+  background do not drop anything yet: preparation is not recommended for users before B3b.** Once the host sends the events
+  (no touch down or fling; memory warning drops all kinds and holds for 60 s or until the next return to the front; the
+  background drops all kinds), a dropped kind is prepared again at the next quiet period while a screen that asked for it is
+  `Visible` and no entry of the kind is on the stack. Not prepared again: a `tooSlow` kind, a kind the app `discard`ed
+  (until the screen that asked for it is entered again), a kind past its bound. Only **leaked parks** count for the bound
+  (`maxReprepares`, 3 in a row, a clean park starts over); taps that drop the entry have a cap of their own (10, a
+  successful bind starts over); memory, background, `discard` and the host leaving never count. Without the idle gate nothing
+  of this applies: leaving and re-entering the calling screen is what prepares it again.
 - At most two kinds are prepared or parked at once, a park included: a third kind's popped entry is disposed.
 
 ## What a simple kind has now, and what it does not (2026-12-22, after #543 to #546 and S10)

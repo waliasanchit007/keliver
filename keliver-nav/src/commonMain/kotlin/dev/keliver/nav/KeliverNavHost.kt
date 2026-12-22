@@ -191,7 +191,8 @@ public fun <R : Any> KeliverNavHost(
  *
  * It prepares **once**, when it enters the composition. A kind whose entry was dropped (a tap during its preparation, a park
  * check that disposed it, `discard`, `replaceAll`) stays unprepared for as long as the calling screen stays composed, and the
- * next tap composes inline; the re-preparation is B3's (the idle policy). The effects, in the kind's content, of a
+ * next tap composes inline, **unless a [KeliverNavIdle] is the controller's gate**: it prepares the kind again at the next
+ * quiet period, a bounded number of times. The effects, in the kind's content, of a
  * `DisposableEffect`, a `SideEffect` or another `KeliverNavPrepare` run at prepare time (see [KeliverNavKind]).
  *
  * **Loads start at the show, not at the prepare.** The kind's coroutines (`LaunchedEffect`, `produceState`,
@@ -202,13 +203,16 @@ public fun <R : Any> KeliverNavHost(
  * effect that outlives the visit to make the park check dispose the entry. When the preparation runs is the
  * [KeliverNavController.preparationGate]'s: the default is at once.
  */
+@OptIn(ExperimentalKeliverNavRetentionApi::class)
 @ExperimentalKeliverNavKindApi
 @Composable
 public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind: KeliverNavKind<R, *>) {
-  DisposableEffect(controller, kind) {
+  val owner = LocalKeliverNavEntry.current
+  val lifecycle = LocalKeliverNavEntryLifecycle.current
+  DisposableEffect(controller, kind, owner, lifecycle) {
     controller.kindController.reportInactiveOnce(fromPrepare = true)
-    controller.kindController.prepare(kind)
-    onDispose { }
+    val wanted = controller.kindController.want(kind, owner, lifecycle)
+    onDispose { controller.kindController.unwant(wanted) }
   }
 }
 
