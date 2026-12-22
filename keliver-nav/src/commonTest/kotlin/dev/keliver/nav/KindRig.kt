@@ -33,6 +33,8 @@ internal class KindRig(
   declareKinds: Boolean = true,
   extraKinds: List<KeliverNavKind<KRoute, *>> = emptyList(),
   isolated: Boolean = false,
+  /** The content of the ordinary `Plain` route (not a kind's). */
+  plain: @Composable () -> Unit = { Leaf("other") },
   content: @Composable (KRoute.Profile?) -> Unit,
 ) {
   val probe = Probe()
@@ -57,6 +59,7 @@ internal class KindRig(
           when (route) {
             KRoute.Home -> Leaf("home")
             is KRoute.Profile -> kind.Destination(route)
+            KRoute.Plain -> plain()
             else -> Leaf("other")
           }
         }

@@ -16,6 +16,7 @@
 package dev.keliver.nav.entry
 
 import androidx.compose.runtime.CompositionLocalContext
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,19 +57,25 @@ internal class KindEntry<R : Any>(
   val kind: KeliverNavKind<R, *>,
   val nav: NavEntry<R>,
 ) {
+  /** [epoch]'s state, which the entry's content reads as the per-visit key of `LaunchedOnceShown` and `LaunchedOnReturn` (S4). */
+  val epochState: MutableIntState = mutableIntStateOf(1)
+
+  /** [visitShows]'s state: what the content's `LocalKeliverNavEntryShows` is, for a kind's entry (S4). */
+  val visitShowsState: MutableIntState = mutableIntStateOf(0)
+
   /** The bound route (an `A` of [kind]), null for the shell. */
   var route: Any? by mutableStateOf(null)
     internal set
 
   /** Incremented in the same snapshot as every route change (prepare, bind, park): I14. */
-  var epoch: Int by mutableIntStateOf(1)
+  var epoch: Int by epochState
     internal set
 
   /**
    * First shows in the current visit: 1 at an ordinary bind, 0 at a revealed bind until `revealLive` (3.2: "screen
    * viewed" only for a screen the user saw live). Reset at every bind; S4's per-visit helpers read it.
    */
-  var visitShows: Int by mutableIntStateOf(0)
+  var visitShows: Int by visitShowsState
     internal set
 
   var phase: KindPhase by mutableStateOf(KindPhase.Planned)

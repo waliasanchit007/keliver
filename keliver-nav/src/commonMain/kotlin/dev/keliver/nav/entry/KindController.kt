@@ -267,6 +267,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     Snapshot.withMutableSnapshot {
       entry.route = null
       entry.epoch++
+      entry.visitShows = 0 // the shell is shown by nobody
       nav.unbind()
       entry.phase = KindPhase.Parked
       prepared.add(entry)

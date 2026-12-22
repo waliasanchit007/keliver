@@ -25,7 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.KeliverNavEntryLifecycle
 import dev.keliver.nav.KeliverNavEntryState
+import dev.keliver.nav.LocalKeliverNavEntryLifecycle
+import dev.keliver.nav.LocalKeliverNavEntryShows
+import dev.keliver.nav.LocalKeliverNavEntryVisit
 import dev.keliver.nav.KeliverNavKindFrame
 import dev.keliver.nav.KindPlan
 import dev.keliver.nav.NavEntry
@@ -37,15 +42,42 @@ import kotlinx.coroutines.flow.first
  * providers: it remembers the locals every composition of the entry reads (the lifecycle, the back handlers, the
  * entry) and disposes the entry when the slot leaves the composition. It emits no widget.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
 @Composable
 internal fun <R : Any> KindContentHost(controller: KindController<R>, entry: KindEntry<R>) {
   val context = currentCompositionLocalContext
   SideEffect { entry.locals = context }
+  // Shows within a visit: the bind counted the first (or revealLive will); a return is a show after the entry was
+  // covered, in the same visit. The shell is never shown, and a rebind is the next visit's first show, not a return.
+  val lifecycle = LocalKeliverNavEntryLifecycle.current
+  LaunchedEffect(entry, lifecycle) {
+    var visit = 0
+    var seen = ShowPhase.None
+    snapshotFlow { (if (entry.route == null) 0 else entry.epoch) to (lifecycle.value == KeliverNavEntryLifecycle.Visible) }
+      .collect { (now, visible) ->
+        if (now == 0) {
+          visit = 0
+          seen = ShowPhase.None
+        } else {
+          if (now != visit) {
+            visit = now
+            seen = ShowPhase.None
+          }
+          if (visible) {
+            if (seen == ShowPhase.HiddenAfterShow) entry.visitShows++
+            seen = ShowPhase.Shown
+          } else if (seen == ShowPhase.Shown) {
+            seen = ShowPhase.HiddenAfterShow
+          }
+        }
+      }
+  }
   DisposableEffect(entry) {
     onDispose { controller.dispose(entry) }
   }
 }
+
+private enum class ShowPhase { None, Shown, HiddenAfterShow }
 
 /**
  * The entry's node, where `HostEntry` would be: a kind's entry (declaring its state and the epoch it
@@ -100,7 +132,13 @@ internal fun <R : Any> KindContent(
   env.frame.EntryContent {
     env.stateHolder.SaveableStateProvider(entry.nav.id) {
       val body: @Composable () -> Unit = {
-        env.frame.EpochRoot(epoch) { KindBody(entry, route) }
+        // A kind's shows are counted per VISIT, and its show effects belong to the visit (S4).
+        CompositionLocalProvider(
+          LocalKeliverNavEntryShows provides entry.visitShowsState,
+          LocalKeliverNavEntryVisit provides entry.epochState,
+        ) {
+          env.frame.EpochRoot(epoch) { KindBody(entry, route) }
+        }
       }
       if (context != null) CompositionLocalProvider(context, body) else body()
     }
