@@ -50,8 +50,8 @@ import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.LocalHostInput
 import dev.keliver.widget.compose.ProvideRootObjects
-import dev.keliver.widget.compose.observeHostInput
 import dev.keliver.widget.compose.keliverVisualModifierApplier
+import dev.keliver.widget.compose.observeHostInput
 import kotlin.reflect.KClass
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
