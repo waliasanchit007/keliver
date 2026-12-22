@@ -87,8 +87,6 @@ data class Recognized(
   /** Why each RawCode node is not grammar, in source order — the screen's diagnostics. */
   val rawReasons: List<String> = emptyList(),
   internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
-  /** NF5 B2: the kind declarations the file makes at its top level ([KindSyntax]), kept as written by write-back. */
-  internal val kinds: List<KindDeclaration> = emptyList(),
   /** NF5 B2: the screen takes a kind's nullable route (`route: A?`): write-back reads and spells a field null-safely. */
   internal val nullableRoute: Boolean = false,
 )
@@ -221,7 +219,6 @@ object Recognizer {
         (CondReader(screenCtx, lookup, { f -> if ('.' in f) null else screenCtx.fieldTypes[f] ?: screenCtx.undeclared }).read(t) as? CondRead.Ok)?.cond
       },
       bindingsParam, walk.rawReasons.toList(), walk.rawReasonByHandle.toMap(),
-      kinds = KindSyntax.declarations(file),
       nullableRoute = nullableRoute,
     )
   }

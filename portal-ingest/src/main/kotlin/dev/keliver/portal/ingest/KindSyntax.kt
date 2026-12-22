@@ -63,6 +63,9 @@ internal data class KindDeclaration(
   }
 }
 
+/** NF5 B2: the kind declarations the recognized file makes at its top level, kept as written by write-back. */
+internal val Recognized.kinds: List<KindDeclaration> get() = file?.let(KindSyntax::declarations).orEmpty()
+
 internal object KindSyntax {
   /** The kind declarations a file makes at its top level, in order. */
   fun declarations(file: KtFile): List<KindDeclaration> = file.declarations.filterIsInstance<KtProperty>().mapNotNull(::declaration)
