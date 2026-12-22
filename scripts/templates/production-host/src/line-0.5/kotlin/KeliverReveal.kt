@@ -38,8 +38,11 @@ internal object KeliverRevealCounts {
     }
     val key = if (detail == null || name == "nav.revealLive") "$name[$kind]" else "$name[$kind:$detail]"
     counts[key] = (counts[key] ?: 0) + 1
-    platformRevealMark("reveal.${tidy(key)}${if (name == "nav.revealLive") ".ms${detail ?: ""}" else ""}")
+    mark("reveal.${tidy(key)}${if (name == "nav.revealLive") ".ms${detail ?: ""}" else ""}")
   }
+
+  /** Where each report's timing line goes: the platform's `KeliverTiming.mark` (empty in a release build); a unit test replaces it. */
+  internal var mark: (String) -> Unit = ::platformRevealMark
 
   /** How often [name] happened, over every kind and detail. */
   fun count(name: String): Int = counts.entries.filter { it.key.startsWith("$name[") }.sumOf { it.value }
