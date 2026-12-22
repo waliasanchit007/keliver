@@ -32,7 +32,11 @@ import dev.keliver.ui.ThemeSnapshot
  * function), so they cannot ask "which composition am I in". Compositions of one guest share one host, hence one theme;
  * where they do not (two hosts' themes in one runtime) the last writer decides. Sources are touched on the guest's own
  * thread only.
+ *
+ * Host-side plumbing, behind [ExperimentalKeliverHostFeaturesApi] like the other host features: an app author reads
+ * a theme value through Compose's own API (`MaterialTheme`, `Color.luminance()`), never through this object.
  */
+@ExperimentalKeliverHostFeaturesApi
 public object ThemeSnapshotState {
   private var snapshot: ThemeSnapshot? by mutableStateOf(null)
 
