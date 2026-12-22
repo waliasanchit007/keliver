@@ -76,13 +76,26 @@ public class SectionSet(
 ) {
   private val byIndex = LinkedHashMap<Int, EntryComposition>()
 
+  /** A registered section whose composition is not created yet (lazy creation, [B1Env.lazySections]). */
+  private class Registration(val node: Any, val locals: () -> CompositionLocalContext?, val body: @Composable () -> Unit)
+
+  private val lazyPending = LinkedHashMap<Int, Registration>()
+
+  /** The sections' compositions CREATED so far (with lazy creation, fewer than registered until the last call). */
   public val compositions: List<EntryComposition> get() = byIndex.values.toList()
 
-  /** Whether a section is registered and not yet composed and applied. */
-  public fun hasPending(): Boolean = byIndex.values.any { !it.isComplete }
+  /** Whether a section is registered and not yet composed and applied (a lazy one not yet created counts). */
+  public fun hasPending(): Boolean = lazyPending.isNotEmpty() || byIndex.values.any { !it.isComplete }
+
+  /** How many registered sections are not yet composed and applied, created or not. */
+  public fun pendingCount(): Int = lazyPending.size + byIndex.values.count { !it.isComplete }
 
   internal fun register(index: Int, node: Any, locals: () -> CompositionLocalContext?, body: @Composable () -> Unit) {
-    if (index in byIndex) return
+    if (index in byIndex || index in lazyPending) return
+    if (prepared && env.sliced && env.lazySections) {
+      lazyPending[index] = Registration(node, locals, body)
+      return
+    }
     val c = EntryComposition(mainApplier, node, env.loopScope(), env.effects)
     byIndex[index] = c
     if (prepared && env.sliced) {
@@ -94,11 +107,27 @@ public class SectionSet(
   }
 
   internal fun unregister(index: Int) {
+    lazyPending.remove(index)
     byIndex.remove(index)?.dispose()
   }
 
-  /** One call: the next uncomposed section is composed (to [shouldPause]) and, when complete, applied. */
+  /**
+   * One call: the next uncomposed section is composed (to [shouldPause]) and, when complete, applied.
+   * With lazy creation its composition (recomposer, job, coroutine) is created here, in this call.
+   *
+   * Do not touch a map entry after removing it: the JVM's `LinkedHashMap` tolerates it and the guest's JavaScript
+   * map throws `ConcurrentModificationException` ("the backing map has been modified after this entry was
+   * obtained"). The first version of this method did, and passed every host test; only the QuickJS profile run
+   * (`b1sec=1`) found it. A change to this class needs that run, not only the JVM tests.
+   */
   public fun sliceNext(shouldPause: ShouldPauseCallback): Boolean {
+    val firstKey = lazyPending.keys.firstOrNull()
+    if (firstKey != null && byIndex.values.all { it.isComplete }) {
+      val r = lazyPending.remove(firstKey)!!
+      val c = EntryComposition(mainApplier, r.node, env.loopScope(), env.effects)
+      byIndex[firstKey] = c
+      c.startPaused(r.locals, r.body)
+    }
     val next = byIndex.values.firstOrNull { !it.isComplete } ?: return true
     return next.slice(shouldPause) && !hasPending()
   }
@@ -110,6 +139,7 @@ public class SectionSet(
   public fun dispose() {
     byIndex.values.forEach { it.dispose() }
     byIndex.clear()
+    lazyPending.clear()
   }
 }
 

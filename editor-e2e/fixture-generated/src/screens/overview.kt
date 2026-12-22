@@ -180,5 +180,6 @@ fun OverviewScreen(b: OverviewScreenBindings) {
 /** The round-trip boundary: implement this by hand; the portal never touches it. */
 interface OverviewScreenBindings {
   val subtitle: String
+  fun archive()
   fun restock()
 }
