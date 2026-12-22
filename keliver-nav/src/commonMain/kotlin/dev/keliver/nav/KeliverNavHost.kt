@@ -203,12 +203,14 @@ public fun <R : Any> KeliverNavHost(
  * effect that outlives the visit to make the park check dispose the entry. When the preparation runs is the
  * [KeliverNavController.preparationGate]'s: the default is at once.
  */
+@OptIn(ExperimentalKeliverNavRetentionApi::class)
 @ExperimentalKeliverNavKindApi
 @Composable
 public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind: KeliverNavKind<R, *>) {
   val owner = LocalKeliverNavEntry.current
-  DisposableEffect(controller, kind, owner) {
-    val wanted = controller.kindController.want(kind, owner)
+  val lifecycle = LocalKeliverNavEntryLifecycle.current
+  DisposableEffect(controller, kind, owner, lifecycle) {
+    val wanted = controller.kindController.want(kind, owner, lifecycle)
     onDispose { controller.kindController.unwant(wanted) }
   }
 }

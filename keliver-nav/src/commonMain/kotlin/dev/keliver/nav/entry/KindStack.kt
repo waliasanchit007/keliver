@@ -23,10 +23,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.KeliverNavDiscardReason
+import dev.keliver.nav.KeliverNavDropReason
 import dev.keliver.nav.KeliverNavEntryLifecycle
 import dev.keliver.nav.KeliverNavEntryState
 import dev.keliver.nav.KeliverNavIdle
@@ -178,10 +179,15 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
   val idle = controller.gate as? KeliverNavIdle
   if (idle != null) {
     LaunchedEffect(controller, idle) {
-      idle.start(this)
-      val own = idle.ownStates()
-      val handle = Snapshot.registerApplyObserver { changed, _ ->
-        if (!controller.ownWrites && changed.any { it !in own }) idle.guestChanged()
+      // The gate keeps ONE apply observer and ONE timer for all the hosts that share it; this host only says whose writes
+      // are its own and takes itself away when it leaves.
+      idle.start(this, { controller.ownWrites }) { reason ->
+        controller.discardAll(
+          when (reason) {
+            KeliverNavDiscardReason.MemoryPressure -> KeliverNavDropReason.MemoryPressure
+            KeliverNavDiscardReason.Background -> KeliverNavDropReason.Background
+          },
+        )
       }
       try {
         snapshotFlow { controller.reprepareCandidate() }.collect { kind ->
@@ -191,8 +197,7 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
           }
         }
       } finally {
-        handle.dispose()
-        idle.stop()
+        idle.stop(this)
       }
     }
   }

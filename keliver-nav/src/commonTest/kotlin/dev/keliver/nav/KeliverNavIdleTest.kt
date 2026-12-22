@@ -41,12 +41,25 @@ import kotlinx.coroutines.test.runTest
  */
 @OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
 class KeliverNavIdleTest {
+  /** The test scheduler's virtual clock as a time source: the gate's timer measures with it, never the real one. */
+  private fun TestScope.virtualClock(): TimeSource = object : TimeSource {
+    override fun markNow(): TimeMark {
+      val start = testScheduler.currentTime
+      return object : TimeMark {
+        override fun elapsedNow() = (testScheduler.currentTime - start).milliseconds
+      }
+    }
+  }
+
   private fun TestScope.rig(
     idle: KeliverNavIdle,
     extraKinds: List<KeliverNavKind<KRoute, *>> = emptyList(),
+    plain: @Composable () -> Unit = { Leaf("other") },
+    isolated: Boolean = false,
     content: @Composable (KRoute.Profile?) -> Unit = { route -> Leaf("profile:${route?.id}") },
   ): KindRig {
-    val r = KindRig(this, extraKinds = extraKinds, prepareInHome = true, content = content)
+    idle.timeSource = virtualClock()
+    val r = KindRig(this, extraKinds = extraKinds, isolated = isolated, prepareInHome = true, plain = plain, content = content)
     r.nav.preparationGate = idle // before the first frame: no call has run
     r.h.settle(3)
     return r
@@ -238,18 +251,33 @@ class KeliverNavIdleTest {
   @Test
   fun aParkThatPassesItsCheckStartsTheBoundOver() = runTest {
     val idle = KeliverNavIdle(ready = { true }, maxReprepares = 1)
-    val r = rig(idle)
+    var leak = true
+    val r = rig(
+      idle,
+      content = { route ->
+        Leaf("profile:${route?.id}")
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(route) {
+          if (route != null && leak) scope.launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() }
+        }
+      },
+    )
     try {
-      repeat(3) {
-        r.quiet()
-        r.nav.discard(r.kind) // dropped (counts)
+      fun visit() {
         r.quiet()
         r.nav.navigate(KRoute.Profile(7))
         r.h.settle()
-        r.nav.pop() // a clean park: the count starts over
+        r.nav.pop()
         r.h.settle()
       }
-      assertEquals(0, r.nav.kindController.repreparationsOf(r.kind))
+      // One leaked park in a row is allowed (the bound is 1), then a clean park starts the count over: three rounds in all.
+      repeat(3) {
+        leak = true
+        visit() // leaks: prepared again
+        leak = false
+        visit() // the entry prepared again parks clean: the bound starts over
+      }
+      assertEquals(3, r.nav.kindController.leakedParks)
       assertTrue(r.recorded.events.none { it.startsWith("stopped") }, "${r.recorded.events}")
     } finally {
       r.close()
@@ -281,8 +309,8 @@ class KeliverNavIdleTest {
   }
 
   @Test
-  fun memoryPressureDropsEverythingAndNothingIsPreparedUntilTheAppIsBackInFront() = runTest {
-    val idle = KeliverNavIdle(ready = { true })
+  fun memoryPressureDropsEverythingAndHoldsForTheHoldOrUntilTheNextReturnToTheFront() = runTest {
+    val idle = KeliverNavIdle(ready = { true }, memoryHoldMillis = 60_000)
     val r = rig(idle)
     try {
       r.quiet()
@@ -290,15 +318,36 @@ class KeliverNavIdleTest {
       idle.memoryPressure()
       r.h.settle(2)
       assertEquals(listOf("dropped profile MemoryPressure 2"), r.recorded.events.filter { it.startsWith("dropped") })
-      r.quiet(60_000)
-      assertTrue(r.nav.kindController.prepared.isEmpty(), "memory is low: held")
+      r.quiet(59_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "memory is low: held for the hold")
+      idle.memoryPressure() // a new warning restarts the hold
+      r.quiet(59_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "restarted: 118 s after the first warning, still held")
+      r.quiet(1_000) // 60 s after the second warning: the hold is over; the quiet period starts now
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      r.quiet(301)
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again: the hold ended by itself, then a quiet period")
+      assertEquals(1, r.nav.kindController.repreparationsOf(r.kind))
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun theNextReturnToTheFrontEndsTheHoldEarly() = runTest {
+    val idle = KeliverNavIdle(ready = { true }, memoryHoldMillis = 60_000)
+    val r = rig(idle)
+    try {
+      r.quiet()
+      idle.memoryPressure()
+      r.quiet(5_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "5 s into the hold")
       idle.appInFront(false)
-      idle.appInFront(true)
+      idle.appInFront(true) // the return to the front, 5 s into a 60 s hold
       r.quiet(299, 2)
       assertTrue(r.nav.kindController.prepared.isEmpty())
       r.quiet(2)
-      assertEquals(1, r.nav.kindController.prepared.size, "prepared again, after a quiet period in front")
-      assertEquals(1, r.nav.kindController.repreparationsOf(r.kind))
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again after a quiet period, with 55 s of hold left")
     } finally {
       r.close()
     }
@@ -343,13 +392,497 @@ class KeliverNavIdleTest {
       assertEquals(listOf("profile", "order"), r.nav.kindController.prepared.map { it.kind.id }, "the third waits: two at most")
       r.quiet(60_000)
       assertEquals(2, r.nav.kindController.prepared.size)
-      r.nav.discard(orders) // a place frees up: the kind that is wanted first and has no entry, then the third
-      r.quiet(301, 12)
-      assertEquals(listOf("profile", "order"), r.nav.kindController.prepared.map { it.kind.id })
-      r.nav.discard(r.kind)
-      r.nav.discard(orders)
+      r.nav.discardAll(KeliverNavDiscardReason.Background) // both places free up: the composed order decides, not the third
       r.quiet(301, 12)
       assertEquals(listOf("profile", "order"), r.nav.kindController.prepared.map { it.kind.id }, "the composed order again")
+    } finally {
+      r.close()
+    }
+  }
+
+  // --- The bound counts leaked parks only; taps have a cap of their own ---
+
+  @Test
+  fun tripsToTheBackgroundNeverCountAgainstTheBound() = runTest {
+    val idle = KeliverNavIdle(ready = { true }, maxReprepares = 1)
+    val r = rig(idle)
+    try {
+      repeat(5) {
+        r.quiet()
+        assertEquals(1, r.nav.kindController.prepared.size, "prepared again after trip $it")
+        idle.appInFront(false)
+        r.h.settle(2)
+        assertTrue(r.nav.kindController.prepared.isEmpty())
+        idle.appInFront(true)
+      }
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size, "five trips later the kind is still on")
+      assertTrue(r.recorded.events.none { it.startsWith("stopped") }, "${r.recorded.events}")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun tapDropsHaveACapOfTheirOwnAndASuccessfulBindStartsItOver() = runTest {
+    val idle = KeliverNavIdle(ready = { true }, maxTapReprepares = 2)
+    val r = rig(idle)
+    try {
+      fun halfPreparedThenTap() {
+        r.h.advance(301)
+        r.h.frame() // C0 only
+        r.nav.navigate(KRoute.Profile(7)) // the tap drops the half-prepared entry
+        r.h.settle()
+      }
+      halfPreparedThenTap() // tap drop 1
+      r.nav.pop()
+      r.h.settle(3)
+      r.quiet() // prepared again, whole
+      assertEquals(0, r.nav.pendingCalls)
+      r.nav.navigate(KRoute.Profile(7)) // a successful bind: the taps start over
+      r.h.settle()
+      r.nav.pop() // parked, clean
+      r.h.settle()
+      idle.appInFront(false) // dropped for the background
+      r.h.settle(2)
+      idle.appInFront(true)
+      halfPreparedThenTap() // tap drop 1 again, not 2
+      r.nav.pop()
+      r.h.settle(3)
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size, "the bind started the count over: prepared again")
+      // Two taps in a row with no bind between: the cap (2) is used up.
+      r.nav.discardAll(KeliverNavDiscardReason.Background)
+      r.h.settle(2)
+      halfPreparedThenTap() // 2
+      r.nav.pop()
+      r.h.settle(3)
+      r.quiet(10_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "second tap in a row: the kind opens inline from now on")
+      assertEquals(1, r.recorded.events.count { it.startsWith("stopped") }, "${r.recorded.events}")
+    } finally {
+      r.close()
+    }
+  }
+
+  // --- The cap on the wait ---
+
+  @Test
+  fun aGuestThatWritesStateEveryFrameOpensTheGateAtTheCap() = runTest {
+    var tick by mutableStateOf(0)
+    val r = rig(KeliverNavIdle(ready = { true }, maxWaitMillis = 1_000))
+    try {
+      repeat(56) { // 896 ms of a write per frame
+        tick++
+        r.h.advance(16)
+        r.h.frame()
+      }
+      assertEquals(emptyList(), r.calls(), "896 ms in: the quiet period never came, the cap has not")
+      repeat(14) { // up to 1120 ms
+        tick++
+        r.h.advance(16)
+        r.h.frame()
+      }
+      assertEquals(2, r.calls().size, "the cap opened it at 1000 ms, and later writes did not close it again")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aGuestThatWritesEvery200MillisOpensAtTheCap() = runTest {
+    var tick by mutableStateOf(0)
+    val r = rig(KeliverNavIdle(ready = { true }, maxWaitMillis = 1_000))
+    try {
+      repeat(4) { // 800 ms
+        tick++
+        r.h.advance(200)
+        r.h.settle(1)
+      }
+      assertEquals(emptyList(), r.calls())
+      repeat(2) {
+        tick++
+        r.h.advance(200)
+        r.h.settle(2)
+      }
+      assertEquals(2, r.calls().size, "1200 ms: the 300 ms quiet period never passed, the cap did")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aFingerHeldDownForTwoMinutesNeverOpensIt() = runTest {
+    var tick by mutableStateOf(0)
+    val idle = KeliverNavIdle(ready = { true }, maxWaitMillis = 1_000)
+    val r = rig(idle)
+    try {
+      idle.userInputActive(true)
+      repeat(120) { // a write per second for two minutes
+        tick++
+        r.h.advance(1_000)
+        r.h.settle(1)
+      }
+      assertEquals(emptyList(), r.calls(), "input holds it for as long as it lasts, the cap does not apply")
+      idle.userInputActive(false)
+      r.quiet()
+      assertEquals(2, r.calls().size)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun theCapIsCountedFromReadyIfLater() = runTest {
+    var data by mutableStateOf(false)
+    val r = rig(KeliverNavIdle(ready = { data }, maxWaitMillis = 1_000))
+    try {
+      r.quiet(5_000) // long past the cap since the start
+      assertEquals(emptyList(), r.calls())
+      data = true // ready: a change, and the cap is counted from here
+      r.h.advance(0)
+      r.h.settle(2)
+      r.quiet(299, 2)
+      assertEquals(emptyList(), r.calls(), "ready now: a quiet period, not an open gate")
+      r.quiet(2)
+      assertEquals(2, r.calls().size)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun oneTimerMeasuresTheTimeSinceTheLastChangeNotOnePerApply() = runTest {
+    var tick by mutableStateOf(0)
+    val idle = KeliverNavIdle(ready = { true })
+    val r = rig(idle)
+    try {
+      r.quiet()
+      val before = idle.timersStarted
+      repeat(100) {
+        tick++
+        Snapshot.sendApplyNotifications()
+        r.h.advance(2)
+      }
+      assertEquals(1, idle.timersStarted - before, "100 applies, one timer")
+    } finally {
+      r.close()
+    }
+  }
+
+  // --- One gate, several controllers ---
+
+  @Test
+  fun oneGateSharedByTwoHostsDropsInBothAndOpensForTheOneThatStays() = runTest {
+    val idle = KeliverNavIdle(ready = { true })
+    val one = rig(idle)
+    val two = rig(idle)
+    try {
+      fun settle(frames: Int = 6) {
+        one.h.settle(frames)
+        two.h.settle(frames)
+      }
+      one.h.advance(301)
+      settle()
+      assertEquals(1, one.nav.kindController.prepared.size)
+      assertEquals(1, two.nav.kindController.prepared.size)
+      idle.memoryPressure()
+      settle(2)
+      assertTrue(one.nav.kindController.prepared.isEmpty() && two.nav.kindController.prepared.isEmpty(), "both dropped, not only the last")
+      assertEquals(2, idle.hostCount)
+      one.hostShown = false // the first host leaves
+      settle()
+      assertEquals(1, idle.hostCount)
+      assertTrue(idle.observerRegistered)
+      idle.appInFront(false)
+      idle.appInFront(true)
+      one.h.advance(301)
+      settle()
+      assertEquals(1, two.nav.kindController.prepared.size, "the host that stays still gets its gate opened")
+      two.hostShown = false
+      settle()
+      assertEquals(0, idle.hostCount)
+      assertFalse(idle.observerRegistered, "the last host left: no apply observer")
+      assertFalse(idle.timerRunning, "and no timer")
+    } finally {
+      one.close()
+      two.close()
+    }
+  }
+
+  @Test
+  fun twoHostsWithAGateEachDoNotTouchEachOther() = runTest {
+    val a = KeliverNavIdle(ready = { true })
+    val b = KeliverNavIdle(ready = { true })
+    val one = rig(a)
+    val two = rig(b)
+    try {
+      one.h.advance(301)
+      one.h.settle(6)
+      two.h.settle(6)
+      a.memoryPressure()
+      one.h.settle(2)
+      two.h.settle(2)
+      assertTrue(one.nav.kindController.prepared.isEmpty())
+      assertEquals(1, two.nav.kindController.prepared.size, "the other gate's controller is not dropped")
+      one.hostShown = false
+      one.h.settle(3)
+      assertEquals(0, a.hostCount)
+      assertFalse(a.observerRegistered)
+      assertEquals(1, b.hostCount)
+      assertTrue(b.observerRegistered)
+    } finally {
+      one.close()
+      two.close()
+    }
+  }
+
+  @Test
+  fun aControllerRecreatedOnACodeSwapTakesTheGateOverWithoutTheOldOneLingering() = runTest {
+    val idle = KeliverNavIdle(ready = { true })
+    val old = rig(idle)
+    val fresh: KindRig
+    try {
+      old.h.advance(301)
+      old.h.settle(6)
+      old.hostShown = false // the swap: the old host and controller are gone
+      old.h.settle(3)
+      assertEquals(0, idle.hostCount)
+      fresh = rig(idle) // a new controller, the same gate
+    } catch (e: Throwable) {
+      old.close()
+      throw e
+    }
+    try {
+      fresh.h.advance(301)
+      fresh.h.settle(6)
+      assertEquals(1, idle.hostCount)
+      idle.memoryPressure()
+      fresh.h.settle(2)
+      assertTrue(fresh.nav.kindController.prepared.isEmpty())
+      assertEquals(listOf("dropped profile MemoryPressure 2"), fresh.recorded.events.filter { it.startsWith("dropped") })
+      assertEquals(emptyList(), old.recorded.events.filter { it.contains("MemoryPressure") }, "the old controller is not reached")
+    } finally {
+      old.close()
+      fresh.close()
+    }
+  }
+
+  @Test
+  fun replacingAControllersGateDetachesTheOldOne() = runTest {
+    val first = KeliverNavIdle(ready = { true })
+    val second = KeliverNavIdle(ready = { true })
+    val r = rig(first)
+    try {
+      r.h.advance(301)
+      r.h.settle(6)
+      assertEquals(1, first.hostCount)
+      r.nav.preparationGate = second
+      r.h.settle(3)
+      assertEquals(0, first.hostCount)
+      assertFalse(first.observerRegistered)
+      assertEquals(1, second.hostCount)
+      assertEquals(1, r.nav.kindController.prepared.size)
+      first.memoryPressure() // the old gate can no longer discard this controller's kinds
+      r.h.settle(2)
+      assertEquals(1, r.nav.kindController.prepared.size)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aGateInstalledAfterAPreparationBeganTakesOverTheRest() = runTest {
+    val idle = KeliverNavIdle(ready = { true })
+    idle.timeSource = virtualClock()
+    val r = KindRig(this, prepareInHome = true, content = { Leaf("profile") })
+    try {
+      r.h.frame() // the default gate: C0 runs at once
+      assertEquals(listOf("call profile 0 0"), r.calls())
+      r.nav.preparationGate = idle // installed mid-preparation: C1 now waits for a quiet period
+      r.h.settle(6)
+      assertEquals(1, r.calls().size)
+      r.quiet(299, 3)
+      assertEquals(1, r.calls().size)
+      r.quiet(2)
+      assertEquals(2, r.calls().size)
+      assertEquals(0, r.nav.pendingCalls)
+    } finally {
+      r.close()
+    }
+  }
+
+  // --- The two-call preparation, under both dispatchers the harness has ---
+
+  private fun twoCallPreparationFinishesOneQuietPeriodPlusTwoFramesLater(isolated: Boolean) = runTest {
+    val r = rig(KeliverNavIdle(ready = { true }), isolated = isolated)
+    try {
+      r.h.advance(300) // the quiet period
+      assertEquals(emptyList(), r.calls(), "before the frames")
+      r.h.frame() // C0
+      assertEquals(listOf("call profile 0 0"), r.calls())
+      r.h.frame() // C1
+      assertEquals(listOf("call profile 0 0", "call profile 1 0"), r.calls())
+      assertEquals(0, r.nav.pendingCalls, "one quiet period plus two frames")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aTwoCallPreparationFinishesOneQuietPeriodPlusTwoFramesLater() = twoCallPreparationFinishesOneQuietPeriodPlusTwoFramesLater(false)
+
+  @Test
+  fun aTwoCallPreparationFinishesOneQuietPeriodPlusTwoFramesLaterUnderAnIsolatedRecomposer() =
+    twoCallPreparationFinishesOneQuietPeriodPlusTwoFramesLater(true)
+
+  // --- Which screen asked ---
+
+  @Test
+  fun aReadyThatAnswersFalseWithoutReadingStateRaisesTheDebugError() = runTest {
+    var plain = false // a plain var: nothing can wake the gate when it turns true
+    val r = rig(KeliverNavIdle(ready = { plain }))
+    try {
+      r.quiet(5_000)
+      assertEquals(1, r.nav.kindController.debugErrors.count { "snapshot state" in it }, "${r.nav.kindController.debugErrors}")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aReadyThatReadsSnapshotStateRaisesNoError() = runTest {
+    val data = mutableStateOf(false)
+    val r = rig(KeliverNavIdle(ready = { data.value }))
+    try {
+      r.quiet(5_000)
+      assertEquals(emptyList(), r.nav.kindController.debugErrors)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun theAppsOwnDiscardIsNotUndoneUntilTheScreenIsEnteredAgain() = runTest {
+    val r = rig(KeliverNavIdle(ready = { true }))
+    try {
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size)
+      r.nav.discard(r.kind)
+      r.quiet(60_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "discarded by the app: stays dropped while the screen stays")
+      // Entering the screen again composes a new KeliverNavPrepare, which asks for the kind again: push enough screens for
+      // Home to leave the retention window (depth 2), then come back.
+      repeat(3) {
+        r.nav.navigate(KRoute.Plain)
+        r.h.settle(3)
+      }
+      repeat(3) {
+        r.nav.pop()
+        r.h.settle(3)
+      }
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size, "the screen was entered again")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aKindIsNotPreparedAgainWhileItsOwnDetailIsOnTheStackWithNoOwner() = runTest {
+    val idle = KeliverNavIdle(ready = { true })
+    idle.timeSource = virtualClock()
+    val r = KindRig(this, content = { Leaf("profile") }) // KeliverNavPrepare outside any entry
+    r.nav.preparationGate = idle
+    try {
+      r.prepare()
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size)
+      r.nav.navigate(KRoute.Profile(7)) // bound
+      r.h.settle(3)
+      idle.appInFront(false)
+      idle.appInFront(true)
+      r.quiet(5_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "its own detail is on screen: nothing is prepared behind it")
+      r.nav.pop() // parked, not disposed
+      r.h.settle(3)
+      assertEquals(1, r.nav.kindController.prepared.size)
+      assertEquals(1, r.recorded.events.count { it.startsWith("parked") })
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aListRetainedUnderADetailDoesNotPrepareUntilItIsVisibleAgain() = runTest {
+    val idle = KeliverNavIdle(ready = { true })
+    val r = rig(idle)
+    try {
+      r.quiet()
+      r.nav.navigate(KRoute.Plain) // Home stays retained and hidden
+      r.h.settle(3)
+      idle.appInFront(false)
+      r.h.settle(2)
+      idle.appInFront(true)
+      r.quiet(10_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "the list is not on screen")
+      r.nav.pop()
+      r.h.settle(3)
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size, "visible again")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aKindPreparedFromTwoScreensIsPreparedWhileEitherIsVisible() = runTest {
+    val idle = KeliverNavIdle(ready = { true })
+    lateinit var holder: KindRig
+    val r = rig(idle, plain = { KeliverNavPrepare(holder.nav, holder.kind) })
+    holder = r
+    try {
+      r.nav.navigate(KRoute.Plain) // Home (hidden) and Plain (visible) both ask for the kind
+      r.h.settle(3)
+      idle.appInFront(false)
+      r.h.settle(2)
+      idle.appInFront(true)
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size, "Plain asks for it and is visible")
+      r.nav.navigate(KRoute.Profile(3)) // bound: the kind is on the stack, both screens are covered
+      r.h.settle(3)
+      idle.appInFront(false)
+      r.h.settle(2)
+      idle.appInFront(true)
+      r.quiet(10_000)
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aNestedHostsScreenPreparesAgainBecauseItsOwnEntryIsVisible() = runTest {
+    val inner = KeliverNavController<KRoute>(KRoute.Home)
+    lateinit var outer: KindRig
+    val idle = KeliverNavIdle(ready = { true })
+    val r = rig(
+      idle,
+      plain = {
+        KeliverNavHost(inner, KeliverNavRetention(KFrame, 2), { KeliverNavEntryRetention.Retain }) {
+          KeliverNavPrepare(outer.nav, outer.kind)
+        }
+      },
+    )
+    outer = r
+    try {
+      r.nav.navigate(KRoute.Plain) // the inner host is on screen; its entry is not the outer stack's top
+      r.h.settle(3)
+      idle.appInFront(false)
+      r.h.settle(2)
+      idle.appInFront(true)
+      r.quiet()
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again from inside the nested host")
     } finally {
       r.close()
     }
