@@ -254,6 +254,14 @@ internal object CallFrames {
 }
 
 /**
+ * Whether a guest modifier element is the semantics block that carries [tag] (the destination's `testTag`). The element the HOST
+ * receives is the generated `ExtraSemanticsImpl` (the schema's `ExtraSemantics` is the guest's class), so the name is a PREFIX: the
+ * first two dry runs compared it exactly, no decoration was ever applied, and the destination probe read the data's own draw
+ * (RevealDestinationProbeTest in `keliver-compose-core-composeui` shows both, on the real container).
+ */
+internal fun isDestinationTag(simpleName: String, text: String, tag: String): Boolean = simpleName.startsWith("ExtraSemantics") && text.contains(tag)
+
+/**
  * The first frame in which a node of the DESTINATION is drawn: the open's own first draw (README section 4). Every arm reports
  * it the same way: [hit] is called from inside the frame's traversal by whatever the arm draws the destination with (the core
  * guest: the destination root's decoration, which runs in the layout and the draw of a SHOWN entry, never of a hidden one; native
@@ -274,8 +282,11 @@ internal class DestinationProbe(private val clockUs: () -> Long, private val pos
     armed = true
   }
 
+  /** A back or a reload has no destination: nothing of an earlier open is left to be read as its first draw (the second dry run's negative fields). */
   fun disarm() {
     armed = false
+    firstUs = 0L
+    endUs = 0L
   }
 
   /** Main thread, inside a frame's traversal. */

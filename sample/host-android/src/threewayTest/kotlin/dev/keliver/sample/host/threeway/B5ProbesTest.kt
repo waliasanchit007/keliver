@@ -142,6 +142,30 @@ class B5ProbesTest {
     assertEquals(0L, probe.firstUs)
   }
 
+  @Test fun theGeneratedSemanticsElementIsTheDestinationNotOnlyAnExactClassName() {
+    // The host receives ExtraSemanticsImpl: the first two dry runs matched "ExtraSemantics" exactly and never decorated anything.
+    val text = """ExtraSemantics(block=[{"c":940,"a":{"testTag":"b5.dest"}}], mergeDescendants=false)"""
+    assertEquals(true, isDestinationTag("ExtraSemanticsImpl", text, "b5.dest"))
+    assertEquals(true, isDestinationTag("ExtraSemantics", text, "b5.dest"))
+    assertEquals(false, isDestinationTag("ExtraSemanticsImpl", """ExtraSemantics(block=[{"a":{"testTag":"row"}}])""", "b5.dest"))
+    assertEquals(false, isDestinationTag("GenClickable1Impl", text, "b5.dest"))
+  }
+
+  @Test fun aBackOrReloadKeepsNothingOfTheLastOpensFirstDraw() {
+    var now = 0L
+    val probe = DestinationProbe({ now }, { it() })
+    probe.arm()
+    now = 5_000
+    probe.hit()
+    assertEquals(5_000L, probe.firstUs)
+    probe.disarm() // the next step is a back
+    assertEquals(0L, probe.firstUs)
+    assertEquals(0L, probe.endUs)
+    now = 9_000
+    probe.hit() // a draw of the back's frame is not a destination
+    assertEquals(0L, probe.firstUs)
+  }
+
   @Test fun theAimedTapGoesDownAtTheStartOfTheFrameAfterTheFirstLongOne() {
     val a = TapAimer(longUs = 8_000, capUs = 3_000_000)
     a.arm(1_000_000, requireLong = true)

@@ -1029,7 +1029,7 @@ class ThreewayActivity : ComponentActivity() {
   /** The core guest's tagged destination root (CoreThreewayApp's `testTag`, arriving as `ExtraSemantics`) gets [destinationModifier]. */
   private val destinationDecorator = WidgetDecorator { modifier ->
     var tagged = false
-    modifier.forEach { if (it.javaClass.simpleName == "ExtraSemantics" && it.toString().contains(DEST_TAG)) tagged = true }
+    modifier.forEach { if (isDestinationTag(it.javaClass.simpleName, it.toString(), DEST_TAG)) tagged = true }
     if (tagged) destinationModifier else null
   }
 
