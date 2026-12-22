@@ -1001,8 +1001,17 @@ M fillParentMaxWidth#28 .fillParentMaxWidth scopes=lazy:item,lazy:items,lazy:ite
 M fillParentMaxHeight#29 .fillParentMaxHeight scopes=lazy:item,lazy:items,lazy:itemsIndexed
   fraction: Double (Float)
 M animateItem#30 .animateItem scopes=lazy:item,lazy:items,lazy:itemsIndexed
+  fadeInSpec: Code (FiniteAnimationSpec)
+  placementSpec: Code (FiniteAnimationSpec)
+  fadeOutSpec: Code (FiniteAnimationSpec)
 M animateItem#60 .animateItem
+  fadeInSpec: Code (FiniteAnimationSpec)
+  placementSpec: Code (FiniteAnimationSpec)
+  fadeOutSpec: Code (FiniteAnimationSpec)
 M animateItem#61 .animateItem
+  fadeInSpec: Code (FiniteAnimationSpec)
+  placementSpec: Code (FiniteAnimationSpec)
+  fadeOutSpec: Code (FiniteAnimationSpec)
 M offset#31 .offset
   x: Dp (Dp)
   y: Dp (Dp)

@@ -744,8 +744,15 @@ class Emitter(
             generatedApiPkgs += d.mirrorPkg
           }
           ParamKind.VALUE -> if (c.defaultCase == DefaultCase.EXPRESSION) {
-            append("  val default_$n = ${c.param.defaultText}\n")
-            add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
+            // MS4-20c (§36.2): `spring(...)` has no type argument to infer from a Float's default, so the local is typed.
+            val local = if (TypeMap.modifierExplicitNull(d, c.param)) ": ${guestType(c.param.type)}" else ""
+            append("  val default_$n$local = ${c.param.defaultText}\n")
+            // MS4-20c (§36.2): a nullable spec says an explicit null with the wire class's marker (the property is not nullable).
+            if (TypeMap.modifierExplicitNull(d, c.param)) {
+              add("$n = $n?.wire ?: ${TypeMap.generic.getValue(c.param.type.fq)}.ExplicitNull")
+            } else {
+              add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
+            }
             add("${n}IsDefault = $n == default_$n")
           } else {
             add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
@@ -1533,7 +1540,14 @@ class Emitter(
             locals += "val $n = e.$n.replayAs<${t.fq}>() ?: return@run $receiver"
           } else if (c.defaultCase == DefaultCase.EXPRESSION) {
             imports += expressionImports(c.param.defaultText!!, d, mirror = false)
-            locals += "val $n = (if (e.${n}IsDefault) ${c.param.defaultText} else e.$n$conv)$anim"
+            locals += if (TypeMap.modifierExplicitNull(d, c.param)) {
+              // MS4-20c (§36.2): default, then an explicit null, then the spec.
+              // Typed: `spring(...)` in the first branch has no type argument to infer from.
+              "val $n: ${t.fq}<${t.args.joinToString(", ") { it.fq }}>? = " +
+                "if (e.${n}IsDefault) ${c.param.defaultText} else if (e.$n.isExplicitNull()) null else e.$n$conv"
+            } else {
+              "val $n = (if (e.${n}IsDefault) ${c.param.defaultText} else e.$n$conv)$anim"
+            }
           } else {
             locals += "val $n = e.$n$conv$anim"
           }
@@ -1983,7 +1997,9 @@ class Emitter(
         val n = c.param.name
         when (c.kind) {
           ParamKind.VALUE -> {
-            locals += "val $n = ${canvasValue(c, d, imports, missing = "return null")}"
+            // MS4-20c (§36.2): the canvas always draws Compose's default; `spring(...)` has no type argument to infer, so the local is typed.
+            val typed = if (TypeMap.modifierExplicitNull(d, c.param)) ": ${guestType(c.param.type)}" else ""
+            locals += "val $n$typed = ${canvasValue(c, d, imports, missing = "return null")}"
             args += "$n = $n"
           }
           ParamKind.EVENT -> args += "$n = a.action${c.param.type.functionParams.size}(\"$n\")"

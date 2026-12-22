@@ -251,9 +251,21 @@ public abstract interface class dev/keliver/compose/core/modifier/GenHorizontalS
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyGridItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getFadeInSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getFadeInSpecIsDefault ()Z
+	public abstract fun getFadeOutSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getFadeOutSpecIsDefault ()Z
+	public abstract fun getPlacementSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getPlacementSpecIsDefault ()Z
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getFadeInSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getFadeInSpecIsDefault ()Z
+	public abstract fun getFadeOutSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getFadeOutSpecIsDefault ()Z
+	public abstract fun getPlacementSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getPlacementSpecIsDefault ()Z
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemScopeFillParentMaxHeight1 : dev/keliver/Modifier$ScopedElement {
@@ -269,6 +281,12 @@ public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemSco
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyStaggeredGridItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getFadeInSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getFadeInSpecIsDefault ()Z
+	public abstract fun getFadeOutSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getFadeOutSpecIsDefault ()Z
+	public abstract fun getPlacementSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public abstract fun getPlacementSpecIsDefault ()Z
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenOffset1 : dev/keliver/Modifier$UnscopedElement {
