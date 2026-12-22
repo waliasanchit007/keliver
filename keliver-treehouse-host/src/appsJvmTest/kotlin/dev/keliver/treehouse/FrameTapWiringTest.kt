@@ -26,6 +26,7 @@ import com.example.redwood.testapp.testing.TextInputValue
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
+import dev.keliver.widget.EventBatch
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 
@@ -91,6 +92,38 @@ class FrameTapWiringTest {
     assertThat(tap.seenEvents).isGreaterThan(0)
     assertThat((view.views.single() as ButtonValue).text).isEqualTo("This is TreehouseTesterTestHappyPathStep2")
     assertThat(tap.log.last().startsWith("applied")).isTrue()
+
+    treehouseApp.stop()
+    treehouseApp.close()
+  }
+
+  /**
+   * NF5 B4c: what a widget sends inside [EventBatch.together] (a reveal and the click that follows it) reaches the guest through the
+   * same sink the tap wraps, in the order it was sent, and the guest then composes once with the last: the first event was not lost
+   * and not reordered behind the second.
+   */
+  @Test fun eventsSentTogetherReachTheGuestInTheOrderTheyWereSent() = runTest {
+    val tester = TreehouseTester(this)
+    val treehouseApp = tester.loadApp()
+    val content = tester.content(treehouseApp)
+    val view = tester.view()
+    val tap = LogTap(view)
+    view.frameTap = tap
+
+    content.bind(view)
+    content.awaitContent(1)
+
+    val textInput = view.views.single() as TextInputValue
+    val before = tap.seenEvents
+    EventBatch.together {
+      // The guest switches to the screen each text names: in this order the last one wins; reordered, the first would.
+      textInput.onChange!!.invoke("HostFeaturesTestReport")
+      textInput.onChange!!.invoke("TreehouseTesterTestHappyPathStep2")
+    }
+    assertThat(tap.seenEvents).isEqualTo(before + 2)
+    tester.sendFrame()
+    content.awaitContent(2)
+    assertThat((view.views.single() as ButtonValue).text).isEqualTo("This is TreehouseTesterTestHappyPathStep2")
 
     treehouseApp.stop()
     treehouseApp.close()

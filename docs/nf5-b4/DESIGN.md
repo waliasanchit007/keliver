@@ -87,6 +87,35 @@ the kind declaration itself is B2's. No other app code changes.
 - **The container never sends `reveal(t)`:** that is B4c's one task with the click. It sends `cancelReveal` and `revealLive`, and
   hands every effect to `revealEffectSink` (B4c, B4d, B4f).
 
+## 4c. What B4c decided (2026-12-22)
+
+- **Where the host decides "this click reveals": at the click's own lambda (option (a), restricted to two lambdas), not in the event
+  sink (option (b)).** The sink sees `(widget id, event tag, arguments)`. To tell the row's click from its long press, its trailing
+  button's click, a checkbox or a scroll it would need (1) a widget-by-id lookup the sink does not have, (2) a generated table of which
+  event tag is each widget's `onClick`, and (3) the handle of the row's `clickable` modifier, which only the modifier chain knows; and
+  it would serialize every event on the UI thread to read its tag. The generated renderer already holds the exact lambda Compose calls
+  for a real click (never for a press a scroll cancelled, a press that left the row, a disabled row, or a tap on a child), so it wraps
+  just two of them: the `clickable` modifier's `onClick` and a widget's own `onClick` event, in `RevealClick.click`
+  (`RevealClick.kt`). A widget with no mark gets the handler itself (`revealingClick` returns it, so Compose sees the same lambda); a
+  chain with no mark allocates nothing. Only a group that lists `RevealsPrepared` in `extraModifiers` (core) is emitted this way.
+- **The one task is `EventBatch.together`** (keliver-widget), not `UiEventSink.sendEvents(first, second)`: the container, in
+  keliver-compose-core-composeui, cannot reach the sink (protocol-host is not a main dependency of the renderer module). A sink that
+  can send several events in one task takes them from the open batch (`TreehouseAppContent`'s bridge does, one `launch`); one that
+  cannot sends them in order, one by one, which is what every other host did already.
+- **The entry's kind is a modifier of the entry (`ExtraEntryKind`, tag 520), not a property.** 3.2 says "that kind's entry" but nothing
+  on the wire named it. A property of `ExtraRetainedEntry` would be sent, as its default, with every entry of every app (the generated
+  composable sends defaults), breaking "an app without reveals sends the same bytes" (`RevealWireGoldenTest` caught it). The marker is
+  sent only where the host declares `keliver.nav.reveal@1`, on the entries of kinds.
+- **`revealsPrepared` is `@Composable`** (`Modifier.revealsPrepared(kind)` in keliver-nav-core-frame): it reads
+  `LocalKeliverNavRevealsPrepared`, which is true only inside a `KeliverNavHost` whose host declares the feature and whose app has
+  kinds. Elsewhere it returns the modifier unchanged.
+- **A press is "a click" exactly when Compose says so.** A long press on a `clickable` with no long-click handler still ends in
+  `onClick` in Compose, and so reveals here; the schema has no `combinedClickable`/`onLongClick` today, so "a row with a long-press
+  handler" cannot be written yet. The `combinedClickable` click is not wrapped (it does not exist in the schema).
+- **A marked row inside a kind's own content (a sub-composition)** finds the container through `LocalRevealHost`, which the
+  container provides around each entry's content; the kind's content is composed under that entry, so it works the same way (not tested
+  here: B4d).
+
 ## 5. Owner questions (each with a recommendation)
 
 1. **When do the templates declare `reveal@1`?** Recommendation: in B4f, together for Android and iOS, only after B4g's simulator check

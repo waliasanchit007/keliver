@@ -404,6 +404,34 @@ class RevealClickTest {
     }
   }
 
+  /**
+   * An app with kinds on a host that declares reveal, whose rows carry no `revealsPrepared`: no row mark is sent (tag 519), a row's
+   * click goes alone as before, and the only addition is one small kind marker on each kind's entry (tag 520), which a host reads at
+   * a tap and draws nothing from.
+   */
+  @Test
+  fun anAppWithoutTheModifierSendsNoRowMarkAndItsClickGoesAlone() = runComposeUiTest {
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = { rig -> Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { rig.nav.navigate(RevealRoute.Detail(1)) }) { GuestText("plain 1") } },
+      ),
+    )
+    try {
+      val wire = r.wireText()
+      assertFalse(wire.contains("10000519"), "no row mark")
+      assertEquals(1, Regex("10000520").findAll(wire).count(), "one kind marker, on the one kind's entry")
+      tap("plain 1")
+      assertEquals(1, r.tasks().size)
+      assertEquals(1, r.tasks().single().size)
+      assertEquals(null, r.container().revealMachine.state, "nothing was revealed")
+      guestFrame(r)
+      assertEquals(listOf<RevealRoute>(RevealRoute.List, RevealRoute.Detail(1)), r.nav.backstack)
+    } finally {
+      r.host.close()
+    }
+  }
+
   @Test
   fun aSecondTapWhileTheFirstIsOutstandingIsAnOrdinaryClick() = runComposeUiTest {
     val r = begin(RevealRig(features = reveal, list = rows))
