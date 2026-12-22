@@ -243,13 +243,24 @@ origin:
 | fails, and a bundle loaded before | the bundle pinned in Zipline's cache — the last one that loaded from the network — with its manifest verified again against the key; it stays in use until the process restarts |
 | fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again (Android: so does a Keliver screen that comes back to the front, and the default screen's Try again) |
 
-With nothing loaded before, a lookup request that gets no answer at all (no connection, no name, a
-connection closed before a response) is asked again on Android, a second after it fails, while one
-more fits in the 10 s (`lookupAgainAfter`, StartPolicy.kt): failing would show "No bundle", so a connection that stalls for a
-few seconds (a network coming up; an emulator's first seconds after boot, where one 5 s connect
-stalled while the system's own probes to Google took 7.8 s) still starts. With a bundle cached, the
-lookup is never asked again: the cached release is what a failed lookup shows, so it does not wait.
-An answer, an HTTP error too, is never asked again.
+With nothing loaded before and no kept crash-rollback bundle to start from, a lookup request whose
+connection STALLED or BROKE (a connect or read timeout, a connection refused or closed before a
+response) is asked again on Android, a second after it fails, at most twice, while one more fits in
+the 10 s (`askAgain` and `lookupAgainAfter`, StartPolicy.kt, tested with an injected clock and sleep):
+failing would show "No bundle", so a connection that stalls for a few seconds (a network coming up;
+an emulator's first seconds after boot, where one 5 s connect stalled while the system's own probes
+to Google took 7.8 s) still starts. Never asked again: with no active network at all (the screen
+says so at once, "Check your connection and try again.", and nothing is asked until the user comes
+back to the screen or taps Try again), after a TLS, cleartext-not-permitted or key refusal, after a
+name that does not resolve, or after any answer, an HTTP error included. With a bundle cached or a
+rollback bundle kept, nothing is asked again: that release is what a failed lookup shows, so it does
+not wait. A screen the app draws itself for "no bundle" gets no Try again button: it calls
+`host.start()` to look again, and an `onUnavailable` fallback is called again on each return to a
+screen still showing "no bundle". iOS has the same gap and is a follow-up (it needs a device or
+simulator run, `ios-host.yml`): about half a day, because `askAgain` is already in the shared
+StartPolicy.kt (pure Kotlin); iOS supplies its own classification of a stalled NSURLSession error
+(timed out, connection lost, cannot connect to host; not a TLS or ATS refusal) and the reachability
+check, and its own screen's retry.
 
 The cache is used only on that second row because of how Zipline 1.22 loads:
 it reads its cache *before* the network and only if the `FreshnessChecker`

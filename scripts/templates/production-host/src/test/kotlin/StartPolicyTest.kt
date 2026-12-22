@@ -2,6 +2,7 @@ package @@PACKAGE@@
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -456,18 +457,110 @@ class StartPolicyTest {
   }
 
   @Test
-  fun `a first start with nothing cached asks again within its budget, one with a cache does not`() {
-    // Nothing cached: after a request that got no answer, pause and ask again while the budget allows one more.
+  fun `lookupAgainAfter pauses while the budget, the count and the cache allow one more`() {
+    // Nothing cached: after a stall, pause and ask again while the budget allows one more.
     assertEquals(LOOKUP_AGAIN_PAUSE_MILLIS, lookupAgainAfter(nothingCached = true, leftMillis = 5_000))
     assertEquals(LOOKUP_AGAIN_PAUSE_MILLIS, lookupAgainAfter(nothingCached = true, leftMillis = LOOKUP_AGAIN_PAUSE_MILLIS + LOOKUP_AGAIN_LEAST_MILLIS))
     // Too little left for a pause and a request: give up ("No bundle").
     assertNull(lookupAgainAfter(nothingCached = true, leftMillis = LOOKUP_AGAIN_PAUSE_MILLIS + LOOKUP_AGAIN_LEAST_MILLIS - 1))
-    assertNull(lookupAgainAfter(nothingCached = true, leftMillis = 0))
     assertNull(lookupAgainAfter(nothingCached = true, leftMillis = -1))
-    // Something cached: never, whatever is left; the cached release shows at once.
+    // At most twice more than the first, whatever is left.
+    assertEquals(LOOKUP_AGAIN_PAUSE_MILLIS, lookupAgainAfter(nothingCached = true, leftMillis = 9_000, askedAgain = LOOKUP_ASKS_AGAIN_AT_MOST - 1))
+    assertNull(lookupAgainAfter(nothingCached = true, leftMillis = 9_000, askedAgain = LOOKUP_ASKS_AGAIN_AT_MOST))
+    // Something cached: never; the cached release shows at once.
     assertNull(lookupAgainAfter(nothingCached = false, leftMillis = 10_000))
-    // A first attempt that used the whole 5 s connect timeout leaves room for one more within the 10 s budget.
-    assertEquals(LOOKUP_AGAIN_PAUSE_MILLIS, lookupAgainAfter(nothingCached = true, leftMillis = 10_000 - 5_000))
+  }
+
+  /** A fake clock: the calls' own time and the sleeps move it; nothing reads the real one. */
+  private class Clock(var now: Long = 0L) {
+    val sleeps = mutableListOf<Long>()
+    val sleep: (Long) -> Unit = { sleeps += it; now += it }
+  }
+
+  private class Stall : Exception("stalled")
+  private class Refusal : Exception("a TLS or cleartext refusal")
+
+  private fun ask(
+    clock: Clock,
+    calls: MutableList<Long>,
+    results: List<() -> String>,
+    nothingCached: Boolean = true,
+    noNetwork: Boolean = false,
+  ): AskedAnswer<String> {
+    var i = 0
+    return askAgain(nothingCached, deadline = 10_000, now = { clock.now }, sleep = clock.sleep, noNetwork = { noNetwork }, stalled = { it is Stall }) {
+      calls += clock.now
+      results[i++]()
+    }
+  }
+
+  @Test
+  fun `a stall, then an answer, is asked again once and answers at attempt 2`() {
+    val clock = Clock()
+    val calls = mutableListOf<Long>()
+    val answered = ask(clock, calls, listOf({ clock.now += 5_000; throw Stall() }, { "index" }))
+    assertEquals("index", answered.value)
+    assertEquals(2, answered.asked)
+    assertEquals(listOf(0L, 6_000L), calls) // the first took 5 s, then the pause of 1 s
+    assertEquals(listOf(LOOKUP_AGAIN_PAUSE_MILLIS), clock.sleeps)
+  }
+
+  @Test
+  fun `three stalls give up after the third and throw the last`() {
+    val clock = Clock()
+    val calls = mutableListOf<Long>()
+    // Each stall takes 2 s here, so the count runs out before the budget does.
+    val stall: () -> String = { clock.now += 2_000; throw Stall() }
+    assertFailsWith<Stall> { ask(clock, calls, listOf(stall, stall, stall, { "never" })) }
+    assertEquals(1 + LOOKUP_ASKS_AGAIN_AT_MOST, calls.size)
+    assertEquals(listOf(LOOKUP_AGAIN_PAUSE_MILLIS, LOOKUP_AGAIN_PAUSE_MILLIS), clock.sleeps)
+  }
+
+  @Test
+  fun `stalls that use the budget stop asking before the count does`() {
+    val clock = Clock()
+    val calls = mutableListOf<Long>()
+    val stall: () -> String = { clock.now += 5_000; throw Stall() } // the connect timeout
+    assertFailsWith<Stall> { ask(clock, calls, listOf(stall, stall, stall)) }
+    // 0 → 5 s, a pause, 6 s → 11 s: past the 10 s deadline, so no third request.
+    assertEquals(2, calls.size)
+  }
+
+  @Test
+  fun `no active network is not asked again at all`() {
+    val clock = Clock()
+    val calls = mutableListOf<Long>()
+    assertFailsWith<Stall> { ask(clock, calls, listOf({ throw Stall() }), noNetwork = true) }
+    assertEquals(1, calls.size)
+    assertTrue(clock.sleeps.isEmpty())
+  }
+
+  @Test
+  fun `a TLS or cleartext refusal is not asked again`() {
+    val clock = Clock()
+    val calls = mutableListOf<Long>()
+    assertFailsWith<Refusal> { ask(clock, calls, listOf({ throw Refusal() })) }
+    assertEquals(1, calls.size)
+    assertTrue(clock.sleeps.isEmpty())
+  }
+
+  @Test
+  fun `an HTTP answer, a 404 included, is returned at attempt 1 and never asked again`() {
+    val clock = Clock()
+    val calls = mutableListOf<Long>()
+    // An HTTP answer is no throw: the loop hands it back as it is.
+    val answered = ask(clock, calls, listOf({ "404" }, { "never" }))
+    assertEquals("404", answered.value)
+    assertEquals(1, answered.asked)
+    assertEquals(1, calls.size)
+  }
+
+  @Test
+  fun `with something cached a stall is thrown at once`() {
+    val clock = Clock()
+    val calls = mutableListOf<Long>()
+    assertFailsWith<Stall> { ask(clock, calls, listOf({ throw Stall() }), nothingCached = false) }
+    assertEquals(1, calls.size)
   }
 
   /** Every combination of the facts, for each policy. */

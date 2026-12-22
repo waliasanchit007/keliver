@@ -256,8 +256,11 @@ grep -q 'data object Loading : KeliverHostState' "$M" && grep -q 'data class Una
 # that got no answer is asked again within the lookup's budget (StartPolicy.kt's lookupAgainAfter,
 # tested in StartPolicyTest); "No bundle" is looked up again when a screen comes back to the front,
 # and the default unavailable screen offers Try again for it (and only for it).
-grep -q 'lookupAgainAfter(nothingCached, deadline - SystemClock.elapsedRealtime()) ?: throw e' "$M" \
-  && grep -q 'nothingCached = lastGood == null)' "$M" \
+grep -q 'nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sleep(it) }, { noActiveNetwork() }, { lookupStalled(it) },' "$M" \
+  && grep -q 'onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null)' "$M" \
+  && grep -q 'onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })' "$M" \
+  && [ "$(grep -c 'facts) { recordStartOverride' "$M")" = 0 ] \
+  && grep -q 'lookupAgainAfter(nothingCached, deadline - now(), askedAgain = asked - 1) ?: throw e' "${M%/*}/StartPolicy.kt" \
   && grep -A6 '^  fun screenShown() {' "$M" | grep -q '(mutableState.value as? KeliverHostState.Unavailable)?.outcome == "no-bundle") start()' \
   && grep -q 'val tryAgain = if (state.outcome == "no-bundle") ({ host.start() }) else null' "$S" \
   && grep -q 'TextButton(onClick = tryAgain) { Text(text = "Try again") }' "$S" \

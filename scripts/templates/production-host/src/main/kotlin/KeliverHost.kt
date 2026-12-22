@@ -68,9 +68,10 @@
  * bundle is picked up on the next process start. A start that created nothing
  * ("No bundle": the lookup failed and nothing was cached) is retried by the
  * next screen to call start(), by a screen that comes back to the front
- * (screenShown) and by the default unavailable screen's Try again; before it
- * says "No bundle", a lookup with nothing cached asks again within its budget
- * (lookupAgainAfter). A first load that fails falls back to the last
+ * (screenShown) and by the default unavailable screen's Try again (an app's
+ * own unavailable screen calls start() itself); before it says "No bundle", a
+ * lookup with nothing cached asks again after a stall (askAgain), at most
+ * twice within its budget. A first load that fails falls back to the last
  * good bundle, or shows "Bundle did not load"; the next update check (a live
  * event, a resume with on-resume or live updates, or the app's own
  * [checkForUpdate]) then looks up and loads again in the same process.
@@ -401,6 +402,20 @@ private class PrefsCrashStore(private val prefs: SharedPreferences) : CrashStore
  * last good bundle is used only on the origin it came from. A plain http:// server also needs a
  * build whose own server is http:// (debug cleartext is allowed only then).
  */
+/**
+ * A lookup request that failed because a connection STALLED or BROKE (askAgain's "stalled"): a
+ * connect or read timeout (also the call's own, an InterruptedIOException), a connection refused
+ * or reset (a SocketException, NoRouteToHostException included), or one closed before a response.
+ * Not a TLS failure (SSLException), cleartext not permitted (UnknownServiceException), a name that
+ * does not resolve, or any other error: those are the app's setup, and another try changes nothing.
+ */
+internal fun lookupStalled(e: Throwable): Boolean = when {
+  e is javax.net.ssl.SSLException || e is java.net.UnknownServiceException || e is java.net.UnknownHostException -> false
+  e is java.io.InterruptedIOException || e is java.net.SocketException || e is java.io.EOFException -> true
+  e is java.io.IOException -> e.message?.startsWith("unexpected end of stream") == true
+  else -> false
+}
+
 private fun debugBundleServer(context: Context): String? {
   // Both: this module's debug variant (an app build type that falls back to it, a staging build,
   // say, would have it too) AND a debuggable app, which run-as also needs.
@@ -969,8 +984,11 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val lookup = LookupContext(server, capabilities, lookupClient, prefs, floor, cacheName)
     lastLookupAt = SystemClock.elapsedRealtime()
     val lookUp = suspend {
-      // Nothing cached: a lookup that gets no answer is "No bundle", so it asks again within its budget.
-      withContext(Dispatchers.IO) { lookupBundle(lookupClient, server, capabilities, facts, { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null) }
+      // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here.
+    // Known before the lookup: a kept rollback bundle is something to start from, so that start does not wait.
+    val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { Log.w(TAG, it) }
+    // Nothing cached and nothing kept: a lookup that stalls is "No bundle", so it asks again within its budget.
+      withContext(Dispatchers.IO) { lookupBundle(lookupClient, server, capabilities, facts, onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null) }
         .also { recordSeen(prefs, cacheName, it) }
     }
     // Start policy (StartPolicy.kt): decided before the lookup, from what earlier lookups left.
@@ -1059,8 +1077,6 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       return
     }
     val latest = lookUp()
-    // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here.
-    val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { Log.w(TAG, it) }
     when {
       latest != null -> {
         Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
@@ -1167,21 +1183,14 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val deadline = SystemClock.elapsedRealtime() + LOOKUP_BUDGET_MILLIS
     val indexUrl = server.newBuilder().addPathSegments("bundles/index.json").build()
     val request = Request.Builder().url(indexUrl).header("Cache-Control", "no-cache").build()
-    var asked = 1
-    var answer: Response? = null
-    while (answer == null) {
-      answer = try {
-        okhttp.newCall(request).within(deadline).execute()
-      } catch (e: java.io.IOException) {
-        val pause = lookupAgainAfter(nothingCached, deadline - SystemClock.elapsedRealtime()) ?: throw e
-        asked++
-        Log.w(TAG, "bundle lookup: no answer from $server (${e.javaClass.simpleName}: ${e.message}); nothing is cached, so asking again in $pause ms (attempt $asked, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
-        Thread.sleep(pause)
-        null
-      }
-    }
-    if (asked > 1) Log.i(TAG, "bundle lookup: the bundle server answered at attempt $asked")
-    checkNotNull(answer).use { response ->
+    val asked = askAgain(
+      nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sleep(it) }, { noActiveNetwork() }, { lookupStalled(it) },
+      onAskAgain = { attempt, pause, e ->
+        Log.w(TAG, "bundle lookup: no answer from $server (${e.javaClass.simpleName}: ${e.message}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
+      },
+    ) { okhttp.newCall(request).within(deadline).execute() }
+    if (asked.asked > 1) Log.i(TAG, "bundle lookup: the bundle server answered at attempt ${asked.asked}")
+    asked.value.use { response ->
       if (response.code == 404) {
         Log.d(TAG, "no bundles/index.json at $server; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
         onIndex(null)
@@ -1211,6 +1220,11 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       )
     }
   }.onFailure { Log.e(TAG, "bundle lookup failed", it) }.getOrNull()
+
+  /** True when the device has no active network at all (airplane mode, no route): nothing to ask again for. */
+  private fun noActiveNetwork(): Boolean = runCatching {
+    context.getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork == null
+  }.getOrDefault(false)
 
   /** The relay's /bundles/latest, for relays that serve no index. */
   private fun legacyLatest(okhttp: OkHttpClient, server: HttpUrl, capabilities: List<String>, deadline: Long): Lookup? {
@@ -1753,7 +1767,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     lastLookupAt = SystemClock.elapsedRealtime()
     val facts = HostFacts(s.lookup.prefs.installId(), config.hostVersion ?: appVersionCode(), s.lookup.floor(), servedBridges, setAside = crash?.setAside() ?: 0, engine = hostEngine)
     val latest = withContext(Dispatchers.IO) {
-      lookupBundle(s.lookup.client, s.lookup.server, s.lookup.capabilities, facts) { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) }
+      lookupBundle(s.lookup.client, s.lookup.server, s.lookup.capabilities, facts, onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })
     }
     recordSeen(s.lookup.prefs, s.lookup.cacheName, latest)
     pending?.let { return@withContext KeliverUpdateCheck.Available(it.sequence, applying = true) }
@@ -1809,7 +1823,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     lastLookupAt = SystemClock.elapsedRealtime()
     val facts = HostFacts(s.lookup.prefs.installId(), config.hostVersion ?: appVersionCode(), s.lookup.floor(), servedBridges, setAside = crash?.setAside() ?: 0, engine = hostEngine)
     val latest = withContext(Dispatchers.IO) {
-      lookupBundle(s.lookup.client, s.lookup.server, s.lookup.capabilities, facts) { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) }
+      lookupBundle(s.lookup.client, s.lookup.server, s.lookup.capabilities, facts, onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })
     }
     recordSeen(s.lookup.prefs, s.lookup.cacheName, latest)
     // Another check may have started it while this one looked up.
