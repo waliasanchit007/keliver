@@ -55,6 +55,9 @@ internal class KindRig(
 
   init {
     nav.listener = recorded
+    // A clock that stands still, so that no test depends on how fast the machine runs: with the real one a call takes 3 ms on
+    // a slow CI browser, and a stall of 200 ms would mark the kind too slow. A test about time sets its own.
+    nav.kindController.timeSource = FakeTime()
     val kinds = KeliverNavKinds(kind, *extraKinds.toTypedArray())
     h.setContent {
       FeaturesProvided(features) {
