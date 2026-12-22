@@ -443,9 +443,15 @@ jobs:
       # CI R1: this step's iosSimulatorArm64Test tasks and keliver-bridge-fixture's iOS compile moved
       # to the macOS job ("Test (iOS simulator)", which carries the comments for them); everything
       # else is unchanged.
+      #
+      # The Kotlin daemon gets 5g here (3g in the job's GRADLE_OPTS): it compiles the wasm test executables of
+      # portal-editor and portal-editor-legacy at once, and ran out of memory twice on 2026-12-22 (runs of #542 and
+      # #543, "GC overhead limit exceeded"). No Kotlin/Native compiler runs in this step, so 4 + 5 GB and the
+      # browsers fit the runner's 16 GB.
       - name: Test (portal multiplatform modules)
         run: >
           ./gradlew
+          -Pkotlin.daemon.jvmargs=-Xmx5g
           :portal-render:wasmJsTest
           :portal-render:jsTest
           :portal-preview:wasmJsTest

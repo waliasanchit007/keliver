@@ -64,6 +64,13 @@ internal class KindEntry<R : Any>(
   var epoch: Int by mutableIntStateOf(1)
     internal set
 
+  /**
+   * First shows in the current visit: 1 at an ordinary bind, 0 at a revealed bind until `revealLive` (3.2: "screen
+   * viewed" only for a screen the user saw live). Reset at every bind; S4's per-visit helpers read it.
+   */
+  var visitShows: Int by mutableIntStateOf(0)
+    internal set
+
   var phase: KindPhase by mutableStateOf(KindPhase.Planned)
     internal set
 

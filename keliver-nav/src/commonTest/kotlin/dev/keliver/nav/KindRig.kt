@@ -42,6 +42,9 @@ internal class KindRig(
   val nav = KeliverNavController<KRoute>(KRoute.Home)
   private var prepareComposed by mutableStateOf(false)
 
+  /** Composed next to the host, in the same frames: a test's reader of what a container would read. */
+  var frameProbe: (@Composable () -> Unit)? by mutableStateOf(null)
+
   init {
     val kinds = KeliverNavKinds(kind, *extraKinds.toTypedArray())
     h.setContent {
@@ -59,6 +62,7 @@ internal class KindRig(
           KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
         }
         if (prepareComposed) KeliverNavPrepare(nav, kind)
+        frameProbe?.invoke()
       }
     }
   }
