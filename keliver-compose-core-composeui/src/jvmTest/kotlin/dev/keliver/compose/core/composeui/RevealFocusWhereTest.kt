@@ -36,7 +36,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
@@ -218,36 +221,42 @@ class RevealFocusWhereTest {
   @Test
   fun plainColumnGivesTheFieldItsFocusBack() = runComposeUiTest { assertEquals(setOf("b"), check("plain")) }
 
+  // Where Compose 1.12 cannot name the exact node (`restoreFocusedChild` finds no direct child of the slot's group to ask), NOTHING is
+  // focused: not the field next to it, not the container. [check] fails on any other field; these pin the whole table.
   @Test
-  fun verticalScrollNeverFocusesAnotherField() = runComposeUiTest { println("WHERE verticalScroll -> ${check("verticalScroll")}") }
+  fun verticalScrollGivesNoFocusBack() = runComposeUiTest { assertEquals(emptySet(), check("verticalScroll")) }
 
   @Test
-  fun lazyColumnNeverFocusesAnotherField() = runComposeUiTest { println("WHERE lazyColumn -> ${check("lazyColumn")}") }
+  fun lazyColumnGivesNoFocusBack() = runComposeUiTest { assertEquals(emptySet(), check("lazyColumn")) }
 
   @Test
-  fun nestedGroupNeverFocusesAnotherField() = runComposeUiTest { println("WHERE nestedGroup -> ${check("nestedGroup")}") }
+  fun nestedGroupGivesNoFocusBack() = runComposeUiTest { assertEquals(emptySet(), check("nestedGroup")) }
 
   @Test
-  fun aGroupHoldingBothNeverFocusesAnotherField() = runComposeUiTest { println("WHERE nestedGroupHoldingBoth -> ${check("nestedGroupHoldingBoth")}") }
+  fun aGroupHoldingBothGivesNoFocusBack() = runComposeUiTest { assertEquals(emptySet(), check("nestedGroupHoldingBoth")) }
 
   @Test
-  fun focusableRowsNeverFocusAnotherRow() = runComposeUiTest { println("WHERE focusableRows -> ${check("focusableRows")}") }
+  fun focusableRowsGetItBack() = runComposeUiTest { assertEquals(setOf("b"), check("focusableRows")) }
 
   @Test
-  fun focusableRowsInAScrollNeverFocusAnotherRow() = runComposeUiTest { println("WHERE focusableRowsInScroll -> ${check("focusableRowsInScroll")}") }
+  fun focusableRowsInAScrollGiveNoFocusBack() = runComposeUiTest { assertEquals(emptySet(), check("focusableRowsInScroll")) }
 
   @Test
-  fun focusableRowsInALazyColumnNeverFocusAnotherRow() = runComposeUiTest { println("WHERE focusableRowsInLazy -> ${check("focusableRowsInLazy")}") }
+  fun focusableRowsInALazyColumnGiveNoFocusBack() = runComposeUiTest { assertEquals(emptySet(), check("focusableRowsInLazy")) }
 
   /** A row focused the way a hardware keyboard does it: Tab from the first one (no requester call). */
   @Test
   fun aRowFocusedByTabNeverMovesFocusToAnotherRow() = runComposeUiTest {
     val f = begin(shapes().getValue("focusableRows"))
     focus(f, "a")
-    runOnUiThread { f.shape.requesters.getValue("b").requestFocus() }
+    onRoot().performKeyInput {
+      keyDown(Key.Tab)
+      keyUp(Key.Tab)
+    }
     frame()
+    assertEquals(setOf("b"), f.focusedNames(), "set up: Tab moved focus from a to b")
     val after = revealAndCancel(f)
-    assertTrue(after.isEmpty() || after == setOf("b"), "focus went to $after")
+    assertEquals(setOf("b"), after)
   }
 
   @Test

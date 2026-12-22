@@ -218,6 +218,9 @@ class RevealA11yTest {
     host.tap()
     frame()
     assertEquals(listOf(loading), tree(), "at the tap: busy, not yet a live region")
+    host.now = 490
+    frame(2)
+    assertEquals(listOf(loading), tree(), "at 490 ms: silent")
     host.now = REVEAL_LIVE_REGION_DELAY_MS - 1
     frame()
     assertEquals(listOf(loading), tree())
@@ -511,6 +514,48 @@ class RevealA11yTest {
     dismissable[0].performSemanticsAction(SemanticsActions.Dismiss)
     frame()
     assertEquals(listOf(token), host.cancels)
+    assertEquals(listOf("text=list click"), tree())
+  }
+
+  /** The action answers what the reveal's back answered: a stale node's escape (the reveal already ended) is not "handled". */
+  @Test
+  fun theEscapeActionReturnsWhatTheRevealsBackReturned() = runComposeUiTest {
+    val host = begin()
+    val token = host.tap()
+    frame()
+    val dismiss = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))[0].fetchSemanticsNode().config[SemanticsActions.Dismiss].action!!
+    runOnUiThread { host.answers(host.decline(token, "noNavigation")) }
+    frame()
+    assertEquals(listOf("text=list click"), tree())
+    var result = true
+    runOnUiThread { result = dismiss() }
+    assertEquals(false, result, "no reveal is outstanding: back took nothing, and the escape says so")
+    assertEquals(emptyList(), host.cancels)
+  }
+
+  @Test
+  fun theEscapeActionIsTrueWhenTheRevealTookIt() = runComposeUiTest {
+    val host = begin()
+    host.tap()
+    frame()
+    val dismiss = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))[0].fetchSemanticsNode().config[SemanticsActions.Dismiss].action!!
+    var result = false
+    runOnUiThread { result = dismiss() }
+    assertEquals(true, result)
+  }
+
+  // ---- an app without reveals: the focus bookkeeping does not exist ---------------------------------------------------------
+
+  @Test
+  fun aGuestThatCannotRevealHasNoFocusKeeperNoSentinelAndNoRequester() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    val host = DrawHost(handlesReveals = false)
+    host.addEntry("list", ENTRY_STATE_SHOWN, 1)
+    host.content("list", 1, "list", box)
+    startHost(host)
+    frame(3)
+    assertEquals(null, host.container.focusKeeper)
+    // The slot made no requester: asking for one would make it, so what is pinned is the keeper's absence at every layer.
     assertEquals(listOf("text=list click"), tree())
   }
 }
