@@ -1,6 +1,7 @@
 public abstract interface class dev/keliver/treehouse/AppLifecycle : app/cash/zipline/ZiplineService {
 	public static final field Companion Ldev/keliver/treehouse/AppLifecycle$Companion;
 	public abstract fun getGuestProtocolVersion-NUkljko ()Ljava/lang/String;
+	public fun hostSignal (I)V
 	public abstract fun sendFrame (J)V
 	public abstract fun start (Ldev/keliver/treehouse/AppLifecycle$Host;)V
 }
@@ -23,6 +24,7 @@ public abstract interface class dev/keliver/treehouse/AppLifecycle$Host : app/ca
 	public abstract fun getHostFeatures ()Ljava/util/List;
 	public abstract fun getHostProtocolVersion-NUkljko ()Ljava/lang/String;
 	public abstract fun handleUncaughtException (Ljava/lang/Throwable;)V
+	public fun hostSignalsWanted (Z)V
 	public abstract fun onUnknownEvent-prRJ51g (II)V
 	public abstract fun onUnknownEventNode-RzICAS0 (II)V
 	public abstract fun requestFrame ()V

@@ -16,6 +16,7 @@ abstract interface dev.keliver.treehouse/AppLifecycle : app.cash.zipline/Zipline
 
     abstract fun sendFrame(kotlin/Long) // dev.keliver.treehouse/AppLifecycle.sendFrame|sendFrame(kotlin.Long){}[0]
     abstract fun start(dev.keliver.treehouse/AppLifecycle.Host) // dev.keliver.treehouse/AppLifecycle.start|start(dev.keliver.treehouse.AppLifecycle.Host){}[0]
+    open fun hostSignal(kotlin/Int) // dev.keliver.treehouse/AppLifecycle.hostSignal|hostSignal(kotlin.Int){}[0]
 
     abstract interface Host : app.cash.zipline/ZiplineService { // dev.keliver.treehouse/AppLifecycle.Host|null[0]
         abstract val hostFeatures // dev.keliver.treehouse/AppLifecycle.Host.hostFeatures|{}hostFeatures[0]
@@ -27,6 +28,7 @@ abstract interface dev.keliver.treehouse/AppLifecycle : app.cash.zipline/Zipline
         abstract fun onUnknownEvent(dev.keliver.protocol/WidgetTag, dev.keliver.protocol/EventTag) // dev.keliver.treehouse/AppLifecycle.Host.onUnknownEvent|onUnknownEvent(dev.keliver.protocol.WidgetTag;dev.keliver.protocol.EventTag){}[0]
         abstract fun onUnknownEventNode(dev.keliver.protocol/Id, dev.keliver.protocol/EventTag) // dev.keliver.treehouse/AppLifecycle.Host.onUnknownEventNode|onUnknownEventNode(dev.keliver.protocol.Id;dev.keliver.protocol.EventTag){}[0]
         abstract fun requestFrame() // dev.keliver.treehouse/AppLifecycle.Host.requestFrame|requestFrame(){}[0]
+        open fun hostSignalsWanted(kotlin/Boolean) // dev.keliver.treehouse/AppLifecycle.Host.hostSignalsWanted|hostSignalsWanted(kotlin.Boolean){}[0]
 
         final object Companion // dev.keliver.treehouse/AppLifecycle.Host.Companion|null[0]
     }

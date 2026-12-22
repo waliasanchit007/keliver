@@ -84,6 +84,36 @@ public final class dev/keliver/compose/HostFeaturesKt {
 	public static final fun getLocalHostFeatures ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
+public final class dev/keliver/compose/HostSignalCodes {
+	public static final field $stable I
+	public static final field INPUT_ACTIVE I
+	public static final field INPUT_IDLE I
+	public static final field INSTANCE Ldev/keliver/compose/HostSignalCodes;
+	public static final field IN_BACKGROUND I
+	public static final field IN_FRONT I
+	public static final field MEMORY_PRESSURE I
+}
+
+public final class dev/keliver/compose/HostSignalHub {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun dispatch (I)V
+	public final fun getWanted ()Z
+	public final fun listen (Ldev/keliver/compose/HostSignalHub$Listener;)Ljava/lang/AutoCloseable;
+}
+
+public abstract interface class dev/keliver/compose/HostSignalHub$Listener {
+	public abstract fun appInFront (Z)V
+	public abstract fun memoryPressure ()V
+	public abstract fun userInputActive (Z)V
+}
+
+public final class dev/keliver/compose/HostSignalsKt {
+	public static final fun getLocalHostSignals ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field $stable I
 	public static final field ANIMATED_CONTENT_1 Ljava/lang/String;
@@ -91,6 +121,7 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field CACHED_FRAME_1 Ljava/lang/String;
 	public static final field FOCUS_1 Ljava/lang/String;
 	public static final field FRAME_SCOPE_1 Ljava/lang/String;
+	public static final field HOST_SIGNALS_1 Ljava/lang/String;
 	public static final field INSTANCE Ldev/keliver/compose/KeliverHostFeatures;
 	public static final field NAV_RETAINED_CONTAINER_1 Ljava/lang/String;
 	public static final field NAV_RETAINED_CONTAINER_2 Ljava/lang/String;
