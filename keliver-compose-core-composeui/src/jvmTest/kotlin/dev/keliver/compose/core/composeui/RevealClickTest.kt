@@ -107,14 +107,18 @@ class RevealClickTest {
   /** What the container placed in its last layout, in the table's words. */
   private fun RevealRig.screen(listKey: String, detailKey: String): String {
     val c = container().counts
-    val name = when (c.placedKey) {
+    val name = when (val key = placedKey()) {
       listKey -> "list"
       detailKey -> "detail"
       null -> "nothing"
-      else -> "other(${c.placedKey})"
+      else -> "other($key)"
     }
     return name + if (c.placedInert) " (inert)" else ""
   }
+
+  /** The key of the entry the container placed in its last layout, null if none. */
+  private fun RevealRig.placedKey(): String? =
+    (container().entries.widgets.getOrNull(container().counts.placedIndex) as? ComposeUiExtraRetainedEntry)?.key
 
   /** The event in the words of the table: `reveal` (the container's tag 5), the row's `click` (the modifier channel's tag 1000), or its tag. */
   private fun Event.name(): String = when {
@@ -331,7 +335,7 @@ class RevealClickTest {
       guestFrame(r)
       assertEquals(listOf(RevealAnswer(lastRevealToken, RevealOutcome.Decline(RevealDecline.OtherKind))), r.container().revealAnswers)
       onNodeWithText("login").assertExists()
-      assertTrue(r.container().counts.placedKey != listKey, "the list was not placed in the decline's frame")
+      assertTrue(r.placedKey() != listKey, "the list was not placed in the decline's frame")
     } finally {
       r.host.close()
     }
