@@ -234,6 +234,7 @@ final class dev.keliver.ui/ThemeSnapshot { // dev.keliver.ui/ThemeSnapshot|null[
 }
 
 final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|null[0]
+    constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
     constructor <init>(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ...) // dev.keliver.ui/UiConfiguration.<init>|<init>(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?){}[0]
 
     final val darkMode // dev.keliver.ui/UiConfiguration.darkMode|{}darkMode[0]
@@ -251,6 +252,7 @@ final class dev.keliver.ui/UiConfiguration { // dev.keliver.ui/UiConfiguration|n
     final val viewportSize // dev.keliver.ui/UiConfiguration.viewportSize|{}viewportSize[0]
         final fun <get-viewportSize>(): dev.keliver.ui/Size? // dev.keliver.ui/UiConfiguration.viewportSize.<get-viewportSize>|<get-viewportSize>(){}[0]
 
+    final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection){}[0]
     final fun copy(kotlin/Boolean = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Margin = ..., dev.keliver.ui/Size? = ..., kotlin/Double = ..., dev.keliver.ui/LayoutDirection = ..., dev.keliver.ui/ThemeSnapshot? = ...): dev.keliver.ui/UiConfiguration // dev.keliver.ui/UiConfiguration.copy|copy(kotlin.Boolean;dev.keliver.ui.Margin;dev.keliver.ui.Margin;dev.keliver.ui.Size?;kotlin.Double;dev.keliver.ui.LayoutDirection;dev.keliver.ui.ThemeSnapshot?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.ui/UiConfiguration.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.ui/UiConfiguration.hashCode|hashCode(){}[0]
