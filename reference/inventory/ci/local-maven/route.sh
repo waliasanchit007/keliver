@@ -198,7 +198,7 @@ lm_relay_kit() {
 # root's protocol factory) and build.gradle (the generated guest libraries). The logic/ files, the
 # presenters, are the legacy app's own: they use no widget library.
 lm_port_files() {
-  printf '%s\n' build.gradle src/jsMain/kotlin/device/Main.kt src/jsMain/kotlin/screens/inventory.kt src/jsMain/kotlin/screens/item.kt
+  printf '%s\n' build.gradle src/jsMain/kotlin/device/Main.kt src/jsMain/kotlin/logic/InventoryApp.kt src/jsMain/kotlin/screens/inventory.kt src/jsMain/kotlin/screens/item.kt
 }
 
 # MS4-32 slice 3b: the files the port ADDS to the app (nothing of the legacy app is at these paths): the app's own component

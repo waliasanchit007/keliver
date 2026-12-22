@@ -42,6 +42,10 @@ kotlin {
         implementation project(':root-protocol-guest')
         // The protocol layer device/Main.kt's probe names.
         implementation 'dev.keliver:keliver-protocol-guest:0.3.3'
+        // NF5 B2 S10: logic/InventoryApp.kt's navigation, with the item screen a prepared (simple) kind on the core frame.
+        implementation 'dev.keliver:keliver-nav:0.3.3'
+        implementation 'dev.keliver:keliver-nav-core-frame:0.3.3'
+        implementation 'dev.keliver:keliver-compose:0.3.3'
         // HostHttp (HostHttpProvider): device/Main.kt's request-policy check (K4, X11)
         implementation 'dev.keliver:keliver-http:0.3.3'
         implementation 'app.cash.zipline:zipline:1.22.0'

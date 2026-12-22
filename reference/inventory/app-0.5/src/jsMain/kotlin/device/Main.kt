@@ -48,7 +48,8 @@ private class AppUi(val route: String = "", private val screen: KeliverScreenHos
     // Hand-edited: the scaffolder wires one screen + one presenter; this app
     // navigates between two, so it mounts its own root (logic/InventoryApp.kt).
     // K4's k4/policy route shows the request-policy check in its place.
-    if (route.substringBefore('?') == "k4/policy") PolicyCheck() else InventoryApp()
+    // NF5 B2 S10: the item screen as a prepared kind, off as shipped (NF5_PREPARE_ITEM_KIND, below).
+    if (route.substringBefore('?') == "k4/policy") PolicyCheck() else InventoryApp(prepareItem = NF5_PREPARE_ITEM_KIND)
     // The inventory is in memory: shown on the first frame (M0's content mark).
     LaunchedEffect(Unit) { KeliverTiming.mark("content") }
     // Hand-edited for the host kit's device checks (K4): the route as the guest received it,
@@ -133,6 +134,14 @@ private fun routeMark(route: String): String =
  * it exactly once. Off, this file's bundle is what it always was.
  */
 private const val SCHEMA_MISMATCH_PROBE = false
+
+/**
+ * NF5 B2 S10 (ci/nf5/kind-prepare.sh, the local-maven legs' kind row): whether the list prepares the item screen (a simple
+ * kind, logic/InventoryApp.kt) and retains itself under it. **Off as shipped**: preparation stays off for users until B3's
+ * idle policy exists, and every other row sees the app as it always was. That row alone switches this on in its own
+ * work copy, for the one bundle it builds, and never in this file.
+ */
+private const val NF5_PREPARE_ITEM_KIND = false
 
 /** The probe's modifier: [ProbeProtocol] sends it as [UNKNOWN_MODIFIER_TAG]. */
 private object UnknownToHost : Modifier.UnscopedElement
