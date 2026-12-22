@@ -47,13 +47,14 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # THE SWITCH (review of #450, I4). The Android expected lists (CorpusGoldenAndroidTest) were recorded on a LOCAL
-  # emulator (API 35 arm64, 720 x 1600, density 320); CI's is x86_64, pinned below to the same API, size and density, but
-  # nothing has recorded the list for it. A NEW workflow cannot be dispatched from a branch, so the first nightly after
-  # merge is a BASELINE: the Android job reports and never fails. When a run's evidence (android-device.txt, config.txt,
-  # golden.tsv) has been checked in as the recorded list for this configuration, change '1' to '0' on the next line:
-  # the one-line switch to failing on a new difference.
-  KELIVER_GOLDEN_REPORT_ONLY: '1'
+  # THE SWITCH (review of #450, I4; MS4-33). '0' = the Android job FAILS on a difference. The expected lists
+  # (CorpusGoldenAndroidTest) are EMPTY: three nightlies on this pinned emulator (API 35 x86_64, 720 x 1600, density 320)
+  # recorded the differences (docs/COMPOSE_GENERATOR_DESIGN.md section 43.2), and they were the harness's, fixed. The
+  # first run on this switch is the test of those fixes: if it shows a real difference, list the sample in the test with its
+  # bound and cause (never hide one) and keep '0'. A failure that looks like a flake (the same sample passes on a rerun with
+  # the same evidence) is rerun ONCE; never switch back to '1': '1' (report only: exit 0 when golden.tsv and control.tsv were
+  # written) is for no difference.
+  KELIVER_GOLDEN_REPORT_ONLY: '0'
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dkotlin.incremental=false"
 
 jobs:
@@ -100,6 +101,57 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: corpus-golden-android
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 30
+
+  # MS4-33 slice 2, the iOS twin of the Android job's reference-app step: the app's seven named states on CI's simulator,
+  # compared with keliver-compose-core-composeui/src/iosGolden/reference-app (scripts/reference-golden-ios.sh), or recorded
+  # (reference_goldens=record or record-only: the artifact's reference-app/ is laid out as that folder; copy it as it is and
+  # check it in, so the goldens are THIS runner's own). A job of its own: the two -only modes skip the corpus job above, and
+  # the corpus's report-only switch never excuses this verdict. Its artifact is not named corpus-golden-*, so results.tsv
+  # does not read it. Until a golden folder is checked in at all, the NIGHTLY says so and passes; anything checked in is
+  # compared, and a wrong path or a missing file fails by name.
+  #
+  # PINNED, because a golden is for one iOS version's fonts: the fixed image macos-15 (not macos-latest, which moves to a newer
+  # image and a newer default runtime on GitHub's schedule; ios-host.yml pins the same image, IOS_RUNNER=macos-15) and the NAMED
+  # runtime iOS 18.5 (the one Xcode 16.4, that image's default Xcode, ships). The script creates its own iPhone 16 simulator of
+  # that runtime with `xcrun simctl create` and deletes it at its end; a runtime the image lacks fails with the list of the
+  # runtimes it has (then change IOS_RUNTIME to one of them and re-record). It is a job of its own, not a step of the `ios`
+  # job: that job runs the corpus on macos-latest's default simulator, and moving the corpus to this image and runtime would
+  # change what its 540 samples are measured on, which this change does not set out to do.
+  ios_reference:
+    name: iOS simulator, reference app goldens
+    if: ${{ github.repository == 'waliasanchit007/keliver' }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      REFERENCE_GOLDENS: ${{ inputs.reference_goldens || 'compare' }}
+      EVENT: ${{ github.event_name }}
+      IOS_RUNTIME: '18.5'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version-file: .github/workflows/.java-version
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Simulator — the reference app's named states
+        run: |
+          mode="${REFERENCE_GOLDENS%-only}"
+          if [ "$mode" = compare ] && [ "$EVENT" = schedule ] && [ ! -e keliver-compose-core-composeui/src/iosGolden ]; then
+            echo "::warning::no iOS reference goldens are checked in yet, nothing to compare (dispatch with reference_goldens=record-only, then check the artifact in)"
+            exit 0
+          fi
+          bash scripts/reference-golden-ios.sh "$GITHUB_WORKSPACE/evidence" "$mode" "" "create:$IOS_RUNTIME"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: reference-golden-ios
           path: evidence
           if-no-files-found: warn
           retention-days: 30
