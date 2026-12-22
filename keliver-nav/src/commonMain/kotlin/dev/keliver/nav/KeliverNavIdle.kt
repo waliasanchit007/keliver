@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
  *
  * **Preparing again.** With this gate installed, a kind whose entry was dropped while [KeliverNavPrepare] is still
  * composed is prepared again at the next quiet period, while: the screen that composed it is `Visible`, no entry of the kind
- * is on the controller's stack, the kind is not too slow ([KeliverNavListener.prepareTooSlow]) and the app did not
+ * is on the controller's stack, the kind is not marked too slow ([KeliverNavListener.prepareMarkedTooSlow]: two preparations in a row had a call over twice the limit; one slow preparation is dropped and prepared again) and the app did not
  * [KeliverNavController.discard] it (**that is not undone until the screen that asked for it is entered again**).
  * The bound: **only a park that leaked** ([KeliverNavDropReason.LeakedPark]) counts, at most [maxReprepares] in a row
  * (a park that passes its check starts over); a drop for memory, the background, `discard` or the host leaving never counts.

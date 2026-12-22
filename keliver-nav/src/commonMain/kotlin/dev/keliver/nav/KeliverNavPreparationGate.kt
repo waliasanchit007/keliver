@@ -78,7 +78,7 @@ public enum class KeliverNavDropReason {
   /** [KeliverNavController.discardAll] when the app went to the background ([KeliverNavDiscardReason.Background]). */
   Background,
 
-  /** A call took more than twice the limit: the kind is not prepared again this session ([KeliverNavListener.prepareTooSlow]). */
+  /** A call took more than twice the limit ([KeliverNavListener.prepareTooSlow]); a second preparation in a row that does so marks the kind for the session. */
   TooSlow,
 
   /** The park check found a coroutine of the visit still running, so the parked entry was not kept. */

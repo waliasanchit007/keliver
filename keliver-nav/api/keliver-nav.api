@@ -187,6 +187,7 @@ public abstract interface class dev/keliver/nav/KeliverNavListener {
 	public fun disposed (Ldev/keliver/nav/KeliverNavKind;Z)V
 	public fun parked (Ldev/keliver/nav/KeliverNavKind;)V
 	public fun prepareCall (Ldev/keliver/nav/KeliverNavKind;IJ)V
+	public fun prepareMarkedTooSlow (Ldev/keliver/nav/KeliverNavKind;)V
 	public fun prepareTooSlow (Ldev/keliver/nav/KeliverNavKind;IJ)V
 	public fun preparedAgain (Ldev/keliver/nav/KeliverNavKind;I)V
 	public fun preparedDropped (Ldev/keliver/nav/KeliverNavKind;Ldev/keliver/nav/KeliverNavDropReason;I)V
