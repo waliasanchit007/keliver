@@ -180,10 +180,40 @@ public class KeliverNavIdle(
    * false only when the finger is up and no fling is running). While true, no preparation call starts.
    */
   internal fun userInputActive(active: Boolean) {
+    if (active) startInputWatchdog() else stopInputWatchdog()
     if (inputActive == active) return
     inputActive = active
     if (active) closeGate() else reanchor()
   }
+
+  /**
+   * The last resort against an "active" whose "idle" never came (a lost message, a host that went wrong): after
+   * [inputStaleMillis] (30 s) without a new "active" the gate treats input as idle again. The host repeats "active" every 10 s
+   * while a touch or fling goes on (`HostSignals.refreshInputActive`), so a real hold of two minutes keeps refreshing this and
+   * still holds; a host that does not repeat would lose a hold longer than 30 s, which only starts preparing a little early.
+   */
+  private fun startInputWatchdog() {
+    stopInputWatchdog()
+    val s = runner ?: return
+    inputWatchdog = s.launch {
+      delay(inputStaleMillis.milliseconds)
+      inputWatchdog = null
+      if (inputActive) {
+        inputActive = false
+        reanchor()
+      }
+    }
+  }
+
+  private fun stopInputWatchdog() {
+    inputWatchdog?.cancel()
+    inputWatchdog = null
+  }
+
+  private var inputWatchdog: Job? = null
+
+  /** The time without a new "active" after which input counts as idle again (tests advance their virtual clock past it). */
+  internal var inputStaleMillis: Long = 30_000L
 
   /** The system warned about memory (Android: see DESIGN.md 3.4; iOS `didReceiveMemoryWarning`). */
   internal fun memoryPressure() {
@@ -294,9 +324,12 @@ public class KeliverNavIdle(
     readyJob = null
     holdJob?.cancel()
     holdJob = null
+    inputWatchdog?.cancel()
+    inputWatchdog = null
     quiet = false
     val s = hosts.firstOrNull()?.scope
     runner = s
+    if (s != null && inputActive) startInputWatchdog()
     if (s == null) return
     val now = markNow()
     anchor = now

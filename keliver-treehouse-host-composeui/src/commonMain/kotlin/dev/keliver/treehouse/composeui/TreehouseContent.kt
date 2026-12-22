@@ -41,6 +41,7 @@ import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.FrameObserver
 import dev.keliver.treehouse.FrameTap
+import dev.keliver.treehouse.HostSignals
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseApp
@@ -283,7 +284,14 @@ private fun <A : AppService> GatedTreehouseContent(
   // NF5 B3b: the one observer of every pointer in this content, and the answer "a touch is down or a fling runs" it gives the
   // guest (through `treehouseApp.hostSignals`, which sends only while the guest asked) and the retained container.
   val signals = treehouseApp.hostSignals
-  ProvideHostInput(onChange = { signals.userInputActive(it) }) { hostInput ->
+  // One source per content: several contents of one app are "active" while ANY of them is, and a content that leaves while
+  // active tells `false` (ProvideHostInput) before it goes.
+  val source = remember { Any() }
+  ProvideHostInput(
+    onChange = { signals.userInputActive(source, it) },
+    onStillActive = { signals.refreshInputActive() },
+    refreshEveryMillis = HostSignals.INPUT_REFRESH_EVERY.inWholeMilliseconds,
+  ) { hostInput ->
     Box(
       modifier = (if (frameObserver != null) modifier.observeFrameInput(frameObserver) else modifier)
         .observeHostInput(hostInput)

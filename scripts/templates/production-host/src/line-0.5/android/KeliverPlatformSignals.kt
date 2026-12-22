@@ -13,6 +13,8 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
@@ -35,8 +37,18 @@ internal fun PlatformMemorySignals(signals: HostSignals) {
 internal fun registerMemorySignals(context: Context, signals: HostSignals, sdkInt: Int): AutoCloseable {
   if (sdkInt >= 34) {
     val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-    signals.lowMemoryReader = manager?.let { m -> { ActivityManager.MemoryInfo().also { m.getMemoryInfo(it) }.lowMemory } }
-    return AutoCloseable { signals.lowMemoryReader = null }
+    // `getMemoryInfo` is a binder call, and HostSignals asks for it from the frame in which the touch settles: POST the read so
+    // it runs after that frame, on the main thread, and report a warning from there (the reader itself answers false at once).
+    val main = Handler(Looper.getMainLooper())
+    val reader: (() -> Boolean)? = manager?.let { m ->
+      {
+        main.post { if (ActivityManager.MemoryInfo().also { m.getMemoryInfo(it) }.lowMemory) signals.memoryPressure() }
+        false
+      }
+    }
+    signals.lowMemoryReader = reader
+    // Only the reader this registration set: another content's registration may have replaced it since.
+    return AutoCloseable { if (signals.lowMemoryReader === reader) signals.lowMemoryReader = null }
   }
   val callbacks = object : ComponentCallbacks2 {
     override fun onTrimMemory(level: Int) = signals.onTrimMemory(level)

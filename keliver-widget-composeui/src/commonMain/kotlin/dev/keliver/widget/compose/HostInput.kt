@@ -17,6 +17,7 @@ package dev.keliver.widget.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
@@ -31,6 +32,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -78,6 +80,21 @@ public class HostInput(private val onChange: (Boolean) -> Unit = {}) {
     return AutoCloseable { moving.remove(isMoving) }
   }
 
+  private var disposed = false
+
+  /**
+   * The content left the composition: if the last report was "active", "idle" is told now (the settle effect and the observers
+   * are cancelled with the composition, so nobody else would), and nothing is reported afterwards.
+   */
+  internal fun dispose() {
+    if (disposed) return
+    disposed = true
+    if (reported) {
+      reported = false
+      onChange(false)
+    }
+  }
+
   internal val lifts: Int get() = settleTick
 
   internal fun settle(on: Boolean) {
@@ -87,6 +104,7 @@ public class HostInput(private val onChange: (Boolean) -> Unit = {}) {
 
   /** Tells [onChange] the answer if it is not the one last told. */
   internal fun report() {
+    if (disposed) return
     val now = active
     if (now == reported) return
     reported = now
@@ -121,10 +139,31 @@ public fun Modifier.observeHostInput(input: HostInput?, source: Any = input ?: U
   }
 }
 
-/** Provides a [HostInput] to [content] and keeps it honest: [onChange] hears each change, and the settle after a lift runs. */
+/**
+ * Provides a [HostInput] to [content] and keeps it honest: [onChange] hears each change, and the settle after a lift runs. When
+ * the content leaves the composition with the last report "active" (a rotation, the host closing the screen), [onChange] hears
+ * `false` first: "down" never sticks. While active, [onStillActive] runs every [refreshEveryMillis] (the host's heartbeat, so that
+ * the guest can tell a hold that goes on from an "active" whose end was lost).
+ */
 @Composable
-public fun ProvideHostInput(onChange: (Boolean) -> Unit, content: @Composable (HostInput) -> Unit) {
+public fun ProvideHostInput(
+  onChange: (Boolean) -> Unit,
+  onStillActive: () -> Unit = {},
+  refreshEveryMillis: Long = 10_000L,
+  content: @Composable (HostInput) -> Unit,
+) {
   val input = remember { HostInput { onChange(it) } }
+  DisposableEffect(input) { onDispose { input.dispose() } }
+  LaunchedEffect(input) {
+    snapshotFlow { input.active }.collectLatest { active ->
+      if (active) {
+        while (true) {
+          delay(refreshEveryMillis)
+          onStillActive()
+        }
+      }
+    }
+  }
   LaunchedEffect(input) {
     // A scroll starting or ending changes `active` without a pointer event.
     input.observeChanges().collect { input.report() }

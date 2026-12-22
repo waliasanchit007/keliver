@@ -39,6 +39,8 @@ public class HostSignals(private val timeSource: TimeSource = TimeSource.Monoton
 
   private val sinks = mutableListOf<Sink>()
   private var inputActive = false
+  private val activeSources = mutableSetOf<Any>()
+  private object DefaultSource
   private var inFront = true
   private var lastLowMemoryRead: TimeMark? = null
 
@@ -52,12 +54,33 @@ public class HostSignals(private val timeSource: TimeSource = TimeSource.Monoton
    */
   public var lowMemoryReader: (() -> Boolean)? = null
 
-  /** "A touch is down or a fling runs": sent when it changes, never otherwise. When it turns false the memory reading above may follow. */
+  /** "A touch is down or a fling runs", from the one source a host has (see the overload with a source). */
   public fun userInputActive(active: Boolean) {
-    if (inputActive == active) return
-    inputActive = active
-    send(if (active) HostSignalCodes.INPUT_ACTIVE else HostSignalCodes.INPUT_IDLE)
-    if (!active) readLowMemory()
+    userInputActive(DefaultSource, active)
+  }
+
+  /**
+   * "A touch is down or a fling runs", told by [source] (one per content: several contents of one app share this object):
+   * the guest hears "active" while ANY source is active and "idle" when the last one is not. Sent when the combined answer
+   * changes, never otherwise. When it turns false the memory reading above may follow. A source that goes away (its content
+   * is disposed) must tell `false` first, or the answer stays "active".
+   */
+  public fun userInputActive(source: Any, active: Boolean) {
+    if (active) activeSources += source else activeSources -= source
+    val now = activeSources.isNotEmpty()
+    if (inputActive == now) return
+    inputActive = now
+    send(if (now) HostSignalCodes.INPUT_ACTIVE else HostSignalCodes.INPUT_IDLE)
+    if (!now) readLowMemory()
+  }
+
+  /**
+   * The heartbeat: while some source is active the host repeats "active" now and then ([INPUT_REFRESH_EVERY]), so that the guest
+   * can tell a hold that goes on from an "active" whose "idle" never came (the guest treats 30 s without a repeat as idle). Sends
+   * nothing while idle.
+   */
+  public fun refreshInputActive() {
+    if (inputActive) send(HostSignalCodes.INPUT_ACTIVE)
   }
 
   /** The app is in front (true) or in the background (false): sent when it changes. */
@@ -113,6 +136,9 @@ public class HostSignals(private val timeSource: TimeSource = TimeSource.Monoton
     public const val TRIM_MEMORY_RUNNING_LOW: Int = 10
     public const val TRIM_MEMORY_RUNNING_CRITICAL: Int = 15
     public const val TRIM_MEMORY_BACKGROUND: Int = 40
+
+    /** How often a host repeats "active" while a touch or a fling goes on ([refreshInputActive]); the guest gives up after 30 s without one. */
+    public val INPUT_REFRESH_EVERY: kotlin.time.Duration = 10.seconds
 
     /** The most often `lowMemory` is read (from API 34). */
     public val LOW_MEMORY_READ_EVERY: kotlin.time.Duration = 10.seconds

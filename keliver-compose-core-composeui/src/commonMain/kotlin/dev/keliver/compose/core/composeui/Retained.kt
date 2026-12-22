@@ -325,8 +325,9 @@ internal class ComposeUiExtraRetained :
       // touch anywhere in the content (a nested scroll and a popup too), a fling, and the two frames after a finger lifts.
       // So the measure never lands in the first frame after a lift, which is a fling's first frame in the visible tree's
       // layout. Without an observer (the editor, a test) the container's own touches are all it knows.
-      val userInputActive = hostInput?.active ?: input.active
-      if (statesDeclared && !userInputActive) {
+      // `statesDeclared` comes FIRST: a guest that declares no state never reads either answer, so it never lays out again
+      // for a touch, a lift or a fling (the `&&` short-circuits before any snapshot state is read).
+      if (statesDeclared && !(hostInput?.active ?: input.active)) {
         for (index in measurables.indices) {
           if (index != shownNow && effectiveState(index) == EffectiveState.Prepared) measurables[index].measure(constraints)
         }
