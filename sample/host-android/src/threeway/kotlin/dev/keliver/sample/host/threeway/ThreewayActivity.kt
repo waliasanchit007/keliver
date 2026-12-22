@@ -5,6 +5,7 @@
 @file:OptIn(
   dev.keliver.leaks.RedwoodLeakApi::class,
   dev.keliver.compose.ExperimentalKeliverBackApi::class,
+  dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class,
   dev.keliver.treehouse.KeliverFrameFoldApi::class,
 )
 
