@@ -13,12 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
 
 package dev.keliver.nav.testing
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -36,9 +37,13 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.layout.onSizeChanged
 import dev.keliver.compose.material3.Text
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavKind
+import dev.keliver.nav.LaunchedOnReturn
+import dev.keliver.nav.LaunchedOnceShown
+import dev.keliver.nav.LaunchedWhileVisible
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -215,6 +220,39 @@ object GoodKinds {
     val nav = LocalNav.current
     var name by remember(route) { mutableStateOf<String?>(null) }
     LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading…")
+      Button(onClick = { route?.let { nav.navigate(Route.Other(it.id)) } }) { Text("More") }
+    }
+  }
+
+  /**
+   * #545's per-visit effects, used as they are meant: "screen viewed" once per visit in `LaunchedOnceShown` keyed on the route, a
+   * refresh in `LaunchedOnReturn` (after a screen opened over it is popped), a poll in `LaunchedWhileVisible` (the park ends it).
+   */
+  val FetchWithPerVisitEffects = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    val nav = LocalNav.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    LaunchedOnceShown(route) { if (route != null) analytics.event("screen viewed") }
+    LaunchedOnReturn(route) { if (route != null) analytics.event("returned") }
+    // A poll every 500 ms of the guest's frame clock. (Not `delay`: a kind's effects run on keliver-nav's HeldDispatcher, which has
+    // no `Delay`, so a `delay` there waits in real time, outside the test's virtual time.)
+    LaunchedWhileVisible(route) {
+      if (route != null) {
+        var last = androidx.compose.runtime.withFrameNanos { it }
+        while (true) {
+          val now = androidx.compose.runtime.withFrameNanos { it }
+          if (now - last >= 500_000_000L) {
+            last = now
+            http.get("/poll")
+          }
+        }
+      }
+    }
     Column {
       Text("Profile")
       Text(name ?: "Loading…")
@@ -469,6 +507,29 @@ object BrokenKinds {
       Text(name ?: "Loading…")
       Button(onClick = { first[0]?.let { nav.navigate(Route.Other(it.id)) } }) { Text("More") }
     }
+  }
+
+  /** "Screen viewed" fired for the SHELL: a DisposableEffect body runs when the content is composed, at prepare time. */
+  val ViewedFiredForTheShell = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    DisposableEffect(Unit) {
+      analytics.event("screen viewed")
+      onDispose { }
+    }
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    Screen(name)
+  }
+
+  /** "Screen viewed" twice in one visit: `LaunchedOnceShown` keyed on the data too restarts when the data arrives. */
+  val ViewedTwiceInAVisit = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val analytics = LocalAnalytics.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    LaunchedOnceShown(route, name) { if (route != null) analytics.event("screen viewed") }
+    Screen(name)
   }
 
   /** A checkbox whose handler was remembered without the route as its key: it still opens item 7 under item 8. */

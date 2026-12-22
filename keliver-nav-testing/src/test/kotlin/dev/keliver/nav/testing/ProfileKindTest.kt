@@ -188,6 +188,24 @@ class ProfileFetchWithTimedLoadingKindTest {
   @Test fun dataArrival() = assertDataArrival(kind, fixtures)
 }
 
+/** #545's per-visit effects used as they are meant: `LaunchedOnceShown`, `LaunchedOnReturn` and `LaunchedWhileVisible`. */
+class ProfileFetchWithPerVisitEffectsKindTest {
+  private val kind = GoodKinds.FetchWithPerVisitEffects
+  private val fixtures = fixtures()
+
+  @Test fun inertWhenPrepared() = assertInertWhenPrepared(kind, fixtures)
+
+  @Test fun inertAfterVisit() = assertInertAfterVisit(kind, fixtures)
+
+  @Test fun rebindEquivalent() = assertRebindEquivalent(kind, fixtures)
+
+  @Test fun shellHasNoData() = assertShellHasNoData(kind, fixtures)
+
+  @Test fun shellIsLoadingUi() = assertShellIsLoadingUi(kind, fixtures)
+
+  @Test fun dataArrival() = assertDataArrival(kind, fixtures)
+}
+
 class ProfileCacheKindTest {
   private val kind = GoodKinds.Cache
   private val fixtures = fixtures()

@@ -126,6 +126,41 @@ class KindAssertionsBiteTest {
   @Test
   fun shellIsLoadingUiCombinesTheDifferencesOfAllSamples() = assertShellIsLoadingUi(GoodKinds.TabbedArguments, tabbedFixtures())
 
+  // The good kind below proves nothing unless its effects run: count them (once per visit, never for the shell, the poll ends at the park).
+  @Test
+  fun thePerVisitEffectsOfTheGoodKindRunOncePerVisitAndNeverForTheShell() = kotlinx.coroutines.test.runTest {
+    val log = KindCallLog(KindCapabilityMode.AnswerAtOnce)
+    val g = KindGuest(this, GoodKinds.FetchWithPerVisitEffects, fixtures(), log)
+    fun viewed() = log.calls.count { it.what == "screen viewed" }
+    fun polls() = log.calls.count { it.what == "GET /poll" }
+    g.prepare()
+    g.runFor(6, 100)
+    kotlin.test.assertEquals(0, viewed(), "the shell fires nothing")
+    g.bind(Route.Profile(7))
+    g.runFor(8, 100)
+    kotlin.test.assertEquals(1, viewed(), "one visit, one event")
+    val polled = polls()
+    kotlin.test.assertTrue(polled >= 1, "the poll runs while the entry is visible: ${log.calls}")
+    g.pop()
+    g.runFor(10, 100)
+    kotlin.test.assertEquals(polled, polls(), "the park ends the poll")
+    g.bind(Route.Profile(8))
+    g.runFor(8, 100)
+    kotlin.test.assertEquals(2, viewed(), "the next visit fires its own")
+    g.close()
+  }
+
+  // #545's per-visit effects: used correctly they pass all six (ProfileFetchWithPerVisitEffectsKindTest); misused they fail.
+  @Test
+  fun aScreenViewedEventFiredForTheShellFails() = expectFailure("assertInertWhenPrepared", "kind 'profile'", "no route (prepared", "Rule: I6", "analytics \"screen viewed\"") {
+    assertInertWhenPrepared(BrokenKinds.ViewedFiredForTheShell, fixtures())
+  }
+
+  @Test
+  fun aScreenViewedEventFiredTwiceInOneVisitFails() = expectFailure("assertInertAfterVisit", "kind 'profile'", "sample route Profile(id=7)", "Rule: I7", "once in the visit", "analytics \"screen viewed\" x2", "LaunchedOnceShown") {
+    assertInertAfterVisit(BrokenKinds.ViewedTwiceInAVisit, fixtures())
+  }
+
   // O5: animated values are compared (the frame clock is virtual time), not exempted.
   @Test
   fun shellIsLoadingUiComparesAnAnimationThatStartsAtTheWrongPhase() = expectFailure("assertShellIsLoadingUi", "kind 'profile'", "sample route Profile(id=", "Rule: M7", "its loading UI", "Loading...") {

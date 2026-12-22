@@ -172,6 +172,11 @@ public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fi
         after = g.log.calls.drop(mark)
       }
       requireRecorded(name, kind, sample, visit)
+      // A per-visit event (a "screen viewed", a mark as read) happens once in a visit: LaunchedOnceShown restarts when its keys change.
+      val twice = visit.filter { it.channel == KindChannel.Other }.groupingBy { it }.eachCount().filterValues { it > 1 }
+      if (twice.isNotEmpty()) {
+        fail(name, kind.id, sample, "I7: what happens once per visit (an analytics event, a read marked seen) happens once in the visit to $sample", "In one visit it happened more than once: ${twice.entries.joinToString { "${it.key} x${it.value}" }}. An effect that restarts when a key changes runs again: key `LaunchedOnceShown`/`LaunchedEffect` on the route alone, never on data that arrives during the visit, and do not write the same event in two effects.")
+      }
       val rule = "I6: after the park nothing of the visit is alive: no coroutine, no call"
       val hint = "Launch the visit's work in a LaunchedEffect keyed on the route, not into a scope that outlives it."
       if (alive > before) {
