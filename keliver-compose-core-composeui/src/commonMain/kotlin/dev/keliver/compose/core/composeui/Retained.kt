@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
@@ -31,7 +32,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
@@ -195,7 +198,154 @@ internal class ComposeUiExtraRetained :
     return entry.effective()
   }
 
-  /** The index of the entry on screen. */
+  // ---- NF5 B4b: the reveal, drawn (docs/SHOW_BEFORE_COMPUTE.md 3.2, 3.5) -------------------------------------------------
+
+  /** The time the reveal's limits read, in milliseconds. A test injects its own; production reads the monotonic clock. */
+  internal var revealClock: () -> Long = ::monotonicMillis
+
+  /** The host's half of the reveal protocol (B4a). Null state: no reveal, and the container draws exactly as before B4b. */
+  internal val revealMachine = RevealStateMachine { revealClock() }
+
+  /** Where B4c (the click dispatch), B4d (the back callback) and B4f (telemetry) hear the machine's effects; sends are done here. */
+  internal var revealEffectSink: ((RevealEffect) -> Unit)? = null
+
+  /** A finger went down on an inert shell: the indicator shows at once (3.2). Cleared when the shell is no longer inert. */
+  private var shellPressed by mutableStateOf(false)
+
+  /** Whether the default indicator is up; written by the frame loop and by a press on the shell, read in composition. */
+  private var indicatorOn by mutableStateOf(false)
+
+  private val revealView = object : RevealView {
+    override val answers: List<RevealAnswer> get() = revealAnswers
+    override val ack: RevealAck? get() = revealAck
+    override val declaredShown: String?
+      get() = entries.widgets.lastOrNull { (it as? ComposeUiExtraRetainedEntry)?.state == ENTRY_STATE_SHOWN }
+        ?.let { (it as ComposeUiExtraRetainedEntry).key }
+
+    override fun inContainer(key: String): Boolean = entryByKey(key) != null
+
+    override fun isShown(key: String): Boolean = entryByKey(key)?.effective() == EffectiveState.Shown
+
+    override fun effectiveEpoch(key: String): Int? = entryByKey(key)?.noteEffectiveEpoch()
+  }
+
+  private fun entryByKey(key: String?): ComposeUiExtraRetainedEntry? {
+    if (key == null) return null
+    return entries.widgets.firstOrNull { (it as? ComposeUiExtraRetainedEntry)?.key == key } as? ComposeUiExtraRetainedEntry
+  }
+
+  private fun indexOfKey(key: String?): Int {
+    if (key == null) return -1
+    return entries.widgets.indexOfFirst { (it as? ComposeUiExtraRetainedEntry)?.key == key }
+  }
+
+  /** The key of the entry on screen now (what the tap saw as "shown"), null if none. */
+  internal fun displayedKey(): String? = (entries.widgets.getOrNull(display().index) as? ComposeUiExtraRetainedEntry)?.key
+
+  /**
+   * What to draw, asked of the machine (3.2): with no reveal, the ordinary rules ([shownIndex]), untouched. Under one:
+   * - `Revealed` and `Binding`: the revealed entry, whatever its effective state says (it overrides `Pending`, for its own entry only,
+   *   N1), inert: its current content, the shell until the bind's content is applied, then that content. A `Binding` entry whose
+   *   state and content agree is live in this very frame (I14), whether or not the machine has taken its next step yet.
+   * - `Declining`: the shell until what replaces it is effective, then the ordinary rules (so no list frame shows between).
+   * - `Cancelled`: the entry shown at the tap, whatever the guest declares `Shown` meanwhile.
+   * - The revealed entry is gone: the entry shown at the tap (the list), live, in that frame.
+   */
+  internal fun display(): RevealDisplay {
+    val r = revealMachine.state ?: return RevealDisplay(shownIndex, false)
+    val tapShown = indexOfKey(r.shownAtTap).takeIf { it >= 0 }
+    val index = indexOfKey(r.entryKey)
+    return when (r) {
+      is RevealState.Revealed -> if (index < 0) RevealDisplay(tapShown ?: shownIndex, false) else RevealDisplay(index, true)
+      is RevealState.Binding -> when {
+        index < 0 -> RevealDisplay(tapShown ?: shownIndex, false)
+        (entries.widgets[index] as? ComposeUiExtraRetainedEntry)?.effective() == EffectiveState.Shown -> RevealDisplay(index, false)
+        else -> RevealDisplay(index, true)
+      }
+      is RevealState.Declining -> {
+        val replacement = r.replacement
+        val replaced = replacement == null || indexOfKey(replacement) < 0 || revealView.isShown(replacement)
+        when {
+          replaced -> RevealDisplay(shownIndex, false)
+          index < 0 -> RevealDisplay(tapShown ?: shownIndex, false)
+          else -> RevealDisplay(index, true)
+        }
+      }
+      is RevealState.Cancelled -> RevealDisplay(tapShown ?: shownIndex, false)
+    }
+  }
+
+  /** One host frame while a reveal is outstanding, and after any batch a driver cares to resolve: the machine's transitions. */
+  internal fun resolveReveal() {
+    entries.widgets.forEach { (it as? ComposeUiExtraRetainedEntry)?.noteEffectiveEpoch() }
+    applyRevealEffects(revealMachine.resolve(revealView))
+    if (!revealMachine.inert) shellPressed = false
+    indicatorOn = revealMachine.indicatorVisible(shellPressed)
+  }
+
+  /** The machine's effects: the sends here (reveal itself goes with the click, in B4c's one task), all of them on to the sink. */
+  internal fun applyRevealEffects(effects: List<RevealEffect>) {
+    for (effect in effects) {
+      when (effect) {
+        is RevealEffect.SendCancel -> sendCancelReveal?.invoke(effect.token)
+        is RevealEffect.SendLive -> sendRevealLive?.invoke(effect.token)
+        else -> Unit
+      }
+      revealEffectSink?.invoke(effect)
+    }
+  }
+
+  /** B4c's plug: a click on a row marked `revealsPrepared(kind)`, [preparedEntryKey] the kind's entry if it is effectively `Prepared`. */
+  internal fun revealTap(kind: String, preparedEntryKey: String?): RevealTap {
+    val tap = revealMachine.tap(kind, preparedEntryKey, displayedKey())
+    shellPressed = false
+    applyRevealEffects(tap.effects)
+    return tap
+  }
+
+  /** B4d's plug: the reveal's own back. True if the reveal took it. */
+  internal fun revealBack(): Boolean {
+    val (consumed, effects) = revealMachine.back()
+    applyRevealEffects(effects)
+    return consumed
+  }
+
+  /** A code swap, or the guest replaced: no reveal, no inert shell, no callback (M6). A new container needs no call: it starts so. */
+  internal fun resetReveal() {
+    applyRevealEffects(revealMachine.reset())
+    shellPressed = false
+    indicatorOn = false
+  }
+
+  private fun onShellPressed() {
+    shellPressed = true
+    indicatorOn = true
+  }
+
+  /**
+   * The reveal's frame loop: frames are asked for ONLY while a token is outstanding, and the loop leaves the composition the
+   * frame the token ends, so an idle container asks for none (a test counts). The limits read the injected clock, not the
+   * frame's time. [LocalHostStarted] pauses them: Android stops frames at `ON_STOP`, and the machine stops counting with them.
+   */
+  @Composable
+  private fun RevealLoop() {
+    val started = LocalHostStarted.current
+    if (started != null) {
+      LaunchedEffect(started) {
+        snapshotFlow { started.started }.collect { revealMachine.setStarted(it) }
+      }
+    }
+    if (revealMachine.state != null) {
+      LaunchedEffect(Unit) {
+        while (true) {
+          counts.framesAsked++
+          withFrameMillis { resolveReveal() }
+        }
+      }
+    }
+  }
+
+  /** The index of the entry on screen under the ordinary rules (no reveal). */
   internal val shownIndex: Int
     get() {
       val widgets = entries.widgets
@@ -239,6 +389,8 @@ internal class ComposeUiExtraRetained :
    * `Pending` entry is never a back target: back goes to the nearest drawable entry below.
    */
   private fun keyBelowShown(): String? {
+    // Under a reveal back is the reveal's (B4d), never the retained back's.
+    if (revealMachine.state != null) return null
     val index = shownIndex
     if (index <= 0 || onBack == null) return null
     val widgets = entries.widgets
@@ -259,13 +411,16 @@ internal class ComposeUiExtraRetained :
   }
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
-    val shown = shownIndex
+    val display = display()
+    val shown = display.index
+    val inert = display.inert
     // A section registers with its entry while the entry's content composes, after the read above (NF5 B0b). Where Compose
     // does not recompose for a write made after a read in the same pass (the first composition), a mismatch after the
     // pass is noticed here and recomposes once more, so the slots' `hidden` flags never stay stale.
     var settle by remember { mutableIntStateOf(0) }
     settle
-    SideEffect { if (shownIndex != shown) settle++ }
+    SideEffect { if (display() != display) settle++ }
+    RevealLoop()
     val enabled = canGoBack
     val dispatcher = LocalHostBackDispatcher.current
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
@@ -300,13 +455,22 @@ internal class ComposeUiExtraRetained :
             input.active = event.changes.any { it.pressed }
           }
         }
-      },
+      }
+        // H4: from the click on, every pointer change is consumed before any entry sees it, including a finger that went down
+        // on what is below before the state became inert (a hit path chosen by the previous layout).
+        .then(if (inert) Modifier.pointerInput(Unit) { consumeAllPointers { onShellPressed() } } else Modifier),
       content = {
         for (index in widgets.indices) {
           val widget = widgets[index]
           key(widget) {
-            RetainedSlot(hidden = index != shown) {
+            val isInert = inert && index == shown
+            RetainedSlot(hidden = index != shown, inert = isInert) {
               widget.value(Modifier.applyScoped(widget.modifier, null))
+              if (isInert) {
+                // New touches meet the scrim first and stop there; the indicator draws over the shell.
+                InertScrim { onShellPressed() }
+                if (indicatorOn) RevealIndicator()
+              }
             }
           }
         }
@@ -318,7 +482,7 @@ internal class ComposeUiExtraRetained :
       // entry while that content composes (NF5 B0b), after this container read the entry as effective, and this frame
       // must not place an entry whose section has just joined and not caught up (I14). Only the slots' `hidden` flag
       // (semantics, focus) is corrected by the next recomposition, one frame later. State read here is observed.
-      val shownNow = shownIndex
+      val shownNow = display().index
       val placeable = measurables.getOrNull(shownNow)?.measure(constraints)
       if (placeable != null) counts.measured++
       // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
@@ -335,7 +499,12 @@ internal class ComposeUiExtraRetained :
         }
       }
       layout(placeable?.width ?: constraints.minWidth, placeable?.height ?: constraints.minHeight) {
-        if (placeable != null) counts.placed++
+        if (placeable != null) {
+          counts.placed++
+          counts.placedKey = (widgets.getOrNull(shownNow) as? ComposeUiExtraRetainedEntry)?.key
+        } else {
+          counts.placedKey = null
+        }
         placeable?.place(0, 0)
       }
     }
@@ -348,24 +517,26 @@ internal class ComposeUiExtraRetained :
  * [LocalRetainedHidden] true (host animations in it stop).
  */
 @Composable
-private fun RetainedSlot(hidden: Boolean, content: @Composable () -> Unit) {
+private fun RetainedSlot(hidden: Boolean, inert: Boolean = false, content: @Composable () -> Unit) {
   val focus = remember { FocusHolder() }
   val focusManager = LocalFocusManager.current
+  // An inert shell (a revealed entry, NF5 B4b) is placed but is neither in semantics nor focusable: B4e adds its one "Loading" node.
+  val unreachable = hidden || inert
   SideEffect {
-    focus.hidden = hidden
+    focus.hidden = unreachable
     // A hidden entry must not keep focus (or the keyboard a focused text field holds).
-    if (hidden && focus.hasFocus) focusManager.clearFocus(force = true)
+    if (unreachable && focus.hasFocus) focusManager.clearFocus(force = true)
   }
   Box(
     Modifier
-      .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
+      .then(if (unreachable) Modifier.clearAndSetSemantics {} else Modifier)
       .onFocusChanged { focus.hasFocus = it.hasFocus }
       .focusProperties { onEnter = { if (focus.hidden) cancelFocusChange() } }
       .focusGroup(),
     propagateMinConstraints = true,
   ) {
     CompositionLocalProvider(
-      LocalHostBackDispatcher provides if (hidden) null else LocalHostBackDispatcher.current,
+      LocalHostBackDispatcher provides if (unreachable) null else LocalHostBackDispatcher.current,
       LocalRetainedHidden provides hidden,
       content = content,
     )
@@ -429,6 +600,15 @@ internal class ComposeUiExtraRetainedEntry :
       ENTRY_STATE_PREPARED -> EffectiveState.Prepared
       else -> EffectiveState.Pending // a state this host does not know: never drawn
     }
+  }
+
+  /** The newest epoch at which this entry's declared epoch and its applied content agreed (0: never seen to). */
+  private var effectiveEpoch = 0
+
+  /** Records, and returns, the newest epoch at which the entry's declared epoch and its content agreed (the ack's end condition). */
+  fun noteEffectiveEpoch(): Int {
+    if (state != ENTRY_STATE_UNDECLARED && contentEpoch == epoch && sections.allAt(epoch) && epoch > effectiveEpoch) effectiveEpoch = epoch
+    return effectiveEpoch
   }
 
   override fun hostBack(hostBack: Boolean) {
@@ -560,6 +740,9 @@ internal class RetainedCounts {
   var measured = 0
   var placed = 0
   var framesAsked = 0
+
+  /** The key of the entry the last layout placed, null if none: what is on screen. */
+  var placedKey: String? = null
 }
 
 private class InputActive {
