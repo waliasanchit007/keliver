@@ -883,6 +883,7 @@ class Emitter(
       val d = w.decl
       val cls = "ComposeUi${w.entry.name}"
       imports += "$schemaPkg.widget.${w.entry.name}"
+      if (isWindow(w)) imports += "dev.keliver.widget.compose.observeHostInput"
       body.append(
         if (w.hidden) {
           "/** A hidden overload of `${d.pkg}.${d.name}` (kept for guests built before it was hidden): calls the visible one. */\n"
@@ -1106,7 +1107,7 @@ class Emitter(
           continue
         }
         when (c.kind) {
-          ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
+          ParamKind.MODIFIER -> body.append("        $n = ${windowInput(w, "this@$cls", "incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")}")},\n")
           ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n")
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
@@ -1512,6 +1513,22 @@ class Emitter(
     TypeMap.FLOAT_RANGE -> "toRange()"
     else -> "toCompose()"
   }
+
+  /**
+   * Whether [p] opens a window of its own (a menu, a dialog, a sheet): it takes an `onDismissRequest` and the config does not list it
+   * in [Config.notWindows]. The ONE rule: a new overlay in a schema is a window by it, with nothing to add by hand.
+   */
+  fun isWindow(p: Plan.Generated): Boolean =
+    p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT }
+
+  /**
+   * NF5 B3b follow-up: a window's content is a root the content's own touch observer never sees, so its renderer puts the host's
+   * observer on the window's modifier, FIRST (so it covers the whole surface, padding included), as this widget's own source.
+   * Nothing is added where the host has no [dev.keliver.widget.compose.HostInput] (`observeHostInput(null)` is the modifier itself,
+   * and `Modifier.then(x)` is `x`): no modifier node, no semantics, no layout. The observer consumes nothing and delays nothing.
+   */
+  private fun windowInput(p: Plan.Generated, owner: String, chain: String): String =
+    if (isWindow(p)) "Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, $owner).then($chain)" else chain
 
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names

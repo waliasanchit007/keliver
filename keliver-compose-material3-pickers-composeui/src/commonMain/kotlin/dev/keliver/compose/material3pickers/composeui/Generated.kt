@@ -23,6 +23,7 @@ import dev.keliver.compose.material3pickers.widget.GenTimeInput1
 import dev.keliver.compose.material3pickers.widget.GenTimePicker1
 import dev.keliver.compose.material3pickers.widget.GenTimePickerDialog1
 import dev.keliver.compose.material3pickers.widget.KeliverComposeMaterial3PickersWidgetFactory
+import dev.keliver.widget.compose.observeHostInput
 
 /** Calls the real `androidx.compose.material3.TimeInput`. */
 internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
@@ -207,7 +208,7 @@ internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable 
       androidx.compose.material3.DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { this@ComposeUiGenDatePickerDialog1.confirmButton.Render(null) },
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePickerDialog1),
+        modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenDatePickerDialog1).then(incoming.applyGenerated(modifier, this@ComposeUiGenDatePickerDialog1)),
         dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenDatePickerDialog1.dismissButton.Render(null) }) else null,
         shape = shape,
         tonalElevation = tonalElevation,
@@ -251,7 +252,7 @@ internal class ComposeUiGenTimePickerDialog1 : GenTimePickerDialog1<@Composable 
         onDismissRequest = onDismissRequest,
         confirmButton = { this@ComposeUiGenTimePickerDialog1.confirmButton.Render(null) },
         title = { this@ComposeUiGenTimePickerDialog1.title.Render(null) },
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTimePickerDialog1),
+        modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenTimePickerDialog1).then(incoming.applyGenerated(modifier, this@ComposeUiGenTimePickerDialog1)),
         modeToggleButton = if (p_modeToggleButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.modeToggleButton.Render(null) }) else null,
         dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.dismissButton.Render(null) }) else null,
         shape = shape,

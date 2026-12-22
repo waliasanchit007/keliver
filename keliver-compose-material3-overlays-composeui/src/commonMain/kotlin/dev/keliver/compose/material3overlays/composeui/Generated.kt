@@ -39,6 +39,7 @@ import dev.keliver.compose.material3overlays.widget.GenTooltipBox1
 import dev.keliver.compose.material3overlays.widget.GenTooltipScopePlainTooltip1
 import dev.keliver.compose.material3overlays.widget.GenTooltipScopeRichTooltip1
 import dev.keliver.compose.material3overlays.widget.KeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.widget.compose.observeHostInput
 
 /** Calls the real `androidx.compose.material3.ModalBottomSheet`. */
 internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
@@ -83,7 +84,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
       androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1),
+        modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenModalBottomSheet1).then(incoming.applyGenerated(modifier, this@ComposeUiGenModalBottomSheet1)),
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         sheetGesturesEnabled = sheetGesturesEnabled,
@@ -216,7 +217,7 @@ internal class ComposeUiGenAlertDialog1 : GenAlertDialog1<@Composable (Modifier)
       androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { this@ComposeUiGenAlertDialog1.confirmButton.Render(null) },
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAlertDialog1),
+        modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenAlertDialog1).then(incoming.applyGenerated(modifier, this@ComposeUiGenAlertDialog1)),
         dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenAlertDialog1.dismissButton.Render(null) }) else null,
         icon = if (p_iconPresent == true) ({ this@ComposeUiGenAlertDialog1.icon.Render(null) }) else null,
         title = if (p_titlePresent == true) ({ this@ComposeUiGenAlertDialog1.title.Render(null) }) else null,
@@ -249,7 +250,7 @@ internal class ComposeUiGenBasicAlertDialog1 : GenBasicAlertDialog1<@Composable 
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
       androidx.compose.material3.BasicAlertDialog(
         onDismissRequest = onDismissRequest,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicAlertDialog1),
+        modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenBasicAlertDialog1).then(incoming.applyGenerated(modifier, this@ComposeUiGenBasicAlertDialog1)),
         content = { this@ComposeUiGenBasicAlertDialog1.content.Render(null) },
       )
     }
@@ -295,7 +296,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
       androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1),
+        modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenDropdownMenu1).then(incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1)),
         scrollState = scrollState,
         shape = shape,
         containerColor = containerColor,
@@ -657,7 +658,7 @@ internal class ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1 : Gen
       if (receiver == null) reportMissingScope("androidx.compose.material3.ExposedDropdownMenu", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope) else receiver.ExposedDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1),
+        modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1).then(incoming.applyGenerated(modifier, this@ComposeUiGenExposedDropdownMenuBoxScopeExposedDropdownMenu1)),
         scrollState = scrollState,
         matchAnchorWidth = matchAnchorWidth,
         shape = shape,

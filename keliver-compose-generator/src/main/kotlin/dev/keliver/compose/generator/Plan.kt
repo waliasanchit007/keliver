@@ -81,6 +81,12 @@ class Config(
    */
   val scrollContainers: List<String> = emptyList(),
   /**
+   * NF5 B3b follow-up: declarations that take an `onDismissRequest` yet are no window a touch lands in (a tooltip). Every OTHER
+   * declaration with an `onDismissRequest` is a window of its own (a menu, a dialog, a sheet): its renderer observes the window's
+   * pointers for the host (`observeHostInput`), which the content's root observer never sees (a window is a root of its own).
+   */
+  val notWindows: List<String> = emptyList(),
+  /**
    * MS4-03: the schema package of the group whose hand-written host runtime this group's renderers
    * use (`dev.keliver.compose.core`): its applier ([sharedRuntime]), converters and widget base. A
    * group with a base is a set of widgets only (coil's `AsyncImage`): its own modifiers, extras and
