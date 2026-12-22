@@ -148,6 +148,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     }
   }
 
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   private fun createCodeSession(zipline: Zipline): ZiplineCodeSession<A> {
     val spec = spec ?: error("closed")
     val appService = spec.create(zipline)
@@ -171,6 +172,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       leakDetector = leakDetector,
       hostProtocol = hostProtocol,
       hostFeatures = @OptIn(ExperimentalKeliverHostFeaturesApi::class) spec.hostFeatures,
+      hostSignals = @OptIn(ExperimentalKeliverHostFeaturesApi::class) hostSignals,
     )
   }
 

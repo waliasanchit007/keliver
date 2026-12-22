@@ -82,6 +82,7 @@ import kotlinx.coroutines.launch
  * when it leaves. Setting another gate on a controller detaches this one from it.
  */
 @ExperimentalKeliverNavKindApi
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
 public class KeliverNavIdle(
   private val ready: () -> Boolean = { true },
   /** The quiet period after the finger is up or something changed, in ms of the guest's clock. */

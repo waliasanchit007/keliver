@@ -166,7 +166,7 @@ private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
  * gate is asked just before the call. A closed gate does not make it poll frames: it waits on a snapshot read of the
  * gate's own answer, so it wakes when state the gate read changes (or another gate is assigned), not before.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
 @Composable
 internal fun <R : Any> KindDriver(controller: KindController<R>) {
   LaunchedEffect(controller) {
