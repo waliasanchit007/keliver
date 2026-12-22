@@ -126,6 +126,35 @@ the kind declaration itself is B2's. No other app code changes.
   container provides around each entry's content; the kind's content is composed under that entry, so it works the same way (not tested
   here: B4d).
 
+## 4d. What B4d decided (2026-12-22)
+
+- **The callback is registered by the tap's own call, on the dispatcher the container's last composition saw.** `applyRevealEffects`
+  handles `AddBackCallback`, `RemoveBackCallback` and `RedispatchBack` in the container (the sink still hears them, for B4f). The
+  dispatcher is captured in a `SideEffect` of the container's composition (a plain field), so the tap does not wait for a frame; the
+  callback is the newest on it, so it is ahead of the guest's own callbacks and of the retained stack's own (which only goes away
+  when the container next recomposes). A null dispatcher registers nothing: `revealBack()` is the back (iOS; a host that provides none).
+- **The one seam of the redispatch is `redispatchBack()`**: the retained stack's own back if it can go back now (what its callback
+  would take: the list has an entry below it with `hostBack`), else `HostBackDispatcher.onBackPressed()`, which the platform's
+  dispatcher gives to the newest ENABLED callback, the guest's own callback when its last reported back state is enabled, and to the
+  activity when none is. DESIGN's first sentence ("the guest's own callback, else the activity") named two targets; the stack's own back
+  is a third, for a list that is not the root, and is what a press on that list would have reached (a test each for the three).
+- **A held back is dropped, never carried, when the container leaves the composition** (a code swap, the guest's death, a
+  recreation, the view detached): `DisposableEffect(container) { onDispose { resetReveal() } }` removes the callback and resets the
+  machine, so there is no call a swap has to make and no callback left; a new container starts with no reveal.
+- **The shell's own back button needs the wire, so it takes extras level 8: `Modifier.revealBack()` = `ExtraRevealBack` (521).** An
+  inert shell hears no pointer event, so the button cannot hear its own tap: the mark reports where the widget is (`onGloballyPositioned`,
+  through `LocalRevealHost`), and the container's one pointer handler turns a tap, one finger down and up on the same mark while what is
+  drawn is an inert shell, into `revealBack()`. Outside an inert shell nothing acts and the button's own click runs: in a live screen it
+  is an ordinary back. The element has one member, `enabled = true`, because a modifier needs one to be locked by (an object modifier
+  would send no member; not tried: the generator's handling of one is unwritten).
+- **`Modifier.revealBack()` and `KeliverNavBackButton` are in keliver-nav-core-frame, not keliver-nav:** they need the core group's
+  wire and its `IconButton`, and keliver-nav knows no widgets (the same reason as `revealsPrepared`). They read
+  `LocalKeliverNavRevealsPrepared` (the host declares `keliver.nav.reveal@1` and the app has kinds), so a host without the feature
+  receives nothing. `KeliverNavBackButton(onClick, modifier, enabled, content)` is `IconButton` with the mark; `onClick` is the app's
+  ordinary back (`nav.pop()`), which runs live.
+- **Not done:** predictive-back animation during a reveal (see the PR: what happens today, costed). The marked widget is read by
+  `RevealA11y` (B4e) from the same `revealBack()`; the container's `revealBack()` keeps its name.
+
 ## 5. Owner questions (each with a recommendation)
 
 1. **When do the templates declare `reveal@1`?** Recommendation: in B4f, together for Android and iOS, only after B4g's simulator check
