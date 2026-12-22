@@ -68,7 +68,7 @@ core schema, so MS4-40 runs on its plan day (37.5–40.5, before B2's 39–45 st
 `Sections`, `Wire`, `B1Host` and the 58 tests all die or move into `keliver-nav`); that day is
 the throwaway, and it is inside S2 below, not extra. Two options for the owner (open question 1):
 **wait for B2's S2** (nothing thrown away; gatea and its iOS link stay in CI until about B2's week 2,
-B2 being 13 agent-days by its Q11) or **pay ~1 day and run on the plan day**. With (b) the move of
+B2 being 19.5 agent-days under its scope (a) and 12 under (b), `docs/nf5-b2/DESIGN.md` §10.2 "Scope") or **pay ~1 day and run on the plan day**. With (b) the move of
 B1's code is a repoint (S2), not a promotion; B2 later lifts the part it keeps out of the bench. So:
 
 1. **Freeze**: the B1 follow-ups in flight (the bind-cost measurement, list-kind sections, the A12

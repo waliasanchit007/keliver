@@ -207,8 +207,17 @@ portal_up(){  # $1 = app dir, $2 = log
 portal_down(){ ( cd "$1" && "$PORTAL" stop . >/dev/null 2>&1 ); sleep 2; }
 # Installed before anything is started, so every exit stops what this run started.
 UDID=""; FAPP=""; SPID=""
+# The relay's OWN output (its "portal-server: … failed" lines and stack traces) is the launcher's
+# server.log, in the run folder the launcher's relay-*.log names ("Logs → <dir>"), not in the relay-*.log
+# itself, which is only the launcher's banner. Keep a copy beside it, as relay-*.server.log.
+relay_server_log(){  # $1 = a launcher log (relay-*.log)
+  local d; d="$(sed -n 's/^ *Logs *→ *//p' "$1" 2>/dev/null | head -1)"
+  if [ -n "$d" ] && [ -f "$d/server.log" ]; then cp "$d/server.log" "${1%.log}.server.log"; fi
+  return 0
+}
 cleanup(){
   [ -n "$SPID" ] && kill "$SPID" 2>/dev/null
+  for l in "$EV"/relay-A-1.log "$EV"/relay-A-2.log "$EV"/relay-B.log; do relay_server_log "$l"; done
   if [ -n "$UDID" ]; then xcrun simctl shutdown "$UDID" >/dev/null 2>&1; xcrun simctl delete "$UDID" >/dev/null 2>&1; fi
   portal_down "$APP"; [ -n "$FAPP" ] && portal_down "$FAPP"
   return 0
@@ -383,6 +392,13 @@ reads(){ grep -qx "$2" "$EV/$1.ocr.txt"; }   # the screen has a line exactly equ
 t0=$(date +%s)
 code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' http://localhost:$RELAY_PORT/bundles/index.json)
 echo "    the relay's first bundles/index.json: HTTP $code in $(( $(date +%s) - t0 )) s" | tee "$EV/relay-first-index.txt"
+for p in /bundles/index.json "/bundles/latest?widgetVersion=1&caps="; do
+  f="$EV/p2-relay-$(printf '%s' "${p%%\?*}" | tr '/' '_').txt"
+  c=$(curl -s -m 30 -o "$f" -w '%{http_code}' "http://localhost:$RELAY_PORT$p")
+  echo "    GET $p: HTTP $c: $(head -c 400 "$f" | tr '\n' ' ')"
+  { echo "HTTP $c"; cat "$f"; } > "$f.status.txt"
+done
+relay_server_log "$EV/relay-A-1.log"
 launch P2-v1
 C="$EV/P2-v1.console.txt"
 grep -q "KeliverHost: verifying manifests with portal-ed25519 ${PUB:0:8}" "$C" && ok "P2: the host verifies with this app's key" || bad "P2: no verification line"

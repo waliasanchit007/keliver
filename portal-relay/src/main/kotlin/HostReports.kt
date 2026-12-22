@@ -69,7 +69,7 @@ internal class HostReports(private val dir: File, private val maxLines: Int = MA
       put(
         "bundles",
         buildJsonArray {
-          groups.entries.sortedWith(compareBy({ it.key.platform }, { it.key.channel }, { it.key.sequence ?: -1 })).forEach { (k, rs) ->
+          groups.entries.sortedWith(compareBy({ it.key.platform }, { it.key.channel }, { it.key.sequence ?: -1L })).forEach { (k, rs) ->
             add(
               buildJsonObject {
                 put("platform", k.platform)

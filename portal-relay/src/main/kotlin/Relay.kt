@@ -603,6 +603,21 @@ private fun jsonList(items: List<String>): String =
 // Every request reaches a handler only through RelayAccess.admit (the server is
 // created through RelayAccess.gate), which also sets the CORS headers for an
 // admitted loopback origin. A preflight that gets here was admitted.
+private val stackTracesPrinted = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+
+/**
+ * The stack trace of a 500, once per distinct path and message so that a polling loop does not fill the log
+ * (the one-line message alone said "Integer cannot be cast to Long" and not where). Bounded: past 200 distinct
+ * failures it stops printing new ones.
+ */
+internal fun logFailureOnce(path: String, failure: Throwable, print: (String) -> Unit = { kotlin.io.print(it) }): Boolean {
+  val key = "$path ${failure.message}"
+  if (stackTracesPrinted.size >= 200 || !stackTracesPrinted.add(key)) return false
+  val trace = java.io.StringWriter().also { failure.printStackTrace(java.io.PrintWriter(it)) }
+  print("portal-server: stack trace of the 500 at $path:\n$trace")
+  return true
+}
+
 internal fun handle(ex: HttpExchange, block: () -> Unit) {
   if (ex.requestMethod == "OPTIONS") {
     respond(ex, 204)
@@ -613,6 +628,7 @@ internal fun handle(ex: HttpExchange, block: () -> Unit) {
     // the point: it used to be answered by inventing the screen.
     val code = if (it is UnknownScreen || it is UnknownComponent) 404 else 500
     println("portal-server: ${ex.requestURI} failed: $it")
+    if (code == 500) logFailureOnce(ex.requestURI.path, it)
     runCatching { respond(ex, code, "{\"error\":\"${it.message?.replace("\"", "'")}\"}") }
   }
 }
