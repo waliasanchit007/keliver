@@ -134,6 +134,32 @@ class PerFrameProbeCostTest {
     assertEquals(clamped.json, again.json)
   }
 
+  // Review of #541: the key and the old 24 check points (the usual points, 2^-4 .. 2^22) gave the same values for a line and for a
+  // lambda that leaves the line between them and returns to it (a bump: here +100 from 200 to 300, then back to the line from 600 to
+  // 1100; the review's band between 256 and 512 is the same case, which the recogniser refuses as too many corners in a gap), so the
+  // bump got the line's form and was never drawn. The check is now the full recognition's own points (its ladder has 256 .. 1024).
+  private fun bump(x: Float): Float = (x - 200f).coerceIn(0f, 100f) - ((x - 600f) * 0.2f).coerceIn(0f, 100f)
+
+  @Test fun aLayerWithABumpBetweenTheCheckPointsDoesNotGetTheLinesForm() {
+    val p = anim(0.8f, "p")
+    val line = perFrameLayer("graphicsLayer", true) { v -> v[LayerSlots.ALPHA] = p.value * 0.5f }
+    val band = perFrameLayer("graphicsLayer", true) { v -> v[LayerSlots.ALPHA] = p.value * 0.5f + bump(p.value) }
+    assertEquals(0, PerFrameProbeStats.memoHits, "the bump is not the line: ${PerFrameProbeStats.memoLastMiss}")
+    assertNotEquals(line!!.json, band!!.json)
+    val again = perFrameLayer("graphicsLayer", true) { v -> v[LayerSlots.ALPHA] = p.value * 0.5f + bump(p.value) }
+    assertEquals(1, PerFrameProbeStats.memoHits, "the bump's own form is remembered and verified: ${PerFrameProbeStats.memoLastMiss}")
+    assertEquals(band.json, again!!.json)
+  }
+
+  @Test fun aTwoInputLambdaWithABumpOnOneInputDoesNotGetTheSumsForm() {
+    val p = anim(0.8f, "p")
+    val q = anim(0.6f, "q")
+    val sum = perFrameFloat("progress") { p.value * 0.5f + q.value * 2f }
+    val band = perFrameFloat("progress") { p.value * 0.5f + q.value * 2f + bump(p.value) }
+    assertEquals(0, PerFrameProbeStats.memoHits, "the band is not the sum: ${PerFrameProbeStats.memoLastMiss}")
+    assertNotEquals(sum.json, band.json)
+  }
+
   @Test fun aLambdaThatBranchesOnAThirdValueFarOutIsStillRefusedAfterTheSameFormWasRemembered() {
     val p = anim(0.3f, "p")
     val q = anim(0.6f, "q")

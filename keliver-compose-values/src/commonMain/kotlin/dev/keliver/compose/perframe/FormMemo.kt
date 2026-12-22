@@ -20,7 +20,6 @@ package dev.keliver.compose.perframe
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.PerFrameComponent
 import kotlin.math.abs
-import kotlin.math.pow
 
 /*
  * MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §37.5, route (c)): the forms the guest has recognised, kept for the next open.
@@ -32,13 +31,14 @@ import kotlin.math.pow
  *
  *   key = the call site's text, the inputs' ranges, and the lambda's values (every component) at six fixed points
  *
- * A key that is known is not trusted: the stored form is VERIFIED against the lambda on the grid that decided it the first time
- * (the 7 x 7 grid of two inputs, 5 x 5 x 5 of three, the sixteen usual points and a few far ones of one; a rounded form on a
- * half-density dense set and bit for bit) and only then used. A form that fails it is recognised in full and replaces the entry. So a
- * hit costs about 6 + 25 to 170 calls and no fit, snap, corner search or refinement, and what it returns is what the full
- * recognition returned for the same lambda. What it does not see is what the full recognition sees beyond these points (the
- * ladder's far end, a corner between two grid points that the key's six points also miss); the debug build's sampled check
- * ([PerFrameCache.sample], [PerFrameLayerSampler]) probes again in full ([PerFrameProbes.bypassMemo]) and reports a difference.
+ * A key that is known is not trusted: the stored form is VERIFIED against the lambda on the full recognition's own points (one
+ * input: its ladder, the checks in every gap and the usual points; two and three inputs: the grid that decided the form, and each
+ * input's ladder with the others in the middle; a rounded form up to the recogniser's own half-Int rule) and only then used. A form
+ * that fails it is recognised in full and replaces the entry. So a hit costs about 6 + 250 to 600 calls and no fit, snap, corner
+ * search or refinement, and what it returns is what the full recognition returned for the same lambda. What it does not see is
+ * what the full recognition sees beyond these points (two or three inputs off the axes and the grid; the full recognition's own
+ * extra probes at the corners it bisects); the debug build's sampled check ([PerFrameCache.sample], [PerFrameLayerSampler]) probes
+ * again in full ([PerFrameProbes.bypassMemo]) and reports a difference.
  */
 internal object FormMemo {
   /** The most entries kept (least recently used out). */
@@ -78,40 +78,53 @@ internal object FormMemo {
     }
   }
 
-  /** The points a stored form is verified at: the set that decided it in the first place (see the file's note). */
-  private fun verificationPoints(ranges: List<ProbeRange>, rounded: Boolean): List<FloatArray> {
-    // Far out along each input with the others in the middle of theirs (the full recognition's ladder reaches 2^24 along every
-    // axis, and a branch or a clamp out there is what the grid does not see).
+  /**
+   * The points a stored form is verified at: the full recognition's OWN points (review of #541). One input: its ladder, the checks
+   * in every gap between the ladder's points and the form's cuts, and the usual points (what `recogniseFloat` and `recogniseRounded`
+   * ask for after the ladder), so a lambda the full recognition would tell from the form (a band at 256, a clamp at 5) is told
+   * here; the fit and the snap are what a hit skips. Two and three inputs: the grid that decided the form, and each input's whole
+   * ladder with the others at the middle of theirs.
+   */
+  private fun verificationPoints(ranges: List<ProbeRange>, rounded: Boolean, held: List<PerFrameComponent>): List<FloatArray> {
+    if (ranges.size == 1) {
+      val r = ranges[0]
+      val cuts = held.flatMap { c -> (c as? PerFrameComponent.Lines)?.cuts?.toList().orEmpty() }
+      val xs = (r.ladderPoints + cuts).distinct().sorted()
+      val out = ArrayList<Float>(r.ladderPoints)
+      for (j in 0 until xs.size - 1) for (frac in GAP_FRACTIONS) out += fr(xs[j] + (xs[j + 1].toDouble() - xs[j]) * frac)
+      out += usualValidation(r)
+      out += r.middle
+      return out.distinctBy { it.toRawBits() }.map { floatArrayOf(it) }
+    }
+    // Each input's ladder with the others in the middle of theirs (the ladder reaches 2^24 along every axis, and a branch or a
+    // clamp out there is what the grid does not see).
     val axes = ArrayList<FloatArray>()
     for (i in ranges.indices) {
-      val r = ranges[i]
-      for (e in listOf(-4, 6, 14, 22)) {
-        for (sign in listOf(1f, -1f)) {
-          val p = FloatArray(ranges.size) { j -> ranges[j].middle }
-          // Not a power of two itself: `x * 120` is then exactly a half at 2^-4, where a rounded line and the lambda may take either.
-          p[i] = fr(sign * 2f.pow(e) * 1.2345679f).coerceIn(r.lo, r.hi)
-          axes += p
-        }
+      for (x in ranges[i].ladderPoints) {
+        val p = FloatArray(ranges.size) { j -> ranges[j].middle }
+        p[i] = x
+        axes += p
       }
     }
-    return when (ranges.size) {
-      1 -> {
-        val r = ranges[0]
-        val usual = (0 until 16).map { k -> fr(r.usualStart + (r.usualEnd.toDouble() - r.usualStart) * ((k + 0.41421356237) / 16.0)) }
-        (usual.map { floatArrayOf(it) } + axes).distinctBy { it[0].toRawBits() }
-      }
-      2 -> {
-        val xs = if (rounded) denseOf(ranges[0]).filterIndexed { i, _ -> i % 2 == 0 } else gridOf(ranges[0])
-        val ys = if (rounded) denseOf(ranges[1]).filterIndexed { i, _ -> i % 2 == 0 } else gridOf(ranges[1])
-        xs.flatMap { x -> ys.map { y -> floatArrayOf(x, y) } } + axes
-      }
-      else -> {
-        val xs = thin(gridOf(ranges[0]))
-        val ys = thin(gridOf(ranges[1]))
-        val zs = thin(gridOf(ranges[2]))
-        xs.flatMap { x -> ys.flatMap { y -> zs.map { z -> floatArrayOf(x, y, z) } } } + axes
-      }
+    if (ranges.size == 2) {
+      val xs = if (rounded) denseOf(ranges[0]).filterIndexed { i, _ -> i % 2 == 0 } else gridOf(ranges[0])
+      val ys = if (rounded) denseOf(ranges[1]).filterIndexed { i, _ -> i % 2 == 0 } else gridOf(ranges[1])
+      return xs.flatMap { x -> ys.map { y -> floatArrayOf(x, y) } } + axes
     }
+    val xs = thin(gridOf(ranges[0]))
+    val ys = thin(gridOf(ranges[1]))
+    val zs = thin(gridOf(ranges[2]))
+    return xs.flatMap { x -> ys.flatMap { y -> zs.map { z -> floatArrayOf(x, y, z) } } } + axes
+  }
+
+  /** The unrounded value of a rounded component at [p] (the exact line or sum before `roundToInt()`), or null if it is not rounded. */
+  private fun exactOf(c: PerFrameComponent, p: FloatArray): Double? = when (c) {
+    is PerFrameComponent.Lines -> if (c.rounded) PerFrameComponent.Lines(c.cuts, c.slopes, c.intercepts, c.constant, false).eval(p[0]).toDouble() else null
+    is PerFrameComponent.Rounded -> if (p.size == 2) c.inner.eval2(p[0], p[1]).toDouble() else c.inner.eval3(p[0], p[1], p[2]).toDouble()
+    is PerFrameComponent.OfSecond -> exactOf(c.inner, floatArrayOf(p[1]))
+    is PerFrameComponent.OfThird -> exactOf(c.inner, floatArrayOf(p[2]))
+    is PerFrameComponent.On -> exactOf(c.inner, floatArrayOf(p[c.i], p[c.j]))
+    else -> null
   }
 
   /**
@@ -199,7 +212,7 @@ internal object FormMemo {
       2 -> 8.0
       else -> 12.0
     }
-    for (p in verificationPoints(ranges, rounded)) {
+    for (p in verificationPoints(ranges, rounded, held)) {
       val values = value(p, false)
       for (k in held.indices) {
         val v = values[k]
@@ -207,6 +220,12 @@ internal object FormMemo {
         if (h.toRawBits() == v.toRawBits()) continue
         // A rounded value beyond what a Float still separates (2^22) is not a whole number there: the recognition does not use it (§37).
         if (rounded && (abs(v) > ROUNDED_LIMIT || abs(h) > ROUNDED_LIMIT)) continue
+        // The ladder has points where a rounded line sits on a half (`x * 120` at 2^-4): one Int off is the recogniser's own rule
+        // there (its `nearHalf`), whichever side the lambda's Float arithmetic took.
+        if (rounded && abs(h - v) == 1f) {
+          val exact = exactOf(held[k], p)
+          if (exact != null && abs(abs(exact - kotlin.math.floor(exact)) - 0.5) <= 64.0 * ulpOf(maxOf(abs(exact), 1.0))) continue
+        }
         if (rounded || !v.isFinite() || !h.isFinite() || abs(h.toDouble() - v) > ulps * ulpOf(maxOf(abs(h.toDouble()), abs(v.toDouble()), 1.0))) {
           PerFrameProbeStats.memoLastMiss = "component $k at ${p.joinToString(prefix = "(", postfix = ")")}: the lambda gives $v, the remembered form $h"
           return false

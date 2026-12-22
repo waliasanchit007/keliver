@@ -3046,8 +3046,16 @@ grid; a layer block's eight setters each ran their ladder and 150 check points.
 | (b) defer | draw the first frame with the value at rest, recognise after it, in slices | the first frame pays none of it | a form that arrives late (below); resumable recognisers (1.5 to 2 days) | designed |
 | (d) build time | recognise at publish and ship forms keyed by call site | none at run time | needs a call-site identity the guest does not have (below) | designed |
 
-**(a), what changed and what it gave.** Every change leaves the recognised forms byte-identical (the harness prints all nine; the
-before and after JSON are `diff`-equal), and every one is checked by the existing tests plus `PerFrameProbeCostTest`.
+**(a), what changed and what it gave.** Every change but one leaves the recognised forms byte-identical, and "byte-identical" is
+a claim about the nine harness lambdas below (`pass`, `affine`, `lerp`, `clamp`, `offset`, `layer`, `layer3`, `offset2`, `offsetk`:
+their before and after JSON are `diff`-equal), plus the unit tests' lambdas; it is NOT proved for other lambdas. **The exception, said
+plainly (review of #541): the `k` refinement of a rounded shifted product (`shiftedProducts`, `Recognise2.kt`) now takes the shape that
+is best at the median and refines `k` for that shape only, where it took the best shape at every `k`. It may therefore settle on a
+different `k`, or a different one of the candidate forms, for a lambda those nine do not include; the form is still validated against
+the dense set (the same tolerance), so the pixels stay inside it, but the form's bytes may differ from before.** Restoring the best
+shape at every `k` costs `offsetk` +7 to +10 ms on the Mac (55 -> 64 to 66 ms in a run of the same harness, more than the 5 ms limit set for it), so it
+stays; the other eight cases moved by 3 ms or less (`layer3` +3, `offset2` +2). Every change
+is checked by the existing tests plus `PerFrameProbeCostTest`.
 - `fits` (corners): the same arithmetic without the allocations (`run + q`, two scans with lambdas), the two ULPs that do not depend on the point
   taken once, `q` checked first, and the points of a run already checked against the same line (same nearest and farthest point) not
   checked again: after the ladder passes zero the line is the same for every later point, so the work is linear.
@@ -3066,23 +3074,31 @@ before and after JSON are `diff`-equal), and every one is checked by the existin
   version with a second map for the pass counters cost as much as the calls it saved, and one input keeps no cache (`offset` was slower
   with it). The layer block's own memo, the `Long` and `Triple` keys of the recognisers (`PointMemo`: three `Int` bits mixed into one `Int`, the exact bits kept in a chain) and the ladder (made once per range) follow.
 
-Before and after, Mac QuickJS 2026, milliseconds per probe, medians of three runs each (30 iterations after 5 warm-ups); the A12 column
-is the Mac's after, times 12:
+Before and after, Mac QuickJS 2026, milliseconds per probe. "Before" is the medians of three runs of the code before this section. The
+rest is ONE run of the head of #541 after its review round (30 iterations after 5 warm-ups, medians): the cold column is the FIRST
+probe of a FRESH engine (what a user pays on the first open of a launch: three new engines per case, the median; the three never
+differed by more than 1.5 ms), the warm one is the next probe in a warmed engine that forgot its remembered forms, and "next open" is
+a probe answered from the remembered forms (verified on the full recognition's own points, see (c)). The A12 columns are the Mac's,
+times 12:
 
-| case | calls before -> after | before (3 runs) | after, first open (3 runs) | A12 estimate, after | after, next open | A12, next open |
-|---|---|---|---|---|---|---|
-| `pass` | 230 -> 237 | 1.03 | 1.08 | 13 | 0.30 | 3.6 |
-| `affine` | 230 -> 237 | 20.5 | 5.0 | 60 | 0.31 | 3.8 |
-| `lerp` | 230 -> 237 | 20.5 | 5.0 | 60 | 0.32 | 3.8 |
-| `clamp` | 287 -> 294 | 2.34 | 2.35 | 28 | 0.33 | 3.9 |
-| `offset` | 443 -> 450 | 3.92 | 3.88 | 47 | 0.58 | 7.0 |
-| `layer` (3 setters) | 1 833 -> 1 840 | 45.8 | 15.4 | 185 | 0.62 | 7.4 |
-| `layer3` | 3 319 -> 1 835 | 120.6 | 63.7 | 765 | 3.09 | 37 |
-| `offset2` | 2 679 -> 1 917 | 56.9 | 44.6 | 535 | 3.59 | 43 |
-| `offsetk` | 2 687 -> 1 925 | 141.8 | 57.0 | 684 | 3.37 | 40 |
+| case | calls before -> after | before | first open, cold (fresh engine) | first open, warm | A12 estimate, cold | next open (calls) | A12, next open |
+|---|---|---|---|---|---|---|---|
+| `pass` | 230 -> 237 | 1.03 | 1.4 | 1.05 | 17 | 1.30 (235) | 16 |
+| `affine` | 230 -> 237 | 20.5 | 5.1 | 4.8 | 61 | 1.38 (235) | 17 |
+| `lerp` | 230 -> 237 | 20.5 | 4.9 | 4.6 | 59 | 1.36 (235) | 16 |
+| `clamp` | 287 -> 294 | 2.34 | 2.4 | 2.07 | 29 | 1.39 (238) | 17 |
+| `offset` | 443 -> 450 | 3.92 | 4.1 | 3.70 | 49 | 2.90 (235) | 35 |
+| `layer` (3 setters) | 1 833 -> 1 840 | 45.8 | 15.4 | 14.7 | 184 | 2.96 (235) | 36 |
+| `layer3` | 3 319 -> 1 835 | 120.6 | 61.2 | 61.4 | 735 | 6.59 (346) | 79 |
+| `offset2` | 2 679 -> 1 917 | 56.9 | 42.3 | 41.6 | 508 | 5.70 (319) | 68 |
+| `offsetk` | 2 687 -> 1 925 | 141.8 | 55.2 | 54.7 | 662 | 5.60 (319) | 67 |
 
-(The runs: before `b1`..`b3`, after `g1`..`g3`; the "calls" of the first column include the seven calls the key of (c) makes, which is
-the cost of a miss, about 0.1 to 0.5 ms.) **(a) alone is not enough**: the three-value block and the rounded offsets stay at 45 to 64 ms,
+The cold probe is within 0.7 ms of the warm one (`layer3` is 0.2 ms faster, inside the noise), so the first probe of a launch costs
+what the warm numbers said. **A remembered form is no longer 0.3 to 3.5 ms**: checking it on the full recognition's own
+points (one input: about 235 calls, the ladder, the gaps and the usual points; two and three inputs: also each input's ladder) costs
+1.3 to 6.6 ms, 16 to 79 ms on the A12, and for `pass` and `clamp` it is no cheaper than recognising (1.3 against 1.05 and 2.07 ms;
+those probes are cheap anyway). (The "calls" of the "before -> after" column include the seven calls the key of (c) makes, which is
+the cost of a miss, about 0.1 to 0.5 ms.) **(a) alone is not enough**: the three-value block and the rounded offsets stay at 42 to 61 ms,
 5 to 8 times the 8 ms the Mac may spend, because what is left is the ladder, the 625-point grid and the refinement that make the
 guarantees of §37.4 (4 corners to ±2^24, a dense set for a rounded form), and a cheaper way to the same guarantees would be a new
 recogniser, not a cheaper one.
@@ -3091,24 +3107,38 @@ recogniser, not a cheaper one.
 every function has one class and no source position reaches a generated stub, so the guest cannot name a call site. `FormMemo` keys by what
 the lambda IS: the stub's site text, the inputs' ranges, the number of components, and the lambda's values (every component, bit for
 bit) at six fixed points of the usual ranges. A key that is known is not trusted: the stored components are VERIFIED against the lambda
-on the set that decided them the first time (one input: the sixteen usual points of the recogniser; two inputs: the 7 x 7 grid, or half
-the dense set for a rounded form, bit for bit; three: 5 x 5 x 5), PLUS eight points far out along every axis (±2^-4·1.23, ±2^6, ±2^14, ±2^22, the others at the
-middle of their ranges: the ladder reaches 2^24 and a branch or a clamp out there is what a grid does not see). Any miss is a full recognition that
+on the FULL recognition's own points, skipping only the fit and the snap (review of #541; the first version checked 24 points, and a
+lambda that left the line between them and came back, `p * 0.5f + bump(p)` with a bump between 200 and 1100, got the plain line's form
+and the bump was never drawn: `aLayerWithABumpBetweenTheCheckPointsDoesNotGetTheLinesForm`). One input: its whole ladder (about 80
+points, out to 2^24), the checks the recogniser makes in every gap between the ladder's points and the form's cuts (two fractions of
+each gap) and its sixteen usual points. Two and three inputs: the grid that decided the form (7 x 7, or half the dense set for a rounded
+form; 5 x 5 x 5 thinned for three) and EACH input's whole ladder with the others at the middle of their ranges
+(`aTwoInputLambdaWithABumpOnOneInputDoesNotGetTheSumsForm`). A value must be bit for bit the form's, or within the recognisers' tolerance
+(4, 8 and 12 ULPs); a rounded form may be one Int off where its exact value is within the recogniser's own tolerance of a half (the
+ladder has such points: `x * 120` at 2^-4). Any miss is a full recognition that
 replaces the entry; a lambda that gives two values for the first point asked twice is refused as before (a plain `var`:
 `aPlainVarIsRefused`). The stored form is the one the full recognition returned for the same lambda, so a hit changes no pixel and no
 byte of the form (the harness's `verify` checks the second probe's JSON against the first's for all nine cases, in QuickJS). What it
-costs: 32 calls for one input, 157 for three, 193 for a rounded offset over two; 0.3 to 3.5 ms on the Mac. The 128 most recent entries
+costs: about 235 calls for one input, 320 to 350 for two and three; 1.3 to 6.6 ms on the Mac. The 128 most recent entries
 are kept; `PerFrameCache.clear()` clears them. The debug build's sampled check probes in FULL (`PerFrameProbes.bypassMemo`), so a
 remembered form that is no longer the lambda's is reported there as it was.
-- **What a hit does not see:** a lambda that agrees with a remembered one bit for bit at the key's six points, passes the verification
-  set and the eight far points on each axis, and differs elsewhere (a clamp whose corner is between two points, a branch in a range
-  none of them reaches, a corner of a rounded form between dense points) gets the earlier lambda's form. The full recognition has the
-  same blind spots between ITS points; the difference is that it samples about ten times more of them, so two lambdas that one tells
-  apart the other may not. Two screens that use one stub with two such lambdas are what this needs. The sampled check is the net in a
-  debug build; a release build has none.
+- **The site text is the same for every call of an API.** The key's "site text" is a string literal naming the stub (`LAYER_SITE`,
+  `Emit.kt`: `graphicsLayer`, `LinearProgressIndicator(progress = …)`, `Modifier.offset { … }`): it survives minification, but it does not
+  tell two call sites of the SAME API apart anywhere in the app. The key is therefore the site text, the ranges and six values; two
+  different lambdas of one API that agree at those six points share an entry, and it is the verification above that tells them apart.
+- **What a hit still cannot see that a full recognition would:** for ONE input, nothing: the points a hit checks are the points the
+  full recognition checks for the same form (its ladder, its gap checks, its usual points), so a lambda it tells from the form, the
+  hit tells too; the full recognition's extra calls are the bisection that locates a corner and the fit, which a form that already
+  matches at every point does not need. (Both have the same blind spot: a feature narrower than the gap between two of those points,
+  such as a spike between 190 and 195, is seen by neither.) For TWO and THREE inputs the hit sees the grid and each axis; the full
+  recognition also probes each input's slice at the other bases (the shifted points of the origin and an interior point) and, for
+  a rounded form, the whole dense set (a hit checks every other point of it): a lambda that matches the form on the grid and on
+  every axis at the middle of the others and differs OFF the axes between grid points (a cross term, `p * q` plus a bump at
+  `p = 0.3, q = 0.7`) gets the remembered form where a full recognition may have refused or recognised it differently. Two screens
+  that use one stub with two such lambdas are what this needs. The sampled check is the net in a debug build; a release build has none.
 - **What it does not do:** the FIRST open of a launch pays in full (the table's first-open column). The next open of the same screen in the
   same process, a second screen with a lambda already seen, and a recomposition that makes a new instance (a captured value that
-  changed back to one already seen) are 0.3 to 3.5 ms. Across launches the entries could be kept by the host and given to the guest at
+  changed back to one already seen) are 1.3 to 6.6 ms. Across launches the entries could be kept by the host and given to the guest at
   start (they are plain components, `PerFrameComponent` JSON, keyed by a string): a guest-to-host store bridge is a schema change and a
   lock level, 1 day plus review; not built.
 
@@ -3144,17 +3174,30 @@ seeding: an export and an import of the memo (0.5 day), a publish step that runs
 test run: 1 to 2 days), the asset in the bundle and the manifest (0.5 day). A compiler plugin that reads the lambda's expression: 3 to 5 days, and
 it replaces the probe for the lambdas it can read only.
 
-**The recommendation.** Keep (a) and (c) (built). For the first open: (b) is the only route that removes the cost for a lambda nothing has
-seen, at the price of a frozen value for up to a second after open; (d) via seeding the memo at publish removes it for lambdas whose
-captures are build-time constants, at 2 to 3 days and no change to what a user can see. The two are not alternatives: (d) first, since it
-changes nothing visible, then (b) only for the lambdas (d) cannot seed, if the A12 shows they matter. **What the owner decides:** whether
-a frozen animated value in the first second is acceptable for the lambdas that cannot be seeded (the (b) rule), and whether the
-host stores the remembered forms across launches (a bridge, a lock level). Until then the cost is: first open 5 to 64 ms on the Mac
-(60 to 765 ms estimated on the A12) by form, later opens 0.3 to 3.5 ms (4 to 43 ms).
+**The recommendation for 0.5.0 (the maintainer agrees with the review of #541, which disagreed with this section's first draft).**
+Keep (a) and (c) (built). For the first open, the memo is filled by NF5's preparation, which composes the next screen before the tap,
+with no new code: the memo is shared by the whole guest and keyed by content, so the real open, a few hundred milliseconds later, finds
+its forms and is a hit (1.3 to 6.6 ms on the Mac, 16 to 79 ms estimated on the A12; measure that on the A12). Seeding the memo at
+publish, (d), is NOT first: a key holds values that depend on the host's density (`dp` to px through `ProbeDensity`) and on measured
+sizes, so forms seeded at publish miss on any device whose density differs from the publish run's, and it waits for MS6's named
+screens. (b), defer, only for the opens that nothing prepared (a deep link, a screen with no preparation), later, if the A12 shows they
+matter. **What the owner decides:** whether a frozen animated value in the first second is acceptable for those opens (the (b) rule),
+and whether the host stores the remembered forms across launches (a bridge, a lock level). Until then the cost of a first open that
+nothing prepared is: 1.4 to 61 ms on the Mac (17 to 735 ms estimated on the A12) by form, cold; later opens 1.3 to 6.6 ms (16 to 79 ms).
 
-**Tests** (`PerFrameProbeCostTest`, 8 tests, JVM and Node; the harness's `verify` in QuickJS): the ULP read from the bits equals the old one
+**A note for NF5 B3 (the preparation budget).** A single probe can exceed the 100 ms limit per preparation call (nf5-b1's decision (i),
+provisional): `layer3` is 61 ms on the Mac and 735 ms on the A12, and one probe is not divisible today (the smallest piece is one
+component of a block, probably 15 to 30 ms on the Mac, not measured, and a two-input component is not cut inside). Making a probe pausable, between the
+components of a block and between the inputs and phases of a two- or three-input component (the ladder, the grid, the k refinement), is
+the same resumable-recogniser work as (b)'s slicing: 1.5 to 2 days for the components, about 1 day more for a cut inside one. B3 can
+instead count a probe as one unit and let a preparation call run to its end (the first call of a screen that has a three-value block
+then costs 0.7 s on the A12, off the touch path but not under 100 ms); that is B3's decision, with this cost.
+
+**Tests** (`PerFrameProbeCostTest`, 10 tests, JVM and Node; the harness's `verify` in QuickJS): the ULP read from the bits equals the old one
 over the cases above; a second open is a hit with the same form and a fifth of the calls or fewer; a lambda that differs only far out
-(a clamp at 5, a branch on a third value at `p + q >= 5`) is recognised in full or refused, not drawn as the remembered form; a rounded
+(a clamp at 5, a branch on a third value at `p + q >= 5`) is recognised in full or refused, not drawn as the remembered form; a lambda
+that leaves the line between the old check's points and returns to it (one input, in a layer block; two inputs) is not given the line's
+form (both tests FAIL on the first version: `expected 0 hits but was 1`), and is remembered and verified on the next open; a rounded
 offset over one value and a layer block are remembered; the sampled check's probe bypasses the memo; the memo is bounded; an offset over
 two values makes fewer than 2 200 calls (2 679 before). All 104 existing tests of `keliver-compose-values`, the composeui `PerFrameTest`
 (0 differing pixels, 41 frames, 0 batches from the drag), `PerFrameLayerGateTest`, `AnchoredPerFrameTest` and core's

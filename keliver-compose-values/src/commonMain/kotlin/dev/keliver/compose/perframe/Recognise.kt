@@ -360,10 +360,10 @@ private fun fit(runs: List<List<Pt>>, r: ProbeRange, checks: List<Pt> = emptyLis
 }
 
 /** Irrational fractions of a gap, so a validation probe is never on a round number a branch would pick. */
-private val GAP_FRACTIONS = doubleArrayOf(0.31830988618, 0.61803398875)
+internal val GAP_FRACTIONS = doubleArrayOf(0.31830988618, 0.61803398875)
 
 /** Sixteen irrational fractions of the usual range (step 7). */
-private fun usualValidation(r: ProbeRange): List<Float> =
+internal fun usualValidation(r: ProbeRange): List<Float> =
   (0 until 16).map { k -> fr(r.usualStart + (r.usualEnd.toDouble() - r.usualStart) * ((k + 0.41421356237) / 16.0)) }
 
 /** The result of a recognition: the component, and how many calls of the lambda it took. */

@@ -1001,11 +1001,17 @@ differs from Compose, each a compile error or a documented difference, not a sil
   2026-12-15). **Its time (design §37.5, 2026-12-22): on QuickJS on this Mac a first probe is 1 ms (a pass-through) to 64 ms (a
   three-setter layer block over three values) and 44 to 57 ms for a rounded offset over two values (before the work of §37.5:
   20, 121, 57 and 142 ms for the four that cost most; the A12 is about 12 times slower, so 0.7 s and 0.5 to 0.7 s now), measured
-  against 8 ms on the Mac for the 100 ms per call of the A12 bar.** Since §37.5 a form the guest has recognised is remembered by what
-  the lambda is and VERIFIED against it on the next open (0.3 to 3.5 ms on the Mac, 4 to 43 ms estimated on the A12), so only the FIRST
-  open of a launch pays; the cost of that first open is the open item (deferral or seeding at publish; the owner decides, §37.5). A
-  remembered form is not the full recognition's evidence: a lambda that matches a remembered one at the key's six points and the check's
-  grid and axis points but differs elsewhere gets the remembered form (a debug build's sampled check probes in full and reports it).
+  against 8 ms on the Mac for the 100 ms per call of the A12 bar; the first probe of a FRESH engine measured the same, 1.4 to 61 ms.**
+  Since §37.5 a form the guest has recognised is remembered by what the lambda is and VERIFIED against it, on the full recognition's
+  own points (one input: its ladder, gap checks and usual points; two and three: the grid and each input's ladder), on the next open
+  (1.3 to 6.6 ms on the Mac, 16 to 79 ms estimated on the A12), so only the FIRST open of a launch pays; for 0.5.0 NF5's preparation
+  fills the memo before the tap (no new code), and the cost of an open nothing prepared is the open item (deferral; the owner decides,
+  §37.5). The memo's key holds the stub's site text, which is the SAME for every call of one API in the app (it does not tell two call
+  sites apart); the verification does. What a remembered form still cannot see that a full recognition would: for one input, nothing
+  (the same points); for two and three inputs, a lambda that matches the form on the grid and on each input's axis but differs off
+  them between grid points gets the remembered form (a debug build's sampled check probes in full and reports it). The k search of a
+  rounded two-input offset (`shiftedProducts`) may settle on a different `k` than before §37.5 for a lambda outside the nine harness
+  cases, inside the same tolerance (§37.5 (a)).
   The A12's own time for these forms is still with the A12 run. **A write a `derivedStateOf` cannot see** (Compose's
   own included): a state written straight into the global snapshot that created it, before that snapshot advances,
   overwrites its record in place. The normal guest paths advance it first (a composition takes a mutable snapshot; the

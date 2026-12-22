@@ -227,7 +227,28 @@ private fun perFrameRuns(
     fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
     println("QJS engine: QuickJS ${QuickJs.version}")
     val failures = ArrayList<String>()
+    // The very first probe of a launch (review of #541: what a user pays): a FRESH engine for each case, the case's probe once, timed
+    // on the same clock as the warm ones (nothing run before it in that engine but the module's start).
+    fun firstProbeOnFreshEngine(case: String): Double {
+      val fresh = Zipline.create(dispatcher)
+      try {
+        for ((id, module) in manifest.modules) {
+          val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+          fresh.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+        }
+        if (fresh.quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+          fresh.quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+        }
+        val t = System.nanoTime()
+        fresh.quickJs.evaluate("globalThis.guestProfile('perframe:$case,cold')", "QuickJsProfile.kt")
+        return (System.nanoTime() - t) / 1e6
+      } finally {
+        fresh.close()
+      }
+    }
     for (case in cmd("perframe:names").split(',')) {
+      val firstEngineMs = List(3) { firstProbeOnFreshEngine(case) }
+      println("PERFRAME-FIRST $case first probe of a fresh engine, ms (3 engines): ${firstEngineMs.joinToString { "%.1f".format(it) }}")
       val verified = cmd("perframe:$case,verify")
       if (!verified.contains("\"ok\":true")) failures += verified
       // A first open: the guest's remembered forms are forgotten before each probe (design §37.5).
@@ -250,7 +271,7 @@ private fun perFrameRuns(
       val calls = Regex(""""calls":(\d+)""").find(verified)?.groupValues?.get(1)
       val ulps = Regex(""""maxUlps":([0-9.eE+-]+)""").find(verified)?.groupValues?.get(1)
       val differing = Regex(""""differing":(\d+)""").find(verified)?.groupValues?.get(1)
-      val line = """{"case":"$case","engine":"${QuickJs.version}","calls":$calls,"probeMedianMs":${median(times)},"probeMinMs":${times.min()},"probeMaxMs":${times.max()},"warmMedianMs":${median(warmTimes)},"warmCalls":$warmCalls,""" +
+      val line = """{"case":"$case","engine":"${QuickJs.version}","calls":$calls,"firstEngineMedianMs":${median(firstEngineMs)},"probeMedianMs":${median(times)},"probeMinMs":${times.min()},"probeMaxMs":${times.max()},"warmMedianMs":${median(warmTimes)},"warmCalls":$warmCalls,""" +
         """"iterations":$iterations,"maxUlpsOrOff":$ulps,"differingInputs":$differing,"verified":$verified}"""
       println("PERFRAME $line")
       // The parts of the probe (design §37.5): calls and milliseconds per part, over 20 probes (the guest's clock, so they sum to about 20 times the median).
