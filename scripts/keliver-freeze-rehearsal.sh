@@ -16,12 +16,16 @@
 #      were compared (a guard that compares nothing is not a pass).
 #   4. Broken freezes, one at a time, each restored afterwards: the guard that must catch it is run and must FAIL, with the
 #      message that names the break (a failure for another reason does not count). A broken freeze that passes is a FAIL here.
+# The evidence (the Gradle logs) is written under the work directory (<work>/evidence) unless --evidence names another
+# directory outside the checkout; the copy is deleted at the end (unless --keep), the evidence stays. Every refusal (the
+# checkout, a directory inside it or around it, a non-empty work directory, evidence inside the checkout) comes BEFORE anything
+# is created: scripts/keliver-freeze-rehearsal-selftest.sh shows it.
 # Exit 0 only if every step and every broken freeze behaved. The Gradle calls use the copy's ./gradlew (JAVA_HOME 17), so run it
 # through the machine's usual wrapper (agents: scripts/ via script.sh). No size run, no device, no network beyond Gradle's own.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-WORK=""; KEEP=0; EVIDENCE="$ROOT/build/freeze-rehearsal"; REGEN=1
+WORK=""; KEEP=0; EVIDENCE=""; REGEN=1 # evidence: <work>/evidence unless --evidence says otherwise
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --work) WORK="${2:?--work needs a directory}"; shift 2 ;;
@@ -41,21 +45,41 @@ step(){ echo; echo "== $1"; }
 
 # --- the refusal: never the checkout, never a non-empty directory, never a copy of a copy ---------------------------------
 [[ -e "$ROOT/$MARK" ]] && { echo "error: $ROOT is itself a rehearsal copy; run the script from a real checkout" >&2; exit 2; }
+# Every refusal comes BEFORE anything is created: the paths are resolved without making them (the nearest existing ancestor
+# is resolved, the rest is appended), so a refused run leaves nothing behind, not even an empty directory.
+resolve(){ # <path> -> absolute, symlink-free path of a path that may not exist yet
+  local p="$1" rest="" d
+  [[ "$p" == /* ]] || p="$PWD/$p"
+  while [[ ! -e "$p" ]]; do rest="/$(basename "$p")$rest"; d="$(dirname "$p")"; [[ "$d" == "$p" ]] && break; p="$d"; done
+  if [[ -d "$p" ]]; then echo "$(cd "$p" && pwd -P)$rest"; else echo "$(cd "$(dirname "$p")" && pwd -P)/$(basename "$p")$rest"; fi
+}
+inside_checkout(){ case "$1/" in "$ROOT"/*) return 0 ;; esac; return 1; }
+if [[ -z "$WORK" ]]; then
+  # a fresh temporary directory is made by the system, outside any checkout; refused below if TMPDIR is inside this one
+  tmpbase="$(resolve "${TMPDIR:-/tmp}")"
+  inside_checkout "$tmpbase" && { echo "error: TMPDIR ($tmpbase) is inside the checkout; give --work a directory outside it" >&2; exit 2; }
+else
+  WORK="$(resolve "$WORK")"
+  inside_checkout "$WORK" && { echo "error: refusing to run on the checkout itself or inside it ($WORK is under $ROOT)" >&2; exit 2; }
+  case "$ROOT/" in
+    "$WORK"/*) echo "error: refusing to run on the checkout itself or around it ($WORK contains $ROOT)" >&2; exit 2 ;;
+  esac
+  [[ ! -e "$WORK" || ( -d "$WORK" && -z "$(ls -A "$WORK")" ) ]] || { echo "error: $WORK is not an empty directory; the rehearsal needs a fresh directory" >&2; exit 2; }
+fi
+if [[ -n "$EVIDENCE" ]]; then
+  EVIDENCE="$(resolve "$EVIDENCE")"
+  inside_checkout "$EVIDENCE" && { echo "error: refusing to write evidence inside the checkout ($EVIDENCE is under $ROOT)" >&2; exit 2; }
+  [[ ! -e "$EVIDENCE" || -d "$EVIDENCE" ]] || { echo "error: --evidence $EVIDENCE exists and is not a directory" >&2; exit 2; }
+fi
+# --- from here on the script may create things ---
 if [[ -z "$WORK" ]]; then
   WORK="$(mktemp -d "${TMPDIR:-/tmp}/keliver-freeze-rehearsal-XXXXXX")" || exit 2
+  WORK="$(cd "$WORK" && pwd -P)"
 else
   mkdir -p "$WORK" || exit 2
-  WORK="$(cd "$WORK" && pwd -P)"
 fi
-case "$WORK/" in
-  "$ROOT"/*) echo "error: refusing to run on the checkout itself or inside it ($WORK is under $ROOT)" >&2; exit 2 ;;
-esac
-case "$ROOT/" in
-  "$WORK"/*) echo "error: refusing to run on the checkout itself or around it ($WORK contains $ROOT)" >&2; exit 2 ;;
-esac
-[[ -z "$(ls -A "$WORK")" ]] || { echo "error: $WORK is not empty; the rehearsal needs a fresh directory" >&2; exit 2; }
+[[ -n "$EVIDENCE" ]] || EVIDENCE="$WORK/evidence"
 mkdir -p "$EVIDENCE" || exit 2
-EVIDENCE="$(cd "$EVIDENCE" && pwd -P)"
 W="$WORK/copy"; mkdir -p "$W"
 
 # Every mutating helper calls this first: a path that is the checkout, or has no marker, is never touched.
@@ -63,7 +87,8 @@ assert_copy(){
   [[ "$W" != "$ROOT" && -f "$W/$MARK" && "$(cd "$W" && pwd -P)" != "$ROOT" ]] || { echo "error: $W is not the rehearsal copy; refusing" >&2; exit 2; }
 }
 
-cleanup(){ if [[ $KEEP -eq 0 ]]; then rm -rf "$WORK"; else echo "kept: $WORK"; fi; }
+# The copy goes (unless --keep); the evidence stays where it was written (under the work directory by default).
+cleanup(){ if [[ $KEEP -eq 0 ]]; then rm -rf "$W" "$WORK/extras-before-reset.json"; else echo "kept: $WORK"; fi; echo "evidence: $EVIDENCE"; }
 trap cleanup EXIT
 
 GEN="keliver-compose-generator"
@@ -188,7 +213,16 @@ m_none_copied(){ rm -f "$W/$LOCKS_DIR"/*.lock.json; }
 m_not_frozen(){ grep -v '"frozen": true' "$W/$GEN/coil.lock.json" | awk '{l[NR]=$0} END{for(i=1;i<=NR;i++){ if(i==NR-1) sub(/,$/,"",l[i]); print l[i]}}' > "$W/$GEN/coil.lock.json.tmp" && mv "$W/$GEN/coil.lock.json.tmp" "$W/$GEN/coil.lock.json"; }
 m_copy_not_frozen(){ grep -v '"frozen": true' "$W/$LOCKS_DIR/material3-pickers.lock.json" | awk '{l[NR]=$0} END{for(i=1;i<=NR;i++){ if(i==NR-1) sub(/,$/,"",l[i]); print l[i]}}' > "$W/$LOCKS_DIR/m.tmp" && mv "$W/$LOCKS_DIR/m.tmp" "$W/$LOCKS_DIR/material3-pickers.lock.json"; }
 
-broken "a tag moved (core.lock.json)"                     tests "core.lock.json: the checked-in lock no longer holds the frozen one" m_tag_moved
+m_nothing(){ :; }
+# The extras lock has no frozen flag: after the freeze a delete-and-regenerate (level 1, every since 1) matches the copy's
+# numbering, and the levels check is the only guard that refuses it once the lock had reached level 2 or more. The BASE of this
+# case is a post-freeze main whose extras lock is at level 2 (the copy in the tree); the head is the reset one.
+first_edit "$GEN/core-extras.lock.json" '^  "level": [0-9]+' 'sub(/[0-9]+/, "2")'
+git_w add -f -- "${LOCK_PATHS[@]}"; git_w commit -q -m extras-level-2 || exit 2
+EXTRAS_AT_2="$(git_w rev-parse HEAD)"
+restore
+
+broken "a tag moved (core.lock.json)"                    tests "core.lock.json: the checked-in lock no longer holds the frozen one" m_tag_moved
 broken "a dependency tag moved (root.lock.json)"          tests "root.lock.json: the checked-in lock no longer holds the frozen one" m_root_tag_moved
 broken "an entry's generated name changed"                tests "changed its tag or name"                                           m_entry_name
 broken "a wire name changed (a parameter no longer sent)" tests "stopped sending a parameter"                                       m_wire_name
@@ -199,6 +233,7 @@ broken "core-extras.lock.json not copied"                 tests "the freeze copi
 broken "no lock copied at all (flags set)"                tests "the freeze copied only"                                            m_none_copied
 broken "a group lock not frozen (coil)"                   tests "the freeze set \"frozen\": true in only"                          m_not_frozen
 broken "a copy not frozen (pickers)"                      tests "is not marked frozen"                                              m_copy_not_frozen
+broken "the extras reset again after the freeze (level 2 -> 1)" levels:"$EXTRAS_AT_2" "the base already holds the frozen copy" m_nothing
 
 step "result"
 echo "  evidence: $EVIDENCE"
