@@ -61,6 +61,7 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameLayerPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameTriplePanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
@@ -203,6 +204,7 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
     hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
+    hand("PerFramePanel.kt", "PerFrameTriplePanel", mapOf("done" to false)) { PerFrameTriplePanel(false) },
     hand("PerFrameLayerPanel.kt", "PerFrameLayerPanel", mapOf("moved" to false)) { PerFrameLayerPanel(false) },
     hand("PerFrameLayerPanel.kt", "PerFrameDensityPanel", mapOf("moved" to false)) { PerFrameDensityPanel(false) },
   )
@@ -377,6 +379,6 @@ class CanvasCorpusTest {
     // no values), not drawn and equal.
     // MS4-20c (#495): + four K5 samples (AnimatedContent, Crossfade: hand-written, not in the generated catalog): RawCode 288 -> 292.
     // #499 / U73: StaggeredDots.kt adds two samples (Dot, StaggeredDots), both RawCode (`graphicsLayer {}` and a private helper are not read): 609 -> 611, RawCode 292 -> 294.
-    const val EXPECTED_TOTALS = "618 samples: {K11 event=1, RawCode=298, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    const val EXPECTED_TOTALS = "619 samples: {K11 event=1, RawCode=299, drawn and equal=242, drawn, exempt or unequal=3, lazy grid, pager or carousel=22, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
   }
 }
