@@ -5,8 +5,8 @@
  * The screens are the bench's own: `commonMain` is :threeway-guest's (a srcDir) and `ThreewayScreens.kt` is copied from it
  * by a Sync task, so native, the prototype's guest and this one run ONE source. What differs is group-specific: the
  * protocol factory (the generated root's, core's widgets), the app's navigation (keliver-nav's kinds, CoreThreewayApp.kt)
- * and the host's declared features (the host's form). js only: the host takes the service interfaces from
- * :threeway-guest's JVM side, so the same classes are not on its classpath twice.
+ * and the host's declared features (the host's form). The host depends on this module's BUNDLE only (assets/threewaycore), never
+ * on its classes: it takes the service interfaces from :threeway-guest's JVM side, so the same classes are not on its classpath twice.
  */
 import app.cash.zipline.loader.SignatureAlgorithmId
 
@@ -35,6 +35,8 @@ val coreScreens = tasks.register<Sync>("coreScreens") {
 }
 
 kotlin {
+  // The jvm target is the pattern of every guest here (KSP's metadata step belongs to a multi-target build); nothing depends on it.
+  jvm()
   js {
     browser()
     binaries.executable()
