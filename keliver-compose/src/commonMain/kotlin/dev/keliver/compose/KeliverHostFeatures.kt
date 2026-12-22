@@ -59,6 +59,10 @@ public object KeliverHostFeatures {
    * `@2` is treated as declaring neither, and keliver-nav checks both before it sends a reveal-related property or
    * marks a row. That a host without it never receives the new properties holds because of MS4-23's manifest gate (extras level
    * 6), as for `@2`. No host template declares it yet (NF5 B4f declares it, after the iOS check).
+   *
+   * **A host must not declare this before NF5 B4d.** Until then the container sends and reads the reveal's wire but draws
+   * nothing for it and takes no back for it, so a guest would answer reveals nobody shows. Like the whole object, it is behind
+   * [ExperimentalKeliverHostFeaturesApi]: declaring it is an explicit opt-in.
    */
   public const val NAV_REVEAL_1: String = "keliver.nav.reveal@1"
 

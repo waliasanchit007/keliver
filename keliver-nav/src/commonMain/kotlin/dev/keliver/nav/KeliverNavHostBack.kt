@@ -233,7 +233,7 @@ internal fun <T : Any> HostRetainedEntries(
   }
   if (reveal != null) {
     // Read here, in the composition that declares the entries' states, so the answer leaves in the same batch (3.2).
-    reveal.frame.RevealStack(handled.intValue, onBack, reveal.wire(), reveal.events, stack)
+    reveal.frame.RevealStack(handled.intValue, onBack, KeliverNavRevealStackParams(reveal.wire(), reveal.events), stack)
   } else {
     frame.HostStack(handled.intValue, onBack, stack)
   }

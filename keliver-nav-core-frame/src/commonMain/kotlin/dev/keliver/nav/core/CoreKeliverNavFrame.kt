@@ -35,6 +35,7 @@ import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavEntryState
 import dev.keliver.nav.KeliverNavRevealEvents
 import dev.keliver.nav.KeliverNavRevealFrame
+import dev.keliver.nav.KeliverNavRevealStackParams
 import dev.keliver.nav.KeliverNavRevealWire
 
 /**
@@ -63,11 +64,10 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
   override fun RevealStack(
     backHandled: Int,
     onBack: (entryId: String) -> Unit,
-    wire: KeliverNavRevealWire,
-    events: KeliverNavRevealEvents,
+    reveal: KeliverNavRevealStackParams,
     content: @Composable () -> Unit,
   ) {
-    RetainedStack(backHandled, onBack, wire, events, content)
+    RetainedStack(backHandled, onBack, reveal.wire, reveal.events, content)
   }
 
   @Composable

@@ -109,12 +109,15 @@ internal class RevealEngine<R : Any>(
       ?: controller.entries.firstOrNull { it.id.toString() == key }?.kindEntry
 
   override fun reveal(token: Int, entryKey: String) {
-    if (closed || !kinds.active) return
+    if (closed) return
     // One outstanding token: a new reveal finds an older one unanswered only after a host that broke the rule (or a
     // lost answer). It is answered now, from the stack as it is (its click has run), so no token goes unanswered.
     record?.takeIf { !it.answered }?.let { commit(answerFor(it)) }
     note("reveal $token $entryKey")
     record = RevealRecord(token, entryKey, entryByKey(entryKey)?.kind?.id, controller.entries.map { it.id })
+    // The guest answers EVERY token (3.2). With kinds not active (a code swap dropped them, or the host never had the
+    // container) nothing was prepared to reveal: `Decline(noNavigation)`, at once, so the host does not wait for REVEAL_LIMIT.
+    if (!kinds.active) commit(RevealAnswer(token, RevealOutcome.Decline(RevealDeclineReason.NoNavigation)))
   }
 
   override fun cancelReveal(token: Int) {

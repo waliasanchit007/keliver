@@ -67,6 +67,22 @@ public class KeliverNavRevealEvents internal constructor(private val target: Kel
 }
 
 /**
+ * Everything [KeliverNavRevealFrame.RevealStack] is given for the reveal, in ONE object, so that a later slice (B4c, B4d) can
+ * add to it without changing the interface a frame implements: what the guest says ([wire]) and where the container's events
+ * go ([events]).
+ */
+@ExperimentalKeliverNavKindApi
+@Stable
+public class KeliverNavRevealStackParams internal constructor(
+  /** What the guest says: set the container's `revealAnswers` and `revealAck` from it. */
+  public val wire: KeliverNavRevealWire,
+  /** Forward the container's `reveal`, `cancelReveal` and `revealLive` events to it. */
+  public val events: KeliverNavRevealEvents,
+) {
+  override fun toString(): String = "KeliverNavRevealStackParams($wire)"
+}
+
+/**
  * A [KeliverNavKindFrame] whose container also runs the reveal protocol (the host feature `keliver.nav.reveal@1`, which
  * requires `keliver.nav.retainedContainer@2`): keliver-nav calls [RevealStack] instead of [HostStack], and only where the
  * host declares both features and the app declares kinds. Anywhere else the frame is asked for [HostStack] as before, so a
@@ -75,15 +91,14 @@ public class KeliverNavRevealEvents internal constructor(private val target: Kel
 @ExperimentalKeliverNavKindApi
 public interface KeliverNavRevealFrame : KeliverNavKindFrame {
   /**
-   * [HostStack] with the reveal's properties and events: set the container's `revealAnswers` and `revealAck` from [wire], and
-   * forward its `reveal`, `cancelReveal` and `revealLive` events to [events].
+   * [HostStack] with the reveal's properties and events: set the container's `revealAnswers` and `revealAck` from
+   * [reveal]'s `wire`, and forward its `reveal`, `cancelReveal` and `revealLive` events to its `events`.
    */
   @Composable
   public fun RevealStack(
     backHandled: Int,
     onBack: (entryId: String) -> Unit,
-    wire: KeliverNavRevealWire,
-    events: KeliverNavRevealEvents,
+    reveal: KeliverNavRevealStackParams,
     content: @Composable () -> Unit,
   )
 }
