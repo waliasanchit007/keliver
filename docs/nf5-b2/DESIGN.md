@@ -806,12 +806,23 @@ rows in a plain, non-lazy skeleton that the bind then replaces with the lazy lis
 list kind is **not prepared in 0.5.0** and opens the ordinary way. S8's 2 days buy the list measurement (SECTIONS.md:
 0.5 to 1 day, not yet done) and a decision between these, not a guarantee that a list kind ships prepared.
 
+**What SECTIONS.md's "The list kind's bind" (#534) measured, and what it does to this choice.** The data's rows cost
+the same prepared or not (**363 against 371 ms**, A12 estimate; Mac 31.6 against 32.3): the prepared row nodes are
+thrown away at the data's arrival, so **preparing buys only the skeleton at the tap**, 284 ms of guest work earlier
+than the unprepared skeleton, and does not shorten the rows' own cost. And **2 rows per frame fit the 100 ms limit,
+3 do not** (118-138 ms for steps of 3 rows; about 80 ms for 2). Read it before choosing between (iii) and (iv): the
+choice is the reveal for list screens, not the bind.
+
 ### 8.2 S1: what it builds (a coding session starts from this section alone)
 
 **S1 status (2026-12-22): built, draft PR `feat/nf5-b2-s1-entry`** (entry machinery, simple kind, park check, `keliver-nav-core-frame`; usage in [`S1_USAGE.md`](S1_USAGE.md)); where it differs from the text below: a fourth frame hook (`DeclaredEntry`), `LocalKeliverNavEntryLoopContext` (public, under its own test-only opt-in `KeliverNavTestingApi`), no `PausableComposition`, inline entries are not parked, a pop before the bind applied parks with an empty record (4.2), a park also respects the cap of two prepared kinds, a kind dropped during a tap or a park check is prepared again only by B3 (see the PR).
 
 **S6 status (2026-12-22): built, draft PR `feat/nf5-b2-s6-reveal-guest`** (`RevealEngine`, `KeliverNavReveal`, `RevealChannel`, `KeliverNavController.attachRevealChannel`; `RevealEngineTest` is T12; the host half and the wire are B4's).
 **All of it is `internal` in keliver-nav; the public API equals main's.** What B4 makes public, and how: exactly what `keliver-nav-core-frame`'s hook needs to read the guest's half, as **non-data classes with `KeliverNav…` names** (a `data class` freezes its constructor, `copy` and `componentN` in the dump, so a later field would break it), reached through that hook and not through the controller apps use (no public `attachRevealChannel`). The container's composition reads `KeliverNavReveal.wire`, which is snapshot state that already includes the pending answer, so the answer and the entry's new state leave in one batch (3.2); `RevealChannel.publish` is a convenience for tests and need not be public. **Not built in S6, and no later slice owns it yet: B4 builds 3.2's debug failures** (`otherKind` fails loudly in a debug build, and the `lateBind` warning, 3.2's text on the guest's answers), since both need the host's `revealsPrepared` marking.
+
+**Gate slice status (2026-12-22): built, draft PR `feat/nf5-b2-s4-gate`** (option (b)'s 0.5-day "public gate and driver", with the listener): `KeliverNavPreparationGate`, `controller.preparationGate`, `pendingCalls`, `discardAll(reason)`, `KeliverNavListener` (replaces the internal `log`), `tooSlow` (a call over 2 x the limit); all behind `ExperimentalKeliverNavKindApi`, api dumps additions only. A closed gate waits on a snapshot read of its own answer (it does not poll frames); the gate may be asked more than once per call, never during one. B3 can start against it.
+
+**S4 status (2026-12-22): built for the simple kind, same PR:** the per-visit show counts (`LaunchedOnceShown` and `LaunchedWhileVisible` per visit, `LaunchedOnReturn` after a visit's first show; the three are keyed on the entry's epoch, which is also what stops them being a park-check leak) and the docs half (the KDoc of the three and of `KeliverNavPrepare`, `SCREEN_ARCHITECTURE.md`'s "Style B in a prepared kind"). **Not in it, still S4's:** `dataArrives`' check (S5's generated test), the per-visit helpers (`rememberPerVisit`, `rememberSaveablePerVisit`, `rememberPerVisitLazyListState`: public API over the epoch local this PR adds internally, about 0.5 day), and the host-side `nav.parked` / `nav.disposed` counts of 3.5 (templates, S10: the guest listener here is the guest's view, the host's counters come from the container's wire).
 
 S1 is the entry machinery and the **simple kind** in keliver-nav, with B0's real container as the host. It is **the
 same under option (a), (b) and (c)'s successors**: nothing in it is about sections, a presenter, events or shared
@@ -926,7 +937,7 @@ full scope"), so **it is the owner's to choose**, not this note's.
 | Agent-days | **19.5** (S3 +1 if needed) | **12.0** now; heavy and list later **about +9.5** (7.5 for the rest of (a), +1 re-entry, +1 for S3) = 21.5 in all | **0** now |
 | What a user feels: **simple screens** | opened natively: R0's reachable-in-principle result (G 22.4 of 25, P 87.9 of 100 ms) and R1's reveal (shell first draw 13 / 26.5 ms against native's 35.7 / 55.9) | the same | the ordinary open: none of R0/R1's gain ships |
 | **heavy screens** | revealed shell at the tap (R1: 12 / 32.4 ms against 41.2 / 98.8); tap to data about **190–230 ms** in place against about **440** for an ordinary open (estimates, 3.3) | the ordinary open: about **440 ms** tap to data, no reveal | the ordinary open |
-| **list screens** | prepared only if S8 finds a list kind that fits the call budget (8.1); otherwise ordinary | ordinary | ordinary |
+| **list screens** | prepared only if S8 finds a list kind that fits the call budget (8.1); otherwise ordinary. SECTIONS.md "The list kind's bind" (#534): the rows cost the same prepared or not (363 against 371 ms, A12 estimate), so preparing buys **only the skeleton at the tap**; 2 rows per frame fit 100 ms, 3 do not | ordinary | ordinary |
 | What it gives up | nothing of the rulings | the 2026-12-20 ruling for heavy and list, and "0.5.0 keeps full scope", **for 0.5.0** | NF5 (B) in 0.5.0; the plan's (B) half |
 
 **Option (b)'s slices, checked and corrected** (the review's list was S1 4.5, S4 1, the simple kind's generated tests
