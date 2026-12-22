@@ -764,6 +764,15 @@ if [ -d "$LINE_SRC/../android" ]; then
     subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi
+# NF5 B4f: the reveal counts' timing mark, in the timing set (debug, benchmark) or the notiming set (everything else), so a release
+# build builds no mark text. The 0.4 line has no android-timing/ or android-notiming/, and its output is unchanged.
+for set in timing notiming; do
+  if [ -d "$LINE_SRC/../android-$set" ]; then
+    for f in "$LINE_SRC"/../android-$set/*.kt; do
+      subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    done
+  fi
+done
 # MS4-32 slice 2: the optional groups' files (the chosen form of each), under the names without "no-".
 for f in $GROUP_FILES; do
   subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"

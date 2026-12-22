@@ -1,0 +1,11 @@
+/*
+ * The reveal counts' timing marks in a build WITHOUT timing marks (src/notiming, like KeliverTiming.kt): none. [PLATFORM_REVEAL_MARKS]
+ * is a constant false, so a report builds no mark text and calls nothing: it is one map lookup and one increment. Scaffolded by
+ * keliver-new-ios-host.sh into src/notiming.
+ */
+package @@PACKAGE@@
+
+internal const val PLATFORM_REVEAL_MARKS: Boolean = false
+
+@Suppress("UNUSED_PARAMETER")
+internal fun platformRevealMark(name: String, kind: String, detail: String?) = Unit

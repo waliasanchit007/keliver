@@ -425,6 +425,15 @@ if [ -d "$LINE_SRC/../ios" ]; then
     subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi
+# NF5 B4f: the reveal counts' timing mark, in the timing set (Debug, Benchmark) or the notiming set (everything else), so a release
+# build builds no mark text. The 0.4 line has no ios-timing/ or ios-notiming/, and its output is unchanged.
+for set in timing notiming; do
+  if [ -d "$LINE_SRC/../ios-$set" ]; then
+    for f in "$LINE_SRC"/../ios-$set/*.kt; do
+      subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    done
+  fi
+done
 subst "$PH_SRC/main/kotlin/ReleaseIdentity.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/ReleaseIdentity.kt"
 # Pure Kotlin shared with the JVM target that runs its checks (K2: RequestPolicy), and the
 # simulator tests of HostHttp (B2: iosTest).

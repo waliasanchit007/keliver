@@ -129,6 +129,15 @@ class HostFeaturesTemplateTest {
     assertFalse(reveal1 in declared.getValue("0.4"))
     assertFalse(File(src, "line-0.4/kotlin/KeliverReveal.kt").exists())
     assertFalse("Reveal" in text("line-0.4/kotlin/KeliverLine.kt") || "reveal" in text("line-0.4/kotlin/HostFeatures.kt"))
+    // A release build builds no mark text: the notiming files say the marks are a constant false (a report is one lookup and one
+    // increment), the timing files say true, and the shared KeliverTiming files, which the 0.4 line's scaffold is hashed with, are
+    // not touched for it.
+    for (platform in listOf("android", "ios")) {
+      assertTrue("const val PLATFORM_REVEAL_MARKS: Boolean = false" in text("line-0.5/$platform-notiming/KeliverRevealMarks.kt"), platform)
+      assertTrue("const val PLATFORM_REVEAL_MARKS: Boolean = true" in text("line-0.5/$platform-timing/KeliverRevealMarks.kt"), platform)
+      assertFalse("PLATFORM_REVEAL_MARKS" in text("line-0.5/$platform/KeliverPlatformReveal.kt").lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n"), platform)
+    }
+    assertTrue("if (PLATFORM_REVEAL_MARKS) ::platformRevealMark else null" in reveal, "the mark hook is null where there are no marks")
     // Both scaffolders copy the line's reveal file only where it exists.
     for (script in listOf("keliver-new-production-host.sh", "keliver-new-ios-host.sh")) {
       assertTrue("""if [ -f "${'$'}LINE_SRC/KeliverReveal.kt" ]; then""" in File("../scripts/$script").readText(), script)

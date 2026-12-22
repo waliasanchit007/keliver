@@ -54,11 +54,8 @@ internal class ActivityHostBackDispatcher(private val delegate: AndroidOnBackPre
 /** Android tells a screen reader a screen changed by the pane title the container puts on the bound screen (B4e): nothing to post. */
 internal fun platformScreenChanged() = Unit
 
-/** Whether this build has timing marks at all (a debug or benchmark build); in a release build a report builds no mark text. */
-internal const val PLATFORM_REVEAL_MARKS: Boolean = KeliverTiming.MARKS
-
-/** A debug or benchmark build writes the count into the host's timing log (`KeliverTiming.mark`); only called where [PLATFORM_REVEAL_MARKS]. */
-internal fun platformRevealMark(name: String, kind: String, detail: String?) = KeliverTiming.mark(revealMarkName(name, kind, detail))
+// The timing mark of a report (PLATFORM_REVEAL_MARKS, platformRevealMark) is in src/timing (debug and benchmark) and src/notiming
+// (every other build type): android-timing/ and android-notiming/KeliverRevealMarks.kt, so a release build builds no mark text.
 
 /** The counts' one line, at the app's going to the background: logcat tag `KeliverReveal`, info level (a device row reads it). */
 internal fun platformRevealLog(line: String) {

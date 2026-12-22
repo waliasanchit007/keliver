@@ -87,9 +87,6 @@ interface KeliverTrace : ZiplineService {
 }
 
 internal object KeliverTiming {
-  /** Whether marks exist in this build (the line's reveal counts build a mark's text only where they do). */
-  const val MARKS: Boolean = true
-
   private const val LOG_TAG = "KeliverTiming"
   /** Runs one memory cycle (M5): adb shell am broadcast -a <this> -p <applicationId>. */
   private const val MEMORY_CYCLE = "dev.keliver.debug.MEMORY_CYCLE"
