@@ -34,7 +34,7 @@ the project has adopted Keliver").
   layouts, Material 3 (buttons, text fields, cards, chips, sliders, switches, top and bottom bars, tabs, navigation
   bars, rails and drawers, snackbars, carousels), lazy lists, grids and pagers, `AnnotatedString` text, drawing in
   `Canvas` and `drawBehind`, animation (`animate*AsState`, `updateTransition`, `AnimatedContent`, `Crossfade`), focus,
-  accessibility semantics, gestures such as `draggable`, and Coil images. The new entries below list each one.
+  accessibility semantics, gestures such as `draggable` and `anchoredDraggable`, and Coil images. The new entries below list each one.
 - **Checked against real Compose.** The same screens are drawn once by real Compose and once from a guest through
   the protocol, and the pixels and the accessibility trees are compared. On the Android emulator run of 2026-12-22
   (CI run 50932998597) 549 samples had equal accessibility trees and 507 had equal pixels; 42 overlays are not
@@ -137,11 +137,13 @@ Nothing is required for an ordinary screen. Each item below is opt-in, for one s
 From docs/KNOWN_BUGS.md unless another source is named.
 
 - **Some Compose does not compile in a guest**, and the error names the alternative: custom `Layout {}` measuring, raw
-  pointer handlers, `Modifier.scrollable` and nested-scroll connections, `inputTransformation`, `SecureTextField`
-  (use a `String` field with `PasswordVisualTransformation()`), custom snackbars, window insets as arguments, and
-  Compose's experimental FlexBox, Grid and Style (U44, U48; #338, #429).
+  pointer handlers, `Modifier.scrollable` over a state other than a `ScrollState`, guest-written nested-scroll
+  connections, `inputTransformation`, custom snackbars, window insets as arguments, and Compose's experimental FlexBox,
+  Grid and Style (U44, U48; #338, #429, #455). `SecureTextField` and `OutlinedSecureTextField` compile since #508.
 - **A frame of lag.** A visual that follows a drag reads guest state, which changes at least one guest frame after the
-  finger moved. A custom slot that branches on a host-owned field lags a moving gesture by one frame (U64, U51).
+  finger moved. An `AnchoredDraggableState`'s offset read inside `Modifier.offset { … }` follows the drag on the host
+  (#497); read anywhere else it is a frame late. A custom slot that branches on a host-owned field lags a moving
+  gesture by one frame (U64, U51).
 - **Accessibility answers are dropped.** A guest's `true` or `false` from a semantics action is not sent back. Leave an
   action out when it cannot be done (U54).
 - **Leaving content stops updating.** In `AnimatedContent`, the old content keeps its host animation but no longer
@@ -153,7 +155,10 @@ From docs/KNOWN_BUGS.md unless another source is named.
 - **Rich text, defaults and drawing have gaps.** `platformStyle` carries no field, `Color.toString()` prints
   differently, and a few `*Defaults` constants do not cross (U58, U60).
 - **The editor draws some things as boxes.** A component of your own whose body is host Compose shows as a box with
-  its name, except the migration tool's `StyledText` recipe (U83). The made-up root of a file whose root it cannot
+  its name, except the migration tool's `StyledText` recipe (U83). A Compose-shaped component is drawn by expanding its
+  body, also when it forwards `modifier` to one widget or takes a `Color`, `Dp`, `TextUnit` or `Shape` parameter; a
+  modifier forwarded to two widgets, or a `Brush`, `PaddingValues`, `TextStyle` or state parameter, stays a box
+  (#511, #515). The made-up root of a file whose root it cannot
   name is selectable and shows an inspector with inert controls (U71).
 - **Speed is a target, not a result.** The bar is a first response within one frame and a destination within a provisional
   100 ms on a Galaxy A12 (docs/PLAN_2026-11.md). The 0.5 line has not been run on a phone against that bar.
