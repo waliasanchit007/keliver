@@ -100,7 +100,8 @@ class OptionalGroupMoveTest {
     val targets = mapOf("material3-pickers" to pickers, "material3-overlays" to overlays)
     val config = loadConfig(File("core.json"))
     assertEquals(config.moved.size, core.moved.size, "every move in core.json is in the lock")
-    assertFalse(core.frozen, "the lock freezes at the v0.5.0 tag, not before")
+    // The lock freezes with the v0.5.0 release step (RELEASING.md F3), which also copies it: frozen exactly when its copy exists.
+    assertEquals(File("src/test/resources/product-0.5.0/core.lock.json").exists(), core.frozen, "core is frozen only by the release step that copies it")
     for ((record, group) in core.moved) {
       val kind = record.substringBefore(' ').let { if (it == "remote") "remote object" else it }
       val id = record.removePrefix("$kind ")

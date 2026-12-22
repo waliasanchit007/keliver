@@ -70,7 +70,17 @@ class ExtrasLockTest {
    * are the extras level 4 additions. The entry's two new members carry a default (an older bundle carries the entry without them,
    * and a host that has them reads them as "undeclared"), and what level 3 locked is unchanged.
    */
+  /**
+   * The pre-freeze reset (C3a, RELEASING.md row F2) deletes the extras lock and regenerates it at level 1 with every `since` 1:
+   * the level history the tests below pin (levels 4 to 7) is gone by design, so they are SKIPPED (visible in the report, not
+   * passed) on a lock below the level they pin. The freeze's own guards (the append-only check against the frozen copy, the
+   * level-went-backwards check) do not depend on the history.
+   */
+  private fun historyUpTo(level: Int) =
+    org.junit.Assume.assumeTrue("the extras lock was reset (C3a): its level history below $level is gone", checkedIn.level >= level)
+
   @Test fun theEntryStatesAreLockedAtLevelFourWithDefaults() {
+    historyUpTo(4)
     val entry = checkedIn.widgets.getValue("503")
     assertEquals("ExtraRetainedEntry", entry.name)
     assertEquals(1, entry.since)
@@ -96,6 +106,7 @@ class ExtrasLockTest {
    * everything level 4 locked is unchanged.
    */
   @Test fun theEntrySectionIsLockedAtLevelFive() {
+    historyUpTo(5)
     assertTrue(checkedIn.level >= 5)
     val section = checkedIn.widgets.getValue("510")
     assertEquals("ExtraEntrySection", section.name)
@@ -119,6 +130,7 @@ class ExtrasLockTest {
    * locked is unchanged, and the two JSON shapes are locked as text (U68).
    */
   @Test fun theRevealWireIsLockedAtLevelSixWithDefaults() {
+    historyUpTo(6)
     assertTrue(checkedIn.level >= 6)
     val container = checkedIn.widgets.getValue("502")
     assertEquals("ExtraRetained", container.name)
@@ -150,6 +162,7 @@ class ExtrasLockTest {
    * and an entry's `kind` (520). Each takes its kind as the id text.
    */
   @Test fun theRevealMarkersAreLockedAtLevelSeven() {
+    historyUpTo(7)
     assertTrue(checkedIn.level >= 7)
     for ((tag, name) in listOf("519" to "ExtraRevealsPrepared", "520" to "ExtraEntryKind")) {
       val m = checkedIn.modifiers.getValue(tag)
@@ -234,6 +247,8 @@ class ExtrasLockTest {
   @Test fun aMemberAddedLaterWithoutADefaultIsRefusedEvenWhenTheLockAlreadyHasIt() {
     val fling = checkedIn.modifiers.getValue("516")
     val member = fling.members.getValue("property:fling")
+    // After the C3a reset the member and its extra share level 1: nothing marks it as added later.
+    org.junit.Assume.assumeTrue("the extras lock was reset (C3a): the member's later level is gone", member.since > fling.since)
     assertTrue(member.since > fling.since && member.default, "$member")
     assertEquals(emptyList(), update(checkedIn).second)
     val noDefault = withSourceMember("ExtraAnchoredDraggable", "fling", default = false)
