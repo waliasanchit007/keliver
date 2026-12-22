@@ -650,1801 +650,1816 @@ private fun S083() {
 
 @Composable
 private fun S084() {
-  LazyHorizontalGrid(rows = GridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalGrid(GridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem(fadeInSpec = tween(300), placementSpec = tween(300), fadeOutSpec = tween(300)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S085() {
-  LazyHorizontalGrid(rows = GridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyHorizontalGrid(rows = GridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S086() {
-  LazyVerticalGrid(columns = GridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyHorizontalGrid(rows = GridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S087() {
-  LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalGrid(columns = GridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S088() {
-  LazyHorizontalStaggeredGrid(rows = StaggeredGridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S089() {
-  LazyHorizontalStaggeredGrid(rows = StaggeredGridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalItemSpacing = 16.dp, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyHorizontalStaggeredGrid(rows = StaggeredGridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S090() {
-  LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyHorizontalStaggeredGrid(rows = StaggeredGridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalItemSpacing = 16.dp, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S091() {
-  LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S092() {
-  LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalItemSpacing = 16.dp, horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem(fadeInSpec = tween(300), placementSpec = tween(300), fadeOutSpec = tween(300)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S093() {
-  LazyColumn(content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2), content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S094() {
-  LazyColumn(modifier = Modifier.padding(4.dp), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalItemSpacing = 16.dp, horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S095() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S096() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(modifier = Modifier.padding(4.dp), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S097() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S098() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem(fadeInSpec = tween(300), placementSpec = tween(300), fadeOutSpec = tween(300)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S099() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S100() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S101() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S102() {
-  LazyRow(content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S103() {
-  LazyRow(modifier = Modifier.padding(4.dp), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S104() {
-  HorizontalPager(state = rememberPagerState { 3 }, pageContent = { page -> Text("Page $page") })
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S105() {
-  HorizontalPager(state = rememberPagerState { 3 }, modifier = Modifier.padding(4.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), pageSize = PageSize.Fixed(120.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Bottom, userScrollEnabled = false, reverseLayout = true, pageContent = { page -> Text("Page $page") })
+  LazyRow(content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S106() {
-  VerticalPager(state = rememberPagerState { 3 }, pageContent = { page -> Text("Page $page") })
+  LazyRow(modifier = Modifier.padding(4.dp), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
 private fun S107() {
-  VerticalPager(state = rememberPagerState { 3 }, modifier = Modifier.padding(4.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), pageSize = PageSize.Fixed(120.dp), pageSpacing = 16.dp, horizontalAlignment = Alignment.End, userScrollEnabled = false, reverseLayout = true, pageContent = { page -> Text("Page $page") })
+  HorizontalPager(state = rememberPagerState { 3 }, pageContent = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S108() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = true, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  HorizontalPager(state = rememberPagerState { 3 }, modifier = Modifier.padding(4.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), pageSize = PageSize.Fixed(120.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Bottom, userScrollEnabled = false, reverseLayout = true, pageContent = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S109() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = false, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  VerticalPager(state = rememberPagerState { 3 }, pageContent = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S110() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectableGroup().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  VerticalPager(state = rememberPagerState { 3 }, modifier = Modifier.padding(4.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), pageSize = PageSize.Fixed(120.dp), pageSpacing = 16.dp, horizontalAlignment = Alignment.End, userScrollEnabled = false, reverseLayout = true, pageContent = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S111() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = true, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = true, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S112() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = false, enabled = false, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = false, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S113() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectableGroup().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S114() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = true, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S115() {
-  BasicText(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = false, enabled = false, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S116() {
-  BasicText(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show", modifier = Modifier.padding(4.dp), style = MaterialTheme.typography.titleMedium, overflow = TextOverflow.Ellipsis, softWrap = true, maxLines = 2, minLines = 2)
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S117() {
-  BasicText(softWrap = false, text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S118() {
-  BasicTextField(state = rememberTextFieldState("Sample"))
+  BasicText(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
 }
 
 @Composable
 private fun S119() {
-  BasicTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, lineLimits = TextFieldLineLimits.SingleLine, scrollState = rememberScrollState())
+  BasicText(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show", modifier = Modifier.padding(4.dp), style = MaterialTheme.typography.titleMedium, overflow = TextOverflow.Ellipsis, softWrap = true, maxLines = 2, minLines = 2)
 }
 
 @Composable
 private fun S120() {
-  BasicTextField(value = "Sample", onValueChange = { _ -> })
+  BasicText(softWrap = false, text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
 }
 
 @Composable
 private fun S121() {
-  BasicTextField(value = "Sample", onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onDone = { }), singleLine = true, maxLines = 2, minLines = 2, visualTransformation = PasswordVisualTransformation(), decorationBox = { _ -> Text("decorationBox") })
+  BasicTextField(state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S122() {
-  Image(imageVector = Icons.Filled.Info, contentDescription = "Description")
+  BasicTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, lineLimits = TextFieldLineLimits.SingleLine, scrollState = rememberScrollState())
 }
 
 @Composable
 private fun S123() {
-  Image(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.padding(4.dp), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
+  BasicTextField(value = "Sample", onValueChange = { _ -> })
 }
 
 @Composable
 private fun S124() {
-  Image(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description")
+  BasicTextField(value = "Sample", onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onDone = { }), singleLine = true, maxLines = 2, minLines = 2, visualTransformation = PasswordVisualTransformation(), decorationBox = { _ -> Text("decorationBox") })
 }
 
 @Composable
 private fun S125() {
-  Image(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.padding(4.dp), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
+  Image(imageVector = Icons.Filled.Info, contentDescription = "Description")
 }
 
 @Composable
 private fun S126() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Image(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.padding(4.dp), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
 }
 
 @Composable
 private fun S127() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Image(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description")
 }
 
 @Composable
 private fun S128() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Image(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.padding(4.dp), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
 }
 
 @Composable
 private fun S129() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S130() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S131() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S132() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S133() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S134() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusGroup().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S135() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S136() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable(enabled = false).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S137() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState()).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusGroup().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S138() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S139() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState()).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable(enabled = false).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S140() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState()).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S141() {
-  HorizontalUncontainedCarousel(rememberCarouselState { 5 }, itemWidth = 120.dp, modifier = Modifier.size(160.dp, 120.dp)) { _ -> Box(Modifier.maskBorder(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S142() {
-  HorizontalUncontainedCarousel(rememberCarouselState { 5 }, itemWidth = 120.dp, modifier = Modifier.size(160.dp, 120.dp)) { _ -> Box(Modifier.maskClip(shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState()).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S143() {
-  HorizontalCenteredHeroCarousel(state = rememberCarouselState { 5 }, content = { page -> Text("Page $page") })
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S144() {
-  HorizontalCenteredHeroCarousel(state = rememberCarouselState { 5 }, modifier = Modifier.padding(4.dp), maxItemWidth = 96.dp, itemSpacing = 16.dp, userScrollEnabled = false, minSmallItemWidth = 40.dp, maxSmallItemWidth = 96.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
+  HorizontalUncontainedCarousel(rememberCarouselState { 5 }, itemWidth = 120.dp, modifier = Modifier.size(160.dp, 120.dp)) { _ -> Box(Modifier.maskBorder(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S145() {
-  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 120.dp, content = { page -> Text("Page $page") })
+  HorizontalUncontainedCarousel(rememberCarouselState { 5 }, itemWidth = 120.dp, modifier = Modifier.size(160.dp, 120.dp)) { _ -> Box(Modifier.maskClip(shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S146() {
-  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 120.dp, modifier = Modifier.padding(4.dp), itemSpacing = 16.dp, userScrollEnabled = false, minSmallItemWidth = 40.dp, maxSmallItemWidth = 96.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
+  HorizontalCenteredHeroCarousel(state = rememberCarouselState { 5 }, content = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S147() {
-  HorizontalUncontainedCarousel(state = rememberCarouselState { 5 }, itemWidth = 16.dp, content = { page -> Text("Page $page") })
+  HorizontalCenteredHeroCarousel(state = rememberCarouselState { 5 }, modifier = Modifier.padding(4.dp), maxItemWidth = 96.dp, itemSpacing = 16.dp, userScrollEnabled = false, minSmallItemWidth = 40.dp, maxSmallItemWidth = 96.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S148() {
-  HorizontalUncontainedCarousel(state = rememberCarouselState { 5 }, itemWidth = 16.dp, modifier = Modifier.padding(4.dp), itemSpacing = 16.dp, userScrollEnabled = false, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
+  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 120.dp, content = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S149() {
-  PullToRefreshBox(isRefreshing = true, onRefresh = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  HorizontalMultiBrowseCarousel(state = rememberCarouselState { 5 }, preferredItemWidth = 120.dp, modifier = Modifier.padding(4.dp), itemSpacing = 16.dp, userScrollEnabled = false, minSmallItemWidth = 40.dp, maxSmallItemWidth = 96.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S150() {
-  PullToRefreshBox(isRefreshing = false, onRefresh = { }, modifier = Modifier.padding(4.dp), state = rememberPullToRefreshState(), contentAlignment = Alignment.BottomEnd, indicator = { Text("indicator") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  HorizontalUncontainedCarousel(state = rememberCarouselState { 5 }, itemWidth = 16.dp, content = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S151() {
-  AssistChip(onClick = { }, label = { Text("label") })
+  HorizontalUncontainedCarousel(state = rememberCarouselState { 5 }, itemWidth = 16.dp, modifier = Modifier.padding(4.dp), itemSpacing = 16.dp, userScrollEnabled = false, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { page -> Text("Page $page") })
 }
 
 @Composable
 private fun S152() {
-  AssistChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
+  PullToRefreshBox(isRefreshing = true, onRefresh = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S153() {
-  Badge()
+  PullToRefreshBox(isRefreshing = false, onRefresh = { }, modifier = Modifier.padding(4.dp), state = rememberPullToRefreshState(), contentAlignment = Alignment.BottomEnd, indicator = { Text("indicator") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S154() {
-  Badge(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  AssistChip(onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S155() {
-  BadgedBox(badge = { Text("badge") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  AssistChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
 }
 
 @Composable
 private fun S156() {
-  BadgedBox(badge = { Text("badge") }, modifier = Modifier.padding(4.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Badge()
 }
 
 @Composable
 private fun S157() {
-  BottomAppBar(actions = { Text("actions") })
+  Badge(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S158() {
-  BottomAppBar(actions = { Text("actions") }, modifier = Modifier.padding(4.dp), floatingActionButton = { Text("floatingActionButton") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+  BadgedBox(badge = { Text("badge") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S159() {
-  BottomAppBar(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  BadgedBox(badge = { Text("badge") }, modifier = Modifier.padding(4.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S160() {
-  BottomAppBar(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  BottomAppBar(actions = { Text("actions") })
 }
 
 @Composable
 private fun S161() {
-  Button(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  BottomAppBar(actions = { Text("actions") }, modifier = Modifier.padding(4.dp), floatingActionButton = { Text("floatingActionButton") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun S162() {
-  Button(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  BottomAppBar(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S163() {
-  Card(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  BottomAppBar(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S164() {
-  Card(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S165() {
-  Card(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S166() {
-  Card(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Card(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S167() {
-  CenterAlignedTopAppBar(title = { Text("title") })
+  Card(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S168() {
-  CenterAlignedTopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
+  Card(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S169() {
-  Checkbox(checked = true, onCheckedChange = { _ -> })
+  Card(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S170() {
-  Checkbox(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1B5E20), uncheckedColor = Color(0xFF0D47A1), checkmarkColor = Color(0xFF4A148C), disabledCheckedColor = Color(0xFF880E4F), disabledUncheckedColor = Color(0xFF3E2723), disabledIndeterminateColor = Color(0xFF006064)))
+  CenterAlignedTopAppBar(title = { Text("title") })
 }
 
 @Composable
 private fun S171() {
-  CircularProgressIndicator()
+  CenterAlignedTopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
 }
 
 @Composable
 private fun S172() {
-  CircularProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), strokeWidth = 16.dp, trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
+  Checkbox(checked = true, onCheckedChange = { _ -> })
 }
 
 @Composable
 private fun S173() {
-  CircularProgressIndicator(progress = { 0.4f })
+  Checkbox(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1B5E20), uncheckedColor = Color(0xFF0D47A1), checkmarkColor = Color(0xFF4A148C), disabledCheckedColor = Color(0xFF880E4F), disabledUncheckedColor = Color(0xFF3E2723), disabledIndeterminateColor = Color(0xFF006064)))
 }
 
 @Composable
 private fun S174() {
-  CircularProgressIndicator(progress = { 0.4f }, modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), strokeWidth = 16.dp, trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
+  CircularProgressIndicator()
 }
 
 @Composable
 private fun S175() {
-  DismissibleDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  CircularProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), strokeWidth = 16.dp, trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
 }
 
 @Composable
 private fun S176() {
-  DismissibleDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  CircularProgressIndicator(progress = { 0.4f })
 }
 
 @Composable
 private fun S177() {
-  DismissibleDrawerSheet(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  CircularProgressIndicator(progress = { 0.4f }, modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), strokeWidth = 16.dp, trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
 }
 
 @Composable
 private fun S178() {
-  DismissibleDrawerSheet(modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DismissibleDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S179() {
-  DismissibleNavigationDrawer(drawerContent = { Text("drawerContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DismissibleDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S180() {
-  DismissibleNavigationDrawer(drawerContent = { Text("drawerContent") }, modifier = Modifier.padding(4.dp), drawerState = rememberDrawerState(DrawerValue.Closed), gesturesEnabled = false, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DismissibleDrawerSheet(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S181() {
-  ElevatedAssistChip(onClick = { }, label = { Text("label") })
+  DismissibleDrawerSheet(modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S182() {
-  ElevatedAssistChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp))
+  DismissibleNavigationDrawer(drawerContent = { Text("drawerContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S183() {
-  ElevatedButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DismissibleNavigationDrawer(drawerContent = { Text("drawerContent") }, modifier = Modifier.padding(4.dp), drawerState = rememberDrawerState(DrawerValue.Closed), gesturesEnabled = false, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S184() {
-  ElevatedButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ElevatedAssistChip(onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S185() {
-  ElevatedCard(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ElevatedAssistChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp))
 }
 
 @Composable
 private fun S186() {
-  ElevatedCard(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ElevatedButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S187() {
-  ElevatedCard(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ElevatedButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S188() {
-  ElevatedCard(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ElevatedCard(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S189() {
-  ElevatedFilterChip(selected = true, onClick = { }, label = { Text("label") })
+  ElevatedCard(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S190() {
-  ElevatedFilterChip(selected = false, onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp))
+  ElevatedCard(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S191() {
-  ElevatedSuggestionChip(onClick = { }, label = { Text("label") })
+  ElevatedCard(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S192() {
-  ElevatedSuggestionChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, icon = { Text("icon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp))
+  ElevatedFilterChip(selected = true, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S193() {
-  ExtendedFloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ElevatedFilterChip(selected = false, onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp))
 }
 
 @Composable
 private fun S194() {
-  ExtendedFloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ElevatedSuggestionChip(onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S195() {
-  ExtendedFloatingActionButton(text = { Text("text") }, icon = { Text("icon") }, onClick = { })
+  ElevatedSuggestionChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, icon = { Text("icon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp))
 }
 
 @Composable
 private fun S196() {
-  ExtendedFloatingActionButton(text = { Text("text") }, icon = { Text("icon") }, onClick = { }, modifier = Modifier.padding(4.dp), expanded = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp))
+  ExtendedFloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S197() {
-  FilledIconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ExtendedFloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S198() {
-  FilledIconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ExtendedFloatingActionButton(text = { Text("text") }, icon = { Text("icon") }, onClick = { })
 }
 
 @Composable
 private fun S199() {
-  FilledIconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ExtendedFloatingActionButton(text = { Text("text") }, icon = { Text("icon") }, onClick = { }, modifier = Modifier.padding(4.dp), expanded = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp))
 }
 
 @Composable
 private fun S200() {
-  FilledIconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledIconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S201() {
-  FilledTonalButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledIconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S202() {
-  FilledTonalButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledIconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S203() {
-  FilledTonalIconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledIconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S204() {
-  FilledTonalIconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledTonalButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S205() {
-  FilledTonalIconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledTonalButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S206() {
-  FilledTonalIconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledTonalIconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S207() {
-  FilterChip(selected = true, onClick = { }, label = { Text("label") })
+  FilledTonalIconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S208() {
-  FilterChip(selected = false, onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
+  FilledTonalIconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S209() {
-  FloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilledTonalIconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S210() {
-  FloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilterChip(selected = true, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S211() {
-  HorizontalDivider()
+  FilterChip(selected = false, onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
 }
 
 @Composable
 private fun S212() {
-  HorizontalDivider(modifier = Modifier.padding(4.dp), thickness = 2.dp, color = Color(0xFFB3261E))
+  FloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S213() {
-  Icon(imageVector = Icons.Filled.Info, contentDescription = "Description")
+  FloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S214() {
-  Icon(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.padding(4.dp), tint = Color(0xFF1B5E20))
+  HorizontalDivider()
 }
 
 @Composable
 private fun S215() {
-  Icon(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description")
+  HorizontalDivider(modifier = Modifier.padding(4.dp), thickness = 2.dp, color = Color(0xFFB3261E))
 }
 
 @Composable
 private fun S216() {
-  Icon(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.padding(4.dp), tint = Color(0xFF1B5E20))
+  Icon(imageVector = Icons.Filled.Info, contentDescription = "Description")
 }
 
 @Composable
 private fun S217() {
-  IconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Icon(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.padding(4.dp), tint = Color(0xFF1B5E20))
 }
 
 @Composable
 private fun S218() {
-  IconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), shape = RoundedCornerShape(8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Icon(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description")
 }
 
 @Composable
 private fun S219() {
-  IconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Icon(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.padding(4.dp), tint = Color(0xFF1B5E20))
 }
 
 @Composable
 private fun S220() {
-  IconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), shape = RoundedCornerShape(8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S221() {
-  InputChip(selected = true, onClick = { }, label = { Text("label") })
+  IconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), shape = RoundedCornerShape(8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S222() {
-  InputChip(selected = false, onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, avatar = { Text("avatar") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
+  IconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S223() {
-  LargeFloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), shape = RoundedCornerShape(8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S224() {
-  LargeFloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  InputChip(selected = true, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S225() {
-  LargeTopAppBar(title = { Text("title") })
+  InputChip(selected = false, onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, leadingIcon = { Text("leadingIcon") }, avatar = { Text("avatar") }, trailingIcon = { Text("trailingIcon") }, shape = RoundedCornerShape(8.dp), colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
 }
 
 @Composable
 private fun S226() {
-  LargeTopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, collapsedHeight = 16.dp, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
+  LargeFloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S227() {
-  LeadingIconTab(selected = true, onClick = { }, text = { Text("text") }, icon = { Text("icon") })
+  LargeFloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S228() {
-  LeadingIconTab(selected = false, onClick = { }, text = { Text("text") }, icon = { Text("icon") }, modifier = Modifier.padding(4.dp), enabled = false, selectedContentColor = Color(0xFF1B5E20), unselectedContentColor = Color(0xFF0D47A1))
+  LargeTopAppBar(title = { Text("title") })
 }
 
 @Composable
 private fun S229() {
-  LinearProgressIndicator()
+  LargeTopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, collapsedHeight = 16.dp, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
 }
 
 @Composable
 private fun S230() {
-  LinearProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
+  LeadingIconTab(selected = true, onClick = { }, text = { Text("text") }, icon = { Text("icon") })
 }
 
 @Composable
 private fun S231() {
-  LinearProgressIndicator(progress = { 0.4f })
+  LeadingIconTab(selected = false, onClick = { }, text = { Text("text") }, icon = { Text("icon") }, modifier = Modifier.padding(4.dp), enabled = false, selectedContentColor = Color(0xFF1B5E20), unselectedContentColor = Color(0xFF0D47A1))
 }
 
 @Composable
 private fun S232() {
-  LinearProgressIndicator(progress = { 0.4f }, modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
+  LinearProgressIndicator()
 }
 
 @Composable
 private fun S233() {
-  ListItem(headlineContent = { Text("headlineContent") })
+  LinearProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
 }
 
 @Composable
 private fun S234() {
-  ListItem(headlineContent = { Text("headlineContent") }, modifier = Modifier.padding(4.dp), overlineContent = { Text("overlineContent") }, supportingContent = { Text("supportingContent") }, leadingContent = { Text("leadingContent") }, trailingContent = { Text("trailingContent") }, colors = ListItemDefaults.colors(containerColor = Color(0xFFFFE0B2), headlineColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), overlineColor = Color(0xFF4A148C), supportingColor = Color(0xFF880E4F), trailingIconColor = Color(0xFF3E2723), disabledHeadlineColor = Color(0xFF006064), disabledLeadingIconColor = Color(0xFFBF360C), disabledTrailingIconColor = Color(0xFF263238)), tonalElevation = 16.dp, shadowElevation = 16.dp)
+  LinearProgressIndicator(progress = { 0.4f })
 }
 
 @Composable
 private fun S235() {
-  MediumTopAppBar(title = { Text("title") })
+  LinearProgressIndicator(progress = { 0.4f }, modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), trackColor = Color(0xFF1B5E20), gapSize = 16.dp)
 }
 
 @Composable
 private fun S236() {
-  MediumTopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, collapsedHeight = 16.dp, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
+  ListItem(headlineContent = { Text("headlineContent") })
 }
 
 @Composable
 private fun S237() {
-  ModalDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ListItem(headlineContent = { Text("headlineContent") }, modifier = Modifier.padding(4.dp), overlineContent = { Text("overlineContent") }, supportingContent = { Text("supportingContent") }, leadingContent = { Text("leadingContent") }, trailingContent = { Text("trailingContent") }, colors = ListItemDefaults.colors(containerColor = Color(0xFFFFE0B2), headlineColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), overlineColor = Color(0xFF4A148C), supportingColor = Color(0xFF880E4F), trailingIconColor = Color(0xFF3E2723), disabledHeadlineColor = Color(0xFF006064), disabledLeadingIconColor = Color(0xFFBF360C), disabledTrailingIconColor = Color(0xFF263238)), tonalElevation = 16.dp, shadowElevation = 16.dp)
 }
 
 @Composable
 private fun S238() {
-  ModalDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  MediumTopAppBar(title = { Text("title") })
 }
 
 @Composable
 private fun S239() {
-  ModalDrawerSheet(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  MediumTopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, collapsedHeight = 16.dp, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
 }
 
 @Composable
 private fun S240() {
-  ModalDrawerSheet(modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S241() {
-  ModalNavigationDrawer(drawerContent = { Text("drawerContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalDrawerSheet(drawerState = rememberDrawerState(DrawerValue.Closed), modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S242() {
-  ModalNavigationDrawer(drawerContent = { Text("drawerContent") }, modifier = Modifier.padding(4.dp), drawerState = rememberDrawerState(DrawerValue.Closed), gesturesEnabled = false, scrimColor = Color(0xFF1B5E20), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalDrawerSheet(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S243() {
-  MultiChoiceSegmentedButtonRow(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalDrawerSheet(modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S244() {
-  MultiChoiceSegmentedButtonRow(modifier = Modifier.padding(4.dp), space = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalNavigationDrawer(drawerContent = { Text("drawerContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S245() {
-  MultiChoiceSegmentedButtonRow { SegmentedButton(checked = true, onCheckedChange = { _ -> }, shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2), label = { Text("label") }); SegmentedButton(checked = false, onCheckedChange = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
+  ModalNavigationDrawer(drawerContent = { Text("drawerContent") }, modifier = Modifier.padding(4.dp), drawerState = rememberDrawerState(DrawerValue.Closed), gesturesEnabled = false, scrimColor = Color(0xFF1B5E20), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S246() {
-  MultiChoiceSegmentedButtonRow { SegmentedButton(checked = false, onCheckedChange = { _ -> }, shape = RoundedCornerShape(8.dp), modifier = Modifier.padding(4.dp), enabled = false, colors = SegmentedButtonDefaults.colors(activeContainerColor = Color(0xFFFFF9C4), activeContentColor = Color(0xFF1B5E20), activeBorderColor = Color(0xFF0D47A1), inactiveContainerColor = Color(0xFFE1F5FE), inactiveContentColor = Color(0xFF4A148C), inactiveBorderColor = Color(0xFF880E4F), disabledActiveContainerColor = Color(0xFFF3E5F5), disabledActiveContentColor = Color(0xFF3E2723), disabledActiveBorderColor = Color(0xFF006064), disabledInactiveContainerColor = Color(0xFFFCE4EC), disabledInactiveContentColor = Color(0xFFBF360C), disabledInactiveBorderColor = Color(0xFF263238)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), label = { Text("label") }); SegmentedButton(checked = false, onCheckedChange = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
+  MultiChoiceSegmentedButtonRow(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S247() {
-  NavigationBar(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  MultiChoiceSegmentedButtonRow(modifier = Modifier.padding(4.dp), space = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S248() {
-  NavigationBar(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  MultiChoiceSegmentedButtonRow { SegmentedButton(checked = true, onCheckedChange = { _ -> }, shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2), label = { Text("label") }); SegmentedButton(checked = false, onCheckedChange = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
 }
 
 @Composable
 private fun S249() {
-  NavigationDrawerItem(label = { Text("label") }, selected = true, onClick = { })
+  MultiChoiceSegmentedButtonRow { SegmentedButton(checked = false, onCheckedChange = { _ -> }, shape = RoundedCornerShape(8.dp), modifier = Modifier.padding(4.dp), enabled = false, colors = SegmentedButtonDefaults.colors(activeContainerColor = Color(0xFFFFF9C4), activeContentColor = Color(0xFF1B5E20), activeBorderColor = Color(0xFF0D47A1), inactiveContainerColor = Color(0xFFE1F5FE), inactiveContentColor = Color(0xFF4A148C), inactiveBorderColor = Color(0xFF880E4F), disabledActiveContainerColor = Color(0xFFF3E5F5), disabledActiveContentColor = Color(0xFF3E2723), disabledActiveBorderColor = Color(0xFF006064), disabledInactiveContainerColor = Color(0xFFFCE4EC), disabledInactiveContentColor = Color(0xFFBF360C), disabledInactiveBorderColor = Color(0xFF263238)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), label = { Text("label") }); SegmentedButton(checked = false, onCheckedChange = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
 }
 
 @Composable
 private fun S250() {
-  NavigationDrawerItem(label = { Text("label") }, selected = false, onClick = { }, modifier = Modifier.padding(4.dp), icon = { Text("icon") }, badge = { Text("badge") }, shape = RoundedCornerShape(8.dp), colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFF9C4), unselectedContainerColor = Color(0xFFE1F5FE), selectedIconColor = Color(0xFF1B5E20), unselectedIconColor = Color(0xFF0D47A1), selectedTextColor = Color(0xFF4A148C), unselectedTextColor = Color(0xFF880E4F), selectedBadgeColor = Color(0xFF3E2723), unselectedBadgeColor = Color(0xFF006064)))
+  NavigationBar(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S251() {
-  NavigationRail(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  NavigationBar(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S252() {
-  NavigationRail(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), header = { Text("header") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  NavigationDrawerItem(label = { Text("label") }, selected = true, onClick = { })
 }
 
 @Composable
 private fun S253() {
-  NavigationRailItem(selected = true, onClick = { }, icon = { Text("icon") })
+  NavigationDrawerItem(label = { Text("label") }, selected = false, onClick = { }, modifier = Modifier.padding(4.dp), icon = { Text("icon") }, badge = { Text("badge") }, shape = RoundedCornerShape(8.dp), colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFF9C4), unselectedContainerColor = Color(0xFFE1F5FE), selectedIconColor = Color(0xFF1B5E20), unselectedIconColor = Color(0xFF0D47A1), selectedTextColor = Color(0xFF4A148C), unselectedTextColor = Color(0xFF880E4F), selectedBadgeColor = Color(0xFF3E2723), unselectedBadgeColor = Color(0xFF006064)))
 }
 
 @Composable
 private fun S254() {
-  NavigationRailItem(selected = false, onClick = { }, icon = { Text("icon") }, modifier = Modifier.padding(4.dp), enabled = false, label = { Text("label") }, alwaysShowLabel = false)
+  NavigationRail(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S255() {
-  OutlinedButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  NavigationRail(modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), header = { Text("header") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S256() {
-  OutlinedButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  NavigationRailItem(selected = true, onClick = { }, icon = { Text("icon") })
 }
 
 @Composable
 private fun S257() {
-  OutlinedCard(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  NavigationRailItem(selected = false, onClick = { }, icon = { Text("icon") }, modifier = Modifier.padding(4.dp), enabled = false, label = { Text("label") }, alwaysShowLabel = false)
 }
 
 @Composable
 private fun S258() {
-  OutlinedCard(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S259() {
-  OutlinedCard(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S260() {
-  OutlinedCard(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedCard(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S261() {
-  OutlinedIconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedCard(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S262() {
-  OutlinedIconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedCard(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S263() {
-  OutlinedIconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedCard(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S264() {
-  OutlinedIconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedIconButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S265() {
-  OutlinedSecureTextField(state = rememberTextFieldState("Sample"))
+  OutlinedIconButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S266() {
-  OutlinedSecureTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, textObfuscationMode = TextObfuscationMode.Hidden, textObfuscationCharacter = '*', keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+  OutlinedIconToggleButton(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S267() {
-  OutlinedTextField(state = rememberTextFieldState("Sample"))
+  OutlinedIconToggleButton(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S268() {
-  OutlinedTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, lineLimits = TextFieldLineLimits.SingleLine, scrollState = rememberScrollState(), shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+  OutlinedSecureTextField(state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S269() {
-  OutlinedTextField(value = "Sample", onValueChange = { _ -> })
+  OutlinedSecureTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, textObfuscationMode = TextObfuscationMode.Hidden, textObfuscationCharacter = '*', keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun S270() {
-  OutlinedTextField(value = "Sample", onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onDone = { }), singleLine = true, maxLines = 2, minLines = 2, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)))
+  OutlinedTextField(state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S271() {
-  PermanentDrawerSheet(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, lineLimits = TextFieldLineLimits.SingleLine, scrollState = rememberScrollState(), shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun S272() {
-  PermanentDrawerSheet(modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedTextField(value = "Sample", onValueChange = { _ -> })
 }
 
 @Composable
 private fun S273() {
-  PermanentNavigationDrawer(drawerContent = { Text("drawerContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  OutlinedTextField(value = "Sample", onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onDone = { }), singleLine = true, maxLines = 2, minLines = 2, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)))
 }
 
 @Composable
 private fun S274() {
-  PermanentNavigationDrawer(drawerContent = { Text("drawerContent") }, modifier = Modifier.padding(4.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  PermanentDrawerSheet(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S275() {
-  PrimaryTabRow(selectedTabIndex = 0, tabs = { Text("tabs") })
+  PermanentDrawerSheet(modifier = Modifier.padding(4.dp), drawerShape = RoundedCornerShape(8.dp), drawerContainerColor = Color(0xFFFFF9C4), drawerContentColor = Color(0xFF1B5E20), drawerTonalElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S276() {
-  PrimaryTabRow(selectedTabIndex = 0, modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), divider = { Text("divider") }, tabs = { Text("tabs") })
+  PermanentNavigationDrawer(drawerContent = { Text("drawerContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S277() {
-  RadioButton(selected = true, onClick = { })
+  PermanentNavigationDrawer(drawerContent = { Text("drawerContent") }, modifier = Modifier.padding(4.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S278() {
-  RadioButton(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1B5E20), unselectedColor = Color(0xFF0D47A1), disabledSelectedColor = Color(0xFF4A148C), disabledUnselectedColor = Color(0xFF880E4F)))
+  PrimaryTabRow(selectedTabIndex = 0, tabs = { Text("tabs") })
 }
 
 @Composable
 private fun S279() {
-  RangeSlider(value = 0.25f..0.75f, onValueChange = { _ -> })
+  PrimaryTabRow(selectedTabIndex = 0, modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), divider = { Text("divider") }, tabs = { Text("tabs") })
 }
 
 @Composable
 private fun S280() {
-  RangeSlider(value = 0.25f..0.75f, onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, valueRange = 0f..2f, steps = 3, onValueChangeFinished = { }, colors = SliderDefaults.colors(thumbColor = Color(0xFF1B5E20), activeTrackColor = Color(0xFF0D47A1), activeTickColor = Color(0xFF4A148C), inactiveTrackColor = Color(0xFF880E4F), inactiveTickColor = Color(0xFF3E2723), disabledThumbColor = Color(0xFF006064), disabledActiveTrackColor = Color(0xFFBF360C), disabledActiveTickColor = Color(0xFF263238), disabledInactiveTrackColor = Color(0xFF33691E), disabledInactiveTickColor = Color(0xFF311B92)))
+  RadioButton(selected = true, onClick = { })
 }
 
 @Composable
 private fun S281() {
-  NavigationBar { NavigationBarItem(selected = true, onClick = { }, icon = { Text("icon") }); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
+  RadioButton(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1B5E20), unselectedColor = Color(0xFF0D47A1), disabledSelectedColor = Color(0xFF4A148C), disabledUnselectedColor = Color(0xFF880E4F)))
 }
 
 @Composable
 private fun S282() {
-  NavigationBar { NavigationBarItem(selected = false, onClick = { }, icon = { Text("icon") }, modifier = Modifier.padding(4.dp), enabled = false, label = { Text("label") }, alwaysShowLabel = false, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF1B5E20), selectedTextColor = Color(0xFF0D47A1), indicatorColor = Color(0xFF4A148C), unselectedIconColor = Color(0xFF880E4F), unselectedTextColor = Color(0xFF3E2723), disabledIconColor = Color(0xFF006064), disabledTextColor = Color(0xFFBF360C))); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
+  RangeSlider(value = 0.25f..0.75f, onValueChange = { _ -> })
 }
 
 @Composable
 private fun S283() {
-  Scaffold(content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+  RangeSlider(value = 0.25f..0.75f, onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, valueRange = 0f..2f, steps = 3, onValueChangeFinished = { }, colors = SliderDefaults.colors(thumbColor = Color(0xFF1B5E20), activeTrackColor = Color(0xFF0D47A1), activeTickColor = Color(0xFF4A148C), inactiveTrackColor = Color(0xFF880E4F), inactiveTickColor = Color(0xFF3E2723), disabledThumbColor = Color(0xFF006064), disabledActiveTrackColor = Color(0xFFBF360C), disabledActiveTickColor = Color(0xFF263238), disabledInactiveTrackColor = Color(0xFF33691E), disabledInactiveTickColor = Color(0xFF311B92)))
 }
 
 @Composable
 private fun S284() {
-  Scaffold(modifier = Modifier.padding(4.dp), topBar = { Text("topBar") }, bottomBar = { Text("bottomBar") }, snackbarHost = { Text("snackbarHost") }, floatingActionButton = { Text("floatingActionButton") }, floatingActionButtonPosition = FabPosition.Center, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+  NavigationBar { NavigationBarItem(selected = true, onClick = { }, icon = { Text("icon") }); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
 }
 
 @Composable
 private fun S285() {
-  SecondaryTabRow(selectedTabIndex = 0, tabs = { Text("tabs") })
+  NavigationBar { NavigationBarItem(selected = false, onClick = { }, icon = { Text("icon") }, modifier = Modifier.padding(4.dp), enabled = false, label = { Text("label") }, alwaysShowLabel = false, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF1B5E20), selectedTextColor = Color(0xFF0D47A1), indicatorColor = Color(0xFF4A148C), unselectedIconColor = Color(0xFF880E4F), unselectedTextColor = Color(0xFF3E2723), disabledIconColor = Color(0xFF006064), disabledTextColor = Color(0xFFBF360C))); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
 }
 
 @Composable
 private fun S286() {
-  SecondaryTabRow(selectedTabIndex = 0, modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), divider = { Text("divider") }, tabs = { Text("tabs") })
+  Scaffold(content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
 }
 
 @Composable
 private fun S287() {
-  SecureTextField(state = rememberTextFieldState("Sample"))
+  Scaffold(modifier = Modifier.padding(4.dp), topBar = { Text("topBar") }, bottomBar = { Text("bottomBar") }, snackbarHost = { Text("snackbarHost") }, floatingActionButton = { Text("floatingActionButton") }, floatingActionButtonPosition = FabPosition.Center, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
 }
 
 @Composable
 private fun S288() {
-  SecureTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, textObfuscationMode = TextObfuscationMode.Hidden, textObfuscationCharacter = '*', keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+  SecondaryTabRow(selectedTabIndex = 0, tabs = { Text("tabs") })
 }
 
 @Composable
 private fun S289() {
-  SingleChoiceSegmentedButtonRow(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SecondaryTabRow(selectedTabIndex = 0, modifier = Modifier.padding(4.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), divider = { Text("divider") }, tabs = { Text("tabs") })
 }
 
 @Composable
 private fun S290() {
-  SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(4.dp), space = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SecureTextField(state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S291() {
-  SingleChoiceSegmentedButtonRow { SegmentedButton(selected = true, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
+  SecureTextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, textObfuscationMode = TextObfuscationMode.Hidden, textObfuscationCharacter = '*', keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun S292() {
-  SingleChoiceSegmentedButtonRow { SegmentedButton(selected = false, onClick = { }, shape = RoundedCornerShape(8.dp), modifier = Modifier.padding(4.dp), enabled = false, colors = SegmentedButtonDefaults.colors(activeContainerColor = Color(0xFFFFF9C4), activeContentColor = Color(0xFF1B5E20), activeBorderColor = Color(0xFF0D47A1), inactiveContainerColor = Color(0xFFE1F5FE), inactiveContentColor = Color(0xFF4A148C), inactiveBorderColor = Color(0xFF880E4F), disabledActiveContainerColor = Color(0xFFF3E5F5), disabledActiveContentColor = Color(0xFF3E2723), disabledActiveBorderColor = Color(0xFF006064), disabledInactiveContainerColor = Color(0xFFFCE4EC), disabledInactiveContentColor = Color(0xFFBF360C), disabledInactiveBorderColor = Color(0xFF263238)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
+  SingleChoiceSegmentedButtonRow(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S293() {
-  Slider(value = 0.5f, onValueChange = { _ -> })
+  SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(4.dp), space = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S294() {
-  Slider(value = 0.5f, onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, valueRange = 0f..2f, steps = 3, onValueChangeFinished = { }, colors = SliderDefaults.colors(thumbColor = Color(0xFF1B5E20), activeTrackColor = Color(0xFF0D47A1), activeTickColor = Color(0xFF4A148C), inactiveTrackColor = Color(0xFF880E4F), inactiveTickColor = Color(0xFF3E2723), disabledThumbColor = Color(0xFF006064), disabledActiveTrackColor = Color(0xFFBF360C), disabledActiveTickColor = Color(0xFF263238), disabledInactiveTrackColor = Color(0xFF33691E), disabledInactiveTickColor = Color(0xFF311B92)))
+  SingleChoiceSegmentedButtonRow { SegmentedButton(selected = true, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
 }
 
 @Composable
 private fun S295() {
-  SmallFloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SingleChoiceSegmentedButtonRow { SegmentedButton(selected = false, onClick = { }, shape = RoundedCornerShape(8.dp), modifier = Modifier.padding(4.dp), enabled = false, colors = SegmentedButtonDefaults.colors(activeContainerColor = Color(0xFFFFF9C4), activeContentColor = Color(0xFF1B5E20), activeBorderColor = Color(0xFF0D47A1), inactiveContainerColor = Color(0xFFE1F5FE), inactiveContentColor = Color(0xFF4A148C), inactiveBorderColor = Color(0xFF880E4F), disabledActiveContainerColor = Color(0xFFF3E5F5), disabledActiveContentColor = Color(0xFF3E2723), disabledActiveBorderColor = Color(0xFF006064), disabledInactiveContainerColor = Color(0xFFFCE4EC), disabledInactiveContentColor = Color(0xFFBF360C), disabledInactiveBorderColor = Color(0xFF263238)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
 }
 
 @Composable
 private fun S296() {
-  SmallFloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Slider(value = 0.5f, onValueChange = { _ -> })
 }
 
 @Composable
 private fun S297() {
-  Snackbar(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Slider(value = 0.5f, onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, valueRange = 0f..2f, steps = 3, onValueChangeFinished = { }, colors = SliderDefaults.colors(thumbColor = Color(0xFF1B5E20), activeTrackColor = Color(0xFF0D47A1), activeTickColor = Color(0xFF4A148C), inactiveTrackColor = Color(0xFF880E4F), inactiveTickColor = Color(0xFF3E2723), disabledThumbColor = Color(0xFF006064), disabledActiveTrackColor = Color(0xFFBF360C), disabledActiveTickColor = Color(0xFF263238), disabledInactiveTrackColor = Color(0xFF33691E), disabledInactiveTickColor = Color(0xFF311B92)))
 }
 
 @Composable
 private fun S298() {
-  Snackbar(modifier = Modifier.padding(4.dp), action = { Text("action") }, dismissAction = { Text("dismissAction") }, actionOnNewLine = true, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), actionContentColor = Color(0xFF1B5E20), dismissActionContentColor = Color(0xFF0D47A1), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SmallFloatingActionButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S299() {
-  SuggestionChip(onClick = { }, label = { Text("label") })
+  SmallFloatingActionButton(onClick = { }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S300() {
-  SuggestionChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, icon = { Text("icon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
+  Snackbar(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S301() {
-  Surface(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Snackbar(modifier = Modifier.padding(4.dp), action = { Text("action") }, dismissAction = { Text("dismissAction") }, actionOnNewLine = true, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), actionContentColor = Color(0xFF1B5E20), dismissActionContentColor = Color(0xFF0D47A1), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S302() {
-  Surface(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SuggestionChip(onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S303() {
-  Surface(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SuggestionChip(onClick = { }, label = { Text("label") }, modifier = Modifier.padding(4.dp), enabled = false, icon = { Text("icon") }, shape = RoundedCornerShape(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp))
 }
 
 @Composable
 private fun S304() {
-  Surface(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(checked = true, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S305() {
-  Surface(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S306() {
-  Surface(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S307() {
-  Surface(selected = true, onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S308() {
-  Surface(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S309() {
-  SwipeToDismissBox(state = rememberSwipeToDismissBoxState(), backgroundContent = { Text("backgroundContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S310() {
-  SwipeToDismissBox(state = rememberSwipeToDismissBoxState(), backgroundContent = { Text("backgroundContent") }, modifier = Modifier.padding(4.dp), enableDismissFromStartToEnd = false, enableDismissFromEndToStart = false, gesturesEnabled = false, onDismiss = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(selected = true, onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S311() {
-  Switch(checked = true, onCheckedChange = { _ -> })
+  Surface(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), color = Color(0xFFB3261E), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, shadowElevation = 16.dp, border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S312() {
-  Switch(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), thumbContent = { Text("thumbContent") }, enabled = false, colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF1B5E20), checkedTrackColor = Color(0xFF0D47A1), checkedBorderColor = Color(0xFF4A148C), checkedIconColor = Color(0xFF880E4F), uncheckedThumbColor = Color(0xFF3E2723), uncheckedTrackColor = Color(0xFF006064), uncheckedBorderColor = Color(0xFFBF360C), uncheckedIconColor = Color(0xFF263238), disabledCheckedThumbColor = Color(0xFF33691E), disabledCheckedTrackColor = Color(0xFF311B92), disabledCheckedBorderColor = Color(0xFF6B1010), disabledCheckedIconColor = Color(0xFF0E255E), disabledUncheckedThumbColor = Color(0xFF34510C), disabledUncheckedTrackColor = Color(0xFF6B105F), disabledUncheckedBorderColor = Color(0xFF0E5E50), disabledUncheckedIconColor = Color(0xFF51310C)))
+  SwipeToDismissBox(state = rememberSwipeToDismissBoxState(), backgroundContent = { Text("backgroundContent") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S313() {
-  Tab(selected = true, onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SwipeToDismissBox(state = rememberSwipeToDismissBoxState(), backgroundContent = { Text("backgroundContent") }, modifier = Modifier.padding(4.dp), enableDismissFromStartToEnd = false, enableDismissFromEndToStart = false, gesturesEnabled = false, onDismiss = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S314() {
-  Tab(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, selectedContentColor = Color(0xFF1B5E20), unselectedContentColor = Color(0xFF0D47A1), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Switch(checked = true, onCheckedChange = { _ -> })
 }
 
 @Composable
 private fun S315() {
-  Tab(selected = true, onClick = { })
+  Switch(checked = false, onCheckedChange = { _ -> }, modifier = Modifier.padding(4.dp), thumbContent = { Text("thumbContent") }, enabled = false, colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF1B5E20), checkedTrackColor = Color(0xFF0D47A1), checkedBorderColor = Color(0xFF4A148C), checkedIconColor = Color(0xFF880E4F), uncheckedThumbColor = Color(0xFF3E2723), uncheckedTrackColor = Color(0xFF006064), uncheckedBorderColor = Color(0xFFBF360C), uncheckedIconColor = Color(0xFF263238), disabledCheckedThumbColor = Color(0xFF33691E), disabledCheckedTrackColor = Color(0xFF311B92), disabledCheckedBorderColor = Color(0xFF6B1010), disabledCheckedIconColor = Color(0xFF0E255E), disabledUncheckedThumbColor = Color(0xFF34510C), disabledUncheckedTrackColor = Color(0xFF6B105F), disabledUncheckedBorderColor = Color(0xFF0E5E50), disabledUncheckedIconColor = Color(0xFF51310C)))
 }
 
 @Composable
 private fun S316() {
-  Tab(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, text = { Text("text") }, icon = { Text("icon") }, selectedContentColor = Color(0xFF1B5E20), unselectedContentColor = Color(0xFF0D47A1))
+  Tab(selected = true, onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S317() {
-  Text(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
+  Tab(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, selectedContentColor = Color(0xFF1B5E20), unselectedContentColor = Color(0xFF0D47A1), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S318() {
-  Text(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show", modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), fontSize = 20.sp, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, letterSpacing = 2.sp, textDecoration = TextDecoration.Underline, textAlign = TextAlign.Center, lineHeight = 30.sp, overflow = TextOverflow.Ellipsis, softWrap = true, maxLines = 2, minLines = 2, style = MaterialTheme.typography.titleMedium)
+  Tab(selected = true, onClick = { })
 }
 
 @Composable
 private fun S319() {
-  Text(softWrap = false, text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
+  Tab(selected = false, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, text = { Text("text") }, icon = { Text("icon") }, selectedContentColor = Color(0xFF1B5E20), unselectedContentColor = Color(0xFF0D47A1))
 }
 
 @Composable
 private fun S320() {
-  TextButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Text(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
 }
 
 @Composable
 private fun S321() {
-  TextButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Text(text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show", modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), fontSize = 20.sp, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, letterSpacing = 2.sp, textDecoration = TextDecoration.Underline, textAlign = TextAlign.Center, lineHeight = 30.sp, overflow = TextOverflow.Ellipsis, softWrap = true, maxLines = 2, minLines = 2, style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
 private fun S322() {
-  TextField(state = rememberTextFieldState("Sample"))
+  Text(softWrap = false, text = "Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show")
 }
 
 @Composable
 private fun S323() {
-  TextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, lineLimits = TextFieldLineLimits.SingleLine, scrollState = rememberScrollState(), shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+  TextButton(onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S324() {
-  TextField(value = "Sample", onValueChange = { _ -> })
+  TextButton(onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S325() {
-  TextField(value = "Sample", onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onDone = { }), singleLine = true, maxLines = 2, minLines = 2, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)))
+  TextField(state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S326() {
-  TopAppBar(title = { Text("title") })
+  TextField(state = rememberTextFieldState("Sample"), modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), onKeyboardAction = KeyboardActionHandler { }, lineLimits = TextFieldLineLimits.SingleLine, scrollState = rememberScrollState(), shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun S327() {
-  TopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
+  TextField(value = "Sample", onValueChange = { _ -> })
 }
 
 @Composable
 private fun S328() {
-  TriStateCheckbox(state = ToggleableState.On, onClick = { })
+  TextField(value = "Sample", onValueChange = { _ -> }, modifier = Modifier.padding(4.dp), enabled = false, readOnly = true, textStyle = MaterialTheme.typography.titleMedium, label = { Text("label") }, placeholder = { Text("placeholder") }, leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, prefix = { Text("prefix") }, suffix = { Text("suffix") }, supportingText = { Text("supportingText") }, isError = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onDone = { }), singleLine = true, maxLines = 2, minLines = 2, shape = RoundedCornerShape(8.dp), colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)))
 }
 
 @Composable
 private fun S329() {
-  TriStateCheckbox(state = ToggleableState.On, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1B5E20), uncheckedColor = Color(0xFF0D47A1), checkmarkColor = Color(0xFF4A148C), disabledCheckedColor = Color(0xFF880E4F), disabledUncheckedColor = Color(0xFF3E2723), disabledIndeterminateColor = Color(0xFF006064)))
+  TopAppBar(title = { Text("title") })
 }
 
 @Composable
 private fun S330() {
-  VerticalDivider()
+  TopAppBar(title = { Text("title") }, modifier = Modifier.padding(4.dp), navigationIcon = { Text("navigationIcon") }, actions = { Text("actions") }, expandedHeight = 16.dp, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)))
 }
 
 @Composable
 private fun S331() {
-  VerticalDivider(modifier = Modifier.padding(4.dp), thickness = 2.dp, color = Color(0xFFB3261E))
+  TriStateCheckbox(state = ToggleableState.On, onClick = { })
 }
 
 @Composable
 private fun S332() {
-  WideNavigationRail(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  TriStateCheckbox(state = ToggleableState.On, onClick = { }, modifier = Modifier.padding(4.dp), enabled = false, colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1B5E20), uncheckedColor = Color(0xFF0D47A1), checkmarkColor = Color(0xFF4A148C), disabledCheckedColor = Color(0xFF880E4F), disabledUncheckedColor = Color(0xFF3E2723), disabledIndeterminateColor = Color(0xFF006064)))
 }
 
 @Composable
 private fun S333() {
-  WideNavigationRail(modifier = Modifier.padding(4.dp), state = rememberWideNavigationRailState(), shape = RoundedCornerShape(8.dp), header = { Text("header") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  VerticalDivider()
 }
 
 @Composable
 private fun S334() {
-  WideNavigationRailItem(selected = true, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = true)
+  VerticalDivider(modifier = Modifier.padding(4.dp), thickness = 2.dp, color = Color(0xFFB3261E))
 }
 
 @Composable
 private fun S335() {
-  WideNavigationRailItem(selected = false, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = false, modifier = Modifier.padding(4.dp), enabled = false)
+  WideNavigationRail(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S336() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.alpha(alpha = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  WideNavigationRail(modifier = Modifier.padding(4.dp), state = rememberWideNavigationRailState(), shape = RoundedCornerShape(8.dp), header = { Text("header") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S337() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clip(shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  WideNavigationRailItem(selected = true, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = true)
 }
 
 @Composable
 private fun S338() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.rotate(degrees = 15f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  WideNavigationRailItem(selected = false, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = false, modifier = Modifier.padding(4.dp), enabled = false)
 }
 
 @Composable
 private fun S339() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.scale(scale = 0.8f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.alpha(alpha = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S340() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clip(shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S341() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp, shape = RoundedCornerShape(8.dp), clip = false, ambientColor = Color(0xFF1B5E20), spotColor = Color(0xFF0D47A1)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.rotate(degrees = 15f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S342() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusTarget().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.scale(scale = 0.8f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S343() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(callback = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S344() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp, shape = RoundedCornerShape(8.dp), clip = false, ambientColor = Color(0xFF1B5E20), spotColor = Color(0xFF0D47A1)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S345() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onGloballyPositioned(onGloballyPositioned = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusTarget().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S346() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onPlaced(onPlaced = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(callback = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S347() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onSizeChanged(onSizeChanged = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S348() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(callback = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onGloballyPositioned(onGloballyPositioned = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S349() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onPlaced(onPlaced = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S350() {
-  AssistChip(colors = AssistChipDefaults.assistChipColors(), onClick = { }, label = { Text("label") })
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onSizeChanged(onSizeChanged = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S351() {
-  AssistChip(colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), onClick = { }, label = { Text("label") })
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(callback = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S352() {
-  AssistChip(elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S353() {
-  AssistChip(colors = AssistChipDefaults.elevatedAssistChipColors(), onClick = { }, label = { Text("label") })
+  AssistChip(colors = AssistChipDefaults.assistChipColors(), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S354() {
-  AssistChip(colors = AssistChipDefaults.elevatedAssistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), onClick = { }, label = { Text("label") })
+  AssistChip(colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S355() {
-  AssistChip(elevation = AssistChipDefaults.elevatedAssistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
+  AssistChip(elevation = AssistChipDefaults.assistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S356() {
-  Button(colors = ButtonDefaults.buttonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  AssistChip(colors = AssistChipDefaults.elevatedAssistChipColors(), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S357() {
-  Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  AssistChip(colors = AssistChipDefaults.elevatedAssistChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconContentColor = Color(0xFF0D47A1), trailingIconContentColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconContentColor = Color(0xFF3E2723), disabledTrailingIconContentColor = Color(0xFF006064)), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S358() {
-  Button(elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  AssistChip(elevation = AssistChipDefaults.elevatedAssistChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S359() {
-  Button(colors = ButtonDefaults.elevatedButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.buttonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S360() {
-  Button(colors = ButtonDefaults.elevatedButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S361() {
-  Button(elevation = ButtonDefaults.elevatedButtonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(elevation = ButtonDefaults.buttonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S362() {
-  Button(colors = ButtonDefaults.filledTonalButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.elevatedButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S363() {
-  Button(colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.elevatedButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S364() {
-  Button(elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(elevation = ButtonDefaults.elevatedButtonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S365() {
-  Surface(border = ButtonDefaults.outlinedButtonBorder(enabled = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.filledTonalButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S366() {
-  Button(colors = ButtonDefaults.outlinedButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S367() {
-  Button(colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S368() {
-  Button(colors = ButtonDefaults.textButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(border = ButtonDefaults.outlinedButtonBorder(enabled = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S369() {
-  Button(colors = ButtonDefaults.textButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.outlinedButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S370() {
-  Card(colors = CardDefaults.cardColors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S371() {
-  Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.textButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S372() {
-  Card(elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Button(colors = ButtonDefaults.textButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S373() {
-  Card(colors = CardDefaults.elevatedCardColors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Card(colors = CardDefaults.cardColors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S374() {
-  Card(colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S375() {
-  Card(elevation = CardDefaults.elevatedCardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Card(elevation = CardDefaults.cardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S376() {
-  Surface(border = CardDefaults.outlinedCardBorder(enabled = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Card(colors = CardDefaults.elevatedCardColors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S377() {
-  Card(colors = CardDefaults.outlinedCardColors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Card(colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S378() {
-  Card(colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Card(elevation = CardDefaults.elevatedCardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S379() {
-  Card(elevation = CardDefaults.outlinedCardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(border = CardDefaults.outlinedCardBorder(enabled = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S380() {
-  Checkbox(colors = CheckboxDefaults.colors(), checked = false, onCheckedChange = { _ -> })
+  Card(colors = CardDefaults.outlinedCardColors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S381() {
-  Checkbox(colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1B5E20), uncheckedColor = Color(0xFF0D47A1), checkmarkColor = Color(0xFF4A148C), disabledCheckedColor = Color(0xFF880E4F), disabledUncheckedColor = Color(0xFF3E2723), disabledIndeterminateColor = Color(0xFF006064)), checked = false, onCheckedChange = { _ -> })
+  Card(colors = CardDefaults.outlinedCardColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S382() {
-  TextField(colors = ExposedDropdownMenuDefaults.textFieldColors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedPrefixColor = Color(0xFF5E0E43), unfocusedPrefixColor = Color(0xFF0C4E51), disabledPrefixColor = Color(0xFF6B5410), errorPrefixColor = Color(0xFF320E5E), focusedSuffixColor = Color(0xFF0C5117), unfocusedSuffixColor = Color(0xFF6B101B), disabledSuffixColor = Color(0xFF0E2F5E), errorSuffixColor = Color(0xFF3D510C)), state = rememberTextFieldState("Sample"))
+  Card(elevation = CardDefaults.outlinedCardElevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S383() {
-  FilterChip(colors = FilterChipDefaults.elevatedFilterChipColors(), selected = false, onClick = { }, label = { Text("label") })
+  Checkbox(colors = CheckboxDefaults.colors(), checked = false, onCheckedChange = { _ -> })
 }
 
 @Composable
 private fun S384() {
-  FilterChip(colors = FilterChipDefaults.elevatedFilterChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledLeadingIconColor = Color(0xFF880E4F), disabledTrailingIconColor = Color(0xFF3E2723), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFF006064), selectedLeadingIconColor = Color(0xFFBF360C), selectedTrailingIconColor = Color(0xFF263238)), selected = false, onClick = { }, label = { Text("label") })
+  Checkbox(colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1B5E20), uncheckedColor = Color(0xFF0D47A1), checkmarkColor = Color(0xFF4A148C), disabledCheckedColor = Color(0xFF880E4F), disabledUncheckedColor = Color(0xFF3E2723), disabledIndeterminateColor = Color(0xFF006064)), checked = false, onCheckedChange = { _ -> })
 }
 
 @Composable
 private fun S385() {
-  FilterChip(elevation = FilterChipDefaults.elevatedFilterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), selected = false, onClick = { }, label = { Text("label") })
+  TextField(colors = ExposedDropdownMenuDefaults.textFieldColors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedPrefixColor = Color(0xFF5E0E43), unfocusedPrefixColor = Color(0xFF0C4E51), disabledPrefixColor = Color(0xFF6B5410), errorPrefixColor = Color(0xFF320E5E), focusedSuffixColor = Color(0xFF0C5117), unfocusedSuffixColor = Color(0xFF6B101B), disabledSuffixColor = Color(0xFF0E2F5E), errorSuffixColor = Color(0xFF3D510C)), state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S386() {
-  FilterChip(colors = FilterChipDefaults.filterChipColors(), selected = false, onClick = { }, label = { Text("label") })
+  FilterChip(colors = FilterChipDefaults.elevatedFilterChipColors(), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S387() {
-  FilterChip(colors = FilterChipDefaults.filterChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledLeadingIconColor = Color(0xFF880E4F), disabledTrailingIconColor = Color(0xFF3E2723), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFF006064), selectedLeadingIconColor = Color(0xFFBF360C), selectedTrailingIconColor = Color(0xFF263238)), selected = false, onClick = { }, label = { Text("label") })
+  FilterChip(colors = FilterChipDefaults.elevatedFilterChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledLeadingIconColor = Color(0xFF880E4F), disabledTrailingIconColor = Color(0xFF3E2723), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFF006064), selectedLeadingIconColor = Color(0xFFBF360C), selectedTrailingIconColor = Color(0xFF263238)), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S388() {
-  FilterChip(elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), selected = false, onClick = { }, label = { Text("label") })
+  FilterChip(elevation = FilterChipDefaults.elevatedFilterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S389() {
-  FloatingActionButton(elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilterChip(colors = FilterChipDefaults.filterChipColors(), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S390() {
-  IconButton(colors = IconButtonDefaults.filledIconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilterChip(colors = FilterChipDefaults.filterChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledLeadingIconColor = Color(0xFF880E4F), disabledTrailingIconColor = Color(0xFF3E2723), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFF006064), selectedLeadingIconColor = Color(0xFFBF360C), selectedTrailingIconColor = Color(0xFF263238)), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S391() {
-  IconButton(colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FilterChip(elevation = FilterChipDefaults.filterChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S392() {
-  IconToggleButton(colors = IconButtonDefaults.filledIconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  FloatingActionButton(elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S393() {
-  IconToggleButton(colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(colors = IconButtonDefaults.filledIconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S394() {
-  IconButton(colors = IconButtonDefaults.filledTonalIconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S395() {
-  IconButton(colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconToggleButton(colors = IconButtonDefaults.filledIconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S396() {
-  IconToggleButton(colors = IconButtonDefaults.filledTonalIconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconToggleButton(colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S397() {
-  IconToggleButton(colors = IconButtonDefaults.filledTonalIconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(colors = IconButtonDefaults.filledTonalIconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S398() {
-  IconButton(colors = IconButtonDefaults.iconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S399() {
-  IconButton(colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconToggleButton(colors = IconButtonDefaults.filledTonalIconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S400() {
-  IconToggleButton(colors = IconButtonDefaults.iconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconToggleButton(colors = IconButtonDefaults.filledTonalIconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S401() {
-  IconToggleButton(colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(colors = IconButtonDefaults.iconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S402() {
-  Surface(border = IconButtonDefaults.outlinedIconButtonBorder(enabled = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S403() {
-  IconButton(colors = IconButtonDefaults.outlinedIconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconToggleButton(colors = IconButtonDefaults.iconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S404() {
-  IconButton(colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconToggleButton(colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S405() {
-  IconToggleButton(colors = IconButtonDefaults.outlinedIconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  Surface(border = IconButtonDefaults.outlinedIconButtonBorder(enabled = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S406() {
-  IconToggleButton(colors = IconButtonDefaults.outlinedIconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  IconButton(colors = IconButtonDefaults.outlinedIconButtonColors(), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S407() {
-  FilterChip(colors = InputChipDefaults.inputChipColors(), selected = false, onClick = { }, label = { Text("label") })
+  IconButton(colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B)), onClick = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S408() {
-  FilterChip(colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), selected = false, onClick = { }, label = { Text("label") })
+  IconToggleButton(colors = IconButtonDefaults.outlinedIconToggleButtonColors(), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S409() {
-  FilterChip(elevation = InputChipDefaults.inputChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), selected = false, onClick = { }, label = { Text("label") })
+  IconToggleButton(colors = IconButtonDefaults.outlinedIconToggleButtonColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), disabledContainerColor = Color(0xFFD7ECD9), disabledContentColor = Color(0xFF1F4D2B), checkedContainerColor = Color(0xFFFFF9C4), checkedContentColor = Color(0xFF1B5E20)), checked = false, onCheckedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S410() {
-  ListItem(colors = ListItemDefaults.colors(), headlineContent = { Text("headlineContent") })
+  FilterChip(colors = InputChipDefaults.inputChipColors(), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S411() {
-  ListItem(colors = ListItemDefaults.colors(containerColor = Color(0xFFFFE0B2), headlineColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), overlineColor = Color(0xFF4A148C), supportingColor = Color(0xFF880E4F), trailingIconColor = Color(0xFF3E2723), disabledHeadlineColor = Color(0xFF006064), disabledLeadingIconColor = Color(0xFFBF360C), disabledTrailingIconColor = Color(0xFF263238)), headlineContent = { Text("headlineContent") })
+  FilterChip(colors = InputChipDefaults.inputChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064), selectedContainerColor = Color(0xFFFFF9C4), disabledSelectedContainerColor = Color(0xFFE1F5FE), selectedLabelColor = Color(0xFFBF360C), selectedLeadingIconColor = Color(0xFF263238), selectedTrailingIconColor = Color(0xFF33691E)), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S412() {
-  NavigationBar { NavigationBarItem(colors = NavigationBarItemDefaults.colors(), selected = false, onClick = { }, icon = { Text("icon") }); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
+  FilterChip(elevation = InputChipDefaults.inputChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), selected = false, onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S413() {
-  NavigationBar { NavigationBarItem(colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF1B5E20), selectedTextColor = Color(0xFF0D47A1), indicatorColor = Color(0xFF4A148C), unselectedIconColor = Color(0xFF880E4F), unselectedTextColor = Color(0xFF3E2723), disabledIconColor = Color(0xFF006064), disabledTextColor = Color(0xFFBF360C)), selected = false, onClick = { }, icon = { Text("icon") }); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
+  ListItem(colors = ListItemDefaults.colors(), headlineContent = { Text("headlineContent") })
 }
 
 @Composable
 private fun S414() {
-  NavigationDrawerItem(colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFF9C4), unselectedContainerColor = Color(0xFFE1F5FE), selectedIconColor = Color(0xFF1B5E20), unselectedIconColor = Color(0xFF0D47A1), selectedTextColor = Color(0xFF4A148C), unselectedTextColor = Color(0xFF880E4F), selectedBadgeColor = Color(0xFF3E2723), unselectedBadgeColor = Color(0xFF006064)), label = { Text("label") }, selected = false, onClick = { })
+  ListItem(colors = ListItemDefaults.colors(containerColor = Color(0xFFFFE0B2), headlineColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), overlineColor = Color(0xFF4A148C), supportingColor = Color(0xFF880E4F), trailingIconColor = Color(0xFF3E2723), disabledHeadlineColor = Color(0xFF006064), disabledLeadingIconColor = Color(0xFFBF360C), disabledTrailingIconColor = Color(0xFF263238)), headlineContent = { Text("headlineContent") })
 }
 
 @Composable
 private fun S415() {
-  NavigationRailItem(colors = NavigationRailItemDefaults.colors(), selected = false, onClick = { }, icon = { Text("icon") })
+  NavigationBar { NavigationBarItem(colors = NavigationBarItemDefaults.colors(), selected = false, onClick = { }, icon = { Text("icon") }); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
 }
 
 @Composable
 private fun S416() {
-  TextField(colors = OutlinedTextFieldDefaults.colors(), state = rememberTextFieldState("Sample"))
+  NavigationBar { NavigationBarItem(colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFF1B5E20), selectedTextColor = Color(0xFF0D47A1), indicatorColor = Color(0xFF4A148C), unselectedIconColor = Color(0xFF880E4F), unselectedTextColor = Color(0xFF3E2723), disabledIconColor = Color(0xFF006064), disabledTextColor = Color(0xFFBF360C)), selected = false, onClick = { }, icon = { Text("icon") }); NavigationBarItem(selected = false, onClick = { }, icon = { Text("B") }) }
 }
 
 @Composable
 private fun S417() {
-  TextField(colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedBorderColor = Color(0xFFBF360C), unfocusedBorderColor = Color(0xFF263238), disabledBorderColor = Color(0xFF33691E), errorBorderColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), state = rememberTextFieldState("Sample"))
+  NavigationDrawerItem(colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFF9C4), unselectedContainerColor = Color(0xFFE1F5FE), selectedIconColor = Color(0xFF1B5E20), unselectedIconColor = Color(0xFF0D47A1), selectedTextColor = Color(0xFF4A148C), unselectedTextColor = Color(0xFF880E4F), selectedBadgeColor = Color(0xFF3E2723), unselectedBadgeColor = Color(0xFF006064)), label = { Text("label") }, selected = false, onClick = { })
 }
 
 @Composable
 private fun S418() {
-  RadioButton(colors = RadioButtonDefaults.colors(), selected = false, onClick = { })
+  NavigationRailItem(colors = NavigationRailItemDefaults.colors(), selected = false, onClick = { }, icon = { Text("icon") })
 }
 
 @Composable
 private fun S419() {
-  RadioButton(colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1B5E20), unselectedColor = Color(0xFF0D47A1), disabledSelectedColor = Color(0xFF4A148C), disabledUnselectedColor = Color(0xFF880E4F)), selected = false, onClick = { })
+  TextField(colors = OutlinedTextFieldDefaults.colors(), state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S420() {
-  Surface(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  TextField(colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedBorderColor = Color(0xFFBF360C), unfocusedBorderColor = Color(0xFF263238), disabledBorderColor = Color(0xFF33691E), errorBorderColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S421() {
-  SingleChoiceSegmentedButtonRow { SegmentedButton(colors = SegmentedButtonDefaults.colors(), selected = false, onClick = { }, shape = RoundedCornerShape(8.dp), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
+  RadioButton(colors = RadioButtonDefaults.colors(), selected = false, onClick = { })
 }
 
 @Composable
 private fun S422() {
-  SingleChoiceSegmentedButtonRow { SegmentedButton(colors = SegmentedButtonDefaults.colors(activeContainerColor = Color(0xFFFFF9C4), activeContentColor = Color(0xFF1B5E20), activeBorderColor = Color(0xFF0D47A1), inactiveContainerColor = Color(0xFFE1F5FE), inactiveContentColor = Color(0xFF4A148C), inactiveBorderColor = Color(0xFF880E4F), disabledActiveContainerColor = Color(0xFFF3E5F5), disabledActiveContentColor = Color(0xFF3E2723), disabledActiveBorderColor = Color(0xFF006064), disabledInactiveContainerColor = Color(0xFFFCE4EC), disabledInactiveContentColor = Color(0xFFBF360C), disabledInactiveBorderColor = Color(0xFF263238)), selected = false, onClick = { }, shape = RoundedCornerShape(8.dp), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
+  RadioButton(colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1B5E20), unselectedColor = Color(0xFF0D47A1), disabledSelectedColor = Color(0xFF4A148C), disabledUnselectedColor = Color(0xFF880E4F)), selected = false, onClick = { })
 }
 
 @Composable
 private fun S423() {
-  Slider(colors = SliderDefaults.colors(), value = 0.5f, onValueChange = { _ -> })
+  Surface(border = SegmentedButtonDefaults.borderStroke(color = Color(0xFFB3261E), width = 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S424() {
-  Slider(colors = SliderDefaults.colors(thumbColor = Color(0xFF1B5E20), activeTrackColor = Color(0xFF0D47A1), activeTickColor = Color(0xFF4A148C), inactiveTrackColor = Color(0xFF880E4F), inactiveTickColor = Color(0xFF3E2723), disabledThumbColor = Color(0xFF006064), disabledActiveTrackColor = Color(0xFFBF360C), disabledActiveTickColor = Color(0xFF263238), disabledInactiveTrackColor = Color(0xFF33691E), disabledInactiveTickColor = Color(0xFF311B92)), value = 0.5f, onValueChange = { _ -> })
+  SingleChoiceSegmentedButtonRow { SegmentedButton(colors = SegmentedButtonDefaults.colors(), selected = false, onClick = { }, shape = RoundedCornerShape(8.dp), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
 }
 
 @Composable
 private fun S425() {
-  AssistChip(colors = SuggestionChipDefaults.elevatedSuggestionChipColors(), onClick = { }, label = { Text("label") })
+  SingleChoiceSegmentedButtonRow { SegmentedButton(colors = SegmentedButtonDefaults.colors(activeContainerColor = Color(0xFFFFF9C4), activeContentColor = Color(0xFF1B5E20), activeBorderColor = Color(0xFF0D47A1), inactiveContainerColor = Color(0xFFE1F5FE), inactiveContentColor = Color(0xFF4A148C), inactiveBorderColor = Color(0xFF880E4F), disabledActiveContainerColor = Color(0xFFF3E5F5), disabledActiveContentColor = Color(0xFF3E2723), disabledActiveBorderColor = Color(0xFF006064), disabledInactiveContainerColor = Color(0xFFFCE4EC), disabledInactiveContentColor = Color(0xFFBF360C), disabledInactiveBorderColor = Color(0xFF263238)), selected = false, onClick = { }, shape = RoundedCornerShape(8.dp), label = { Text("label") }); SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text("B") } }
 }
 
 @Composable
 private fun S426() {
-  AssistChip(colors = SuggestionChipDefaults.elevatedSuggestionChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconContentColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledIconContentColor = Color(0xFF880E4F)), onClick = { }, label = { Text("label") })
+  Slider(colors = SliderDefaults.colors(), value = 0.5f, onValueChange = { _ -> })
 }
 
 @Composable
 private fun S427() {
-  AssistChip(elevation = SuggestionChipDefaults.elevatedSuggestionChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
+  Slider(colors = SliderDefaults.colors(thumbColor = Color(0xFF1B5E20), activeTrackColor = Color(0xFF0D47A1), activeTickColor = Color(0xFF4A148C), inactiveTrackColor = Color(0xFF880E4F), inactiveTickColor = Color(0xFF3E2723), disabledThumbColor = Color(0xFF006064), disabledActiveTrackColor = Color(0xFFBF360C), disabledActiveTickColor = Color(0xFF263238), disabledInactiveTrackColor = Color(0xFF33691E), disabledInactiveTickColor = Color(0xFF311B92)), value = 0.5f, onValueChange = { _ -> })
 }
 
 @Composable
 private fun S428() {
-  AssistChip(colors = SuggestionChipDefaults.suggestionChipColors(), onClick = { }, label = { Text("label") })
+  AssistChip(colors = SuggestionChipDefaults.elevatedSuggestionChipColors(), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S429() {
-  AssistChip(colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconContentColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledIconContentColor = Color(0xFF880E4F)), onClick = { }, label = { Text("label") })
+  AssistChip(colors = SuggestionChipDefaults.elevatedSuggestionChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconContentColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledIconContentColor = Color(0xFF880E4F)), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S430() {
-  AssistChip(elevation = SuggestionChipDefaults.suggestionChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
+  AssistChip(elevation = SuggestionChipDefaults.elevatedSuggestionChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S431() {
-  Switch(colors = SwitchDefaults.colors(), checked = false, onCheckedChange = { _ -> })
+  AssistChip(colors = SuggestionChipDefaults.suggestionChipColors(), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S432() {
-  Switch(colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF1B5E20), checkedTrackColor = Color(0xFF0D47A1), checkedBorderColor = Color(0xFF4A148C), checkedIconColor = Color(0xFF880E4F), uncheckedThumbColor = Color(0xFF3E2723), uncheckedTrackColor = Color(0xFF006064), uncheckedBorderColor = Color(0xFFBF360C), uncheckedIconColor = Color(0xFF263238), disabledCheckedThumbColor = Color(0xFF33691E), disabledCheckedTrackColor = Color(0xFF311B92), disabledCheckedBorderColor = Color(0xFF6B1010), disabledCheckedIconColor = Color(0xFF0E255E), disabledUncheckedThumbColor = Color(0xFF34510C), disabledUncheckedTrackColor = Color(0xFF6B105F), disabledUncheckedBorderColor = Color(0xFF0E5E50), disabledUncheckedIconColor = Color(0xFF51310C)), checked = false, onCheckedChange = { _ -> })
+  AssistChip(colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Color(0xFFFFE0B2), labelColor = Color(0xFF1B5E20), iconContentColor = Color(0xFF0D47A1), disabledContainerColor = Color(0xFFD7ECD9), disabledLabelColor = Color(0xFF4A148C), disabledIconContentColor = Color(0xFF880E4F)), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S433() {
-  TextField(colors = TextFieldDefaults.colors(), state = rememberTextFieldState("Sample"))
+  AssistChip(elevation = SuggestionChipDefaults.suggestionChipElevation(elevation = 16.dp, pressedElevation = 16.dp, focusedElevation = 16.dp, hoveredElevation = 16.dp, draggedElevation = 16.dp, disabledElevation = 16.dp), onClick = { }, label = { Text("label") })
 }
 
 @Composable
 private fun S434() {
-  TextField(colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), state = rememberTextFieldState("Sample"))
+  Switch(colors = SwitchDefaults.colors(), checked = false, onCheckedChange = { _ -> })
 }
 
 @Composable
 private fun S435() {
-  TopAppBar(colors = TopAppBarDefaults.topAppBarColors(), title = { Text("title") })
+  Switch(colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF1B5E20), checkedTrackColor = Color(0xFF0D47A1), checkedBorderColor = Color(0xFF4A148C), checkedIconColor = Color(0xFF880E4F), uncheckedThumbColor = Color(0xFF3E2723), uncheckedTrackColor = Color(0xFF006064), uncheckedBorderColor = Color(0xFFBF360C), uncheckedIconColor = Color(0xFF263238), disabledCheckedThumbColor = Color(0xFF33691E), disabledCheckedTrackColor = Color(0xFF311B92), disabledCheckedBorderColor = Color(0xFF6B1010), disabledCheckedIconColor = Color(0xFF0E255E), disabledUncheckedThumbColor = Color(0xFF34510C), disabledUncheckedTrackColor = Color(0xFF6B105F), disabledUncheckedBorderColor = Color(0xFF0E5E50), disabledUncheckedIconColor = Color(0xFF51310C)), checked = false, onCheckedChange = { _ -> })
 }
 
 @Composable
 private fun S436() {
-  TopAppBar(colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)), title = { Text("title") })
+  TextField(colors = TextFieldDefaults.colors(), state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S437() {
-  WideNavigationRail(colors = WideNavigationRailDefaults.colors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  TextField(colors = TextFieldDefaults.colors(focusedTextColor = Color(0xFF1B5E20), unfocusedTextColor = Color(0xFF0D47A1), disabledTextColor = Color(0xFF4A148C), errorTextColor = Color(0xFF880E4F), focusedContainerColor = Color(0xFFFFF9C4), unfocusedContainerColor = Color(0xFFE1F5FE), disabledContainerColor = Color(0xFFD7ECD9), errorContainerColor = Color(0xFFF3E5F5), cursorColor = Color(0xFF3E2723), errorCursorColor = Color(0xFF006064), focusedIndicatorColor = Color(0xFFBF360C), unfocusedIndicatorColor = Color(0xFF263238), disabledIndicatorColor = Color(0xFF33691E), errorIndicatorColor = Color(0xFF311B92), focusedLeadingIconColor = Color(0xFF6B1010), unfocusedLeadingIconColor = Color(0xFF0E255E), disabledLeadingIconColor = Color(0xFF34510C), errorLeadingIconColor = Color(0xFF6B105F), focusedTrailingIconColor = Color(0xFF0E5E50), unfocusedTrailingIconColor = Color(0xFF51310C), disabledTrailingIconColor = Color(0xFF26106B), errorTrailingIconColor = Color(0xFF115E0E), focusedLabelColor = Color(0xFF510C23), unfocusedLabelColor = Color(0xFF10496B), disabledLabelColor = Color(0xFF575E0E), errorLabelColor = Color(0xFF430C51), focusedPlaceholderColor = Color(0xFF106B3D), unfocusedPlaceholderColor = Color(0xFF5E1E0E), disabledPlaceholderColor = Color(0xFF0C1251), errorPlaceholderColor = Color(0xFF326B10), focusedSupportingTextColor = Color(0xFF5E0E43), unfocusedSupportingTextColor = Color(0xFF0C4E51), disabledSupportingTextColor = Color(0xFF6B5410), errorSupportingTextColor = Color(0xFF320E5E), focusedPrefixColor = Color(0xFF0C5117), unfocusedPrefixColor = Color(0xFF6B101B), disabledPrefixColor = Color(0xFF0E2F5E), errorPrefixColor = Color(0xFF3D510C), focusedSuffixColor = Color(0xFF6A106B), unfocusedSuffixColor = Color(0xFF0E5E46), disabledSuffixColor = Color(0xFF51280C), errorSuffixColor = Color(0xFF1B106B)), state = rememberTextFieldState("Sample"))
 }
 
 @Composable
 private fun S438() {
-  WideNavigationRailItem(colors = WideNavigationRailItemDefaults.colors(), selected = false, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = false)
+  TopAppBar(colors = TopAppBarDefaults.topAppBarColors(), title = { Text("title") })
 }
 
 @Composable
 private fun S439() {
-  val state = rememberRangeSliderState(); Text("RangeSliderState ${state.activeRangeStart}")
+  TopAppBar(colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFFE0B2), scrolledContainerColor = Color(0xFFC5CAE9), navigationIconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), actionIconContentColor = Color(0xFF4A148C), subtitleContentColor = Color(0xFF880E4F)), title = { Text("title") })
 }
 
 @Composable
 private fun S440() {
-  val state = rememberSliderState(); Text("SliderState ${state.value}")
+  WideNavigationRail(colors = WideNavigationRailDefaults.colors(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S441() {
-  val state = rememberTopAppBarState(); Text("TopAppBarState ${state.heightOffset}")
+  WideNavigationRailItem(colors = WideNavigationRailItemDefaults.colors(), selected = false, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = false)
 }
 
 @Composable
 private fun S442() {
-  AnimatedContent(targetState = 1) { state -> Text("State $state") }
+  val state = rememberRangeSliderState(); Text("RangeSliderState ${state.activeRangeStart}")
 }
 
 @Composable
 private fun S443() {
+  val state = rememberSliderState(); Text("SliderState ${state.value}")
+}
+
+@Composable
+private fun S444() {
+  val state = rememberTopAppBarState(); Text("TopAppBarState ${state.heightOffset}")
+}
+
+@Composable
+private fun S445() {
+  AnimatedContent(targetState = 1) { state -> Text("State $state") }
+}
+
+@Composable
+private fun S446() {
   AnimatedContent(
     targetState = 12,
     modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
@@ -2459,12 +2474,12 @@ private fun S443() {
 }
 
 @Composable
-private fun S444() {
+private fun S447() {
   Crossfade(targetState = 1) { state -> Text("State $state") }
 }
 
 @Composable
-private fun S445() {
+private fun S448() {
   Crossfade(
     targetState = 12,
     modifier = Modifier.size(120.dp, 80.dp).background(Color(0xFFFFE0B2)),
@@ -2560,366 +2575,369 @@ internal val generatedCorpus: List<CorpusEntry> = listOf(
   CorpusEntry("wrapContentWidth(align,unbounded)#defaults") { S081() },
   CorpusEntry("wrapContentWidth(align,unbounded)#explicit") { S082() },
   CorpusEntry("LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#defaults") { S083() },
-  CorpusEntry("LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S084() },
-  CorpusEntry("LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S085() },
-  CorpusEntry("LazyVerticalGrid(columns,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S086() },
-  CorpusEntry("LazyVerticalGrid(columns,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S087() },
-  CorpusEntry("LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S088() },
-  CorpusEntry("LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S089() },
-  CorpusEntry("LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#defaults") { S090() },
-  CorpusEntry("LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S091() },
-  CorpusEntry("LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S092() },
-  CorpusEntry("LazyColumn(modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S093() },
-  CorpusEntry("LazyColumn(modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S094() },
-  CorpusEntry("LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#defaults") { S095() },
-  CorpusEntry("LazyItemScope.fillParentMaxHeight(fraction)#defaults") { S096() },
-  CorpusEntry("LazyItemScope.fillParentMaxHeight(fraction)#explicit") { S097() },
-  CorpusEntry("LazyItemScope.fillParentMaxSize(fraction)#defaults") { S098() },
-  CorpusEntry("LazyItemScope.fillParentMaxSize(fraction)#explicit") { S099() },
-  CorpusEntry("LazyItemScope.fillParentMaxWidth(fraction)#defaults") { S100() },
-  CorpusEntry("LazyItemScope.fillParentMaxWidth(fraction)#explicit") { S101() },
-  CorpusEntry("LazyRow(modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S102() },
-  CorpusEntry("LazyRow(modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S103() },
-  CorpusEntry("HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#defaults") { S104() },
-  CorpusEntry("HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit") { S105() },
-  CorpusEntry("VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#defaults") { S106() },
-  CorpusEntry("VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit") { S107() },
-  CorpusEntry("selectable(selected,enabled,role,interactionSource,onClick)#defaults") { S108() },
-  CorpusEntry("selectable(selected,enabled,role,interactionSource,onClick)#explicit") { S109() },
-  CorpusEntry("selectableGroup()#defaults") { S110() },
-  CorpusEntry("toggleable(value,enabled,role,interactionSource,onValueChange)#defaults") { S111() },
-  CorpusEntry("toggleable(value,enabled,role,interactionSource,onValueChange)#explicit") { S112() },
-  CorpusEntry("triStateToggleable(state,enabled,role,interactionSource,onClick)#defaults") { S113() },
-  CorpusEntry("triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit") { S114() },
-  CorpusEntry("BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)#defaults") { S115() },
-  CorpusEntry("BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)#explicit") { S116() },
-  CorpusEntry("BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)#nowrap") { S117() },
-  CorpusEntry("BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#defaults") { S118() },
-  CorpusEntry("BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#explicit") { S119() },
-  CorpusEntry("BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)#defaults") { S120() },
-  CorpusEntry("BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)#explicit") { S121() },
-  CorpusEntry("Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#defaults") { S122() },
-  CorpusEntry("Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#explicit") { S123() },
-  CorpusEntry("Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#defaults") { S124() },
-  CorpusEntry("Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#explicit") { S125() },
-  CorpusEntry("background(color,shape)#defaults") { S126() },
-  CorpusEntry("background(color,shape)#explicit") { S127() },
-  CorpusEntry("border(border,shape)#defaults") { S128() },
-  CorpusEntry("border(border,shape)#explicit") { S129() },
-  CorpusEntry("border(width,color,shape)#defaults") { S130() },
-  CorpusEntry("border(width,color,shape)#explicit") { S131() },
-  CorpusEntry("clickable(enabled,onClickLabel,role,interactionSource,onClick)#defaults") { S132() },
-  CorpusEntry("clickable(enabled,onClickLabel,role,interactionSource,onClick)#explicit") { S133() },
-  CorpusEntry("focusGroup()#defaults") { S134() },
-  CorpusEntry("focusable(enabled,interactionSource)#defaults") { S135() },
-  CorpusEntry("focusable(enabled,interactionSource)#explicit") { S136() },
-  CorpusEntry("horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#defaults") { S137() },
-  CorpusEntry("horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit") { S138() },
-  CorpusEntry("verticalScroll(state,enabled,flingBehavior,reverseScrolling)#defaults") { S139() },
-  CorpusEntry("verticalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit") { S140() },
-  CorpusEntry("CarouselItemScope.maskBorder(border,shape)#defaults") { S141() },
-  CorpusEntry("CarouselItemScope.maskClip(shape)#defaults") { S142() },
-  CorpusEntry("HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#defaults") { S143() },
-  CorpusEntry("HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#explicit") { S144() },
-  CorpusEntry("HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#defaults") { S145() },
-  CorpusEntry("HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#explicit") { S146() },
-  CorpusEntry("HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)#defaults") { S147() },
-  CorpusEntry("HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)#explicit") { S148() },
-  CorpusEntry("PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults") { S149() },
-  CorpusEntry("PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#explicit") { S150() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S151() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S152() },
-  CorpusEntry("Badge(modifier,containerColor,contentColor,content)#defaults") { S153() },
-  CorpusEntry("Badge(modifier,containerColor,contentColor,content)#explicit") { S154() },
-  CorpusEntry("BadgedBox(badge,modifier,content)#defaults") { S155() },
-  CorpusEntry("BadgedBox(badge,modifier,content)#explicit") { S156() },
-  CorpusEntry("BottomAppBar(actions,modifier,floatingActionButton,containerColor,contentColor,tonalElevation,contentPadding,windowInsets)#defaults") { S157() },
-  CorpusEntry("BottomAppBar(actions,modifier,floatingActionButton,containerColor,contentColor,tonalElevation,contentPadding,windowInsets)#explicit") { S158() },
-  CorpusEntry("BottomAppBar(modifier,containerColor,contentColor,tonalElevation,contentPadding,windowInsets,content)#defaults") { S159() },
-  CorpusEntry("BottomAppBar(modifier,containerColor,contentColor,tonalElevation,contentPadding,windowInsets,content)#explicit") { S160() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S161() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S162() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#defaults") { S163() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#explicit") { S164() },
-  CorpusEntry("Card(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#defaults") { S165() },
-  CorpusEntry("Card(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#explicit") { S166() },
-  CorpusEntry("CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S167() },
-  CorpusEntry("CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S168() },
-  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#defaults") { S169() },
-  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#explicit") { S170() },
-  CorpusEntry("CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults") { S171() },
-  CorpusEntry("CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit") { S172() },
-  CorpusEntry("CircularProgressIndicator(progress,modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults") { S173() },
-  CorpusEntry("CircularProgressIndicator(progress,modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit") { S174() },
-  CorpusEntry("DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S175() },
-  CorpusEntry("DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S176() },
-  CorpusEntry("DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S177() },
-  CorpusEntry("DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S178() },
-  CorpusEntry("DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)#defaults") { S179() },
-  CorpusEntry("DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)#explicit") { S180() },
-  CorpusEntry("ElevatedAssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S181() },
-  CorpusEntry("ElevatedAssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S182() },
-  CorpusEntry("ElevatedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S183() },
-  CorpusEntry("ElevatedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S184() },
-  CorpusEntry("ElevatedCard(modifier,shape,colors,elevation,content)#defaults") { S185() },
-  CorpusEntry("ElevatedCard(modifier,shape,colors,elevation,content)#explicit") { S186() },
-  CorpusEntry("ElevatedCard(onClick,modifier,enabled,shape,colors,elevation,interactionSource,content)#defaults") { S187() },
-  CorpusEntry("ElevatedCard(onClick,modifier,enabled,shape,colors,elevation,interactionSource,content)#explicit") { S188() },
-  CorpusEntry("ElevatedFilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#defaults") { S189() },
-  CorpusEntry("ElevatedFilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#explicit") { S190() },
-  CorpusEntry("ElevatedSuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S191() },
-  CorpusEntry("ElevatedSuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S192() },
-  CorpusEntry("ExtendedFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S193() },
-  CorpusEntry("ExtendedFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S194() },
-  CorpusEntry("ExtendedFloatingActionButton(text,icon,onClick,modifier,expanded,shape,containerColor,contentColor,elevation,interactionSource)#defaults") { S195() },
-  CorpusEntry("ExtendedFloatingActionButton(text,icon,onClick,modifier,expanded,shape,containerColor,contentColor,elevation,interactionSource)#explicit") { S196() },
-  CorpusEntry("FilledIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S197() },
-  CorpusEntry("FilledIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S198() },
-  CorpusEntry("FilledIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S199() },
-  CorpusEntry("FilledIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S200() },
-  CorpusEntry("FilledTonalButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S201() },
-  CorpusEntry("FilledTonalButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S202() },
-  CorpusEntry("FilledTonalIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S203() },
-  CorpusEntry("FilledTonalIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S204() },
-  CorpusEntry("FilledTonalIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S205() },
-  CorpusEntry("FilledTonalIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S206() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#defaults") { S207() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#explicit") { S208() },
-  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S209() },
-  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S210() },
-  CorpusEntry("HorizontalDivider(modifier,thickness,color)#defaults") { S211() },
-  CorpusEntry("HorizontalDivider(modifier,thickness,color)#explicit") { S212() },
-  CorpusEntry("Icon(imageVector,contentDescription,modifier,tint)#defaults") { S213() },
-  CorpusEntry("Icon(imageVector,contentDescription,modifier,tint)#explicit") { S214() },
-  CorpusEntry("Icon(painter,contentDescription,modifier,tint)#defaults") { S215() },
-  CorpusEntry("Icon(painter,contentDescription,modifier,tint)#explicit") { S216() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#defaults") { S217() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#explicit") { S218() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#defaults") { S219() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#explicit") { S220() },
-  CorpusEntry("InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)#defaults") { S221() },
-  CorpusEntry("InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)#explicit") { S222() },
-  CorpusEntry("LargeFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S223() },
-  CorpusEntry("LargeFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S224() },
-  CorpusEntry("LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S225() },
-  CorpusEntry("LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S226() },
-  CorpusEntry("LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)#defaults") { S227() },
-  CorpusEntry("LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)#explicit") { S228() },
-  CorpusEntry("LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#defaults") { S229() },
-  CorpusEntry("LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#explicit") { S230() },
-  CorpusEntry("LinearProgressIndicator(progress,modifier,color,trackColor,strokeCap,gapSize,drawStopIndicator)#defaults") { S231() },
-  CorpusEntry("LinearProgressIndicator(progress,modifier,color,trackColor,strokeCap,gapSize,drawStopIndicator)#explicit") { S232() },
-  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#defaults") { S233() },
-  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#explicit") { S234() },
-  CorpusEntry("MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S235() },
-  CorpusEntry("MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S236() },
-  CorpusEntry("ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S237() },
-  CorpusEntry("ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S238() },
-  CorpusEntry("ModalDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S239() },
-  CorpusEntry("ModalDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S240() },
-  CorpusEntry("ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)#defaults") { S241() },
-  CorpusEntry("ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)#explicit") { S242() },
-  CorpusEntry("MultiChoiceSegmentedButtonRow(modifier,space,content)#defaults") { S243() },
-  CorpusEntry("MultiChoiceSegmentedButtonRow(modifier,space,content)#explicit") { S244() },
-  CorpusEntry("MultiChoiceSegmentedButtonRowScope.SegmentedButton(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#defaults") { S245() },
-  CorpusEntry("MultiChoiceSegmentedButtonRowScope.SegmentedButton(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#explicit") { S246() },
-  CorpusEntry("NavigationBar(modifier,containerColor,contentColor,tonalElevation,windowInsets,content)#defaults") { S247() },
-  CorpusEntry("NavigationBar(modifier,containerColor,contentColor,tonalElevation,windowInsets,content)#explicit") { S248() },
-  CorpusEntry("NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#defaults") { S249() },
-  CorpusEntry("NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#explicit") { S250() },
-  CorpusEntry("NavigationRail(modifier,containerColor,contentColor,header,windowInsets,content)#defaults") { S251() },
-  CorpusEntry("NavigationRail(modifier,containerColor,contentColor,header,windowInsets,content)#explicit") { S252() },
-  CorpusEntry("NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#defaults") { S253() },
-  CorpusEntry("NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#explicit") { S254() },
-  CorpusEntry("OutlinedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S255() },
-  CorpusEntry("OutlinedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S256() },
-  CorpusEntry("OutlinedCard(modifier,shape,colors,elevation,border,content)#defaults") { S257() },
-  CorpusEntry("OutlinedCard(modifier,shape,colors,elevation,border,content)#explicit") { S258() },
-  CorpusEntry("OutlinedCard(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#defaults") { S259() },
-  CorpusEntry("OutlinedCard(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#explicit") { S260() },
-  CorpusEntry("OutlinedIconButton(onClick,modifier,enabled,shape,colors,border,interactionSource,content)#defaults") { S261() },
-  CorpusEntry("OutlinedIconButton(onClick,modifier,enabled,shape,colors,border,interactionSource,content)#explicit") { S262() },
-  CorpusEntry("OutlinedIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,border,interactionSource,content)#defaults") { S263() },
-  CorpusEntry("OutlinedIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,border,interactionSource,content)#explicit") { S264() },
-  CorpusEntry("OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#defaults") { S265() },
-  CorpusEntry("OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#explicit") { S266() },
-  CorpusEntry("OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#defaults") { S267() },
-  CorpusEntry("OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#explicit") { S268() },
-  CorpusEntry("OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#defaults") { S269() },
-  CorpusEntry("OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#explicit") { S270() },
-  CorpusEntry("PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S271() },
-  CorpusEntry("PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S272() },
-  CorpusEntry("PermanentNavigationDrawer(drawerContent,modifier,content)#defaults") { S273() },
-  CorpusEntry("PermanentNavigationDrawer(drawerContent,modifier,content)#explicit") { S274() },
-  CorpusEntry("PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#defaults") { S275() },
-  CorpusEntry("PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#explicit") { S276() },
-  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#defaults") { S277() },
-  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#explicit") { S278() },
-  CorpusEntry("RangeSlider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors)#defaults") { S279() },
-  CorpusEntry("RangeSlider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors)#explicit") { S280() },
-  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#defaults") { S281() },
-  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#explicit") { S282() },
-  CorpusEntry("Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)#defaults") { S283() },
-  CorpusEntry("Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)#explicit") { S284() },
-  CorpusEntry("SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#defaults") { S285() },
-  CorpusEntry("SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#explicit") { S286() },
-  CorpusEntry("SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#defaults") { S287() },
-  CorpusEntry("SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#explicit") { S288() },
-  CorpusEntry("SingleChoiceSegmentedButtonRow(modifier,space,content)#defaults") { S289() },
-  CorpusEntry("SingleChoiceSegmentedButtonRow(modifier,space,content)#explicit") { S290() },
-  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#defaults") { S291() },
-  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#explicit") { S292() },
-  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#defaults") { S293() },
-  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#explicit") { S294() },
-  CorpusEntry("SmallFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S295() },
-  CorpusEntry("SmallFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S296() },
-  CorpusEntry("Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)#defaults") { S297() },
-  CorpusEntry("Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)#explicit") { S298() },
-  CorpusEntry("SuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S299() },
-  CorpusEntry("SuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S300() },
-  CorpusEntry("Surface(checked,onCheckedChange,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#defaults") { S301() },
-  CorpusEntry("Surface(checked,onCheckedChange,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#explicit") { S302() },
-  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#defaults") { S303() },
-  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#explicit") { S304() },
-  CorpusEntry("Surface(onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#defaults") { S305() },
-  CorpusEntry("Surface(onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#explicit") { S306() },
-  CorpusEntry("Surface(selected,onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#defaults") { S307() },
-  CorpusEntry("Surface(selected,onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#explicit") { S308() },
-  CorpusEntry("SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)#defaults") { S309() },
-  CorpusEntry("SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)#explicit") { S310() },
-  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#defaults") { S311() },
-  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#explicit") { S312() },
-  CorpusEntry("Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)#defaults") { S313() },
-  CorpusEntry("Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)#explicit") { S314() },
-  CorpusEntry("Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults") { S315() },
-  CorpusEntry("Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#explicit") { S316() },
-  CorpusEntry("Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)#defaults") { S317() },
-  CorpusEntry("Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)#explicit") { S318() },
-  CorpusEntry("Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)#nowrap") { S319() },
-  CorpusEntry("TextButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S320() },
-  CorpusEntry("TextButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S321() },
-  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#defaults") { S322() },
-  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#explicit") { S323() },
-  CorpusEntry("TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#defaults") { S324() },
-  CorpusEntry("TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#explicit") { S325() },
-  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S326() },
-  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S327() },
-  CorpusEntry("TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)#defaults") { S328() },
-  CorpusEntry("TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)#explicit") { S329() },
-  CorpusEntry("VerticalDivider(modifier,thickness,color)#defaults") { S330() },
-  CorpusEntry("VerticalDivider(modifier,thickness,color)#explicit") { S331() },
-  CorpusEntry("WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#defaults") { S332() },
-  CorpusEntry("WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#explicit") { S333() },
-  CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#defaults") { S334() },
-  CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#explicit") { S335() },
-  CorpusEntry("alpha(alpha)#defaults") { S336() },
-  CorpusEntry("clip(shape)#defaults") { S337() },
-  CorpusEntry("rotate(degrees)#defaults") { S338() },
-  CorpusEntry("scale(scale)#defaults") { S339() },
-  CorpusEntry("shadow(elevation,shape,clip,ambientColor,spotColor)#defaults") { S340() },
-  CorpusEntry("shadow(elevation,shape,clip,ambientColor,spotColor)#explicit") { S341() },
-  CorpusEntry("focusTarget()#defaults") { S342() },
-  CorpusEntry("onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults") { S343() },
-  CorpusEntry("onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit") { S344() },
-  CorpusEntry("onGloballyPositioned(onGloballyPositioned)#defaults") { S345() },
-  CorpusEntry("onPlaced(onPlaced)#defaults") { S346() },
-  CorpusEntry("onSizeChanged(onSizeChanged)#defaults") { S347() },
-  CorpusEntry("onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults") { S348() },
-  CorpusEntry("onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit") { S349() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.assistChipColors()") { S350() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.assistChipColors(containerColor,labelColor,leadingIconContentColor,trailingIconContentColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconContentColor,disabledTrailingIconContentColor)") { S351() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.assistChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S352() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.elevatedAssistChipColors()") { S353() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.elevatedAssistChipColors(containerColor,labelColor,leadingIconContentColor,trailingIconContentColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconContentColor,disabledTrailingIconContentColor)") { S354() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.elevatedAssistChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S355() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors()") { S356() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S357() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,disabledElevation)") { S358() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.elevatedButtonColors()") { S359() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.elevatedButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S360() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.elevatedButtonElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,disabledElevation)") { S361() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.filledTonalButtonColors()") { S362() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.filledTonalButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S363() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.filledTonalButtonElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,disabledElevation)") { S364() },
-  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory ButtonDefaults.outlinedButtonBorder(enabled)") { S365() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors()") { S366() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S367() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors()") { S368() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S369() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors()") { S370() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S371() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S372() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.elevatedCardColors()") { S373() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.elevatedCardColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S374() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.elevatedCardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S375() },
-  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory CardDefaults.outlinedCardBorder(enabled)") { S376() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.outlinedCardColors()") { S377() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.outlinedCardColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S378() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.outlinedCardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S379() },
-  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#factory CheckboxDefaults.colors()") { S380() },
-  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#factory CheckboxDefaults.colors(checkedColor,uncheckedColor,checkmarkColor,disabledCheckedColor,disabledUncheckedColor,disabledIndeterminateColor)") { S381() },
-  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory ExposedDropdownMenuDefaults.textFieldColors(focusedTextColor,unfocusedTextColor,disabledTextColor,errorTextColor,focusedContainerColor,unfocusedContainerColor,disabledContainerColor,errorContainerColor,cursorColor,errorCursorColor,selectionColors,focusedIndicatorColor,unfocusedIndicatorColor,disabledIndicatorColor,errorIndicatorColor,focusedLeadingIconColor,unfocusedLeadingIconColor,disabledLeadingIconColor,errorLeadingIconColor,focusedTrailingIconColor,unfocusedTrailingIconColor,disabledTrailingIconColor,errorTrailingIconColor,focusedLabelColor,unfocusedLabelColor,disabledLabelColor,errorLabelColor,focusedPlaceholderColor,unfocusedPlaceholderColor,disabledPlaceholderColor,errorPlaceholderColor,focusedPrefixColor,unfocusedPrefixColor,disabledPrefixColor,errorPrefixColor,focusedSuffixColor,unfocusedSuffixColor,disabledSuffixColor,errorSuffixColor)") { S382() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.elevatedFilterChipColors()") { S383() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.elevatedFilterChipColors(containerColor,labelColor,iconColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconColor,disabledTrailingIconColor,selectedContainerColor,disabledSelectedContainerColor,selectedLabelColor,selectedLeadingIconColor,selectedTrailingIconColor)") { S384() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.elevatedFilterChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S385() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.filterChipColors()") { S386() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.filterChipColors(containerColor,labelColor,iconColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconColor,disabledTrailingIconColor,selectedContainerColor,disabledSelectedContainerColor,selectedLabelColor,selectedLeadingIconColor,selectedTrailingIconColor)") { S387() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.filterChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S388() },
-  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#factory FloatingActionButtonDefaults.elevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation)") { S389() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconButtonColors()") { S390() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S391() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconToggleButtonColors()") { S392() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S393() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconButtonColors()") { S394() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S395() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconToggleButtonColors()") { S396() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S397() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors()") { S398() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S399() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconToggleButtonColors()") { S400() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S401() },
-  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory IconButtonDefaults.outlinedIconButtonBorder(enabled)") { S402() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconButtonColors()") { S403() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S404() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconToggleButtonColors()") { S405() },
-  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S406() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory InputChipDefaults.inputChipColors()") { S407() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory InputChipDefaults.inputChipColors(containerColor,labelColor,leadingIconColor,trailingIconColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconColor,disabledTrailingIconColor,selectedContainerColor,disabledSelectedContainerColor,selectedLabelColor,selectedLeadingIconColor,selectedTrailingIconColor)") { S408() },
-  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory InputChipDefaults.inputChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S409() },
-  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors()") { S410() },
-  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors(containerColor,headlineColor,leadingIconColor,overlineColor,supportingColor,trailingIconColor,disabledHeadlineColor,disabledLeadingIconColor,disabledTrailingIconColor)") { S411() },
-  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#factory NavigationBarItemDefaults.colors()") { S412() },
-  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#factory NavigationBarItemDefaults.colors(selectedIconColor,selectedTextColor,indicatorColor,unselectedIconColor,unselectedTextColor,disabledIconColor,disabledTextColor)") { S413() },
-  CorpusEntry("NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#factory NavigationDrawerItemDefaults.colors(selectedContainerColor,unselectedContainerColor,selectedIconColor,unselectedIconColor,selectedTextColor,unselectedTextColor,selectedBadgeColor,unselectedBadgeColor)") { S414() },
-  CorpusEntry("NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#factory NavigationRailItemDefaults.colors()") { S415() },
-  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory OutlinedTextFieldDefaults.colors()") { S416() },
-  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory OutlinedTextFieldDefaults.colors(focusedTextColor,unfocusedTextColor,disabledTextColor,errorTextColor,focusedContainerColor,unfocusedContainerColor,disabledContainerColor,errorContainerColor,cursorColor,errorCursorColor,selectionColors,focusedBorderColor,unfocusedBorderColor,disabledBorderColor,errorBorderColor,focusedLeadingIconColor,unfocusedLeadingIconColor,disabledLeadingIconColor,errorLeadingIconColor,focusedTrailingIconColor,unfocusedTrailingIconColor,disabledTrailingIconColor,errorTrailingIconColor,focusedLabelColor,unfocusedLabelColor,disabledLabelColor,errorLabelColor,focusedPlaceholderColor,unfocusedPlaceholderColor,disabledPlaceholderColor,errorPlaceholderColor,focusedSupportingTextColor,unfocusedSupportingTextColor,disabledSupportingTextColor,errorSupportingTextColor,focusedPrefixColor,unfocusedPrefixColor,disabledPrefixColor,errorPrefixColor,focusedSuffixColor,unfocusedSuffixColor,disabledSuffixColor,errorSuffixColor)") { S417() },
-  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#factory RadioButtonDefaults.colors()") { S418() },
-  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#factory RadioButtonDefaults.colors(selectedColor,unselectedColor,disabledSelectedColor,disabledUnselectedColor)") { S419() },
-  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory SegmentedButtonDefaults.borderStroke(color,width)") { S420() },
-  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#factory SegmentedButtonDefaults.colors()") { S421() },
-  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#factory SegmentedButtonDefaults.colors(activeContainerColor,activeContentColor,activeBorderColor,inactiveContainerColor,inactiveContentColor,inactiveBorderColor,disabledActiveContainerColor,disabledActiveContentColor,disabledActiveBorderColor,disabledInactiveContainerColor,disabledInactiveContentColor,disabledInactiveBorderColor)") { S422() },
-  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#factory SliderDefaults.colors()") { S423() },
-  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#factory SliderDefaults.colors(thumbColor,activeTrackColor,activeTickColor,inactiveTrackColor,inactiveTickColor,disabledThumbColor,disabledActiveTrackColor,disabledActiveTickColor,disabledInactiveTrackColor,disabledInactiveTickColor)") { S424() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.elevatedSuggestionChipColors()") { S425() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.elevatedSuggestionChipColors(containerColor,labelColor,iconContentColor,disabledContainerColor,disabledLabelColor,disabledIconContentColor)") { S426() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.elevatedSuggestionChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S427() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.suggestionChipColors()") { S428() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.suggestionChipColors(containerColor,labelColor,iconContentColor,disabledContainerColor,disabledLabelColor,disabledIconContentColor)") { S429() },
-  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.suggestionChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S430() },
-  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#factory SwitchDefaults.colors()") { S431() },
-  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#factory SwitchDefaults.colors(checkedThumbColor,checkedTrackColor,checkedBorderColor,checkedIconColor,uncheckedThumbColor,uncheckedTrackColor,uncheckedBorderColor,uncheckedIconColor,disabledCheckedThumbColor,disabledCheckedTrackColor,disabledCheckedBorderColor,disabledCheckedIconColor,disabledUncheckedThumbColor,disabledUncheckedTrackColor,disabledUncheckedBorderColor,disabledUncheckedIconColor)") { S432() },
-  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory TextFieldDefaults.colors()") { S433() },
-  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory TextFieldDefaults.colors(focusedTextColor,unfocusedTextColor,disabledTextColor,errorTextColor,focusedContainerColor,unfocusedContainerColor,disabledContainerColor,errorContainerColor,cursorColor,errorCursorColor,selectionColors,focusedIndicatorColor,unfocusedIndicatorColor,disabledIndicatorColor,errorIndicatorColor,focusedLeadingIconColor,unfocusedLeadingIconColor,disabledLeadingIconColor,errorLeadingIconColor,focusedTrailingIconColor,unfocusedTrailingIconColor,disabledTrailingIconColor,errorTrailingIconColor,focusedLabelColor,unfocusedLabelColor,disabledLabelColor,errorLabelColor,focusedPlaceholderColor,unfocusedPlaceholderColor,disabledPlaceholderColor,errorPlaceholderColor,focusedSupportingTextColor,unfocusedSupportingTextColor,disabledSupportingTextColor,errorSupportingTextColor,focusedPrefixColor,unfocusedPrefixColor,disabledPrefixColor,errorPrefixColor,focusedSuffixColor,unfocusedSuffixColor,disabledSuffixColor,errorSuffixColor)") { S434() },
-  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors()") { S435() },
-  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)") { S436() },
-  CorpusEntry("WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#factory WideNavigationRailDefaults.colors()") { S437() },
-  CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#factory WideNavigationRailItemDefaults.colors()") { S438() },
-  CorpusEntry("RangeSliderState#created") { S439() },
-  CorpusEntry("SliderState#created") { S440() },
-  CorpusEntry("TopAppBarState#created") { S441() },
-  CorpusEntry("AnimatedContent#defaults") { S442() },
-  CorpusEntry("AnimatedContent#explicit") { S443() },
-  CorpusEntry("Crossfade#defaults") { S444() },
-  CorpusEntry("Crossfade#explicit") { S445() },
+  CorpusEntry("LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit") { S084() },
+  CorpusEntry("LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S085() },
+  CorpusEntry("LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S086() },
+  CorpusEntry("LazyVerticalGrid(columns,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S087() },
+  CorpusEntry("LazyVerticalGrid(columns,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S088() },
+  CorpusEntry("LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S089() },
+  CorpusEntry("LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S090() },
+  CorpusEntry("LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#defaults") { S091() },
+  CorpusEntry("LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit") { S092() },
+  CorpusEntry("LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S093() },
+  CorpusEntry("LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S094() },
+  CorpusEntry("LazyColumn(modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S095() },
+  CorpusEntry("LazyColumn(modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S096() },
+  CorpusEntry("LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#defaults") { S097() },
+  CorpusEntry("LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit") { S098() },
+  CorpusEntry("LazyItemScope.fillParentMaxHeight(fraction)#defaults") { S099() },
+  CorpusEntry("LazyItemScope.fillParentMaxHeight(fraction)#explicit") { S100() },
+  CorpusEntry("LazyItemScope.fillParentMaxSize(fraction)#defaults") { S101() },
+  CorpusEntry("LazyItemScope.fillParentMaxSize(fraction)#explicit") { S102() },
+  CorpusEntry("LazyItemScope.fillParentMaxWidth(fraction)#defaults") { S103() },
+  CorpusEntry("LazyItemScope.fillParentMaxWidth(fraction)#explicit") { S104() },
+  CorpusEntry("LazyRow(modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#defaults") { S105() },
+  CorpusEntry("LazyRow(modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalAlignment,flingBehavior,userScrollEnabled,overscrollEffect,content)#explicit") { S106() },
+  CorpusEntry("HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#defaults") { S107() },
+  CorpusEntry("HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit") { S108() },
+  CorpusEntry("VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#defaults") { S109() },
+  CorpusEntry("VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)#explicit") { S110() },
+  CorpusEntry("selectable(selected,enabled,role,interactionSource,onClick)#defaults") { S111() },
+  CorpusEntry("selectable(selected,enabled,role,interactionSource,onClick)#explicit") { S112() },
+  CorpusEntry("selectableGroup()#defaults") { S113() },
+  CorpusEntry("toggleable(value,enabled,role,interactionSource,onValueChange)#defaults") { S114() },
+  CorpusEntry("toggleable(value,enabled,role,interactionSource,onValueChange)#explicit") { S115() },
+  CorpusEntry("triStateToggleable(state,enabled,role,interactionSource,onClick)#defaults") { S116() },
+  CorpusEntry("triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit") { S117() },
+  CorpusEntry("BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)#defaults") { S118() },
+  CorpusEntry("BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)#explicit") { S119() },
+  CorpusEntry("BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)#nowrap") { S120() },
+  CorpusEntry("BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#defaults") { S121() },
+  CorpusEntry("BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#explicit") { S122() },
+  CorpusEntry("BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)#defaults") { S123() },
+  CorpusEntry("BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)#explicit") { S124() },
+  CorpusEntry("Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#defaults") { S125() },
+  CorpusEntry("Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#explicit") { S126() },
+  CorpusEntry("Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#defaults") { S127() },
+  CorpusEntry("Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)#explicit") { S128() },
+  CorpusEntry("background(color,shape)#defaults") { S129() },
+  CorpusEntry("background(color,shape)#explicit") { S130() },
+  CorpusEntry("border(border,shape)#defaults") { S131() },
+  CorpusEntry("border(border,shape)#explicit") { S132() },
+  CorpusEntry("border(width,color,shape)#defaults") { S133() },
+  CorpusEntry("border(width,color,shape)#explicit") { S134() },
+  CorpusEntry("clickable(enabled,onClickLabel,role,interactionSource,onClick)#defaults") { S135() },
+  CorpusEntry("clickable(enabled,onClickLabel,role,interactionSource,onClick)#explicit") { S136() },
+  CorpusEntry("focusGroup()#defaults") { S137() },
+  CorpusEntry("focusable(enabled,interactionSource)#defaults") { S138() },
+  CorpusEntry("focusable(enabled,interactionSource)#explicit") { S139() },
+  CorpusEntry("horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#defaults") { S140() },
+  CorpusEntry("horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit") { S141() },
+  CorpusEntry("verticalScroll(state,enabled,flingBehavior,reverseScrolling)#defaults") { S142() },
+  CorpusEntry("verticalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit") { S143() },
+  CorpusEntry("CarouselItemScope.maskBorder(border,shape)#defaults") { S144() },
+  CorpusEntry("CarouselItemScope.maskClip(shape)#defaults") { S145() },
+  CorpusEntry("HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#defaults") { S146() },
+  CorpusEntry("HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#explicit") { S147() },
+  CorpusEntry("HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#defaults") { S148() },
+  CorpusEntry("HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#explicit") { S149() },
+  CorpusEntry("HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)#defaults") { S150() },
+  CorpusEntry("HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)#explicit") { S151() },
+  CorpusEntry("PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults") { S152() },
+  CorpusEntry("PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#explicit") { S153() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S154() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S155() },
+  CorpusEntry("Badge(modifier,containerColor,contentColor,content)#defaults") { S156() },
+  CorpusEntry("Badge(modifier,containerColor,contentColor,content)#explicit") { S157() },
+  CorpusEntry("BadgedBox(badge,modifier,content)#defaults") { S158() },
+  CorpusEntry("BadgedBox(badge,modifier,content)#explicit") { S159() },
+  CorpusEntry("BottomAppBar(actions,modifier,floatingActionButton,containerColor,contentColor,tonalElevation,contentPadding,windowInsets)#defaults") { S160() },
+  CorpusEntry("BottomAppBar(actions,modifier,floatingActionButton,containerColor,contentColor,tonalElevation,contentPadding,windowInsets)#explicit") { S161() },
+  CorpusEntry("BottomAppBar(modifier,containerColor,contentColor,tonalElevation,contentPadding,windowInsets,content)#defaults") { S162() },
+  CorpusEntry("BottomAppBar(modifier,containerColor,contentColor,tonalElevation,contentPadding,windowInsets,content)#explicit") { S163() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S164() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S165() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#defaults") { S166() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#explicit") { S167() },
+  CorpusEntry("Card(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#defaults") { S168() },
+  CorpusEntry("Card(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#explicit") { S169() },
+  CorpusEntry("CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S170() },
+  CorpusEntry("CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S171() },
+  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#defaults") { S172() },
+  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#explicit") { S173() },
+  CorpusEntry("CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults") { S174() },
+  CorpusEntry("CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit") { S175() },
+  CorpusEntry("CircularProgressIndicator(progress,modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults") { S176() },
+  CorpusEntry("CircularProgressIndicator(progress,modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit") { S177() },
+  CorpusEntry("DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S178() },
+  CorpusEntry("DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S179() },
+  CorpusEntry("DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S180() },
+  CorpusEntry("DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S181() },
+  CorpusEntry("DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)#defaults") { S182() },
+  CorpusEntry("DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)#explicit") { S183() },
+  CorpusEntry("ElevatedAssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S184() },
+  CorpusEntry("ElevatedAssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S185() },
+  CorpusEntry("ElevatedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S186() },
+  CorpusEntry("ElevatedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S187() },
+  CorpusEntry("ElevatedCard(modifier,shape,colors,elevation,content)#defaults") { S188() },
+  CorpusEntry("ElevatedCard(modifier,shape,colors,elevation,content)#explicit") { S189() },
+  CorpusEntry("ElevatedCard(onClick,modifier,enabled,shape,colors,elevation,interactionSource,content)#defaults") { S190() },
+  CorpusEntry("ElevatedCard(onClick,modifier,enabled,shape,colors,elevation,interactionSource,content)#explicit") { S191() },
+  CorpusEntry("ElevatedFilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#defaults") { S192() },
+  CorpusEntry("ElevatedFilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#explicit") { S193() },
+  CorpusEntry("ElevatedSuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S194() },
+  CorpusEntry("ElevatedSuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S195() },
+  CorpusEntry("ExtendedFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S196() },
+  CorpusEntry("ExtendedFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S197() },
+  CorpusEntry("ExtendedFloatingActionButton(text,icon,onClick,modifier,expanded,shape,containerColor,contentColor,elevation,interactionSource)#defaults") { S198() },
+  CorpusEntry("ExtendedFloatingActionButton(text,icon,onClick,modifier,expanded,shape,containerColor,contentColor,elevation,interactionSource)#explicit") { S199() },
+  CorpusEntry("FilledIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S200() },
+  CorpusEntry("FilledIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S201() },
+  CorpusEntry("FilledIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S202() },
+  CorpusEntry("FilledIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S203() },
+  CorpusEntry("FilledTonalButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S204() },
+  CorpusEntry("FilledTonalButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S205() },
+  CorpusEntry("FilledTonalIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S206() },
+  CorpusEntry("FilledTonalIconButton(onClick,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S207() },
+  CorpusEntry("FilledTonalIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#defaults") { S208() },
+  CorpusEntry("FilledTonalIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,interactionSource,content)#explicit") { S209() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#defaults") { S210() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#explicit") { S211() },
+  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S212() },
+  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S213() },
+  CorpusEntry("HorizontalDivider(modifier,thickness,color)#defaults") { S214() },
+  CorpusEntry("HorizontalDivider(modifier,thickness,color)#explicit") { S215() },
+  CorpusEntry("Icon(imageVector,contentDescription,modifier,tint)#defaults") { S216() },
+  CorpusEntry("Icon(imageVector,contentDescription,modifier,tint)#explicit") { S217() },
+  CorpusEntry("Icon(painter,contentDescription,modifier,tint)#defaults") { S218() },
+  CorpusEntry("Icon(painter,contentDescription,modifier,tint)#explicit") { S219() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#defaults") { S220() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#explicit") { S221() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#defaults") { S222() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#explicit") { S223() },
+  CorpusEntry("InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)#defaults") { S224() },
+  CorpusEntry("InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)#explicit") { S225() },
+  CorpusEntry("LargeFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S226() },
+  CorpusEntry("LargeFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S227() },
+  CorpusEntry("LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S228() },
+  CorpusEntry("LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S229() },
+  CorpusEntry("LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)#defaults") { S230() },
+  CorpusEntry("LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)#explicit") { S231() },
+  CorpusEntry("LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#defaults") { S232() },
+  CorpusEntry("LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#explicit") { S233() },
+  CorpusEntry("LinearProgressIndicator(progress,modifier,color,trackColor,strokeCap,gapSize,drawStopIndicator)#defaults") { S234() },
+  CorpusEntry("LinearProgressIndicator(progress,modifier,color,trackColor,strokeCap,gapSize,drawStopIndicator)#explicit") { S235() },
+  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#defaults") { S236() },
+  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#explicit") { S237() },
+  CorpusEntry("MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S238() },
+  CorpusEntry("MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S239() },
+  CorpusEntry("ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S240() },
+  CorpusEntry("ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S241() },
+  CorpusEntry("ModalDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S242() },
+  CorpusEntry("ModalDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S243() },
+  CorpusEntry("ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)#defaults") { S244() },
+  CorpusEntry("ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)#explicit") { S245() },
+  CorpusEntry("MultiChoiceSegmentedButtonRow(modifier,space,content)#defaults") { S246() },
+  CorpusEntry("MultiChoiceSegmentedButtonRow(modifier,space,content)#explicit") { S247() },
+  CorpusEntry("MultiChoiceSegmentedButtonRowScope.SegmentedButton(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#defaults") { S248() },
+  CorpusEntry("MultiChoiceSegmentedButtonRowScope.SegmentedButton(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#explicit") { S249() },
+  CorpusEntry("NavigationBar(modifier,containerColor,contentColor,tonalElevation,windowInsets,content)#defaults") { S250() },
+  CorpusEntry("NavigationBar(modifier,containerColor,contentColor,tonalElevation,windowInsets,content)#explicit") { S251() },
+  CorpusEntry("NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#defaults") { S252() },
+  CorpusEntry("NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#explicit") { S253() },
+  CorpusEntry("NavigationRail(modifier,containerColor,contentColor,header,windowInsets,content)#defaults") { S254() },
+  CorpusEntry("NavigationRail(modifier,containerColor,contentColor,header,windowInsets,content)#explicit") { S255() },
+  CorpusEntry("NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#defaults") { S256() },
+  CorpusEntry("NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#explicit") { S257() },
+  CorpusEntry("OutlinedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S258() },
+  CorpusEntry("OutlinedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S259() },
+  CorpusEntry("OutlinedCard(modifier,shape,colors,elevation,border,content)#defaults") { S260() },
+  CorpusEntry("OutlinedCard(modifier,shape,colors,elevation,border,content)#explicit") { S261() },
+  CorpusEntry("OutlinedCard(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#defaults") { S262() },
+  CorpusEntry("OutlinedCard(onClick,modifier,enabled,shape,colors,elevation,border,interactionSource,content)#explicit") { S263() },
+  CorpusEntry("OutlinedIconButton(onClick,modifier,enabled,shape,colors,border,interactionSource,content)#defaults") { S264() },
+  CorpusEntry("OutlinedIconButton(onClick,modifier,enabled,shape,colors,border,interactionSource,content)#explicit") { S265() },
+  CorpusEntry("OutlinedIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,border,interactionSource,content)#defaults") { S266() },
+  CorpusEntry("OutlinedIconToggleButton(checked,onCheckedChange,modifier,enabled,shape,colors,border,interactionSource,content)#explicit") { S267() },
+  CorpusEntry("OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#defaults") { S268() },
+  CorpusEntry("OutlinedSecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#explicit") { S269() },
+  CorpusEntry("OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#defaults") { S270() },
+  CorpusEntry("OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#explicit") { S271() },
+  CorpusEntry("OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#defaults") { S272() },
+  CorpusEntry("OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#explicit") { S273() },
+  CorpusEntry("PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#defaults") { S274() },
+  CorpusEntry("PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)#explicit") { S275() },
+  CorpusEntry("PermanentNavigationDrawer(drawerContent,modifier,content)#defaults") { S276() },
+  CorpusEntry("PermanentNavigationDrawer(drawerContent,modifier,content)#explicit") { S277() },
+  CorpusEntry("PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#defaults") { S278() },
+  CorpusEntry("PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#explicit") { S279() },
+  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#defaults") { S280() },
+  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#explicit") { S281() },
+  CorpusEntry("RangeSlider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors)#defaults") { S282() },
+  CorpusEntry("RangeSlider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors)#explicit") { S283() },
+  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#defaults") { S284() },
+  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#explicit") { S285() },
+  CorpusEntry("Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)#defaults") { S286() },
+  CorpusEntry("Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)#explicit") { S287() },
+  CorpusEntry("SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#defaults") { S288() },
+  CorpusEntry("SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)#explicit") { S289() },
+  CorpusEntry("SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#defaults") { S290() },
+  CorpusEntry("SecureTextField(state,modifier,enabled,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,textObfuscationMode,textObfuscationCharacter,keyboardOptions,onKeyboardAction,onTextLayout,shape,colors,contentPadding,interactionSource)#explicit") { S291() },
+  CorpusEntry("SingleChoiceSegmentedButtonRow(modifier,space,content)#defaults") { S292() },
+  CorpusEntry("SingleChoiceSegmentedButtonRow(modifier,space,content)#explicit") { S293() },
+  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#defaults") { S294() },
+  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#explicit") { S295() },
+  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#defaults") { S296() },
+  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#explicit") { S297() },
+  CorpusEntry("SmallFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#defaults") { S298() },
+  CorpusEntry("SmallFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#explicit") { S299() },
+  CorpusEntry("Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)#defaults") { S300() },
+  CorpusEntry("Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)#explicit") { S301() },
+  CorpusEntry("SuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#defaults") { S302() },
+  CorpusEntry("SuggestionChip(onClick,label,modifier,enabled,icon,shape,colors,elevation,border:BorderStroke,interactionSource)#explicit") { S303() },
+  CorpusEntry("Surface(checked,onCheckedChange,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#defaults") { S304() },
+  CorpusEntry("Surface(checked,onCheckedChange,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#explicit") { S305() },
+  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#defaults") { S306() },
+  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#explicit") { S307() },
+  CorpusEntry("Surface(onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#defaults") { S308() },
+  CorpusEntry("Surface(onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#explicit") { S309() },
+  CorpusEntry("Surface(selected,onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#defaults") { S310() },
+  CorpusEntry("Surface(selected,onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)#explicit") { S311() },
+  CorpusEntry("SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)#defaults") { S312() },
+  CorpusEntry("SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)#explicit") { S313() },
+  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#defaults") { S314() },
+  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#explicit") { S315() },
+  CorpusEntry("Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)#defaults") { S316() },
+  CorpusEntry("Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)#explicit") { S317() },
+  CorpusEntry("Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults") { S318() },
+  CorpusEntry("Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#explicit") { S319() },
+  CorpusEntry("Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)#defaults") { S320() },
+  CorpusEntry("Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)#explicit") { S321() },
+  CorpusEntry("Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)#nowrap") { S322() },
+  CorpusEntry("TextButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#defaults") { S323() },
+  CorpusEntry("TextButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#explicit") { S324() },
+  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#defaults") { S325() },
+  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#explicit") { S326() },
+  CorpusEntry("TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#defaults") { S327() },
+  CorpusEntry("TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)#explicit") { S328() },
+  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#defaults") { S329() },
+  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#explicit") { S330() },
+  CorpusEntry("TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)#defaults") { S331() },
+  CorpusEntry("TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)#explicit") { S332() },
+  CorpusEntry("VerticalDivider(modifier,thickness,color)#defaults") { S333() },
+  CorpusEntry("VerticalDivider(modifier,thickness,color)#explicit") { S334() },
+  CorpusEntry("WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#defaults") { S335() },
+  CorpusEntry("WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#explicit") { S336() },
+  CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#defaults") { S337() },
+  CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#explicit") { S338() },
+  CorpusEntry("alpha(alpha)#defaults") { S339() },
+  CorpusEntry("clip(shape)#defaults") { S340() },
+  CorpusEntry("rotate(degrees)#defaults") { S341() },
+  CorpusEntry("scale(scale)#defaults") { S342() },
+  CorpusEntry("shadow(elevation,shape,clip,ambientColor,spotColor)#defaults") { S343() },
+  CorpusEntry("shadow(elevation,shape,clip,ambientColor,spotColor)#explicit") { S344() },
+  CorpusEntry("focusTarget()#defaults") { S345() },
+  CorpusEntry("onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults") { S346() },
+  CorpusEntry("onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit") { S347() },
+  CorpusEntry("onGloballyPositioned(onGloballyPositioned)#defaults") { S348() },
+  CorpusEntry("onPlaced(onPlaced)#defaults") { S349() },
+  CorpusEntry("onSizeChanged(onSizeChanged)#defaults") { S350() },
+  CorpusEntry("onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults") { S351() },
+  CorpusEntry("onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit") { S352() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.assistChipColors()") { S353() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.assistChipColors(containerColor,labelColor,leadingIconContentColor,trailingIconContentColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconContentColor,disabledTrailingIconContentColor)") { S354() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.assistChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S355() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.elevatedAssistChipColors()") { S356() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.elevatedAssistChipColors(containerColor,labelColor,leadingIconContentColor,trailingIconContentColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconContentColor,disabledTrailingIconContentColor)") { S357() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory AssistChipDefaults.elevatedAssistChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S358() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors()") { S359() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S360() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,disabledElevation)") { S361() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.elevatedButtonColors()") { S362() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.elevatedButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S363() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.elevatedButtonElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,disabledElevation)") { S364() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.filledTonalButtonColors()") { S365() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.filledTonalButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S366() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.filledTonalButtonElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,disabledElevation)") { S367() },
+  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory ButtonDefaults.outlinedButtonBorder(enabled)") { S368() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors()") { S369() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S370() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors()") { S371() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S372() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors()") { S373() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S374() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S375() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.elevatedCardColors()") { S376() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.elevatedCardColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S377() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.elevatedCardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S378() },
+  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory CardDefaults.outlinedCardBorder(enabled)") { S379() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.outlinedCardColors()") { S380() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.outlinedCardColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S381() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.outlinedCardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S382() },
+  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#factory CheckboxDefaults.colors()") { S383() },
+  CorpusEntry("Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)#factory CheckboxDefaults.colors(checkedColor,uncheckedColor,checkmarkColor,disabledCheckedColor,disabledUncheckedColor,disabledIndeterminateColor)") { S384() },
+  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory ExposedDropdownMenuDefaults.textFieldColors(focusedTextColor,unfocusedTextColor,disabledTextColor,errorTextColor,focusedContainerColor,unfocusedContainerColor,disabledContainerColor,errorContainerColor,cursorColor,errorCursorColor,selectionColors,focusedIndicatorColor,unfocusedIndicatorColor,disabledIndicatorColor,errorIndicatorColor,focusedLeadingIconColor,unfocusedLeadingIconColor,disabledLeadingIconColor,errorLeadingIconColor,focusedTrailingIconColor,unfocusedTrailingIconColor,disabledTrailingIconColor,errorTrailingIconColor,focusedLabelColor,unfocusedLabelColor,disabledLabelColor,errorLabelColor,focusedPlaceholderColor,unfocusedPlaceholderColor,disabledPlaceholderColor,errorPlaceholderColor,focusedPrefixColor,unfocusedPrefixColor,disabledPrefixColor,errorPrefixColor,focusedSuffixColor,unfocusedSuffixColor,disabledSuffixColor,errorSuffixColor)") { S385() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.elevatedFilterChipColors()") { S386() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.elevatedFilterChipColors(containerColor,labelColor,iconColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconColor,disabledTrailingIconColor,selectedContainerColor,disabledSelectedContainerColor,selectedLabelColor,selectedLeadingIconColor,selectedTrailingIconColor)") { S387() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.elevatedFilterChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S388() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.filterChipColors()") { S389() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.filterChipColors(containerColor,labelColor,iconColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconColor,disabledTrailingIconColor,selectedContainerColor,disabledSelectedContainerColor,selectedLabelColor,selectedLeadingIconColor,selectedTrailingIconColor)") { S390() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory FilterChipDefaults.filterChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S391() },
+  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#factory FloatingActionButtonDefaults.elevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation)") { S392() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconButtonColors()") { S393() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S394() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconToggleButtonColors()") { S395() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledIconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S396() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconButtonColors()") { S397() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S398() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconToggleButtonColors()") { S399() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.filledTonalIconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S400() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors()") { S401() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S402() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconToggleButtonColors()") { S403() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S404() },
+  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory IconButtonDefaults.outlinedIconButtonBorder(enabled)") { S405() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconButtonColors()") { S406() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S407() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconToggleButtonColors()") { S408() },
+  CorpusEntry("IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.outlinedIconToggleButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor,checkedContainerColor,checkedContentColor)") { S409() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory InputChipDefaults.inputChipColors()") { S410() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory InputChipDefaults.inputChipColors(containerColor,labelColor,leadingIconColor,trailingIconColor,disabledContainerColor,disabledLabelColor,disabledLeadingIconColor,disabledTrailingIconColor,selectedContainerColor,disabledSelectedContainerColor,selectedLabelColor,selectedLeadingIconColor,selectedTrailingIconColor)") { S411() },
+  CorpusEntry("FilterChip(selected,onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border,interactionSource)#factory InputChipDefaults.inputChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S412() },
+  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors()") { S413() },
+  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors(containerColor,headlineColor,leadingIconColor,overlineColor,supportingColor,trailingIconColor,disabledHeadlineColor,disabledLeadingIconColor,disabledTrailingIconColor)") { S414() },
+  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#factory NavigationBarItemDefaults.colors()") { S415() },
+  CorpusEntry("RowScope.NavigationBarItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#factory NavigationBarItemDefaults.colors(selectedIconColor,selectedTextColor,indicatorColor,unselectedIconColor,unselectedTextColor,disabledIconColor,disabledTextColor)") { S416() },
+  CorpusEntry("NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#factory NavigationDrawerItemDefaults.colors(selectedContainerColor,unselectedContainerColor,selectedIconColor,unselectedIconColor,selectedTextColor,unselectedTextColor,selectedBadgeColor,unselectedBadgeColor)") { S417() },
+  CorpusEntry("NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)#factory NavigationRailItemDefaults.colors()") { S418() },
+  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory OutlinedTextFieldDefaults.colors()") { S419() },
+  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory OutlinedTextFieldDefaults.colors(focusedTextColor,unfocusedTextColor,disabledTextColor,errorTextColor,focusedContainerColor,unfocusedContainerColor,disabledContainerColor,errorContainerColor,cursorColor,errorCursorColor,selectionColors,focusedBorderColor,unfocusedBorderColor,disabledBorderColor,errorBorderColor,focusedLeadingIconColor,unfocusedLeadingIconColor,disabledLeadingIconColor,errorLeadingIconColor,focusedTrailingIconColor,unfocusedTrailingIconColor,disabledTrailingIconColor,errorTrailingIconColor,focusedLabelColor,unfocusedLabelColor,disabledLabelColor,errorLabelColor,focusedPlaceholderColor,unfocusedPlaceholderColor,disabledPlaceholderColor,errorPlaceholderColor,focusedSupportingTextColor,unfocusedSupportingTextColor,disabledSupportingTextColor,errorSupportingTextColor,focusedPrefixColor,unfocusedPrefixColor,disabledPrefixColor,errorPrefixColor,focusedSuffixColor,unfocusedSuffixColor,disabledSuffixColor,errorSuffixColor)") { S420() },
+  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#factory RadioButtonDefaults.colors()") { S421() },
+  CorpusEntry("RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)#factory RadioButtonDefaults.colors(selectedColor,unselectedColor,disabledSelectedColor,disabledUnselectedColor)") { S422() },
+  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory SegmentedButtonDefaults.borderStroke(color,width)") { S423() },
+  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#factory SegmentedButtonDefaults.colors()") { S424() },
+  CorpusEntry("SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#factory SegmentedButtonDefaults.colors(activeContainerColor,activeContentColor,activeBorderColor,inactiveContainerColor,inactiveContentColor,inactiveBorderColor,disabledActiveContainerColor,disabledActiveContentColor,disabledActiveBorderColor,disabledInactiveContainerColor,disabledInactiveContentColor,disabledInactiveBorderColor)") { S425() },
+  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#factory SliderDefaults.colors()") { S426() },
+  CorpusEntry("Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)#factory SliderDefaults.colors(thumbColor,activeTrackColor,activeTickColor,inactiveTrackColor,inactiveTickColor,disabledThumbColor,disabledActiveTrackColor,disabledActiveTickColor,disabledInactiveTrackColor,disabledInactiveTickColor)") { S427() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.elevatedSuggestionChipColors()") { S428() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.elevatedSuggestionChipColors(containerColor,labelColor,iconContentColor,disabledContainerColor,disabledLabelColor,disabledIconContentColor)") { S429() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.elevatedSuggestionChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S430() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.suggestionChipColors()") { S431() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.suggestionChipColors(containerColor,labelColor,iconContentColor,disabledContainerColor,disabledLabelColor,disabledIconContentColor)") { S432() },
+  CorpusEntry("AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)#factory SuggestionChipDefaults.suggestionChipElevation(elevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S433() },
+  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#factory SwitchDefaults.colors()") { S434() },
+  CorpusEntry("Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)#factory SwitchDefaults.colors(checkedThumbColor,checkedTrackColor,checkedBorderColor,checkedIconColor,uncheckedThumbColor,uncheckedTrackColor,uncheckedBorderColor,uncheckedIconColor,disabledCheckedThumbColor,disabledCheckedTrackColor,disabledCheckedBorderColor,disabledCheckedIconColor,disabledUncheckedThumbColor,disabledUncheckedTrackColor,disabledUncheckedBorderColor,disabledUncheckedIconColor)") { S435() },
+  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory TextFieldDefaults.colors()") { S436() },
+  CorpusEntry("TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#factory TextFieldDefaults.colors(focusedTextColor,unfocusedTextColor,disabledTextColor,errorTextColor,focusedContainerColor,unfocusedContainerColor,disabledContainerColor,errorContainerColor,cursorColor,errorCursorColor,selectionColors,focusedIndicatorColor,unfocusedIndicatorColor,disabledIndicatorColor,errorIndicatorColor,focusedLeadingIconColor,unfocusedLeadingIconColor,disabledLeadingIconColor,errorLeadingIconColor,focusedTrailingIconColor,unfocusedTrailingIconColor,disabledTrailingIconColor,errorTrailingIconColor,focusedLabelColor,unfocusedLabelColor,disabledLabelColor,errorLabelColor,focusedPlaceholderColor,unfocusedPlaceholderColor,disabledPlaceholderColor,errorPlaceholderColor,focusedSupportingTextColor,unfocusedSupportingTextColor,disabledSupportingTextColor,errorSupportingTextColor,focusedPrefixColor,unfocusedPrefixColor,disabledPrefixColor,errorPrefixColor,focusedSuffixColor,unfocusedSuffixColor,disabledSuffixColor,errorSuffixColor)") { S437() },
+  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors()") { S438() },
+  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)") { S439() },
+  CorpusEntry("WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#factory WideNavigationRailDefaults.colors()") { S440() },
+  CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#factory WideNavigationRailItemDefaults.colors()") { S441() },
+  CorpusEntry("RangeSliderState#created") { S442() },
+  CorpusEntry("SliderState#created") { S443() },
+  CorpusEntry("TopAppBarState#created") { S444() },
+  CorpusEntry("AnimatedContent#defaults") { S445() },
+  CorpusEntry("AnimatedContent#explicit") { S446() },
+  CorpusEntry("Crossfade#defaults") { S447() },
+  CorpusEntry("Crossfade#explicit") { S448() },
 )

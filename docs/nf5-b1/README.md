@@ -330,7 +330,10 @@ adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
 adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
 ```
 
-**4. Run** (about 30 minutes on the estimate: 6 launches; on the emulator a `shells` launch took
+**4. Run** (about 30 minutes on the estimate for `shells` and `heavy`: 6 launches; **since 2026-12-22 `run.sh`'s default
+also runs `sections`, `anim`, `animheavy` and `bind`, about 45 minutes more at R = 3 (about 80 minutes in total: 30 + 45
+= 75, plus the app's starts), 24 launches in all: "Review round" below**;
+on the emulator a `shells` launch took
 60 s and a `heavy` one 18 s, so on the A12 about 8 and 2.5 minutes. Detached; `R=1` before `nohup`
 is the dry run's short form; `run.sh` waits 30 minutes at most per launch):
 
@@ -373,7 +376,8 @@ adb -s SERIAL shell cmd package compile -f -m speed-profile dev.keliver.sample
 adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
 adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
 adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
-# poll until it prints done (about 30 minutes)
+# poll until it prints done (about 30 minutes for shells + heavy; about 80 minutes with the four stages added, see "Review round"; the
+# NUMBERS TO READ: the bind's largest step p90 against 100 ms and its `all` for SECTIONS.md's A12 column, never `sumMs`)
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt
 adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log /data/local/tmp/nf5b1/out/analysis.txt
 mkdir -p N/b1 && adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1/
@@ -620,13 +624,13 @@ spike (`feat/nf5-b1-speed`) changes the shells. The four items need more than th
   starts no new slice after a `down` event the host sends over the bridge). Cost: about 1.5
   agent-days (the stub and its test; a scripted `adb shell input` session of taps and scrolls, the
   host logging each tap's wait for the Zipline thread).
-- [ ] **(b) MS4-20d's animated-values arm** (section 9's addition: N in {0, 2, 4, 8}, both kinds,
+- [x] **(b) MS4-20d's animated-values arm** (KIT BUILT 2026-12-22, not run: "The A12 kit's sectioned heavy shell and the animated-values arm" below; section 9's addition: N in {0, 2, 4, 8}, both kinds,
   plain against animated, interleaved by round). The 2026-12-05 run predates it. **Missing:** the
   arm exists only in the guest profile (`nf5=fresh,heavy=0,animopen=0+2+4+8,animkind=plain+animated,rounds=5`,
   JVM QuickJS on the Mac). The sample's guest has no `OpenValues`, so no `x=` value runs it on the
   phone. Cost: about 1 agent-day (a `B1Kit` mode composing the profile's `OpenValues` rows, a host
   arm, `analyse.sh` lines for animated minus plain per N, against G ≤ 25).
-- [ ] **(c) The sectioned heavy and list shells' largest section against 100 ms.** **Missing:** the
+- [ ] **(c) The sectioned heavy and list shells' largest section against 100 ms.** (HEAVY half: [x] KIT BUILT 2026-12-22, not run, see the section below; the list half is open.) **Missing:** the
   sectioned shells of decision (ii); `B1Shells.kt` has the one-piece shells only. Cost: about 1
   agent-day (cut at the screen's blocks, a section-per-call loop in `B1Kit`; `analyse.sh` already
   takes `BUDGET=<ms>`, so `BUDGET=100`). Start from the speed spike's shells if it delivers.
@@ -660,6 +664,226 @@ spike (`feat/nf5-b1-speed`) changes the shells. The four items need more than th
 ```
 
 The A12 kit: "A12 shells run" above.
+
+## The A12 kit's sectioned heavy shell and the animated-values arm (2026-12-22)
+
+**Built, NOT run** (not on a phone, not on the emulator: the maintainer's dry run follows). This closes the
+KIT side of "A12 follow-up" (b) and the heavy half of (c); the measurements are the next phone checkpoint.
+Test and bench code only; no library changed.
+
+**What was built** (the sample's `x=b1` / `bench=b1` kit, as "A12 shells run" above):
+- **The sectioned heavy shell (c).** `B1KitSections.kt` composes the six-section skeleton-only heavy shell
+  (`heavy-s6`, `HeavyDetailShellSkeleton`: SECTIONS.md "What a section costs", 66 ms largest call on the A12
+  estimate) as the guest profile's `b1sec` run does: the chrome (a Column of six `Section` placeholders), each
+  section its own composition. The guest command `call` (`B1Kit.kt`, the profile's `b1call`) composes the chrome,
+  then one section per call; the host's `measureCalls` (`B1ShellsKit.kt`) does `start`, then `call` until `done`,
+  timing each call on the Zipline thread, 3 + 20 times (7 calls per composition). The host finds out a case is
+  sectioned from the guest's `prep` answer (`"sections":6`), so the loop is not tied to this shell.
+  The line is `"b1":"calls"`: per call index the median, p90 and max, per composition the largest call and the
+  sum. *(As first built, a call's time was compose and apply only and the batch went out untimed in a later
+  frame; the review round below fixes that: each call is now followed by a timed `emit`.)*
+- **The list hook.** `b1SectionedBody` in `B1KitSections.kt` is the one place a sectioned shell is registered; its
+  doc comment says what the list kind adds (`feat/nf5-b1-list-sections`: its `B1Shell` entries with `sections > 0`,
+  one branch, `sectionedBody(env, shell) { ... Section(i) { ... } }`). `call`, `measureCalls`, the `sections` stage
+  and analyse.sh's `calls` table need no change for it: add its code to `SECTIONS_EXTRA`'s `b1cases` in `run.sh`.
+  **Nothing of the list kind's sections is built here.**
+- **The animated-values arm (b).** `B1AnimRows.kt` copies the profile's `OpenValues` (`plain` and `animated`;
+  the profile's `bypass` is not part of this arm). Case `anim-<plain|animated>-<n>` composes the detail HIDDEN in
+  one go (`now`, as the `full` case; the review round below makes it `nowframe`) with N rows beside it, in the
+  same pass. The host (`runAnim`,
+  `--es b1mode anim`, `--es b1rows 0,2,4,8`, `--ei b1rounds 2`) runs, per round and N, the plain rows then the
+  animated rows, 3 + 20 times each, interleaved by round; one `"b1":"anim"` line per round, N and kind. The
+  two detail kinds are two launches: `x=b1` (simple) and `x=b1,heavy` (heavy).
+- **analyse.sh** reads a results directory that has ANY of the files (`sections.txt`, `anim.txt`, `animheavy.txt`
+  join `shells.txt` and `heavy.txt`):
+  - The verdicts, the stages and the time they add: see "Review round" below, which replaces what this section
+    first said about them.
+- **The self-test:** `bash scripts/keliver-nf5-b1-analyse-check.sh` (see "Review round").
+
+### Review round (2026-12-22): what changed, which number the 100 ms is held against
+
+The review of #531 and the maintainer's emulator dry run (which found stale results in `out/`) changed the kit.
+Items 1-6 as the review numbered them; the new `bind` stage and the tap's cheap form follow.
+
+1. **Sections: the batch is timed, and the 100 ms is held against call + emit.** After each `call` the host runs
+   `emit`, a guest command that runs the guest's frame on the spot (`StandardAppLifecycle.sendFrame`, through a hook
+   from `Main.kt` into `B1KitStack`; the profile's `b1emit`): every recomposer that is due recomposes and each UI
+   sends the batch its composition made. Reported per call: the call, the emit and call + emit (median, p90, max).
+   **The verdict is on call + emit** (`sections-fit`/`sections-over`: the largest call + emit's p90 against `BUDGET` in
+   every launch). Why: the owner's 100 ms is a tap-delay limit, "at most 100 ms of guest work per call" the tap can
+   wait behind. The batch is guest work on the same thread, sent in a frame the guest runs between two calls, so a tap
+   that arrives during it waits for it exactly as it does for the compose; and SECTIONS.md's estimate that the 100 ms
+   was weighed against (66 ms, p90 70) is the Mac's slice plus emit times 11.5. The call alone is printed too
+   (`the call alone p90`), but it is not the number the limit is held against. The `start` of the entry and its emit
+   are printed once per launch (they are not a section's call).
+2. **The animated arms hold the composition and the batch, NOT the animations' start: a LOWER BOUND.** The timed
+   command is `nowframe`: compose and apply, then the held effects released (the entry's and every section's), then the
+   guest's frame, in the one command. `release()` (`EntryComposition.kt`) only puts the held tasks back on the guest's
+   event loop; the command does not drain that loop (it would need a synchronous drain of the guest's dispatcher,
+   which the kit does not have, and the Zipline thread runs the loop only between calls). So **no animation effect runs
+   inside the timed command; only the composition and the batch do** (including the N animated rows' own composition
+   and their first batch). Animated minus plain is therefore a LOWER BOUND on what MS4-20d
+   (SHOW_BEFORE_COMPUTE.md's paragraph on N animated values) asks for: `animated-ok` does not prove the animations
+   fit (`analyse.sh` says so under the verdict), `animated-over` does prove they do not.
+3. **The bar is the headroom, not 25.** Animated minus plain is judged against **2.6 ms for the simple kind** (G <= 25
+   minus R0's G = 22.4: what the animations may add to the simple open); `HEADROOM=<ms>` changes it. The heavy kind
+   has no R0 G: `animheavy` prints the differences with `no bar` and `no verdict` (`HEADROOM_HEAVY=<ms>` gives it one).
+   N = 0 is still the noise floor. The self-test's cases changed with it (exactly at the bar, over it, a lower
+   `HEADROOM`, the heavy kind without a verdict).
+4. **A personal path** in this README was replaced by a placeholder, and the diff has no `/Users/`.
+5. **Stale results.** `run.sh` starts by moving an existing, non-empty `out/` aside to `out-<its date>/` inside its own
+   folder (its date: its NEWEST file's modification date, i.e. the day the earlier run last wrote, else the last date in its
+   `run.log`, else `undated-<now>`; the folder's own date is not used, a move changes it; a second move of the same date
+   gets `-2`; nothing is deleted). To run arms in more than one call of one session, the later calls start with
+   `--continue` (`run.sh --continue bind`, or `CONTINUE=1`), which keeps `out/` and prints its first `START` line and
+   today's date. Re-running an arm that already has results under `--continue` moves its file aside to
+   `<arm>.txt.before-<date>-<time>` (and logs an `ASIDE` line) instead of deleting it; `analyse.sh` reads `<arm>.txt` only. `START`, `DONE`, `TIMEOUT` and `STATE` lines carry the date, and every launch writes a
+   `{"b1":"start","date":…}` line first to its arm's file. `analyse.sh` prints each file's launches and first start,
+   a `-- run dates:` line at the top and the bottom, and, when the files of one analysis are from different days (or
+   one has no start line next to files that do), a loud `!! THE FILES OF THIS ANALYSIS ARE FROM DIFFERENT DAYS ...`
+   at the top and the bottom. An analysis of the 2026-12-05 results alone prints "no start line: its date is
+   unknown" (they predate the lines); that is not a warning. Self-test: files of two days, an undated file next to a
+   dated one, two days in one file, and `aside` itself (moves whole, second move, the old START format, an empty
+   `out/`).
+6. **The `shells` and `heavy` arms run exactly as before.** The host no longer asks the guest anything extra per case:
+   the case NAME picks the measurement (`kindOf`: `fresh-<shell>`, `bheavy`/`pheavy` (+ `-s<n>`), `<shell>-s<n>`, else
+   the old unpaused-and-sliced one), so `simple`, `heavy`, `list` and `full` do what they did. The extra `prep` / `ready`
+   / `reset` per case is gone, and a failed `prep` or a guest shell that is not sectioned when its name says so is an
+   error line, never a silent one go. Error lines of the new kinds count in `FAILED lines`.
+
+**The new stages.**
+- **`sections`** (`x=b1`): cases `heavy` (one go and one budget slice, as before), `heavy-s6` (one section per call,
+  each with its emit), `fresh-heavy` and `fresh-heavy-s6` (the tap's cheap form, below).
+- **`bind`** (`x=b1`): the sectioned heavy shell's BIND on the phone, filling SECTIONS.md's "Bind cost" A12 column.
+  `bheavy` (one go, 2 compositions: the main one and the entry's) against `bheavy-s6` (the main composition, the chrome
+  and six sections: 8 recomposers), both prepared as the design runs them (one go, or one section per call, each
+  with its frame), then the tap's guest work as B1Nav's `bind` does it: the entry's epoch and route written in ONE snapshot
+  and every composition's held effects released. Timed two ways, 3 + 20 times each: **all** (`bindwrite` and `bindframes`, the sum
+  of the two: the write, every composition's frame, the batch; the first version's single `bindall` command was the
+  bug of "Review round 2"), and **per composition** (`bindwrite`, then its `emit`, which holds the
+  main composition's recomposition and the batch: step 0; then ONE command `bindstep:k` for each composition, each with a
+  frame clock of its own as in the profile's `b1bindstep`, running that composition's frame AND the guest's frame, so the
+  host's own frame cannot send the step's batch untimed between two commands, as it did in the first version): step 0
+  as call, emit and their sum, every other step one number, the largest step and `sumMs` (the median of the sums,
+  not the bind's cost: read `all`). A composition with nothing to recompose after the write is an error. The verdict is
+  `steps-fit`/`steps-over` (the largest step's p90 against `BUDGET`); G <= 25 itself is not judged (SECTIONS.md: no
+  design fits it). The in-place lower bound (`pheavy`, `pheavy-s6`) is in the kit: add the cases to `BIND_EXTRA` in `run.sh`.
+  Not measured: the host's cost to apply the batches (the reveal's side).
+- **The tap's cheap form** (in `sections`): `fresh-heavy-s6`, the sectioned shell composed fresh in ONE call (the chrome
+  and its sections in the same command, as when no preparation is there) plus its frame, against `fresh-heavy`, the plain
+  heavy shell the same way (SECTIONS.md's 408 ms estimate against 328 for the plain one go; the sections' overhead).
+  analyse.sh prints the sectioned total against the plain one's, with no bar.
+
+**What a phone session now runs, and what it adds.** The default is six arms, R = 3 each: `shells`, `heavy` (as
+before), then `sections`, `anim`, `animheavy` and `bind`. The one block under "What the phone session runs, in one block"
+needs no change. They add about **45 minutes** at R = 3 to the ~30 of the existing arms: **about 80 minutes in total**
+(30 + 45 = 75, plus the app's starts). The first estimate (27 minutes) was too low: the four arms took about 115 s per round
+on the emulator, and at this README's own emulator-to-A12 ratio (60 s there, 8 minutes here) that is about 15 minutes a
+round, 45 at R = 3. An estimate, not a measurement; the split below is by the arms' share of the emulator's time:
+
+| Arm | Per launch (A12, est.) | R = 3 |
+|---|---|---|
+| `sections`: `heavy` one go and sliced, `heavy-s6` with its emits, `fresh-heavy`, `fresh-heavy-s6`; 3 + 20 each | about 2.5 min | 7.5 min |
+| `anim` (simple): 2 rounds x 4 N x 2 kinds x 23 compositions | about 3.5 min | 10.5 min |
+| `animheavy`: the same, heavier | about 6 min | 18 min |
+| `bind`: `bheavy` and `bheavy-s6`, the two ways, 46 preparations each | about 3 min | 9 min |
+| **Sum** | about 15 min | **45 min** |
+
+**Which numbers to read on the phone (the bind).** `analysis-100.txt`'s `bind` lines: the **largest step's p90** against
+100 ms (`steps-fit`/`steps-over`; each step from 1 is ONE command, the composition's frame and the guest's frame, so no
+batch is outside the timing), and the one-command number **`all`** for SECTIONS.md's A12 column. **Never read `sumMs` as the
+bind's cost**: it is the median of the sums, which is not the sum of the medians and adds the cost of stepping (the
+frames and calls between host and guest). The animated arms' verdicts are lower bounds (item 2 of "Review round").
+
+**The dry run for the maintainer (the emulator; `SERIAL` the emulator's, `R` this checkout, `SAMPLE_GRADLE` the
+sample wrapper script of the agent setup; as "The dry run, 2026-12-05").** One launch per arm, about 3-4 minutes in all:
+
+```
+bash scripts/keliver-nf5-b1-analyse-check.sh        # no device; the self-test, prints "... OK"
+SAMPLE_GRADLE R :host-android:assembleBenchmark
+adb -s SERIAL shell am force-stop dev.keliver.sample
+adb -s SERIAL install -r -d R/sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
+adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
+adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
+# the new stages only, one launch each (an earlier out/ is moved aside by run.sh itself):
+adb -s SERIAL shell '(R=1 nohup sh /data/local/tmp/nf5b1/run.sh sections anim animheavy bind < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
+adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt        # until it prints done
+adb -s SERIAL shell ls /data/local/tmp/nf5b1                   # out/, and out-<date>/ if an old one was moved
+adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log
+adb -s SERIAL shell cat /data/local/tmp/nf5b1/out/analysis-100.txt
+# on the Mac, the same files against another limit or headroom:
+adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1new
+BUDGET=100 HEADROOM=2.6 sh R/docs/nf5-b1/analyse.sh N/b1new/out
+adb -s SERIAL shell rm -rf /data/local/tmp/nf5b1
+```
+
+What to check: no `TIMEOUT` in `run.log`, one `DONE` per launch, every `START`/`DONE` line dated; no `FAILED lines` and no
+`ERROR`; no `!!` line; `sections.txt` has `heavy-s6` with `"sections":6,"calls":7` and `fresh-heavy`, `fresh-heavy-s6` lines;
+`bind.txt` has `bheavy` and `bheavy-s6` lines with `"steps":2` and `"steps":8`; `anim.txt` and `animheavy.txt` have 16
+result lines each (2 rounds x 4 N x 2 kinds). The emulator's numbers are not evidence about the A12.
+If the arms are run in more than one call of one session, start the later calls with `--continue`.
+
+**What is left for the list kind:** its sectioned shell and its `B1Shell` entries (`feat/nf5-b1-list-sections`), one
+branch in `b1SectionedBody`, and its code (a name ending `-s<n>`, e.g. `list-s6`) in `run.sh`'s `SECTIONS_EXTRA`; then
+the list half of (c). **Also open:** the host's cost to apply the bind's batches (the reveal's side); a tap during a
+call or a section (follow-up (a)); the guest frame's effects that are dispatched but not run (item 2).
+
+### Review round 2 (2026-12-22): the `bind` stage, a device-free test of every kit command
+
+The emulator dry run of the review round's head (R = 1) produced rows for `sections`, the cheap form, `anim` and
+`animheavy`, moved an old `out/` aside and dated everything. **`bind` failed in both cases** with
+`bindall: composition 1 has nothing to recompose`.
+
+**The cause.** "Composition 1" is the entry's own composition (the first frame clock of a bound shell; for `bheavy` the
+only one, for `bheavy-s6` followed by the six sections). Its state was written: `B1BindState` (epoch, data) is what
+the profile's `b1bind` writes and what the kit's bound shells read, in the same single snapshot, and the held
+effects were released the same way. What was wrong is the ORDER inside one synchronous command. The write
+notifies the recomposer, but a recomposer asks its frame clock for a frame only from its own loop coroutine, which the
+notification resumes through the guest's dispatcher (the event loop); a command that writes and then steps the
+clocks returns before that loop has run, so no clock has an awaiter yet. The profile's `settleClocks` drains its
+dispatcher first; the kit's command did not. The guard was right (a composition with no awaiter really cannot be
+stepped); the stage was wrong. **Fix:** `bindall` is gone. The host does `bindwrite` (timed), polls `bindready` (true
+once every bound composition's recomposer waits for a frame; the event-loop hop is not compute and is outside every
+timed command), then `bindframes` (every bound composition's frame and the guest's own: timed), or, per composition,
+`emit` and each `bindstep:k` with its `emit` as before. Two residuals, stated: the hop's own cost is not in the
+time; and the host's own frame (the guest's clock asked for one when the main composition's recomposer began to wait)
+may recompose the main composition during the wait, outside the timed `emit` (it is one key change).
+
+**The test** (`keliver-compose-gatea-profile`, `B1KitCommandsTest`, run with
+`./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:jsNodeTest --tests 'dev.keliver.compose.gatea.profile.B1KitCommandsTest'`;
+no device, about 20 s). It runs EVERY command of the new arms once, in the host's sequences (`prep`, `ready`, `start`,
+`call`, `emit`, `now`, `nowframe`, `bindwrite`, `bindready`, `bindstep`, `bindframes`, `reset`, `gone`), and asserts no
+error answer plus:
+- `heavy-s6`: `"sections":6`, 7 calls (the skeleton and six sections), each call's frame sends a batch, a second
+  preparation after a reset gives 7 again;
+- `fresh-heavy` and `fresh-heavy-s6`: one `now` and its frame, a batch; the sectioned one has nothing left for `call`;
+- `anim-plain-0|8`, `anim-animated-0|8`: `nowframe` sends a batch;
+- `bheavy` (1 composition with a clock of its own, 2 steps) and `bheavy-s6` (7, 8 steps), twice each so no state leaks:
+  the prepared batches do not hold the data, the bind's batches (per composition, and in the one-command form) hold
+  `A1042`; a step with nothing to recompose is an error;
+- the first dry run's failure pinned: right after `bindwrite`, `bindready` is false and `bindstep:1` answers `nothing to
+  recompose`; after the event loop has run, it works.
+
+Why this module and not the sample's own build: the sample's guest links for Zipline's QuickJS only (`Zipline.get()` has
+no Node, its test target would be a browser), while this module compiles the kit's files (copied by
+`copyThreewayScreens`; `B1KitService.kt`, the Zipline service, was split out of `B1Kit.kt` for it) and already
+composes the three-way app headlessly against the real generated widgets and Compose runtime with a dispatcher that
+runs only when told to, which is what the bind's order depends on. The test's sequences mirror `B1ShellsKit`'s (a
+comment says so): a change to one is a change to the other. **It fails on the bug:** with `bindready` made to answer
+true at once (the first version's behaviour: frames right after the write) the test fails with the dry run's own text,
+`bindstep:1: {"error":"composition 1 has nothing to recompose"}`; on 120a9a10c itself it cannot compile (that
+`B1Kit.kt` has the Zipline service in it and no `bindready`).
+
+**Aside's date.** The moved folder is named for its NEWEST file's modification date (the dry run's `out-2026-12-22`
+came from the folder's own date, which a move changes); failing that the last date in its `run.log`, else
+`undated-<now>`. The self-test sets the files' dates with `touch -t` and checks that neither the folder's date nor
+the dates inside the log name it.
+
+**What the emulator run should check besides "no ERROR line in bind.txt":** `bheavy` has `"steps":2` and `bheavy-s6`
+`"steps":8`; in each `analysis-100.txt` per-step table step 0 is the write (small) and the sections' steps sum to
+about the one-command total (`the bind in ONE command`); `bheavy-s6`'s largest step is far under `bheavy`'s one
+step; the one-command total is within a few percent of the per-composition sum; and the old `out-<date>` folder is
+named for the day of its files.
 
 ## The iOS simulator ratio (2026-12-22; follow-up (d))
 
