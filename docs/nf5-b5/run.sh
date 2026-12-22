@@ -5,40 +5,52 @@
 # then poll for /data/local/tmp/nf5b5/done.txt: `done`, `stopped: battery ...` (exit 3) or `stopped: temperature ...`
 # (exit 4) when a gate ended the run before a launch. `run.sh <stage> ...` runs those stages only.
 #
-# Stages, in the order that answers the main question first (the estimate is per stage, on the A12, R launches per arm;
-# a launch is about 1 minute: 15 s of start, 20 + 3 opens and backs):
-#   quick    nat, prep, rev  x simple, heavy   R=2   12 launches  12 min   B-1, B-2, B-1r, B-2r, the 100 ms (n_prepMaxMs)
-#   retain   ret             x simple, heavy   R=2    4 launches   4 min   B-4 (the back against `retainhost` as shipped)
-#   prep     rev, simple and heavy, prepdelay 0 and 40 ms   R=2   8 launches  10 min   B-3 (a tap while a preparation call runs)
-#   fetch    natf, prepf, revf x simple, heavy R=2   12 launches  13 min   B-1f, B-6 (detailfetch)
-#   browse   rev  x simple, heavy              R=1    2 launches   3 min   B-9, B-10 over a browsing script
-#   frame    rev, ret x simple, heavy (x=mainlog) R=1  4 launches   4 min   what the main thread did in the tap's frame
-#   nodefn   the sample's `x=b1,heavy` full case, for ONE labelled APK (LABEL=main or LABEL=direct-stubs)  R=2  5 min each APK
-# The default is quick retain prep fetch browse frame (46 minutes, the first three, 26 minutes, already answer B-1r, B-2r,
-# the 100 ms, B-4 and B-3). `nodefn` is NOT in the default: it runs once per APK (README, "The generated node functions"):
-#   LABEL=main run.sh --continue nodefn      (with the main build installed)
-#   LABEL=direct-stubs run.sh --continue nodefn   (after installing the other build)
+# INTERLEAVED. A stage is R ROUNDS; a round is ONE launch of every unit (an arm at a size), and the order of the units is ROTATED
+# by one from round to round, so no arm always runs first, after the same neighbour, or at the same heat. A launch is one process
+# (`am force-stop`, then `am start`): its medians are one observation; the spread between launches is what analyse.sh judges by.
+#
+# Stages (launches are R x units; minutes are estimates: a launch is about 1 to 1.3 minutes; the dry run times one):
+#   quick   nat, fprep, frev x simple, heavy      R=5  30 launches   37 min  B-1, B-2, B-1r, B-2r, the 100 ms   (the first 30 answer these)
+#   back    ret, prep, rev x simple, heavy        R=3  18 launches   13 min  B-4 through the system back (the host's back dispatcher)
+#   prep    B-3: ret, rev (no gate), revi (the idle gate and the host's signals) with a tap during a preparation
+#                                                  R=2  16 launches   16 min  B-3 (production row = revi; the no-gate row beside it)
+#   fetch   natf, fprepf, frevf x simple, heavy   R=2  12 launches   11 min  B-1f, B-6
+#   browse  rev x simple, heavy, 24 laps          R=1   2 launches    3 min  B-9, B-10
+#   frame   rev, ret x simple, heavy (x=mainlog)  R=1   4 launches    4 min  the main thread in the tap's frame (NOT in the default)
+#   nodefn  the sample's `x=b1,heavy` full case, for ONE installed APK (LABEL=main | direct-stubs | main2)  2 launches  5 min per APK
+# The default is quick back prep fetch browse: 78 launches (the ceiling is 80), about 80 minutes of launches. `nodefn` and `frame`
+# are NOT in the default. `nodefn` runs three times (README "The generated node functions"): main, direct-stubs, main2.
+#
 # Arms (the experiments `x`): nat = native (Compose, no Keliver); ret = `core,retainhost` (the retained container, as shipped);
-# prep = `core,prepkind` (prepared, no reveal); rev = `core,prepkind,reveal` (the real tap, `.revealsPrepared`); natf, prepf, revf =
-# the same with `detailfetch`. Every arm adds `noripple` (R1's rule: no press indication, so the first draw after the tap is the open's).
+# prep = `core,prepkind` (prepared, no reveal; the opens after the first are PARKED rebinds); rev = `core,prepkind,reveal` (the real
+# tap, `.revealsPrepared`; the opens after the first are PARKED rebinds); fprep, frev = the same with `fresh` (the popped entry is
+# discarded after each back and the kind is prepared again: every open is a fresh preparation, the arm the gates are read on);
+# revi = rev with `idle` (KeliverNavIdle, and the host declares and feeds hostSignals@1: the production gate); natf, fprepf, frevf =
+# nat, fprep, frev with `detailfetch`. Every arm adds `noripple` (R1's rule: the first draw after the tap is the open's).
 #
 # A run never mixes with an earlier one: an existing out/ is moved aside to out-<its date>/ first (see `aside`);
 # `run.sh --continue <stage> ...` adds stages to the out/ of the same session. A stage's file that already exists in that
 # out/ is moved aside, never appended to and never deleted. Every am call names dev.keliver.sample only; nothing changes a
-# setting. The phone's serial is never read: nothing here asks for it.
+# setting. The phone's serial is never read: nothing here asks for it. At the end the app's results file is removed (out/ holds
+# its lines).
 D=${D:-/data/local/tmp/nf5b5}
 PKG=dev.keliver.sample
 ACT=$PKG/dev.keliver.sample.host.threeway.ThreewayActivity
 F=${F:-/sdcard/Android/data/$PKG/files/threeway-results.txt}
 OUT=$D/out
 LOG=$OUT/run.log
-STAGES="quick retain prep fetch browse frame"
+STAGES="quick back prep fetch browse"
 N=${N:-20}
 # Battery and temperature gates (the phone's own readings; override for the emulator's dry run only).
 MIN_BATTERY=${MIN_BATTERY:-30}
 MAX_TEMP_TENTHS=${MAX_TEMP_TENTHS:-400}
 COOL_WAITS=${COOL_WAITS:-20}
 LAUNCH_TIMEOUT=${LAUNCH_TIMEOUT:-600}
+# The rounds of each stage (the dry run sets 1).
+R_QUICK=${R_QUICK:-5}
+R_BACK=${R_BACK:-3}
+R_PREP=${R_PREP:-2}
+R_FETCH=${R_FETCH:-2}
 
 batteryok() {
   dumpsys battery | awk -v min="$MIN_BATTERY" '/level:/{l=$2}/AC powered/{a=$3}/USB powered/{u=$3}END{exit !(l>=min || a=="true" || u=="true")}'
@@ -56,6 +68,12 @@ state() {
   bat=$(dumpsys battery | awk '/level:/{l=$2}/AC powered/{a=$3}/USB powered/{u=$3}/temperature/{t=$2}END{printf "level=%s ac=%s usb=%s temp=%s",l,a,u,t/10}')
   th=$(dumpsys thermalservice 2>/dev/null | awk -F': ' '/Thermal Status/{print $2; exit}')
   echo "STATE $1 $(date '+%Y-%m-%d %H:%M:%S') up=$(cut -d' ' -f1 /proc/uptime 2>/dev/null) load=$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null) $bat thermal=$th" >> $LOG
+}
+# The app's compile state, as the package manager reports it (dumpsys package: read only), once per run: the native copy and the core
+# renderers start JIT-only when the baseline profile holds no app classes, and the reading must say what was compiled.
+compilestate() {
+  c=$(dumpsys package $PKG 2>/dev/null | grep -E 'status=|reason=' | head -3 | tr -s ' ' | tr '\n' ' ')
+  echo "COMPILE $(date '+%Y-%m-%d %H:%M:%S') ${c:-not reported}" >> $LOG
 }
 stop_battery() {
   echo "stopped: battery below ${MIN_BATTERY}% and not charging, before $1 ($(date))" | tee $D/done.txt
@@ -85,9 +103,12 @@ arm_x() {
     ret) echo "core,retainhost,noripple" ;;
     prep) echo "core,prepkind,noripple" ;;
     rev) echo "core,prepkind,reveal,noripple" ;;
+    fprep) echo "core,prepkind,fresh,noripple" ;;
+    frev) echo "core,prepkind,reveal,fresh,noripple" ;;
+    revi) echo "core,prepkind,reveal,idle,noripple" ;;
     natf) echo "nat,detailfetch,noripple" ;;
-    prepf) echo "core,prepkind,detailfetch,noripple" ;;
-    revf) echo "core,prepkind,reveal,detailfetch,noripple" ;;
+    fprepf) echo "core,prepkind,fresh,detailfetch,noripple" ;;
+    frevf) echo "core,prepkind,reveal,fresh,detailfetch,noripple" ;;
     *) echo "" ;;
   esac
 }
@@ -97,8 +118,15 @@ arm_form() {
     *) echo guest ;;
   esac
 }
+# The fresh arms wait for the new preparation after each back (a heavy kind's two calls are 100 to 300 ms, one per frame).
+arm_pause() {
+  case $1 in
+    fprep | frev | fprepf | frevf) echo "--ei backpause 1500" ;;
+    *) echo "" ;;
+  esac
+}
 
-# launch <stage> <arm> <size> <bench> <launch no> [extra x token] [extra am args, no spaces inside a value]
+# launch <stage> <arm> <size> <bench> <round> [extra x token] [extra am args, no spaces inside a value]
 # One launch: its start line (the date analyse.sh prints), the run, and the result lines the app wrote since, appended to
 # out/<stage>.txt. Waits LAUNCH_TIMEOUT seconds at most for the bench's `"done":true` line (or an error line).
 launch() {
@@ -108,13 +136,14 @@ launch() {
   [ -n "$6" ] && x="$x,$6"
   [ "$3" = h ] && x="$x,heavy"
   form=$(arm_form "$2")
+  pause=$(arm_pause "$2")
   echo "{\"b5\":\"start\",\"stage\":\"$1\",\"arm\":\"$2\",\"size\":\"$3\",\"bench\":\"$4\",\"launch\":$5,\"extras\":\"$7\",\"date\":\"$(date +%Y-%m-%d)\",\"time\":\"$(date +%H:%M:%S)\"}" >> $OUT/$1.txt
   am force-stop $PKG
   sleep 4
   input keyevent KEYCODE_WAKEUP
   before=$(cat $F 2>/dev/null | wc -l)
   # shellcheck disable=SC2086
-  am start -n $ACT --ez overLockScreen true --ez localApi true --es form "$form" --es x "$x" --es bench "$4" --ei n $N --ei warmup 3 $7 >/dev/null 2>&1
+  am start -n $ACT --ez overLockScreen true --ez localApi true --es form "$form" --es x "$x" --es bench "$4" --ei n $N --ei warmup 3 $pause $7 >/dev/null 2>&1
   i=0
   while [ $i -lt "$LAUNCH_TIMEOUT" ]; do
     sleep 2; i=$((i + 2))
@@ -131,21 +160,36 @@ launch() {
   sleep 3
 }
 
-# laps <stage> <arms> <sizes> <R> <bench> [x token] [am args]: every arm at every size, R launches each, arm-major so that a
-# stopped session has whole arms.
-laps() {
-  for a in $2; do
-    for z in $3; do
-      k=1
-      while [ $k -le "$4" ]; do
-        launch "$1" "$a" "$z" "$5" $k "$6" "$7"
-        k=$((k + 1))
-      done
+# rounds <stage> <bench> <R> <units> [am args]: R rounds; a round is ONE launch of every unit, the list ROTATED by one position from
+# round to round (round 1: a b c, round 2: b c a, ...), so the order of the arms is not the order of the heat. A unit is
+# `arm:size` or `arm:size:<extra x token>:<extra am args with _ for spaces>` (the prep stage's prepdelay).
+rounds() {
+  stg=$1; bn=$2; rr=$3; units=$4; rot=0
+  r=1
+  while [ $r -le "$rr" ]; do
+    set -- $units
+    cnt=$#
+    j=0
+    while [ $j -lt $cnt ]; do
+      idx=$(( (j + rot) % cnt + 1 ))
+      eval "u=\${$idx}"
+      arm=${u%%:*}; rest=${u#*:}
+      size=${rest%%:*}
+      tail=""; [ "$rest" != "$size" ] && tail=${rest#*:}
+      extra=""; amx=""
+      if [ -n "$tail" ]; then
+        extra=${tail%%:*}
+        [ "$tail" != "$extra" ] && amx=$(echo "${tail#*:}" | tr '_' ' ')
+      fi
+      launch "$stg" "$arm" "$size" "$bn" $r "$extra" "$amx"
+      j=$((j + 1))
     done
+    rot=$((rot + 1))
+    r=$((r + 1))
   done
 }
 
-# `stagefile <stage>`: a stage's file of an earlier run of this session is moved aside first (only with --continue).
+# `begin <stage>`: a stage's file of an earlier run of this session is moved aside first (only with --continue).
 begin() {
   if [ -s $OUT/$1.txt ]; then
     mv $OUT/$1.txt "$OUT/$1.txt.before-$(date +%Y%m%d-%H%M%S)" && echo "ASIDE $1.txt of an earlier run of this stage kept as $1.txt.before-*" >> $LOG
@@ -157,35 +201,52 @@ begin() {
 
 stage() {
   case $1 in
-    quick) begin quick; laps quick "nat prep rev" "s h" 2 nav ;;
-    retain) begin retain; laps retain "ret" "s h" 2 nav ;;
+    quick) begin quick; rounds quick nav "$R_QUICK" "nat:s nat:h fprep:s fprep:h frev:s frev:h" ;;
+    back)
+      begin back
+      keepn=$N
+      N=12
+      rounds back sysback "$R_BACK" "ret:s ret:h prep:s prep:h rev:s rev:h"
+      N=$keepn
+      ;;
     prep)
       begin prep
-      # B-3: the open taps `prepdelay` ms after the reloaded page is drawn (0: in its first preparation call's frame).
-      laps prep "rev" "s h" 2 navprep "" "--ei prepdelay 0"
-      laps prep "rev" "s h" 2 navprep "" "--ei prepdelay 40"
+      # B-3: a tap while a preparation runs. The baseline is `ret` (the same steps, no preparation at all). `rev` has no gate: the
+      # page is prepared at once and the tap comes 0 ms after it is drawn. `revi` is production: the idle gate opens after a quiet
+      # period (300 ms) and a call runs 60 to 270 ms, so the tap is made 300 and 340 ms after the page.
+      keepn=$N
+      N=12
+      rounds prep navprep "$R_PREP" "ret:s::--ei_prepdelay_0 ret:h::--ei_prepdelay_0 rev:s::--ei_prepdelay_0 rev:h::--ei_prepdelay_0 revi:s::--ei_prepdelay_300 revi:h::--ei_prepdelay_300 revi:s::--ei_prepdelay_340 revi:h::--ei_prepdelay_340"
+      N=$keepn
       ;;
-    fetch) begin fetch; laps fetch "natf prepf revf" "s h" 2 nav ;;
+    fetch)
+      begin fetch
+      keepn=$N
+      N=12
+      rounds fetch nav "$R_FETCH" "natf:s natf:h fprepf:s fprepf:h frevf:s frevf:h"
+      N=$keepn
+      ;;
     browse)
       begin browse
       # 24 laps and one last open (the host's `browse` bench): enough pops for B-9's 95%.
       keepn=$N
       N=24
-      laps browse "rev" "s h" 1 browse
+      rounds browse browse 1 "rev:s rev:h"
       N=$keepn
       ;;
-    frame) begin frame; laps frame "rev ret" "s h" 1 nav mainlog ;;
+    frame) begin frame; rounds frame nav 1 "rev:s:mainlog rev:h:mainlog ret:s:mainlog ret:h:mainlog" ;;
     nodefn) nodefn ;;
     *) echo "unknown stage $1" >> $LOG ;;
   esac
 }
 
 # nodefn: the generated node functions (#558: the generator's direct stubs). The same heavy shell built by the build that
-# is INSTALLED: the sample's `x=b1,heavy` kit, its `full` case in one go (B1ShellsKit.kt), R=2 launches of 20 compositions.
-# One APK carries one build of the libraries, so the session installs main's APK and then #558's (README, section 5);
-# LABEL names the build in the file (nodefn-<LABEL>.txt) and analyse.sh compares the two.
+# is INSTALLED: the sample's `x=b1,heavy` kit, its `full` case in one go (B1ShellsKit.kt), 2 launches of 20 compositions.
+# One APK carries one build of the libraries, so the session installs main's APK, #558's, and main's again, each with the profile
+# installed and compiled the same way (README, "The generated node functions"); LABEL (main, direct-stubs, main2) names the build in
+# the file (nodefn-<LABEL>.txt) and analyse.sh compares them, main against main2 being the drift of the session.
 nodefn() {
-  [ -n "$LABEL" ] || { echo "nodefn needs LABEL=<main|direct-stubs>" >> $LOG; return 1; }
+  [ -n "$LABEL" ] || { echo "nodefn needs LABEL=<main|direct-stubs|main2>" >> $LOG; return 1; }
   begin "nodefn-$LABEL"
   k=1
   while [ $k -le 2 ]; do
@@ -245,7 +306,10 @@ if [ -n "$CONTINUE" ] && [ -f $LOG ]; then
 fi
 mkdir -p $OUT
 rm -f $D/done.txt
+compilestate
 [ $# -gt 0 ] && STAGES="$*"
 for s in $STAGES; do stage "$s"; done
 sh $D/analyse.sh $OUT > $OUT/analysis.txt 2>&1
+# The app's results file is not left behind (its lines are in out/): it is under the app's own external files.
+rm -f $F
 echo done > $D/done.txt
