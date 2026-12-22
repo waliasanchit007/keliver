@@ -129,3 +129,19 @@ consumer app repo carries its own CLAUDE.md + ARCHITECTURE.md + WORKFLOW.md so
 agents and new engineers onboard without oral history. `reference/inventory` is the
 runnable reference today (the first adopter app, which this decision was
 written for, was lost on 2026-09-05; amended 2026-10-27).
+
+**D16. Names of opt-in markers (`@RequiresOptIn`), 2026-12-23, before the 0.5.0 freeze.** One rule:
+- A marker an **app author** may write (`@OptIn(...)` in guest code) is `ExperimentalKeliver<Area>Api`, one per
+  feature area, never one per sub-feature: `ExperimentalKeliverNavApi` (prepared screens and the retained back
+  stack, one marker, not a Kind and a Retention one), `ExperimentalKeliverBackApi`, `ExperimentalKeliverHostFeaturesApi`,
+  `ExperimentalKeliverAppComponentsApi`, `ExperimentalKeliverNavScreenStateApi` (the generated registry's callers).
+  Compose's own markers stay as Compose has them (Q10). An app that uses no such feature writes no opt-in.
+- A marker only **hosts, generated code, the portal's tools or our tests** write has no `Experimental` prefix:
+  `Keliver<Area>Api` (`KeliverFrameWidgetApi`, `KeliverFrameMarksApi`, `KeliverFrameFoldApi`,
+  `KeliverWidgetDecoratorApi`, `KeliverNavTestingApi`). Those whose shape is not meant to be frozen are listed as
+  non-public markers in the build plugin, so the API dumps leave their declarations out.
+- A new marker needs a reason in its KDoc for being separate from the area's existing one; "this slice is new" is not one.
+- Known exception, not renamed because generated code names it: `KeliverExperimentalApi` (Q10, Keliver-only additions to
+  Compose's API, e.g. `Shimmer`).
+- The three frame markers (widget, marks, fold) stay three: `keliver-protocol` depends on no other module, so no
+  module that both it and `keliver-widget` see can hold one marker, and none of the three is written by an app author.
