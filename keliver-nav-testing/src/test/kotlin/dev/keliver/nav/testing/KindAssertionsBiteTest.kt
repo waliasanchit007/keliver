@@ -126,11 +126,119 @@ class KindAssertionsBiteTest {
   @Test
   fun shellIsLoadingUiCombinesTheDifferencesOfAllSamples() = assertShellIsLoadingUi(GoodKinds.TabbedArguments, tabbedFixtures())
 
+  // The good kind below proves nothing unless its effects run: count them (once per visit, never for the shell, the poll ends at the park).
+  @Test
+  fun thePerVisitEffectsOfTheGoodKindRunOncePerVisitAndNeverForTheShell() = kotlinx.coroutines.test.runTest {
+    val log = KindCallLog(KindCapabilityMode.AnswerAtOnce)
+    val g = KindGuest(this, GoodKinds.FetchWithPerVisitEffects, fixtures(), log)
+    fun viewed() = log.calls.count { it.what == "screen viewed" }
+    fun polls() = log.calls.count { it.what == "GET /poll" }
+    g.prepare()
+    g.runFor(6, 100)
+    kotlin.test.assertEquals(0, viewed(), "the shell fires nothing")
+    g.bind(Route.Profile(7))
+    g.runFor(8, 100)
+    kotlin.test.assertEquals(1, viewed(), "one visit, one event")
+    val polled = polls()
+    kotlin.test.assertTrue(polled >= 1, "the poll runs while the entry is visible: ${log.calls}")
+    g.pop()
+    g.runFor(10, 100)
+    kotlin.test.assertEquals(polled, polls(), "the park ends the poll")
+    g.bind(Route.Profile(8))
+    g.runFor(8, 100)
+    kotlin.test.assertEquals(2, viewed(), "the next visit fires its own")
+    g.close()
+  }
+
+  // #545's per-visit effects: used correctly they pass all six (ProfileFetchWithPerVisitEffectsKindTest); misused they fail.
+  @Test
+  fun aScreenViewedEventFiredForTheShellFails() = expectFailure("assertInertWhenPrepared", "kind 'profile'", "no route (prepared", "Rule: I6", "analytics \"screen viewed\"") {
+    assertInertWhenPrepared(BrokenKinds.ViewedFiredForTheShell, fixtures())
+  }
+
+  @Test
+  fun aScreenViewedEventFiredTwiceInOneVisitFails() = expectFailure("assertInertAfterVisit", "kind 'profile'", "sample route Profile(id=7)", "Rule: I7", "once in the visit", "analytics \"screen viewed\" x2", "LaunchedOnceShown") {
+    assertInertAfterVisit(BrokenKinds.ViewedTwiceInAVisit, fixtures())
+  }
+
+  // "Once per visit" is the FIXTURE's marker: an unmarked call may repeat, and the same call marked fails.
+  @Test
+  fun repeatedUnmarkedCallsInAVisitAreFine() {
+    val f = fixtures()
+    assertInertWhenPrepared(GoodKinds.FetchWithRepeatedCalls, f)
+    assertInertAfterVisit(GoodKinds.FetchWithRepeatedCalls, f)
+    assertRebindEquivalent(GoodKinds.FetchWithRepeatedCalls, f)
+  }
+
+  // delay: virtual time reaches a kind's own effect.
+  @Test
+  fun aLoadAfterADebouncePassesDataArrival() {
+    assertDataArrival(GoodKinds.FetchAfterADebounce, fixtures())
+    assertRebindEquivalent(GoodKinds.FetchAfterADebounce, fixtures())
+  }
+
+  @Test
+  fun aLateCallAfterADelayInTheShellFails() = expectFailure("assertInertWhenPrepared", "kind 'profile'", "Rule: I6", "analytics \"late\"") {
+    assertInertWhenPrepared(BrokenKinds.LateCallAfterADelayInTheShell, fixtures())
+  }
+
+  // An exception from the app's own handler is reported as that, and listed.
+  @Test
+  fun aHandlerThatThrowsASerializationExceptionIsNotAWrongArgumentType() = kotlinx.coroutines.test.runTest {
+    val g = KindGuest(this, BrokenKinds.HandlerThrowsSerializationException, fixtures(), KindCallLog(KindCapabilityMode.AnswerAtOnce))
+    g.prepare()
+    g.bind(Route.Profile(7))
+    g.runFor(6, 100)
+    val results = g.tree.kindEventCandidates(bound = true).filter { it.notFiredBecause == null }.map { g.fire(it) }
+    val done = kotlin.test.assertIs<FireResult.Done>(results.firstOrNull { it !is FireResult.NotAnEvent }, "the handler ran and threw: not NeedsArguments: $results")
+    kotlin.test.assertContains(done.threw.orEmpty(), "not a number: true")
+    g.close()
+  }
+
+  // O5: animated values are compared (the frame clock is virtual time), not exempted.
+  @Test
+  fun shellIsLoadingUiComparesAnAnimationThatStartsAtTheWrongPhase() = expectFailure("assertShellIsLoadingUi", "kind 'profile'", "sample route Profile(id=", "Rule: M7", "its loading UI", "Loading...") {
+    assertShellIsLoadingUi(BrokenKinds.TimedLoadingStartsAtTheWrongPhase, fixtures())
+  }
+
+  @Test
+  fun shellIsLoadingUiComparesAnAnimatedTextThatSaysAnotherWord() = expectFailure("assertShellIsLoadingUi", "kind 'profile'", "Rule: M7", "its loading UI", "Fetching") {
+    assertShellIsLoadingUi(BrokenKinds.TimedLoadingSaysAnotherWord, fixtures())
+  }
+
   // O1: the stale handler. Fire each event of the rebound and of the fresh tree.
   @Test
   fun rebindEquivalentFiresEventsAndSeesAStaleClickHandler() = expectFailure("assertRebindEquivalent", "kind 'profile'", "Rule: I7", "each event", "Other(id=7)", "Other(id=8)", "still acts on") {
     assertRebindEquivalent(BrokenKinds.StaleClickHandler, fixtures())
   }
+
+  // Events that take arguments: the harness makes the argument up from the event's type, so a stale handler is found there too.
+  @Test
+  fun rebindEquivalentFiresACheckboxWithABooleanAndSeesAStaleHandler() = expectFailure("assertRebindEquivalent", "kind 'profile'", "sample route Profile(id=", "Rule: I7", "with [true]", "Other(id=7)", "Other(id=8)", "still acts on") {
+    assertRebindEquivalent(BrokenKinds.StaleCheckboxHandler, fixtures())
+  }
+
+  @Test
+  fun rebindEquivalentFiresAModifierEventAndSeesAStaleClickable() = expectFailure("assertRebindEquivalent", "kind 'profile'", "Rule: I7", "modifier event onClick", "Other(id=7)", "Other(id=8)", "still acts on", "onSizeChanged (it sends payload words the harness cannot make up)") {
+    assertRebindEquivalent(BrokenKinds.StaleClickableModifier, fixtures())
+  }
+
+  @Test
+  fun typedEventsOfAGoodKindPass() = assertRebindEquivalent(GoodKinds.FetchWithTypedEvents, fixtures())
+
+  // O2: a late answer. Item 7's request comes back after the kind was rebound to item 8.
+  @Test
+  fun rebindEquivalentSeesALateAnswerOfThePreviousVisit() = expectFailure("assertRebindEquivalent", "kind 'profile'", "sample route Profile(id=", "Rule: I7", "arrives after the kind was rebound", "still out were answered", "Grace Hopper", "launched into a scope that outlives the visit") {
+    assertRebindEquivalent(BrokenKinds.LateAnswerOverwrites, fixtures())
+  }
+
+  @Test
+  fun aVisitLeftWithARequestOutAndALoopRunningDisposesTheEntry() = expectFailure("assertRebindEquivalent", "kind 'profile'", "Rule: I6", "not parked but disposed", "not keyed on the route") {
+    assertRebindEquivalent(BrokenKinds.LoadingLoopOutlivesThePark, fixtures())
+  }
+
+  @Test
+  fun aKeyedEffectIsNotHurtByALateAnswer() = assertRebindEquivalent(GoodKinds.Fetch, fixtures())
 
   // O3: a collector in the guest's own scope outlives the park.
   @Test

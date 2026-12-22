@@ -76,7 +76,6 @@ internal val LocalInventoryState =staticCompositionLocalOf<InventoryState> { err
 @OptIn(ExperimentalKeliverNavKindApi::class)
 val ItemKind: KeliverNavKind<Route, Route.Item> = KeliverNavKind.simple<Route, Route.Item>(
   id = "item",
-  match = { it as? Route.Item },
   dataArrives = KeliverNavDataArrives.Arguments,
   samples = listOf(Route.Item("bean-dark"), Route.Item("milk-oat")),
   revealable = NF5_REVEAL_ITEM_ROW,

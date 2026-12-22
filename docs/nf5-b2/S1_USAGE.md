@@ -11,7 +11,7 @@ and the host's widgets under them, are the ones that were prepared. S1 has the *
 in one go.
 
 ```kotlin
-val ProfileKind = KeliverNavKind.simple<Route, Route.Profile>(id = "profile", match = { it as? Route.Profile }) { route ->
+val ProfileKind = KeliverNavKind.simple<Route, Route.Profile>(id = "profile") { route ->
   ProfileScreen(route?.userId)       // route is null while the screen is the shell
 }
 
@@ -44,7 +44,6 @@ sealed interface Route {
 
 val DetailKind = KeliverNavKind.simple<Route, Route.Detail>(
   id = "detail",
-  match = { it as? Route.Detail },
   samples = listOf(Route.Detail("a"), Route.Detail("b")),   // the routes its generated tests open it with
 ) { route ->
   Text(route?.id ?: "")                                     // the screen; route is null while it is the shell
@@ -86,7 +85,6 @@ route's id:
 ```kotlin
 val ItemKind = KeliverNavKind.simple<Route, Route.Item>(
   id = "item",
-  match = { it as? Route.Item },
   dataArrives = KeliverNavDataArrives.Arguments,   // the item is in memory: the route's id is all the screen needs
   samples = listOf(Route.Item("bean-dark"), Route.Item("milk-oat")),
   revealable = NF5_REVEAL_ITEM_ROW,                // false as shipped: nothing is awaited, so there is nothing to reveal early
@@ -109,7 +107,7 @@ without `kinds` is the host it always was. For ONE prepared screen, on top of th
 | opt-ins `ExperimentalKeliverNavKindApi`, `ExperimentalKeliverNavRetentionApi` | the API is experimental | at stabilization |
 | `KeliverNavKind.simple<Route, Route.Detail>(` ... `)` | declares the screen as a kind | never |
 | `id = "detail"` | the kind's identity (listener, debug messages, tests) | could be derived from the route class (see below) |
-| `match = { it as? Route.Detail }` | which routes are this kind | could be derived from the route type |
+| the route type in `simple<Route, Route.Detail>` | which routes are this kind: `match` is derived from it (a reified overload). `match = { it as? Route.Detail }` stays as an explicit argument for a kind that matches on more than the class (a tab, a flag in the route) | never |
 | `samples = listOf(...)` | the routes its generated tests open it with; tests only | could move to the test |
 | `dataArrives`, `revealable` (only when not the defaults) | how its data arrives; whether a reveal may show the shell first | never |
 | `{ route -> Screen(route?.id) }` | the screen; `route` is null while it is the shell | never: this is the screen |
@@ -119,6 +117,11 @@ without `kinds` is the host it always was. For ONE prepared screen, on top of th
 | `KeliverNavPrepare(nav, DetailKind)` | says on which screen it is prepared, and when its data is there | when B3's idle policy prepares on its own |
 | a test class of six one-liners (`assertInertWhenPrepared(kind, fixtures)` ...) | the gates: nothing runs before the tap, nothing leaks, the rebind is the same, the shell is a loading look | never (the scaffolder writes it) |
 
+**A loop in the loading look is keyed on the visit** (the one thing here that is a rule of the content, not of the harness): an
+animation that runs while the data is awaited (`produceState(0, loading, visiting) { while (loading && visiting) { ... } }`, with
+`visiting = route != null`) must end at the park, because a coroutine still running at a park makes keliver-nav dispose the entry
+(see "Rules for the content", below) and the next tap composes inline. The test cannot tell such a loop from a leak, and neither can
+the park check; and writing the key costs one `route != null` in a loop the screen already has, so nothing is asked to be taken out.
 What the app does **not** write: the host feature name (above), the frame's widgets, a shell route, a "loaded" flag, a
 `LaunchedEffect` keyed so that the unbound key is harmless, the park or the dispose.
 
@@ -126,8 +129,6 @@ What the app does **not** write: the host feature name (above), the frame's widg
 - **The `Destination` branch** (about 0.5 day, API addition): `KeliverNavHost` composes a kind's screen inline itself when the
   content lambda has no branch for the route. The cost to the author is an `else ->` in the `when`, which gives up the compiler's
   exhaustiveness over the routes, so it is a trade and not a pure win; today's branch is one line the compiler checks.
-- **`match` from the route type** (about 0.25 day, API addition): a `reified` overload, `KeliverNavKind.simple<Route, Route.Detail>(id) { }`
-  matching `is Route.Detail`; the explicit `match` stays for kinds that match on more than the class (a tab).
 - **`id`** (about 0.1 day): the route class's name. Not done: the id is what a stored report and a listener key on, and a renamed
   class would change it silently.
 - **`samples`** (about 0.5 day): from the test instead of the declaration. Not done: the scaffolded tests and the portal's reading
@@ -141,7 +142,24 @@ What the app does **not** write: the host feature name (above), the frame's widg
 repository's build**: `InventoryKindTest` compiles the app's own 0.5 port files (`logic` and `screens`, copied into the test
 build by `syncInventoryPort`) and runs the six assertions on the app's real `ItemKind`, `ItemPresenter` and `InventoryState`.
 The one stand-in is `StyledText`, the app's generated component, which cannot be built here: the test draws it as a text, and
-another test fails if the real file's parameters change. A device-free check of the screen's own texts (the shell is a loading
+another test fails if the real file's parameters change.
+
+What the six assertions see beyond the first round (2026-12-22): **a late answer** (item 7's request comes back after the kind was
+rebound to item 8, and after item 8's own answer: nothing of 7 may show; and a visit left with a request out must still park);
+**events that take arguments** (a `Checkbox`'s Boolean, a number, a string, and a `clickable`'s handle are fired with an argument
+made up from the event's type, so a stale handler is found there too; an event it cannot type, such as one that sends payload words
+before its handle, is listed in the output and in any failure, never skipped silently); **animated values in the loading look**
+(the guest's frame clock is virtual time, so an animation of time is compared with the shell at the same phase; only a value that
+counts FRAMES while no time passes keeps an exemption, printed); and **the per-visit effects** (`LaunchedOnceShown`,
+`LaunchedOnReturn`, `LaunchedWhileVisible` pass when used as documented; a "screen viewed" fired for the shell, or twice in one
+visit, fails: "once per visit" is a marker the TEST FIXTURE's fake sets on the calls it records, `KindCall.oncePerVisit`, never
+something the app writes; a call without it may repeat, as a poll, an event logged for two rows or a call made again on
+recomposition does). **`delay` is ordinary:** keliver-nav's `HeldDispatcher` is a `Delay` on the test's virtual time (on the
+host's timer in production); a timer that ends while the entry is held resumes only at the release, and a park cancels it, so a
+debounce in a kind's effect is tested as it runs. A kind that makes no request within the visit's 600 ms of virtual time (a longer
+delay) skips the late-answer check, and the test's output says so. A handler of the app's own that throws is reported as that, not
+as a wrong argument type, and listed. The animation comparison covers the shell's first phase only (the prepared shell's effects are
+held, so it never moves on). A device-free check of the screen's own texts (the shell is a loading
 look, the bound screen the route's item, the park leaves a shell again) is in the same file, and so is a test of the test: the
 pattern the example used to teach (reading the state's selection instead of the route) fails `assertDataArrival`. The app's kind
 is also exercised on a device by the NF5 kind rows (`reference/inventory/ci/nf5`), and the shape of a kind by `UsageDocTest`.
