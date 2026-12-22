@@ -267,7 +267,6 @@ final class dev.keliver.compose.core.composeui/ScopedChildren : dev.keliver.widg
         final fun <get-widgets>(): kotlin.collections/List<dev.keliver.widget/Widget<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>>> // dev.keliver.compose.core.composeui/ScopedChildren.widgets.<get-widgets>|<get-widgets>(){}[0]
 
     final fun Render(kotlin/Any?, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.compose.core.composeui/ScopedChildren.Render|Render(kotlin.Any?;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-    final fun Render(kotlin/Any?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int) // dev.keliver.compose.core.composeui/ScopedChildren.Render|Render(kotlin.Any?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun detach() // dev.keliver.compose.core.composeui/ScopedChildren.detach|detach(){}[0]
     final fun insert(kotlin/Int, dev.keliver.widget/Widget<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>>) // dev.keliver.compose.core.composeui/ScopedChildren.insert|insert(kotlin.Int;dev.keliver.widget.Widget<kotlin.Function3<androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>>){}[0]
     final fun move(kotlin/Int, kotlin/Int, kotlin/Int) // dev.keliver.compose.core.composeui/ScopedChildren.move|move(kotlin.Int;kotlin.Int;kotlin.Int){}[0]

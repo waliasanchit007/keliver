@@ -503,9 +503,10 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
    * [Render], for a slot of a WINDOW ([window] true: a menu, a dialog, a sheet, a root of its own that the content's one touch
    * observer never sees): each child of this slot observes its pointers for the host, each as a source of its own (two fingers on two
    * children are one touch), when the host has a `HostInput` (NF5 B3b, docs/nf5-b2/DESIGN.md 3.4). Nothing is added without one,
-   * and nothing is consumed or delayed.
+   * and nothing is consumed or delayed. Generated code only (every generated host file opts into [RedwoodCodegenApi] by itself).
    */
   @Composable
+  @RedwoodCodegenApi
   public fun Render(scope: Any?, window: Boolean) {
     // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections, and (MS4-51b
     // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
