@@ -1,8 +1,9 @@
 # NF5 B5: the A12 kit for the production reveal
 
-Status: draft (2026-12-22, after the review round of the kit's first cut). Sections 1 and 2 say where the arms live and what they
-are; the run sheet is section 3. **Nothing here has run on a phone or an emulator**: the minutes are estimates, and the device-free
-check (`scripts/keliver-nf5-b5-kit-check.sh`) proves the kit's logic, not a measurement.
+Status: draft (2026-12-22, after the emulator dry run of the kit's second cut and the fixes of its faults, section 4a). Sections 1 and 2 say
+where the arms live and what they are; the run sheet is section 3. **The kit has run once, on the emulator (60 Hz, one round, N=6), and
+that run found the faults of section 4a; the fixes have not run on a device yet**: the minutes are estimates, and the device-free check
+(`scripts/keliver-nf5-b5-kit-check.sh`) proves the kit's logic and replays the dry run's own files, it is not a measurement.
 
 **The rule the kit follows:** no number is printed as MET or MISSED unless the row proves that its opens are what the gate asks
 about. Everything else is printed with its own name, counted, and (when a row cannot be read) NOT MEASURED with the reason.
@@ -62,7 +63,7 @@ Each at two sizes: simple (the bench's detail) and heavy (`heavy`: about 100 wid
 |---|---|---|
 | `nav` | `--ei n` opens and backs (row `(i-1) % 5`, the header's Back), the first 3 dropped | B-1, B-2, B-1r, B-2r, B-1f, the 100 ms |
 | `sysback` | the same, the back is **the system back key** through the host's back dispatcher (`onBackPressedDispatcher.onBackPressed()`) | B-4 |
-| `navprep` | "Load 20" (the core guest drops the prepared detail with the old page), the new page prepares it again, the row is tapped `--ei prepdelay` ms after the page is drawn | B-3 |
+| `navprep` | "Load 20" (the core guest drops the prepared detail with the old page), the new page prepares it again, and the row is tapped **from the guest's own frames, no delay guessed**: the finger goes DOWN at the start of the guest frame after the first long one (a preparation call, seen by the host at `sendFrame`), and lifts after the usual 40 ms hold; the baseline (`ret`) is aimed at the first frame by the same rule. A kind arm laps past `--ei n` until `--ei landtarget` of its opens landed in a preparation or `--ei lapcap` laps ran | B-3 |
 | `browse` | 24 laps of another row each, a reload every fourth lap, one last open without a back | B-9, B-10 |
 | `nav` with `x=…,mainlog` | the main thread's messages from the tap's UP to the frame of the first draw | the tap's frame |
 
@@ -76,36 +77,37 @@ at the same heat. A launch is one process; its medians are one observation, and 
 |---|---|---|---|---|---|
 | `quick` | `nat`, `fprep`, `frev` × simple, heavy | 5 | 30 | 37 | B-1, B-2, B-1r, B-2r, the 100 ms (**the first 30 launches**) |
 | `back` | `ret`, `prep`, `rev` × simple, heavy, `sysback`, N=12 | 3 | 18 | 13 | B-4, and the parked rebinds' open times |
-| `prep` | `ret`, `rev` (no gate, tap at 0 ms), `revi` (tap at 300 and 340 ms) × simple, heavy, N=12 | 2 | 16 | 16 | B-3 |
+| `prep` | `ret`, `rev` (no gate), `revi` (the idle gate and the host's signals) × simple, heavy, N=12, tap aimed from the frames, up to 36 laps for 6 landings | 2 | 12 | 18 | B-3 |
 | `fetch` | `natf`, `fprepf`, `frevf` × simple, heavy, N=12 | 2 | 12 | 11 | B-1f, B-6 |
 | `browse` | `rev` × simple, heavy, 24 laps | 1 | 2 | 3 | B-9, B-10 |
-| **default total** | | | **78** (at most 80) | **80** | |
-| `frame` | `rev`, `ret` × simple, heavy, `x=mainlog` | 1 | 4 | 5 | the main thread in the tap's frame (NOT in the default: 82 launches) |
+| **default total** | | | **74** (at most 80) | **82** | |
+| `frame` | `rev`, `ret` × simple, heavy, `x=mainlog` | 1 | 4 | 5 | the main thread in the tap's frame (NOT in the default: 78 launches) |
 | `nodefn` | the `x=b1,heavy` full case of the installed APK (`LABEL=main`, `direct-stubs`, `main2`) | 2 per APK | 6 | 15 | the generated node functions |
 
-With the gates between launches, the installs, the profile steps and the pulls (about 8 minutes) the default is about **90 minutes**, `nodefn`
+With the gates between launches, the installs, the profile steps and the pulls (about 8 minutes) the default is about **90 minutes**
+(the `prep` stage is the one whose launches vary: an arm that does not land goes on to its lap cap, at most about 2 minutes), `nodefn`
 (three APKs) 15 more. A launch is estimated at 1 to 1.3 minutes (15 s of start, N opens and backs, the fresh arms' 1.5 s back pause);
 the estimate is not measured (no phone here), so the dry run times one.
 
 **Launches each gate needs.** `analyse.sh` computes it from the spread it sees: when a row is NOT DISTINGUISHABLE it prints the launches per
 arm that would settle it (the Student interval of the launch medians against the margin to the limit, up to 40) and the cost,
 `(needed − now) × arms × 1.25 min`. What the plan gives each gate: B-1/B-2/B-1r/B-2r/the 100 ms: 5 launches per arm and size (30 launches);
-B-4: 3 per arm; B-3: 2 per row; B-1f: 2 per arm. The default is at 78 of 80 launches, so any extension replaces a stage: the order to cut
+B-4: 3 per arm; B-3: 2 per row; B-1f: 2 per arm. The default is at 74 of 80 launches, so any extension replaces a stage: the order to cut
 is `browse`, `fetch`, `prep`, `back`; `quick` is never cut.
 
 ### What the table says (the words)
 
-`analyse.sh` puts every open in one word, from what the guest said at the tap (`n_atTap`: 0 nothing, 1 half prepared, 2 complete, 3 parked;
-`n_tooSlow`) and what the container reported (`n_hLive` and the rest, the host's tally of `LocalRevealReports`, the same counts as the
-production host's `KeliverRevealCounts`):
+`analyse.sh` puts every open in one word, from what the guest said at the click (`n_atTap`: 0 nothing, 1 half prepared, 2 complete, 3 parked;
+`n_tooSlow`), what the container reported (`n_hLive` and the rest, the host's tally of `LocalRevealReports`, the same counts as the
+production host's `KeliverRevealCounts`) and what the host saw of the finger (`n_landed`, section 4):
 
 | Word | Means |
 |---|---|
 | `revealed` | complete at the tap and the container reported a live reveal |
 | `prepared` | complete at the tap, the arm has no reveal |
-| `prepared-noreveal` | complete at the tap but the container did not reveal (declined, skipped, timeout) |
+| `prepared-noreveal` | complete at the tap but the container did not reveal (declined, timeout) and the host saw no landing |
 | `parked` | the entry had been popped and kept: a rebind, not a fresh preparation |
-| `landed` | the tap came while the preparation was half done: the open was composed inline |
+| `landed` | **the finger met a preparation** (`n_landed` 1: a guest frame holding a preparation call was in flight at the DOWN or the UP, or the container skipped the reveal with `notPrepared` over an entry that existed at the click, or the entry was half done at the click). The guest handles the click AFTER its call, so it can read the entry complete (`n_atTap` 2) while the container, whose last batch had not been applied, did not reveal: that was the dry run's "prepared-noreveal 2 of 9" (section 4a) |
 | `inline-none` | nothing was prepared (also: "inline because nothing was prepared") |
 | `inline-tooslow` | nothing usable was prepared and the production rule had marked the kind too slow |
 | `plain` | an arm with no kinds, a back, a reload |
@@ -120,14 +122,14 @@ B-2 and B-2r are then NOT MEASURED with the reason.
 | Gate | Number printed | Limit |
 |---|---|---|
 | B-1, B-2 | `frev` revealed opens, tap to data drawn, **frame end** (the message after the draw's), median of launch medians | 100, 150 ms (`LIMIT_B1`, `LIMIT_B2`); beside it: native, `fprep`, and the PARKED rebinds under their own name |
-| B-1r, B-2r | `frev` first draw end minus `nat`'s, ms and **in frames** (the display's rate is read from the run); "draw end, **not presented**" | 16.7 ms (`FRAME`); a limit on the frame grid: one frame late passes, one frame + 1 ms does not |
-| B-1f | `frevf` minus `natf`: first draw end; data drawn end | 16.7 ms; 100 ms (`FETCH_DATA`, the owner's choice, recorded as such) |
-| B-3 | **landed** opens only (`n_atTap` 1), minus the same steps without preparation (`ret`, navprep); the wait (click minus tap) beside it. **Production row** `revi` (idle gate + host signals; judged) and **no gate** `rev` (reported, not judged) | 0 ms (`NOISE`); NOT MEASURED when no tap landed, with the mix |
+| B-1r, B-2r | `frev` **destination** first draw end minus `nat`'s, ms and **in frames** (the display's rate is read from the run); "draw end, **not presented**". The destination's first draw is the first frame in which a node of the destination is drawn (section 4), never any other draw | 16.7 ms (`FRAME`); a limit on the frame grid: one frame late passes, one frame + 1 ms does not |
+| B-1f | `frevf` minus `natf`: destination first draw end; data drawn end | 16.7 ms; 100 ms (`FETCH_DATA`, the owner's choice, recorded as such) |
+| B-3 | **landed** opens only (`n_landed`: the host saw the finger meet a preparation), minus the same steps without preparation (`ret`, navprep, aimed at the first frame); how many landed, and the wait the tap saw (the guest was busy this long after the UP; click minus tap) beside it. **Production row** `revi` (idle gate + host signals; judged) and **no gate** `rev` (reported, not judged) | 0 ms (`NOISE`); NOT MEASURED when no tap landed, with the count of laps and misses |
 | B-4 | `prep` and `rev` back minus `ret` back, **through the system back key** | 0 ms (`NOISE`) |
 | B-6 | `fprepf` minus `fprep`, fresh prepared opens, reported | none |
 | B-9 | `n_parked` / pops over the script | 95% (`PARK`) |
 | B-10 | the container's own counts over the script: live, declined, timeouts, skipped notPrepared | no `revealTimeout`, no `cancelTimeout`, no decline (the script opens one kind); notPrepared reported |
-| the 100 ms | **call + emit**: the longest guest frame (`sendFrame`'s wall time, which holds the call and the batch it sends) between a back and the next tap, p90 per launch, tenths of a ms, the verdict MET only if every launch is within; the call alone (listener, whole ms, truncated: a lower bound); the number of calls and frames; **the first cold call after launch** and **each heavy window** on lines of their own | 100 ms (`BUDGET`) |
+| the 100 ms | **call + emit**: the duration of **the guest frame that held each preparation call** (`sendFrame`'s time, which holds the call, the compose around it and the batch it sends), found in the host's frame log by WHEN the call ran (the listener's wall-clock end), the largest of an open's calls, p90 per launch, tenths of a ms, MET only if every launch has calls found and is within; the call alone (listener, whole ms, truncated: a lower bound); the number of calls, how many found a frame, and the window frames; **the first cold call after launch** and **each heavy window** on lines of their own. A call with no frame, or a frame shorter than its call, is a KIT FAULT; zero or missing is never MET | 100 ms (`BUDGET`) |
 | B-5, B-7, B-8 | always NOT MEASURED here, with the reason | see section 6 |
 
 **Verdicts and spread.** Every number is the median of the per-launch medians. MET or MISSED is printed only when the limit lies outside the
@@ -146,8 +148,10 @@ M2=$(cd N && pwd)/m2
 shasum -a 256 sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
 ```
 
-**The emulator dry run** (one round of `quick`, `back` and `prep`: 6 + 6 + 8 = 20 launches, about 20 minutes; the emulator is charged and
-cool, so the gates pass; `R_*=1` is one round, `N=6` six laps for `quick`, the other stages keep their own N):
+**The emulator dry run** (one round of every stage, `agents/kit-dryrun.sh quick back prep fetch browse frame`: 6 + 6 + 6 + 6 + 2 + 4 = 30 launches,
+about 35 minutes; the emulator is charged and cool, so the gates pass; `R_*=1` is one round, `N=6` six laps for `quick`, the other stages keep
+their own N). The first dry run (`quick`, `back`, `prep`, `fetch`: 6 + 6 + 8 + 6 = 26 launches) took 15 minutes (22:43 to 22:58); the
+estimate above is that, plus `browse` and `frame` and the prep stage's laps to its landing target. The commands the script runs:
 
 ```
 adb -s EMU install -r -d R/sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
@@ -155,15 +159,17 @@ adb -s EMU shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFIL
 adb -s EMU shell cmd package compile -f -m speed-profile dev.keliver.sample
 adb -s EMU shell mkdir -p /data/local/tmp/nf5b5
 adb -s EMU push R/docs/nf5-b5/run.sh R/docs/nf5-b5/analyse.sh /data/local/tmp/nf5b5/
-adb -s EMU shell '(N=6 R_QUICK=1 R_BACK=1 R_PREP=1 R_FETCH=1 LAUNCH_TIMEOUT=240 nohup sh /data/local/tmp/nf5b5/run.sh quick back prep < /dev/null > /data/local/tmp/nf5b5/log.txt 2>&1 &)'
+adb -s EMU shell '(N=6 R_QUICK=1 R_BACK=1 R_PREP=1 R_FETCH=1 LAUNCH_TIMEOUT=240 nohup sh /data/local/tmp/nf5b5/run.sh quick back prep fetch browse frame < /dev/null > /data/local/tmp/nf5b5/log.txt 2>&1 &)'
 adb -s EMU shell cat /data/local/tmp/nf5b5/done.txt        # `done`
 adb -s EMU shell cat /data/local/tmp/nf5b5/out/analysis.txt
 ```
 
-What the dry run must show: no `FAILED` or `TIMEOUT`; the `OPENS` lines have the words they should (`frev` **revealed**, `fprep` **prepared**,
-`rev` **parked**, `revi` **landed** or at least not all `inline-none`); `n_hz10` is read (the `-- display … Hz` line); `drawnEnd` exists (B-1
-is a number or NOT DISTINGUISHABLE, not "the host reported no drawnEnd"); the `COMPILE` line shows what was compiled; the `threewaycore` bundle
-loaded (a missing asset is an error line). A mixed or empty `OPENS` line is the first thing to fix, before any number is read.
+What the dry run must show: no `FAILED` or `TIMEOUT`; **no `KIT FAULT` line** (the sanity block, section 4a; any fault means no verdicts and
+the run is read for the fault, not for the numbers); the `OPENS` lines have the words they should (`frev` **revealed**, `fprep` **prepared**,
+`rev` **parked**, `revi` **revealed** and **landed**, B-3 with some opens landed); `n_hz10` is read (the `-- display … Hz` line); the
+`COMPILE` line shows what was compiled; the `threewaycore` bundle loaded (a missing asset is an error line). A mixed or empty `OPENS` line is
+the first thing to fix, before any number is read. The whole default (`quick back prep fetch browse frame`) runs as a dry run too, with the
+same `N`, `R_*` and `LAUNCH_TIMEOUT`.
 
 **The session** (the A12, charged; about 90 minutes plus the `nodefn` installs):
 
@@ -205,19 +211,73 @@ round), then the lines the app appended to its results file during it (`"form"` 
 start line above it; each start line is one launch. A launch that does not end in `"done":true` within `LAUNCH_TIMEOUT` (600 s) is closed
 with a `"b5":"timeout"` line.
 
-What each open reports (host side, one JSON line, ms from the UP unless `n_`): `drawn` (the first window draw after the destination's data is in
-the tree: the draw's START), **`drawnEnd`** (the end of that frame's main-thread work, the message after the draw's: the gates' "frame end"; not
-the frame presented, which needs a trace), `firstDraw` and **`firstDrawEnd`** (the same for the first draw after the UP; with the reveal, the
-shell's), `click` (the guest's click, so the wait of a tap that landed), `n_hz10` (the display rate in tenths of Hz). **The guest's state at
-the tap** (from keliver-nav's own `KeliverNavListener`): `n_atTap` (0 nothing, 1 half prepared, 2 complete, 3 parked), `n_tooSlow` and
-`n_tooSlowMs` (calls over twice the limit, the last one's ms), `n_prepCalls`, `n_prepMaxMs`, `n_prepSumMs`, `n_prepOver100` (the calls since the
-last open, in whole milliseconds), `n_parked`, `n_disposed`, `n_leaked`, `n_dropped` (cumulative), `n_landedInPrep`. **What the container
-reported** (the host's tally of `LocalRevealReports`, read 150 ms after the data is drawn, since the report comes in the frame that ends the
-reveal): `n_hLive`, `n_hDeclined`, `n_hSkipped`, `n_hNotPrepared`, `n_hTimeout`, `n_hLiveMs`. **The guest's frames** (the host's side of Zipline,
-`sendFrame` wall time, which holds the compose, the preparation call and the batch it sends: B1's call + emit): `n_pfFrames`, `n_pfMaxUs`
-(microseconds), `n_pfOver100`, `n_pfOver200`, over the window from the last back's or reload's result to this tap (the first open's window
-holds everything since launch, the list's load included). With `mainlog`: `n_mainBusyUs`, `n_mainMaxUs`, `n_mainFrameUs`, and a
-`"bench":"mainlog"` line naming the longest message. `scripts/keliver-nf5-b5-kit-check.sh` fails if analyse.sh reads a field no source writes.
+**One clock.** Every host-side time of an open is **microseconds on one monotonic clock** (`SystemClock.elapsedRealtimeNanos`, `B5Clock`),
+from the tap's UP: the data's draw **`drawnUs`** (the draw's START) and **`drawnEndUs`** (the end of that frame's main-thread work, the message
+after the draw's: the gates' "frame end"; not the frame presented, which needs a trace), and **`destUs`**, **`destEndUs`**: the DESTINATION's
+first draw, below. Nothing of an open is read from `currentTimeMillis` any more except the guest's own marks (`click`, `composed`, ...): QuickJS
+has no other clock than `Date.now()` in whole wall-clock milliseconds, so those stay milliseconds (the wait of a landed tap is also read in
+microseconds on the host's clock, `n_upLeftUs`); the only place the two meet is the call-to-frame lookup, to a tolerance of 3.5 ms.
+
+**The destination's first draw** (`destUs`, `destEndUs`; opens only, in every arm, native too): the first frame in which a **node of the
+destination** is drawn, end of the frame's message. It is NOT the first draw of the window after the UP: a press highlight, a ripple or the
+list's own frame is a draw too (the dry run read 4 ms for a prepared open whose data came at 53, and the same for every back). How each arm
+reports it, by the same kind of probe as the data's:
+- `nat`, `ret`, `fprep`, `prep`: the destination and its data are composed in the same frame; the probe is the draw of the composition that
+  applied the destination's first content (the data's own draw). The relation is asserted: `nat` and `ret` within 3 ms of their data, `fprep` and `prep` within one frame.
+- the core guest, any revealed arm: the destination's root carries a test tag (`Modifier.testTag("b5.dest")`, bench code in `CoreThreewayApp.kt`);
+  the host's `WidgetDecorator` turns it into a probe that runs in the layout and the draw of the **shown** destination (the container does not
+  lay out or draw a hidden entry: `Retained.kt`), so the shell's first frame is a hit and the prepared, hidden shell is not.
+- `natf`, `fprepf`, `frevf`: the fetch detail's loading look reports `composed("shell")` like the data reports `composed("detail")`; a revealed
+  shell is the decorator's.
+A back and a reload have **no** destination and **no** first draw: the row has none (asserted). With `mainlog`, the main thread's window ends at the destination's first draw.
+
+What else each open reports (host side, one JSON line, ms from the UP unless `n_` or `…Us`): `click` (the guest's click), `n_hz10` (the display
+rate in tenths of Hz). **The guest's state at the click** (from keliver-nav's own `KeliverNavListener`): `n_atTap` (0 nothing, 1 half prepared, 2
+complete, 3 parked), `n_tooSlow` and `n_tooSlowMs` (calls over twice the limit, the last one's ms), `n_prepCalls`, `n_prepMaxMs`, `n_prepSumMs`,
+`n_prepOver100` (the calls since the last open, in whole milliseconds), `n_pcm0..7` (each call's ms), `n_parked`, `n_disposed`, `n_leaked`,
+`n_dropped` (cumulative), `n_landedInPrep`. **What the container reported** (the host's tally of `LocalRevealReports`, read 150 ms after the
+data is drawn, since the report comes in the frame that ends the reveal): `n_hLive`, `n_hDeclined`, `n_hSkipped`, `n_hNotPrepared`, `n_hTimeout`,
+`n_hLiveMs`. **The guest's frames** (the host's side of Zipline: `sendFrame` start and end in the frame log): `n_cfCalls` (the calls the
+listener reported since the last open), `n_cfFound` (how many were found in a frame by when they ran), `n_cfMissing`, `n_cfBelow` (frames
+shorter than their call: impossible, a KIT FAULT), `n_cfMaxUs` (the longest of those frames, microseconds: **call + emit**); and the window
+`n_pfFrames`, `n_pfMaxUs`, `n_pfOver100`, `n_pfOver200`: every frame that STARTED between the data of the last back or reload being drawn
+and this tap, by time (the first open's window holds everything since launch, the list's load included). **The finger** (an aimed tap):
+`n_aimed`, `n_aimMissed` (no frame qualified in 3 s), `n_downInPrep`, `n_upInPrep` (the frame in flight at the DOWN / the UP held a
+call), `n_upLeftUs` (the guest was still busy this long after the UP), and **`n_landed`**. With `mainlog`: `n_mainBusyUs`, `n_mainMaxUs`,
+`n_mainFrameUs`, and a `"bench":"mainlog"` line naming the longest message. `scripts/keliver-nf5-b5-kit-check.sh` fails if analyse.sh reads a
+field no source writes.
+
+## 4a. The dry run and its faults (emulator, 2026-12-22, 60 Hz, `R_*=1`, N=6) and what changed
+
+The dry run's output is in `scripts/fixtures/nf5-b5-dryrun/` (the quick stage whole, one launch of the idle arm, the first launches of
+the back stage; no serial), and **the device-free check replays it**: the old output is now a `KIT FAULT`. `analyse.sh`'s sanity block asserts
+on every output (a broken relation prints `KIT FAULT …` and there are no verdicts):
+- every post-warm open has its data's and its destination's draw (start and end) in microseconds, the destination's end is never after its data's;
+- `nat` and `ret`: the destination's first draw within 3 ms of the data's; `fprep` and `prep`: within one frame;
+- no back or reload row carries a first draw or a destination;
+- every preparation call found a frame; none has a frame shorter than itself (call + emit is never below the call); a missing
+  or zero call + emit is never MET (the whole row is a KIT FAULT or NOT MEASURED).
+
+| # | What the dry run showed | What it was | Fix |
+|---|---|---|---|
+| 1 | `fprep` (prepared, NO reveal) read a first draw of 4 ms for data at 53, and so did every back; `ret`'s read the data's time | `firstDraw` was ANY draw after the UP: a press highlight, a ripple, the list's own frame | the destination probe (above), every arm; the relations above |
+| 2 | the 100 ms read MET at 0.0 ms ("call + emit 0.0", "call only" 17 and 18 ms, 24 calls reported, 8 frames) | the frame counter was reset when the back's or reload's RESULT was logged, 150 ms after its data, which was after the preparation's frames | the frames are a log with start and end; the window is by time; each call is looked up as the frame that held it; below-the-call and missing are faults |
+| 3 | no tap landed in a preparation in any B-3 arm (0, 300, 340 ms) | the delays were guesses | the tap is aimed from the guest's frames; landings are counted; laps go on to a target or a cap |
+| 4 | `prep revi h 300`: `prepared-noreveal 2 of 9` | **the product, correctly**: opens 11 and 12 were taps that met the end of the preparation. The guest had finished its last call (the entry read complete at the click, `n_atTap` 2, and the click ran 0 and 1 ms after the UP), but the entry's last batch was still on its way: the old bench holds the main thread for the 40 ms of the touch, so a batch sent in those 40 ms is applied after the UP, and the container found nothing prepared (`nav.revealSkipped:notPrepared`, `n_hNotPrepared` 1). It skipped the reveal and the guest bound the complete entry as an ordinary open (data drawn at 67 and 53 ms, no shell first). These are landings: the B-3 case | the word `landed` is decided by the host's evidence (`n_landed`: the container's `notPrepared` over an entry that existed, or a call in flight at the DOWN or the UP), not only by `n_atTap` 1 |
+| 5 | ms from `currentTimeMillis` | the wall clock | one monotonic clock in microseconds for every host time of an open |
+| 6 | a "first draw" on back rows | same as 1 | none on back and reload rows |
+| 7 | see below | | |
+
+**Other lines of the dry run, read for numbers that cannot be true** (what was checked, and what it showed): the arms table's `fEnd` on reload
+rows (181 ms data, 5 ms "first draw": the same fault 1); "shell drawn before the data on 9 of 9 opens" for the PARKED arms (computed from the
+old first draw: now from the destination); B-1r's negative differences (−2, −10: any-draw arithmetic); the "prep calls/open 2.0" next to
+"frames in the windows 8" and "calls reported 24" (fault 2); the window of the first open of a launch (it holds the list's load: kept apart as
+"the first cold call", with its own line); `n_hLiveMs` 53 to 67 ms against `drawn` 55 to 69 (consistent: data drawn 2 ms after the container went
+live); "expected 120-150 with the reveal" against 66 (the expectation is the A12's, this was an emulator, so it is not a fault); the back rows'
+`dEnd` 52 to 79 ms for `rev` and `prep` against `ret`'s 59 to 61 (plausible on an emulator: reported, B-4's arms); `up=` and `load=` in
+`run.log` (monotonic, the load falling as the emulator settled: plausible); the launch durations (12 s native, 20 to 38 s guest: plausible
+for N=6 with 1.5 s back pauses); battery, thermal and `refreshHz=60.000004` (an emulator: the gates passed as they should); the compile state
+(speed-profile, `reason=cmdline`: as installed).
 
 ## 5. The generated node functions (#558)
 
@@ -246,11 +306,11 @@ for the heavy shell. The three installs are the reason `nodefn` is not in the de
 |---|---|
 | **B-5** the generated inertness tests | a JVM test (`keliver-nav-testing`), not a phone measurement |
 | **B-7** the iOS simulator's ordering | the bench host is Android-only; the iOS leg is B4g's (`ios-host.yml`) |
-| **B-8** layout shift (I4b) | needs node bounds in the reveal's frame and in the data's frame; no probe in the kit (costed below) |
+| **B-8** layout shift (I4b) | needs node bounds in the reveal's frame and in the data's frame; no probe in the kit (costed below). The destination probe's `onGloballyPositioned` is the place to read them |
 | the frame **presented**, not only drawn | `onDraw` and its frame message end are not the presented frame; a Perfetto trace (R0's method) is. B-1r's number is "draw end, not presented" |
 | **a fling under the shell** | DESIGN.md (B4) says B5 measures a list still flinging under the reveal's shell. It needs a fling driver (a synthetic swipe with velocity, then the tap), a frame-time reading over the reveal's frames and a long list: 0.75 day, over the 0.25 the review allows, so it is listed here, not built |
 | the varied detail (`x=…,varied`), memory, battery, scroll-jank rows | the guest reads `varied`, but no arm and no stage runs it; the "Regressions to watch" rows are other kits' |
-| the numbers themselves | **nothing here has run on a phone or an emulator**; the minutes are estimates |
+| the numbers themselves | **the kit has run once, on the emulator, and that run was the one that found the faults of section 4a; none of the fixes has run on a device**; the minutes are estimates |
 
 ## 7. What an app author writes that Compose does not have (the owner's main goal)
 
@@ -265,7 +325,8 @@ guest adds is each opt-in, per screen:
   as soon as its `KeliverNavPrepare` is composed. The host declares `keliver.hostSignals@1` in its template (no app code);
 - **a `KeliverNavListener`** only to count (the bench's counters; production needs none).
 
-The bench-only code, which an app does NOT write: the `fresh` arm's `controller.discard(kind)` after a pop and the re-keyed `KeliverNavPrepare`
+The bench-only code, which an app does NOT write: the destination's test tag (`Modifier.testTag("b5.dest")`) and the host's `WidgetDecorator`
+(the probe), the guest's report of each call's end time, the aimed tap, the `fresh` arm's `controller.discard(kind)` after a pop and the re-keyed `KeliverNavPrepare`
 (a way to force a fresh preparation for the measurement), `FetchedDetailScreen` and the `detailFetch` flag (a screen that loads after the tap,
 in the shared screens file), the `Item.serializer()` request in the core guest, and the host's probes and tallies. No new Compose-looking
 API is invented by the kit, and no public API changed (`apiCheck` is unchanged).
@@ -274,7 +335,7 @@ API is invented by the kit, and no public API changed (`apiCheck` is unchanged).
 
 | Item | Cost |
 |---|---|
-| the emulator dry run, fixing what it finds in `CoreThreewayApp`, the host form and the kit | 0.5 (maintainer + agent) |
+| the SECOND emulator dry run (the first found the faults of section 4a; the destination probe, the aimed tap and the call-to-frame lookup are device code that only a device can prove), fixing what it finds | 0.5 (maintainer + agent) |
 | the A12 session, reading the table, the dated results section | 0.5 |
 | a fling under the shell (section 6) | 0.75 |
 | B-8: node bounds probe (`LayoutCoordinates` of the first-viewport nodes in the reveal's and the data's frames, host side) | 0.75 |
