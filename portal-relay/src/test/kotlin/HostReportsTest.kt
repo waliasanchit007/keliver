@@ -57,6 +57,32 @@ class HostReportsTest {
     assertTrue("update-applied" in r.page() && "<table>" in r.page())
   }
 
+  /** A host that found no bundle reports a null sequence; it sorts before the numbered groups (it once threw a ClassCastException). */
+  @Test
+  fun aGroupWithNoBundleSortsBeforeNumberedGroups() {
+    val r = HostReports(dir())
+    assertNull(r.accept(report(outcome = "no-bundle", sequence = "null")))
+    assertNull(r.accept(report(sequence = "1")))
+    assertNull(r.accept(report(sequence = "9")))
+    val bundles = (r.summary()["bundles"] as JsonArray).map { it as JsonObject }
+    assertEquals(listOf("null", "1", "9"), bundles.map { it["sequence"].toString() })
+    val (code, json) = overHttp(r, "/reports")
+    assertEquals(200, code, json)
+  }
+
+  private fun overHttp(r: HostReports, path: String): Pair<Int, String> {
+    val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    HostReports.register(server, r) { _, block -> block() }
+    server.start()
+    try {
+      val c = URI("http://127.0.0.1:${server.address.port}$path").toURL().openConnection() as HttpURLConnection
+      val code = c.responseCode
+      return code to ((if (code < 400) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() } ?: "")
+    } finally {
+      server.stop(0)
+    }
+  }
+
   @Test
   fun anythingButTheEightFieldsIsRefused() {
     val r = HostReports(dir())
