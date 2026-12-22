@@ -121,12 +121,6 @@
           "since": 4,
           "default": true
         },
-        "property:5": {
-          "name": "kind",
-          "type": "kotlin.String",
-          "since": 7,
-          "default": true
-        },
         "children:1": {
           "name": "content",
           "type": "",
@@ -853,6 +847,18 @@
     },
     "519": {
       "name": "ExtraRevealsPrepared",
+      "since": 7,
+      "members": {
+        "property:kind": {
+          "name": "kind",
+          "type": "kotlin.String",
+          "since": 7,
+          "default": false
+        }
+      }
+    },
+    "520": {
+      "name": "ExtraEntryKind",
       "since": 7,
       "members": {
         "property:kind": {

@@ -13,13 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavKindApi::class, KeliverExperimentalApi::class)
 
 package dev.keliver.nav.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.RedwoodComposeContent
 import dev.keliver.compose.RedwoodComposeNode
 import dev.keliver.compose.WidgetNode
@@ -28,6 +29,7 @@ import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.core.widget.ExtraRetained as ExtraRetainedWidget
 import dev.keliver.compose.core.widget.ExtraRetainedEntry as ExtraRetainedEntryWidget
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
+import dev.keliver.compose.extras.entryKindWire
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
@@ -149,7 +151,9 @@ private fun SubcomposedEntry(
   kind: String,
   onNode: (Any) -> Unit,
 ) {
-  val modifier = remember { Modifier.fillMaxSize() }
+  // Level 7: the kind's id travels as a modifier of the entry, only where the host reveals (kind is "" elsewhere), so an entry of
+  // no kind, and every guest that declares none, sends the bytes it always did.
+  val modifier = remember(kind) { if (kind.isEmpty()) Modifier.fillMaxSize() else Modifier.fillMaxSize().entryKindWire(kind) }
   RedwoodComposeNode<KeliverComposeCoreWidgetFactoryOwner<Any>, ExtraRetainedEntryWidget<Any>, Any>(
     factory = { it.KeliverComposeCore.ExtraRetainedEntry() },
     update = {
@@ -168,13 +172,6 @@ private fun SubcomposedEntry(
       set(epoch) {
         recordChanged()
         widget.epoch(it)
-      }
-      // Level 7: declared only where the host reveals (kind is "" elsewhere), so the entry's node is what it was.
-      set(kind) {
-        if (it.isNotEmpty()) {
-          recordChanged()
-          widget.kind(it)
-        }
       }
       set(modifier, WidgetNode.SetModifiers)
       set(onNode) { it(this) }

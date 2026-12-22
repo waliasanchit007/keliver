@@ -16,6 +16,7 @@
 package dev.keliver.compose.extras
 
 import dev.keliver.compose.KeliverExperimentalApi
+import dev.keliver.compose.core.compose.ExtraEntryKindImpl
 import dev.keliver.compose.core.compose.ExtraRevealsPreparedImpl
 import dev.keliver.compose.ui.Modifier
 
@@ -26,3 +27,11 @@ import dev.keliver.compose.ui.Modifier
  */
 @KeliverExperimentalApi
 public fun Modifier.revealsPreparedWire(kindId: String): Modifier = then(ExtraRevealsPreparedImpl(kind = kindId))
+
+/**
+ * A Keliver extra, not Compose API, and not for apps: on a retained entry, the id of the kind it is the prepared entry of (extras
+ * level 7), so the host finds the entry a marked row reveals. keliver-nav's frame adds it, only where the host declares
+ * `keliver.nav.reveal@1`.
+ */
+@KeliverExperimentalApi
+public fun Modifier.entryKindWire(kindId: String): Modifier = then(ExtraEntryKindImpl(kind = kindId))

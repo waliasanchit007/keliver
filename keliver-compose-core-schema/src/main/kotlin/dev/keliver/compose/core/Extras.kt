@@ -184,13 +184,6 @@ public data class ExtraRetainedEntry(
    * [ExtraContentEpoch], carries the same epoch (I14); until then the entry is `Pending`. Ignored while [state] is 0.
    */
   @Property(4) @NotData val epoch: Int = 0,
-  /**
-   * NF5 B4c (docs/SHOW_BEFORE_COMPUTE.md 3.2), declared only by a guest that checked the host feature `keliver.nav.reveal@1`:
-   * the id of the kind this entry is the prepared (or parked) entry of, so the host can find the entry a click on a row marked
-   * `Modifier.revealsPrepared(kind)` reveals. "" (the default): an entry of no kind, or a guest that declares none. Added at
-   * extras level 7, with a default.
-   */
-  @Property(5) @StyleToken val kind: String = "",
   @Children(1) val content: GenBoxScope.() -> Unit,
 )
 
@@ -602,5 +595,16 @@ public data class ExtraSharedElement(
  */
 @Modifier(519)
 public data class ExtraRevealsPrepared(
+  val kind: String,
+)
+
+/**
+ * On a retained entry, from a guest that checked `keliver.nav.reveal@1`: the id of the kind this entry is the prepared (or parked)
+ * entry of, so the host finds the entry a click on a row marked [ExtraRevealsPrepared] reveals. A modifier and not a property of
+ * [ExtraRetainedEntry] so that an entry of no kind, and every guest that declares none, sends exactly the bytes it always did (the
+ * generated composable would send a property's default on every entry). Draws and lays out nothing.
+ */
+@Modifier(520)
+public data class ExtraEntryKind(
   val kind: String,
 )

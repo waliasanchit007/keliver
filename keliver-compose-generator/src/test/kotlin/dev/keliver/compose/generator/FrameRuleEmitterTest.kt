@@ -359,6 +359,9 @@ class FrameRuleEmitterTest {
         "ExtraAnchoredDraggable", "ExtraScrollable",
         // MS4-48: shared elements are presentation, never replayable (design §42.1).
         "ExtraSharedTransitionLayout", "ExtraSharedElement",
+        // NF5 B4c: the reveal's two markers (a row's `revealsPrepared`, an entry's kind) draw nothing and matter only to a LIVE click
+        // the host turns into `reveal(t)` + click; a cached frame has no guest to answer, so they are never replayed.
+        "ExtraRevealsPrepared", "ExtraEntryKind",
       ),
       "coil" to emptySet(),
       "material3-pickers" to emptySet(),

@@ -142,6 +142,7 @@ import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
 import dev.keliver.compose.core.modifier.ExtraDrawWithContent
+import dev.keliver.compose.core.modifier.ExtraEntryKind
 import dev.keliver.compose.core.modifier.ExtraFocusManager
 import dev.keliver.compose.core.modifier.ExtraFocusProperties
 import dev.keliver.compose.core.modifier.ExtraFocusRequester
@@ -6286,6 +6287,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraScrollable(value: @Composable (Modifier) -> Unit, modifier: ExtraScrollable) {}
   override fun ExtraSharedElement(value: @Composable (Modifier) -> Unit, modifier: ExtraSharedElement) {}
   override fun ExtraRevealsPrepared(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealsPrepared) {}
+  override fun ExtraEntryKind(value: @Composable (Modifier) -> Unit, modifier: ExtraEntryKind) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6396,6 +6398,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraScrollable -> m.applyExtraScrollable(e, owner)
         is ExtraSharedElement -> m.applyExtraSharedElement(e, owner)
         is ExtraRevealsPrepared -> m.applyExtraRevealsPrepared(e, owner)
+        is ExtraEntryKind -> m.applyExtraEntryKind(e, owner)
         else -> m
       }
     }

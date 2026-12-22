@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.ExtraEntryKind
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraEntrySection
 import dev.keliver.compose.core.widget.ExtraRetained
@@ -619,13 +620,16 @@ internal class ComposeUiExtraRetainedEntry :
     this.epoch = epoch
   }
 
-  /** The id of the kind this entry is the prepared entry of (NF5 B4c, extras level 7); "" for an entry of no kind. */
-  var kind: String by mutableStateOf("")
-    private set
-
-  override fun kind(kind: String) {
-    this.kind = kind
-  }
+  /**
+   * The id of the kind this entry is the prepared entry of (NF5 B4c, extras level 7: the `ExtraEntryKind` modifier on the entry);
+   * "" for an entry of no kind. Read at a tap, not at every frame, so it is no state of its own: the modifier is.
+   */
+  val kind: String
+    get() {
+      var kind = ""
+      modifier.forEachUnscoped { if (it is ExtraEntryKind) kind = it.kind }
+      return kind
+    }
 
   /** The epoch of the applied content root, null until a root that carries one has been applied. */
   val contentEpoch: Int?

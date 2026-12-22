@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.ExtraEntryKind
 import dev.keliver.compose.core.modifier.ExtraRevealsPrepared
 
 /*
@@ -73,6 +74,10 @@ internal fun revealingClick(chain: KeliverModifier, handler: (() -> Unit)?): (()
   val host = LocalRevealHost.current ?: return handler
   return { host.clickWithReveal(k, handler) }
 }
+
+/** The entry's kind marker draws and lays out nothing: the container reads it from the entry's chain at a tap ([ComposeUiExtraRetainedEntry.kind]). */
+@Suppress("UNUSED_PARAMETER")
+internal fun androidx.compose.ui.Modifier.applyExtraEntryKind(e: ExtraEntryKind, owner: GeneratedWidget?): androidx.compose.ui.Modifier = this
 
 /** Marks no widget: the host's half of the modifier draws and lays out nothing; the mark is read from the chain at composition. */
 @Suppress("UNUSED_PARAMETER")
