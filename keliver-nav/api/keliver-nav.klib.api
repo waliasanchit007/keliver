@@ -159,6 +159,7 @@ final class <#A: kotlin/Any, #B: #A> dev.keliver.nav/KeliverNavKind { // dev.kel
 
     final object Companion { // dev.keliver.nav/KeliverNavKind.Companion|null[0]
         final fun <#A2: kotlin/Any, #B2: #A2> simple(kotlin/String, kotlin/Function1<#A2, #B2?>, kotlin/Function0<kotlin/String>? = ..., dev.keliver.nav/KeliverNavDataArrives = ..., kotlin.collections/List<#B2> = ..., kotlin/Boolean = ..., kotlin/Function3<#B2?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): dev.keliver.nav/KeliverNavKind<#A2, #B2> // dev.keliver.nav/KeliverNavKind.Companion.simple|simple(kotlin.String;kotlin.Function1<0:0,0:1?>;kotlin.Function0<kotlin.String>?;dev.keliver.nav.KeliverNavDataArrives;kotlin.collections.List<0:1>;kotlin.Boolean;kotlin.Function3<0:1?,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any>;1§<0:0>}[0]
+        final inline fun <#A2: kotlin/Any, #B2: reified #A2> simple(kotlin/String, dev.keliver.nav/KeliverNavDataArrives = ..., kotlin.collections/List<#B2> = ..., kotlin/Boolean = ..., noinline kotlin/Function0<kotlin/String>? = ..., noinline kotlin/Function3<#B2?, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): dev.keliver.nav/KeliverNavKind<#A2, #B2> // dev.keliver.nav/KeliverNavKind.Companion.simple|simple(kotlin.String;dev.keliver.nav.KeliverNavDataArrives;kotlin.collections.List<0:1>;kotlin.Boolean;kotlin.Function0<kotlin.String>?;kotlin.Function3<0:1?,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){0§<kotlin.Any>;1§<0:0>}[0]
     }
 }
 

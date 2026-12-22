@@ -11,7 +11,7 @@ and the host's widgets under them, are the ones that were prepared. S1 has the *
 in one go.
 
 ```kotlin
-val ProfileKind = KeliverNavKind.simple<Route, Route.Profile>(id = "profile", match = { it as? Route.Profile }) { route ->
+val ProfileKind = KeliverNavKind.simple<Route, Route.Profile>(id = "profile") { route ->
   ProfileScreen(route?.userId)       // route is null while the screen is the shell
 }
 
@@ -44,7 +44,6 @@ sealed interface Route {
 
 val DetailKind = KeliverNavKind.simple<Route, Route.Detail>(
   id = "detail",
-  match = { it as? Route.Detail },
   samples = listOf(Route.Detail("a"), Route.Detail("b")),   // the routes its generated tests open it with
 ) { route ->
   Text(route?.id ?: "")                                     // the screen; route is null while it is the shell
@@ -86,7 +85,6 @@ route's id:
 ```kotlin
 val ItemKind = KeliverNavKind.simple<Route, Route.Item>(
   id = "item",
-  match = { it as? Route.Item },
   dataArrives = KeliverNavDataArrives.Arguments,   // the item is in memory: the route's id is all the screen needs
   samples = listOf(Route.Item("bean-dark"), Route.Item("milk-oat")),
   revealable = false,                              // nothing is awaited, so there is nothing to reveal early
@@ -109,7 +107,7 @@ without `kinds` is the host it always was. For ONE prepared screen, on top of th
 | opt-ins `ExperimentalKeliverNavKindApi`, `ExperimentalKeliverNavRetentionApi` | the API is experimental | at stabilization |
 | `KeliverNavKind.simple<Route, Route.Detail>(` ... `)` | declares the screen as a kind | never |
 | `id = "detail"` | the kind's identity (listener, debug messages, tests) | could be derived from the route class (see below) |
-| `match = { it as? Route.Detail }` | which routes are this kind | could be derived from the route type |
+| the route type in `simple<Route, Route.Detail>` | which routes are this kind: `match` is derived from it (a reified overload). `match = { it as? Route.Detail }` stays as an explicit argument for a kind that matches on more than the class (a tab, a flag in the route) | never |
 | `samples = listOf(...)` | the routes its generated tests open it with; tests only | could move to the test |
 | `dataArrives`, `revealable` (only when not the defaults) | how its data arrives; whether a reveal may show the shell first | never |
 | `{ route -> Screen(route?.id) }` | the screen; `route` is null while it is the shell | never: this is the screen |
@@ -126,8 +124,6 @@ What the app does **not** write: the host feature name (above), the frame's widg
 - **The `Destination` branch** (about 0.5 day, API addition): `KeliverNavHost` composes a kind's screen inline itself when the
   content lambda has no branch for the route. The cost to the author is an `else ->` in the `when`, which gives up the compiler's
   exhaustiveness over the routes, so it is a trade and not a pure win; today's branch is one line the compiler checks.
-- **`match` from the route type** (about 0.25 day, API addition): a `reified` overload, `KeliverNavKind.simple<Route, Route.Detail>(id) { }`
-  matching `is Route.Detail`; the explicit `match` stays for kinds that match on more than the class (a tab).
 - **`id`** (about 0.1 day): the route class's name. Not done: the id is what a stored report and a listener key on, and a renamed
   class would change it silently.
 - **`samples`** (about 0.5 day): from the test instead of the declaration. Not done: the scaffolded tests and the portal's reading
