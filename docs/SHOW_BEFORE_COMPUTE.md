@@ -1091,7 +1091,7 @@ shows, with no frame of the shell after its removal.
   activity is recreated during `Revealed`, `Binding` or `Cancelled` (a held back, or not yet past
   `CANCEL_LIMIT`), the new composition's entry re-adds it, as the last-added callback (the re-add runs in a
   post-composition effect, after the composition's other back callbacks are registered), and back stays
-  the host's (I13).
+  the host's (I13). **Decided 2026-12-22 (B4a review): M1's re-add does not exist, because nothing survives a recreation to be re-added** (see "Activity recreation" below: the activity's recreation disposes `TreehouseContent`, so the callback, the machine and the guest's content are all new, and the new view starts with no reveal).
   It is removed: when the entry goes live (in that frame; the retained back, NF1,
   takes over), when a decline takes effect, when `Cancelled` ends or reaches `CANCEL_LIMIT`, when the container leaves the
   composition (the content is unbound or crashes, or the view is detached and its composition
@@ -1132,14 +1132,15 @@ shows, with no frame of the shell after its removal.
   resume at `ON_START`, so a user who comes back finds the reveal where they left it, not the list.
   Host test: `ON_STOP` at 200 ms, 10 s away, `ON_START`, then the answer: the entry goes live, no
   timeout recorded.
-- **Activity recreation (M6).** The host-only states (`Revealed`, `Binding`, `Cancelled`, the
-  token, the held back) live with `TreehouseAppContent`, beside the content's binding, not in the
-  renderer's view, so they survive the view being rebound to a new activity; they are reset on a
-  code swap. In `Cancelled`, the new view therefore draws the list, not the guest's still-`Shown`
-  detail. Host test: recreate the activity in each state; the new view draws what the old one did,
-  and a back after the recreation is the host's (round 5, M1): in `Revealed` and `Binding` it
-  enters `Cancelled(t)`, in `Cancelled` before `CANCEL_LIMIT` it is held, and in none of these does
-  it reach the guest or the activity.
+- **Activity recreation (M6), decided 2026-12-22 (B4a review): a reveal does not survive a
+  recreation of the activity or the scene.** A rotation disposes `TreehouseContent`, which closes the
+  binding, and `TreehouseAppContent` cancels it, so the widgets, the machine and the guest's content are
+  all new: the reveal ends with the old view, the new view starts with no reveal, and nothing is held
+  for it. (The earlier text here had the states live with `TreehouseAppContent` and survive the view;
+  that premise was false.) The one case a user can notice: a back pressed during a reveal, then a
+  rotation before the guest's ack, may show the detail again, because the new guest content restores a
+  stack that still holds it. Host test (B4d): after a recreation in each state there is no inert shell,
+  no held back and no callback left behind.
 - **After a decline** the shell goes in the same frame as what replaces it appears: for
   `noNavigation` and `cancelled`, the list, in the frame the decline is applied; for `otherKind`
   (and a `Bind` of another entry, M2), the other destination, in the frame it becomes effective
@@ -1737,8 +1738,8 @@ bind batch comes 150 ms after the click; each can fail):
   `(Prepared, e+1)`**: `Cancelled` holds until the parked entry's state and content are applied, and
   no frame after the back contains a node of the login;
 - **the revealed entry removed, and a bind of another entry of the same kind** (M2), as in 3.2;
-- **activity recreation in each state** (M6), as in 3.2, with a back after each recreation: the
-  host's, never the guest's or the activity's (round 5, M1);
+- **activity recreation in each state** (M6), as in 3.2 (decided 2026-12-22): no inert shell, no held back and no callback
+  left behind in the new view;
 - **back at 0, 20, 80 and 200 ms after the tap** (0: in the tap's own frame, before the reveal has
   drawn; 200: after the bind made the entry live, so the retained back takes it): each ends on the
   list, the guest's stack is `[List]`, the activity received no back, and no frame after the back

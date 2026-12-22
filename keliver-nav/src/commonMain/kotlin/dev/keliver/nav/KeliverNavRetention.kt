@@ -354,6 +354,7 @@ internal fun <T : Any> RetainedEntries(
   framed: Boolean = false,
   kindAhead: List<T> = emptyList(),
   kindEmit: (@Composable (T, String, KeliverNavEntryState, Boolean, @Composable () -> Unit) -> Unit)? = null,
+  reveal: RevealStackHook? = null,
 ) {
   val depth = retention?.depth ?: 0
   if (retention == null || (depth == 0 && !framed)) {
@@ -389,7 +390,7 @@ internal fun <T : Any> RetainedEntries(
   val ahead = prepared?.takeIf { p -> keyOf(p).let { k -> items.none { keyOf(it) == k } } }
   val frame = retention.frame
   if (frame is KeliverNavHostFrame) {
-    HostRetainedEntries(items, window, keyOf, idOf, frame, onHostBack, content, liveItems, ahead, kindAhead, kindEmit)
+    HostRetainedEntries(items, window, keyOf, idOf, frame, onHostBack, content, liveItems, ahead, kindAhead, kindEmit, reveal)
     return
   }
   // An entry is shown only while the entry enclosing this stack (if any) is shown too.

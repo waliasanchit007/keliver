@@ -250,10 +250,22 @@ private fun <R : Any> KeliverNavHostImpl(
       )
     }
     KindDriver(kindController)
-    RevealAnswers(kindController)
   } else {
     kindController.env = null
   }
+  // NF5 B4: the reveal's wire, only where the frame carries it and the host declares keliver.nav.reveal@1 (with
+  // retainedContainer@2, which kindsActive already needs). Anywhere else nothing is attached, and the container is emitted
+  // as it always was.
+  val revealFrame = kindFrame as? KeliverNavRevealFrame
+  val revealHook = if (kindsActive && revealFrame != null && KeliverHostFeatures.NAV_REVEAL_1 in LocalHostFeatures.current) {
+    remember(controller, revealFrame) {
+      val engine = controller.attachRevealChannel(NoRevealChannel)
+      RevealStackHook(revealFrame, KeliverNavRevealEvents(engine)) { RevealWireCodec.text(engine.wire) }
+    }
+  } else {
+    null
+  }
+  if (kindsActive) RevealAnswers(kindController)
 
   // Discard: a covered entry's saved state goes too. Runs after the composition that removed the
   // entry's composition (which saved its state on the way out), so that state is dropped.
@@ -323,6 +335,7 @@ private fun <R : Any> KeliverNavHostImpl(
         } else {
           null
         },
+        reveal = revealHook,
       )
     }
   }

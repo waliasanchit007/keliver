@@ -134,6 +134,50 @@ internal class ComposeUiExtraRetained :
     this.onBack = onBack
   }
 
+  // NF5 B4a (extras level 6, docs/SHOW_BEFORE_COMPUTE.md 3.2): the reveal's wire. Nothing draws from it yet (B4b); an older
+  // bundle sets none of it, and "" and null are what the container held before it existed.
+  // The texts are parsed once, in the setter (they change once per tap at most); a read, which B4b's per-frame resolve does
+  // every frame, is a read of snapshot state and parses nothing.
+  /** The guest's answers to the reveal tokens, as it last said them; none for a guest that says nothing. */
+  internal var revealAnswers: List<RevealAnswer> by mutableStateOf(emptyList())
+    private set
+
+  /** The guest's newest ack of a `cancelReveal`. */
+  internal var revealAck: RevealAck? by mutableStateOf(null)
+    private set
+
+  /** `reveal(token, entryKey)`, the guest's handle; null until a guest that handles reveals sets it. */
+  internal var sendReveal: ((Int, String) -> Unit)? by mutableStateOf(null)
+    private set
+
+  /** `cancelReveal(token)`. */
+  internal var sendCancelReveal: ((Int) -> Unit)? by mutableStateOf(null)
+    private set
+
+  /** `revealLive(token)`. */
+  internal var sendRevealLive: ((Int) -> Unit)? by mutableStateOf(null)
+    private set
+
+  override fun revealAnswers(revealAnswers: String) {
+    this.revealAnswers = RevealWireText.answers(revealAnswers)
+  }
+
+  override fun revealAck(revealAck: String) {
+    this.revealAck = RevealWireText.ack(revealAck)
+  }
+
+  override fun reveal(reveal: ((Int, String) -> Unit)?) {
+    sendReveal = reveal
+  }
+
+  override fun cancelReveal(cancelReveal: ((Int) -> Unit)?) {
+    sendCancelReveal = cancelReveal
+  }
+
+  override fun revealLive(revealLive: ((Int) -> Unit)?) {
+    sendRevealLive = revealLive
+  }
+
   /**
    * Whether any entry declares a state (NF5 B0). A guest that declares none, every guest built before
    * `keliver.nav.retainedContainer@2`, gets the container as it was: the last entry is shown, the others

@@ -95,6 +95,15 @@ class HostFeaturesTemplateTest {
     }
   }
 
+  /** NF5 B4a: no template declares `keliver.nav.reveal@1` yet (B4f does, after the iOS simulator check). */
+  @Test
+  fun noLineDeclaresTheRevealFeatureYet() {
+    for ((line, names) in declared) {
+      assertTrue(KeliverHostFeatures.NAV_REVEAL_1 !in names, "the $line line declares ${KeliverHostFeatures.NAV_REVEAL_1}")
+    }
+    assertTrue(KeliverHostFeatures.NAV_REVEAL_1 !in hostline_0_5_groups.HostFeatures.implemented)
+  }
+
   /** As a host declaring `keliver.nav.reveal@1` without `keliver.nav.retainedContainer@2` would (design 3.2). */
   @Test
   fun everyFeatureALineDeclaresHasWhatItRequires() {

@@ -131,6 +131,8 @@ internal fun <T : Any> HostRetainedEntries(
   // KeliverNavKindFrame: every entry then declares its state, the kinds' without content of their own.
   kindAhead: List<T> = emptyList(),
   kindEmit: (@Composable (T, String, KeliverNavEntryState, Boolean, @Composable () -> Unit) -> Unit)? = null,
+  // NF5 B4: where the host runs the reveal protocol, the container is emitted through the frame's RevealStack.
+  reveal: RevealStackHook? = null,
 ) {
   val parentLifecycle = LocalKeliverNavEntryLifecycle.current
   val parentBackHandlers = LocalBackHandlersEnabled.current
@@ -177,7 +179,7 @@ internal fun <T : Any> HostRetainedEntries(
   // composition kept).
   val entries = listOfNotNull(prepared) + kindAhead + window
   val offset = entries.size - window.size
-  frame.HostStack(handled.intValue, onBack) {
+  val stack: @Composable () -> Unit = {
     for ((position, item) in entries.withIndex()) {
       val itemKey = keyOf(item)
       val index = position - offset
@@ -229,7 +231,24 @@ internal fun <T : Any> HostRetainedEntries(
       }
     }
   }
+  if (reveal != null) {
+    // Read here, in the composition that declares the entries' states, so the answer leaves in the same batch (3.2).
+    reveal.frame.RevealStack(handled.intValue, onBack, KeliverNavRevealStackParams(reveal.wire(), reveal.events), stack)
+  } else {
+    frame.HostStack(handled.intValue, onBack, stack)
+  }
 }
+
+/**
+ * Where the host runs the reveal protocol (NF5 B4): the frame that emits the container with the reveal's properties and
+ * events, the guest's current words ([wire], read in composition) and the events' target.
+ */
+@OptIn(ExperimentalKeliverNavKindApi::class)
+internal class RevealStackHook(
+  val frame: KeliverNavRevealFrame,
+  val events: KeliverNavRevealEvents,
+  val wire: () -> KeliverNavRevealWire,
+)
 
 /**
  * The frame's entry, with `hostBack` read here so a handler enabled or disabled recomposes this and

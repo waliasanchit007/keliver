@@ -129,6 +129,33 @@ public data class ExtraRetained(
   @Property(1) @NotData val backHandled: Int,
   /** The host went back on its own and now shows the entry with this key. */
   @Property(2) val onBack: (String) -> Unit,
+  /**
+   * NF5 B4 (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13), sent only by a guest that checked the host feature `keliver.nav.reveal@1`:
+   * the guest's answers to the host's `reveal` events, one per token, the newest four, oldest first. "" (the default) is
+   * none: a guest without reveals, or an older bundle, carries none. Added at extras level 6, with a default.
+   * U68: locked as text (`core-extras.lock.json`'s `jsonShapes`); a change of the line below is a new member, not an edit.
+   * `o` is `bind` (`k` is the entry the click bound) or a decline: `noNavigation` (the click did not navigate), `otherKind`
+   * (it opened another kind) or `cancelled` (a `cancelReveal` was handled first); `k` is present only for `bind`.
+   * @jsonShape [{"t":token,"o":"bind"|"noNavigation"|"otherKind"|"cancelled","k":entryKey}]
+   */
+  @Property(3) @StyleToken val revealAnswers: String = "",
+  /**
+   * NF5 B4: the newest `cancelReveal` the guest has handled, after undoing what the click did: `t` is the token and `e` holds
+   * the epoch each entry the cancel left in the container was declared at right after the cancel (its `e_ack`), by entry key.
+   * "" (the default) is none. Added at extras level 6, with a default.
+   * U68: locked as text; a change of the line below is a new member, not an edit.
+   * @jsonShape {"t":token,"e":{entryKey:epoch}}
+   */
+  @Property(4) @StyleToken val revealAck: String = "",
+  /**
+   * NF5 B4: the host revealed the entry with this key for the click that follows (`reveal(token, entryKey)`), in the same
+   * Zipline task as that click, before it. Null (the default): the guest handles none. Added at extras level 6.
+   */
+  @Property(5) val reveal: ((Int, String) -> Unit)? = null,
+  /** NF5 B4: the user left the reveal, or `REVEAL_LIMIT` passed (`cancelReveal(token)`). Null (the default): none. Level 6. */
+  @Property(6) val cancelReveal: ((Int) -> Unit)? = null,
+  /** NF5 B4: the revealed entry went live on the host (`revealLive(token)`). Null (the default): none. Level 6. */
+  @Property(7) val revealLive: ((Int) -> Unit)? = null,
   @Children(1) val entries: () -> Unit,
 )
 

@@ -112,7 +112,7 @@ public final class dev/keliver/compose/core/compose/ExtraRetainedEntryKt {
 }
 
 public final class dev/keliver/compose/core/compose/ExtraRetainedKt {
-	public static final fun ExtraRetained (ILkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ExtraRetained (ILkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/ExtraSharedTransitionLayoutKt {

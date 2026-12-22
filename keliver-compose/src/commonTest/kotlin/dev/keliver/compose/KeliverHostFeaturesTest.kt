@@ -73,7 +73,18 @@ class KeliverHostFeaturesTest {
     assertFailure { KeliverHostFeatures.compose("10", 0) }.isInstanceOf<IllegalArgumentException>()
   }
 
-  /** As `keliver.nav.reveal@1` will require `keliver.nav.retainedContainer@2` (design 3.2, I8). */
+  /** NF5 B4a (design 3.2, I8): the reveal feature is defined, and requires the container's entry states. */
+  @Test
+  fun theRevealFeatureRequiresTheRetainedContainer2() {
+    assertThat(KeliverHostFeatures.NAV_REVEAL_1).isEqualTo("keliver.nav.reveal@1")
+    assertThat(KeliverHostFeatures.requirements.getValue(KeliverHostFeatures.NAV_REVEAL_1))
+      .isEqualTo(setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_2))
+    assertThat(KeliverHostFeatures.missingRequirements(setOf(KeliverHostFeatures.NAV_REVEAL_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_1)))
+      .isEqualTo(mapOf(KeliverHostFeatures.NAV_REVEAL_1 to setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_2)))
+    assertThat(KeliverHostFeatures.missingRequirements(setOf(KeliverHostFeatures.NAV_REVEAL_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2))).isEmpty()
+  }
+
+  /** As `keliver.nav.reveal@1` requires `keliver.nav.retainedContainer@2` (design 3.2, I8). */
   @Test
   fun aFeatureWithoutWhatItRequiresIsReported() {
     val requirements = mapOf(

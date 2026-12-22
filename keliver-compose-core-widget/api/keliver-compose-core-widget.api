@@ -36,8 +36,13 @@ public abstract interface class dev/keliver/compose/core/widget/ExtraLazyItem : 
 
 public abstract interface class dev/keliver/compose/core/widget/ExtraRetained : dev/keliver/widget/Widget {
 	public abstract fun backHandled (I)V
+	public abstract fun cancelReveal (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun getEntries ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun onBack (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun reveal (Lkotlin/jvm/functions/Function2;)V
+	public abstract fun revealAck (Ljava/lang/String;)V
+	public abstract fun revealAnswers (Ljava/lang/String;)V
+	public abstract fun revealLive (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/ExtraRetainedEntry : dev/keliver/widget/Widget {
