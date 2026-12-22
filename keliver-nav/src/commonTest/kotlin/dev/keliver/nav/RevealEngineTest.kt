@@ -15,6 +15,7 @@
  */
 package dev.keliver.nav
 
+import dev.keliver.nav.entry.KindEntry
 import dev.keliver.nav.entry.KindPhase
 import dev.keliver.nav.entry.RevealEngine
 import kotlin.test.Test
@@ -678,8 +679,9 @@ class RevealEngineTest {
   }
 
   @Test
-  fun aHostWithoutKindsActiveIgnoresRevealsAndAnswersNothing() = runTest {
-    // No kinds declared, and a host without retainedContainer@2: nothing can have been revealed.
+  fun aGuestWithKindsInactiveAnswersEveryTokenDeclineNoNavigationAndChangesNothing() = runTest {
+    // No kinds declared, and a host without retainedContainer@2: nothing can have been revealed, but the guest still answers
+    // every token (3.2), so a host that sent one does not wait for REVEAL_LIMIT.
     for (config in listOf(false to Container2, true to emptySet())) {
       val r = KindRig(this, declareKinds = config.first, features = config.second, content = { Leaf("profile:${it?.id}") })
       try {
@@ -689,12 +691,128 @@ class RevealEngineTest {
         reveal.reveal(1, "0")
         r.nav.navigate(KRoute.Profile(1))
         r.h.settle()
-        assertTrue(ch.wires.isEmpty(), "$config: ${ch.wires}")
+        assertEquals(
+          listOf(RevealAnswer(1, RevealOutcome.Decline(RevealDeclineReason.NoNavigation))),
+          ch.last.answers,
+          "$config: ${ch.wires}",
+        )
+        reveal.reveal(2, "0")
+        assertEquals(listOf(1, 2), ch.last.answers.map { it.token }, "$config: the second token is answered too")
         assertNull(reveal.pendingAnswer())
         assertEquals(listOf<KRoute>(KRoute.Home, KRoute.Profile(1)), r.nav.backstack)
       } finally {
         r.close()
       }
+    }
+  }
+
+  /** A second entry of the profile kind, in [phase], added to the controller's list as `prepare` would (the list is the host's by order). */
+  private fun Rig.extraEntry(phase: KindPhase): KindEntry<KRoute> {
+    val nav = NavEntry.unbound<KRoute>(r.nav.nextEntryId())
+    val entry = KindEntry(r.kind, nav)
+    nav.kindEntry = entry
+    entry.phase = phase
+    r.nav.kindController.prepared.add(entry)
+    return entry
+  }
+
+  private fun Rig.boundKey(): String = r.nav.entries.last().id.toString()
+
+  @Test
+  fun theClickBindsTheEntryTheRevealNamesWhateverTheOrderOfTheGuestsList() = runTest {
+    val s = rig()
+    try {
+      val first = s.key
+      val second = s.extraEntry(KindPhase.Prepared).nav.id.toString()
+      // The host's container order differs from this list's: it revealed the SECOND one.
+      s.tap(1, KRoute.Profile(1), entryKey = second)
+      s.r.h.frame()
+      assertEquals(second, s.boundKey(), "the named entry, not the list's first ($first)")
+      assertEquals(listOf(RevealAnswer(1, RevealOutcome.Bind(second))), s.answers())
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun theClickBindsTheNamedEntryWhenItIsTheFirstToo() = runTest {
+    val s = rig()
+    try {
+      val first = s.key
+      s.extraEntry(KindPhase.Prepared)
+      s.tap(1, KRoute.Profile(1), entryKey = first)
+      s.r.h.frame()
+      assertEquals(first, s.boundKey())
+      assertEquals(listOf(RevealAnswer(1, RevealOutcome.Bind(first))), s.answers())
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun aParkedAndAPreparedEntryOfOneKindBindTheNamedOne() = runTest {
+    val s = rig()
+    try {
+      val prepared = s.key
+      val parked = s.extraEntry(KindPhase.Parked)
+      s.tap(1, KRoute.Profile(1), entryKey = parked.nav.id.toString())
+      s.r.h.frame()
+      assertEquals(parked.nav.id.toString(), s.boundKey(), "the parked one was named")
+      assertTrue(s.r.nav.kindController.prepared.any { it.nav.id.toString() == prepared }, "the prepared one stays prepared")
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun anOrdinaryNavigationWithNoRevealBindsTheKindsFirstEntry() = runTest {
+    val s = rig()
+    try {
+      val first = s.key
+      s.extraEntry(KindPhase.Prepared)
+      s.r.nav.navigate(KRoute.Profile(1))
+      s.r.h.frame()
+      assertEquals(first, s.boundKey())
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun aRowWhoseClickOpensAnotherKindIsReportedLoudlyOncePerPair() = runTest {
+    val s = rig(withOrder = true)
+    try {
+      val debug = s.r.nav.kindController.debugErrors
+      s.tap(1, KRoute.Plain)
+      s.r.h.frame()
+      assertEquals(1, debug.size, "$debug")
+      assertTrue(debug.single().contains("revealsPrepared(\"profile\")"), "names the kind on the row: $debug")
+      assertTrue(debug.single().contains("no kind"), "names what the click opened: $debug")
+      // The same pair again: nothing more.
+      s.r.nav.popTop()
+      s.tap(2, KRoute.Plain)
+      s.r.h.frame()
+      assertEquals(1, debug.size, "once per pair")
+      // Another thing opened: a new line, naming the other kind.
+      s.r.nav.popTop()
+      s.tap(3, KRoute.Order(3))
+      s.r.h.frame()
+      assertEquals(2, debug.size, "$debug")
+      assertTrue(debug.last().contains("kind \"order\""), "$debug")
+    } finally {
+      s.r.close()
+    }
+  }
+
+  @Test
+  fun aBindOfTheMarkedKindSaysNothing() = runTest {
+    val s = rig()
+    try {
+      s.tap(1, KRoute.Profile(2))
+      s.r.h.frame()
+      assertTrue(s.r.nav.kindController.debugErrors.isEmpty())
+    } finally {
+      s.r.close()
     }
   }
 

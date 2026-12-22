@@ -17,7 +17,9 @@ package dev.keliver.portal.compose.render
 
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.animation.AnimatedVisibility
+import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.LazyRow
 import dev.keliver.compose.foundation.lazy.items
@@ -200,6 +202,23 @@ class CanvasScopeSemanticsTest {
       )
       Text("c", Modifier.clearAndSetSemantics { contentDescription = "cleared" })
     }
+  }
+
+  /** NF5 B4c: a row marked `revealsPrepared(kind)` draws as the same row without the marker (the marker has no pixels). */
+  @Test fun aRevealsPreparedMarkerDrawsAsIfItWereNotThere() = assertEqualToCompiled(
+    """
+    import dev.keliver.compose.foundation.clickable
+    import dev.keliver.compose.foundation.layout.Row
+    import dev.keliver.nav.core.revealsPrepared
+
+    @Composable
+    fun Case(onOpen: () -> Unit) {
+      Row(Modifier.clickable { onOpen() }.revealsPrepared(OrderKind)) { Text("row") }
+    }
+    """.trimIndent(),
+    binds = mapOf("onOpen" to {}),
+  ) {
+    Row(Modifier.clickable {}) { Text("row") }
   }
 
   /** M1: a literal `item(key = …)` is passed to the guest, which sends it on the wire as the compiled screen does. */

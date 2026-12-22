@@ -1368,7 +1368,12 @@
   </widget>
   <widget tag="502" type="dev.keliver.compose.core.ExtraRetained">
     <property tag="1" name="backHandled" type="kotlin.Int" />
+    <property tag="3" name="revealAnswers" type="kotlin.String" />
+    <property tag="4" name="revealAck" type="kotlin.String" />
     <event tag="2" name="onBack" params="kotlin.String" />
+    <event tag="5" name="reveal" params="kotlin.Int,kotlin.String" nullable="true" />
+    <event tag="6" name="cancelReveal" params="kotlin.Int" nullable="true" />
+    <event tag="7" name="revealLive" params="kotlin.Int" nullable="true" />
     <children tag="1" name="entries" />
   </widget>
   <widget tag="503" type="dev.keliver.compose.core.ExtraRetainedEntry">
@@ -1799,5 +1804,11 @@
     <property name="visibility" type="kotlin.Int" />
     <property name="visible" type="kotlin.Boolean" />
     <property name="zIndexInOverlay" type="kotlin.Float" />
+  </modifier>
+  <modifier tag="519" type="dev.keliver.compose.core.ExtraRevealsPrepared">
+    <property name="kind" type="kotlin.String" />
+  </modifier>
+  <modifier tag="520" type="dev.keliver.compose.core.ExtraEntryKind">
+    <property name="kind" type="kotlin.String" />
   </modifier>
 </schema>

@@ -96,12 +96,14 @@ internal fun <R : Any> KindEntryEmit(
   entryId: String,
   state: KeliverNavEntryState,
   hostBack: Boolean,
+  /** Whether the entry declares its kind's id (NF5 B4c): only where the host declares `keliver.nav.reveal@1`. */
+  declareKind: Boolean,
   content: @Composable () -> Unit,
 ) {
   val entry = item.kindEntry
   if (entry != null) {
     if (entry.phase != KindPhase.Planned) {
-      frame.KindEntry(entryId, state, entry.epoch, hostBack) { entry.node = it }
+      frame.KindEntry(entryId, state, entry.epoch, hostBack, if (declareKind) entry.kind.id else "") { entry.node = it }
     }
     content()
   } else {
@@ -140,7 +142,10 @@ internal fun <R : Any> KindContent(
           LocalKeliverNavEntryShows provides entry.visitShowsState,
           LocalKeliverNavEntryVisit provides entry.epochState,
         ) {
-          env.frame.EpochRoot(epoch) { KindBody(entry, route) }
+          // The screen's name is announced when the bound content goes live (B4e): only while a route is bound, never on the shell
+          // or a parked entry (their route is null), so it is never read for them. Read here, so a title that changes is observed.
+          val paneTitle = if (route != null) entry.kind.paneTitle?.invoke() else null
+          env.frame.EpochRoot(epoch, paneTitle) { KindBody(entry, route) }
         }
       }
       if (context != null) CompositionLocalProvider(context, body) else body()

@@ -96,7 +96,7 @@ class ExtrasLockTest {
    * everything level 4 locked is unchanged.
    */
   @Test fun theEntrySectionIsLockedAtLevelFive() {
-    assertEquals(5, checkedIn.level)
+    assertTrue(checkedIn.level >= 5)
     val section = checkedIn.widgets.getValue("510")
     assertEquals("ExtraEntrySection", section.name)
     assertEquals(5, section.since)
@@ -109,6 +109,57 @@ class ExtrasLockTest {
     assertEquals(4, checkedIn.widgets.getValue("509").since)
     assertEquals(4, checkedIn.widgets.getValue("503").members.getValue("property:3").since)
     assertEquals(4, checkedIn.widgets.getValue("503").members.getValue("property:4").since)
+  }
+
+  /**
+   * NF5 B4a (docs/SHOW_BEFORE_COMPUTE.md 3.2, I13): the reveal's wire is the extras level 6 addition, on the retained container
+   * (tag 502): two JSON-in-string properties (the guest's answers and its newest ack) and three events (`reveal`,
+   * `cancelReveal`, `revealLive`), every one with a default, so an older bundle (which carries the container without them) and
+   * an older host (which never receives them from a guest that checked `keliver.nav.reveal@1`) keep working. What levels 1 to 5
+   * locked is unchanged, and the two JSON shapes are locked as text (U68).
+   */
+  @Test fun theRevealWireIsLockedAtLevelSixWithDefaults() {
+    assertTrue(checkedIn.level >= 6)
+    val container = checkedIn.widgets.getValue("502")
+    assertEquals("ExtraRetained", container.name)
+    assertEquals(1, container.since)
+    for (member in listOf("property:1", "event:2", "children:1")) assertEquals(1, container.members.getValue(member).since, member)
+    val added = mapOf(
+      "property:3" to ("revealAnswers" to "kotlin.String"),
+      "property:4" to ("revealAck" to "kotlin.String"),
+      "event:5" to ("reveal" to "(kotlin.Int,kotlin.String)?"),
+      "event:6" to ("cancelReveal" to "(kotlin.Int)?"),
+      "event:7" to ("revealLive" to "(kotlin.Int)?"),
+    )
+    for ((key, nameAndType) in added) {
+      val m = container.members.getValue(key)
+      assertEquals(nameAndType.first, m.name, key)
+      assertEquals(nameAndType.second, m.type, key)
+      assertEquals(6, m.since, key)
+      assertTrue(m.default, "${m.name} has a default: an older bundle's container carries none of it")
+    }
+    assertTrue(checkedIn.jsonShapes.getValue("widget:502:property:3").contains("\"noNavigation\""))
+    assertTrue(checkedIn.jsonShapes.getValue("widget:502:property:4").contains("\"e\""))
+    // Level 5 is as B0b locked it.
+    assertEquals(5, checkedIn.widgets.getValue("510").since)
+  }
+
+  /**
+   * NF5 B4c (docs/SHOW_BEFORE_COMPUTE.md 3.2): the click's two markers are the extras level 7 addition, both new modifiers (so no
+   * existing extra changed: an entry's bytes, and every widget's, are what level 6 locked): a row's `revealsPrepared(kind)` (519)
+   * and an entry's `kind` (520). Each takes its kind as the id text.
+   */
+  @Test fun theRevealMarkersAreLockedAtLevelSeven() {
+    assertTrue(checkedIn.level >= 7)
+    for ((tag, name) in listOf("519" to "ExtraRevealsPrepared", "520" to "ExtraEntryKind")) {
+      val m = checkedIn.modifiers.getValue(tag)
+      assertEquals(name, m.name)
+      assertEquals(7, m.since, name)
+      assertEquals("kotlin.String", m.members.getValue("property:kind").type, name)
+    }
+    // Nothing level 6 locked moved: the container's reveal wire and the entry's four members keep their levels.
+    assertEquals(6, checkedIn.widgets.getValue("502").members.getValue("event:5").since)
+    assertEquals(setOf("property:1", "property:2", "property:3", "property:4", "children:1"), checkedIn.widgets.getValue("503").members.keys)
   }
 
   @Test fun aFreshLockIsLevelOne() {
@@ -203,7 +254,15 @@ class ExtrasLockTest {
   /** U68: 511's `actions` and 505's `transition` carry JSON the member type cannot show; their declared shape is locked as text. */
   @Test fun aChangeOfAJsonInStringMembersShapeIsRefused() {
     assertEquals(
-      setOf("modifier:511:property:actions", "modifier:516:property:fling", "modifier:518:property:boundsTransform", "widget:505:property:2"),
+      setOf(
+        "modifier:511:property:actions",
+        "modifier:516:property:fling",
+        "modifier:518:property:boundsTransform",
+        // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
+        "widget:502:property:3",
+        "widget:502:property:4",
+        "widget:505:property:2",
+      ),
       checkedIn.jsonShapes.keys,
     )
     // 518's boundsTransform holds no JSON today: its empty shape means a later spec in it is refused and needs a new member.

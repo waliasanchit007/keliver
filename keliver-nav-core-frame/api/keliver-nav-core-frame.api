@@ -1,13 +1,18 @@
-public final class dev/keliver/nav/core/CoreKeliverNavFrame : dev/keliver/nav/KeliverNavKindFrame {
+public final class dev/keliver/nav/core/CoreKeliverNavFrame : dev/keliver/nav/KeliverNavRevealFrame {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/nav/core/CoreKeliverNavFrame;
 	public fun DeclaredEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun Entry (ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun EntryContent (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public fun EpochRoot (ILkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun EpochRoot (ILjava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun HostEntry (Ljava/lang/String;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun HostStack (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
-	public fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun KindEntry (Ljava/lang/String;Ldev/keliver/nav/KeliverNavEntryState;IZLjava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public fun RevealStack (ILkotlin/jvm/functions/Function1;Ldev/keliver/nav/KeliverNavRevealStackParams;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public fun Stack (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/keliver/nav/core/RevealsPreparedKt {
+	public static final fun revealsPrepared (Ldev/keliver/Modifier;Ldev/keliver/nav/KeliverNavKind;)Ldev/keliver/Modifier;
 }
 

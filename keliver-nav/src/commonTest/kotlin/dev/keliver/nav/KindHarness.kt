@@ -46,10 +46,13 @@ internal class KNode(var name: String) {
   var state: KeliverNavEntryState? = null
   var epoch: Int? = null
 
+  /** The pane title the content root was given (an epoch root only); null: none. */
+  var pane: String? = null
+
   fun dump(): String {
     val tag = when {
       state != null -> "[${state!!.name.first()}$epoch]"
-      epoch != null -> "($epoch)"
+      epoch != null -> "($epoch${if (pane != null) " \"$pane\"" else ""})"
       else -> ""
     }
     return name + tag + (if (children.isEmpty()) "" else children.joinToString(",", "[", "]") { it.dump() })
@@ -104,7 +107,7 @@ internal object KFrame : KeliverNavKindFrame {
   override fun Entry(visible: Boolean, content: @Composable () -> Unit) = HostEntry("", false, content)
 
   @Composable
-  override fun KindEntry(entryId: String, state: KeliverNavEntryState, epoch: Int, hostBack: Boolean, onNode: (Any) -> Unit) {
+  override fun KindEntry(entryId: String, state: KeliverNavEntryState, epoch: Int, hostBack: Boolean, kind: String, onNode: (Any) -> Unit) {
     ComposeNode<KNode, Applier<*>>(
       factory = { KNode("entry") },
       update = {
@@ -126,7 +129,7 @@ internal object KFrame : KeliverNavKindFrame {
         set(state) { this.state = it }
         set(epoch) { this.epoch = it }
       },
-      content = { EpochRoot(epoch, content) },
+      content = { EpochRoot(epoch, null, content) },
     )
   }
 
@@ -134,8 +137,15 @@ internal object KFrame : KeliverNavKindFrame {
   override fun EntryContent(content: @Composable () -> Unit) = content()
 
   @Composable
-  override fun EpochRoot(epoch: Int, content: @Composable () -> Unit) {
-    ComposeNode<KNode, Applier<*>>(factory = { KNode("epoch") }, update = { set(epoch) { this.epoch = it } }, content = content)
+  override fun EpochRoot(epoch: Int, paneTitle: String?, content: @Composable () -> Unit) {
+    ComposeNode<KNode, Applier<*>>(
+      factory = { KNode("epoch") },
+      update = {
+        set(epoch) { this.epoch = it }
+        set(paneTitle) { pane = it }
+      },
+      content = content,
+    )
   }
 }
 

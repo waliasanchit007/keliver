@@ -66,6 +66,8 @@ public interface KeliverNavKindFrame : KeliverNavHostFrame {
     state: KeliverNavEntryState,
     epoch: Int,
     hostBack: Boolean,
+    /** The id of the entry's kind where the host declares `keliver.nav.reveal@1` (NF5 B4c), so a row marked `revealsPrepared(kind)` finds it; "" otherwise. */
+    kind: String,
     onNode: (Any) -> Unit,
   )
 
@@ -90,9 +92,13 @@ public interface KeliverNavKindFrame : KeliverNavHostFrame {
   @Composable
   public fun EntryContent(content: @Composable () -> Unit)
 
-  /** The content's only root: it carries the [epoch] the content below it was composed for. */
+  /**
+   * The content's only root: it carries the [epoch] the content below it was composed for, and [paneTitle], the screen's name
+   * for a screen reader ([KeliverNavKind.paneTitle]) while a route is BOUND to the entry; null for the shell, a parked entry and
+   * a kind with no title. A frame that can put a pane title on its root does so here, and sends nothing more for a null one.
+   */
   @Composable
-  public fun EpochRoot(epoch: Int, content: @Composable () -> Unit)
+  public fun EpochRoot(epoch: Int, paneTitle: String?, content: @Composable () -> Unit)
 }
 
 /**

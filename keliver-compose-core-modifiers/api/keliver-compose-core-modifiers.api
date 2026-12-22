@@ -33,6 +33,10 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraDrawWithC
 	public abstract fun getOnSize ()I
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraEntryKind : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getKind ()Ljava/lang/String;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraFocusManager : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getManager ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public abstract fun getOnReport ()I
@@ -87,6 +91,10 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraProgressS
 	public abstract fun getRangeStart ()F
 	public abstract fun getSteps ()I
 	public abstract fun getValue ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraRevealsPrepared : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getKind ()Ljava/lang/String;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraScrollable : dev/keliver/Modifier$UnscopedElement {

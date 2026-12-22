@@ -68,6 +68,15 @@ internal val Recognized.kinds: List<KindDeclaration> get() = file?.let(KindSynta
 
 internal object KindSyntax {
   /** The kind declarations a file makes at its top level, in order. */
+  /**
+   * The kind names [file] itself makes visible: its own declarations and its imports (an alias counts under its alias). A row
+   * marked `revealsPrepared(Name)` written into [file] compiles only when `Name` is one of them (the opt-in import and
+   * `@OptIn` of the kind's own API are the author's, as for any other use).
+   */
+  fun visibleNames(file: KtFile): Set<String> =
+    declarations(file).map { it.property }.toSet() +
+      file.importDirectives.mapNotNull { d -> d.aliasName ?: d.importedFqName?.shortName()?.asString() }
+
   fun declarations(file: KtFile): List<KindDeclaration> = file.declarations.filterIsInstance<KtProperty>().mapNotNull(::declaration)
 
   private fun declaration(p: KtProperty): KindDeclaration? {

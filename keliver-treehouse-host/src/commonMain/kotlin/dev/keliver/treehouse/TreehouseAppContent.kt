@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, dev.keliver.RedwoodCodegenApi::class)
 
 package dev.keliver.treehouse
 
@@ -30,6 +30,7 @@ import dev.keliver.treehouse.Content.State
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import dev.keliver.widget.EventBatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -632,6 +633,8 @@ private class EventBridge(
 
   /** Send an event from the UI to Zipline. */
   override fun sendEvent(uiEvent: UiEvent) {
+    // NF5 B4c: inside EventBatch.together (a reveal and the click it belongs to) the events leave as ONE Zipline task.
+    if (EventBatch.take(this, uiEvent, ::sendTogether)) return
     // Send UI events on the zipline dispatcher.
     val dispatcher = this.ziplineDispatcher ?: return
     val bindingScope = this.bindingScope ?: return
@@ -642,4 +645,31 @@ private class EventBridge(
       delegate?.sendEvent(event)
     }
   }
+
+  /** The events of one [EventBatch], in the order they were sent, in a single task: no guest frame can run between them. */
+  private fun sendTogether(events: List<Any>) {
+    val dispatcher = this.ziplineDispatcher ?: return
+    val bindingScope = this.bindingScope ?: return
+    bindingScope.launch(dispatcher) {
+      deliverEach(events) { uiEvent -> delegate?.sendEvent((uiEvent as UiEvent).toProtocol()) }
+    }
+  }
+}
+
+/**
+ * Sends each of [events] with [send], in order, each on its own: one that throws (the guest failing on a `reveal`) does not take
+ * the ones after it (the click) with it. The first failure is rethrown after the last event, the others suppressed under it, so
+ * nothing is swallowed.
+ */
+internal fun <E> deliverEach(events: List<E>, send: (E) -> Unit) {
+  var failure: Throwable? = null
+  for (event in events) {
+    try {
+      send(event)
+    } catch (t: Throwable) {
+      if (t is kotlinx.coroutines.CancellationException) throw t
+      if (failure == null) failure = t else failure.addSuppressed(t)
+    }
+  }
+  if (failure != null) throw failure
 }

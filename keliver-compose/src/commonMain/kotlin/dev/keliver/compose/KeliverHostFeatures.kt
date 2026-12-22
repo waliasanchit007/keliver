@@ -53,6 +53,20 @@ public object KeliverHostFeatures {
   public const val NAV_RETAINED_CONTAINER_2: String = "keliver.nav.retainedContainer@2"
 
   /**
+   * NF5 B4 (docs/SHOW_BEFORE_COMPUTE.md 3.2, I8, I13): the retained container runs the reveal protocol: it sends
+   * `reveal`, `cancelReveal` and `revealLive` to the guest and reads its `revealAnswers` and `revealAck`. **Requires
+   * [NAV_RETAINED_CONTAINER_2]** (the reveal acts on the entry states and epochs `@2` adds): a host that declares this without
+   * `@2` is treated as declaring neither, and keliver-nav checks both before it sends a reveal-related property or
+   * marks a row. That a host without it never receives the new properties holds because of MS4-23's manifest gate (extras level
+   * 6), as for `@2`. No host template declares it yet (NF5 B4f declares it, after the iOS check).
+   *
+   * **A host must not declare this before NF5 B4d.** Until then the container sends and reads the reveal's wire but draws
+   * nothing for it and takes no back for it, so a guest would answer reveals nobody shows. Like the whole object, it is behind
+   * [ExperimentalKeliverHostFeaturesApi]: declaring it is an explicit opt-in.
+   */
+  public const val NAV_REVEAL_1: String = "keliver.nav.reveal@1"
+
+  /**
    * Gate A's press signal (NF3, prototype): the host renders the press modifier and sends its
    * events.
    */
@@ -145,6 +159,7 @@ public object KeliverHostFeatures {
   public val requirements: Map<String, Set<String>> = mapOf(
     NAV_RETAINED_CONTAINER_1 to emptySet(),
     NAV_RETAINED_CONTAINER_2 to emptySet(),
+    NAV_REVEAL_1 to setOf(NAV_RETAINED_CONTAINER_2),
     PRESS_1 to emptySet(),
     CACHED_FRAME_1 to emptySet(),
     FRAME_SCOPE_1 to setOf(CACHED_FRAME_1),
