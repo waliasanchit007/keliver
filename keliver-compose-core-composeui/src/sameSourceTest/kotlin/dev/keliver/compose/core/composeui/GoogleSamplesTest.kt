@@ -38,6 +38,7 @@ class GoogleSamplesTest {
   @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   @Test
   fun everyCompilingGoogleSampleMatchesNativeCompose() {
+    if (!corpusEnabled()) return println("google samples: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
     assertEquals(nativeGoogleSamples.map { it.id }, guestGoogleSamples.map { it.id }, "the two copies list the same samples")
     val results = nativeGoogleSamples.indices.map { i ->
       val id = nativeGoogleSamples[i].id
