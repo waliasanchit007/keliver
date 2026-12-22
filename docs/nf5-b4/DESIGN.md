@@ -106,25 +106,52 @@ the kind declaration itself is B2's. No other app code changes.
   it would serialize every event on the UI thread to read its tag. The generated renderer already holds the exact lambda Compose calls
   for a real click (never for a press a scroll cancelled, a press that left the row, a disabled row, or a tap on a child), so it wraps
   just two of them: the `clickable` modifier's `onClick` and a widget's own `onClick` event, in `RevealClick.click`
-  (`RevealClick.kt`). A widget with no mark gets the handler itself (`revealingClick` returns it, so Compose sees the same lambda); a
-  chain with no mark allocates nothing. Only a group that lists `RevealsPrepared` in `extraModifiers` (core) is emitted this way.
+  (`RevealClick.kt`). A widget with no mark gets the handler itself (`revealingClick` returns the same lambda instance, so Compose
+  sees no change); finding that out allocates nothing (`markOf` scans the chain with one shared non-capturing lambda, and
+  `revealOf` reads the list `applyGenerated` already collected, by index; `RevealClickAllocationTest` counts bytes). Only a group
+  that lists `RevealsPrepared` in `extraModifiers` (core) is emitted this way.
+- **Groups with no hook** (review of #552): a marked widget of any group that does not list `RevealsPrepared` never reveals, and the
+  mark travels for nothing. Today: **`gatea`** (the Gate A profile: 20 click handlers; not a shipped group) and
+  **`material3-overlays`** (3: its menu items). `coil`, `icons-*`, `values`, `root`, `pickers` and `llms` have no click. The
+  generator prints a note for such a group when it generates (`revealHookNote`, tested), so adding a group with a click names it.
 - **The one task is `EventBatch.together`** (keliver-widget), not `UiEventSink.sendEvents(first, second)`: the container, in
   keliver-compose-core-composeui, cannot reach the sink (protocol-host is not a main dependency of the renderer module). A sink that
   can send several events in one task takes them from the open batch (`TreehouseAppContent`'s bridge does, one `launch`); one that
-  cannot sends them in order, one by one, which is what every other host did already.
+  cannot sends them in order, one by one, which is what every other host did already. `EventBatch` is behind `@RedwoodCodegenApi`
+  (infrastructure, not for apps) and `isOpen` is internal. **The proof is at the real Zipline dispatcher**
+  (`FrameTapWiringTest`, `TreehouseTester(wrapZiplineDispatcher = …)`): two events of one batch are ONE dispatch; without
+  `sendTogether` it is two and the test fails. Each event of the batch is delivered on its own (`deliverEach`): a guest that throws on
+  `reveal` does not take the click with it, and the first failure is rethrown after the last event.
+- **A click that arrives while an entry is inert is DROPPED** (`clickWithReveal`: `Skipped("outstanding")` and the machine inert, in
+  `Revealed`, `Binding` or `Declining`): a keyboard's Enter or a screen reader's click sends no pointer event the container could
+  consume. In `Cancelled` (not inert) it goes to the guest: H4's re-tap after a back. **An unmarked widget under the shell cannot send
+  a click at all**, so no drop is needed for it: its list entry is not placed (no pointer event), its slot has no semantics while the
+  shell is inert (no screen-reader or switch click) and refuses focus (no keyboard Enter); a test reads the merged tree.
 - **The entry's kind is a modifier of the entry (`ExtraEntryKind`, tag 520), not a property.** 3.2 says "that kind's entry" but nothing
   on the wire named it. A property of `ExtraRetainedEntry` would be sent, as its default, with every entry of every app (the generated
   composable sends defaults), breaking "an app without reveals sends the same bytes" (`RevealWireGoldenTest` caught it). The marker is
   sent only where the host declares `keliver.nav.reveal@1`, on the entries of kinds.
-- **`revealsPrepared` is `@Composable`** (`Modifier.revealsPrepared(kind)` in keliver-nav-core-frame): it reads
-  `LocalKeliverNavRevealsPrepared`, which is true only inside a `KeliverNavHost` whose host declares the feature and whose app has
-  kinds. Elsewhere it returns the modifier unchanged.
+- **`revealsPrepared` is an ORDINARY function** (`Modifier.revealsPrepared(kind)` in keliver-nav-core-frame), not `@Composable`: it
+  works in a plain helper, in `remember { }` and in a chain built outside composition (a test for each).
+  `LocalKeliverNavRevealsPrepared` is deleted (it was never released). It keeps one check, `kind.revealable`: a kind declared
+  `revealable = false` is not marked (the modifier comes back unchanged) and a debug line says so once per kind. The feature check
+  it used to do was redundant: the extras@7 manifest gate means a host that accepts the bundle knows tag 519, and a host without
+  `reveal@1` has `sendReveal == null`, so the click goes alone. **Bytes on a host without the feature:** one element per marked row,
+  tag 519 carrying the kind's id (a short string), nothing on the entries (the kind marker, tag 520, is sent only where the host
+  declares the feature); the host draws nothing from it and sends the click alone, as before (tested: the same bounds, one task of
+  one event). The two wire functions (`revealsPreparedWire`, `entryKindWire`) are behind `@RedwoodCodegenApi` as well as
+  `KeliverExperimentalApi`: an app cannot call them.
+- **The guest binds the key the reveal NAMES** (`KindController.tryBind`: the entry of the kind whose key the outstanding token
+  revealed, else the kind's first). The host picks the prepared entry in its container's order and the guest's list may order
+  differently; tested with two entries of one kind in both orders, and a parked and a prepared one. A row whose click opens another
+  kind is reported on the guest, loudly, once per pair (kind on the row, what the click opened): the guest does not see which row.
 - **A press is "a click" exactly when Compose says so.** A long press on a `clickable` with no long-click handler still ends in
   `onClick` in Compose, and so reveals here; the schema has no `combinedClickable`/`onLongClick` today, so "a row with a long-press
   handler" cannot be written yet. The `combinedClickable` click is not wrapped (it does not exist in the schema).
 - **A marked row inside a kind's own content (a sub-composition)** finds the container through `LocalRevealHost`, which the
-  container provides around each entry's content; the kind's content is composed under that entry, so it works the same way (not tested
-  here: B4d).
+  container provides around each entry's content; the kind's content is composed under that entry, so it works the same way (tested:
+  `aMarkedRowInsideTheKindsOwnContentReachesTheGuest`). B1's case is tested for real: a click inside the detail after the bind runs the
+  lambda that captured the bound route, not the shell's.
 
 ## 5. Owner questions (each with a recommendation)
 

@@ -197,6 +197,20 @@ fun loadConfig(file: File): Config {
   }
 }
 
+/**
+ * NF5 B4c: the generated renderer reveals a prepared screen from a click only in a group that lists `RevealsPrepared` in its
+ * `extraModifiers` (core). A marked widget of any other group (its `Modifier.revealsPrepared(kind)` travels, the host reads it from
+ * no one) never reveals, silently. This is the note the generator prints for such a group when its renderer has a click to ask
+ * about; null when the group has the hook or has no click.
+ */
+fun revealHookNote(group: String, extraModifiers: List<String>, host: Map<String, String>): String? {
+  if ("RevealsPrepared" in extraModifiers) return null
+  val clicks = host.values.sumOf { text -> Regex("""p_onClick as|\.clickable\(""").findAll(text).count() }
+  if (clicks == 0) return null
+  return "  note: group $group has $clicks click handlers and no reveal hook (RevealsPrepared is not in its extraModifiers): " +
+    "a widget of this group marked Modifier.revealsPrepared never reveals"
+}
+
 /** Everything one generation writes: relative path under an output root → text. */
 class Output(
   val schema: Map<String, String>,
@@ -621,6 +635,7 @@ fun runGroup(args: List<String>): List<String> {
       file.writeText(text)
     }
     println("generated group ${config.group}: level ${out.lock.level}, ${out.lock.widgets.size} widgets, ${out.lock.modifiers.size} modifiers")
+    revealHookNote(config.group, config.extraModifiers, out.host)?.let { println(it) }
     if (out.excludedConstants.isNotEmpty()) println("  *Defaults constants not mirrored (${out.excludedConstants.size}):\n    " + out.excludedConstants.joinToString("\n    "))
     if (out.carriedDeprecations.isNotEmpty()) println("  *Defaults constants Compose deprecates, carried as warnings (${out.carriedDeprecations.size}):\n    " + out.carriedDeprecations.joinToString("\n    "))
     if (out.errorStubs.isNotEmpty()) println("  error stubs: ${stubCounts(out.errorStubs)}; ${out.skippedStubs.size} skipped (no guest receiver type, or a standard-library name)")
