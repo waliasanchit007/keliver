@@ -76,7 +76,8 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
     reveal: KeliverNavRevealStackParams,
     content: @Composable () -> Unit,
   ) {
-    RetainedStack(backHandled, onBack, reveal.wire, reveal.events, content)
+    // Not started (no row marked yet): the reveal's members stay unset, as in HostStack, on the very same node.
+    RetainedStack(backHandled, onBack, if (reveal.started) reveal.wire else null, if (reveal.started) reveal.events else null, content)
   }
 
   @Composable
@@ -222,24 +223,35 @@ private fun RetainedStack(
         recordChanged()
         widget.onBack(it)
       }
-      if (wire != null) {
-        set(wire.answers) {
+      // The reveal's five members: always the same five `set` calls (the slots of an update must not change with a condition), but
+      // each does nothing while its value is null, so a stack whose reveal has not started sends what a plain one sends, and the
+      // first marked row sets all five on the same node.
+      set(wire?.answers) {
+        if (it != null) {
           recordChanged()
           widget.revealAnswers(it)
         }
-        set(wire.ack) {
+      }
+      set(wire?.ack) {
+        if (it != null) {
           recordChanged()
           widget.revealAck(it)
         }
-        set(reveal) {
+      }
+      set(reveal) {
+        if (it != null) {
           recordChanged()
           widget.reveal(it)
         }
-        set(cancel) {
+      }
+      set(cancel) {
+        if (it != null) {
           recordChanged()
           widget.cancelReveal(it)
         }
-        set(live) {
+      }
+      set(live) {
+        if (it != null) {
           recordChanged()
           widget.revealLive(it)
         }

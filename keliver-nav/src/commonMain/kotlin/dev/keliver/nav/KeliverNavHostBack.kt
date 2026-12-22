@@ -233,7 +233,10 @@ internal fun <T : Any> HostRetainedEntries(
   }
   if (reveal != null) {
     // Read here, in the composition that declares the entries' states, so the answer leaves in the same batch (3.2).
-    reveal.frame.RevealStack(handled.intValue, onBack, KeliverNavRevealStackParams(reveal.wire(), reveal.events), stack)
+    // Until the first row is marked the wire is not read (no state of the engine's is observed) and the frame is told it has not
+    // started: the container is then emitted as HostStack emits it, on the same node the started one is.
+    val started = reveal.started()
+    reveal.frame.RevealStack(handled.intValue, onBack, KeliverNavRevealStackParams(if (started) reveal.wire() else NotStartedWire, reveal.events, started), stack)
   } else {
     frame.HostStack(handled.intValue, onBack, stack)
   }
@@ -248,7 +251,12 @@ internal class RevealStackHook(
   val frame: KeliverNavRevealFrame,
   val events: KeliverNavRevealEvents,
   val wire: () -> KeliverNavRevealWire,
+  /** Whether a row of a kind was marked `revealsPrepared` (snapshot state, read in composition): the wire starts with the first. */
+  val started: () -> Boolean = { true },
 )
+
+@OptIn(ExperimentalKeliverNavKindApi::class)
+private val NotStartedWire = KeliverNavRevealWire("", "")
 
 /**
  * The frame's entry, with `hostBack` read here so a handler enabled or disabled recomposes this and

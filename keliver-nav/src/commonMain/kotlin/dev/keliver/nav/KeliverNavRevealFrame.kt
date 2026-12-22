@@ -78,8 +78,15 @@ public class KeliverNavRevealStackParams internal constructor(
   public val wire: KeliverNavRevealWire,
   /** Forward the container's `reveal`, `cancelReveal` and `revealLive` events to it. */
   public val events: KeliverNavRevealEvents,
+  /**
+   * Whether the reveal's wire has started: false until the first row marked `revealsPrepared` is made. While false, emit the
+   * container exactly as [KeliverNavKindFrame.HostStack] does (set none of the five reveal members, wire and events included) and
+   * set them all once it turns true, on the SAME node: the container is one call site, so nothing is recreated. A frame that
+   * ignores this is correct but sends the reveal's members from the start.
+   */
+  public val started: Boolean = true,
 ) {
-  override fun toString(): String = "KeliverNavRevealStackParams($wire)"
+  override fun toString(): String = "KeliverNavRevealStackParams($wire, started=$started)"
 }
 
 /**

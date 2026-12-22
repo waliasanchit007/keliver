@@ -27,15 +27,24 @@ NF5_MAIN="$APP/src/jsMain/kotlin/device/Main.kt"
 NF5_OFF='^private const val NF5_PREPARE_ITEM_KIND = false$'
 NF5_ON='private const val NF5_PREPARE_ITEM_KIND = true'
 NF5_SAVED="$EV/Main.kt.before-nf5-kind"
-nf5_restore() { [ -f "$NF5_SAVED" ] && cp "$NF5_SAVED" "$NF5_MAIN"; return 0; }
+# NF5 B4f: the same bundle also reveals: the list's rows carry `.revealsPrepared(ItemKind)` and the kind is revealable (logic/InventoryApp.kt).
+NF5_LOGIC="$APP/src/jsMain/kotlin/logic/InventoryApp.kt"
+NF5_REVEAL_OFF='^internal const val NF5_REVEAL_ITEM_ROW = false$'
+NF5_REVEAL_ON='internal const val NF5_REVEAL_ITEM_ROW = true'
+NF5_LOGIC_SAVED="$EV/InventoryApp.kt.before-nf5-kind"
+nf5_restore() { [ -f "$NF5_SAVED" ] && cp "$NF5_SAVED" "$NF5_MAIN"; [ -f "$NF5_LOGIC_SAVED" ] && cp "$NF5_LOGIC_SAVED" "$NF5_LOGIC"; return 0; }
 cp "$NF5_MAIN" "$NF5_SAVED"
+cp "$NF5_LOGIC" "$NF5_LOGIC_SAVED"
 # device.sh's own cleanup still runs; the flag is put back first, so that a leg that dies here leaves the work copy as it was.
 trap 'nf5_restore; cleanup' EXIT
 if grep -q "$NF5_OFF" "$NF5_MAIN"; then
   sed "s/$NF5_OFF/$NF5_ON/" "$NF5_SAVED" > "$NF5_MAIN"
 fi
-if grep -qx "$NF5_ON" "$NF5_MAIN"; then
-  ok "NF5-K0: the item kind's preparation is on, for one bundle"
+if grep -q "$NF5_REVEAL_OFF" "$NF5_LOGIC"; then
+  sed "s/$NF5_REVEAL_OFF/$NF5_REVEAL_ON/" "$NF5_LOGIC_SAVED" > "$NF5_LOGIC"
+fi
+if grep -qx "$NF5_ON" "$NF5_MAIN" && grep -qx "$NF5_REVEAL_ON" "$NF5_LOGIC"; then
+  ok "NF5-K0: the item kind's preparation and its reveal row are on, for one bundle"
   if adb -s "$SERIAL" uninstall "$PROD_ID" > /dev/null 2>&1; adb -s "$SERIAL" install "$APK" > "$EV/install-prod-host-nf5-kind.log" 2>&1; then
     ok "NF5-K0: the production host built for the relay is installed again (W3's static host and M0's benchmark build are gone, its data with them)"
     if portal_up "$APP" "$EV/relay-A-nf5-kind.log"; then
@@ -46,7 +55,18 @@ if grep -qx "$NF5_ON" "$NF5_MAIN"; then
         launch prod "$EV/logcat-prod-nf5-kind.txt"
         grep -q "$HOST_TAG: codeLoadSuccess" "$EV/logcat-prod-nf5-kind.txt" \
           && ok "NF5-K0: the kind's signed bundle loaded (codeLoadSuccess)" || bad "NF5-K0: the kind's bundle did not load"
-        drive kind Stockroom K; fold "NF5-K0..K5: prepare, tap, the item's own data, back (parked 1), another item, back (parked 2)" $?
+        KELIVER_NF5_REVEAL=1 drive kind Stockroom K; fold "NF5-K0..K6: prepare, tap a MARKED row, the item's own data, back (parked 1), another item, back (parked 2), a back right after a tap, the row again" $?
+        # NF5 B4f: the host's own counts (KeliverReveal.kt): one line, logged when the app goes to the background.
+        adb -s "$SERIAL" shell input keyevent KEYCODE_HOME > /dev/null 2>&1; sleep 3
+        adb -s "$SERIAL" logcat -d -s KeliverReveal:I > "$EV/nf5-kind-reveal-counts.txt" 2>&1
+        NF5_LINE="$(grep -o 'reveal: live=.*' "$EV/nf5-kind-reveal-counts.txt" | tail -1)"
+        # Read as text: live at least once (a marked tap whose bind came live), no timeout of either kind, and nothing declined for
+        # another kind (every marked row opens the item kind). `notPrepared` skips are allowed: a tap before the preparation ended.
+        if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
+          ok "NF5-K7: the host's counts: $NF5_LINE"
+        else
+          bad "NF5-K7: the host's counts line is missing or wrong (want live>=1, timeout=0 cancelTimeout=0, no declined[item:otherKind]): '${NF5_LINE:-none}' (nf5-kind-reveal-counts.txt)"
+        fi
       else
         bad "NF5-K0: the kind's bundle did not publish: $(tail -2 "$EV/publish-nf5-kind.log" | tr '\n' ' ')"
       fi

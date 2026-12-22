@@ -413,6 +413,11 @@ for f in "$TEMPLATES"/src/iosMain/kotlin/*.kt; do
 done
 # NF5 H0: the app's line's KeliverLine.kt, and the release identity (checked above).
 subst "$LINE_SRC/KeliverLine.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverLine.kt"
+# NF5 B4f: the 0.5 line's reveal (counts and the screen reader's change; HostFeatures.kt declares keliver.nav.reveal@1 for it).
+# The 0.4 line has none, and its output is unchanged.
+if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
+  subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverReveal.kt"
+fi
 # MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
 # directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../ios" ]; then
@@ -420,6 +425,15 @@ if [ -d "$LINE_SRC/../ios" ]; then
     subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi
+# NF5 B4f: the reveal counts' timing mark, in the timing set (Debug, Benchmark) or the notiming set (everything else), so a release
+# build builds no mark text. The 0.4 line has no ios-timing/ or ios-notiming/, and its output is unchanged.
+for set in timing notiming; do
+  if [ -d "$LINE_SRC/../ios-$set" ]; then
+    for f in "$LINE_SRC"/../ios-$set/*.kt; do
+      subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    done
+  fi
+done
 subst "$PH_SRC/main/kotlin/ReleaseIdentity.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/ReleaseIdentity.kt"
 # Pure Kotlin shared with the JVM target that runs its checks (K2: RequestPolicy), and the
 # simulator tests of HostHttp (B2: iosTest).

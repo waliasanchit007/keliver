@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 7,
+  "level": 8,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -866,6 +866,18 @@
           "type": "kotlin.String",
           "since": 7,
           "default": false
+        }
+      }
+    },
+    "521": {
+      "name": "ExtraRevealBack",
+      "since": 8,
+      "members": {
+        "property:enabled": {
+          "name": "enabled",
+          "type": "kotlin.Boolean",
+          "since": 8,
+          "default": true
         }
       }
     }

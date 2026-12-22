@@ -1084,6 +1084,13 @@ class Emitter(
       if (reconcile) {
         body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
       }
+      // NF5 B3b follow-up: a window's own motion is "user input active" while it moves, as a scroll container's is: a menu's
+      // `scrollState`, a sheet's drag (from its handle) and settle. Nothing is registered where the host has no HostInput.
+      if (isWindow(w)) {
+        val values = w.called.filter { it.kind == ParamKind.VALUE }.map { it.param.name }
+        if ("scrollState" in values) body.append("      RegisterHostScroll { scrollState.isScrollInProgress }\n")
+        if ("sheetState" in values) body.append("      RegisterHostSheetMotion(sheetState)\n")
+      }
       // MS4-17b: a required factory-made value (TooltipBox's `positionProvider`) has no default to fall back on when its
       // converter does not know the guest's factory (it reported that once and returned null): the widget is not drawn
       // then, but a wrapper still draws what it wraps (the `else` below).
@@ -1107,7 +1114,7 @@ class Emitter(
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
-          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n")
+          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name }, window = isWindow(w))},\n")
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
               // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
@@ -1394,13 +1401,19 @@ class Emitter(
     widgets.filter { it.decl.objectOwner != null }.flatMap { w -> w.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { it.param.type.fq } }.toSet()
   }
 
-  private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList()): String {
+  /** The renderer classes of the `TopAppBar` family whose `navigationIcon` slot hears the reveal's back (`ComposeUiGen…TopAppBar1`). */
+  private val topBarClass = Regex("ComposeUiGen(CenterAligned|Medium|Large)?TopAppBar\\d*")
+
+  private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList(), window: Boolean = false): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
-    val plain = "this@$cls.$n.Render($scope)"
-    val render = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
+    // A window's slot: its children observe the host's input (ScopedChildren.Render), as the window is a root of its own.
+    val plain = "this@$cls.$n.Render($scope${if (window) ", window = true" else ""})"
+    val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
+    // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
+    val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
@@ -1512,6 +1525,16 @@ class Emitter(
     TypeMap.FLOAT_RANGE -> "toRange()"
     else -> "toCompose()"
   }
+
+  /**
+   * Whether [p] opens a window of its own (a menu, a dialog, a sheet): it takes an `onDismissRequest` and the config does not list it
+   * in [Config.notWindows]. The ONE rule: a new overlay in a schema is a window by it, with nothing to add by hand. A window's
+   * renderer renders its slots with `Render(scope, window = true)`: a window is a root the content's one touch observer never sees,
+   * so each child of its slots observes the host's input (`observeHostInput`, no modifier node and no change where the host has none).
+   */
+  fun isWindow(p: Plan.Generated): Boolean =
+    p.decl.spec in config.windows ||
+      (p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT })
 
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names

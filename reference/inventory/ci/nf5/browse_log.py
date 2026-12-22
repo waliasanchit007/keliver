@@ -1,5 +1,5 @@
 """NF5 B2 S10: reads the log of the iOS tap driver's BrowseItems test (m0/ios-tap/AddOne.swift) and says whether the prepared
-item screen behaved: usage `python3 -I browse_log.py <tap log>`; prints one line per step and exits 0 only if all of K0..K5 are
+item screen behaved: usage `python3 -I browse_log.py <tap log>`; prints one line per step and exits 0 only if all of K0..K6 are
 there, in order, with the counts the scenario must give. Device-free: browse_log_test.py feeds it logs.
 
 The lines it reads (the test prints them; a failed XCTAssert stops the test before the later ones):
@@ -9,18 +9,21 @@ The lines it reads (the test prints them; a failed XCTAssert stops the test befo
   BrowseItems: K3 back: Prepared item screen: parked 1, disposed 0, leaked 0
   BrowseItems: K4 opened Oat milk 1L: On hand: 24, MILK-010 · Cold room, No adjustments yet; nothing of Espresso beans
   BrowseItems: K5 back: Prepared item screen: parked 2, disposed 0, leaked 0
+  BrowseItems: K6 back right after the tap: the list, none of the item's data; the row again: On hand: 13, BEAN-001 · Aisle 1
 """
 
 import re
 import sys
 
 COUNTS = re.compile(r"Prepared item screen: parked (\d+), disposed (\d+), leaked (\d+)")
-STEPS = ["K0", "K1", "K2", "K3", "K4", "K5"]
+STEPS = ["K0", "K1", "K2", "K3", "K4", "K5", "K6"]
 # What each step's line must contain (K0, K3 and K5 are read for their counts below).
 MUST = {
     "K1": ["On hand: 12", "BEAN-001 · Aisle 1", "No adjustments yet"],
     "K2": ["On hand: 13"],
     "K4": ["On hand: 24", "MILK-010 · Cold room", "No adjustments yet", "nothing of Espresso beans"],
+    # NF5 B4f: a back right after a tap on a marked row, then the row again (AddOne.swift's K6).
+    "K6": ["the list", "none of the item's data", "On hand: 13", "BEAN-001 · Aisle 1"],
 }
 # parked after K0, K3, K5; nothing is ever disposed or leaked.
 PARKED = {"K0": 0, "K3": 1, "K5": 2}

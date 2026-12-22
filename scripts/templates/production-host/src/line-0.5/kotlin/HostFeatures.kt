@@ -46,8 +46,10 @@ internal object HostFeatures {
 
   private fun baseFeatures(): Set<String> = setOf(
     // NF5 B0: the retained container (core's tags 502/503) applies a guest's entry states with the epoch rule, and measures
-    // a Prepared entry while idle without placing it. Not `retainedContainer@1`: that level is the host's back wiring
-    // (LocalHostBackDispatcher), which TreehouseContent does not provide yet, so no template declares it.
+    // a Prepared entry while idle without placing it. Not `retainedContainer@1`: that level is the host's back wiring for a
+    // retained STACK (NF1), which TreehouseContent does not provide. The Android template gives the container the activity's back
+    // dispatcher for the REVEAL's back ONLY, through the reveal's own local (`LocalRevealBackDispatcher`, KeliverPlatformReveal.kt);
+    // `LocalHostBackDispatcher` stays null, so a retained stack's back goes through the guest as it always did, and no template declares @1.
     "keliver.nav.retainedContainer@2",
     // MS4-04: each unknown tag a loaded bundle uses is reported once (reason schema-mismatch).
     "keliver.schemaMismatchReports@1",
@@ -67,6 +69,12 @@ internal object HostFeatures {
     // pointer of the content), when the system warns about memory (PlatformMemorySignals) and when the app is in front or in the
     // background (KeliverLine.kt's KeliverHostSignals, from the lifecycle). Declared because all three are sent.
     "keliver.hostSignals@1",
+    // NF5 B4f: the reveal. The container (core composeui's retained container; tags 511 to 521) draws a prepared screen at once
+    // when a row marked `revealsPrepared(kind)` is tapped, takes the input and the back for it and reads the lifecycle's STARTED
+    // itself; KeliverReveal.kt counts what happened and the platform file gives it the activity's back dispatcher on Android and
+    // tells VoiceOver once the bound screen is drawn on iOS. Requires retainedContainer@2 (declared above; HostFeaturesTemplateTest
+    // holds both). Declared here and in no other place: a host that does not do all of this must not declare it.
+    "keliver.nav.reveal@1",
   )
 
   /**

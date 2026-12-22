@@ -89,7 +89,7 @@ val ItemKind = KeliverNavKind.simple<Route, Route.Item>(
   match = { it as? Route.Item },
   dataArrives = KeliverNavDataArrives.Arguments,   // the item is in memory: the route's id is all the screen needs
   samples = listOf(Route.Item("bean-dark"), Route.Item("milk-oat")),
-  revealable = false,                              // nothing is awaited, so there is nothing to reveal early
+  revealable = NF5_REVEAL_ITEM_ROW,                // false as shipped: nothing is awaited, so there is nothing to reveal early
 ) { route ->
   ItemScreen(itemBindings(LocalInventoryState.current, route?.id, currentKeliverNavController<Route>()))
 }
@@ -200,10 +200,11 @@ entry; it is not parked afterwards).
   changed for `quietMillis` (300), guest changes pushing the opening back by at most `maxWaitMillis` (1000), **and no touch is
   down and no fling runs** (the host observes every pointer of the content, a nested scroll included, and a lift stays
   "active" for two frames so that the fling it starts is running by then). **Touches inside the shipped overlays
-  (`DropdownMenu`, `AlertDialog`, `ModalBottomSheet`, `BasicAlertDialog`, `ExposedDropdownMenu`) are not seen yet** (each is a
-  window of its own that the root observer never sees); **flings inside them are** (their scroll containers register with the
-  host). So a preparation call can still start while a finger is on a menu item, and that item's click can wait behind it.
-  The follow-up is costed in `DESIGN.md` 3.4. A memory warning drops all kinds and holds for
+  (`DropdownMenu`, `ExposedDropdownMenu`, `AlertDialog`, `BasicAlertDialog`, `ModalBottomSheet`, and the picker dialogs) are seen
+  too**: each is a window of its own that the root observer never sees, so the generated renderer of a window has each guest
+  widget in its slots observe the same input (a touch, a drag, a window that closes under the finger, two windows open). Nothing is
+  written in the app for it. A menu's own scroll and a sheet's drag from its handle count as input while they move. What is
+  not seen: the chrome Material draws around the guest's widgets (the scrim, a dialog's padding); a preparation call can still start then. A memory warning drops all kinds and holds for
   60 s or until the next return to the front; the background drops all kinds. The host sends these **only while an app has a
   gate installed** and only on a change (a tap is two messages, a fling two; while a touch or fling goes on the host repeats
   "active" every 10 s, and the gate treats 30 s without one as idle again, so a real two-minute hold still holds). **"Background"
@@ -238,13 +239,52 @@ unpublished); the portal reading and writing a simple kind's declaration with 0 
 memory and background signals from a host that declares `keliver.hostSignals@1` (the 0.5 templates do). Preparation stays **off by
 default** in the reference app until it is measured on a phone (B5).
 
+**Has, for a screen that awaits data and a row the app marks** (B4, 2026-12-22): the reveal. A 0.5 host template declares
+`keliver.nav.reveal@1`, so a new 0.5 app needs no host edit; nothing reveals until the app marks a row, and **an app with kinds that
+marks no row costs what it cost without the reveal** (the reveal's wire, the container's place and its pointer bookkeeping start with
+the first marked row; the template gives the reveal's back its own local, so NF1's host back stays off). Everything an app writes
+to reveal ONE screen, **in full** (nothing in the host, no listener, no template edit):
+
+1. **The kind**, in which the screen's data arrives after the tap: `KeliverNavKind.simple(id, match, dataArrives = Fetch or Cache) { route -> … }`
+   (`revealable` is true by default; `dataArrives = Arguments` means nothing is awaited, so there is nothing to reveal early).
+2. **`KeliverNavPrepare(nav, OrderKind)`**, one line on the screen that lists the rows, once its data is there. **Preparation is off
+   until this line is written:** without it every marked tap is counted `skipped[order:notPrepared]` and opens the screen the
+   ordinary way.
+3. **`.revealsPrepared(OrderKind)` on each row that opens it**, one modifier per row (`dev.keliver.nav.core.revealsPrepared`):
+
+```kotlin
+Row(Modifier.clickable { nav.navigate(Route.Order(id)) }.revealsPrepared(OrderKind)) { … }
+```
+
+4. **`Modifier.revealBack()`, only in a custom shell** with its own back button (`KeliverNavBackButton` and a top bar's
+   navigation icon write it themselves).
+
+Each is per screen and opt-in; Compose has none of them. **What could still go:** item 2, if a marked row turned the preparation of
+its kind on by itself; it cannot be done from the modifier (a modifier function is not composable and runs in helpers and `remember`,
+so it knows no screen to prepare for), it would need an owner and lifecycle per row, a hold that survives a lazy list's rows leaving
+and the choice of which kinds win under the limit of two. Costed at about one agent-day, not built (`docs/nf5-b4/DESIGN.md` 4f).
+The kind must be `revealable` and its data must really arrive after the tap; the reference
+app's item screen awaits nothing, so it is `revealable = false` and only its `nf5_kind` CI row switches it on, to exercise the
+protocol, not because a reveal helps that screen. What the host does with
+the mark (the shell at once, input and back held, the bound screen in the frame it is ready, `REVEAL_LIMIT` one second) is
+`docs/nf5-b4/DESIGN.md`. The same apps' host counts it, one line per process, logged when the app goes to the background
+(Android: logcat tag `KeliverReveal`; iOS: **the host's console**, which `xcrun simctl launch --console-pty` and Xcode show, as
+`KeliverReveal: reveal: …`, written through the template's `consoleLine`; the iOS row reads its console file):
+`reveal: live=2 (ms 38 52) timeout=0 cancelTimeout=0 declined[order:noNavigation]=1 skipped[order:notPrepared]=3`, from
+`nav.revealLive(kind, ms)` (tap to live), `nav.revealDeclined(kind, reason)`, `nav.revealSkipped(kind, reason)`,
+`nav.revealTimeout(kind, state)` and `nav.cancelTimeout(kind)`. Two debug failures on the guest, once each, in the debug
+list (`kindController.debugErrors`) and the console: a marked row whose click opened another kind (`otherKind`) and one whose click
+navigated only after a suspend (`lateBind`: the reveal was declined `noNavigation` and the navigation came within a second
+after); the fix for both is not to mark that row.
+
 **Does not have yet:**
-- **The reveal's host half** (B4): `revealable` is declared, and nothing on the host answers a press yet.
+- **The reveal's phone checks** (B4g): the iOS simulator's reveal, back and VoiceOver, and what TalkBack and VoiceOver say.
 - **Sections, `Slot`, a presenter and events, the list kind** (S2, S8): the heavy and list kinds.
 - **The per-visit helpers** (`rememberPerVisit`, `rememberSaveablePerVisit`, `rememberPerVisitLazyListState`): use `remember(id)`.
-- **The host's own park and dispose counts** (SHOW_BEFORE_COMPUTE 3.5): the wire carries neither the kind nor `leaked`; see
-  `DESIGN.md`, "S10 status". The guest's listener has both, and the reference app shows its counts as a line of text in the
-  prepared mode.
+- **The host's own park and dispose counts** (SHOW_BEFORE_COMPUTE 3.5): the entry's kind is on the wire since B4c (tag 520) but
+  `leaked` is not, and the container has no hook for an entry's insertion or removal (`ScopedChildren` is shared by every
+  container); see `DESIGN.md`, "S10 status" and B4f's. The guest's listener has both, and the reference app shows its counts as
+  a line of text in the prepared mode.
 - **Published tests**: `keliver-nav-testing` is not on Maven Central or the local-maven route, so an app's kind tests run only
   where the module is a project dependency.
 

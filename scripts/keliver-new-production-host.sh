@@ -752,6 +752,11 @@ done
 for f in KeliverLine.kt HostFeatures.kt; do
   subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"
 done
+# NF5 B4f: the 0.5 line's reveal (counts, back and the screen reader's change; HostFeatures.kt declares keliver.nav.reveal@1 for
+# it). The 0.4 line has none, and its output is unchanged.
+if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
+  subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/main/kotlin/$PKG_PATH/KeliverReveal.kt"
+fi
 # MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
 # android/ directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../android" ]; then
@@ -759,6 +764,15 @@ if [ -d "$LINE_SRC/../android" ]; then
     subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi
+# NF5 B4f: the reveal counts' timing mark, in the timing set (debug, benchmark) or the notiming set (everything else), so a release
+# build builds no mark text. The 0.4 line has no android-timing/ or android-notiming/, and its output is unchanged.
+for set in timing notiming; do
+  if [ -d "$LINE_SRC/../android-$set" ]; then
+    for f in "$LINE_SRC"/../android-$set/*.kt; do
+      subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
+    done
+  fi
+done
 # MS4-32 slice 2: the optional groups' files (the chosen form of each), under the names without "no-".
 for f in $GROUP_FILES; do
   subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f" | sed 's/^no-//; s/^pickers-level\.kt$/PickersLevel.kt/; s/^overlays-level\.kt$/OverlaysLevel.kt/; s/^pickers\.kt$/PickersGroup.kt/; s/^overlays\.kt$/OverlaysGroup.kt/')"

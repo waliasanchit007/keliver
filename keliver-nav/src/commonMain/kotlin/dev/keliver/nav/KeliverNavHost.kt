@@ -265,9 +265,19 @@ private fun <R : Any> KeliverNavHostImpl(
   // as it always was.
   val revealFrame = kindFrame as? KeliverNavRevealFrame
   val revealHook = if (kindsActive && revealFrame != null && KeliverHostFeatures.NAV_REVEAL_1 in LocalHostFeatures.current) {
+    // The kinds object is made anew by a caller that writes `KeliverNavKinds(...)` in its content: read through the latest, never a key
+    // (a new key would attach a new engine and lose the outstanding token).
+    val latestKinds by rememberUpdatedState(kinds)
     remember(controller, revealFrame) {
       val engine = controller.attachRevealChannel(NoRevealChannel)
-      RevealStackHook(revealFrame, KeliverNavRevealEvents(engine)) { RevealWireCodec.text(engine.wire) }
+      // The wire starts with the first marked row of any kind (Modifier.revealsPrepared): an app with kinds that marks nothing
+      // sends what it sent without the reveal (a reveal can only come from a marked row, so the first mark subsumes the first reveal).
+      RevealStackHook(
+        revealFrame,
+        KeliverNavRevealEvents(engine),
+        wire = { RevealWireCodec.text(engine.wire) },
+        started = { latestKinds?.kinds?.any { it.revealMarked } == true },
+      )
     }
   } else {
     null
@@ -338,7 +348,7 @@ private fun <R : Any> KeliverNavHostImpl(
         prepared = prepared,
         kindAhead = if (kindsActive) kindController.prepared.map { it.nav } else emptyList(),
         kindEmit = if (kindsActive && kindFrame != null) {
-          { item, id, state, hostBack, entryContent -> KindEntryEmit(kindFrame, item, id, state, hostBack, revealHook != null, entryContent) }
+          { item, id, state, hostBack, entryContent -> KindEntryEmit(kindFrame, item, id, state, hostBack, revealHook?.started?.invoke() == true, entryContent) }
         } else {
           null
         },

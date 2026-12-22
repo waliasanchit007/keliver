@@ -427,6 +427,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
    */
   fun tryBind(route: R): NavEntry<R>? {
     val kind = kinds?.kindOf(route) ?: return null
+    reveal?.noteKindBind(kind.id)
     // The entry a reveal NAMES, if one is outstanding and it is of this kind (the host showed that one as the shell); else the
     // kind's first. The host picks by its own container order, this list may order differently.
     val named = reveal?.outstandingEntryKey()
