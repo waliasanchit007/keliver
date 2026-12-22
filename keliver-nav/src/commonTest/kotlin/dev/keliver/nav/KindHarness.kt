@@ -193,6 +193,18 @@ internal class KHarness(val scope: TestScope, isolated: Boolean = false) {
     repeat(frames) { frame() }
   }
 
+  /** True while something waits for a guest frame: a closed gate must leave this false (it waits on state, not frames). */
+  val framesAsked: Boolean get() = clock.hasAwaiters
+
+  /** Moves the test's virtual clock (the idle gate's timer runs on it), then runs what became due. */
+  fun advance(millis: Long) {
+    Snapshot.sendApplyNotifications()
+    scope.testScheduler.advanceTimeBy(millis)
+    scope.runCurrent()
+    Snapshot.sendApplyNotifications()
+    scope.runCurrent()
+  }
+
   /** Runs what is due, no frame (a click's task). */
   fun runTasks() {
     Snapshot.sendApplyNotifications()
