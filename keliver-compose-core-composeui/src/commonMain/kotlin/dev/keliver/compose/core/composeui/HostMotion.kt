@@ -13,8 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
@@ -27,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.widget.compose.LocalHostInput
 import kotlinx.coroutines.flow.collectLatest
 
@@ -36,7 +40,8 @@ import kotlinx.coroutines.flow.collectLatest
  * where the host has none. Used by generated renderers only; an app author writes nothing.
  */
 @Composable
-internal fun RegisterHostScroll(isMoving: () -> Boolean) {
+@RedwoodCodegenApi
+public fun RegisterHostScroll(isMoving: () -> Boolean) {
   val input = LocalHostInput.current ?: return
   val current by rememberUpdatedState(isMoving)
   DisposableEffect(input) {
@@ -50,8 +55,12 @@ internal fun RegisterHostScroll(isMoving: () -> Boolean) {
  * a hide are the sheet's own animation, not the user's finger). Moving from the offset's change until two frames after the last one.
  */
 @Composable
-internal fun RegisterHostSheetMotion(state: SheetState) {
-  RegisterHostMotion(offset = { state.offsetOrNaN() }, tracking = { state.currentValue != SheetValue.Hidden })
+@RedwoodCodegenApi
+public fun RegisterHostSheetMotion(state: SheetState) {
+  val input = LocalHostInput.current ?: return
+  // Only a motion the user began counts: while a finger is down or just lifted, or already counted as moving. The sheet's own
+  // slide in (and a hide the guest asks for) moves with no finger down, and is not user input.
+  RegisterHostMotion(offset = { state.offsetOrNaN() }, tracking = { input.active && state.currentValue != SheetValue.Hidden })
 }
 
 private fun SheetState.offsetOrNaN(): Float = try {
@@ -78,8 +87,8 @@ internal fun RegisterHostMotion(offset: () -> Float, tracking: () -> Boolean) {
       last = now
       if (changed && currentTracking()) {
         moving = true
-        withFrameNanos { }
-        withFrameNanos { }
+        // Six frames: the settle a lift starts (an animation back, or away) begins a few frames after the finger's own two have gone.
+        repeat(6) { withFrameNanos { } }
         moving = false
       }
     }

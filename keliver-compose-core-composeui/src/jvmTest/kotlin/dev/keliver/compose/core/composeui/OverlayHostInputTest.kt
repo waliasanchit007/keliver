@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -36,13 +35,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
-import dev.keliver.compose.core.modifier.GenAlpha1
+import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
 import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.remote.RemoteObjectWire
@@ -202,7 +200,7 @@ class OverlayHostInputTest {
     theWindowClosesUnderTheFinger(window)
     theWindowIsDismissedByTheTouchItself(window)
     theWindowIsDismissedByTheTapItEnds(window)
-    theWindowIsDismissedByBack(window)
+    theGuestDismissesWithTheFingerDown(window)
     theGuestClosesTheWindow(window)
   }
 
@@ -231,7 +229,8 @@ class OverlayHostInputTest {
     frames(1)
     assertEquals(listOf(true), rig.changes, "${window.name}: one change for the down, none for twenty moves")
     touch().performTouchInput { up() }
-    frames(6)
+    // A sheet dragged goes on moving after the lift (it settles): its own motion is part of the answer, so wait for it to rest.
+    frames(150)
     assertEquals(listOf(true, false), rig.changes, "${window.name}: a drag is one touch; ${rig.changes}")
   }
 
@@ -273,20 +272,22 @@ class OverlayHostInputTest {
     assertEquals(listOf(true, false), atUp.changes)
   }
 
-  private fun theWindowIsDismissedByBack(window: Window) = runComposeUiTest {
+  private fun theGuestDismissesWithTheFingerDown(window: Window) = runComposeUiTest {
     val rig = Rig()
     show(window, rig)
     touch().performTouchInput { down(center) }
     frames(1)
     assertTrue(rig.input.active)
-    // Back / Escape: the window's own key handling asks the guest to dismiss, and the guest removes it, with the finger still down.
-    touch().performKeyInput { pressKey(Key.Escape) }
+    // Back (or a tap outside): the window's `onDismissRequest` reaches the guest, which removes the window with the finger still down.
+    // THE KEY ITSELF IS NOT TESTED HERE: on this JVM engine Escape does not reach a popup's key handling (checked with a focused
+    // child, and sent to each of the two roots: no window asked for a dismissal), so the request is the guest's own call, made
+    // once, and the rig counts it. Back on a phone is part of the A12 check.
+    rig.dismiss()
+    assertEquals(1, rig.dismissRequests)
     frames(2)
-    // The ONE dismiss request came from the key, and the guest (this rig) removed the window in answer: nothing here dismisses by itself.
-    assertEquals(1, rig.dismissRequests, "${window.name}: Escape reached the window and asked the guest to dismiss it once")
     assertFalse(rig.open, "${window.name}: the guest's answer to the request removed it")
     frames(7)
-    assertFalse(rig.input.active, "${window.name}: dismissed by back with a finger down: idle after the window is gone")
+    assertFalse(rig.input.active, "${window.name}: dismissed with a finger down: idle after the window is gone")
     assertEquals(listOf(true, false), rig.changes)
   }
 
@@ -331,11 +332,13 @@ class OverlayHostInputTest {
   @Test fun aSheetDragIsUserInputWhileTheSheetMoves() = runComposeUiTest {
     val rig = Rig()
     show(sheet, rig)
+    val startY = touch().fetchSemanticsNode().positionInRoot
     touch().performTouchInput { down(center) }
     frames(1)
     repeat(6) { touch().performTouchInput { moveBy(Offset(0f, 20f)) } }
     frames(1)
     assertTrue(rig.input.active, "the finger is down on the sheet")
+    assertTrue(touch().fetchSemanticsNode().positionInRoot != startY, "the sheet follows the finger")
     touch().performTouchInput { up() }
     // Past the two frames the lift itself holds the answer: only the sheet's own motion can still be reading active.
     frames(3)
@@ -393,7 +396,7 @@ class OverlayHostInputTest {
     touch().performTouchInput { down(center) }
     frames(1)
     assertEquals(listOf(true), rig.changes)
-    child.modifier = KeliverModifier.then(GenAlpha1(0.5f))
+    child.modifier = GuestModifier.alpha(0.5f)
     dialog.content.onModifierUpdated(0, child)
     frames(8)
     assertTrue(rig.input.active, "the touch is still down after the change (its observer was not restarted): ${rig.changes}")
