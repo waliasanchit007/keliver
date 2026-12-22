@@ -61,6 +61,7 @@ import dev.keliver.compose.core.composeui.samples.guest.PerFrameLayerPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameOffsetPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameProgressPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameSwipePanel
+import dev.keliver.compose.core.composeui.samples.guest.PerFrameTriplePanel
 import dev.keliver.compose.core.composeui.samples.guest.PlacedReadout
 import dev.keliver.compose.core.composeui.samples.guest.PositionReadout
 import dev.keliver.compose.core.composeui.samples.guest.PressedLinkPanel
@@ -211,6 +212,7 @@ class CanvasCorpusTest {
     hand("PerFramePanel.kt", "PerFrameDragPanel", call = null),
     hand("PerFramePanel.kt", "PerFrameSwipePanel", mapOf("done" to false)) { PerFrameSwipePanel(false) },
     hand("PerFramePanel.kt", "PerFrameCurvePanel") { PerFrameCurvePanel() },
+    hand("PerFramePanel.kt", "PerFrameTriplePanel", mapOf("done" to false)) { PerFrameTriplePanel(false) },
     hand("PerFrameLayerPanel.kt", "PerFrameLayerPanel", mapOf("moved" to false)) { PerFrameLayerPanel(false) },
     hand("PerFrameLayerPanel.kt", "PerFrameDensityPanel", mapOf("moved" to false)) { PerFrameDensityPanel(false) },
   )
@@ -403,6 +405,7 @@ class CanvasCorpusTest {
     // and equal (a count literal `items(12)` is drawn as the indices 0 until 12), S287 draws with a named exemption (FabPosition); the hand
     // ScaffoldScreen, ScaffoldArithmetic and M3ScaffoldComplete read their padding but stay RawCode on their next cause. RawCode 298 -> 293,
     // drawn and equal 242 -> 246, exempt 4 -> 5.
-    const val EXPECTED_TOTALS = "621 samples: {K11 event=1, RawCode=293, drawn and equal=246, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    // MS4-51b (PR #523): + 1 hand sample (PerFrameTriplePanel, per-frame lambdas: RawCode).
+    const val EXPECTED_TOTALS = "622 samples: {K11 event=1, RawCode=294, drawn and equal=246, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
   }
 }
