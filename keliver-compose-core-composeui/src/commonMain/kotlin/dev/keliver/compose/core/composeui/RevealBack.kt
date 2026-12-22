@@ -121,6 +121,8 @@ private fun reportsBackTarget(host: RevealHost): Modifier {
  * decided here by the host, with nothing written by the app and no wire of its own. Whatever the slot holds counts, a back arrow or
  * a menu icon alike. Once the entry is live the slot is the app's ordinary button. Outside a retained container: the slot as it is.
  */
+// Whether there is a container above never changes for a slot in place, so the two branches never swap (no state is lost).
+@Suppress("ktlint:compose:content-slot-reused")
 @Composable
 internal fun RevealNavigationIcon(content: @Composable () -> Unit) {
   val host = LocalRevealHost.current
