@@ -18,13 +18,15 @@ other.
    for the next release changes (a patch becomes a minor), change the heading in
    the same PR. There is one unreleased section: an older bare `## [Unreleased]`
    heading is folded into it, not kept beside it.
-   **For `v0.5.0` only, freeze the generated locks** (docs/MS4_PLAN.md, "0.5.0 go"): in
-   `keliver-compose-generator/` set `"frozen": true` in `core.lock.json`, `coil.lock.json`,
-   `material3-pickers.lock.json` and `material3-overlays.lock.json`, and copy those four files, plus `root.lock.json`
-   (the groups' dependency tags) and `values.lock.json` (the shared call-record tags; neither has a `frozen` flag), to
-   `keliver-compose-generator/src/test/resources/product-0.5.0/`. From then on the generator refuses any
-   removal or move out of a group, and `OptionalGroupMoveTest` checks every lock against the copies (it passes
-   vacuously while the folder holds no lock).
+   **For `v0.5.0` only, freeze the generated locks** (docs/MS4_PLAN.md, "0.5.0 go"; the whole procedure is the
+   [0.5.0 checklist](#the-050-checklist) below, rows F1–F6): reset the extras lock (C3a), then run
+   `bash scripts/keliver-freeze-locks.sh .`. It sets `"frozen": true` in `core.lock.json`, `coil.lock.json`,
+   `material3-pickers.lock.json` and `material3-overlays.lock.json` and copies those four, plus `root.lock.json`
+   (the groups' dependency tags), `values.lock.json` (the shared call-record tags) and `core-extras.lock.json` (the extras'
+   tags; none of the three has a `frozen` flag), to `keliver-compose-generator/src/test/resources/product-0.5.0/`.
+   From then on the generator refuses any removal or move out of a group, and `OptionalGroupMoveTest` and
+   `ExtrasLockTest` check every lock against the copies. They pass vacuously while the folder holds no lock, but
+   not once the freeze has started: a missing copy or flag then fails (`scripts/keliver-freeze-rehearsal.sh` shows it).
 3. Pre-gate locally:
    `./gradlew publishToMavenLocal -PkeliverVersion=X.Y.Z -DRELEASE_SIGNING_ENABLED=false`
    and `apiCheck`.
@@ -51,3 +53,70 @@ and how the stored asset is checked are in
 gets a `docs/RELEASE_NOTES_TOOLS_X.Y.Z.md` record.
 
 Never move or recreate a released tag.
+
+## The 0.5.0 checklist
+
+One list, in order. **Who:** A = an agent session, M = the maintainer, O = the owner (keys, deletions, publishing, rulings).
+The plan is `docs/MS4_PLAN.md` (section 3: C1–C16; "What 0.5.0 go needs from the owner"); a row here never replaces its
+text there, it orders it and says how to see that it worked. No size run is part of this list until the owner says
+when (one, just before 0.5.0: C9). Every command below runs from a checkout of the candidate branch, through the usual
+wrappers (Gradle with Java 17; `docs/MS4_PLAN.md` for the device sessions).
+
+### Before the freeze: open items (the wire and the locks may still change)
+
+| # | Step | Who | Command / where | Worked when |
+|---|---|---|---|---|
+| P1 | Every "before the freeze" item is closed: done, moved to "after" with the owner's word, or dropped. Named today: the real `TextRange` mirror, MS4-08's nullable-modifier half, naming the form grammar in the lock (0.25 d, design §37), `AnimatedContentScope : AnimatedVisibilityScope` (design §42), the Q10 sweep (design §27), the `extras` key's "refuse, not limit", and **KNOWN_BUGS U67's open half** (the generated groups' lock check must refuse a new wire field of an existing modifier whose generated property has no default: KNOWN_BUGS 3840, "Before the freeze, the group lock check must refuse ...") | A, then M | `rg -U -i -n 'before[\s>*#|/-]+the[\s>*#|/-]+freeze' docs/MS4_PLAN.md docs/COMPOSE_GENERATOR_DESIGN.md docs/KNOWN_BUGS.md` (ignores case and finds the phrase broken over two lines or after a list or quote mark; a plain `grep` found neither) | each hit is closed or has a dated ruling; the list, with each hit's state, is in the candidate report |
+| P2 | KNOWN_BUGS **U58**: the `AnnotatedString` wire's shape is final (a later field is a new top-level key, design §38); nothing the guest needs is missing from it | M | read U58 and design §38 | the maintainer's line in the candidate report |
+| P3 | KNOWN_BUGS **U60**: the two constant-shape names (`PullToRefreshDefaults.shape`, `.indicatorShape`) cross the wire unversioned (harmless only before the freeze), and six `*Defaults` constants stay ERROR stubs: version the names or accept them for good | O (on the maintainer's recommendation) | design §39; `checkComposeApi` after the change | the ruling is dated in U60; if versioned, the lock and the dumps changed before P5 |
+| P4 | KNOWN_BUGS **U64 (4)**: a guest `collectIsDraggedAsState` cannot work (`ExtraDraggable` 513 carries no `interactionSource` handle): after the freeze it is a defaulted property on the extra. Reserve nothing now; decide whether it ships in 0.5.0 | O | design §41 | U64's line says "in 0.5.0" or "after, as a defaulted property" |
+| P5 | The generated sources and locks are fresh and the CI level guard is green on the branch | A | `generateComposeApi` in a Gradle call of its own, then `:keliver-compose-generator:checkComposeApi`, then `python3 scripts/keliver-lock-levels-check.py --base origin/main` | no diff after regeneration; both checks exit 0 |
+| P6 | The freeze, rehearsed on a throwaway copy, is green | A | `bash scripts/keliver-freeze-rehearsal.sh` (about 4 minutes measured; never touches the checkout; the evidence is written under its work directory, which is printed at the end; `scripts/keliver-freeze-rehearsal-selftest.sh <dir>` shows its refusals) | the last line says `0 failed`; each broken freeze is "caught" (see the script header) |
+
+### The freeze (C3a, C3: one PR, before the `v0.5.0` tag)
+
+| # | Step | Who | Command / where | Worked when |
+|---|---|---|---|---|
+| F1 | **C3a, the channels (after R1, or: no 0.5 bundle goes to a channel between F1 and the tag):** every channel that may hold a pre-freeze bundle carrying `keliver.compose` is reset: the owner's dev apps built on local-maven or snapshot 0.5 libraries (and the bundles they published), the self-hosted simulators and AVDs that ran a local-maven leg (uninstall the host app or erase the device), any relay store a 0.5 host was pointed at. CI's local-maven stores are per run: nothing to do | O (devices and stores are the owner's; an agent may do `keliver-mac`'s) | `docs/MS4_PLAN.md` C3a; nothing 0.5 on Maven Central or in a tools release before 0.5.0 | the owner's line in the candidate report naming each channel reset. A channel reset before R1 is open to pre-freeze bundles from main until the freeze merges: either F1 is done after R1, or nothing carrying `keliver.compose` is published to any channel between F1 and the tag. **The product locks are NOT reset at the freeze** (only the extras lock is, F2): design §36.2 and §33.1 speak of "the freeze reset" of levels, and that means the extras' level |
+| F2 | **C3a, the extras lock:** delete `core-extras.lock.json` and regenerate: it returns at level 1, every `since` 1 | A | `rm keliver-compose-generator/core-extras.lock.json`, then `generateComposeApi` (own Gradle call), then `python3 scripts/keliver-lock-levels-check.py --base origin/main` | `grep -m1 '"level"' keliver-compose-generator/core-extras.lock.json` says 1; the check says "a pre-freeze reset ... passed". Done before F3: once the base holds `product-0.5.0/core-extras.lock.json`, `keliver-lock-levels-check.py` refuses a lowered extras level (the rehearsal's "reset again after the freeze" case), and `ExtrasLockTest`'s history tests skip because the copy exists, not because of the level's number |
+| F3 | Freeze and copy the seven locks | A | `bash scripts/keliver-freeze-locks.sh .` | it prints the four frozen groups and the seven copies; `git status` shows only locks and `product-0.5.0/` |
+| F4 | Regenerate on the frozen locks; they must come back unchanged | A | `generateComposeApi`, then `git diff --stat` (nothing), then `:keliver-compose-generator:checkComposeApi` | no diff; `checkComposeApi` green |
+| F5 | The guards compare something | A | `:keliver-compose-generator:test --tests '*OptionalGroupMoveTest' --tests '*ExtrasLockTest' --rerun` (`--rerun`: the tests read the locks through `File()`, which Gradle does not track) | green; the test output lists all seven copies (`product-0.5.0 frozen fixtures: [...]`) and `extras lock compared with its frozen copy` |
+| F6 | **C3:** `checkComposeApi`, `checkPortalCode`, `checkAppendOnly` against the frozen lock, `FrameRules` (strict) and `llms.txt` freshness are current; MS4-34's agent test is repeated (a screen written from `llms.txt` alone compiles and renders); every K12 per-frame parameter binds or fails with its message; every K7 slot with a host-state parameter fails to compile with its message | A | `checkComposeApi`, `checkPortalCode`, `redwoodFrameRulesCheck`, `:keliver-compose-generator:checkComposeApiLlms` (the root `redwoodFrameRulesCheck` too); the agent test per `docs/MS4_PLAN.md` MS4-34 | all green; the agent test's transcript is in the report |
+
+### At the candidate (one commit with `KELIVER_VERSION = 0.5.0`; one report)
+
+Bump `KELIVER_VERSION` first (A: the Libraries section, steps 1–2, on the candidate branch), then:
+
+| # | Check | Who | Command / where | Worked when |
+|---|---|---|---|---|
+| C1 | Full graph `check` and CI's API step on hosted macOS; the nightly full build dispatched by hand on the branch | A | CI on the PR; `GH_REPO=waliasanchit007/keliver gh workflow run <nightly full build> --ref <branch>`; locally `apiCheck`, `ziplineApiCheck`, `redwoodApiCheck`, `redwoodFrameRulesCheck`, `spotlessCheck --no-daemon`, `validatePlugins` | green run URLs in the report |
+| C2 | API dumps: JVM and klib for every new published module, no `gatea` name, no `keliver-material-*`, `portal-render`, `portal-legacy-catalog` or legacy editor artifact, no legacy grammar or POM edge in a published editor module, `keliver-compose-generator` published in tool mode | A, M reviews the summary | `scripts/keliver-api-diff.sh` (report in `docs/superpowers/evidence/c2-c12/`) | 0 source-API removals or each one explained; 0 POM findings |
+| C3, C3a | the freeze, as F1–F6 | A, O | above | above |
+| C4 | Same-source corpus: every lock entry used, 0 differing pixels and 0 semantics differences on the JVM and the iOS simulator | A | `docs/MS4_PLAN.md` MS4-33's corpus tasks | the ratchet at or above its statuses |
+| C5 | Golden screens, emulator and simulator | A | MS4-33 / `reference-app.yml`, `ios-host.yml` | goldens match; the control differs |
+| C6 | Editor (D14): 0 RawCode, device screenshot, byte-stable write-back; `ParityGoldenTest`, editor E2E on the generated fixture | A | `./gradlew :portal-ingest:test`; `scripts/script.sh` editor E2E with `--no-build --generated` | green |
+| C7 | The reference app on MS4-35's route against the candidate | A dispatches, M reads | `GH_REPO=waliasanchit007/keliver gh workflow run reference-app.yml --ref <branch> -f libraries=local-maven`, and the same for `ios-host.yml` | 0 FAIL: R2a, R2a2, R2b, R2c, S17–S17d, T1–T4; every bundle names `quickjs-2026` |
+| C8 | The adopter path | A (devices on the candidate checkout) | `scripts/keliver-c8-rehearsal.sh <fresh work dir> --avd <name> --candidate` (with `--ios`) | no SKIP; its evidence directory is kept as C8's record |
+| C9 | Size (Q11): once, when the owner says | O says when, A measures | `docs/SIZE_OPTIONS.md`; NOT run before the owner's word | within Q11's budgets |
+| C10 | Compile time ≤ 1.5× 0.4.1 | A, O accepts a breach | `scripts/keliver-compile-time.sh --runs 3 --tools-zip <0.3.18 zip>`, then `--konan-cache cold --tasks ios` | both `report.md` files attached |
+| C11 | Speed on phones: the A12 on the charger (open, back, cold start, scrolling, the tap) and the iPhone 13 | A (the A12), O (the iPhone signing; simulator-only iOS evidence needs the owner's acceptance) | `THREE_WAY_BENCHMARK.md`; `keliver-gateb-ios-device.sh` | no worse than the 2026-11-26 reference; power state recorded |
+| C12 | U14's tripwire | A | re-run the two ignored `ProtocolTest`s | the result written down in KNOWN_BUGS U14 |
+| C13 | Docs: `docs-check` clean; CHANGELOG's 0.5.0 section complete for a new adopter | A writes the PR-body block, M edits CHANGELOG | `scripts/docs-check.sh` | exit 0 |
+| C14 | NF5 (A): A-1…A-8 | A | NF5's A6 on the A12 and the iOS simulator; CI host tests | each gate passes |
+| C15 | NF5 (B): B-1…B-10 | A runs, O rules on a miss of B-1 or B-2 | NF5's B5 | each gate passes, or the owner's ruling is dated |
+| C16 | Item 2's M4 split | A | one emulator run reading `KeliverTrace.composed()` | the split reported |
+| R0 | The candidate report (C1–C16, the P-rows' rulings, F1's channels) is read and agreed | O | the report in `docs/superpowers/evidence/` | the owner's "go" |
+
+### Release (after the owner's go)
+
+| # | Step | Who | Command | Worked when |
+|---|---|---|---|---|
+| R1 | Merge the freeze PR, pre-gate locally | M | `publishToMavenLocal -PkeliverVersion=0.5.0 -DRELEASE_SIGNING_ENABLED=false`, `apiCheck` | both pass |
+| R2 | Tag the merge commit `v0.5.0` (annotated) and push the tag, **on the owner's go** | M, with O's go | `git tag -a v0.5.0 -m ...`; `git push origin v0.5.0` | `publish.yml` green. **The tag itself publishes to GitHub Packages** (a `v*` tag fires `publish.yml`), so R2 waits for the owner's go like R3 |
+| R3 | Publish to Maven Central, on the owner's explicit go | M, with O's go | `gh workflow run publish-maven-central.yml -f ref=v0.5.0` (refuses a tag that differs from `KELIVER_VERSION`) | workflow green |
+| R4 | Every published pom resolves from `repo1.maven.org`; the release is recorded | M | Libraries step 6 | `docs/CURRENT_STATE.md` and `docs/DELIVERY_PLAN.md` updated |
+| R5 | MS5's tools release follows (a separate line: tag `portal-tools-vX.Y.Z`, see above) | M | the Tools bundle section | not this list |
+
+What an app author must write that Compose does not have stays opt-in per screen; the report of the candidate lists each such
+thing (the owner's main goal), from `docs/AGENT_GUIDE.md`'s "what differs from Compose" and each group's `llms.txt` page.
