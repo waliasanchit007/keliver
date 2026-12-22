@@ -71,8 +71,8 @@ class RevealsPreparedIngestTest {
     assertEquals(emptyList(), rec.rawReasons)
     assertEquals(emptyList(), raws(rec.root))
     val r = row(rec)
-    assertEquals(PropValue.Lit("b", b = true), r.modifiers["1:revealsPrepared#520"])
-    assertEquals(PropValue.Lit("s", s = "OrderKind"), r.modifiers["1:revealsPrepared#520.kind"])
+    assertEquals(PropValue.Lit("b", b = true), r.modifiers["1:revealsPrepared#519"])
+    assertEquals(PropValue.Lit("s", s = "OrderKind"), r.modifiers["1:revealsPrepared#519.kind"])
     assertTrue(r.modifiers.keys.any { it.startsWith("0:clickable#") })
     assertEquals(marked, merge(marked, docOf(rec), docOf(rec)))
   }
@@ -82,7 +82,7 @@ class RevealsPreparedIngestTest {
     val rec = read(src)
     assertEquals(emptyList(), rec.rawReasons)
     val r = row(rec)
-    assertEquals(PropValue.Lit("s", s = "OrderKind"), r.modifiers["0:revealsPrepared#520.kind"])
+    assertEquals(PropValue.Lit("s", s = "OrderKind"), r.modifiers["0:revealsPrepared#519.kind"])
     assertTrue(r.modifiers.keys.any { it.startsWith("1:clickable#") })
     assertEquals(src, merge(src, docOf(rec), docOf(rec)))
   }
@@ -93,7 +93,7 @@ class RevealsPreparedIngestTest {
     assertEquals(emptyList(), rec.rawReasons)
     assertEquals(emptyList(), raws(rec.root))
     val card = widgets(rec.root).first { it.type.contains(".Card#") }
-    assertEquals(PropValue.Lit("s", s = "OrderKind"), card.modifiers["0:revealsPrepared#520.kind"])
+    assertEquals(PropValue.Lit("s", s = "OrderKind"), card.modifiers["0:revealsPrepared#519.kind"])
     assertEquals(src, merge(src, docOf(rec), docOf(rec)))
   }
 
@@ -108,7 +108,7 @@ class RevealsPreparedIngestTest {
     val rec = read(src)
     assertEquals(emptyList(), rec.rawReasons)
     assertEquals(emptyList(), raws(rec.root))
-    assertTrue(row(rec).modifiers.containsKey("1:revealsPrepared#520"))
+    assertTrue(row(rec).modifiers.containsKey("1:revealsPrepared#519"))
     assertEquals(src, merge(src, docOf(rec), docOf(rec)))
   }
 
@@ -162,12 +162,12 @@ class RevealsPreparedIngestTest {
     val r = row(rec)
     // Insert `padding(8.dp)` between clickable (0) and the marker (1): the marker's keys move to index 2.
     val ops = listOf(
-      DocOp.RemoveModifier(r.handle, "1:revealsPrepared#520.kind"),
-      DocOp.RemoveModifier(r.handle, "1:revealsPrepared#520"),
+      DocOp.RemoveModifier(r.handle, "1:revealsPrepared#519.kind"),
+      DocOp.RemoveModifier(r.handle, "1:revealsPrepared#519"),
       DocOp.SetModifier(r.handle, "1:padding#1", PropValue.Lit("b", b = true)),
       DocOp.SetModifier(r.handle, "1:padding#1.all", PropValue.Lit("c", s = "8")),
-      DocOp.SetModifier(r.handle, "2:revealsPrepared#520", PropValue.Lit("b", b = true)),
-      DocOp.SetModifier(r.handle, "2:revealsPrepared#520.kind", PropValue.Lit("s", s = "OrderKind")),
+      DocOp.SetModifier(r.handle, "2:revealsPrepared#519", PropValue.Lit("b", b = true)),
+      DocOp.SetModifier(r.handle, "2:revealsPrepared#519.kind", PropValue.Lit("s", s = "OrderKind")),
     )
     val edited = original.applyBatch(ops).result?.doc ?: error("batch refused")
     val merged = merge(marked, edited, original)
@@ -209,7 +209,7 @@ class RevealsPreparedIngestTest {
     val original = docOf(rec)
     val r = row(rec)
     val edited = original.applyBatch(
-      listOf(DocOp.RemoveModifier(r.handle, "1:revealsPrepared#520.kind"), DocOp.RemoveModifier(r.handle, "1:revealsPrepared#520")),
+      listOf(DocOp.RemoveModifier(r.handle, "1:revealsPrepared#519.kind"), DocOp.RemoveModifier(r.handle, "1:revealsPrepared#519")),
     ).result?.doc ?: error("refused")
     val merged = merge(marked, edited, original)
     // The import goes with its last use, as for any modifier.
