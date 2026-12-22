@@ -14,6 +14,9 @@ import dev.keliver.treehouse.ZiplineTreehouseUi
 
 @Suppress("UNUSED_PARAMETER", "NOTHING_TO_INLINE")
 internal object KeliverTiming {
+  /** Whether marks exist in this build (the line's reveal counts build a mark's text only where they do). */
+  const val MARKS: Boolean = false
+
   inline fun start(context: Context) = Unit
 
   inline fun mark(name: String) = Unit

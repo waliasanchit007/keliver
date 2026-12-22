@@ -25,13 +25,23 @@ class RevealFeatureTest {
   @BeforeTest
   fun fresh() {
     KeliverRevealCounts.reset()
-    KeliverRevealCounts.mark = { marks += it }
+    KeliverRevealCounts.mark = { name, kind, detail -> marks += revealMarkName(name, kind, detail) }
   }
 
   @AfterTest
   fun restore() {
     KeliverRevealCounts.reset()
-    KeliverRevealCounts.mark = ::platformRevealMark
+    KeliverRevealCounts.mark = if (PLATFORM_REVEAL_MARKS) ::platformRevealMark else null
+  }
+
+  @Test
+  fun aBuildWithoutMarksBuildsNoMarkText() {
+    // A release build: no mark hook at all, so a report is its key, one lookup and one increment (nothing is built or called).
+    KeliverRevealCounts.mark = null
+    KeliverRevealCounts.record("nav.revealSkipped", "item", "notPrepared")
+    KeliverRevealCounts.record("nav.revealSkipped", "item", "notPrepared")
+    assertEquals(2, KeliverRevealCounts.count("nav.revealSkipped"))
+    assertEquals(emptyList(), marks)
   }
 
   @Test

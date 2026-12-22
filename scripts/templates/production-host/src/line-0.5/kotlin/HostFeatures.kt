@@ -47,8 +47,9 @@ internal object HostFeatures {
   private fun baseFeatures(): Set<String> = setOf(
     // NF5 B0: the retained container (core's tags 502/503) applies a guest's entry states with the epoch rule, and measures
     // a Prepared entry while idle without placing it. Not `retainedContainer@1`: that level is the host's back wiring for a
-    // retained STACK (NF1), which TreehouseContent does not provide; the Android template gives the container the activity's back
-    // dispatcher for the REVEAL's back (KeliverPlatformReveal.kt), and a retained stack whose entries allow host back may go back on it too (NF1), so no template declares @1 for it.
+    // retained STACK (NF1), which TreehouseContent does not provide. The Android template gives the container the activity's back
+    // dispatcher for the REVEAL's back ONLY, through the reveal's own local (`LocalRevealBackDispatcher`, KeliverPlatformReveal.kt);
+    // `LocalHostBackDispatcher` stays null, so a retained stack's back goes through the guest as it always did, and no template declares @1.
     "keliver.nav.retainedContainer@2",
     // MS4-04: each unknown tag a loaded bundle uses is reported once (reason schema-mismatch).
     "keliver.schemaMismatchReports@1",

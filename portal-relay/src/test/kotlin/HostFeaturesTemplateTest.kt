@@ -112,8 +112,12 @@ class HostFeaturesTemplateTest {
     val counts = "onReport = KeliverRevealCounts::record" in reveal && "ProvideRevealReports(" in reveal
     val drawn = "afterBindDraw = { platformScreenChanged() }" in reveal &&
       "UIAccessibilityScreenChangedNotification" in ios && "UIAccessibilityPostNotification(" in ios
-    val back = "LocalHostBackDispatcher provides (if (enabled) host else null)" in android && "LocalOnBackPressedDispatcherOwner" in android &&
+    // The reveal's own local, and NOT NF1's host back: no template provides LocalHostBackDispatcher (comments aside).
+    val back = "LocalRevealBackDispatcher provides (if (enabled) host else null)" in android && "LocalOnBackPressedDispatcherOwner" in android &&
       "override fun onBackPressed() = delegate.onBackPressed()" in android
+    for (f in listOf("android/KeliverPlatformReveal.kt", "ios/KeliverPlatformReveal.kt", "kotlin/KeliverReveal.kt", "kotlin/KeliverLine.kt")) {
+      assertFalse("LocalHostBackDispatcher provides" in withoutComments(text("line-0.5/$f")), "$f turns NF1's host back on")
+    }
     val all = wired && counts && drawn && back
     val reveal1 = KeliverHostFeatures.NAV_REVEAL_1
     assertEquals(all, reveal1 in declared.getValue("0.5"), "wired=$wired counts=$counts drawn=$drawn back=$back")
@@ -129,6 +133,29 @@ class HostFeaturesTemplateTest {
     for (script in listOf("keliver-new-production-host.sh", "keliver-new-ios-host.sh")) {
       assertTrue("""if [ -f "${'$'}LINE_SRC/KeliverReveal.kt" ]; then""" in File("../scripts/$script").readText(), script)
     }
+  }
+
+  /**
+   * NF5 B4f review: `NSLog` with a Kotlin String argument CRASHES on Kotlin/Native (its varargs bridge; IosTreehousePlatform.kt:44, the
+   * sample's MainViewController). A host line goes through the template's `consoleLine` (stdout, one write). Over the sources, so it
+   * cannot come back: no code line of a template or a host library source calls `NSLog(` with anything but one string literal
+   * that has no `$` in it.
+   */
+  @Test
+  fun noTemplateOrHostSourceCallsNSLogWithAKotlinString() {
+    val roots = listOf(templates, File("../keliver-treehouse-host"), File("../keliver-treehouse-host-composeui"), File("../sample/host-compose"))
+    val sources = roots.flatMap { root -> root.walkTopDown().onEnter { it.name != "build" }.filter { it.isFile && it.extension == "kt" }.toList() }
+    assertTrue(sources.size > 50, "the walk found only ${sources.size} sources")
+    val offenders = sources.flatMap { file ->
+      withoutComments(file.readText()).lines().filter { "NSLog(" in it && !Regex("""NSLog\(\s*"[^"$]*"\s*\)""").containsMatchIn(it) }.map { "${file.path}: ${it.trim()}" }
+    }
+    assertEquals(emptyList(), offenders, "NSLog with a non-literal argument crashes; use consoleLine")
+    // The check itself: what it refuses and what it lets through.
+    fun bad(line: String) = "NSLog(" in line && !Regex("""NSLog\(\s*"[^"$]*"\s*\)""").containsMatchIn(line)
+    assertTrue(bad("""NSLog("KeliverReveal: %s", line)"""))
+    assertTrue(bad("""NSLog("x ${'$'}line")"""))
+    assertTrue(bad("NSLog(message)"))
+    assertFalse(bad("""NSLog("a literal")"""))
   }
 
   /** As a host declaring `keliver.nav.reveal@1` without `keliver.nav.retainedContainer@2` would (design 3.2). */

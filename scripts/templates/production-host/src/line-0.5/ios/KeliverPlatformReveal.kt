@@ -9,7 +9,6 @@
 package @@PACKAGE@@
 
 import androidx.compose.runtime.Composable
-import platform.Foundation.NSLog
 import platform.UIKit.UIAccessibilityPostNotification
 import platform.UIKit.UIAccessibilityScreenChangedNotification
 
@@ -21,10 +20,17 @@ internal fun PlatformRevealBack(enabled: Boolean, content: @Composable () -> Uni
 /** Posts `.screenChanged` with no argument: VoiceOver moves to the first element of the new screen. */
 internal fun platformScreenChanged() = UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, null)
 
-/** A debug or benchmark build writes the count's line into the host's timing log (`KeliverTiming.mark`); a release build writes nothing (the call is empty there). */
-internal fun platformRevealMark(line: String) = KeliverTiming.mark(line)
+/** Whether this build has timing marks at all (a debug or benchmark build); in a release build a report builds no mark text. */
+internal const val PLATFORM_REVEAL_MARKS: Boolean = KeliverTiming.MARKS
 
-/** The counts' one line, at the app's going to the background: the system log, `KeliverReveal: reveal: ...` (a device row reads it). */
+/** A debug or benchmark build writes the count into the host's timing log (`KeliverTiming.mark`); only called where [PLATFORM_REVEAL_MARKS]. */
+internal fun platformRevealMark(name: String, kind: String, detail: String?) = KeliverTiming.mark(revealMarkName(name, kind, detail))
+
+/**
+ * The counts' one line, at the app's going to the background: the host's console (stdout; `xcrun simctl launch --console-pty`
+ * and Xcode show it), `KeliverReveal: reveal: ...`, through the template's [consoleLine]. Never `NSLog` with a Kotlin string:
+ * Kotlin/Native's varargs bridge crashes on it (a test over the sources holds that, IosNoNsLogTest).
+ */
 internal fun platformRevealLog(line: String) {
-  NSLog("KeliverReveal: %s", line)
+  consoleLine("KeliverReveal: $line")
 }

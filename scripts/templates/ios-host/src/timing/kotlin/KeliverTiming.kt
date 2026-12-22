@@ -95,6 +95,9 @@ public interface KeliverTrace : ZiplineService {
 }
 
 internal object KeliverTiming {
+  /** Whether marks exist in this build (the line's reveal counts build a mark's text only where they do). */
+  const val MARKS: Boolean = true
+
   private const val MAX_FILE_BYTES = 256L * 1024L
   private val guestName = Regex("[a-z0-9][a-z0-9-]{0,31}")
   private val io = dispatch_queue_create("keliver-timing", null)

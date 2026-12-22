@@ -21,8 +21,9 @@ import dev.keliver.compose.core.composeui.ProvideRevealReports
 
 /**
  * What the reveal did, counted since the process started: one counter per `name(kind, detail)`, and the tap-to-live times of the
- * reveals that went live. Main thread only (the container reports from the frame). A report costs one map lookup and one
- * increment; the timing line a debug or benchmark build also writes is `KeliverTiming.mark`, which is nothing in a release build.
+ * reveals that went live. Main thread only (the container reports from the frame). A report costs its key (one short string),
+ * one map lookup and one increment, and in a release build nothing else: the timing mark a debug or benchmark build also writes
+ * (`KeliverTiming.mark`) has its text built only where marks exist ([PLATFORM_REVEAL_MARKS] is a constant).
  *
  * Read [line] for the one text line of everything counted (the device rows read it; an app may show it in a debug screen):
  * `reveal: live=2 (ms 38 52) declined[profile:noNavigation]=1 skipped[profile:notPrepared]=3 timeout=0 cancelTimeout=0`.
@@ -38,11 +39,15 @@ internal object KeliverRevealCounts {
     }
     val key = if (detail == null || name == "nav.revealLive") "$name[$kind]" else "$name[$kind:$detail]"
     counts[key] = (counts[key] ?: 0) + 1
-    mark("reveal.${tidy(key)}${if (name == "nav.revealLive") ".ms${detail ?: ""}" else ""}")
+    // The mark's text is built only where marks exist (a debug or benchmark build; null here in a release build).
+    mark?.invoke(name, kind, detail)
   }
 
-  /** Where each report's timing line goes: the platform's `KeliverTiming.mark` (empty in a release build); a unit test replaces it. */
-  internal var mark: (String) -> Unit = ::platformRevealMark
+  /**
+   * Where each report's timing mark goes: the platform's `KeliverTiming.mark` in a build that has marks, null in a release build
+   * (nothing is built or called there: [PLATFORM_REVEAL_MARKS] is a constant); a unit test replaces it.
+   */
+  internal var mark: ((name: String, kind: String, detail: String?) -> Unit)? = if (PLATFORM_REVEAL_MARKS) ::platformRevealMark else null
 
   /** How often [name] happened, over every kind and detail. */
   fun count(name: String): Int = counts.entries.filter { it.key.startsWith("$name[") }.sumOf { it.value }
@@ -72,9 +77,14 @@ internal object KeliverRevealCounts {
     liveMillis.clear()
   }
 
-  private fun tidy(text: String) = text.map { if (it.isLetterOrDigit() || it == '.' || it == '-') it else '_' }.joinToString("")
-
   private const val MAX_TIMES = 64
+}
+
+/** The timing mark of one report, `reveal.<name>_<kind>_<detail>` made tidy (and `.ms<detail>` for a live one): built only where marks exist. */
+internal fun revealMarkName(name: String, kind: String, detail: String?): String {
+  val key = if (detail == null || name == "nav.revealLive") "$name[$kind]" else "$name[$kind:$detail]"
+  val tidy = key.map { if (it.isLetterOrDigit() || it == '.' || it == '-') it else '_' }.joinToString("")
+  return "reveal.$tidy${if (name == "nav.revealLive") ".ms${detail ?: ""}" else ""}"
 }
 
 /**

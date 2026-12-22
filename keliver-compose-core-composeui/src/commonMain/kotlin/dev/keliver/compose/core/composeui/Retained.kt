@@ -109,6 +109,18 @@ public val LocalHostBackDispatcher: ProvidableCompositionLocal<HostBackDispatche
   compositionLocalOf { null }
 
 /**
+ * NF5 B4f: the back dispatcher of the REVEAL alone: the one place the reveal's own callback is added (the callback that takes a back
+ * press from a tap on a marked row until the guest has answered, so a press shows the list again). It turns NOTHING else on: the
+ * container's retained back (NF1, [LocalHostBackDispatcher]) stays as the host left it, so a host that gives the reveal the
+ * activity's dispatcher and leaves [LocalHostBackDispatcher] null goes back exactly as it did before the reveal existed (every back
+ * to the guest). Null (the default) falls back to [LocalHostBackDispatcher], which is how a host that provides only that one (the
+ * NF1 prototypes) had the reveal's back; null in both: the reveal has no system back; the shell's own back button and the accessibility escape
+ * are the way (iOS). A hidden entry sees null, as for [LocalHostBackDispatcher].
+ */
+public val LocalRevealBackDispatcher: ProvidableCompositionLocal<HostBackDispatcher?> =
+  compositionLocalOf { null }
+
+/**
  * Whether the content is in a hidden entry of a retained stack ([ExtraRetained]). Host renderers
  * that animate on their own (the shimmer) stop while it is true, so a hidden entry costs no frames.
  */
@@ -319,11 +331,13 @@ internal class ComposeUiExtraRetained :
       }
       if (start != null) revealReports?.invoke("nav.revealLive", before.kind, (revealMachine.elapsed() - start).toString())
     }
-    // The guest's own callbacks are added asynchronously and the newest wins: the reveal's goes in again after every host frame
-    // while it is registered (a batch is applied between two frames), so a `BackHandler` that composes in the bound detail never
-    // gets ahead of it. The dispatcher cannot say whether something newer is ahead, so this is once per frame, for at most the
-    // reveal's own limits.
-    if (revealMachine.backCallbackRegistered) addRevealBackCallback()
+    // The guest's own callbacks are added asynchronously and the newest wins: the reveal's goes in again in a frame in which a guest
+    // batch was applied (a batch is applied between two frames, and the callbacks its composition adds arrive before the next one),
+    // so a `BackHandler` that composes in the bound detail never gets ahead of it. In a quiet frame nothing was added, so nothing is
+    // done: on Android 33 and later a re-add is a register and an unregister of the platform's callback (two binder calls) in
+    // every frame of the reveal. "Applied a batch" is what the container can see of it: the answers, the ack and each entry's key,
+    // state and epochs ([batchStamp]); a batch that changes nothing of those cannot bind the screen the reveal waits for.
+    if (revealMachine.backCallbackRegistered && batchStamp() != readdStamp) addRevealBackCallback()
     if (!revealMachine.inert) shellPressed = false
     indicatorOn = revealMachine.indicatorVisible(shellPressed)
     liveRegionOn = (revealMachine.sinceTap() ?: -1L) >= REVEAL_LIVE_REGION_DELAY_MS
@@ -353,6 +367,25 @@ internal class ComposeUiExtraRetained :
   /** The host's back dispatcher as the container's last composition saw it: the tap reaches it without waiting for a frame. */
   private var hostDispatcher: HostBackDispatcher? = null
 
+  /** What the guest's applied batches looked like to this container when the reveal's callback was last added ([batchStamp]). */
+  private var readdStamp = 0
+
+  /**
+   * A number that changes when a guest batch changed what the reveal reads: the answers and the ack on the wire, and each entry's
+   * key, state, epoch and applied content's epoch. Plain ints and no allocation; read once per frame while a callback is registered.
+   */
+  private fun batchStamp(): Int {
+    var h = revealAnswers.hashCode() * 31 + (revealAck?.hashCode() ?: 0)
+    for (widget in entries.widgets) {
+      val entry = widget as? ComposeUiExtraRetainedEntry ?: continue
+      h = h * 31 + (entry.key?.hashCode() ?: 0)
+      h = h * 31 + entry.state
+      h = h * 31 + entry.epoch
+      h = h * 31 + (entry.contentEpoch ?: -1)
+    }
+    return h
+  }
+
   /** The reveal's own callback on [hostDispatcher], null when none is registered. */
   private var revealBackRegistration: Cancellable? = null
 
@@ -364,7 +397,9 @@ internal class ComposeUiExtraRetained :
    */
   private fun addRevealBackCallback() {
     removeRevealBackCallback()
+    readdStamp = batchStamp()
     val dispatcher = hostDispatcher ?: return
+    counts.revealBackAdds++
     revealBackRegistration = dispatcher.addCallback(
       object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -638,12 +673,14 @@ internal class ComposeUiExtraRetained :
     // The prototype's attach and detach (N4): the callback follows the dispatcher this container sees. A different dispatcher takes
     // it over (it is added there as the newest); none (the container's entry is hidden) removes it, for the callback must not act for
     // a hidden screen. A held back released while there is none is dropped, as a swap drops it.
-    DisposableEffect(dispatcher) {
-      hostDispatcher = dispatcher
+    // B4f: the reveal's own seam first, the retained stack's (NF1) when the host provides only that one.
+    val revealDispatcher = LocalRevealBackDispatcher.current ?: dispatcher
+    DisposableEffect(revealDispatcher) {
+      hostDispatcher = revealDispatcher
       if (revealMachine.backCallbackRegistered) addRevealBackCallback()
       onDispose {
         removeRevealBackCallback()
-        if (hostDispatcher === dispatcher) hostDispatcher = null
+        if (hostDispatcher === revealDispatcher) hostDispatcher = null
       }
     }
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
@@ -787,6 +824,7 @@ private fun RetainedSlot(
   ) {
     CompositionLocalProvider(
       LocalHostBackDispatcher provides if (unreachable) null else LocalHostBackDispatcher.current,
+      LocalRevealBackDispatcher provides if (unreachable) null else LocalRevealBackDispatcher.current,
       LocalRetainedHidden provides hidden,
       content = content,
     )
@@ -999,6 +1037,9 @@ internal class RetainedCounts {
   var measured = 0
   var placed = 0
   var framesAsked = 0
+
+  /** How many times the reveal's own back callback was registered on the host's dispatcher (the platform's binder calls on Android 33+). */
+  var revealBackAdds = 0
 
   /** The index of the entry the last layout placed, -1 if none: what is on screen. An index, so no state is read in placement. */
   var placedIndex = -1

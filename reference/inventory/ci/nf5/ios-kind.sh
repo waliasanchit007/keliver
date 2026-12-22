@@ -66,10 +66,11 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       else
         bad "NF5-K1..K5: the browse driver failed: $(grep -E 'error: |BrowseItems: |ios-tap: ' "$EV/nf5-kind-browse.log" | head -3 | cut -c1-200 | tr '\n' ' ')"
       fi
-      # NF5 B4f: the host's own counts (KeliverReveal.kt): one line in the system log when the app goes to the background; another
-      # app in front is what sends it there. Read as text, as the Android row does (K7).
+      # NF5 B4f: the host's own counts (KeliverReveal.kt): one line on the host's console (stdout, through the template's
+      # consoleLine; NOT NSLog, which crashes with a Kotlin string) when the app goes to the background; another app in front
+      # is what sends it there. It is in the console file this launch wrote; read as text, as the Android row does (K7).
       xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 3
-      xcrun simctl spawn "$UDID" log show --last 5m --style compact --predicate 'eventMessage CONTAINS "KeliverReveal: reveal:"' > "$EV/nf5-kind-reveal-counts.txt" 2>&1
+      grep 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" > "$EV/nf5-kind-reveal-counts.txt" 2>&1
       NF5_LINE="$(grep -o 'reveal: live=.*' "$EV/nf5-kind-reveal-counts.txt" | tail -1)"
       if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
         ok "NF5-K7: the host's counts: $NF5_LINE"

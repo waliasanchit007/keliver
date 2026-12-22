@@ -14,8 +14,10 @@ internal fun PlatformRevealBack(enabled: Boolean, content: @Composable () -> Uni
 
 internal fun platformScreenChanged() = Unit
 
+internal const val PLATFORM_REVEAL_MARKS: Boolean = false
+
 @Suppress("UNUSED_PARAMETER")
-internal fun platformRevealMark(line: String) = Unit
+internal fun platformRevealMark(name: String, kind: String, detail: String?) = Unit
 
 @Suppress("UNUSED_PARAMETER")
 internal fun platformRevealLog(line: String) = Unit
