@@ -119,8 +119,9 @@ public val LocalHostInput: ProvidableCompositionLocal<HostInput?> = compositionL
 
 /**
  * Observes every pointer in the element this modifier is on as [source] of [input]: the down in the initial pass, so nothing a child
- * consumes is missed, and without consuming anything. A gesture ended by the system (a cancel) arrives as all pointers up; and an
- * observer that leaves the composition while a finger is down ends its touch.
+ * consumes is missed, and without consuming anything. A gesture ended by the system (a cancel) arrives, on Android, as a synthesized
+ * all-pointers-up event (Compose's `onCancelPointerInput`; the JVM test engine delivers nothing for `cancel()`, so that path is
+ * checked on a phone); and an observer that leaves the composition while a finger is down ends its touch.
  */
 public fun Modifier.observeHostInput(input: HostInput?, source: Any = input ?: Unit): Modifier {
   if (input == null) return this

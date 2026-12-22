@@ -29,6 +29,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import dev.keliver.widget.compose.HostInput
@@ -163,6 +164,155 @@ class HostInputTest {
     onNodeWithTag("popup").performTouchInput { up() }
     frames(6)
     assertEquals(listOf(true, false), changes)
+  }
+
+  @Test
+  fun aRealCancelCallOnTheJvmEngineDeliversNothingToTheObserver() = runComposeUiTest {
+    // `cancel()` is the real call; the Compose test engine on the JVM delivers NO event to pointer handlers for it (measured),
+    // unlike Android, where `onCancelPointerInput` synthesizes all-pointers-up. So here a cancel alone changes nothing, and the
+    // touch is ended by the content leaving (the case above) or, last, the guest's 30 s limit. The Android path is a phone check.
+    content()
+    onNodeWithTag("child").performTouchInput { down(center) }
+    frames(1)
+    onNodeWithTag("child").performTouchInput { cancel() }
+    frames(6)
+    assertEquals(listOf(true), changes, "the JVM engine delivers nothing for a cancel: still down as far as the observer knows")
+  }
+
+  @Test
+  fun aRealLazyListFlingHoldsItPastTheLiftFramesAndItsEndEndsIt() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    setContent {
+      ProvideHostInput(onChange = { changes += it }) { host ->
+        input = host
+        val state = androidx.compose.foundation.lazy.rememberLazyListState()
+        androidx.compose.runtime.DisposableEffect(host, state) {
+          val registration = host.registerScroll { state.isScrollInProgress }
+          onDispose { registration.close() }
+        }
+        Box(Modifier.size(200.dp).observeHostInput(host).testTag("root")) {
+          androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state) {
+            items(500) { Box(Modifier.size(50.dp)) }
+          }
+        }
+      }
+    }
+    mainClock.advanceTimeByFrame()
+    onNodeWithTag("root").performTouchInput { swipeUp(startY = bottom - 10f, endY = top + 10f, durationMillis = 100) }
+    frames(1)
+    assertTrue(input.active)
+    // The lift's two frames are over; the fling the swipe's velocity started is still running: still active.
+    frames(4)
+    assertTrue(input.active, "a real fling outlives the two frames after the lift")
+    assertEquals(listOf(true), changes, "one message from the down to the fling's end")
+    frames(400)
+    assertFalse(input.active, "the fling ended")
+    assertEquals(listOf(true, false), changes)
+  }
+
+  @Test
+  fun leavingWithAFingerDownTellsIdleAndNothingAfter() = runComposeUiTest {
+    // A rotation, or the host closing the screen: the content leaves with a finger down.
+    var shown by mutableStateOf(true)
+    mainClock.autoAdvance = false
+    setContent {
+      if (shown) {
+        ProvideHostInput(onChange = { changes += it }) { host ->
+          input = host
+          Box(Modifier.fillMaxSize().observeHostInput(host).testTag("root"))
+        }
+      }
+    }
+    mainClock.advanceTimeByFrame()
+    onNodeWithTag("root").performTouchInput { down(center) }
+    frames(1)
+    assertEquals(listOf(true), changes)
+    shown = false
+    frames(6)
+    assertEquals(listOf(true, false), changes, "idle is told when the content leaves: down never sticks, and no `true` comes after")
+  }
+
+  @Test
+  fun leavingInTheTwoFramesAfterALiftTellsIdleToo() = runComposeUiTest {
+    var shown by mutableStateOf(true)
+    mainClock.autoAdvance = false
+    setContent {
+      if (shown) {
+        ProvideHostInput(onChange = { changes += it }) { host ->
+          input = host
+          Box(Modifier.fillMaxSize().observeHostInput(host).testTag("root"))
+        }
+      }
+    }
+    mainClock.advanceTimeByFrame()
+    onNodeWithTag("root").performTouchInput { down(center) }
+    frames(1)
+    onNodeWithTag("root").performTouchInput { up() }
+    frames(1) // the settle effect has not finished
+    assertTrue(input.active)
+    shown = false
+    frames(6)
+    assertEquals(listOf(true, false), changes)
+  }
+
+  @Test
+  fun twoContentsOfOneAppAreActiveWhileAnyOfThemIs() = runComposeUiTest {
+    // What TreehouseContent does: one source per content into the app's shared tally.
+    val sources = mutableSetOf<Any>()
+    val told = mutableListOf<Boolean>()
+    fun tell(source: Any, active: Boolean) {
+      if (active) sources += source else sources -= source
+      val now = sources.isNotEmpty()
+      if (told.lastOrNull() != now) told += now
+    }
+    var showA by mutableStateOf(true)
+    mainClock.autoAdvance = false
+    setContent {
+      Box(Modifier.fillMaxSize()) {
+        if (showA) {
+          ProvideHostInput(onChange = { tell("a", it) }) { host ->
+            Box(Modifier.size(50.dp).observeHostInput(host).testTag("a"))
+          }
+        }
+        ProvideHostInput(onChange = { tell("b", it) }) { host ->
+          Box(Modifier.size(50.dp).observeHostInput(host).testTag("b"))
+        }
+      }
+    }
+    mainClock.advanceTimeByFrame()
+    onNodeWithTag("a").performTouchInput { down(0, center) }
+    onNodeWithTag("b").performTouchInput { down(1, center) }
+    frames(1)
+    showA = false // A leaves while B's finger is still down: B is still active
+    frames(6)
+    assertEquals(listOf(true), told, "A's idle did not end the app's activity")
+    onNodeWithTag("b").performTouchInput {
+      up(1)
+      up(0) // A's finger is the test dispatcher's too: it lifts as well (B's event lists every pointer of the gesture)
+    }
+    frames(6)
+    assertEquals(listOf(true, false), told)
+  }
+
+  @Test
+  fun theHeartbeatRepeatsWhileActiveAndStopsWhenIdle() = runComposeUiTest {
+    var beats = 0
+    mainClock.autoAdvance = false
+    setContent {
+      ProvideHostInput(onChange = {}, onStillActive = { beats++ }, refreshEveryMillis = 1_000L) { host ->
+        input = host
+        Box(Modifier.fillMaxSize().observeHostInput(host).testTag("root"))
+      }
+    }
+    mainClock.advanceTimeByFrame()
+    onNodeWithTag("root").performTouchInput { down(center) }
+    mainClock.advanceTimeBy(3_500)
+    assertEquals(3, beats, "a hold with no events at all still refreshes: once per second here")
+    onNodeWithTag("root").performTouchInput { up() }
+    mainClock.advanceTimeBy(200)
+    val atLift = beats
+    mainClock.advanceTimeBy(5_000)
+    assertEquals(atLift, beats, "idle: no heartbeat")
   }
 
   @Test
