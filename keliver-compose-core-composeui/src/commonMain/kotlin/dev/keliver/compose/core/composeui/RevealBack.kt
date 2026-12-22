@@ -88,7 +88,9 @@ internal class RevealBackTargets {
  * The host's half of `Modifier.revealBack()`: draws and lays out nothing; it reports where the widget is, to the nearest container
  * ([LocalRevealHost]), for as long as the widget is in the composition. Outside a retained container: nothing.
  */
-@Suppress("UNUSED_PARAMETER")
+// `composed` reads the container from the composition once per marked widget (one back button a screen), which the generated
+// applier, a plain function with no composition of its own, cannot do; the lint's cost argument is for many widgets.
+@Suppress("UNUSED_PARAMETER", "ktlint:compose:modifier-composed-check")
 internal fun Modifier.applyExtraRevealBack(e: ExtraRevealBack, owner: GeneratedWidget?): Modifier = composed {
   val host = LocalRevealHost.current
   if (host == null) {

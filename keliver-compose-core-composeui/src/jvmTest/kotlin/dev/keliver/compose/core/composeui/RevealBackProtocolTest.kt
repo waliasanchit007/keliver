@@ -45,7 +45,6 @@ import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.core.KeliverNavBackButton
-import dev.keliver.nav.core.revealBack
 import dev.keliver.nav.core.revealsPrepared
 import dev.keliver.protocol.Event
 import kotlin.test.Test
@@ -399,9 +398,15 @@ class RevealBackProtocolTest {
   private fun backButtonDetail(pops: IntArray, marked: Boolean = true): @Composable (RevealRig, RevealRoute.Detail?) -> Unit = { rig, route ->
     Column {
       if (marked) {
-        KeliverNavBackButton(onClick = { pops[0]++; rig.nav.pop() }) { GuestText("back button") }
+        KeliverNavBackButton(onClick = {
+          pops[0]++
+          rig.nav.pop()
+        }) { GuestText("back button") }
       } else {
-        IconButton(onClick = { pops[0]++; rig.nav.pop() }) { GuestText("plain button") }
+        IconButton(onClick = {
+          pops[0]++
+          rig.nav.pop()
+        }) { GuestText("plain button") }
       }
       GuestText("detail ${route?.id}")
     }
@@ -499,7 +504,15 @@ class RevealBackProtocolTest {
     val r = RevealRig(
       features = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
       list = { rig -> GuestText("list").also { rig.nav } },
-      detail = { rig, route -> Column { KeliverNavBackButton(onClick = { pops[0]++; rig.nav.pop() }) { GuestText("back button") }; GuestText("detail ${route?.id}") } },
+      detail = { rig, route ->
+        Column {
+          KeliverNavBackButton(onClick = {
+            pops[0]++
+            rig.nav.pop()
+          }) { GuestText("back button") }
+          GuestText("detail ${route?.id}")
+        }
+      },
       back = box,
     )
     r.start(this)
@@ -516,7 +529,12 @@ class RevealBackProtocolTest {
     runComposeUiTest {
       val on = RevealRig(
         features = reveal,
-        detail = { rig, route -> Column { KeliverNavBackButton(onClick = { rig.nav.pop() }) { GuestText("back button") }; GuestText("detail ${route?.id}") } },
+        detail = { rig, route ->
+          Column {
+            KeliverNavBackButton(onClick = { rig.nav.pop() }) { GuestText("back button") }
+            GuestText("detail ${route?.id}")
+          }
+        },
         back = DrawBack(),
       )
       on.start(this)
