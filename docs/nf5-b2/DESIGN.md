@@ -539,8 +539,9 @@ the seam is the gate and `discardAll`.
   `HostInput` there is no modifier node (`observeHostInput(null)` is the modifier itself), no semantics and no layout change; the
   observer consumes nothing, so a drag to dismiss a sheet goes as before. A window that closes under the finger ends the touch
   (Compose delivers a consumed release when the observer leaves). A new overlay in a schema gets it by the rule, or
-  `WindowHostInputTest` fails. **Not seen:** the chrome Material draws around the guest's widgets (a sheet's drag handle, the
-  scrim, a dialog's padding); a child that moves itself with `offset` is observed where it was put, not where it is drawn.
+  `WindowHostInputTest` fails. **Also seen:** a menu's own `scrollState` (its fling) and a sheet's drag from its handle with the
+  settle after it (`RegisterHostScroll`, `RegisterHostSheetMotion`; a sheet's own slide in is not the user's). **Not seen:** the chrome
+  Material draws around the guest's widgets (the scrim, a dialog's padding; a touch there is a short tap); a child that moves itself with `offset` is observed where it was put, not where it is drawn.
   **Review round (2026-12-22):** the touch's "down" never sticks (a content that leaves while active tells idle; several
   contents of one app are counted per source; the host repeats "active" every 10 s and the guest treats 30 s without a repeat
   as idle: a real two-minute hold refreshes it); the Android memory read is posted out of the frame callback; "background" is

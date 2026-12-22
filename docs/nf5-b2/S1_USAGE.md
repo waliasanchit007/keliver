@@ -203,8 +203,8 @@ entry; it is not parked afterwards).
   (`DropdownMenu`, `ExposedDropdownMenu`, `AlertDialog`, `BasicAlertDialog`, `ModalBottomSheet`, and the picker dialogs) are seen
   too**: each is a window of its own that the root observer never sees, so the generated renderer of a window has each guest
   widget in its slots observe the same input (a touch, a drag, a window that closes under the finger, two windows open). Nothing is
-  written in the app for it. What is not seen: the chrome Material draws around the guest's widgets (a sheet's drag handle, the
-  scrim, a dialog's padding); a preparation call can still start then. A memory warning drops all kinds and holds for
+  written in the app for it. A menu's own scroll and a sheet's drag from its handle count as input while they move. What is
+  not seen: the chrome Material draws around the guest's widgets (the scrim, a dialog's padding); a preparation call can still start then. A memory warning drops all kinds and holds for
   60 s or until the next return to the front; the background drops all kinds. The host sends these **only while an app has a
   gate installed** and only on a change (a tap is two messages, a fling two; while a touch or fling goes on the host repeats
   "active" every 10 s, and the gate treats 30 s without one as idle again, so a real two-minute hold still holds). **"Background"
