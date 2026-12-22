@@ -180,7 +180,7 @@ for ((i = 1; i <= n; i++)); do
       [ "$landed" = 1 ] && hnp=1
       case "$arm" in prep | fprep | fprepf) hnp=0 ;; esac
       pmx=$((pm + j)); [ "$tooslow" = "$arm-$size" ] && [ "$i" = 1 ] && pmx=262
-      extra="$extra,\"n_atTap\":$at,\"n_tooSlow\":$ts,\"n_tooSlowMs\":$tsms,\"n_prepCalls\":2,\"n_prepMaxMs\":$pmx,\"n_prepSumMs\":$((pm + j + 10)),\"n_prepOver100\":0,\"n_parked\":$parked,\"n_disposed\":0,\"n_leaked\":0,\"n_dropped\":0"
+      extra="$extra,\"n_atTap\":$at,\"n_tooSlow\":$ts,\"n_tooSlowMs\":$tsms,\"n_prepCalls\":2,\"n_prepMaxMs\":$pmx,\"n_pcm0\":$pmx,\"n_prepSumMs\":$((pm + j + 10)),\"n_prepOver100\":0,\"n_parked\":$parked,\"n_disposed\":0,\"n_leaked\":0,\"n_dropped\":0"
       # The window (every frame between the last back's data and the tap) and B1's call + emit PER CALL: the frame that held each call.
       extra="$extra,\"n_pfFrames\":4,\"n_pfMaxUs\":$((pf + j * 100)),\"n_pfOver100\":0,\"n_pfOver200\":0"
       extra="$extra,\"n_cfCalls\":2,\"n_cfFound\":2,\"n_cfMissing\":0,\"n_cfBelow\":0,\"n_cfMaxUs\":$((pf + j * 100)),\"n_landed\":$landed"
@@ -335,8 +335,8 @@ line "B-1" "$A" '^B-1 .*simple open, tap to data drawn, frame end \(frev: fresh,
 absent "B-1's words" "$A" "B-1    simple open, tap to data drawn (rev, the real tap)"
 # B-2: the heavy kind is TOO SLOW in the quick phone (one call of 262 ms): its post-warm opens are inline, so B-2 is NOT MEASURED, with the mix.
 line "B-2 too slow" "$A" '^B-2 .*heavy open, tap to data drawn, frame end .* NOT MEASURED +frev: 0 of 85 opens were revealed \(inline-tooslow 85\)'
-line "TOOSLOW" "$A" '^TOOSLOW quick frev h .*in 5 of 5 launches the production rule marked the kind too slow \(one call over twice the 100 ms limit: 262\.0 ms, from open 2\).*A user then gets an ordinary open'
-expect "TOOSLOW says it is an answer" "$A" "This is an answer, not a fault of the kit"
+line "TOOSLOW" "$A" '^TOOSLOW quick frev h .*in 5 of 5 launches the production rule marked the kind too slow, after 1 slow call\(s\) \(a call over twice the 100 ms limit; the longest 262\.0 ms, first seen at open 2; the rule is the build s own.*A user then gets an ordinary open'
+expect "TOOSLOW says it is an answer" "$A" "This is an answer, not a fault of the kit" "B-9 and B-10 say NOT MEASURED for it"
 line "OPENS too slow" "$A" '^OPENS +quick +frev +h .*inline-tooslow 85'
 # The parked rebinds are reported beside, under their own name: the back stage's rev arm (parked 33 of 33 post-warm opens... 9 per launch x 3).
 line "OPENS parked" "$A" '^OPENS +back +rev +s .*parked 27'
@@ -630,6 +630,42 @@ G5="$WORK/fault-prepfar"; mkdir -p "$G5"; mkstart quick fprep s nav "" 2026-12-2
 for i in 1 2 3 4 5 6 7 8; do mkopenx "$G5/quick.txt" "$i" 130 4 ""; done
 analyse "$G5"
 expect "a prepared open first draws far from its data" "$G5/analysis.txt" "KIT FAULT quick fprep s: the destination first draws 126.0 ms before its data on a prepared, unrevealed open"
+
+# --- 6c. the SECOND emulator dry run (2026-12-22/23), replayed (scripts/fixtures/nf5-b5-dryrun-2: its quick stage, its frevf launches and its
+# heavy browse launch): the destination probe had never run (it matched "ExtraSemantics" against the generated ExtraSemanticsImpl), so
+# the revealed `frev` read its first draw equal to its data. The relation that a REVEALED open's first draw is at least 10 ms before its
+# data refuses the old output; a back row still carried the last open's first draw; and the heavy kind marked too slow by one slow call.
+FX2="$ROOT/scripts/fixtures/nf5-b5-dryrun-2"
+D2="$WORK/dryrun-2"
+mkdir -p "$D2"
+for f in quick.txt fetch.txt run.log; do
+  [ -s "$FX2/$f" ] || fail "the second dry run's fixture $f is missing"
+  cp "$FX2/$f" "$D2/"
+done
+[ -s "$FX2/browse.txt" ] || fail "the second dry run's fixture browse.txt is missing"
+if grep -q -i -E 'emulator-[0-9]|serial|ANDROID_SERIAL' "$FX2"/*; then fail "a fixture carries a serial"; fi
+analyse "$D2"
+line "dry run 2: frev s is refused" "$D2/analysis.txt" '^KIT FAULT quick frev s: in 3 of 3 REVEALED opens the destination s first draw is less than 10 ms before its data'
+line "dry run 2: frev h is refused" "$D2/analysis.txt" '^KIT FAULT quick frev h: in 3 of 3 REVEALED opens the destination s first draw is less than 10 ms before its data'
+line "dry run 2: back rows carried a first draw" "$D2/analysis.txt" '^KIT FAULT quick frev s back rows carry a first draw or a destination'
+absent "dry run 2: the fetch arm with a shell before its data is not refused" "$D2/analysis.txt" "KIT FAULT fetch frevf s: in"
+expect "dry run 2: no verdicts" "$D2/analysis.txt" "there are NO VERDICTS"
+# The same launches as the fixed host writes them: a revealed open's shell first draws 20 ms before its data (the destination at 47 ms
+# against the data's 67), and the back rows carry nothing. No fault, so the verdicts are printed.
+G6="$WORK/fault-none-revealed"; mkdir -p "$G6"; mkstart quick frev s nav "" 2026-12-22 "$G6/quick.txt"; mkstart quick frev s nav "" 2026-12-22 "$G6/quick.txt"
+for i in 1 2 3 4 5 6 7 8; do mkopenx "$G6/quick.txt" "$i" 67 47 "$CALLS_OK"; done
+analyse "$G6"
+absent "a revealed open with its shell 20 ms before the data" "$G6/analysis.txt" "REVEALED opens"
+# One slow call marked the heavy kind in the browsing script: the TOOSLOW line says after how many slow calls, and B-9 and B-10 are NOT
+# MEASURED for it (the dry run's back rows are stripped of their stale first draw so that the output is not refused for that).
+TS="$WORK/dryrun-2-tooslow"
+mkdir -p "$TS"
+cp "$FX2/run.log" "$TS/"
+sed -E -e 's/"destUs":-[0-9]+,"destEndUs":-[0-9]+,//' "$FX2/browse.txt" > "$TS/browse.txt"
+analyse "$TS"
+line "too slow: the rule it found" "$TS/analysis.txt" '^TOOSLOW browse rev h .*marked the kind too slow, after [0-9]+ slow call\(s\) \(a call over twice the 100 ms limit; the longest [0-9.]+ ms, first seen at open [0-9]+'
+line "too slow: B-9 is not measured" "$TS/analysis.txt" '^B-9 .*heavy.*NOT MEASURED.*marked the kind too slow'
+line "too slow: B-10 is not measured" "$TS/analysis.txt" '^B-10 .*heavy.*NOT MEASURED.*marked the kind too slow'
 
 # --- 7. every field analyse.sh reads exists in a source that writes it ------------------------------------------------------------
 # A renamed field must fail here: awk would read "-" and print NOT MEASURED or, for a counter, 0.

@@ -233,6 +233,9 @@ BEGIN {
         sdn[k]++; sdiff[k, sdn[k]] = (deu - seu) / 1000
         if (deu - seu < -1000) sneg[k]++
         if (seu < su || deu < du) sorder[k]++
+        # A REVEALED open shows its shell at the tap's own frame, the data comes after the guest's answer: the destination s first draw
+        # is well before the data s (the second dry run read frev equal to its data: the probe had never run).
+        if (how == "revealed") { srev[k]++; if (deu - seu < 10000) srevlate[k]++ }
       }
       if (line ~ /"firstDraw/) soldfd[k]++
     }
@@ -276,8 +279,19 @@ BEGIN {
       }
     }
   }
+  # The calls over twice the limit seen in a launch so far (an open reports the calls since the last tap): how many slow calls the
+  # production rule needed before it marked the kind is READ here, not assumed (the rule is the product s and is being changed: one
+  # slow call marked a whole launch inline in the second dry run, 296 ms on a busy Mac).
+  if (karm(arm) && (step == "open" || step == "open-prep")) {
+    for (cc = 0; cc < 8; cc++) { v = num(line, "n_pcm" cc); if (v != "-" && v > 2 * budget) slowseen[k, Lid]++ }
+  }
   if (karm(arm) && (step == "open" || step == "open-prep") && ts != "-" && ts > 0) {
-    if (!((k, Lid) in tsL)) { tsL[k, Lid] = 1; tsn[k]++; if (!(k in tsfirst) || i < tsfirst[k]) tsfirst[k] = i }
+    if (!((k, Lid) in tsL)) {
+      tsL[k, Lid] = 1; tsn[k]++; if (!(k in tsfirst) || i < tsfirst[k]) tsfirst[k] = i
+      sc = slowseen[k, Lid] + 0
+      if (!(k in tsslowmin) || sc < tsslowmin[k]) tsslowmin[k] = sc
+      if (!(k in tsslowmax) || sc > tsslowmax[k]) tsslowmax[k] = sc
+    }
     v = num(line, "n_tooSlowMs"); if (v != "-" && (!(k in tsms) || v > tsms[k])) tsms[k] = v
   }
   if (i > warm || step == "reload") {
@@ -336,6 +350,7 @@ END {
       if (smissing[k] > 0) kfault(sprintf("%s: %d of %d post-warm opens carry no destination first draw (destUs, destEndUs)%s", id, smissing[k], sopens[k], (soldfd[k] > 0) ? "; these lines carry the OLD firstDraw, which is ANY draw of the window after the UP (a press highlight, a ripple, the list s own frame): it is not the destination s first draw" : ""))
       if (sdatamissing[k] > 0) kfault(sprintf("%s: %d of %d post-warm opens carry no drawnUs/drawnEndUs (microseconds on the kit s clock): an older build", id, sdatamissing[k], sopens[k]))
       if (sneg[k] > 0) kfault(sprintf("%s: in %d of %d opens the destination s first draw ENDS AFTER the data s draw ends: the destination is drawn no later than its own data", id, sneg[k], sdn[k]))
+      if (srevlate[k] > 0) kfault(sprintf("%s: in %d of %d REVEALED opens the destination s first draw is less than 10 ms before its data (a revealed open puts the shell on screen at the tap s own frame, well before the data: the destination probe did not see the shell)", id, srevlate[k], srev[k]))
       if (sorder[k] > 0) kfault(sprintf("%s: in %d opens a frame ends before it starts", id, sorder[k]))
       if (sdn[k] > 0) {
         md = kmed(k)
@@ -509,6 +524,7 @@ END {
     ko = ky("browse", "rev", s, "", "open"); kb = ky("browse", "rev", s, "", "back")
     n = pops[kb] + 0
     if (n == 0) { pna("B-9", sz ": detail kind parks / pops over the browsing script", "browse was not run"); continue }
+    if (tsn[ko] > 0) { pna("B-9", sz ": detail kind parks / pops over the browsing script", "the production rule marked the kind too slow in " tsn[ko] " of " klaunches[ko] " launches, so its opens were INLINE and nothing was parked as designed (see TOOSLOW): not measured, not a verdict"); continue }
     p = 100 * top[ko, "n_parked"] / n
     printf "B-9    %-66s %7.1f%%  limit %s%%   %-12s (%d pops; parked %s, disposed %s, leaked %s, dropped %s)\n", sz ": detail kind parks / pops, browsing script", p, park, (p >= park) ? "MET" : "MISSED", n, top[ko, "n_parked"] + 0, top[ko, "n_disposed"] + 0, top[ko, "n_leaked"] + 0, top[ko, "n_dropped"] + 0
   }
@@ -517,6 +533,7 @@ END {
     s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
     ko = ky("browse", "rev", s, "", "open")
     if (hseen[ko] == 0) { pna("B-10", sz ": reveal outcomes over the script", "browse was not run, or the host reported no reveal counts"); continue }
+    if (tsn[ko] > 0) { pna("B-10", sz ": reveal outcomes over the script", "the production rule marked the kind too slow in " tsn[ko] " of " klaunches[ko] " launches, so its opens were INLINE and no reveal was tried (see TOOSLOW): not measured, not a verdict"); continue }
     vv = (ht[ko] == 0 && hd[ko] == 0) ? "MET" : "MISSED"
     printf "B-10   %-66s %8s  limit %-6s %-12s (%d opens: live %d, declined %d, timeouts %d, skipped notPrepared %d of %d skipped)\n", sz ": no revealTimeout, no cancelTimeout, no decline (the script opens one kind)", "-", "0", vv, hseen[ko], hl[ko], hd[ko], ht[ko], hn[ko], hs[ko]
   }
@@ -553,7 +570,8 @@ END {
     k = korder[q]
     if (!(k in tsn)) continue
     ex = kextras[k]; sub(/^--ei /, "", ex); if (ex == "") ex = "-"
-    printf "TOOSLOW %s %s %s %s: in %d of %d launches the production rule marked the kind too slow (one call over twice the 100 ms limit: %s ms, from open %s); from then on its opens are INLINE: %d opens (%s). A user then gets an ordinary open (the detail composed at the tap, no reveal) for the rest of the session. This is an answer, not a fault of the kit.\n", kstage[k], karm_[k], ksize[k], ex, tsn[k], klaunches[k], fmt(tsms[k]), tsfirst[k], wc[k, "inline-tooslow"] + 0, mixtxt(k)
+    nslow = (tsslowmin[k] == tsslowmax[k]) ? sprintf("%d", tsslowmin[k]) : sprintf("%d to %d", tsslowmin[k], tsslowmax[k])
+    printf "TOOSLOW %s %s %s %s: in %d of %d launches the production rule marked the kind too slow, after %s slow call(s) (a call over twice the %s ms limit; the longest %s ms, first seen at open %s; the rule is the build s own, this is the number the launches show); from then on its opens are INLINE: %d opens (%s). A user then gets an ordinary open (the detail composed at the tap, no reveal) for the rest of the session. This is an answer, not a fault of the kit; a launch like this one measures NO reveal outcome (B-9 and B-10 say NOT MEASURED for it).\n", kstage[k], karm_[k], ksize[k], ex, tsn[k], klaunches[k], nslow, budget, fmt(tsms[k]), tsfirst[k], wc[k, "inline-tooslow"] + 0, mixtxt(k)
   }
   # What the main thread did in the tap s frame (stage frame).
   for (q = 1; q <= nk; q++) {
