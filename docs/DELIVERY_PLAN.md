@@ -1273,8 +1273,6 @@ their required checks pass (Standing constraints, below).
 **2026-12-22 (records fold: PRs #520 to #553, merged 2026-12-21 and 2026-12-22; `main` at `53cd6af6c` when written; #557 and #558 merged after it).** This entry
 supersedes the open lists of the older entries below where they differ. Status rows are above; the CHANGELOG has the
 entries and a 0.5.0 block for a new adopter.
-- **Not folded:** #432 to #519 (2026-12-13 to 2026-12-20) have no Status rows or CHANGELOG entries. Fold them from
-  `docs/MS4_PLAN.md`'s rows and the pull request texts before the candidate (about 0.5 to 1 agent-day, an estimate).
 - **Check first:** root `apiCheck` on `main`. #553's text said four modules' dumps (keliver-nav, keliver-nav-core-frame,
   keliver-compose-core-compose, keliver-widget) were not updated on the stack after #552; the merge's own checks
   were not read here.
