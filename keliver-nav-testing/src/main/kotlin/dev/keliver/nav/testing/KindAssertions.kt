@@ -252,6 +252,30 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
           if (fresh != rebound) {
             fail(name, kind.id, n, "I7: a kind rebound to $n after a visit to $m draws what a fresh bind to $n draws, whatever it showed before", "With $n's data ${if (mode == KindCapabilityMode.NeverAnswer) "never answered" else "answered at once"} after a visit to $m that was answered, ${firstDifference(fresh, rebound)}. A remember not keyed on the route, or a produceState (which keeps its value when its key changes), shows the previous visit's value until the new one arrives.")
           }
+          // A LATE answer: M's request is still out when the kind is rebound to N, and comes back after N is bound (and, in the
+          // second run, after N's own answer). Nothing of M may show: the effect that made the request ends with the visit.
+          var held = 0
+          val late = guest(kind, fixtures, KindCapabilityMode.HoldUntilReleased).use(name, kind, n) { g ->
+            g.prepare()
+            g.bind(m)
+            g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
+            held = g.log.heldCount
+            g.pop()
+            g.log.mode = mode
+            g.bind(n)
+            // The same frames and the same time as the fresh bind to N (so that an animation is at the same phase in both), the
+            // answer coming back in the middle of them.
+            g.runFor(VISIT_FRAMES / 2, VISIT_STEP_MILLIS)
+            g.log.releaseHeld()
+            g.runFor(VISIT_FRAMES - VISIT_FRAMES / 2, VISIT_STEP_MILLIS)
+            g.tree.kindDump(bound = true)
+          }
+          if (held > 0 && late.isEmpty() && fresh.isNotEmpty()) {
+            fail(name, kind.id, n, "I6: a visit left while its request is still out leaves nothing running, so the entry is parked and the next tap binds it", "After the visit to $m (its request not yet answered) the entry was not parked but disposed, so the rebind to $n composed nothing prepared: something of the visit still runs after the pop (a loop that is not keyed on the route, such as an animation that runs for as long as the data is awaited). Key it on the route, so that the park ends it.")
+          }
+          if (held > 0 && fresh != late) {
+            fail(name, kind.id, n, "I7: an answer to the visit to $m that arrives after the kind was rebound to $n shows nothing of $m", "$m's $held request(s) still out were answered after the rebind, with $n's data ${if (mode == KindCapabilityMode.NeverAnswer) "never answered" else "answered at once"}: ${firstDifference(fresh, late)}. A request launched into a scope that outlives the visit (the application's, or one remembered without the route as its key) writes into state the next visit reads; launch it in a LaunchedEffect keyed on the route, which the park cancels.")
+          }
         }
         // The events: handlers reach the tree only as present or absent, so fire them (data answered, as a user taps).
         val fresh = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce).use(name, kind, n) { g ->

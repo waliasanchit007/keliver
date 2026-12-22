@@ -140,7 +140,9 @@ internal class KindGuest<R : Any, A : R>(
     runFor(3, 100)
     return FireResult.Done(log.calls.drop(before).map { it.toString() }, nav.backstack.toString(), null)
   }
-  private var frameNanos = 0L
+
+  /** The virtual time at which this guest began: its frame clock counts from there, so that two guests are at the same phase at the same age. */
+  private val startMillis = scope.testScheduler.currentTime
 
   private val adapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   private val composition = ProtocolRedwoodComposition(
@@ -183,8 +185,9 @@ internal class KindGuest<R : Any, A : R>(
   fun frame() {
     Snapshot.sendApplyNotifications()
     scope.testScheduler.runCurrent()
-    frameNanos += 16_666_667L
-    clock.sendFrame(frameNanos)
+    // The frame clock IS virtual time (never the real clock, never a count of frames): an animation written against it is at the
+    // same phase in two guests of the same age. A frame sent with no time passed repeats the time of the one before.
+    clock.sendFrame((scope.testScheduler.currentTime - startMillis) * 1_000_000L)
     Snapshot.sendApplyNotifications()
     scope.testScheduler.runCurrent()
     val changes = adapter.takeChanges()

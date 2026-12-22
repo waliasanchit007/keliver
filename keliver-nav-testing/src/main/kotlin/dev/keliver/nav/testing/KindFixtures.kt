@@ -17,6 +17,7 @@ package dev.keliver.nav.testing
 
 import androidx.compose.runtime.Composable
 import dev.keliver.nav.KeliverNavController
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 
@@ -33,6 +34,12 @@ public enum class KindCapabilityMode {
 
   /** Every call is recorded and answered at once, with the fixture. */
   AnswerAtOnce,
+
+  /**
+   * A suspending call is recorded and held; it is answered only when [KindCallLog.releaseHeld] is called (a request that comes back
+   * LATE: after the visit that made it was left, and the kind was bound to another item). A plain call is answered at once.
+   */
+  HoldUntilReleased,
 }
 
 /**
@@ -70,6 +77,7 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
   private val owner: Thread = Thread.currentThread()
   private val recorded = mutableListOf<KindCall>()
   private val offThread = mutableListOf<String>()
+  private val held = mutableListOf<CompletableDeferred<Unit>>()
 
   /** Every call so far, in order. */
   public val calls: List<KindCall> get() = synchronized(recorded) { recorded.toList() }
@@ -93,7 +101,22 @@ public class KindCallLog(public var mode: KindCapabilityMode = KindCapabilityMod
       KindCapabilityMode.NeverAnswer -> awaitCancellation()
       KindCapabilityMode.AnswerStorageOnly -> if (channel == KindChannel.Storage) answer() else awaitCancellation()
       KindCapabilityMode.AnswerAtOnce -> answer()
+      KindCapabilityMode.HoldUntilReleased -> {
+        val gate = CompletableDeferred<Unit>()
+        synchronized(recorded) { held += gate }
+        gate.await()
+        answer()
+      }
     }
+  }
+
+  /** How many suspending calls are held now ([KindCapabilityMode.HoldUntilReleased]) and have not been answered or cancelled. */
+  internal val heldCount: Int get() = synchronized(recorded) { held.count { it.isActive } }
+
+  /** Answers every held call now: the late answers. A call whose coroutine was cancelled meanwhile is not answered (as it would not be). */
+  internal fun releaseHeld() {
+    val gates = synchronized(recorded) { held.toList().also { held.clear() } }
+    gates.forEach { it.complete(Unit) }
   }
 
   /** A plain call (a storage read, an analytics event): recorded; fails in [KindCapabilityMode.FailOnAnyCall], else [answer]. */

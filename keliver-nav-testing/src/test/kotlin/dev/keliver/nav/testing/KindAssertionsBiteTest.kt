@@ -132,6 +132,20 @@ class KindAssertionsBiteTest {
     assertRebindEquivalent(BrokenKinds.StaleClickHandler, fixtures())
   }
 
+  // O2: a late answer. Item 7's request comes back after the kind was rebound to item 8.
+  @Test
+  fun rebindEquivalentSeesALateAnswerOfThePreviousVisit() = expectFailure("assertRebindEquivalent", "kind 'profile'", "sample route Profile(id=", "Rule: I7", "arrives after the kind was rebound", "still out were answered", "Grace Hopper", "launched into a scope that outlives the visit") {
+    assertRebindEquivalent(BrokenKinds.LateAnswerOverwrites, fixtures())
+  }
+
+  @Test
+  fun aVisitLeftWithARequestOutAndALoopRunningDisposesTheEntry() = expectFailure("assertRebindEquivalent", "kind 'profile'", "Rule: I6", "not parked but disposed", "not keyed on the route") {
+    assertRebindEquivalent(BrokenKinds.LoadingLoopOutlivesThePark, fixtures())
+  }
+
+  @Test
+  fun aKeyedEffectIsNotHurtByALateAnswer() = assertRebindEquivalent(GoodKinds.Fetch, fixtures())
+
   // O3: a collector in the guest's own scope outlives the park.
   @Test
   fun inertAfterVisitSeesACollectorInTheGuestsOwnScope() = expectFailure("assertInertAfterVisit", "sample route Profile(id=7)", "Rule: I6", "guest's own scope") {

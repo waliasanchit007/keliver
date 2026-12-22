@@ -224,9 +224,10 @@ object GoodKinds {
     var name by remember(route) { mutableStateOf<String?>(null) }
     LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
     val loading = name == null
-    val phase by produceState(0, loading) {
+    val visiting = route != null
+    val phase by produceState(0, loading, visiting) {
       value = 0
-      while (loading) {
+      while (loading && visiting) {
         androidx.compose.runtime.withFrameNanos { }
         value = (value + 1) % 8
       }
@@ -297,6 +298,40 @@ object BrokenKinds {
     var name by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
     Screen(name)
+  }
+
+  /**
+   * A LATE answer: the request is launched into the application's scope and writes a state that is reset (not re-made) at each
+   * route. Every check that waits for the answer passes (the reset happens when the route changes); item 7's answer, when it
+   * comes back after the rebind to item 8, lands in item 8's state.
+   */
+  val LateAnswerOverwrites = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    val appScope = LocalAppScope.current
+    val name = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) {
+      name.value = null
+      if (route != null) appScope.launch { name.value = http.get("/user/${route.id}") }
+    }
+    Screen(name.value)
+  }
+
+  /** A loading animation not keyed on the route: it runs on in the parked shell for as long as the data is awaited, so the park check disposes the entry. */
+  val LoadingLoopOutlivesThePark = kind(KeliverNavDataArrives.Fetch) { route ->
+    val http = LocalHttp.current
+    var name by remember(route) { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) { if (route != null) name = http.get("/user/${route.id}") }
+    val loading = name == null
+    val phase by produceState(0, loading) {
+      while (loading) {
+        androidx.compose.runtime.withFrameNanos { }
+        value = (value + 1) % 8
+      }
+    }
+    Column {
+      Text("Profile")
+      Text(name ?: "Loading" + ".".repeat(phase))
+    }
   }
 
   /** A shell that keeps item 7's title: an app-global "last viewed" shown by the shell. */
