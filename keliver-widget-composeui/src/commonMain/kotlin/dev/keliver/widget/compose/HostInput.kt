@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ public class HostInput(private val onChange: (Boolean) -> Unit = {}) {
   private val touching = mutableSetOf<Any>()
   private var pointerDown by mutableStateOf(false)
   private var settling by mutableStateOf(false)
+  private var settleTick by mutableIntStateOf(0)
   private val moving = mutableStateListOf<() -> Boolean>()
   private var reported = false
 
@@ -58,7 +60,15 @@ public class HostInput(private val onChange: (Boolean) -> Unit = {}) {
   /** [source] (an observer) sees a pointer pressed or not, after its event. */
   public fun touch(source: Any, pressed: Boolean) {
     val changed = if (pressed) touching.add(source) else touching.remove(source)
-    if (changed) pointerDown = touching.isNotEmpty()
+    if (changed) {
+      pointerDown = touching.isNotEmpty()
+      // The last finger lifted: the answer stays true until two frames have passed (ProvideHostInput clears it), set HERE, in
+      // the event that lifts the finger, so that no moment reads "idle" between the lift and the fling it starts.
+      if (!pointerDown) {
+        settling = true
+        settleTick++
+      }
+    }
     report()
   }
 
@@ -68,7 +78,7 @@ public class HostInput(private val onChange: (Boolean) -> Unit = {}) {
     return AutoCloseable { moving.remove(isMoving) }
   }
 
-  internal val pointersDown: Boolean get() = pointerDown
+  internal val lifts: Int get() = settleTick
 
   internal fun settle(on: Boolean) {
     settling = on
@@ -121,19 +131,12 @@ public fun ProvideHostInput(onChange: (Boolean) -> Unit, content: @Composable (H
   }
   LaunchedEffect(input) {
     // After the last finger lifts: two frames in which the answer is still true, so the fling it starts has begun by then.
-    var wasDown = false
-    snapshotFlow { input.pointersDown }.collectLatest { down ->
-      if (down) {
-        wasDown = true
-      } else if (wasDown) {
-        wasDown = false
-        try {
-          input.settle(true)
-          withFrameNanos { }
-          withFrameNanos { }
-        } finally {
-          input.settle(false)
-        }
+    // Each lift restarts the count (collectLatest), so a second lift 1 frame after the first is again 2 frames from its own.
+    snapshotFlow { input.lifts }.collectLatest { lifts ->
+      if (lifts > 0) {
+        withFrameNanos { }
+        withFrameNanos { }
+        input.settle(false)
       }
     }
   }
