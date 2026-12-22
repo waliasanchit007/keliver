@@ -589,6 +589,67 @@ class RetainedEntryStatesTest {
     assertEquals(0, shell.placements)
   }
 
+  /**
+   * NF5 B3b review: an app that declares no entry state never reads the host's input, so a touch, a lift and a fling cost it no
+   * layout. Counted as READS of the answer: a scroll container's `isMoving` runs each time `active` is evaluated while no
+   * finger is down, so its call count is the reads. The container adds none for an undeclared app (the same count as with no
+   * container at all), and does for a declared one (the control: the counter can tell).
+   */
+  private fun ComposeUiTest.readsOverATouchALiftAndAFling(container: Boolean, declared: Boolean): Int {
+    val host = Host()
+    var flinging by mutableStateOf(false)
+    var reads = 0
+    mainClock.autoAdvance = false
+    if (declared) {
+      host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+      host.content("list", 1, "list")
+      host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+    } else {
+      host.addEntry("list")
+      host.content("list", 0, "list")
+      host.addEntry("detail")
+    }
+    host.content("detail", if (declared) 1 else 0, "detail")
+    setContent {
+      ProvideHostInput(onChange = {}) { input ->
+        DisposableEffect(input) {
+          val registration = input.registerScroll {
+            reads++
+            flinging
+          }
+          onDispose { registration.close() }
+        }
+        CompositionLocalProvider(LocalHostBackDispatcher provides host.back) {
+          Box(Modifier.size(200.dp).observeHostInput(input)) { if (container) host.container.value(Modifier.size(200.dp)) }
+        }
+      }
+    }
+    repeat(3) { mainClock.advanceTimeByFrame() }
+    val before = reads
+    onRoot().performTouchInput { down(center) }
+    repeat(2) { mainClock.advanceTimeByFrame() }
+    onRoot().performTouchInput { up() }
+    flinging = true
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    flinging = false
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    return reads - before
+  }
+
+  @Test
+  fun anAppThatDeclaresNoStateNeverReadsTheHostsInputOverATouchALiftAndAFling() = runComposeUiTest {
+    val none = readsOverATouchALiftAndAFling(container = false, declared = false)
+    val undeclared = readsOverATouchALiftAndAFling(container = true, declared = false)
+    assertEquals(none, undeclared, "the container of an app that declares nothing adds no read, so no layout, over touch, lift and fling")
+  }
+
+  @Test
+  fun theControlAnAppThatDeclaresStatesReadsTheInputOverTheSameSequence() = runComposeUiTest {
+    val none = readsOverATouchALiftAndAFling(container = false, declared = true)
+    val declared = readsOverATouchALiftAndAFling(container = true, declared = true)
+    assertTrue(declared > none, "the counter can tell: a declared app's container reads it ($declared against $none)")
+  }
+
   // ---- 5. The protocol, from a real guest -----------------------------------------------------------------------
 
   @Test

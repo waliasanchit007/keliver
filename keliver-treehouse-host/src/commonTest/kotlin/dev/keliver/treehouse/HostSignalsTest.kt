@@ -63,6 +63,34 @@ class HostSignalsTest {
   }
 
   @Test
+  fun severalContentsAreActiveWhileAnyOfThemIsAndIdleWhenTheLastIsNot() {
+    attached()
+    val a = Any()
+    val b = Any()
+    signals.userInputActive(a, true)
+    signals.userInputActive(b, true)
+    signals.userInputActive(a, false) // A's fling ended; B still flings
+    assertEquals(listOf(HostSignalCodes.INPUT_ACTIVE), received, "A's idle is not sent while B is active")
+    signals.userInputActive(b, false)
+    assertEquals(listOf(HostSignalCodes.INPUT_ACTIVE, HostSignalCodes.INPUT_IDLE), received)
+  }
+
+  @Test
+  fun theHeartbeatRepeatsActiveOnlyWhileActive() {
+    attached()
+    signals.refreshInputActive()
+    assertEquals(emptyList(), received, "nothing while idle")
+    signals.userInputActive(true)
+    signals.refreshInputActive()
+    signals.refreshInputActive()
+    assertEquals(List(3) { HostSignalCodes.INPUT_ACTIVE }, received)
+    signals.userInputActive(false)
+    signals.refreshInputActive()
+    assertEquals(HostSignalCodes.INPUT_IDLE, received.last())
+    assertEquals(4, received.size)
+  }
+
+  @Test
   fun nothingIsSentWhileNoGuestWantsSignalsAndANewcomerLearnsTheNonDefaultState() {
     signals.userInputActive(true)
     signals.appInFront(false)
