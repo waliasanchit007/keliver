@@ -678,8 +678,9 @@ class RevealEngineTest {
   }
 
   @Test
-  fun aHostWithoutKindsActiveIgnoresRevealsAndAnswersNothing() = runTest {
-    // No kinds declared, and a host without retainedContainer@2: nothing can have been revealed.
+  fun aGuestWithKindsInactiveAnswersEveryTokenDeclineNoNavigationAndChangesNothing() = runTest {
+    // No kinds declared, and a host without retainedContainer@2: nothing can have been revealed, but the guest still answers
+    // every token (3.2), so a host that sent one does not wait for REVEAL_LIMIT.
     for (config in listOf(false to Container2, true to emptySet())) {
       val r = KindRig(this, declareKinds = config.first, features = config.second, content = { Leaf("profile:${it?.id}") })
       try {
@@ -689,7 +690,13 @@ class RevealEngineTest {
         reveal.reveal(1, "0")
         r.nav.navigate(KRoute.Profile(1))
         r.h.settle()
-        assertTrue(ch.wires.isEmpty(), "$config: ${ch.wires}")
+        assertEquals(
+          listOf(RevealAnswer(1, RevealOutcome.Decline(RevealDeclineReason.NoNavigation))),
+          ch.last.answers,
+          "$config: ${ch.wires}",
+        )
+        reveal.reveal(2, "0")
+        assertEquals(listOf(1, 2), ch.last.answers.map { it.token }, "$config: the second token is answered too")
         assertNull(reveal.pendingAnswer())
         assertEquals(listOf<KRoute>(KRoute.Home, KRoute.Profile(1)), r.nav.backstack)
       } finally {

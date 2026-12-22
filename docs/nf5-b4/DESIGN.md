@@ -1,0 +1,76 @@
+# NF5 B4: the host half of the reveal, cut into slices (draft, 2026-12-22)
+
+Sources: [SHOW_BEFORE_COMPUTE.md](../SHOW_BEFORE_COMPUTE.md) 3.2 (the protocol), 3.5 (the row "The reveal"), 3.6, I4b, I12, I13,
+I14 and section 9's B4 row; [nf5-b2/DESIGN.md](../nf5-b2/DESIGN.md) 5 and 8.1; the merged guest half (`KeliverNavReveal.kt`,
+`entry/RevealEngine.kt`, `RevealEngineTest`); the container (`keliver-compose-core-composeui`'s `Retained.kt`); the
+prototype (gatea jvmTest `b1/B1Host.kt`, `B1RevealProtocolTest`, `Wire.kt`, `RetainedRevealTest`).
+
+**The rule for every slice:** it merges alone, and an app without reveals (no kinds, no `revealsPrepared` row, or a host without
+`keliver.nav.reveal@1`) is exactly as before: the same wire, the same drawing, the same back. **No template declares
+`reveal@1` until the last slice** (a feature nobody declares changes nothing).
+
+## 1. The slices
+
+| Slice | What | Files | Tests (from) | Days | Needs |
+|---|---|---|---|---|---|
+| **B4a** (this PR) | the wire (extras level 6: `reveal`, `cancelReveal`, `revealLive` events; `revealAnswers`, `revealAck` properties; all with defaults); feature `keliver.nav.reveal@1` (requires `retainedContainer@2`), declared by no template; the guest's public seam (`KeliverNavRevealWire`, `KeliverNavRevealEvents`, `KeliverNavRevealFrame`) and `CoreKeliverNavFrame` carrying it; the host's **state machine as a plain class** with an injected clock: `Revealed`, `Binding`, `Declining`, `Cancelled`, one token, `REVEAL_LIMIT`, `CANCEL_LIMIT` (paused while stopped), the ack's end condition, reset | `Extras.kt` + `core-extras.lock.json` (generator), `KeliverHostFeatures.kt`, keliver-nav (`KeliverNavReveal*`, `KeliverNavHost`), keliver-nav-core-frame, core-composeui `RevealStateMachine.kt` (internal, drawn by nobody) | the host half of `B1RevealProtocolTest` (I12's fake-clock rows, I13's protocol rows, I14's `Cancelled` rows) as machine tests; the answer in the entry state's batch over the real protocol; golden wire; both-ways compatibility; four mutations | 1.5 | S6 |
+| **B4b** | the container draws and takes input from the machine: the revealed (Prepared) entry placed inert, pointer events below it consumed, the indicator slot, `Cancelled` draws the entry shown at the tap, the `Pending` override (N1), the frame loop that resolves, `ON_STOP`/`ON_START` into the machine (Android's lifecycle, **and iOS's stop and start signal**: the scene's active/inactive state, which differs and has its own seam and test) | `Retained.kt` (placement of a measured Prepared entry), the host module's lifecycle seam (Android and iOS) | `RetainedRevealTest`'s drawing rows, I14's two orders with their own frames, I4b, "taps on the shell", "unrelated batch", "entry removed" | 1.5 | B4a |
+| **B4c** | the click: `Modifier.revealsPrepared(kind)` (a schema modifier, extras level 7), `LocalRevealTarget`, the host's dispatch of the click event sends `reveal(t)` and the click in ONE Zipline task (`UiEventSink.sendEvents`, `keliver-treehouse-host`); keliver-nav emits the modifier only where the host declares the feature | schema, generator (the click event per widget), `TreehouseAppContent.kt`, keliver-nav | non-clicks (scroll that cancels the press, long press, disabled row, trailing button), the two-finger tap, the one-task order, **a tap with no `sendReveal` skips the reveal** (an ordinary click, nothing sent), **B1's case "a bind refreshes a click lambda"** (the row's click handler is the newest lambda after a rebind, not the one the reveal was wired with) | 1.5 | B4b |
+| **B4d** | back and the code swap: the reveal's back callback registered in the click handler with the container-level holder, the held back, release at `CANCEL_LIMIT`, `revealBack()` (**`KeliverNavBackButton` calls it**, in keliver-nav, with its own test), **the target of a back that is dispatched again** (`RedispatchBack`: the guest's own callback if its last reported back state is enabled, else the activity: the seam and a test for each), reset on a swap (no re-add on a new composition: nothing survives a recreation, 2.5) | `Retained.kt`, the host back dispatcher seam, `KeliverNavBackButton` | back at 0/20/80/200 ms, two backs within 100 ms, the guest killed / code swapped at 50 ms and between click and composition, **after a recreation in each state: no inert shell, no held back and no callback left behind** | 1 | B4c |
+| **B4e** | accessibility: one busy "Loading" node, a live region from 500 ms, `paneTitle` at the bind, the heading first in traversal order; iOS `accessibilityPerformEscape` and `.screenChanged` | `Retained.kt`, the iOS host seam | I13's accessibility row (traversal order, not focus) | 0.75 | B4b |
+| **B4f** | telemetry (`nav.revealDeclined/Skipped/Timeout`, `cancelTimeout`), the guest's debug failures (`otherKind` fails loudly, `lateBind`), the **template declaration of `reveal@1`** | `KeliverHost` listener, templates, `HostFeaturesTemplateTest` | counts per rule; H0's host-feature test | 0.5 | B4d, B4e |
+| **B4g** | the iOS simulator check: reveal, back through `revealBack()`, escape, on `ios-host.yml` | the iOS workflow and host | I13's "on the iOS simulator" rows | 0.5 | B4f |
+| | **Total** | | | **7.25** (plan: 6; about ±1.5) | |
+
+B4a takes more than half of what the prototype proved (the protocol and the state machine); the rest is the real container and
+the host's edges, where the prototype was test code. The overrun is B4c (the click's per-widget event) and B4b (placing an entry
+the container only measures today).
+
+## 2. Where 3.2 and the merged guest half disagree (B4 decides each; none needs the owner)
+
+1. **`revealAnswers` and `cancelAcked` are "a property of the container" (3.2).** They are two **JSON-in-string** properties
+   (`@jsonShape`, locked as text, U68), as 511's `actions` is: typed lists would need a codec module the guest and the host share, and
+   they do not share one (each keeps its own copy of the `ENTRY_STATE_*` constants). One property per message kind, answers and ack.
+2. **`publish` (S6) is not needed on the wire.** `KeliverNavReveal.wire` is snapshot state the container's composition reads; B4a
+   leaves `RevealChannel.publish` internal and unused by production.
+3. **The guest checks `reveal@1` AND `retainedContainer@2` itself.** 3.2 says a host declaring `@1` without `@2` "is treated as
+   declaring neither"; the check is `[KeliverHostFeatures.missingRequirements]` in keliver-nav, not in the host.
+4. **The merged engine ignored `reveal(t)` where kinds are not active (`!kinds.active`), so no answer was ever sent.** Changed in the
+   B4a review: the guest answers EVERY token (3.2), with kinds inactive `Decline(noNavigation)`, at once (`RevealEngine.reveal`, a
+   test). The answer travels only while the container is emitted through `RevealStack`, which needs active kinds, so for a guest that
+   just dropped its kinds the host's `REVEAL_LIMIT` is still the bound (I12); the host never sends a token to a guest without a
+   `revealsPrepared` row, and **B4c's `tap` skips the reveal when the container has no `sendReveal`** (it is null where the host or
+   the app lacks the feature or the kinds), so no token is sent that nobody could answer.
+5. **"Kept with `TreehouseAppContent`" (3.5, M6): not true; decided 2026-12-22.** A rotation disposes `TreehouseContent`
+   (`TreehouseContent.kt:273-277`), which closes the binding, and `TreehouseAppContent.unbind` cancels it (`:200-206`; `initView`
+   requires `!initViewCalled`). So the widgets, the machine and the guest's content are all new after a recreation of the activity or the
+   scene. **Decided (the maintainer): a reveal does not survive a recreation. It ends with the old view, the new view starts with no
+   reveal, and nothing is held for it** (the machine is the container widget's, so "reset" needs no code; the process-wide token counter
+   keeps a new machine from repeating a token). The one case a user can notice: a back pressed during a reveal, then a rotation before
+   the guest's ack, may show the detail again (the new guest content restores a stack that still holds it). SHOW_BEFORE_COMPUTE 3.2 says
+   so (M1's re-add and M6's survival are gone); B4d tests what can be tested (its row).
+6. **`sendEvents(first, second)` does not exist** (`TreehouseAppContent.kt:634` sends one event per launch): B4c adds it.
+7. **The debug failures** (`otherKind` fails loudly, `lateBind`) are in no slice of B2 (nf5-b2 8.1): B4f.
+
+## 3. What the prototype did that the production container cannot
+
+- **Test-code identity:** the prototype read an entry's state from its key string and found the reveal target in a `HashMap<Widget>`;
+  production has typed properties and `LocalRevealTarget`.
+- **One-task send** by collecting events in the sink (`collecting`); production needs the real `sendEvents` (B4c).
+- **Placing a Prepared entry:** the prototype's container measured and drew whichever entry it chose; production measures only the
+  shown entry plus idle-measured Prepared ones and **never places** the latter (`Retained.kt`): B4b adds a placement path for
+  the revealed one and keeps it out of semantics, hit-testing and focus.
+- **Time:** the prototype's `withFrameMillis` loop and its test clock; production reads the clock the machine is given (B4a) and the
+  stop/start signal from the host's lifecycle (Android `ON_STOP`, iOS scene state), which differ.
+
+## 4. What an app author writes that Compose does not have (the owner's main goal)
+
+B4a: **nothing.** B4 as a whole: `Modifier.revealsPrepared(kind)` on a row that opens a declared kind (B4c, opt-in per row, absent
+means no reveal) and, only in a custom shell with its own back button, `Modifier.revealBack()` (`KeliverNavBackButton` does it itself);
+the kind declaration itself is B2's. No other app code changes.
+
+## 5. Owner questions (each with a recommendation)
+
+1. **When do the templates declare `reveal@1`?** Recommendation: in B4f, together for Android and iOS, only after B4g's simulator check
+   passes; until then no host offers it and nothing reveals.
+2. **B4 is 7.25 agent-days, not 6.** Recommendation: accept; the overrun is the click's per-widget event and placement, not the protocol.
