@@ -8,7 +8,7 @@
 # run.sh runs in a scratch directory against FAKE `am`, `dumpsys`, `input` and `sleep` commands, and a fake app that answers
 # `am start` with the result lines the real bench would write (docs/nf5-b5/README.md, "What the lines are"), so that EVERY
 # command of the kit runs, in order, with the arguments the phone will see:
-#   - the stages and their launches (quick 30, back 18, prep 16, fetch 12, browse 2: 78 in all, the ceiling is 80), the experiments `x`
+#   - the stages and their launches (quick 30, back 18, prep 8, fetch 12, browse 2: 70 in all, the ceiling is 80), the experiments `x`
 #     of every arm, `core`, `fresh`, `idle` and `noripple` where they belong, the extras of the prep stage, `mainlog` on the frame stage;
 #   - the rounds are INTERLEAVED: one launch of every unit per round, the order rotated by one each round;
 #   - only `dev.keliver.sample` is named (every `am` call), and nothing else is called (`settings`, `svc`, `cmd`, `pm`, `getprop`
@@ -274,13 +274,14 @@ echo done > "$P/d/done.txt"
 OUT="$P/d/out"
 sh "$KIT/analyse.sh" "$OUT" > "$OUT/analysis.txt"
 A="$OUT/analysis.txt"
-# 74 launches in the default stages (the ceiling is 80) and 4 in `frame`, which is not in the default.
-expect_count "launches" "$P/calls.txt" "am start" 78
+# 70 launches in the default stages (the ceiling is 80) and 4 in `frame`, which is not in the default.
+expect_count "launches" "$P/calls.txt" "am start" 74
 n_default=$(( $(count "$OUT/quick.txt" '"b5":"start"') + $(count "$OUT/back.txt" '"b5":"start"') + $(count "$OUT/prep.txt" '"b5":"start"') + $(count "$OUT/fetch.txt" '"b5":"start"') + $(count "$OUT/browse.txt" '"b5":"start"') ))
-[ "$n_default" -le 80 ] && [ "$n_default" = 74 ] || fail "the default stages run $n_default launches, expected 74 (at most 80)"
+[ "$n_default" -le 80 ] && [ "$n_default" = 70 ] || fail "the default stages run $n_default launches, expected 70 (at most 80)"
 expect_count "quick starts" "$OUT/quick.txt" '"b5":"start"' 30
 expect_count "back starts" "$OUT/back.txt" '"b5":"start"' 18
-expect_count "prep starts" "$OUT/prep.txt" '"b5":"start"' 12
+expect_count "prep starts" "$OUT/prep.txt" '"b5":"start"' 8
+if grep -q -E -- '--es x core,prepkind,reveal,noripple.* --es bench navprep|bench navprep.*--es x core,prepkind,reveal,noripple' "$P/calls.txt"; then fail "the no-gate rev arm is back in the B-3 stage (it landed 2 of 33 taps in the second dry run)"; fi
 expect_count "fetch starts" "$OUT/fetch.txt" '"b5":"start"' 12
 expect_count "browse starts" "$OUT/browse.txt" '"b5":"start"' 2
 expect_count "frame starts" "$OUT/frame.txt" '"b5":"start"' 4
@@ -299,7 +300,6 @@ expect "experiments" "$P/calls.txt" \
   "--es x core,prepkind,fresh,detailfetch,noripple,heavy --es bench nav" \
   "--es x core,prepkind,reveal,fresh,detailfetch,noripple --es bench nav" \
   "--es x core,retainhost,noripple --es bench navprep --ei n 12 --ei warmup 3" \
-  "--es x core,prepkind,reveal,noripple --es bench navprep --ei n 12 --ei warmup 3 --ei landtarget 6 --ei lapcap 36" \
   "--es x core,prepkind,reveal,idle,noripple --es bench navprep --ei n 12 --ei warmup 3 --ei landtarget 6 --ei lapcap 36" \
   "--es x core,prepkind,reveal,idle,noripple,heavy --es bench navprep --ei n 12 --ei warmup 3 --ei landtarget 6 --ei lapcap 36" \
   "--es x core,prepkind,reveal,noripple --es bench browse --ei n 24" \
@@ -356,7 +356,7 @@ line "B-1f heavy data" "$A" '^B-1f .*heavy: data drawn end over native,detailfet
 line "B-3 production" "$A" '^B-3 .*simple: PRODUCTION gate \(idle \+ signals\), tap aimed at a preparation, landed, minus none +-10\.0 +limit 0 +MET'
 line "B-3 landed count" "$A" 'landed 10 of 18 opens in 2 launch\(es\), the other opens of this row: revealed 8, landed 10'
 line "B-3 wait" "$A" 'the guest was busy 28\.0 ms after the UP \(landed opens, median\); click minus tap 45\.0 ms landed against 3\.0 ms without preparation'
-line "B-3 no gate not judged" "$A" '^B-3 .*simple: no gate \(reported\), tap aimed at a preparation, landed, minus none.* NOT MEASURED +no tap landed in a preparation in 2 launch'
+line "B-3 no gate is not run" "$A" '^B-3 .*simple: no gate \(reported\), tap aimed at a preparation, landed, minus none.* NOT MEASURED +the kit does not run the no-gate arm'
 # B-4: through the system back (the back stage's phone has a 10 ms launch spread, the difference -5 ms is inside it): NOT DISTINGUISHABLE.
 line "B-4" "$A" '^B-4 .*simple: back \(system back key\), rev minus retainhost'
 expect "B-4 spread" "$A" "NOT DISTINGUISHABLE" "launches per arm settle it" "min"
@@ -675,6 +675,8 @@ nf=0
 for q in $fields; do
   nf=$((nf + 1))
   bare=${q//\"/}
+  # `n_pcm` is a prefix: analyse.sh reads n_pcm0..7 in a loop, the guest writes "n_pcm$k" (CoreThreewayApp.kt).
+  if [ "$bare" = n_pcm ] && grep -rqF --include='*.kt' -e '"n_pcm$k"' "${SRC[0]}"; then continue; fi
   # The writers: the bench host and the guests (Kotlin string literals), or run.sh (escaped quotes in its echo lines).
   # (the host's own times are written as `u_<name>` marks and leave the line as `<name>`, microseconds from the UP: ThreewayActivity.result)
   if ! grep -rqF --include='*.kt' -e "$q" "${SRC[0]}" && ! grep -rqF --include='*.kt' -e "\"u_$bare\"" "${SRC[0]}" && ! grep -qF -e "\\\"$bare\\\"" "${SRC[1]}"; then

@@ -233,7 +233,7 @@ BEGIN {
         sdn[k]++; sdiff[k, sdn[k]] = (deu - seu) / 1000
         if (deu - seu < -1000) sneg[k]++
         if (seu < su || deu < du) sorder[k]++
-        # A REVEALED open shows its shell at the tap's own frame, the data comes after the guest's answer: the destination s first draw
+        # A REVEALED open shows its shell at the tap s own frame, the data comes after the guest s answer: the destination s first draw
         # is well before the data s (the second dry run read frev equal to its data: the probe had never run).
         if (how == "revealed") { srev[k]++; if (deu - seu < 10000) srevlate[k]++ }
       }
@@ -490,7 +490,7 @@ END {
       prod = (arm3 == "revi")
       kk = ky("prep", arm3, s, "", "open-prep")
       what = sz ": " (prod ? "PRODUCTION gate (idle + signals)" : "no gate (reported)") ", tap aimed at a preparation, landed, minus none"
-      if (wtot[kk] == 0) { pna("B-3", what, "no open-prep was run (stage prep)"); continue }
+      if (wtot[kk] == 0) { pna("B-3", what, prod ? "no open-prep was run (stage prep)" : "the kit does not run the no-gate arm (it landed 2 of 33 and 1 of 33 taps in the second dry run); the production row is the one B-3 judges"); continue }
       if (wc[kk, "landed"] == 0) { pna("B-3", what, "no tap landed in a preparation in " klaunches[kk] " launch(es) (" wtot[kk] " opens: " mixtxt(kk) "; aim missed " aimmissed[kk] + 0 " times): the aim from the frames found no call to meet"); continue }
       gstat(nmx(kk, "landed", "dEnd"), 0.5); an = S_n; am_ = S_med; asd = S_sd; aop = S_opens; alm = lmlist(S_n)
       gstat(nmx(kk, "landed", "click"), 0.5); aclick = S_med

@@ -12,13 +12,13 @@
 # Stages (launches are R x units; minutes are estimates: a launch is about 1 to 1.3 minutes; the dry run times one):
 #   quick   nat, fprep, frev x simple, heavy      R=5  30 launches   37 min  B-1, B-2, B-1r, B-2r, the 100 ms   (the first 30 answer these)
 #   back    ret, prep, rev x simple, heavy        R=3  18 launches   13 min  B-4 through the system back (the host's back dispatcher)
-#   prep    B-3: ret, rev (no gate), revi (the idle gate and the host's signals) with a tap AIMED at a preparation (no guessed delay)
-#                                                  R=2  12 launches   18 min  B-3 (production row = revi; the no-gate row beside it)
+#   prep    B-3: ret, revi (the idle gate and the host's signals) with a tap AIMED at a preparation (no guessed delay)
+#                                                  R=2   8 launches   12 min  B-3 (production row = revi; the no-gate `rev` arm landed 2 of 33 taps in the second dry run: dropped)
 #   fetch   natf, fprepf, frevf x simple, heavy   R=2  12 launches   11 min  B-1f, B-6
 #   browse  rev x simple, heavy, 24 laps          R=1   2 launches    3 min  B-9, B-10
 #   frame   rev, ret x simple, heavy (x=mainlog)  R=1   4 launches    4 min  the main thread in the tap's frame (NOT in the default)
 #   nodefn  the sample's `x=b1,heavy` full case, for ONE installed APK (LABEL=main | direct-stubs | main2)  2 launches  5 min per APK
-# The default is quick back prep fetch browse: 74 launches (the ceiling is 80), about 80 minutes of launches. `nodefn` and `frame`
+# The default is quick back prep fetch browse: 70 launches (the ceiling is 80), about 76 minutes of launches. `nodefn` and `frame`
 # are NOT in the default. `nodefn` runs three times (README "The generated node functions"): main, direct-stubs, main2.
 #
 # Arms (the experiments `x`): nat = native (Compose, no Keliver); ret = `core,retainhost` (the retained container, as shipped);
@@ -214,13 +214,14 @@ stage() {
       # B-3: a tap while a preparation runs. NO DELAY IS GUESSED: the app aims the finger from the guest's own frames (the host sees
       # every `sendFrame`): DOWN at the start of the guest frame after the first long one (a preparation call), UP after the usual
       # hold (TapAimer, ThreewayActivity.aimedTap). The baseline is `ret` (the same steps, no preparation: the first frame will do).
-      # `rev` has no gate: the page is prepared at once. `revi` is production: the idle gate and the host's touch signals. A kind
+      # `revi` is production: the idle gate and the host's touch signals. (`rev`, no gate, landed 2 of 33 and 1 of 33 taps in the
+      # second dry run and cost 4 minutes: it is not run; analyse.sh still reads it if its lines are there.) A kind
       # arm keeps lapping past N until 6 of its opens (after the warm-up) landed in a preparation or 36 laps ran (`landtarget`,
       # `lapcap`); each open says whether it landed (`n_landed`) and analyse.sh counts them.
       keepn=$N
       N=12
       L=--ei_landtarget_6_--ei_lapcap_36
-      rounds prep navprep "$R_PREP" "ret:s ret:h rev:s::$L rev:h::$L revi:s::$L revi:h::$L"
+      rounds prep navprep "$R_PREP" "ret:s ret:h revi:s::$L revi:h::$L"
       N=$keepn
       ;;
     fetch)
