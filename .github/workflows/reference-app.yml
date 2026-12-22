@@ -132,6 +132,12 @@ on:
         type: choice
         options: [swiftshader_indirect, swangle_indirect, guest]
         default: swiftshader_indirect
+      # NF5 B2 S10: the prepared item screen's row (ci/nf5/android-kind.sh), local-maven only. By hand only until a maintainer
+      # has run it on an emulator; pull requests and the nightly run never take it.
+      nf5_kind:
+        description: "local-maven: also run the NF5 B2 S10 row (the item screen as a prepared kind, ci/nf5/android-kind.sh)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -164,6 +170,8 @@ jobs:
       KELIVER_SCAFFOLD_FROM: ${{ (github.event_name == 'workflow_dispatch' && matrix.libraries != 'local-maven') && 'zip' || 'repo' }}
       # W7: the device route prepare.sh builds for (emulator on a pull request).
       KELIVER_DEVICE: ${{ inputs.device_route || 'emulator' }}
+      # NF5 B2 S10: set only by a run started by hand with nf5_kind (device.sh sources ci/nf5/android-kind.sh on local-maven).
+      KELIVER_NF5_KIND: ${{ (github.event_name == 'workflow_dispatch' && inputs.nf5_kind) && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

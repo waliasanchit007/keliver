@@ -1805,4 +1805,10 @@
     <property name="visible" type="kotlin.Boolean" />
     <property name="zIndexInOverlay" type="kotlin.Float" />
   </modifier>
+  <modifier tag="519" type="dev.keliver.compose.core.ExtraRevealsPrepared">
+    <property name="kind" type="kotlin.String" />
+  </modifier>
+  <modifier tag="520" type="dev.keliver.compose.core.ExtraEntryKind">
+    <property name="kind" type="kotlin.String" />
+  </modifier>
 </schema>

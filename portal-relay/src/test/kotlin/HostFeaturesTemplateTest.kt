@@ -314,6 +314,53 @@ class HostFeaturesTemplateTest {
     for (name in KeliverHostFeatures.all) assertFalse(name in shared, "the shared HostFeaturesTest.kt names $name")
   }
 
+  /**
+   * NF5 B2 S10: `keliver.nav.retainedContainer@2` is declared exactly where the host renders the container's entry states
+   * (core's `ExtraRetainedEntry.state` and `epoch`, and `ExtraContentEpoch`: B0). Both ways: a host that renders them and does
+   * not declare it never gets a kind's entries (keliver-nav checks the feature), and one that declares it without rendering
+   * them would be sent states it ignores. [retainedContainer2Problem] is the check; its two failing cases are asserted too, so
+   * the check cannot pass by accident. A line renders them when its KeliverLine.kt builds the generated root's widget system
+   * (core's renderers); the 0.4 line renders the legacy root.
+   */
+  @Test
+  fun retainedContainerTwoIsDeclaredExactlyWhereTheEntryStatesAreRendered() {
+    val rendererClasses = listOf("ComposeUiExtraRetainedEntry", "ComposeUiExtraContentEpoch")
+    val libraryRenders = rendererClasses.all { name ->
+      val cls = Class.forName("dev.keliver.compose.core.composeui.$name")
+      name != "ComposeUiExtraRetainedEntry" || listOf("state", "epoch").all { m -> cls.methods.any { it.name == m && it.parameterCount == 1 } }
+    }
+    assertTrue(libraryRenders, "core's composeui library no longer renders the entry states and the epoch root")
+    for ((line, names) in declared) {
+      val keliverLine = withoutComments(File(templates, "production-host/src/line-$line/kotlin/KeliverLine.kt").readText())
+      val rendersCore = "keliverComposeWidgetSystem(" in keliverLine
+      assertEquals(null, retainedContainer2Problem(KeliverHostFeatures.NAV_RETAINED_CONTAINER_2 in names, rendersCore && libraryRenders), "the $line line")
+    }
+    // The check's own cases: each wrong way round fails.
+    assertTrue(retainedContainer2Problem(declared = true, renders = false) != null, "declared and not rendered must fail")
+    assertTrue(retainedContainer2Problem(declared = false, renders = true) != null, "rendered and not declared must fail")
+    assertEquals(null, retainedContainer2Problem(declared = true, renders = true))
+    assertEquals(null, retainedContainer2Problem(declared = false, renders = false))
+    // The 0.4 line stays as it was: no features at all.
+    assertEquals(emptySet(), declared.getValue("0.4"))
+  }
+
+  /** The code of a Kotlin file: a mention of a name in a comment (a KDoc, a line comment) is not the host building it. */
+  private fun withoutComments(source: String): String =
+    source.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
+
+  @Test
+  fun aMentionInACommentDoesNotCountAsRendering() {
+    val commented = "// keliverComposeWidgetSystem(x)\n/* keliverComposeWidgetSystem(y) */\nval a = 1"
+    assertFalse("keliverComposeWidgetSystem(" in withoutComments(commented))
+    assertTrue("keliverComposeWidgetSystem(" in withoutComments("val w = keliverComposeWidgetSystem(z) // built here"))
+  }
+
+  private fun retainedContainer2Problem(declared: Boolean, renders: Boolean): String? = when {
+    declared && !renders -> "declares keliver.nav.retainedContainer@2 without rendering the container's entry states"
+    renders && !declared -> "renders the container's entry states without declaring keliver.nav.retainedContainer@2"
+    else -> null
+  }
+
   /** One declaration per line, and no copy of it (or of the release identity) beside the hosts' shared code (review of #316, Low 1). */
   @Test
   fun theHostsShareTheLinesFilesRatherThanCopies() {

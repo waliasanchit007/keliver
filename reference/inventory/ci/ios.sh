@@ -73,6 +73,7 @@ sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else sha
 . "$HERE/start-lines.sh"  # took_release, cache_start_after_failed_lookup, lookups_in: either start policy
 : > "$EV/ios.results"
 out="$(bash "$HERE/start-lines-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
+out="$(python3 -I "$HERE/nf5/browse_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 
 export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Duser.home=$WORK/home"
 unset PORTAL_STORE KELIVER_USE_MAVEN_LOCAL
@@ -538,6 +539,13 @@ if [ "$LIBRARIES" = local-maven ]; then
     || bad "M0 (site): REPORT_URL was not cleared: T2's release builds would refuse the http:// one"
   # shellcheck source=m0/ios-timing.sh
   . "$HERE/m0/ios-timing.sh"
+  # NF5 B2 S10: the prepared item screen, only when a run asked for it (ios-host.yml's nf5_kind input). LAST: it publishes a
+  # bundle, changes the app's source for one build and leaves a newer sequence on the simulator, so nothing may run after it.
+  if [ -n "${KELIVER_NF5_KIND:-}" ]; then
+    echo "ROWS local-maven (NF5 kind row, last): NF5-K0..K5" >> "$EV/ios.results"
+    # shellcheck source=nf5/ios-kind.sh
+    . "$HERE/nf5/ios-kind.sh"
+  fi
   echo "SKIP W2, W5's rows, WS6 and W8: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh" >> "$EV/ios.results"
   echo "  SKIP  W2, W5's rows, WS6 and W8: not on the local-maven route; the repo-scaffold job runs them"
   for f in "$EV"/*.png; do echo "$(basename "$f"): $(python3 "$HERE/shot.py" "$f")"; done > "$EV/shots.results"

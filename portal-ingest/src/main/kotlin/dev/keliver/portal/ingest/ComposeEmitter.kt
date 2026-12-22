@@ -50,9 +50,14 @@ internal object ComposeEmitter {
     components: ComponentRegistry? = null,
     /** NF5 B2: the statement goes into a kind's data branch (see [KindSyntax.inDataBranch]); decides a bound field's spelling. */
     dataBranch: Boolean = false,
+    /** NF5 B4c: the kind names the destination file makes visible (a marked row naming another is refused); null: not checked. */
+    visibleKinds: Set<String>? = null,
   ): Result {
     val imports = LinkedHashSet<String>()
-    val speller = ComposeWriteBack.Speller(bindingsParam, imports).also { it.dataBranch = dataBranch }
+    val speller = ComposeWriteBack.Speller(bindingsParam, imports).also {
+      it.dataBranch = dataBranch
+      it.visibleKinds = visibleKinds
+    }
     val text = try {
       write(node, indent, Env(catalog, speller, imports, components))
     } catch (e: Refused) {

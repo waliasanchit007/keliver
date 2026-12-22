@@ -114,8 +114,20 @@ internal class Fingers {
  * The indicator draws in it, over the shell.
  */
 @Composable
-internal fun InertLayer(onPress: () -> Unit, indicator: Boolean) {
-  Box(Modifier.fillMaxSize().pointerInput(Unit) { consumeAllPointers(onPress) }) {
+internal fun InertLayer(
+  onPress: () -> Unit,
+  indicator: Boolean,
+  live: Boolean = false,
+  onDismiss: (() -> Boolean)? = null,
+  keeper: FocusKeeper? = null,
+) {
+  Box(
+    Modifier
+      .fillMaxSize()
+      .revealLoadingSemantics(live, onDismiss)
+      .pointerInput(Unit) { consumeAllPointers(onPress) },
+  ) {
     if (indicator) RevealIndicator()
+    if (keeper != null) FocusSentinel(keeper)
   }
 }

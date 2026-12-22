@@ -77,6 +77,7 @@ sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else sha
 # The route prepare.sh took (its route.txt), named in these results too.
 [ -f "$EV/route.txt" ] && echo "ROUTE $(cat "$EV/route.txt")" >> "$EV/device.results"
 out="$(bash "$HERE/start-lines-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
+out="$(python3 -I "$HERE/nf5/browse_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 drive(){ python3 "$HERE/drive.py" "$SERIAL" "$EV" "$@"; }
 # drive.py's exit status is its failure count; fold its checks into ours.
 fold(){ local label="$1" rc="$2"; [ "$rc" -eq 0 ] && ok "$label" || bad "$label ($rc failed checks)"; }
@@ -440,6 +441,13 @@ if [ "$LIBRARIES" = local-maven ]; then
   . "$HERE/m0/site-v9.sh"
   # shellcheck source=m0/android-timing.sh
   . "$HERE/m0/android-timing.sh"
+  # NF5 B2 S10: the prepared item screen, only when a run asked for it (reference-app.yml's nf5_kind input). LAST: it publishes a
+  # bundle, changes the app's source for one build and leaves a newer sequence on the device, so nothing may run after it.
+  if [ -n "${KELIVER_NF5_KIND:-}" ]; then
+    echo "ROWS local-maven (NF5 kind row, last): NF5-K0..K5" >> "$EV/device.results"
+    # shellcheck source=nf5/android-kind.sh
+    . "$HERE/nf5/android-kind.sh"
+  fi
   skip "W2, W5's rows, WS6, W8 and A1: not on the local-maven route (W2's reference app is on the 0.4 line; the others have no generated-host reason to differ, so the repo-scaffold job runs them); M0's site is brought to v9 by m0/site-v9.sh"
   echo "device: passed $pass, failed $fail"
   [ "$fail" -eq 0 ]; exit $?

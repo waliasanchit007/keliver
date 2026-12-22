@@ -13,13 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavKindApi::class, KeliverExperimentalApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.nav.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.RedwoodComposeContent
 import dev.keliver.compose.RedwoodComposeNode
 import dev.keliver.compose.WidgetNode
@@ -28,8 +29,11 @@ import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.core.widget.ExtraRetained as ExtraRetainedWidget
 import dev.keliver.compose.core.widget.ExtraRetainedEntry as ExtraRetainedEntryWidget
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
+import dev.keliver.compose.extras.entryKindWire
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.semantics.paneTitle
+import dev.keliver.compose.ui.semantics.semantics
 import dev.keliver.nav.ExperimentalKeliverNavKindApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.KeliverNavEntryState
@@ -44,8 +48,13 @@ import dev.keliver.nav.KeliverNavRevealWire
  * and the content root `ExtraContentEpoch`. Provide it to keliver-nav as the host frame of the app's defaults:
  *
  * ```
- * CompositionLocalProvider(LocalKeliverNavDefaults provides KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)) { … }
+ * CompositionLocalProvider(
+ *   LocalKeliverNavDefaults provides KeliverNavDefaults(hostFrame = CoreKeliverNavFrame),
+ * ) { … }
  * ```
+ *
+ * The defaults choose this frame on a host that declares `retainedContainer@2` (every 0.5 host template) or `@1`: the app names no
+ * host feature.
  *
  * A host renders it only if it declares `keliver.nav.retainedContainer@2` (keliver-nav checks the feature before it
  * emits an entry through the kind hooks); with `@1` alone it is a plain host frame, as any other.
@@ -91,9 +100,10 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
     state: KeliverNavEntryState,
     epoch: Int,
     hostBack: Boolean,
+    kind: String,
     onNode: (Any) -> Unit,
   ) {
-    SubcomposedEntry(entryId, hostBack, state.code(), epoch, onNode)
+    SubcomposedEntry(entryId, hostBack, state.code(), epoch, kind, onNode)
   }
 
   @Composable
@@ -121,8 +131,14 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
   }
 
   @Composable
-  override fun EpochRoot(epoch: Int, content: @Composable () -> Unit) {
-    ExtraContentEpoch(epoch = epoch, modifier = Modifier.fillMaxSize()) { content() }
+  override fun EpochRoot(epoch: Int, paneTitle: String?, content: @Composable () -> Unit) {
+    // A kind with no title sends exactly what it always did (the same modifier; a golden holds that). A title is a semantics
+    // modifier on the root: Compose announces a pane when its title appears, so TalkBack and VoiceOver say the screen's name once
+    // per visit. Remembered by title, so the same title is the same modifier and nothing is resent for it.
+    val modifier = remember(paneTitle) {
+      if (paneTitle == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().semantics { this.paneTitle = paneTitle }
+    }
+    ExtraContentEpoch(epoch = epoch, modifier = modifier) { content() }
   }
 }
 
@@ -145,9 +161,12 @@ private fun SubcomposedEntry(
   hostBack: Boolean,
   state: Int,
   epoch: Int,
+  kind: String,
   onNode: (Any) -> Unit,
 ) {
-  val modifier = remember { Modifier.fillMaxSize() }
+  // Level 7: the kind's id travels as a modifier of the entry, only where the host reveals (kind is "" elsewhere), so an entry of
+  // no kind, and every guest that declares none, sends the bytes it always did.
+  val modifier = remember(kind) { if (kind.isEmpty()) Modifier.fillMaxSize() else Modifier.fillMaxSize().entryKindWire(kind) }
   RedwoodComposeNode<KeliverComposeCoreWidgetFactoryOwner<Any>, ExtraRetainedEntryWidget<Any>, Any>(
     factory = { it.KeliverComposeCore.ExtraRetainedEntry() },
     update = {

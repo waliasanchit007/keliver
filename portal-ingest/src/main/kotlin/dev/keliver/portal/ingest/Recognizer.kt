@@ -89,7 +89,28 @@ data class Recognized(
   internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
   /** NF5 B2: the screen takes a kind's nullable route (`route: A?`): write-back reads and spells a field null-safely. */
   internal val nullableRoute: Boolean = false,
+  /** NF5 B4c: what the editor tells the author about code it read fine (not an error, not RawCode): a marker that does nothing. */
+  val notes: List<String> = emptyList(),
 )
+
+/** NF5 B4c: a `.revealsPrepared(…)` on a widget with no click does nothing: said as a note, the code is still read. */
+internal fun revealsPreparedNotes(root: DocNode): List<String> {
+  fun walk(n: DocNode): List<String> = when (n) {
+    is DocNode.RawCode -> emptyList()
+    is DocNode.Widget -> {
+      val marked = n.modifiers.keys.any { it.substringAfter(':').startsWith("${HandModifiers.REVEALS_PREPARED}#") && '.' !in it }
+      val clicks = n.props.containsKey("onClick") ||
+        n.modifiers.keys.any { k -> k.substringAfter(':').let { it.startsWith("clickable#") || it.startsWith("combinedClickable#") } && '.' !in k }
+      val here = if (marked && !clicks) {
+        listOf("`.revealsPrepared(…)` on `${n.type.substringAfterLast('.').substringBefore('#')}` does nothing: this widget has no click")
+      } else {
+        emptyList()
+      }
+      here + n.children.flatMap(::walk)
+    }
+  }
+  return walk(root)
+}
 
 /**
  * Name-resolution context for a body. Screens resolve `b.field`/`b.action()`;
@@ -220,6 +241,7 @@ object Recognizer {
       },
       bindingsParam, walk.rawReasons.toList(), walk.rawReasonByHandle.toMap(),
       nullableRoute = nullableRoute,
+      notes = revealsPreparedNotes(root),
     )
   }
 
@@ -1216,6 +1238,12 @@ object Recognizer {
           is ComposeValues.Read.No -> no(r.why)
         }
       }
+      if (p.kind == HandModifiers.KIND_REF) {
+        // NF5 B4c: `revealsPrepared(OrderKind)`: the kind's name, as written; any other expression stays code.
+        val name = (ve as? org.jetbrains.kotlin.psi.KtNameReferenceExpression)?.getReferencedName()
+          ?: return no("`${t.oneLine()}` is not a kind's name (`.revealsPrepared(OrderKind)`)")
+        return PropValue.Lit("s", s = name)
+      }
       if (p.kind == "event") {
         return parseValue(ve, ctx, itemScope, componentNames) as? PropValue.Action
           ?: no("`${t.oneLine()}` is not an action (`{ b.x() }`, `b::x`, or a component's event parameter)")
@@ -1322,6 +1350,10 @@ object Recognizer {
             "`${expr?.text?.oneLine()}` is not a `Modifier.…` chain"
           }
         }
+      if (calls.count { it.calleeExpression?.text == HandModifiers.REVEALS_PREPARED } > 1) {
+        composeWhy = "`.revealsPrepared(…)` is written twice in one chain: a row reveals one kind"
+        return null
+      }
       val out = LinkedHashMap<String, PropValue>()
       calls.forEachIndexed { i, c ->
         val name = c.calleeExpression!!.text

@@ -253,6 +253,8 @@ import dev.keliver.schema.StyleToken
     ExtraAnchoredDraggable::class,
     ExtraScrollable::class,
     ExtraSharedElement::class,
+    ExtraRevealsPrepared::class,
+    ExtraEntryKind::class,
   ],
   dependencies = [
   ],

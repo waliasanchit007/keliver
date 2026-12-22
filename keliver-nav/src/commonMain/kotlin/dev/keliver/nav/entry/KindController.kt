@@ -107,9 +107,27 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
    */
   val debugErrors: MutableList<String> = mutableListOf()
 
-  private fun reportDebug(message: String) {
+  internal fun reportDebug(message: String) {
     debugErrors += message
     println("keliver-nav: $message")
+  }
+
+  /**
+   * Why this controller's host has no kinds active although the app declared some, with the fix; null while they are active,
+   * and null where inline is right (the editor, a host older than features: it declares none). Set by the host's composition.
+   */
+  var inactiveReason: String? = null
+
+  /** True: the reason is reported only when the app composes a `KeliverNavPrepare` (no frame was provided at all, the way an app with preparation off is). */
+  var inactiveOnlyWhenPreparing: Boolean = false
+  private var inactiveReported = false
+
+  /** Says [inactiveReason] once per controller (debug); [fromPrepare]: called by a `KeliverNavPrepare`. */
+  fun reportInactiveOnce(fromPrepare: Boolean) {
+    val reason = inactiveReason ?: return
+    if (inactiveReported || (inactiveOnlyWhenPreparing && !fromPrepare)) return
+    inactiveReported = true
+    reportDebug(reason)
   }
 
   /** The listener, guarded: one that throws must not break a tap, a back or the host. Reported once per listener set. */
@@ -409,7 +427,12 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
    */
   fun tryBind(route: R): NavEntry<R>? {
     val kind = kinds?.kindOf(route) ?: return null
-    val entry = prepared.firstOrNull { it.kind === kind } ?: return null
+    // The entry a reveal NAMES, if one is outstanding and it is of this kind (the host showed that one as the shell); else the
+    // kind's first. The host picks by its own container order, this list may order differently.
+    val named = reveal?.outstandingEntryKey()
+    val entry = (named?.let { key -> prepared.firstOrNull { it.kind === kind && it.nav.id.toString() == key } })
+      ?: prepared.firstOrNull { it.kind === kind }
+      ?: return null
     val ready = entry.phase == KindPhase.Prepared ||
       (entry.phase == KindPhase.Parked && (!entry.parkPending || !bindOnlyComposedParks))
     if (!ready) {

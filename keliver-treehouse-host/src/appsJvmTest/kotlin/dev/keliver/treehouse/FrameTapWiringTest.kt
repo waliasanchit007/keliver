@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, dev.keliver.RedwoodCodegenApi::class)
 
 package dev.keliver.treehouse
 
@@ -26,7 +26,12 @@ import com.example.redwood.testapp.testing.TextInputValue
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
+import dev.keliver.widget.EventBatch
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -94,5 +99,103 @@ class FrameTapWiringTest {
 
     treehouseApp.stop()
     treehouseApp.close()
+  }
+
+  /**
+   * NF5 B4c: what a widget sends inside [EventBatch.together] (a reveal and the click that follows it) reaches the guest through the
+   * same sink the tap wraps, in the order it was sent, and the guest then composes once with the last: the first event was not lost
+   * and not reordered behind the second.
+   */
+  @Test fun eventsSentTogetherReachTheGuestInTheOrderTheyWereSent() = runTest {
+    val tester = TreehouseTester(this)
+    val treehouseApp = tester.loadApp()
+    val content = tester.content(treehouseApp)
+    val view = tester.view()
+    val tap = LogTap(view)
+    view.frameTap = tap
+
+    content.bind(view)
+    content.awaitContent(1)
+
+    val textInput = view.views.single() as TextInputValue
+    val before = tap.seenEvents
+    EventBatch.together {
+      // The guest switches to the screen each text names: in this order the last one wins; reordered, the first would.
+      textInput.onChange!!.invoke("HostFeaturesTestReport")
+      textInput.onChange!!.invoke("TreehouseTesterTestHappyPathStep2")
+    }
+    assertThat(tap.seenEvents).isEqualTo(before + 2)
+    tester.sendFrame()
+    content.awaitContent(2)
+    assertThat((view.views.single() as ButtonValue).text).isEqualTo("This is TreehouseTesterTestHappyPathStep2")
+
+    treehouseApp.stop()
+    treehouseApp.close()
+  }
+
+  /** Counts what is dispatched on the Zipline dispatcher: one `launch` is one dispatch. */
+  private class CountingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
+    var dispatched = 0
+    override fun isDispatchNeeded(context: CoroutineContext): Boolean = delegate.isDispatchNeeded(context)
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+      dispatched++
+      delegate.dispatch(context, block)
+    }
+  }
+
+  /**
+   * NF5 B4c, the real Zipline service: the events of one [EventBatch.together] leave in ONE task on the Zipline dispatcher, so no
+   * guest frame or timer can run between a reveal and the click. Counted at the dispatcher: without `sendTogether` (each event
+   * launching on its own, as every other event does) it is two dispatches and this fails.
+   */
+  @Test fun eventsSentTogetherAreOneTaskOnTheZiplineDispatcher() = runTest {
+    lateinit var counting: CountingDispatcher
+    val tester = TreehouseTester(this, wrapZiplineDispatcher = { CountingDispatcher(it).also { c -> counting = c } })
+    val treehouseApp = tester.loadApp()
+    val content = tester.content(treehouseApp)
+    val view = tester.view()
+    content.bind(view)
+    content.awaitContent(1)
+
+    val textInput = view.views.single() as TextInputValue
+    val before = counting.dispatched
+    EventBatch.together {
+      textInput.onChange!!.invoke("HostFeaturesTestReport")
+      textInput.onChange!!.invoke("TreehouseTesterTestHappyPathStep2")
+    }
+    assertThat(counting.dispatched - before).isEqualTo(1)
+
+    // One event outside a batch is one task of its own (the counter counts what it claims to).
+    val alone = counting.dispatched
+    textInput.onChange!!.invoke("TreehouseTesterTestHappyPathStep2")
+    assertThat(counting.dispatched - alone).isEqualTo(1)
+
+    tester.sendFrame()
+    content.awaitContent(2)
+    treehouseApp.stop()
+    treehouseApp.close()
+  }
+
+  /**
+   * If the guest throws on the first event of a batch (a `reveal` that fails), the click after it still reaches the guest: each event
+   * is delivered on its own, inside the one task.
+   */
+  @Test fun aFailingFirstEventDoesNotLoseTheSecond() {
+    val delivered = mutableListOf<String>()
+    val failure = assertFailsWith<IllegalStateException> {
+      deliverEach(listOf("reveal", "click")) { event ->
+        if (event == "reveal") error("the guest threw on reveal")
+        delivered += event
+      }
+    }
+    assertThat(delivered).isEqualTo(listOf("click"))
+    assertThat(failure.message).isEqualTo("the guest threw on reveal")
+    // Both failing: the first is thrown, the second is kept with it.
+    val both = assertFailsWith<IllegalStateException> {
+      deliverEach(listOf(1, 2)) { error("failed $it") }
+    }
+    assertThat(both.message).isEqualTo("failed 1")
+    assertThat(both.suppressedExceptions.single().message).isEqualTo("failed 2")
   }
 }
