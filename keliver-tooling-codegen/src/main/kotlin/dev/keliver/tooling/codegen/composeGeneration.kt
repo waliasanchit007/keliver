@@ -62,6 +62,24 @@ fun Row(
   )
 }
 */
+/**
+ * The widgets whose node function has no restart group of its own (docs/nf5-b1/SPEED.md, `fast`). The generated API's
+ * public stub (`Text`, `Row`, …) is a restartable, skippable composable that calls this function with the same values
+ * it was given; a second restart group between the stub and the node recorded a scope that nothing ever invalidates and
+ * a skip check that the stub's own already made. Without it a component still skips when its parameters are unchanged
+ * and still restarts alone when state it read changes: the stub keeps both. Pinned by `StubRecompositionPinTest`.
+ *
+ * Only the generated API's node functions (`Gen<Widget><n>`, always behind such a stub): a hand-written schema's
+ * `@Composable` widget (`Row`, `Text` of the legacy layout) IS what an app calls and keeps its group, or it would
+ * stop skipping. [NODE_GROUP_FOR_ALL] is the switch: false keeps it to the five widgets every shell is made of.
+ */
+private const val NODE_GROUP_FOR_ALL = true
+private val generatedNodeFunction = Regex("Gen[A-Z][A-Za-z0-9]*[0-9]+")
+private val fiveShellWidgets = setOf("GenText1", "GenText2", "GenRow1", "GenColumn1", "GenBox1", "GenBox2", "GenSpacer1")
+
+private fun dropsOwnGroup(flatName: String): Boolean =
+  if (NODE_GROUP_FOR_ALL) generatedNodeFunction.matches(flatName) else flatName in fiveShellWidgets
+
 internal fun generateComposable(
   schema: Schema,
   widget: Widget,
@@ -74,6 +92,9 @@ internal fun generateComposable(
       FunSpec.builder(flatName)
         .addModifiers(if (widget.internalComposable) INTERNAL else PUBLIC)
         .addAnnotation(ComposeRuntime.Composable)
+        .apply {
+          if (dropsOwnGroup(flatName)) addAnnotation(ClassName("androidx.compose.runtime", "NonRestartableComposable"))
+        }
         .optIn(Redwood.RedwoodCodegenApi)
         .maybeAddKDoc(widget.documentation)
         .maybeAddDeprecation(widget.deprecation)
