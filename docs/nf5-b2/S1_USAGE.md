@@ -239,20 +239,36 @@ memory and background signals from a host that declares `keliver.hostSignals@1` 
 default** in the reference app until it is measured on a phone (B5).
 
 **Has, for a screen that awaits data and a row the app marks** (B4, 2026-12-22): the reveal. A 0.5 host template declares
-`keliver.nav.reveal@1`, so a new 0.5 app gets it **without writing anything**; nothing reveals until the app marks a row. To
-reveal ONE screen the app writes, on top of the kind above, **one modifier per row that opens it** and nothing else:
+`keliver.nav.reveal@1`, so a new 0.5 app needs no host edit; nothing reveals until the app marks a row, and **an app with kinds that
+marks no row costs what it cost without the reveal** (the reveal's wire, the container's place and its pointer bookkeeping start with
+the first marked row; the template gives the reveal's back its own local, so NF1's host back stays off). Everything an app writes
+to reveal ONE screen, **in full** (nothing in the host, no listener, no template edit):
+
+1. **The kind**, in which the screen's data arrives after the tap: `KeliverNavKind.simple(id, match, dataArrives = Fetch or Cache) { route -> … }`
+   (`revealable` is true by default; `dataArrives = Arguments` means nothing is awaited, so there is nothing to reveal early).
+2. **`KeliverNavPrepare(nav, OrderKind)`**, one line on the screen that lists the rows, once its data is there. **Preparation is off
+   until this line is written:** without it every marked tap is counted `skipped[order:notPrepared]` and opens the screen the
+   ordinary way.
+3. **`.revealsPrepared(OrderKind)` on each row that opens it**, one modifier per row (`dev.keliver.nav.core.revealsPrepared`):
 
 ```kotlin
-Row(Modifier.clickable { nav.navigate(Route.Order(id)) }.revealsPrepared(OrderKind)) { … }     // dev.keliver.nav.core.revealsPrepared
+Row(Modifier.clickable { nav.navigate(Route.Order(id)) }.revealsPrepared(OrderKind)) { … }
 ```
 
-and, only in a custom shell with its own back button, `Modifier.revealBack()` (`KeliverNavBackButton` writes it itself). The
-kind must be `revealable` (the default) and its data must really arrive after the tap (`dataArrives` not `Arguments`); the reference
+4. **`Modifier.revealBack()`, only in a custom shell** with its own back button (`KeliverNavBackButton` and a top bar's
+   navigation icon write it themselves).
+
+Each is per screen and opt-in; Compose has none of them. **What could still go:** item 2, if a marked row turned the preparation of
+its kind on by itself; it cannot be done from the modifier (a modifier function is not composable and runs in helpers and `remember`,
+so it knows no screen to prepare for), it would need an owner and lifecycle per row, a hold that survives a lazy list's rows leaving
+and the choice of which kinds win under the limit of two. Costed at about one agent-day, not built (`docs/nf5-b4/DESIGN.md` 4f).
+The kind must be `revealable` and its data must really arrive after the tap; the reference
 app's item screen awaits nothing, so it is `revealable = false` and only its `nf5_kind` CI row switches it on, to exercise the
-protocol, not because a reveal helps that screen. That is all: no listener, no host call, no template edit. What the host does with
+protocol, not because a reveal helps that screen. What the host does with
 the mark (the shell at once, input and back held, the bound screen in the frame it is ready, `REVEAL_LIMIT` one second) is
 `docs/nf5-b4/DESIGN.md`. The same apps' host counts it, one line per process, logged when the app goes to the background
-(Android: logcat tag `KeliverReveal`; iOS: the system log, `KeliverReveal: reveal: …`):
+(Android: logcat tag `KeliverReveal`; iOS: **the host's console**, which `xcrun simctl launch --console-pty` and Xcode show, as
+`KeliverReveal: reveal: …`, written through the template's `consoleLine`; the iOS row reads its console file):
 `reveal: live=2 (ms 38 52) timeout=0 cancelTimeout=0 declined[order:noNavigation]=1 skipped[order:notPrepared]=3`, from
 `nav.revealLive(kind, ms)` (tap to live), `nav.revealDeclined(kind, reason)`, `nav.revealSkipped(kind, reason)`,
 `nav.revealTimeout(kind, state)` and `nav.cancelTimeout(kind)`. Two debug failures on the guest, once each, in the debug

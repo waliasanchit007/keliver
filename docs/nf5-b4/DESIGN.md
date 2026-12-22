@@ -299,7 +299,7 @@ the kind declaration itself is B2's. No other app code changes.
   The slice was asked for it, and the declaration changes nothing until an app marks a row; the simulator check is still B4g's, and
   the iOS half (the escape, `.screenChanged`) is compiled but **not run** here. `HostFeaturesTemplateTest` holds both ways: the
   0.5 line declares it exactly when its `KeliverLine.kt` wires `KeliverRevealHost`, `KeliverReveal.kt` counts through
-  `ProvideRevealReports`, the Android file provides `LocalHostBackDispatcher` and the iOS file posts `.screenChanged`; the 0.4 line
+  `ProvideRevealReports`, the Android file provides `LocalRevealBackDispatcher` (no template provides `LocalHostBackDispatcher`) and the iOS file posts `.screenChanged`; the 0.4 line
   names none of it and the scaffolders copy `KeliverReveal.kt` only where the line has it (the 0.4 output is unchanged).
 - **The seam from the container to the host is a composition local of a function type, `LocalRevealReports`, in core composeui**
   (`(name, kind, detail) -> Unit`: no new type), and `ProvideRevealReports(onReport, afterBindDraw) { }` provides it. The design said
@@ -309,7 +309,10 @@ the kind declaration itself is B2's. No other app code changes.
   app goes to the background. They are not a `KeliverReport` (the host's report channel): its `reason` is a fixed category and its
   `detail` never leaves the device (W6), so the numbers would not have arrived anywhere; an app that wants them in its own telemetry reads
   `KeliverRevealCounts.line()` or calls `ProvideRevealReports` itself. In a debug or benchmark build each report is also a
-  `KeliverTiming.mark` (nothing in a release build: the call is empty there).
+  `KeliverTiming.mark`, **only where marks exist**: the text is built in the 0.5 line's own `timing`/`notiming` files
+  (`PLATFORM_REVEAL_MARKS` is a constant), so a release build's report is its key, one map lookup and one increment. The counts line
+  leaves the process through the template's `consoleLine` on iOS (never `NSLog` with a Kotlin string: it crashes; a test over the
+  sources holds that) and `Log.i` on Android.
 - **What is counted:** `nav.revealDeclined(kind, reason)`, `nav.revealSkipped(kind, reason)`, `nav.revealTimeout(kind, state)`,
   `nav.cancelTimeout(kind)` (the machine's own `Telemetry` effects, B4a, forwarded) and **`nav.revealLive(kind, ms)`**: the live reveal's
   tap-to-live time on the machine's clock (paused while the host is stopped, as the limits are), reported in the frame that saw the entry
@@ -319,12 +322,27 @@ the kind declaration itself is B2's. No other app code changes.
   `swapDrawn` does. The test pins it (0 in the frame of the report, 1 in the next, once per live reveal). The iOS file posts
   `UIAccessibilityScreenChangedNotification` from it; Android passes nothing (the pane title, B4e). The escape gesture needs nothing
   more than B4e's `dismiss` action; what VoiceOver does with it is B4g's.
-- **Android gives the container the activity's back dispatcher** (`LocalHostBackDispatcher`, `KeliverPlatformReveal.kt`; `null` for content
-  composed hidden). **This is more than the reveal:** the retained stack's own host back (NF1) uses the same local, so a 0.5 app whose
-  guest declares entries with `hostBack = true` now goes back inside the host in the frame of the press, as `retainedContainer@1`
-  describes; the template still does not declare `@1`. It is what B4d needs (the reveal's callback is added to this dispatcher) and
-  there is no second local. If that change in back behaviour is not wanted, the answer is a second local for the reveal alone (about
-  0.25 day in core composeui and B4d's tests); an app whose guest uses no retained stack has no container to take a back and is unaffected (not measured on a device).
+- **The reveal has a back seam of its own (review of #560, decided by the maintainer 2026-12-22).** Android gives the container the
+  activity's back dispatcher through **`LocalRevealBackDispatcher`** (core composeui, `KeliverPlatformReveal.kt`; `null` for content
+  composed hidden), which only `addRevealBackCallback()` and the redispatch read; NF1's host back (`LocalHostBackDispatcher`) stays null in
+  the templates, exactly as before this slice, so a retained stack's back goes through the guest and an app that marks no row has no
+  callback of the container's on the activity. (A host that provides only `LocalHostBackDispatcher`, the NF1 prototypes, still gives the
+  reveal its back: the reveal reads its own local first and that one second.) Tests: `RevealStartTest` compares an app with a stack and no
+  kinds, and one with kinds and no marked row, with a container given no dispatcher at all (main's behaviour): the same adds, the same
+  backs to the activity and to the guest; and the reveal's back on its own local as in B4d.
+- **The reveal's callback goes in again only after a guest batch.** B4d re-added it after every host frame of a reveal, which on Android 33
+  and later is a register and an unregister of the platform's callback (two binder calls) in each frame. Now it is added in the tap's
+  call and again in a frame whose container-visible inputs changed (the answers, the ack, each entry's key, state, epoch and applied
+  content's epoch: `batchStamp()`), and straight after a stack callback of the container's own was added behind it on the same dispatcher.
+  **What it cannot see:** a guest `BackHandler` registered by a batch that changes none of those. Closing it needs a "batch applied" count from
+  `TreehouseContent` (about 0.5 day); `RevealBackReviewTest.sixtyQuietFramesOfARevealRegisterTheCallbackOnce` counts one registration over 60 quiet frames.
+- **An app with kinds that marks no row costs what it did on main.** The container's reveal handle (`reveal`, `cancelReveal`,
+  `revealLive`), its answers and ack, `onGloballyPositioned` and the pointer bookkeeping (all gated on the handle) and the entries' kind
+  modifier (tag 520) start with the **first marked row**: `Modifier.revealsPrepared` calls `KeliverNavKind.noteRevealMark()`, and
+  `KeliverNavRevealStackParams.started` (public, default true) tells the frame to set none of the five members until then; the frame's
+  container is one call site, so the first mark sets them on the same node (nothing is recreated). `RevealStartTest` holds the bytes
+  (the same as a host that does not declare the feature), the absent modifier node, and the wire starting on the same container. No wire
+  change: the same bytes arrive, later. The first mark costs one batch (the five members and each kind entry's modifier).
 - **The guest's debug failures.** `otherKind` was in B4c (reported once per pair); **`lateBind` is new**: after a `Decline(noNavigation)` of a
   kind's reveal, a navigation to a route of that kind within one second (the guest's injected `timeSource`, never the real clock in a
   test) reports once per kind, naming the kind and the delay. The guest has no debug or release flag: both are `reportDebug`
