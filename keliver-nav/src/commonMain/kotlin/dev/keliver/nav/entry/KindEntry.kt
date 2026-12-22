@@ -78,6 +78,12 @@ internal class KindEntry<R : Any>(
   var visitShows: Int by visitShowsState
     internal set
 
+  /**
+   * A revealed bind whose `revealLive` has not come: the visit's first show is counted there, so a cover and a return
+   * before it count no show (they are not a return to a screen the user has seen live).
+   */
+  var awaitingLive: Boolean = false
+
   var phase: KindPhase by mutableStateOf(KindPhase.Planned)
     internal set
 

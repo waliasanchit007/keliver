@@ -229,7 +229,7 @@ class KindGateTest {
   }
 
   @Test
-  fun aCallOverTwiceTheLimitMarksTheKindTooSlowAndItOpensInline() = runTest {
+  fun aSlowLastCallKeepsTheFinishedEntryAndOnlyStopsPreparingTheKindAgain() = runTest {
     val time = FakeTime()
     val r = rig { route ->
       time.advance(250) // the content takes 250 ms by the injected clock; the limit is 100
@@ -240,16 +240,48 @@ class KindGateTest {
       r.nav.kindController.prepare(r.kind)
       r.h.settle(6)
       assertEquals(
-        listOf(
-          "call profile 0 0",
-          "call profile 1 250",
-          "tooSlow profile 1 250",
-          "dropped profile TooSlow 2",
-          "disposed profile false",
-        ),
+        listOf("call profile 0 0", "call profile 1 250", "tooSlow profile 1 250"),
+        r.recorded.events,
+        "marked for the session, and nothing dropped: C1 was the last call",
+      )
+      assertEquals(1, r.nav.kindController.prepared.size, "the finished entry is kept for the next tap")
+      assertEquals(0, r.nav.pendingCalls)
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S2][epoch(2)[profile:7]]]]", r.dump, "the tap bound the kept entry")
+      r.nav.pop()
+      r.h.settle(20)
+      r.nav.kindController.discard(r.kind)
+      r.h.settle()
+      r.nav.kindController.prepare(r.kind)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "not prepared again this session")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aSlowFirstCallStillDropsTheUnfinishedEntryAndTheKindOpensInline() = runTest {
+    val slowOnce = object : TimeSource {
+      var marks = 0
+
+      override fun markNow(): TimeMark {
+        val millis = if (marks++ == 0) 250L else 0L
+        return object : TimeMark {
+          override fun elapsedNow() = millis.milliseconds
+        }
+      }
+    }
+    val r = rig()
+    try {
+      r.nav.kindController.timeSource = slowOnce
+      r.nav.kindController.prepare(r.kind)
+      r.h.settle(6)
+      assertEquals(
+        listOf("call profile 0 250", "tooSlow profile 0 250", "dropped profile TooSlow 1", "disposed profile false"),
         r.recorded.events,
       )
-      assertTrue(r.nav.kindController.prepared.isEmpty(), "the entry is gone")
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "the unfinished entry is gone")
       r.nav.kindController.prepare(r.kind)
       assertTrue(r.nav.kindController.prepared.isEmpty(), "not prepared again this session")
       r.nav.navigate(KRoute.Profile(7))
@@ -288,7 +320,7 @@ class KindGateTest {
       r.nav.kindController.prepare(r.kind)
       r.h.runTasks()
       r.h.frame() // C0
-      r.nav.discardAll(KeliverNavDropReason.MemoryPressure)
+      r.nav.discardAll(KeliverNavDiscardReason.MemoryPressure)
       r.h.settle(6)
       assertEquals(
         listOf("call profile 0 0", "dropped profile MemoryPressure 1", "disposed profile false"),
@@ -311,7 +343,7 @@ class KindGateTest {
       r.nav.navigate(KRoute.Profile(7))
       r.h.settle()
       r.recorded.events.clear()
-      r.nav.discardAll(KeliverNavDropReason.Background)
+      r.nav.discardAll(KeliverNavDiscardReason.Background)
       r.h.settle()
       assertEquals(emptyList(), r.recorded.events)
       assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S2][epoch(2)[profile:7]]]]", r.dump)

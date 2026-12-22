@@ -411,6 +411,8 @@ internal fun <T : Any> RetainedEntries(
           CompositionLocalProvider(
             LocalKeliverNavEntryLifecycle provides lifecycle.state,
             LocalKeliverNavEntryShows provides lifecycle.shows,
+            // An ordinary entry has no visits, even in a stack nested in a kind's entry.
+            LocalKeliverNavEntryVisit provides null,
             // A hidden entry's BackHandlers stay registered (it is not disposed) but must not take
             // back presses meant for the entry on top.
             LocalBackHandlersEnabled provides lifecycle.backHandlersEnabled,

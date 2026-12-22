@@ -247,13 +247,6 @@ private fun <R : Any> KeliverNavHostImpl(
     }
     KindDriver(kindController)
     RevealAnswers(kindController)
-    DisposableEffect(controller) {
-      onDispose {
-        kindController.discardAll(KeliverNavDropReason.HostLeft)
-        kindController.reveal?.close()
-        kindController.reveal = null
-      }
-    }
   } else {
     kindController.env = null
   }
@@ -327,6 +320,18 @@ private fun <R : Any> KeliverNavHostImpl(
           null
         },
       )
+    }
+  }
+
+  // Composed AFTER every slot, so it is forgotten BEFORE them: a prepared or parked entry the host still holds is dropped
+  // for HostLeft here, not for NotKept by its slot's own disposal.
+  if (kindsActive && kindFrame != null) {
+    DisposableEffect(controller) {
+      onDispose {
+        kindController.discardAll(KeliverNavDropReason.HostLeft)
+        kindController.reveal?.close()
+        kindController.reveal = null
+      }
     }
   }
 }

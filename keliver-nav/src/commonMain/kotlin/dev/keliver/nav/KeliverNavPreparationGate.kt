@@ -49,7 +49,21 @@ public fun interface KeliverNavPreparationGate {
   public fun maySpendCall(kind: KeliverNavKind<*, *>, callIndex: Int): Boolean
 }
 
-/** Why a prepared or parked kind entry was dropped ([KeliverNavListener.preparedDropped]). */
+/** Why an app drops every prepared kind ([KeliverNavController.discardAll]): the only reasons a caller may give. */
+@ExperimentalKeliverNavKindApi
+public enum class KeliverNavDiscardReason {
+  /** The system warned about memory. Reported as [KeliverNavDropReason.MemoryPressure]. */
+  MemoryPressure,
+
+  /** The app went to the background. Reported as [KeliverNavDropReason.Background]. */
+  Background,
+}
+
+/**
+ * Why a prepared or parked kind entry was dropped ([KeliverNavListener.preparedDropped]).
+ *
+ * **More reasons may be added in a later release**, so a `when` over this enum needs an `else` branch.
+ */
 @ExperimentalKeliverNavKindApi
 public enum class KeliverNavDropReason {
   /** A tap arrived during the preparation, or before a park had composed: the route was composed fresh, inline. */
@@ -58,10 +72,10 @@ public enum class KeliverNavDropReason {
   /** [KeliverNavController.discard]. */
   Discarded,
 
-  /** B3: [KeliverNavController.discardAll] on a memory warning. */
+  /** [KeliverNavController.discardAll] on a memory warning ([KeliverNavDiscardReason.MemoryPressure]). */
   MemoryPressure,
 
-  /** B3: [KeliverNavController.discardAll] when the app went to the background. */
+  /** [KeliverNavController.discardAll] when the app went to the background ([KeliverNavDiscardReason.Background]). */
   Background,
 
   /** A call took more than twice the limit: the kind is not prepared again this session ([KeliverNavListener.prepareTooSlow]). */
@@ -73,7 +87,7 @@ public enum class KeliverNavDropReason {
   /** A prepared or parked entry left the host's retained entries (its slot left the composition). */
   NotKept,
 
-  /** The host left the composition. */
+  /** The host left the composition: every prepared or parked entry it still held was dropped. */
   HostLeft,
 }
 

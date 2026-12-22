@@ -11,7 +11,7 @@ public final class dev/keliver/nav/KeliverNavController {
 	public static final field $stable I
 	public final fun cancelPreparation (Ljava/lang/Object;)V
 	public final fun discard (Ldev/keliver/nav/KeliverNavKind;)V
-	public final fun discardAll (Ldev/keliver/nav/KeliverNavDropReason;)V
+	public final fun discardAll (Ldev/keliver/nav/KeliverNavDiscardReason;)V
 	public final fun getBackstack ()Ljava/util/List;
 	public final fun getCanPop ()Z
 	public final fun getCurrent ()Ljava/lang/Object;
@@ -66,6 +66,14 @@ public final class dev/keliver/nav/KeliverNavDefaultsKt {
 	public static final fun defaultKeliverNavRetention (Landroidx/compose/runtime/Composer;I)Ldev/keliver/nav/KeliverNavRetention;
 	public static final fun getLocalKeliverNavDefaults ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun trimKeliverNavRetention ()V
+}
+
+public final class dev/keliver/nav/KeliverNavDiscardReason : java/lang/Enum {
+	public static final field Background Ldev/keliver/nav/KeliverNavDiscardReason;
+	public static final field MemoryPressure Ldev/keliver/nav/KeliverNavDiscardReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/nav/KeliverNavDiscardReason;
+	public static fun values ()[Ldev/keliver/nav/KeliverNavDiscardReason;
 }
 
 public final class dev/keliver/nav/KeliverNavDropReason : java/lang/Enum {

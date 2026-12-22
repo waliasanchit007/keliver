@@ -124,8 +124,13 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * runs between calls, so no call is lost half done. A kind bound on the stack is not touched.
    */
   @ExperimentalKeliverNavKindApi
-  public fun discardAll(reason: KeliverNavDropReason) {
-    kindController.discardAll(reason)
+  public fun discardAll(reason: KeliverNavDiscardReason) {
+    kindController.discardAll(
+      when (reason) {
+        KeliverNavDiscardReason.MemoryPressure -> KeliverNavDropReason.MemoryPressure
+        KeliverNavDiscardReason.Background -> KeliverNavDropReason.Background
+      },
+    )
   }
 
   /**

@@ -64,7 +64,7 @@ internal fun <R : Any> KindContentHost(controller: KindController<R>, entry: Kin
             seen = ShowPhase.None
           }
           if (visible) {
-            if (seen == ShowPhase.HiddenAfterShow) entry.visitShows++
+            if (seen == ShowPhase.HiddenAfterShow && !entry.awaitingLive) entry.visitShows++
             seen = ShowPhase.Shown
           } else if (seen == ShowPhase.Shown) {
             seen = ShowPhase.HiddenAfterShow

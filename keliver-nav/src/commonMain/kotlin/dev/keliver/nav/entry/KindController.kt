@@ -88,15 +88,67 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   /** The gate asked before every call (3.4); snapshot state, so assigning another wakes the driver. Default: open. */
   var gate: KeliverNavPreparationGate by mutableStateOf(OpenKeliverNavGate)
 
+  /** What the app set. The controller reports through [safe], never through this directly. */
   var listener: KeliverNavListener = NoKeliverNavListener
+    set(value) {
+      field = value
+      listenerFailureReported = false
+    }
+  private var listenerFailureReported = false
+
+  /**
+   * Debug: what the controller found wrong in the app's own code (a listener that threw, a gate that can never wake
+   * the driver). keliver-nav has no other place that reports errors in debug, so this is the smallest one: the first of
+   * each is also written with `println` (the way the repo's listeners report, sample/TESTING.md), once.
+   */
+  val debugErrors: MutableList<String> = mutableListOf()
+
+  private fun reportDebug(message: String) {
+    debugErrors += message
+    println("keliver-nav: $message")
+  }
+
+  /** The listener, guarded: one that throws must not break a tap, a back or the host. Reported once per listener set. */
+  private val safe: KeliverNavListener = object : KeliverNavListener {
+    private inline fun guard(block: () -> Unit) {
+      try {
+        block()
+      } catch (e: Throwable) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        if (!listenerFailureReported) {
+          listenerFailureReported = true
+          reportDebug("the KeliverNavListener threw ${e::class.simpleName}: ${e.message}; further failures of this listener are ignored silently")
+        }
+      }
+    }
+
+    override fun prepareCall(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) =
+      guard { listener.prepareCall(kind, callIndex, millis) }
+
+    override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) =
+      guard { listener.preparedDropped(kind, reason, callIndex) }
+
+    override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) =
+      guard { listener.prepareTooSlow(kind, callIndex, millis) }
+
+    override fun parked(kind: KeliverNavKind<*, *>) = guard { listener.parked(kind) }
+
+    override fun disposed(kind: KeliverNavKind<*, *>, leaked: Boolean) = guard { listener.disposed(kind, leaked) }
+  }
 
   /** The time source calls are measured with; tests inject their own and never assert wall time. */
   var timeSource: TimeSource = TimeSource.Monotonic
 
-  /** A call's limit in ms of guest work (provisional: 100 on the A12); over twice it, the kind is [tooSlow]. */
+  /**
+   * A call's limit in ms of guest work (provisional: 100 on the A12); over twice it, the kind is [tooSlow]. What the
+   * time covers: the frame callback that runs the call (the plan's step), NOT the emit that applies its nodes later.
+   */
   var callLimitMillis: Long = CALL_LIMIT_MILLIS
 
-  /** Kinds that took more than twice the limit in a call: not prepared again this session (Q6). */
+  /**
+   * Kinds that took more than twice the limit in a call: not prepared again this session (Q6). If the slow call was the
+   * last one, its finished entry is kept for the next tap; otherwise the unfinished entry is dropped.
+   */
   val tooSlow: MutableSet<KeliverNavKind<R, *>> = HashSet()
 
   /** True while a call runs: the gate must never be asked then (a test's check). */
@@ -144,8 +196,8 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     prepared.remove(entry)
     // An entry still on the stack (evicted from the retention window) is an ordinary entry from now on.
     entry.nav.kindEntry = null
-    if (dropped) listener.preparedDropped(entry.kind, reason, callIndex)
-    listener.disposed(entry.kind, leaked)
+    if (dropped) safe.preparedDropped(entry.kind, reason, callIndex)
+    safe.disposed(entry.kind, leaked)
   }
 
   // --- The driver's plan: C0 (the entry starts), C1 (its content composes). One call per frame. ---
@@ -162,8 +214,26 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
    */
   fun gateOpen(): Boolean {
     val entry = nextCall() ?: return false
-    return env != null && gate.maySpendCall(entry.kind, entry.callIndex)
+    if (env == null) return false
+    val gate = gate
+    val kind = entry.kind
+    val index = entry.callIndex
+    var reads = 0
+    // Only what the gate itself reads counts, so the arguments are read before.
+    val open = Snapshot.observe(readObserver = { reads++ }) { gate.maySpendCall(kind, index) }
+    // A closed gate that read no snapshot state can never wake the driver (a clock, a plain var: B3's quiet period is
+    // that trap): say so, once per gate.
+    if (!open && reads == 0 && gateReportedQuiet !== gate) {
+      gateReportedQuiet = gate
+      reportDebug(
+        "the preparation gate answered false without reading any snapshot state, so nothing will ever wake the " +
+          "driver for kind '${entry.kind.id}': keep what the gate waits for in a mutableStateOf and write it (KeliverNavPreparationGate)",
+      )
+    }
+    return open
   }
+
+  private var gateReportedQuiet: KeliverNavPreparationGate? = null
 
   /**
    * Runs the next call, if the gate allows (it is asked here, before EVERY call, and never while one runs):
@@ -185,11 +255,13 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       callRunning = false
     }
     val millis = started.elapsedNow().inWholeMilliseconds
-    listener.prepareCall(entry.kind, index, millis)
+    safe.prepareCall(entry.kind, index, millis)
     if (millis > 2 * callLimitMillis) {
+      // Q6: one call over twice the limit marks the kind for the session. If it was the LAST call the entry is complete:
+      // it is kept for the next tap (a tap pays nothing for it); the kind is only not prepared again.
       tooSlow += entry.kind
-      listener.prepareTooSlow(entry.kind, index, millis)
-      dispose(entry, KeliverNavDropReason.TooSlow)
+      safe.prepareTooSlow(entry.kind, index, millis)
+      if (!entry.complete) dispose(entry, KeliverNavDropReason.TooSlow)
     }
     return true
   }
@@ -239,6 +311,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       entry.route = kind.match(route)
       entry.epoch++
       entry.visitShows = if (revealed) 0 else 1
+      entry.awaitingLive = revealed
       entry.nav.route = route
       entry.phase = KindPhase.Bound
       controller.entries.add(entry.nav)
@@ -268,6 +341,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       entry.route = null
       entry.epoch++
       entry.visitShows = 0 // the shell is shown by nobody
+      entry.awaitingLive = false
       nav.unbind()
       entry.phase = KindPhase.Parked
       prepared.add(entry)
@@ -281,7 +355,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     entry.parkPending = true
     entry.preparedBase = entry.changeCount()
     parks++
-    listener.parked(entry.kind)
+    safe.parked(entry.kind)
   }
 
   /**

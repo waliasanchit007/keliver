@@ -148,7 +148,11 @@ internal class RevealEngine<R : Any>(
       (entry.phase == KindPhase.Parked && entry.epoch == bound + 1)
     if (!same) return
     rec.live = true
-    entry.visitShows++
+    // The shell is shown by nobody: a visit that already ended (parked) counts nothing.
+    if (entry.phase == KindPhase.Bound) {
+      entry.awaitingLive = false
+      entry.visitShows++
+    }
   }
 
   /** The stack still holds what the token's click pushed on top of the recorded one. */
