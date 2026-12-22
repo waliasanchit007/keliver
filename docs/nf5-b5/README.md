@@ -77,10 +77,10 @@ at the same heat. A launch is one process; its medians are one observation, and 
 |---|---|---|---|---|---|
 | `quick` | `nat`, `fprep`, `frev` × simple, heavy | 5 | 30 | 37 | B-1, B-2, B-1r, B-2r, the 100 ms (**the first 30 launches**) |
 | `back` | `ret`, `prep`, `rev` × simple, heavy, `sysback`, N=12 | 3 | 18 | 13 | B-4, and the parked rebinds' open times |
-| `prep` | `ret`, `rev` (no gate), `revi` (the idle gate and the host's signals) × simple, heavy, N=12, tap aimed from the frames, up to 36 laps for 6 landings | 2 | 12 | 18 | B-3 |
+| `prep` | `ret`, `revi` (the idle gate and the host's signals) × simple, heavy, N=12, tap aimed from the frames, up to 36 laps for 6 landings (the no-gate `rev` arm is NOT run: it landed 2 of 33 and 1 of 33 taps in the second dry run) | 2 | 8 | 12 | B-3 |
 | `fetch` | `natf`, `fprepf`, `frevf` × simple, heavy, N=12 | 2 | 12 | 11 | B-1f, B-6 |
 | `browse` | `rev` × simple, heavy, 24 laps | 1 | 2 | 3 | B-9, B-10 |
-| **default total** | | | **74** (at most 80) | **82** | |
+| **default total** | | | **70** (at most 80) | **76** | |
 | `frame` | `rev`, `ret` × simple, heavy, `x=mainlog` | 1 | 4 | 5 | the main thread in the tap's frame (NOT in the default: 78 launches) |
 | `nodefn` | the `x=b1,heavy` full case of the installed APK (`LABEL=main`, `direct-stubs`, `main2`) | 2 per APK | 6 | 15 | the generated node functions |
 
@@ -278,6 +278,17 @@ live); "expected 120-150 with the reveal" against 66 (the expectation is the A12
 `run.log` (monotonic, the load falling as the emulator settled: plausible); the launch durations (12 s native, 20 to 38 s guest: plausible
 for N=6 with 1.5 s back pauses); battery, thermal and `refreshHz=60.000004` (an emulator: the gates passed as they should); the compile state
 (speed-profile, `reason=cmdline`: as installed).
+
+## 4b. The second dry run (emulator, 2026-12-23, `quick back prep fetch browse frame`) and what changed
+
+Its files are in `scripts/fixtures/nf5-b5-dryrun-2/` (the quick stage, the fetch stage, the heavy browse launch); the device-free check replays them.
+
+| # | What it showed | Why | Fix and test |
+|---|---|---|---|
+| 1 | `frev` read its first draw at 67 ms, equal to its data; `frevf` at 55 to 66 (native 7). The product was right (the film shows the shell 184 ms before the data) | the probe never ran: the host picked the destination's tagged element by its exact class name, `ExtraSemantics`, and the element the host receives is the generated `ExtraSemanticsImpl`. No decoration was ever applied, so `drawBehind` and `onGloballyPositioned` did not exist. (The other suspects are cleared by the JVM test: a Prepared entry's decoration draws and is positioned in the frame the reveal first places it, `armed` at the UP is early enough.) | the rule is a prefix (`isDestinationTag`, B5Probes.kt). JVM test `RevealDestinationProbeTest` on the real container, a Prepared entry and the tap: both hooks hit in the reveal's frame; the old exact-name rule hits nothing. `B5ProbesTest` covers the rule. Sanity relation: a REVEALED open's first draw is at least 10 ms before its data, else `KIT FAULT` (the second run's `frev` output is refused by the check) |
+| 2 | back and reload rows carried a first draw (the last open's, negative) | the probe kept the last open's time when the next step was a back | `DestinationProbe.disarm()` clears it on a back or reload; the existing `back rows carry a first draw` fault refuses the old output |
+| 3 | `prep rev` (no gate) landed 2 of 33 and 1 of 33 taps and cost 4 minutes | the arm has no gate, so the preparation is over before a finger lands | the arm is not run (B-3's no-gate row says NOT MEASURED, with the reason); the default is 70 launches |
+| 4 | one slow call (296 ms, a busy Mac) marked the heavy kind too slow and the whole `browse` launch opened inline | the product rule at the time was one slow call (the branch `fix/nav-two-strikes` changes it to two in a row) | the `TOOSLOW` line reports after how many slow calls the launches show; B-9 and B-10 say NOT MEASURED for such a launch |
 
 ## 5. The generated node functions (#558)
 
