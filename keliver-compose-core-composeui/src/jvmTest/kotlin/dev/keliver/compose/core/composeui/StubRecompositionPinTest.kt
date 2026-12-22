@@ -189,10 +189,12 @@ class StubRecompositionPinTest {
   private companion object {
     // The stubs ran again (a new click lambda), the content did not, and nothing new went over the wire.
     const val EXPECTED_CHANGED_MODIFIER = "{box content=1, column content=1, parent t=0=1, parent t=1=1, parent t=2=1, row content=1} 1 batches, 2162 chars, hash 1088750733"
+
     // The unchanged component's lambdas ran once in three passes; the parent ran in each.
     const val EXPECTED_UNCHANGED = "{box=1, column=1, parent t=0=1, parent t=1=1, parent t=2=1, row=1} 1 batches, 2278 chars, hash -612269579"
     const val EXPECTED_CHANGED_PARENT = "{column=2, row t=0=1, row t=1=1} 2 batches, 2935 chars, hash 1055676154"
     const val EXPECTED_STATE_IN_CONTENT = "{column=1, parent=1, row inner=0=1, row inner=1=1, row inner=2=1, sibling box=1} 3 batches, 2224 chars, hash 1423876353"
+
     // Both buttons' content ran once: a new onClick does not recompose the content, and `other` touches neither.
     const val EXPECTED_LAMBDA_PARAMETER = "{button 2 content=1, button content=1, parent=3} 2 batches, 4574 chars, hash -639290522"
   }

@@ -287,6 +287,35 @@ composition.
   - **Composing the shell in the main composition while idle** (not a sub-composition) has the same
     cost; the sub-composition is for isolation (I12-I14), not speed.
 
+## The generator's `fast`, measured on the real generated API (2026-12-22, GO)
+
+The `fast` rows above were hand-written primitives that dropped **both** groups (and with them the public stub's
+skipping). That variant is rejected: a component whose parameters are unchanged would recompose when its caller
+does. What survives keeps the public stub (restartable, skippable) and drops the second restart group, the one of
+the `Gen*` node function the schema codegen emits (`@NonRestartableComposable`; `keliver-tooling-codegen`,
+`composeGeneration.kt`). Nothing an app sees changes: `StubRecompositionPinTest` pins, on main's generator and
+unchanged with the change, how often an app's lambdas run (an unchanged component, a changed parent, state read in
+a content lambda, a lambda parameter, a changed modifier) and the hash of the batches. The batch of every shell is
+byte for byte main's (hash 620780640 / 1572146553 / 977053625).
+
+Measured on the real generated API of the Gate A group (the sample's own `B1Shells.kt`, `shells=simple+heavy+list`,
+no hand-written primitives), main's bundle against the change's, interleaved, 5 runs each, 20 iterations, slice
+median in ms (median, min-max). The Mac was busy (load average 7 to 15: other agents' builds), so a run is
+sometimes disturbed; the first table row of the PR shows every run.
+
+| | simple | heavy | list (16 rows) | open (ordinary screen) | back |
+|---|---|---|---|---|---|
+| main | 6.01 (5.81-6.54) | 24.86 (23.62-27.05) | 29.78 (29.12-30.16) | 10.60 (9.99-11.16) | 43.05 (41.07-43.95) |
+| change | 5.65 (5.34-8.35) | 22.59 (21.49-23.56) | 27.70 (26.40-28.50) | 9.72 (9.39-9.81) | 40.35 (39.59-41.32) |
+| | -6.0% (one disturbed run, 8.35; 4 of 5 clear of main) | **-9.1%, distinguishable** | **-7.0%, distinguishable** | -8.3%, distinguishable | -6.3% (4 of 5 clear) |
+
+Limiting it to the five widgets of the shells (Text, Row, Column, Box, Spacer) gives simple -7.7%, heavy -7.3%, list
+-2.5% (not distinguishable): the list's widgets outside the five matter, so the change applies to every `Gen*` node
+function of the generated API. A hand-written schema's composable (the legacy layout's `Row`) IS what an app calls and
+keeps its group. `@NonRestartableComposable` was chosen over an `inline` node function (Mac: simple -7.4%, heavy
+-11.0% (not distinguishable), list -4.8%; it needs `@PublishedApi` on the scope objects, changes the API dump and
+copies the node's code into each stub, which the size budget does not want).
+
 ## What each costs to productize
 
 | Item | Gain (Mac, vs sample shell) | Cost (agent-days) | Modules | Published API |

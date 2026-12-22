@@ -69,11 +69,16 @@ fun Row(
  * a skip check that the stub's own already made. Without it a component still skips when its parameters are unchanged
  * and still restarts alone when state it read changes: the stub keeps both. Pinned by `StubRecompositionPinTest`.
  *
- * A switch, not a rule: the five widgets every shell is made of come first; the rest follow when they are measured.
+ * Only the generated API's node functions (`Gen<Widget><n>`, always behind such a stub): a hand-written schema's
+ * `@Composable` widget (`Row`, `Text` of the legacy layout) IS what an app calls and keeps its group, or it would
+ * stop skipping. [NODE_GROUP_FOR_ALL] is the switch: false keeps it to the five widgets every shell is made of.
  */
-private val nodeWithoutOwnGroup = setOf(
-  "GenText1", "GenText2", "GenRow1", "GenColumn1", "GenBox1", "GenBox2", "GenSpacer1",
-)
+private const val NODE_GROUP_FOR_ALL = true
+private val generatedNodeFunction = Regex("Gen[A-Z][A-Za-z0-9]*[0-9]+")
+private val fiveShellWidgets = setOf("GenText1", "GenText2", "GenRow1", "GenColumn1", "GenBox1", "GenBox2", "GenSpacer1")
+
+private fun dropsOwnGroup(flatName: String): Boolean =
+  if (NODE_GROUP_FOR_ALL) generatedNodeFunction.matches(flatName) else flatName in fiveShellWidgets
 
 internal fun generateComposable(
   schema: Schema,
@@ -88,7 +93,7 @@ internal fun generateComposable(
         .addModifiers(if (widget.internalComposable) INTERNAL else PUBLIC)
         .addAnnotation(ComposeRuntime.Composable)
         .apply {
-          if (flatName in nodeWithoutOwnGroup) addAnnotation(ClassName("androidx.compose.runtime", "NonRestartableComposable"))
+          if (dropsOwnGroup(flatName)) addAnnotation(ClassName("androidx.compose.runtime", "NonRestartableComposable"))
         }
         .optIn(Redwood.RedwoodCodegenApi)
         .maybeAddKDoc(widget.documentation)
