@@ -133,6 +133,30 @@ public class KeliverNavKind<R : Any, A : R> internal constructor(
       content: @Composable (A?) -> Unit,
     ): KeliverNavKind<R, A> =
       KeliverNavKind(id, match, paneTitle, dataArrives, samples, revealable, KindPlan.Simple(content))
+
+    /**
+     * A **simple** kind whose routes are the ones of type [A]: `match` is `{ it as? A }`, so the declaration names the route type
+     * once. The explicit `match` overload stays for a kind that matches on more than the class (a tab, a flag in the route).
+     *
+     * ```
+     * val OrderKind = KeliverNavKind.simple<Route, Route.Order>(id = "order") { route -> OrderScreen(route?.id) }
+     * ```
+     *
+     * [A] may be a sealed parent or an object route. A GENERIC route type (`Route.Page<T>`) is an erased, unchecked cast: `as? A`
+     * cannot tell `Page<String>` from `Page<Int>`, so give such a kind the explicit `match`.
+     *
+     * @param id unique among the kinds of one host.
+     * (`paneTitle` comes after `revealable`, so that a call with a positional `match` lambda as its second argument stays the other overload's.)
+     */
+    @ExperimentalKeliverNavKindApi
+    public inline fun <R : Any, reified A : R> simple(
+      id: String,
+      dataArrives: KeliverNavDataArrives = KeliverNavDataArrives.Arguments,
+      samples: List<A> = emptyList(),
+      revealable: Boolean = true,
+      noinline paneTitle: (() -> String)? = null,
+      noinline content: @Composable (A?) -> Unit,
+    ): KeliverNavKind<R, A> = simple(id, { route: R -> route as? A }, paneTitle, dataArrives, samples, revealable, content)
   }
 }
 
