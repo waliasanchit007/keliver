@@ -162,6 +162,21 @@ class ExtrasLockTest {
     assertEquals(setOf("property:1", "property:2", "property:3", "property:4", "children:1"), checkedIn.widgets.getValue("503").members.keys)
   }
 
+  /**
+   * NF5 B4d (docs/SHOW_BEFORE_COMPUTE.md 3.2): the shell's own back button's marker is the extras level 8 addition, one new modifier
+   * (521) with one defaulted member, so nothing level 7 locked moved.
+   */
+  @Test fun theRevealBackMarkerIsLockedAtLevelEight() {
+    assertTrue(checkedIn.level >= 8)
+    val m = checkedIn.modifiers.getValue("521")
+    assertEquals("ExtraRevealBack", m.name)
+    assertEquals(8, m.since)
+    assertEquals("kotlin.Boolean", m.members.getValue("property:enabled").type)
+    assertEquals(true, m.members.getValue("property:enabled").default)
+    assertEquals(7, checkedIn.modifiers.getValue("519").since)
+    assertEquals(7, checkedIn.modifiers.getValue("520").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)
