@@ -42,7 +42,12 @@ class WindowHostInputTest {
     }.toList()
   }.toMap()
 
-  private fun observed(name: String, body: String) = "observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@$name)" in body
+  /** Every slot of the renderer is rendered `Render(scope, window = true)`: the children of a window observe the host's input. */
+  private fun observed(name: String, body: String): Boolean {
+    val renders = Regex("this@$name\\.\\w+\\.Render\\(").findAll(body).count()
+    val windowRenders = Regex("this@$name\\.\\w+\\.Render\\((this|null), window = true\\)").findAll(body).count()
+    return renders > 0 && renders == windowRenders
+  }
 
   @Test fun theFiveOverlayWindowsAndTheTwoPickerDialogsObserve() {
     val windows = listOf(
@@ -71,12 +76,12 @@ class WindowHostInputTest {
     }
   }
 
-  /** Where there is no HostInput the modifier is the chain itself (`Modifier.then(x)` is `x`), and the observer is first, so it covers the whole surface. */
-  @Test fun theObserverIsFirstOnTheModifierAndWrapsTheWholeChain() {
+  /** The window's own modifier is untouched (no node of ours on it: Material's offset of a sheet puts it outside its content); a tooltip's slots stay plain. */
+  @Test fun theModifierIsUntouchedAndATooltipIsPlain() {
     val body = renderers.getValue("ComposeUiGenDropdownMenu1")
-    val expected = "modifier = Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, this@ComposeUiGenDropdownMenu1)" +
-      ".then(incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1)),"
-    assertTrue(expected in body)
-    assertFalse(renderers.getValue("ComposeUiGenTooltipBox1").contains("observeHostInput"))
+    assertTrue("modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1)," in body)
+    assertFalse("observeHostInput" in body)
+    assertFalse("window = true" in renderers.getValue("ComposeUiGenTooltipBox1"))
+    assertFalse("window = true" in renderers.getValue("ComposeUiGenExposedDropdownMenuBox1"), "the box is no window: its menu is")
   }
 }

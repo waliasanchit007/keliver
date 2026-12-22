@@ -883,7 +883,6 @@ class Emitter(
       val d = w.decl
       val cls = "ComposeUi${w.entry.name}"
       imports += "$schemaPkg.widget.${w.entry.name}"
-      if (isWindow(w)) imports += "dev.keliver.widget.compose.observeHostInput"
       body.append(
         if (w.hidden) {
           "/** A hidden overload of `${d.pkg}.${d.name}` (kept for guests built before it was hidden): calls the visible one. */\n"
@@ -1107,8 +1106,8 @@ class Emitter(
           continue
         }
         when (c.kind) {
-          ParamKind.MODIFIER -> body.append("        $n = ${windowInput(w, "this@$cls", "incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")}")},\n")
-          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n")
+          ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
+          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name }, window = isWindow(w))},\n")
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
               // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
@@ -1395,12 +1394,13 @@ class Emitter(
     widgets.filter { it.decl.objectOwner != null }.flatMap { w -> w.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { it.param.type.fq } }.toSet()
   }
 
-  private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList()): String {
+  private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList(), window: Boolean = false): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
-    val plain = "this@$cls.$n.Render($scope)"
+    // A window's slot: its children observe the host's input (ScopedChildren.Render), as the window is a root of its own.
+    val plain = "this@$cls.$n.Render($scope${if (window) ", window = true" else ""})"
     val render = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
@@ -1516,19 +1516,12 @@ class Emitter(
 
   /**
    * Whether [p] opens a window of its own (a menu, a dialog, a sheet): it takes an `onDismissRequest` and the config does not list it
-   * in [Config.notWindows]. The ONE rule: a new overlay in a schema is a window by it, with nothing to add by hand.
+   * in [Config.notWindows]. The ONE rule: a new overlay in a schema is a window by it, with nothing to add by hand. A window's
+   * renderer renders its slots with `Render(scope, window = true)`: a window is a root the content's one touch observer never sees,
+   * so each child of its slots observes the host's input (`observeHostInput`, no modifier node and no change where the host has none).
    */
   fun isWindow(p: Plan.Generated): Boolean =
     p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT }
-
-  /**
-   * NF5 B3b follow-up: a window's content is a root the content's own touch observer never sees, so its renderer puts the host's
-   * observer on the window's modifier, FIRST (so it covers the whole surface, padding included), as this widget's own source.
-   * Nothing is added where the host has no [dev.keliver.widget.compose.HostInput] (`observeHostInput(null)` is the modifier itself,
-   * and `Modifier.then(x)` is `x`): no modifier node, no semantics, no layout. The observer consumes nothing and delays nothing.
-   */
-  private fun windowInput(p: Plan.Generated, owner: String, chain: String): String =
-    if (isWindow(p)) "Modifier.observeHostInput(dev.keliver.widget.compose.LocalHostInput.current, $owner).then($chain)" else chain
 
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names
