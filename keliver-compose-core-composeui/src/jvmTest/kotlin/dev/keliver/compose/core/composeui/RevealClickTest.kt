@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.up
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -615,9 +616,103 @@ class RevealClickTest {
     }
   }
 
-  /** B1's case: the row's click is the NEWEST lambda after a rebind, not the one the reveal was wired with. */
+  /**
+   * B1's case, for real: a click INSIDE the detail after the bind. The detail's click lambda captured the shell's route (null) when
+   * the entry was prepared and the bound route after the bind: the host must run the newest one, not the one it was wired with.
+   */
   @Test
-  fun afterARebindTheRowsClickRunsTheNewestLambda() = runComposeUiTest {
+  fun aClickInsideTheDetailAfterTheBindRunsTheLambdaThatCapturedTheBoundRoute() = runComposeUiTest {
+    val clicked = mutableListOf<Int?>()
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = rows,
+        detail = { _, route ->
+          Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { clicked += route?.id }) { GuestText("inner ${route?.id}") }
+        },
+      ),
+    )
+    try {
+      // The shell's lambda captured null: a click on it (the host cannot tap an inert shell, so call what Compose would) is not tested
+      // here. After the reveal and the bind the entry's own row must run the lambda of the bound route.
+      tap("row 2")
+      guestFrame(r)
+      repeat(3) { frame() }
+      onNodeWithText("inner 2").assertExists()
+      tap("inner 2")
+      guestFrame(r)
+      assertEquals(listOf<Int?>(2), clicked, "the lambda of the bound route (2), not the shell's (null)")
+    } finally {
+      r.host.close()
+    }
+  }
+
+  /** A marked row INSIDE the kind's own content finds the container through the entry's slot and clicks as any marked row does. */
+  @Test
+  fun aMarkedRowInsideTheKindsOwnContentReachesTheGuest() = runComposeUiTest {
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = rows,
+        detail = { rig, route ->
+          if (route != null) {
+            Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { rig.nav.navigate(RevealRoute.Detail(route.id + 10)) }.revealsPrepared(rig.kind)) {
+              GuestText("next ${route.id}")
+            }
+          } else {
+            GuestText("shell")
+          }
+        },
+      ),
+    )
+    try {
+      tap("row 1")
+      guestFrame(r)
+      repeat(3) { frame() }
+      onNodeWithText("next 1").assertExists()
+      val before = r.tasks().size
+      tap("next 1")
+      guestFrame(r)
+      // Whether the host could reveal (an entry of the kind prepared again) or not, the click arrived exactly once and opened Detail(11).
+      assertEquals(before + 1, r.tasks().size)
+      assertEquals(1, r.tasks().drop(before).single().count { it == "click" || it.startsWith("event") })
+      assertEquals(RevealRoute.Detail(11), r.nav.backstack.last())
+    } finally {
+      r.host.close()
+    }
+  }
+
+  /** The tap on the list's row, then the kind's own content in the same stack: nothing the marked rows do disturbs the other's click. */
+  @Test
+  fun aSwipeOnARowOfALazyColumnScrollsAndRevealsNothing() = runComposeUiTest {
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = { rig ->
+          LazyColumn(GuestModifier.height(200.dp)) {
+            items(30) { i ->
+              Row(GuestModifier.fillMaxWidth().height(40.dp).clickable { rig.nav.navigate(RevealRoute.Detail(i)) }.revealsPrepared(rig.kind)) { GuestText("item $i") }
+            }
+          }
+        },
+      ),
+    )
+    try {
+      val topBefore = onNodeWithText("item 1").fetchSemanticsNode().boundsInRoot.top
+      onNodeWithText("item 1").performTouchInput { swipeUp() }
+      guestFrame(r)
+      assertTrue(onNodeWithText("item 1").fetchSemanticsNode().boundsInRoot.top < topBefore, "the swipe scrolled the list")
+      assertEquals(emptyList(), r.tasks().filter { "reveal" in it || "click" in it }, "no click, no reveal")
+      assertEquals(null, r.container().revealMachine.state)
+      assertEquals(listOf<RevealRoute>(RevealRoute.List), r.nav.backstack)
+    } finally {
+      r.host.close()
+    }
+  }
+
+  /** What a recompose of the list changes: the row's click is the NEWEST lambda, not the first (the list only recomposes; B1's real case is above). */
+  @Test
+  fun aRecomposedRowsClickRunsTheNewestLambda() = runComposeUiTest {
     var target by mutableStateOf(1)
     val r = begin(
       RevealRig(
@@ -644,7 +739,7 @@ class RevealClickTest {
   }
 
   @Test
-  fun aWidgetsOnClickIsTheNewestLambdaAfterARebind() = runComposeUiTest {
+  fun aRecomposedCardsOnClickIsTheNewestLambda() = runComposeUiTest {
     var target by mutableStateOf(1)
     val r = begin(
       RevealRig(

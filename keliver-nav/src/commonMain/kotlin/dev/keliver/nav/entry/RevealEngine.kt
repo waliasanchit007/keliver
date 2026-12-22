@@ -98,6 +98,9 @@ internal class RevealEngine<R : Any>(
 
   private val kinds get() = controller.kindController
 
+  /** The key of the entry the outstanding (unanswered, not cancelled) token revealed, or null. */
+  fun outstandingEntryKey(): String? = record?.takeIf { !it.answered && !it.cancelled }?.entryKey
+
   /** Whether a token is revealing the entry with [entryId] and has neither been answered nor cancelled (its bind is not yet a show). */
   fun isRevealing(entryId: Long): Boolean {
     val rec = record ?: return false
@@ -201,9 +204,30 @@ internal class RevealEngine<R : Any>(
     if (rec.token != answer.token || rec.answered) return
     if (rec.pushed == null) rec.pushed = pushedIds(rec)
     rec.answered = true
+    if (answer.outcome == RevealOutcome.Decline(RevealDeclineReason.OtherKind)) reportOtherKind(rec)
     answers = (answers + answer).takeLast(RevealWire.MAX_ANSWERS)
     note("answer ${answer.token} ${answer.outcome}")
     publish()
+  }
+
+  /** The pairs (kind on the row, what the click opened) already reported: debug says each once. */
+  private val otherKindReported = mutableSetOf<String>()
+
+  /**
+   * A row marked `revealsPrepared(K)` whose click opened something that is not a route of K is a bug in the app (3.2's `otherKind`):
+   * the shell flashed for nothing. Said loudly in debug, naming the kind on the row and what the click opened, once per such pair
+   * (the guest does not see which row it was: the kind is what the mark names, and the pair is what the author can act on).
+   */
+  private fun reportOtherKind(rec: RevealRecord) {
+    val onRow = rec.kindId ?: return
+    val top = controller.entries.lastOrNull()
+    val opened = top?.let { kinds.kinds?.kindOf(it.route)?.id }?.let { "a route of kind \"$it\"" }
+      ?: "${top?.route ?: "a screen"} (a screen of no kind)"
+    if (!otherKindReported.add("$onRow->$opened")) return
+    kinds.reportDebug(
+      "a row marked Modifier.revealsPrepared(\"$onRow\") opened $opened, not a route of \"$onRow\": the host showed the prepared " +
+        "\"$onRow\" screen for nothing. Mark only a row whose click opens that kind.",
+    )
   }
 
   override fun close() {
