@@ -217,6 +217,8 @@ include ':keliver-image'
 // Replaces per-app HostNavigator RPC-per-route boilerplate. Re-exported
 // from `:keliver-guest`. See issue #25.
 include ':keliver-nav'
+// NF5 B2: the stock core-schema frame for keliver-nav's prepared screens (CoreKeliverNavFrame).
+include ':keliver-nav-core-frame'
 // MS4-28: a small app with routes, presenters, @ScreenState declarations and HTTP fixture sets;
 // its tests open each state of its generated registry. Not published.
 include ':keliver-screen-states-fixture'

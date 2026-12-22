@@ -1,0 +1,104 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.nav.entry
+
+import androidx.compose.runtime.CompositionLocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.KeliverNavKind
+import dev.keliver.nav.NavEntry
+
+/** Where a [KindEntry] is in its life (docs/nf5-b2/DESIGN.md 2.1). */
+internal enum class KindPhase {
+  /** Created by `prepare`; nothing emitted yet. The plan's call C0 starts it. */
+  Planned,
+
+  /** C0 ran: the main composition emits the entry's node; C1 waits for it. */
+  Started,
+
+  /** C1 ran: the content is composed and applied, effects held. Ready to bind. */
+  Prepared,
+
+  /** Bound to a route and on the stack. */
+  Bound,
+
+  /** Popped and kept: route null, effects held. */
+  Parked,
+
+  /** Every composition disposed. */
+  Disposed,
+}
+
+/**
+ * One prepared kind's entry: a route and an epoch (snapshot state, written in ONE snapshot at bind and park,
+ * so a composition reads both in one pass), the compositions that supply its content (a list with a role per
+ * element: S1 has one) and the park check's bookkeeping. It owns one [NavEntry], whose id survives park and
+ * unpark (the `SaveableStateHolder` key); the NavEntry is on the controller's stack only while the entry is bound.
+ */
+@OptIn(ExperimentalKeliverNavKindApi::class)
+internal class KindEntry<R : Any>(
+  val kind: KeliverNavKind<R, *>,
+  val nav: NavEntry<R>,
+) {
+  /** The bound route (an `A` of [kind]), null for the shell. */
+  var route: Any? by mutableStateOf(null)
+    internal set
+
+  /** Incremented in the same snapshot as every route change (prepare, bind, park): I14. */
+  var epoch: Int by mutableIntStateOf(1)
+    internal set
+
+  var phase: KindPhase by mutableStateOf(KindPhase.Planned)
+    internal set
+
+  /** The node of the entry's container entry, once the main composition applied it (the compositions' root). */
+  var node: Any? by mutableStateOf(null)
+    internal set
+
+  /** The main composition's locals at the entry, which every composition of it reads (B1: 3.7). */
+  var locals: CompositionLocalContext? by mutableStateOf(null)
+
+  /** Every composition of the entry, with its role. */
+  val compositions: MutableList<EntryComposition> = mutableListOf()
+
+  /** The park check's bookkeeping: set at the hold in the pop's task, cleared when every composition has composed the park. */
+  var parkRecord: ParkRecord? = null
+  var parkPending: Boolean = false
+  val parkReported: MutableSet<Any> = HashSet()
+
+  /** The protocol-node-free debug counter's base: recompositions since the entry became Prepared or parked. */
+  var preparedBase: Long = 0L
+
+  val complete: Boolean get() = phase == KindPhase.Prepared || phase == KindPhase.Bound || phase == KindPhase.Parked
+
+  fun releaseAfterApply() {
+    compositions.forEach { it.held.arm() }
+  }
+
+  fun holdAll() {
+    compositions.forEach { it.held.hold() }
+  }
+
+  fun disposeAll() {
+    compositions.forEach { it.dispose() }
+    compositions.clear()
+  }
+
+  fun changeCount(): Long = compositions.sumOf { it.recomposer.changeCount }
+}

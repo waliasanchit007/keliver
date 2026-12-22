@@ -1,0 +1,250 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.nav.entry
+
+import androidx.compose.runtime.Applier
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.KeliverNavController
+import dev.keliver.nav.KeliverNavKind
+import dev.keliver.nav.KeliverNavKindFrame
+import dev.keliver.nav.KeliverNavKinds
+import dev.keliver.nav.NavEntry
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+
+/** What the host's main composition hands the controller to compose a kind's entry (the applier, loop and effects, the frame). */
+@OptIn(ExperimentalKeliverNavKindApi::class)
+internal class KindEnv(
+  val applier: Applier<*>,
+  /** The context an entry composition's recomposer loop runs in (its frame clock). */
+  val loopContext: () -> CoroutineContext,
+  /** Where released effects run. */
+  val effects: CoroutineDispatcher,
+  val frame: KeliverNavKindFrame,
+  val stateHolder: SaveableStateHolder,
+)
+
+/**
+ * The controller's prepared kinds (docs/nf5-b2/DESIGN.md 2.1, 2.3): at most one [KindEntry] per kind
+ * ([prepared], parked ones included; at most [MAX_PREPARED_KINDS] kinds), [prepare], [discard], the bind, the
+ * park and its check, and the **driver's** plan: one call per frame (the plan of a simple kind is C0, the
+ * entry starts, and C1, its content composes), each started only when the internal gate allows (always,
+ * in S1: the public gate is B3's).
+ */
+@OptIn(ExperimentalKeliverNavKindApi::class)
+internal class KindController<R : Any>(private val controller: KeliverNavController<R>) {
+  /** The host's kinds while this controller's host has them active (retained container 2, a kind frame); else null. */
+  var kinds: KeliverNavKinds<R>? = null
+
+  var env: KindEnv? = null
+
+  /** Prepared or parked entries, at most one per kind, in the order they were made. */
+  val prepared: SnapshotStateList<KindEntry<R>> = mutableStateListOf()
+
+  /**
+   * B1's finding ("Coalesced park"): a parked entry is bound only once its park has been COMPOSED. A park
+   * and a bind that coalesce into one composition would recompose `Detail(1)` straight into `Detail(3)`,
+   * and state remembered without the route as a key would show item 1's data under item 3. With the rule
+   * such a tap composes fresh. False only to show the hazard in a test.
+   */
+  var bindOnlyComposedParks: Boolean = true
+
+  /** Debug and test: entries parked, and disposed at a park because a coroutine from the visit lived on. */
+  var parks: Int = 0
+    private set
+  var leakedParks: Int = 0
+    private set
+
+  /** Debug: what the controller did, for tests: the last [LOG_LIMIT] lines only (a long-lived app must not grow it). */
+  val log: MutableList<String> = ArrayDeque()
+
+  private fun note(line: String) {
+    log += line
+    if (log.size > LOG_LIMIT) log.removeAt(0)
+  }
+
+  val active: Boolean get() = kinds != null
+
+  fun preparedIds(): List<Long> = prepared.map { it.nav.id }
+
+  fun prepare(kind: KeliverNavKind<R, *>) {
+    if (!active) return
+    if (prepared.any { it.kind === kind }) return
+    if (prepared.size >= MAX_PREPARED_KINDS) return
+    val nav = NavEntry.unbound<R>(controller.nextEntryId())
+    val entry = KindEntry(kind, nav)
+    nav.kindEntry = entry
+    prepared.add(entry)
+  }
+
+  /** Drops [kind]'s prepared or parked entry (a memory trim, B3's policy): its compositions are disposed. */
+  fun discard(kind: KeliverNavKind<R, *>) {
+    val entry = prepared.firstOrNull { it.kind === kind } ?: return
+    note("discard ${entry.nav.id}")
+    dispose(entry)
+  }
+
+  fun discardAll() {
+    prepared.toList().forEach { dispose(it) }
+  }
+
+  fun dispose(entry: KindEntry<R>) {
+    if (entry.phase == KindPhase.Disposed) return
+    entry.phase = KindPhase.Disposed
+    entry.disposeAll()
+    prepared.remove(entry)
+    // An entry still on the stack (evicted from the retention window) is an ordinary entry from now on.
+    entry.nav.kindEntry = null
+  }
+
+  // --- The driver's plan: C0 (the entry starts), C1 (its content composes). One call per frame. ---
+
+  private fun nextCall(): KindEntry<R>? =
+    prepared.firstOrNull { it.phase == KindPhase.Planned || (it.phase == KindPhase.Started && it.node != null) }
+
+  /** Whether a call is waiting: read in a snapshot, so the driver wakes when it appears. */
+  fun hasWork(): Boolean = env != null && nextCall() != null
+
+  /** Runs the next call, if the gate (always open in S1) allows: ONE call. */
+  fun runNextCall() {
+    val entry = nextCall() ?: return
+    when (entry.phase) {
+      KindPhase.Planned -> entry.phase = KindPhase.Started
+      KindPhase.Started -> composeContent(entry)
+      else -> Unit
+    }
+  }
+
+  private fun composeContent(entry: KindEntry<R>) {
+    val env = env ?: return
+    val composition = EntryComposition(
+      CompositionRole.Content,
+      env.applier,
+      entry.node!!,
+      CoroutineScope(env.loopContext()),
+      env.effects,
+    )
+    entry.compositions += composition
+    val controller = this
+    composition.setContent { KindContent(controller, entry, env, composition) }
+    entry.preparedBase = entry.changeCount()
+    entry.phase = KindPhase.Prepared
+  }
+
+  // --- Bind, park ---
+
+  /**
+   * [route] to a kind whose entry is Prepared and complete (or parked and its park composed): BINDS it in place
+   * (same id and compositions; route and epoch written in ONE snapshot; its stack entry pushed), and arms the
+   * release of its held effects for after each composition's bind recomposition applies (R-release). The
+   * click's task does no composition work of its own. An entry still being prepared, or whose park has not
+   * composed, is dropped and null is returned: the route is composed fresh, inline. Null too for a route of no
+   * prepared kind.
+   */
+  fun tryBind(route: R): NavEntry<R>? {
+    val kind = kinds?.kindOf(route) ?: return null
+    val entry = prepared.firstOrNull { it.kind === kind } ?: return null
+    val ready = entry.phase == KindPhase.Prepared ||
+      (entry.phase == KindPhase.Parked && (!entry.parkPending || !bindOnlyComposedParks))
+    if (!ready) {
+      note("tap during preparation or an uncomposed park: ${entry.nav.id} dropped (${entry.phase})")
+      dispose(entry)
+      return null
+    }
+    entry.parkPending = false
+    entry.parkRecord = null
+    entry.parkReported.clear()
+    Snapshot.withMutableSnapshot {
+      prepared.remove(entry)
+      entry.route = kind.match(route)
+      entry.epoch++
+      entry.nav.route = route
+      entry.phase = KindPhase.Bound
+      controller.entries.add(entry.nav)
+    }
+    entry.releaseAfterApply()
+    return entry.nav
+  }
+
+  /**
+   * A kind's stack entry [nav] left the stack. A popped entry is PARKED (route null, epoch + 1, every dispatcher
+   * held in this task, the coroutines of the visit recorded) unless the kind already has a prepared or parked
+   * entry; the park check runs once every composition composed the park ([parkComposed]). An entry removed
+   * otherwise ([park] false: the stack was replaced) is disposed.
+   */
+  fun afterRemove(nav: NavEntry<R>, park: Boolean) {
+    @Suppress("UNCHECKED_CAST")
+    val entry = nav.kindEntry as KindEntry<R>? ?: return
+    if (entry.phase == KindPhase.Disposed) return
+    // At most one entry per kind, and at most MAX_PREPARED_KINDS kinds at once, a park included: another kind's
+    // entries are not displaced, this one is disposed (it could not have been kept by prepare either).
+    if (!park || !active || prepared.any { it.kind === entry.kind } || prepared.size >= MAX_PREPARED_KINDS || !entry.complete) {
+      dispose(entry)
+      return
+    }
+    Snapshot.withMutableSnapshot {
+      entry.route = null
+      entry.epoch++
+      nav.unbind()
+      entry.phase = KindPhase.Parked
+      prepared.add(entry)
+    }
+    // A composition whose dispatcher is still ARMED at the hold has not applied its bind recomposition: the visit
+    // ran nothing in it (what is queued never started and is not a leak), so its part of the record is empty.
+    val visited = entry.compositions.filter { !it.held.armed }
+    entry.holdAll()
+    entry.parkRecord = ParkRecord(visited.map { it.effectsRoot })
+    entry.parkReported.clear()
+    entry.parkPending = true
+    entry.preparedBase = entry.changeCount()
+    parks++
+  }
+
+  /**
+   * The park check, from each composition's first composition of the parked content (a `SideEffect` in it):
+   * it runs once every composition has composed the park, over the coroutines recorded at the hold.
+   */
+  fun parkComposed(entry: KindEntry<R>, who: Any) {
+    if (!entry.parkPending) return
+    entry.parkReported += who
+    if (entry.parkReported.size < entry.compositions.size) return
+    entry.parkPending = false
+    entry.parkReported.clear()
+    val leaked = entry.parkRecord?.leaked() ?: 0
+    entry.parkRecord = null
+    if (leaked > 0) {
+      note("park check: ${entry.nav.id} disposed, $leaked coroutines from the visit alive")
+      leakedParks++
+      dispose(entry)
+    }
+    entry.preparedBase = entry.changeCount()
+  }
+
+  /** The recompose-when-read hazard's debug counter: recompositions of prepared entries since they became prepared or parked. */
+  fun preparedRecompositions(): Long = prepared.sumOf { it.changeCount() - it.preparedBase }
+
+  companion object {
+    /** At most this many kinds are prepared at once (docs/nf5-b2/DESIGN.md 2.3). */
+    const val MAX_PREPARED_KINDS: Int = 2
+
+    private const val LOG_LIMIT: Int = 50
+  }
+}

@@ -18,13 +18,26 @@ package dev.keliver.nav
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.InternalComposeApi
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.nav.entry.KindContentHost
+import dev.keliver.nav.entry.KindDriver
+import dev.keliver.nav.entry.KindEntryEmit
+import dev.keliver.nav.entry.KindEnv
+import kotlin.coroutines.ContinuationInterceptor
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Renders the top route of [controller]'s back stack. Each stack entry
@@ -126,8 +139,110 @@ public fun <R : Any> KeliverNavHost(
   entryRetention: (R) -> KeliverNavEntryRetention,
   content: @Composable (R) -> Unit,
 ) {
+  @OptIn(ExperimentalKeliverNavKindApi::class)
+  KeliverNavHostImpl(controller, retention, entryRetention, null, content)
+}
+
+/**
+ * [KeliverNavHost] with [kinds] (NF5 B2, docs/nf5-b2/DESIGN.md): destinations that can be prepared before their tap
+ * and bound in place at it. A kind's route is handled **before** [content] is called, when the host can show it from a
+ * prepared entry: the host has a retention whose frame is a [KeliverNavKindFrame], depth 1 or more, and declares
+ * `keliver.nav.retainedContainer@2`. Otherwise (an older host, the browser editor, a retention of depth 0) [content]
+ * runs for every route and the kind's `Destination(route)` composes its screen inline, with no extra widget emitted:
+ * the kinds change nothing. A route whose kind has nothing prepared (or only an entry still being prepared) is composed
+ * inline too, as the tap's own composition.
+ *
+ * Retention is the default's ([defaultKeliverNavRetention]); use the overload with `retention` and `entryRetention` to pass
+ * them. Without kinds (`KeliverNavKinds()` with none, or the other overloads) the host is exactly the plain one.
+ */
+@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@ExperimentalKeliverNavKindApi
+@Composable
+public fun <R : Any> KeliverNavHost(
+  controller: KeliverNavController<R>,
+  kinds: KeliverNavKinds<R>,
+  content: @Composable (R) -> Unit,
+) {
+  KeliverNavHostImpl(controller, defaultKeliverNavRetention(), { KeliverNavEntryRetention.Retain }, kinds, content)
+}
+
+/** [KeliverNavHost] with a retention, a per-route [entryRetention] and [kinds]. [kinds] is not null, so `KeliverNavHost(nav, null)` still resolves to the retention overload. */
+@Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
+@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavKindApi
+@Composable
+public fun <R : Any> KeliverNavHost(
+  controller: KeliverNavController<R>,
+  retention: KeliverNavRetention?,
+  entryRetention: (R) -> KeliverNavEntryRetention,
+  kinds: KeliverNavKinds<R>,
+  content: @Composable (R) -> Unit,
+) {
+  KeliverNavHostImpl(controller, retention, entryRetention, kinds, content)
+}
+
+/**
+ * Prepares [kind] (NF5 B2): once this is composed, [controller] composes the kind's screen, hidden, one call per frame, so
+ * that a [KeliverNavController.navigate] to one of its routes binds the route to it in place. Call it where the kind's tap
+ * target is, once the data it shows is there. One entry per kind (and at most two kinds at once, a park included); an entry
+ * that is parked after a visit is the prepared one again. Does nothing where the host has no kinds active (see [KeliverNavHost]).
+ * Leaving the composition does not drop the entry: [KeliverNavController.discard] does.
+ *
+ * It prepares **once**, when it enters the composition. A kind whose entry was dropped (a tap during its preparation, a park
+ * check that disposed it, `discard`, `replaceAll`) stays unprepared for as long as the calling screen stays composed, and the
+ * next tap composes inline; the re-preparation is B3's (the idle policy). The effects, in the kind's content, of a
+ * `DisposableEffect`, a `SideEffect` or another `KeliverNavPrepare` run at prepare time (see [KeliverNavKind]).
+ */
+@ExperimentalKeliverNavKindApi
+@Composable
+public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind: KeliverNavKind<R, *>) {
+  DisposableEffect(controller, kind) {
+    controller.kindController.prepare(kind)
+    onDispose { }
+  }
+}
+
+@Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
+@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
+@Composable
+private fun <R : Any> KeliverNavHostImpl(
+  controller: KeliverNavController<R>,
+  retention: KeliverNavRetention?,
+  entryRetention: (R) -> KeliverNavEntryRetention,
+  kinds: KeliverNavKinds<R>?,
+  content: @Composable (R) -> Unit,
+) {
   val stateHolder = rememberSaveableStateHolder()
   val currentEntryRetention by rememberUpdatedState(entryRetention)
+
+  // NF5 B2: kinds are active only where the container can declare entry states: a retention with a kind frame (depth 1
+  // or more) on a host that declares retainedContainer@2. The decision is made in the composition (a plain write), so a
+  // KeliverNavPrepare below it sees it.
+  val kindController = controller.kindController
+  val kindFrame = retention?.frame as? KeliverNavKindFrame
+  val kindsActive = kinds != null && kinds.kinds.isNotEmpty() && kindFrame != null && retention.depth > 0 &&
+    KeliverHostFeatures.NAV_RETAINED_CONTAINER_2 in LocalHostFeatures.current
+  kindController.kinds = if (kindsActive) kinds else null
+  if (kindsActive && kindFrame != null) {
+    val scope = rememberCoroutineScope()
+    val loopContext = LocalKeliverNavEntryLoopContext.current
+    val applier = currentComposer.applier
+    kindController.env = remember(scope, loopContext, applier, kindFrame, stateHolder) {
+      KindEnv(
+        applier = applier,
+        loopContext = loopContext ?: { scope.coroutineContext },
+        effects = scope.coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher ?: Dispatchers.Unconfined,
+        frame = kindFrame,
+        stateHolder = stateHolder,
+      )
+    }
+    KindDriver(kindController)
+    DisposableEffect(controller) {
+      onDispose { kindController.discardAll() }
+    }
+  } else {
+    kindController.env = null
+  }
 
   // Discard: a covered entry's saved state goes too. Runs after the composition that removed the
   // entry's composition (which saved its state on the way out), so that state is dropped.
@@ -148,7 +263,7 @@ public fun <R : Any> KeliverNavHost(
   // an id leaves the stack (popped / replaced), reclaim its slot. A prepared entry has a slot too,
   // reclaimed when its press is cancelled.
   val seenIds = remember { mutableSetOf<Long>() }
-  val currentIds = entries.map { it.id }.toSet() + listOfNotNull(prepared?.id)
+  val currentIds = entries.map { it.id }.toSet() + listOfNotNull(prepared?.id) + kindController.preparedIds()
   DisposableEffect(currentIds) {
     (seenIds - currentIds).forEach { stateHolder.removeState(it) }
     seenIds.clear()
@@ -171,9 +286,18 @@ public fun <R : Any> KeliverNavHost(
         keyOf = { it.id },
         retention = retention,
         content = { entry ->
-          stateHolder.SaveableStateProvider(entry.id) {
+          val kindEntry = entry.kindEntry
+          if (kindsActive && kindEntry != null) {
+            // A kind's entry: its content is another composition's (the entry's own), rooted under the node the frame
+            // emits; this slot only remembers the locals that composition reads and disposes it with the slot.
             CompositionLocalProvider(LocalKeliverNavEntry provides entry, LocalKeliverNavDefaults provides null) {
-              content(entry.route)
+              KindContentHost(kindController, kindEntry)
+            }
+          } else {
+            stateHolder.SaveableStateProvider(entry.id) {
+              CompositionLocalProvider(LocalKeliverNavEntry provides entry, LocalKeliverNavDefaults provides null) {
+                content(entry.route)
+              }
             }
           }
         },
@@ -182,6 +306,12 @@ public fun <R : Any> KeliverNavHost(
         liveItems = { controller.entries.toList() },
         retainable = { currentEntryRetention(it.route) == KeliverNavEntryRetention.Retain },
         prepared = prepared,
+        kindAhead = if (kindsActive) kindController.prepared.map { it.nav } else emptyList(),
+        kindEmit = if (kindsActive && kindFrame != null) {
+          { item, id, state, hostBack, entryContent -> KindEntryEmit(kindFrame, item, id, state, hostBack, entryContent) }
+        } else {
+          null
+        },
       )
     }
   }

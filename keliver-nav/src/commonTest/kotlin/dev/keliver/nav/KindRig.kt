@@ -1,0 +1,80 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.nav
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.test.TestScope
+
+/**
+ * A host with one profile kind (and, optionally, a second kind for orders) on the test frame, ready for a test. The
+ * kind's content is the test's; the screen's inline path is the kind's `Destination`.
+ */
+@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+internal class KindRig(
+  scope: TestScope,
+  features: Set<String> = Container2,
+  retentionDepth: Int = 2,
+  declareKinds: Boolean = true,
+  extraKinds: List<KeliverNavKind<KRoute, *>> = emptyList(),
+  isolated: Boolean = false,
+  content: @Composable (KRoute.Profile?) -> Unit,
+) {
+  val probe = Probe()
+  val kind: KeliverNavKind<KRoute, KRoute.Profile> =
+    KeliverNavKind.simple("profile", { it as? KRoute.Profile }, content = content)
+  val h = KHarness(scope, isolated)
+  val nav = KeliverNavController<KRoute>(KRoute.Home)
+  private var prepareComposed by mutableStateOf(false)
+
+  init {
+    val kinds = KeliverNavKinds(kind, *extraKinds.toTypedArray())
+    h.setContent {
+      FeaturesProvided(features) {
+        val screen: @Composable (KRoute) -> Unit = { route ->
+          when (route) {
+            KRoute.Home -> Leaf("home")
+            is KRoute.Profile -> kind.Destination(route)
+            else -> Leaf("other")
+          }
+        }
+        if (declareKinds) {
+          KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, kinds, screen)
+        } else {
+          KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
+        }
+        if (prepareComposed) KeliverNavPrepare(nav, kind)
+      }
+    }
+  }
+
+  /** `KeliverNavPrepare` is composed (the list screen, its data there). */
+  fun prepare() {
+    prepareComposed = true
+    h.settle()
+  }
+
+  val dump: String get() = h.root.dump()
+
+  /** The container's entry node with [key], by the entry's id. */
+  val kindEntry get() = nav.kindController.prepared.firstOrNull() ?: nav.entries.firstNotNullOfOrNull { it.kindEntry }
+
+  fun close() {
+    h.close()
+  }
+}
