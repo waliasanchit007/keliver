@@ -317,6 +317,9 @@ internal class ComposeUiExtraRetained :
     indicatorOn = false
   }
 
+  /** Whether the default indicator is on screen now (an inert shell, once its time has come or a finger pressed on it). */
+  internal val indicatorShown: Boolean get() = display().inert && indicatorOn
+
   private fun onShellPressed() {
     shellPressed = true
     indicatorOn = true
@@ -453,12 +456,17 @@ internal class ComposeUiExtraRetained :
           while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             input.active = event.changes.any { it.pressed }
+            // H4: from the click on, every pointer change is consumed before any entry sees it, including a finger that goes
+            // down in the very frame of the click, on what the PREVIOUS layout drew (the hit path is chosen before this
+            // container recomposes). Read here, at the event, and not from a modifier composed for it: that one would wait
+            // for the frame. A container with no reveal never takes this branch.
+            if (revealMachine.inert) {
+              if (event.changes.any { it.pressed && !it.previousPressed }) onShellPressed()
+              event.changes.forEach { it.consume() }
+            }
           }
         }
-      }
-        // H4: from the click on, every pointer change is consumed before any entry sees it, including a finger that went down
-        // on what is below before the state became inert (a hit path chosen by the previous layout).
-        .then(if (inert) Modifier.pointerInput(Unit) { consumeAllPointers { onShellPressed() } } else Modifier),
+      },
       content = {
         for (index in widgets.indices) {
           val widget = widgets[index]
@@ -482,7 +490,9 @@ internal class ComposeUiExtraRetained :
       // entry while that content composes (NF5 B0b), after this container read the entry as effective, and this frame
       // must not place an entry whose section has just joined and not caught up (I14). Only the slots' `hidden` flag
       // (semantics, focus) is corrected by the next recomposition, one frame later. State read here is observed.
-      val shownNow = display().index
+      val displayNow = display()
+      val shownNow = displayNow.index
+      counts.placedInert = displayNow.inert
       val placeable = measurables.getOrNull(shownNow)?.measure(constraints)
       if (placeable != null) counts.measured++
       // A Prepared entry is measured with the same constraints, while idle, and never placed, so the reveal's
@@ -743,6 +753,9 @@ internal class RetainedCounts {
 
   /** The key of the entry the last layout placed, null if none: what is on screen. */
   var placedKey: String? = null
+
+  /** Whether the entry the last layout placed was an inert shell. */
+  var placedInert = false
 }
 
 private class InputActive {
