@@ -1,0 +1,7 @@
+text=[Inventory]
+editableText=zzz, contentDataType=PlatformContentDataType(type=1), actions=[OnClick, OnLongClick, SetText, SetSelection, OnImeAction, PasteText, RequestFocus]
+  (node)
+text=[0 of 8 items match "zzz"]
+text=[No items match "zzz".]
+role=Button, actions=[OnClick, RequestFocus]
+  text=[Clear search]
