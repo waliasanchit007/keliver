@@ -1,0 +1,78 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+
+/**
+ * NF5 B4f (docs/nf5-b4/DESIGN.md 4f): where the retained container tells its host what the reveal did, as counts. A host
+ * provides it around the guest's content ([ProvideRevealReports]); null (the default) means nothing is reported, which is
+ * what a container did before this existed. Three arguments and no type of their own, so a host's listener, a log and a counter
+ * all fit it: `(name, kind, detail)`, `name` one of
+ *
+ * - `nav.revealDeclined`: the guest answered `Decline`; `detail` is the reason (`noNavigation`, `otherKind`, `cancelled`);
+ * - `nav.revealSkipped`: a tap on a marked row that could not reveal; `detail` is `notPrepared` or `outstanding`;
+ * - `nav.revealTimeout`: `REVEAL_LIMIT` passed; `detail` is the state it passed in (`Revealed`, `Binding`, `Declining`);
+ * - `nav.cancelTimeout`: `CANCEL_LIMIT` passed without the guest's ack (no detail);
+ * - `nav.revealLive`: the reveal ended with the detail live; `detail` is the tap-to-live time in milliseconds, on the machine's
+ *   clock, which does not run while the host is stopped.
+ *
+ * [kind] is the id of the kind on the row. The report is made on the main thread, in the frame that decided it, and costs one
+ * call: a host that counts does one increment (a release build adds nothing else to a frame).
+ */
+public val LocalRevealReports: ProvidableCompositionLocal<((name: String, kind: String, detail: String?) -> Unit)?> =
+  staticCompositionLocalOf { null }
+
+/**
+ * Provides [LocalRevealReports] around [content]: every report goes to [onReport], and a `nav.revealLive` also runs [onBindDrawn]
+ * once the frame that drew the bound content has been drawn (the report is made at the start of that frame, so the next frame
+ * callback is the first one after it was drawn). That is the moment a screen reader may be told the screen changed: iOS posts
+ * `.screenChanged` from it, sooner and VoiceOver may read the old tree (A4b's `swapDrawn` does the same for the cached frame).
+ * Android has its own signal (the pane title, B4e) and passes nothing.
+ */
+@Composable
+public fun ProvideRevealReports(
+  onReport: (name: String, kind: String, detail: String?) -> Unit,
+  onBindDrawn: () -> Unit = {},
+  content: @Composable () -> Unit,
+) {
+  val currentReport by rememberUpdatedState(onReport)
+  val currentDrawn by rememberUpdatedState(onBindDrawn)
+  var lives by remember { mutableIntStateOf(0) }
+  val reports = remember {
+    { name: String, kind: String, detail: String? ->
+      currentReport(name, kind, detail)
+      if (name == "nav.revealLive") lives++
+    }
+  }
+  LaunchedEffect(lives) {
+    if (lives > 0) {
+      withFrameNanos { }
+      currentDrawn()
+    }
+  }
+  CompositionLocalProvider(LocalRevealReports provides reports, content = content)
+}

@@ -219,6 +219,9 @@ internal class ComposeUiExtraRetained :
   /** Where B4c (the click dispatch), B4d (the back callback) and B4f (telemetry) hear the machine's effects; sends are done here. */
   internal var revealEffectSink: ((RevealEffect) -> Unit)? = null
 
+  /** B4f: the host's [LocalRevealReports] as this container's last composition saw it (a plain field, read where a report is made). */
+  internal var revealReports: ((name: String, kind: String, detail: String?) -> Unit)? = null
+
   /** A finger went down on an inert shell: the indicator shows at once (3.2). Cleared when the shell is no longer inert. */
   private var shellPressed by mutableStateOf(false)
 
@@ -303,7 +306,18 @@ internal class ComposeUiExtraRetained :
    */
   internal fun resolveReveal() {
     entries.widgets.forEach { (it as? ComposeUiExtraRetainedEntry)?.noteEffectiveEpoch() }
-    applyRevealEffects(revealMachine.resolve(revealView))
+    val before = revealMachine.state
+    val effects = revealMachine.resolve(revealView)
+    applyRevealEffects(effects)
+    // The tap-to-live time: the machine's own clock from the tap, read where the live entry was seen (the state is gone by now).
+    if (before != null && effects.any { it is RevealEffect.SendLive }) {
+      val start = when (before) {
+        is RevealState.Revealed -> before.start
+        is RevealState.Binding -> before.start
+        else -> null
+      }
+      if (start != null) revealReports?.invoke("nav.revealLive", before.kind, (revealMachine.elapsed() - start).toString())
+    }
     if (!revealMachine.inert) shellPressed = false
     indicatorOn = revealMachine.indicatorVisible(shellPressed)
     liveRegionOn = (revealMachine.sinceTap() ?: -1L) >= REVEAL_LIVE_REGION_DELAY_MS
@@ -318,6 +332,7 @@ internal class ComposeUiExtraRetained :
       when (effect) {
         is RevealEffect.SendCancel -> sendCancelReveal?.invoke(effect.token)
         is RevealEffect.SendLive -> sendRevealLive?.invoke(effect.token)
+        is RevealEffect.Telemetry -> revealReports?.invoke(effect.name, effect.kind, effect.detail)
         else -> Unit
       }
       revealEffectSink?.invoke(effect)
@@ -519,6 +534,8 @@ internal class ComposeUiExtraRetained :
     if (keeper != null) BindFocusKeeper(keeper)
     val enabled = canGoBack
     val dispatcher = LocalHostBackDispatcher.current
+    val reports = LocalRevealReports.current
+    SideEffect { revealReports = reports }
     // Added each time it becomes enabled (and removed when it is not): the newest callback.
     DisposableEffect(dispatcher, enabled) {
       val cancellable: Cancellable? = if (dispatcher != null && enabled) {
