@@ -73,6 +73,7 @@ sha256(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else sha
 . "$HERE/start-lines.sh"  # took_release, cache_start_after_failed_lookup, lookups_in: either start policy
 : > "$EV/ios.results"
 out="$(bash "$HERE/start-lines-test.sh" 2>&1)" && ok "harness: $out" || bad "harness: $out"
+out="$(python3 -I "$HERE/nf5/browse_log_test.py" 2>&1)" && ok "harness: $out" || bad "harness: $out"
 
 export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Duser.home=$WORK/home"
 unset PORTAL_STORE KELIVER_USE_MAVEN_LOCAL
@@ -525,6 +526,12 @@ reads P7-offline Stockroom && ok "P7: the screen reads 'Stockroom' offline" || b
 # R2 scenarios) and M0's T1-T4 (T2 builds the Benchmark and Release configurations), on the PORTED
 # app. W2, W5's rows, WS6 and W8 stay on the other two routes: listed, never counted as passes.
 if [ "$LIBRARIES" = local-maven ]; then
+  # NF5 B2 S10: the prepared item screen, only when a run asked for it (ios-host.yml's nf5_kind input).
+  if [ -n "${KELIVER_NF5_KIND:-}" ]; then
+    # shellcheck source=nf5/ios-kind.sh
+    . "$HERE/nf5/ios-kind.sh"
+    echo "ROWS local-maven (NF5 kind row): NF5-K0..K5" >> "$EV/ios.results"
+  fi
   echo "ROWS local-maven: P1-P7, W3 (S2-S17d, B5), R2 (a, a2, c), M0 (T1-T4)" >> "$EV/ios.results"
   # shellcheck source=w3/ios-static.sh
   . "$HERE/w3/ios-static.sh"

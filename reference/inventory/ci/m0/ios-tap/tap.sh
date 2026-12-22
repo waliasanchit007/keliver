@@ -94,5 +94,37 @@ tap_dump_once(){
   [ -s "$EV/$label.ax.tsv" ] || rc=1
   return "$rc"
 }
+# tap_browse L: NF5 B2 S10's BrowseItems (AddOne.swift), in the running host whose bundle prepares the item screen as a kind
+# (ci/nf5/ios-kind.sh): two items, a back after each, texts only. Log $EV/L-browse.log, which ci/nf5/browse_log.py reads. 0 only if
+# the test case passed; one retry only when the simulator did not launch the runner (as tap_run).
+tap_browse(){
+  local rc
+  tap_browse_once "$@"; rc=$?
+  if [ "$rc" -ne 0 ] && tap_launch_failed "$EV/$1-browse.log"; then
+    tap_retry_note "$1 (browse)" "$EV/$1-browse.log"
+    tap_browse_once "$@"; rc=$?
+  fi
+  return "$rc"
+}
+tap_browse_once(){
+  local label="$1" bpid t=0 stopped="" rc
+  [ -n "$TAP_BUILT" ] || return 1
+  rm -rf "$EV/$label-browse.xcresult"
+  TEST_RUNNER_TAP_BUNDLE_ID="$BID" \
+    xcodebuild test-without-building -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
+      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" -only-testing:IosTapUITests/BrowseItems \
+      -resultBundlePath "$EV/$label-browse.xcresult" > "$EV/$label-browse.log" 2>&1 &
+  bpid=$!
+  while kill -0 "$bpid" 2>/dev/null && [ "$t" -lt 300 ]; do sleep 5; t=$((t + 5)); done
+  if kill -0 "$bpid" 2>/dev/null; then
+    kill "$bpid" 2>/dev/null; stopped=1
+    while kill -0 "$bpid" 2>/dev/null && [ "$t" -lt 330 ]; do sleep 5; t=$((t + 5)); done
+    kill -9 "$bpid" 2>/dev/null
+  fi
+  wait "$bpid"; rc=$?
+  [ -z "$stopped" ] || echo "ios-tap: the browse driver was stopped after 300 s" >> "$EV/$label-browse.log"
+  grep -q "Test Case '-\[IosTapUITests.BrowseItems testBrowseItems\]' passed" "$EV/$label-browse.log" || rc=1
+  return "$rc"
+}
 tap_steps(){ grep -c 'AddOne: F[0-9]* ' "$EV/$1-tap.log"; }
 tap_why(){ grep -E 'error: |AddOne: |ios-tap: ' "$EV/$1-tap.log" | head -3 | cut -c1-200 | tr '\n' ' '; }

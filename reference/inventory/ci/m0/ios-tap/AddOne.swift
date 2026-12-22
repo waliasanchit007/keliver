@@ -171,3 +171,77 @@ final class DumpStrings: XCTestCase {
     XCTAssertGreaterThan(current.lines.count, 0, "D1: no strings in the tree:\n\(app.debugDescription)")
   }
 }
+
+/// NF5 B2 S10 (ci/nf5/ios-kind.sh): browse two items in a host whose bundle prepares the item screen as a kind, and print what
+/// each step showed, one line each, which ci/nf5/browse_log.py reads. Text only, no wall time: the list (with the guest's
+/// "Prepared item screen: parked N, disposed N, leaked N" line) -> Espresso beans (its own data) -> Add 1 -> back (parked 1) ->
+/// Oat milk (its own data, none of Espresso's) -> back (parked 2). Attaches to the running host like AddOne.
+final class BrowseItems: XCTestCase {
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  func testBrowseItems() throws {
+    let bundleId = try XCTUnwrap(ProcessInfo.processInfo.environment["TAP_BUNDLE_ID"], "no TAP_BUNDLE_ID")
+    let app = XCUIApplication(bundleIdentifier: bundleId)
+    app.activate()
+    let any = app.descendants(matching: .any)
+    func labelled(_ format: String, _ value: String) -> XCUIElement {
+      any.matching(NSPredicate(format: format, value)).firstMatch
+    }
+    func shows(_ label: String, timeout: TimeInterval = 30) -> Bool {
+      labelled("label == %@", label).waitForExistence(timeout: timeout)
+    }
+    func countsLine() -> String {
+      labelled("label BEGINSWITH %@", "Prepared item screen: ").label
+    }
+    func tapRow(_ headline: String) {
+      let row = labelled("label == %@", headline)
+      XCTAssertTrue(row.waitForExistence(timeout: 60), "K: no row '\(headline)':\n\(app.debugDescription)")
+      let deadline = Date().addingTimeInterval(30)
+      while Date() < deadline && !(row.exists && row.isHittable) { Thread.sleep(forTimeInterval: 0.25) }
+      row.tap()
+    }
+    func backToList() {
+      labelled("label == %@", "Back to inventory").tap()
+    }
+    let espresso = "Espresso beans, dark roast 1kg"
+    let milk = "Oat milk 1L"
+
+    XCTAssertTrue(labelled("label BEGINSWITH %@", "Prepared item screen: ").waitForExistence(timeout: 90),
+                  "K0: no prepared-kind line on the list:\n\(app.debugDescription)")
+    XCTAssertTrue(shows(espresso, timeout: 60), "K0: no Espresso beans row")
+    print("BrowseItems: K0 \(countsLine())")
+    // The kind's preparation (one call per frame) is done well before a person could tap; this is a pause, not a measure.
+    Thread.sleep(forTimeInterval: 3)
+
+    tapRow(espresso)
+    XCTAssertTrue(shows("On hand: 12"), "K1: Espresso beans did not open with On hand: 12:\n\(app.debugDescription)")
+    XCTAssertTrue(shows("BEAN-001 · Aisle 1", timeout: 5), "K1: not Espresso beans' details")
+    XCTAssertTrue(shows("No adjustments yet", timeout: 5), "K1: not a fresh history")
+    print("BrowseItems: K1 opened \(espresso): On hand: 12, BEAN-001 · Aisle 1, No adjustments yet")
+
+    labelled("label == %@", "Add 1").tap()
+    XCTAssertTrue(shows("On hand: 13"), "K2: Add 1 did not show On hand: 13")
+    print("BrowseItems: K2 Add 1: On hand: 13")
+
+    backToList()
+    XCTAssertTrue(shows("Prepared item screen: parked 1, disposed 0, leaked 0"),
+                  "K3: after back the list does not read parked 1:\n\(app.debugDescription)")
+    print("BrowseItems: K3 back: \(countsLine())")
+
+    tapRow(milk)
+    XCTAssertTrue(shows("On hand: 24"), "K4: Oat milk did not open with On hand: 24:\n\(app.debugDescription)")
+    XCTAssertTrue(shows("MILK-010 · Cold room", timeout: 5), "K4: not Oat milk's details")
+    XCTAssertTrue(shows("No adjustments yet", timeout: 5), "K4: the first visit's history is still shown")
+    XCTAssertFalse(labelled("label == %@", "BEAN-001 · Aisle 1").exists, "K4: Espresso beans' details are still on screen")
+    XCTAssertFalse(labelled("label == %@", "On hand: 13").exists, "K4: Espresso beans' quantity is still on screen")
+    print("BrowseItems: K4 opened \(milk): On hand: 24, MILK-010 · Cold room, No adjustments yet; nothing of Espresso beans")
+
+    backToList()
+    XCTAssertTrue(shows("Prepared item screen: parked 2, disposed 0, leaked 0"),
+                  "K5: after back the list does not read parked 2:\n\(app.debugDescription)")
+    print("BrowseItems: K5 back: \(countsLine())")
+    Thread.sleep(forTimeInterval: 1)
+  }
+}
