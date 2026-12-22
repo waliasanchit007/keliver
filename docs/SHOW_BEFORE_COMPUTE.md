@@ -1100,8 +1100,11 @@ shows, with no frame of the shell after its removal.
 - **While `Cancelled`, back is the host's, and acts on the list as shown (H2).** A back in that
   time is held by the host (at most one; further presses are dropped) and never reaches the guest,
   whose stack may still hold the bound detail. When `Cancelled` ends the host re-dispatches it as a
-  back on the list: to the guest's own callback if the guest's last reported back state is enabled,
-  else to the activity, which it can reach when the list has nothing to pop.
+  back on the list: to the stack's own back if the list has an entry below it (computed from the entry
+  shown at the tap, without the reveal, and the same for every back after `CANCEL_LIMIT` while the ack
+  is awaited), else to the guest's own callback if the guest's last reported back state is enabled,
+  else to the activity, which it can reach when the list has nothing to pop. At the ack the dispatch
+  waits one host frame, for the guest's back state travels on a flow of its own (B4d review).
 - **At `CANCEL_LIMIT` (round 4, N3) the host releases the back, and only the back.**
   `CANCEL_LIMIT` (proposed 1 s after the cancel, decision 2) bounds how long back is held. At the
   limit the host removes the reveal callback, re-dispatches a held back as above, stops holding

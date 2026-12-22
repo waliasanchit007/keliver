@@ -161,7 +161,7 @@ the kind declaration itself is B2's. No other app code changes.
   callback is the newest on it, so it is ahead of the guest's own callbacks and of the retained stack's own (which only goes away
   when the container next recomposes). A null dispatcher registers nothing: `revealBack()` is the back (iOS; a host that provides none).
 - **The one seam of the redispatch is `redispatchBack()`**: the retained stack's own back if it can go back now (what its callback
-  would take: the list has an entry below it with `hostBack`), else `HostBackDispatcher.onBackPressed()`, which the platform's
+  would take: the list has an entry below it with `hostBack`; in `Cancelled` computed from the entry shown at the tap), else `HostBackDispatcher.onBackPressed()`, which the platform's
   dispatcher gives to the newest ENABLED callback, the guest's own callback when its last reported back state is enabled, and to the
   activity when none is. DESIGN's first sentence ("the guest's own callback, else the activity") named two targets; the stack's own back
   is a third, for a list that is not the root, and is what a press on that list would have reached (a test each for the three).
@@ -175,10 +175,39 @@ the kind declaration itself is B2's. No other app code changes.
   is an ordinary back. The element has one member, `enabled = true`, because a modifier needs one to be locked by (an object modifier
   would send no member; not tried: the generator's handling of one is unwritten).
 - **`Modifier.revealBack()` and `KeliverNavBackButton` are in keliver-nav-core-frame, not keliver-nav:** they need the core group's
-  wire and its `IconButton`, and keliver-nav knows no widgets (the same reason as `revealsPrepared`). They read
-  `LocalKeliverNavRevealsPrepared` (the host declares `keliver.nav.reveal@1` and the app has kinds), so a host without the feature
-  receives nothing. `KeliverNavBackButton(onClick, modifier, enabled, content)` is `IconButton` with the mark; `onClick` is the app's
-  ordinary back (`nav.pop()`), which runs live.
+  wire and its `IconButton`, and keliver-nav knows no widgets (the same reason as `revealsPrepared`). `revealBack()` is an ordinary
+  modifier function, like `revealsPrepared` after the B4c review: the mark (`extraRevealBack`, the generated function; no hand-written
+  wire function) always travels, and a host that does not reveal ignores it (tested). `KeliverNavBackButton(onClick, modifier,
+  enabled, content)` is `IconButton` with the mark; `onClick` is the app's ordinary back (`nav.pop()`), which runs live. **They are
+  for a custom shell only** (review 4): a screen on core's `TopAppBar` family writes nothing (next point).
+- **Core's `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar` and `LargeTopAppBar`: the `navigationIcon` slot is the back
+  button, decided by the host alone.** The generated renderer wraps the slot's content in `RevealNavigationIcon` (the generator does
+  it, for a group that owns `revealsPrepared`, for the four classes): a `Box` that reports its place like a mark does. In an inert
+  shell a tap on it is `revealBack()`; once live it is the app's ordinary button (its own click). No wire, nothing written by the
+  app. **Whatever the slot holds counts: a menu icon in `navigationIcon` is back to the list during the reveal too** (tested): the
+  shell is inert for a few frames, and the list is the screen the user was on. A screen that wants no such back writes no
+  `navigationIcon`. Cost: one `Box` and one `onGloballyPositioned` for a top bar inside a retained container, none outside one.
+- **The hit test** (review 5, 7): only marks composed in the DISPLAYED entry count (the container provides `LocalRevealEntry` around
+  each entry; a hidden entry stays composed with the places it had), the target is clipped to the container, a finger that moved
+  more than the touch slop from where it went down is no tap even if it comes back, `enabled = false` on the mark is honoured, and the
+  container reports its own place (`onGloballyPositioned`) only when the guest can reveal (`sendReveal != null`).
+- **The reveal's callback stays ahead of the guest's (review 2).** The guest's callbacks reach the host dispatcher late and the newest
+  enabled one wins, so a `BackHandler` that composes in the bound detail would get ahead of a callback added once at the tap. The
+  dispatcher interface cannot say whether something newer is ahead, so the container adds it again **once per host frame while it is
+  registered** (`resolveReveal`: a guest batch is applied between two frames), for at most the reveal's own limits (1 s each); one
+  `remove` and one `add` on a list. When the dispatcher the container sees changes the callback moves to it; when it is none (the
+  container's entry is hidden) it is removed, and a held back released then is dropped, as a swap drops it (the prototype's `attach`
+  and `detach`, N4).
+- **A back after the cancel is the list's own back (review 1).** In `Cancelled` the stack's back is computed from the entry shown at
+  the tap, without the reveal: a back released at `CANCEL_LIMIT`, and every later one while the ack is awaited, goes to the entry below
+  the list (the stack's own callback is enabled again from the release), and reaches the guest's callback or the activity only when
+  the list is the root. Tested for both limits' paths, with and without an entry below, with and without a guest callback.
+- **A held back released by the ack waits one host frame (review 3).** The guest's back state (`BackHandler(enabled = nav.canPop)`)
+  travels on a flow of its own, not ordered with the ack's batch: at the ack the guest's callback on the host may still say "enabled"
+  for a list that is the root, and its stale `pop()` would swallow the press. When the list has no entry below it, the dispatch
+  goes one frame after the ack's, by which time the state has landed (a heuristic: the real latency is one Zipline round trip). At
+  `CANCEL_LIMIT` the state is long fresh and the dispatch is at once. The rig has a real guest `BackHandler` whose state reaches the
+  host on `flush()`, as `TreehouseAppContent.addOnBackPressedCallback` does it (late); the test fails without the wait.
 - **Not done:** predictive-back animation during a reveal (see the PR: what happens today, costed). The marked widget is read by
   `RevealA11y` (B4e) from the same `revealBack()`; the container's `revealBack()` keeps its name.
 
