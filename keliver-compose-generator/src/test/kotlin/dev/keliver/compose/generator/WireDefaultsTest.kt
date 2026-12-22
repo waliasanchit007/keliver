@@ -82,7 +82,7 @@ class WireDefaultsTest {
   /**
    * The record: the modifier fields the checked-in locks hold that joined the wire after their entry's own level, and that
    * the new check would have refused (accepted until the freeze: the check applies to what is added from now on). Exactly the
-   * three `animateItem` modifiers' three specs (MS4-20c, core level 31). Every late WIDGET field (45, read in the host's
+   * three `animateItem` modifiers' three specs (MS4-20c, core level 31). Every late WIDGET field (43, read in the host's
    * renderers) has a Compose default or a nullable wire type, so none would have failed.
    */
   @Test fun theOnlyLateModifierFieldsInTheLocksAreAnimateItemsSpecs() {
