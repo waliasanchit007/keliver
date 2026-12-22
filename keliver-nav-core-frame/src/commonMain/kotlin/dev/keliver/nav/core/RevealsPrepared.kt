@@ -47,6 +47,8 @@ public fun Modifier.revealsPrepared(kind: KeliverNavKind<*, *>): Modifier {
     reportNotRevealable(kind.id)
     return this
   }
+  // The first mark of a kind starts the reveal's wire on the host's container (an app with kinds and no mark sends none of it).
+  kind.noteRevealMark()
   return revealsPreparedWire(kind.id)
 }
 

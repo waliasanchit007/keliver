@@ -248,6 +248,16 @@ internal class DrawHost(handlesReveals: Boolean = true) {
     container.revealAnswers("[" + answers.joinToString(",") + "]")
   }
 
+  private var neutral = 1000
+
+  /**
+   * A guest batch the reveal does not care about, as far as the container can see it: an ack for a token nobody holds (the machine
+   * ignores it; the container's batch stamp changes, as for any batch that touches what the reveal reads).
+   */
+  fun neutralBatch() {
+    container.revealAck("""{"t":${neutral++},"e":{}}""")
+  }
+
   fun bind(token: Int, key: String) = """{"t":$token,"o":"bind","k":"$key"}"""
 
   fun decline(token: Int, reason: String) = """{"t":$token,"o":"$reason"}"""

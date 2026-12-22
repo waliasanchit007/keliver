@@ -70,6 +70,8 @@ internal class RevealRig(
    * reaching [back] as production's bridge does ([GuestBackBridge]: late, on [GuestBackBridge.flush]); false: none.
    */
   val guestBackHandler: Boolean = false,
+  /** Whether the app has marked a row of its kind (the reveal's wire starts with the first mark); false: an app with kinds that marks none. */
+  val marked: Boolean = true,
 ) {
   val bridge = GuestBackBridge(back)
   val host = KindGuestHost(if (guestBackHandler) bridge else null)
@@ -82,6 +84,8 @@ internal class RevealRig(
   var present by androidx.compose.runtime.mutableStateOf(true)
 
   fun start(test: ComposeUiTest) {
+    // The row the tests tap is marked by the test's own list, or (the protocol tests, which send the host's events by hand) here.
+    if (marked) kind.noteRevealMark()
     host.setContent {
       nav = rememberKeliverNavController(RevealRoute.List)
       CompositionLocalProvider(

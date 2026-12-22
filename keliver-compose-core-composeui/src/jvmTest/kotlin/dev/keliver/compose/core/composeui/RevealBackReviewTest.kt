@@ -155,7 +155,8 @@ class RevealBackReviewTest {
     frame()
     val late = GuestBack()
     host.back.addCallback(late.callback) // the guest's `BackHandler` of the detail, added asynchronously
-    frame() // a batch applied: the reveal's callback goes in again
+    runOnUiThread { host.neutralBatch() } // the batch that composed it is applied
+    frame() // the frame after a batch: the reveal's callback goes in again
     runOnUiThread { host.back.userBack() }
     assertEquals(0, late.presses, "the back was the reveal's")
     assertEquals(0, host.back.activityBacks)
@@ -173,6 +174,7 @@ class RevealBackReviewTest {
     assertIs<RevealState.Binding>(host.container.revealMachine.state, "bound, its content not yet applied")
     val late = GuestBack()
     host.back.addCallback(late.callback)
+    runOnUiThread { host.neutralBatch() }
     frame()
     runOnUiThread { host.back.userBack() }
     assertEquals(0, late.presses)
@@ -185,7 +187,10 @@ class RevealBackReviewTest {
     host.tap()
     val adds = host.back.adds
     frame(3)
-    assertTrue(host.back.adds > adds, "while the reveal is outstanding it goes in again after the frames")
+    assertEquals(adds, host.back.adds, "quiet frames add nothing (no binder call per frame on Android 33+)")
+    runOnUiThread { host.neutralBatch() }
+    frame(3)
+    assertEquals(adds + 1, host.back.adds, "a frame after an applied batch adds it again, once")
     assertEquals(1, host.back.callbacks.size, "never two of them (the list is the root: the stack registers none of its own)")
     runOnUiThread { host.back.userBack() }
     frame(2)
@@ -193,6 +198,17 @@ class RevealBackReviewTest {
     host.now = 20 + CANCEL_LIMIT_MS
     frame(3)
     assertEquals(after, host.back.adds, "released: nothing is added again")
+  }
+
+  @Test
+  fun sixtyQuietFramesOfARevealRegisterTheCallbackOnce() = runComposeUiTest {
+    val host = begin(DrawHost().also { it.rootOnly() })
+    val adds = host.back.adds
+    host.tap()
+    frame(60)
+    assertEquals(1, host.container.counts.revealBackAdds, "the container's own count: one registration for the tap, none per frame")
+    assertEquals(adds + 1, host.back.adds, "and the dispatcher saw one add, no removes")
+    assertEquals(0, host.back.removes)
   }
 
   // ---- 2b. The dispatcher changes, or the container is hidden (N4) ---------------------------------------------------------------

@@ -701,6 +701,9 @@ internal class ComposeUiExtraRetained :
       } else {
         null
       }
+      // The stack's own callback was just added as the newest: while a reveal holds its callback on the same dispatcher, that goes
+      // in again behind it (it is what a per-frame re-add used to do for this case). Only where a host provides both locals.
+      if (cancellable != null && revealMachine.backCallbackRegistered && hostDispatcher === dispatcher) addRevealBackCallback()
       onDispose { cancellable?.cancel() }
     }
     val widgets = entries.widgets
