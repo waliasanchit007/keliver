@@ -71,7 +71,11 @@ class PerFrameProbeCostTest {
     val values = ArrayList<Double>()
     values += listOf(0.0, -0.0, 1.0, -1.0, 0.5, 2.0, 3.0, 1e-30, 1e-40, 1e-45, 3.4e38, 3.4028235e38, 1e39, Double.POSITIVE_INFINITY, Double.NaN)
     for (e in -45..38) {
-      val p = 10.0.let { b -> var r = 1.0; repeat(abs(e)) { r *= b }; if (e < 0) 1.0 / r else r }
+      val p = 10.0.let { b ->
+        var r = 1.0
+        repeat(abs(e)) { r *= b }
+        if (e < 0) 1.0 / r else r
+      }
       values += listOf(p, p * 1.5, p * 9.99, p * 0.99999994)
     }
     repeat(2000) { values += (random.nextDouble() - 0.5) * 2.0 * 1e6 }

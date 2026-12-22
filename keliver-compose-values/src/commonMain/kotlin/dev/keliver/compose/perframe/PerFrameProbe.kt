@@ -479,7 +479,10 @@ internal fun <R> probe(
         val r2 = rangeOf(h2, t2)
         input = TwoReads(h1, h2) // the message names both
         val out = FormMemo.recognise(
-          site.text, rounded, size, listOf(r1, r2),
+          site.text,
+          rounded,
+          size,
+          listOf(r1, r2),
           value = { p, fresh -> res2(fr(p[0]), fr(p[1]), fresh).let { r -> FloatArray(size) { components(r, it) } } },
           host = { c, p -> c.eval2(p[0], p[1]) },
         ) {
@@ -551,7 +554,10 @@ internal fun <R> probe(
         val ranges = reads.indices.map { rangeOf(reads[it], ts[it]) }
         input = ManyReads(reads)
         val out = FormMemo.recognise(
-          site.text, rounded, size, ranges,
+          site.text,
+          rounded,
+          size,
+          ranges,
           value = { p, fresh -> res3(fr(p[0]), fr(p[1]), fr(p[2]), fresh).let { r -> FloatArray(size) { components(r, it) } } },
           host = { c, p -> c.eval3(p[0], p[1], p[2]) },
         ) {
@@ -619,7 +625,10 @@ internal fun <R> probe(
       fun at(x: Float, k: Int): Float = components(res1(x), k)
       val range = rangeOf(h, target)
       val out = FormMemo.recognise(
-        site.text, rounded, size, listOf(range),
+        site.text,
+        rounded,
+        size,
+        listOf(range),
         value = { p, _ -> res1(fr(p[0])).let { r -> FloatArray(size) { components(r, it) } } },
         host = { c, p -> c.eval(p[0]) },
       ) {

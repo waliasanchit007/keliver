@@ -108,23 +108,25 @@ internal fun recogniseThree(at0: (Float, Float, Float) -> Float, r: List<ProbeRa
   val xs = thin(grids[0])
   val ys = thin(grids[1])
   val zs = thin(grids[2])
-  ProbePhases.phase("three:check") { for (x in xs) {
-    for (y in ys) {
-      for (z in zs) {
-        val v = at(x, y, z)
-        val host = found.eval3(x, y, z)
-        if (host.toRawBits() == fr(v).toRawBits()) continue
-        val term = maxOf(abs(host.toDouble()), abs(v.toDouble()), 1e-30)
-        if (abs(host.toDouble() - v) > THREE_ULPS * ulpOf(term)) {
-          throw NotBindable(
-            "it is not a function of the host values it seems to follow alone (at inputs ($x, $y, $z) it gives ${fr(v)}, the form ${fr(host)}): it mixes " +
-              "all three, or one of them only where another is in some range",
-            NotBindable.Kind.NOT_SEPARABLE,
-          )
+  ProbePhases.phase("three:check") {
+    for (x in xs) {
+      for (y in ys) {
+        for (z in zs) {
+          val v = at(x, y, z)
+          val host = found.eval3(x, y, z)
+          if (host.toRawBits() == fr(v).toRawBits()) continue
+          val term = maxOf(abs(host.toDouble()), abs(v.toDouble()), 1e-30)
+          if (abs(host.toDouble() - v) > THREE_ULPS * ulpOf(term)) {
+            throw NotBindable(
+              "it is not a function of the host values it seems to follow alone (at inputs ($x, $y, $z) it gives ${fr(v)}, the form ${fr(host)}): it mixes " +
+                "all three, or one of them only where another is in some range",
+              NotBindable.Kind.NOT_SEPARABLE,
+            )
+          }
         }
       }
     }
-  } }
+  }
   return RecognisedTwo(found, calls)
 }
 

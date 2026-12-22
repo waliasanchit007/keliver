@@ -410,13 +410,15 @@ internal fun recogniseFloat(at0: (Float) -> Float, r: ProbeRange): Recognised {
   // and the fitted form is then validated against the same values.
   val checks = ProbePhases.phase("validate") { checkXs.map { Pt(it, at(it)) } }
   val form = if (runs != null) ProbePhases.phase("fit") { linesOf(fit(runs, r, checks)) } else unsnapped
-  ProbePhases.phase("validate") { for (p in checks) {
-    val x = p.x
-    val y = p.y
-    if (!within(form, x, y)) {
-      throw NotBindable("it curves between the probes (at input $x it gives ${fr(y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
+  ProbePhases.phase("validate") {
+    for (p in checks) {
+      val x = p.x
+      val y = p.y
+      if (!within(form, x, y)) {
+        throw NotBindable("it curves between the probes (at input $x it gives ${fr(y)}, a straight line through its neighbours ${form.eval(x)})", NotBindable.Kind.NOT_LINEAR)
+      }
     }
-  } }
+  }
   return Recognised(form, calls)
 }
 

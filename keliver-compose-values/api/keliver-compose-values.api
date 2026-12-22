@@ -2322,8 +2322,18 @@ public final class dev/keliver/compose/perframe/PerFrameProbeStats {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/perframe/PerFrameProbeStats;
 	public final fun getLastCalls ()I
+	public final fun getMemoEnabled ()Z
+	public final fun getMemoHits ()I
+	public final fun getMemoLastMiss ()Ljava/lang/String;
+	public final fun getMemoMisses ()I
+	public final fun getProfiling ()Z
 	public final fun getRuns ()I
 	public final fun getTotalCalls ()J
+	public final fun memoClear ()V
+	public final fun phaseReport ()Ljava/lang/String;
+	public final fun phaseReset ()V
+	public final fun setMemoEnabled (Z)V
+	public final fun setProfiling (Z)V
 }
 
 public final class dev/keliver/compose/perframe/RememberedLayer {

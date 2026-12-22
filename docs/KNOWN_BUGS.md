@@ -998,7 +998,15 @@ differs from Compose, each a compile error or a documented difference, not a sil
   escapes the budget. Both are accepted for 0.5.0: the report is a release-build signal, not an attribution.)
   **Still first-frame:** the probe runs in the composition, before the first frame (a release build that probed
   after it, drawing the value at rest first, is the remainder's, about 0.5 day, after the A12 timing: the maintainer,
-  2026-12-15). Its time on QuickJS and on a device is not measured. **A write a `derivedStateOf` cannot see** (Compose's
+  2026-12-15). **Its time (design §37.5, 2026-12-22): on QuickJS on this Mac a first probe is 1 ms (a pass-through) to 64 ms (a
+  three-setter layer block over three values) and 44 to 57 ms for a rounded offset over two values (before the work of §37.5:
+  20, 121, 57 and 142 ms for the four that cost most; the A12 is about 12 times slower, so 0.7 s and 0.5 to 0.7 s now), measured
+  against 8 ms on the Mac for the 100 ms per call of the A12 bar.** Since §37.5 a form the guest has recognised is remembered by what
+  the lambda is and VERIFIED against it on the next open (0.3 to 3.5 ms on the Mac, 4 to 43 ms estimated on the A12), so only the FIRST
+  open of a launch pays; the cost of that first open is the open item (deferral or seeding at publish; the owner decides, §37.5). A
+  remembered form is not the full recognition's evidence: a lambda that matches a remembered one at the key's six points and the check's
+  grid and axis points but differs elsewhere gets the remembered form (a debug build's sampled check probes in full and reports it).
+  The A12's own time for these forms is still with the A12 run. **A write a `derivedStateOf` cannot see** (Compose's
   own included): a state written straight into the global snapshot that created it, before that snapshot advances,
   overwrites its record in place. The normal guest paths advance it first (a composition takes a mutable snapshot; the
   recomposer applies the global snapshot before it checks derived states; events, effects and `snapshotFlow` collectors
