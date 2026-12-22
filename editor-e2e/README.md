@@ -147,7 +147,14 @@ E15c (inserting the fixture's `StatusChip` component from the palette: placehold
 Undo) and E10c (editing that instance's `Color` argument in the inspector, one changed line, byte-exact Undo) are
 `generatedOnly` too: `StatusChip` (a forwarded `modifier` and a `Color` parameter) exists only in the generated fixture.
 
-A test with a `generatedOnly` string (E11g, E10g, E8g, E15c, E10c) runs on the generated pair only; the legacy pair lists it as
+`55-insert-paths` (all `generatedOnly`; each checks the DOM, a frame diff of the canvas and the `.kt` files, and that Undo is byte-exact):
+E12n (the `@` picker's "New field…": the form writes nothing until confirmed; then `val headline: String get() = ""` under a TODO and
+`text = b.headline,`, one Undo for both), E15d (dragging `StatusChip` from the palette between `SummaryCard` and the Spacer after it),
+E15e (`ActionCard`'s required `onAction`: the action picker lists `archive` and `restock` (the generated fixture declares two, so the
+CHOSEN action is told from the first offered), Cancel writes nothing, choosing `restock` writes `onAction = { b.restock() }` as the last child) and E15f (dragging `Card(content)` lands inside the box under the pointer; `NavigationBarItem`, a
+`RowScope` widget, is not in the palette at the root and is under a Row).
+
+A test with a `generatedOnly` string (E11g, E10g, E8g, E15c, E10c, E12n, E15d, E15e, E15f) runs on the generated pair only; the legacy pair lists it as
 skipped. The palette tests (E19, E15, F3) insert Material 3's `HorizontalDivider` where legacy inserts `Divider`
 (`vocab.mjs`'s `DIVIDER`); E15's drop on the title's lower edge lands inside the Box after the `CardTitle`, F3's drop
 beside it after the Box (`SRC.afterTitle`, `SRC.afterTitleBeside`). H1, E12, E18 and F1 run on both pairs since #513.
