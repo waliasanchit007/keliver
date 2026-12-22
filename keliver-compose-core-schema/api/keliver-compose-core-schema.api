@@ -130,6 +130,17 @@ public final class dev/keliver/compose/core/ExtraDrawWithContent {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraEntryKind {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/keliver/compose/core/ExtraEntryKind;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraEntryKind;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraEntryKind;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraEntrySection {
 	public fun <init> (ILkotlin/jvm/functions/Function0;)V
 	public final fun component1 ()I
@@ -359,6 +370,17 @@ public final class dev/keliver/compose/core/ExtraRetainedEntry {
 	public final fun getHostBack ()Z
 	public final fun getKey ()Ljava/lang/String;
 	public final fun getState ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/ExtraRevealsPrepared {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/keliver/compose/core/ExtraRevealsPrepared;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraRevealsPrepared;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/core/ExtraRevealsPrepared;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -45,6 +45,8 @@ internal class TreehouseTester(
   private val testScope: TestScope,
   /** The apps' UI dispatcher; null: the test's own (as Zipline's is). */
   private val uiDispatcher: CoroutineDispatcher? = null,
+  /** Wraps the apps' Zipline dispatcher (a test counts what is dispatched on it); the test's own by default. */
+  private val wrapZiplineDispatcher: (CoroutineDispatcher) -> CoroutineDispatcher = { it },
 ) {
   val eventLog = EventLog()
 
@@ -82,7 +84,7 @@ internal class TreehouseTester(
     override fun newDispatchers(
       applicationName: String,
     ): FakeDispatchers {
-      return FakeDispatchers(ui = uiDispatcher ?: testScope.dispatcher(), zipline = testScope.dispatcher())
+      return FakeDispatchers(ui = uiDispatcher ?: testScope.dispatcher(), zipline = wrapZiplineDispatcher(testScope.dispatcher()))
         .also { returnedTreehouseDispatchers += it }
     }
   }

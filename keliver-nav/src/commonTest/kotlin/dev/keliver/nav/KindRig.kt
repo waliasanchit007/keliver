@@ -39,6 +39,7 @@ internal class KindRig(
   prepareInHome: Boolean = false,
   /** The content of the ordinary `Plain` route (not a kind's). */
   plain: @Composable () -> Unit = { Leaf("other") },
+  paneTitle: (() -> String)? = null,
   content: @Composable (KRoute.Profile?) -> Unit,
 ) {
   val probe = Probe()
@@ -46,7 +47,7 @@ internal class KindRig(
   /** What the controller reported, as lines (see [RecordingListener]). */
   val recorded = RecordingListener()
   val kind: KeliverNavKind<KRoute, KRoute.Profile> =
-    KeliverNavKind.simple("profile", { it as? KRoute.Profile }, content = content)
+    KeliverNavKind.simple("profile", { it as? KRoute.Profile }, paneTitle = paneTitle, content = content)
   val h = KHarness(scope, isolated)
   val nav = KeliverNavController<KRoute>(KRoute.Home)
   private var prepareComposed by mutableStateOf(false)

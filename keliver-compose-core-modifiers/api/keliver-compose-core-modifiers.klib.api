@@ -61,6 +61,11 @@ abstract interface dev.keliver.compose.core.modifier/ExtraDrawWithContent : dev.
         abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraDrawWithContent.onSize.<get-onSize>|<get-onSize>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraEntryKind : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraEntryKind|null[0]
+    abstract val kind // dev.keliver.compose.core.modifier/ExtraEntryKind.kind|{}kind[0]
+        abstract fun <get-kind>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraEntryKind.kind.<get-kind>|<get-kind>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraFocusManager : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraFocusManager|null[0]
     abstract val manager // dev.keliver.compose.core.modifier/ExtraFocusManager.manager|{}manager[0]
         abstract fun <get-manager>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.core.modifier/ExtraFocusManager.manager.<get-manager>|<get-manager>(){}[0]
@@ -141,6 +146,11 @@ abstract interface dev.keliver.compose.core.modifier/ExtraProgressSemantics : de
         abstract fun <get-steps>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraProgressSemantics.steps.<get-steps>|<get-steps>(){}[0]
     abstract val value // dev.keliver.compose.core.modifier/ExtraProgressSemantics.value|{}value[0]
         abstract fun <get-value>(): kotlin/Float // dev.keliver.compose.core.modifier/ExtraProgressSemantics.value.<get-value>|<get-value>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraRevealsPrepared : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraRevealsPrepared|null[0]
+    abstract val kind // dev.keliver.compose.core.modifier/ExtraRevealsPrepared.kind|{}kind[0]
+        abstract fun <get-kind>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraRevealsPrepared.kind.<get-kind>|<get-kind>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/ExtraScrollable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraScrollable|null[0]

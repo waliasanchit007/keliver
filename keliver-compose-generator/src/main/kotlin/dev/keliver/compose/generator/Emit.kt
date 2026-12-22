@@ -171,6 +171,9 @@ class Emitter(
 
   /** NF5 A1: the frame-rule annotations of the schema (its own emitter, FrameRules.kt). */
   private val frameRules = FrameRuleEmitter(config, generated)
+
+  /** NF5 B4c: the group owns `Modifier.revealsPrepared`, so its `clickable` and its widgets' `onClick` ask the container (RevealClick.kt). */
+  private val revealsClicks = "RevealsPrepared" in config.extraModifiers
   private fun sent(p: Plan.Generated): String = (aliases[p] ?: p).entry.name
   private val schemaPkg = config.schemaPackage
   private val composePkg = "$schemaPkg.compose"
@@ -1266,14 +1269,17 @@ class Emitter(
     val inPlace = modifiers.filter { it.decl.kind == DeclKind.SCOPED_MODIFIER && it.decl.owner in TypeMap.inPlaceScopes }
     for (mod in inPlace) imports += "$schemaPkg.modifier.${mod.entry.name}"
     val ordered = inPlace.isNotEmpty()
+    // NF5 B4c: a group that owns `Modifier.revealsPrepared` finds the mark once, from the chain it just collected (RevealClick.kt);
+    // `clickable`'s click below goes through it. A chain with no mark allocates nothing and the click is the lambda it always was.
+    val revealLocal = if (revealsClicks) "  val reveal = revealOf(elements)\n" else ""
     if (!ordered) {
-      body.append("  val elements = ArrayList<KeliverModifier.UnscopedElement>()\n  chain.forEachUnscoped { elements += it }\n  var m = this\n")
+      body.append("  val elements = ArrayList<KeliverModifier.UnscopedElement>()\n  chain.forEachUnscoped { elements += it }\n  var m = this\n$revealLocal")
     } else {
       // The ordered walk only for a chain that has such a modifier; every other chain is walked as before.
       val isInPlace = inPlace.joinToString(" || ") { "it is ${it.entry.name}" }
       body.append("  val elements = ArrayList<KeliverModifier.Element>()\n")
       body.append("  var hasInPlace = false\n  chain.forEachScoped { if ($isInPlace) hasInPlace = true }\n")
-      body.append("  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || $isInPlace) elements += it } else chain.forEachUnscoped { elements += it }\n  var m = this\n")
+      body.append("  if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || $isInPlace) elements += it } else chain.forEachUnscoped { elements += it }\n  var m = this\n$revealLocal")
     }
     if (anyAnimated) {
       // Gate B-e: `ExtraAnimated` elements name parameters of the element that follows them.
@@ -1484,6 +1490,10 @@ class Emitter(
           // K11, the reverse decoder: the host's value becomes the guest's mirror on its way out (an enum, its entry's name).
           "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.canonical()} -> send(${TypeMap.reverseExpr(arg.fq)}) } }" +
             if (t.nullable) "" else " ?: { _ -> }"
+        } else if (revealsClicks && n == "onClick" && t.functionParams.isEmpty()) {
+          // NF5 B4c: a widget's own `onClick` event asks the container when the widget's chain carries `revealsPrepared`; for any
+          // other widget `revealingClick` returns the handler itself, so Compose sees the same lambda as before.
+          "val $n = revealingClick(modifier, p_$n as (() -> Unit)?)" + if (t.nullable) "" else " ?: {}"
         } else {
           "val $n = (p_$n as ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?)" +
             if (t.nullable) "" else " ?: {${if (t.functionParams.isEmpty()) "" else " _ -> "}}"
@@ -1561,6 +1571,9 @@ class Emitter(
             // MS4-46 (K11): the host's value goes back as payload words, once per change (HostWordsReport).
             locals += "val report = rememberHostWords(owner)"
             "$n = { a -> report.send(handle, HostWords.of(a)) }"
+          } else if (revealsClicks && d.kind == DeclKind.MODIFIER && d.name == "clickable" && n == "onClick") {
+            // NF5 B4c: the one lambda Compose calls for a real click of this row; `reveal` is the chain's mark, or null (then plain).
+            "$n = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }"
           } else {
             "$n = { owner?.modifierEventSink?.invoke(handle) }"
           }

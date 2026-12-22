@@ -180,6 +180,10 @@ entry; it is not parked afterwards).
   its producer but keeps its value, while `remember(id)` starts fresh in the same composition. State remembered with no
   route in its key survives the park.
 - Work that needs the item: `route?.let { LaunchedEffect(it) { … } }`.
+- **The screen's name for a screen reader: the kind's `paneTitle`, or your own, not both.** `KeliverNavKind.simple(…, paneTitle = {
+  "Order" }, …)` puts that title on the content root while a route is bound (never on the shell or a parked entry), and the screen
+  reader announces it once per visit. A screen that also sets `Modifier.semantics { paneTitle = … }` on its own root (or a
+  `cachedFrame` marker's) is announced twice. A kind with no `paneTitle` sends exactly what it always did. Opt-in per kind.
 - At a back the entry is **parked** (route null, held again) only if nothing from the visit is still running: a coroutine
   that existed at the pop and is still active when the park has composed (a collector under `LaunchedEffect(Unit)`, which runs
   once per composition and not once per visit, so use `LaunchedOnceShown` for what belongs to a visit and `LaunchedOnReturn` for

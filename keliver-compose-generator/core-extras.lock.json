@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 6,
+  "level": 7,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -842,6 +842,30 @@
           "type": "kotlin.Float",
           "since": 2,
           "default": true
+        }
+      }
+    },
+    "519": {
+      "name": "ExtraRevealsPrepared",
+      "since": 7,
+      "members": {
+        "property:kind": {
+          "name": "kind",
+          "type": "kotlin.String",
+          "since": 7,
+          "default": false
+        }
+      }
+    },
+    "520": {
+      "name": "ExtraEntryKind",
+      "since": 7,
+      "members": {
+        "property:kind": {
+          "name": "kind",
+          "type": "kotlin.String",
+          "since": 7,
+          "default": false
         }
       }
     }
