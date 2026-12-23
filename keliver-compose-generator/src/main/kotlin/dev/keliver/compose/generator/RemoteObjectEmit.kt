@@ -473,7 +473,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
 
   private fun guestHeader() = header(config.group) +
     "@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"DEPRECATION_ERROR\")\n" +
-      "@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n"
+    "@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n"
 
   private val guestImports = listOf(
     "androidx.compose.runtime.Composable",

@@ -17,14 +17,14 @@
 
 package dev.keliver.compose.formgoldens
 
-import dev.keliver.compose.animation.fadeIn
-import dev.keliver.compose.animation.fadeOut
-import dev.keliver.compose.animation.togetherWith
 import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimatedRefCodec
 import dev.keliver.compose.animation.core.LinearEasing
 import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.animation.fadeIn
+import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.animation.togetherWith
 import dev.keliver.compose.ui.text.ParagraphStyle
 import dev.keliver.compose.ui.text.ParagraphStyleCodec
 import dev.keliver.compose.ui.text.SpanStyle
