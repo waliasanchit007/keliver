@@ -72,6 +72,7 @@
 
 package @@PACKAGE@@
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,6 +95,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
@@ -805,7 +807,10 @@ public object Keliver {
           s.then()
         }
         is HostState.Message -> {
-          if (s.retry) started = false
+          if (s.retry) {
+            started = false
+            lookAgainOnReturn.watch() // "No bundle": the app's return to the front looks again (idempotent)
+          }
           unavailable(s.outcome ?: if (s.retry) "no-bundle" else "refused", s.title, s.text, detail = s.text, sequence = s.sequence, report = s.report)
         }
       }
@@ -1056,9 +1061,24 @@ public object Keliver {
   // Each also opens or closes a new bundle's crash window (WS6).
   private fun screenShown() {
     screensShown++
+    // "No bundle": a screen that comes back to the front looks again, as one made later does (the first screen's own start is not
+    // this: the state is Loading then). The app's own return to the front does the same ([lookAgainOnReturn]).
+    lookAgainAfterNoBundle()
     syncLiveListener()
     crash?.screens(true) // WS6: code still loading has its marker set only while a screen shows
     syncCrashWindow()
+  }
+
+  /**
+   * The app back in the foreground after "No bundle": looks up again. Through UIKit's own notifications, not only the Compose
+   * lifecycle ([screenShown]): the first answer on iOS (an app returning from the background) must not depend on which of them
+   * a hosted view controller reports (see [AppBackground]). Watched from the first "No bundle" on. Main thread.
+   */
+  private val lookAgainOnReturn = ForegroundReturns { lookAgainAfterNoBundle() }
+
+  /** Starts the lookup again when the state is "No bundle" (nothing was created); [start] does nothing while one runs. Main thread. */
+  internal fun lookAgainAfterNoBundle() {
+    if ((mutableState.value as? KeliverHostState.Unavailable)?.outcome == NO_BUNDLE_OUTCOME) start()
   }
 
   private fun screenHidden() {
@@ -1431,9 +1451,16 @@ public object Keliver {
 /** A screen the host cannot show: the host's own text only when [Keliver.showsDeveloperText]. */
 @Composable
 private fun UnavailableScreen(s: KeliverHostState.Unavailable, safeArea: Boolean) {
-  if (Keliver.showsDeveloperText) MessageScreen(s.title, s.message, safeArea)
+  // "No bundle" (the lookup failed and nothing is cached) is the one state a tap can change: the host looks up again (Loading
+  // meanwhile), as a screen made later or brought back to the front does. The same texts and button as Android's default screen.
+  val tryAgain = if (s.outcome == NO_BUNDLE_OUTCOME) ({ Keliver.start() }) else null
+  if (Keliver.showsDeveloperText) MessageScreen(s.title, s.message, safeArea, tryAgain)
+  else if (tryAgain != null) MessageScreen("Not available", "Check your connection and try again.", safeArea, tryAgain)
   else MessageScreen("Not available", "This screen can't be shown right now. Please try again later.", safeArea)
 }
+
+/** The state's outcome when the lookup failed and nothing is cached or kept ([HostState.Message] with `retry`). */
+internal const val NO_BUNDLE_OUTCOME = "no-bundle"
 
 /**
  * What a screen shows in place of the guest's content while code loads, and once the code it showed
@@ -1662,9 +1689,10 @@ private suspend fun startHost(): HostState {
       }
     }
   }
-  val latest = lookupBundle(server, capabilities, facts, cacheName(trust))
-  // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here.
+  // WS6: the floor's own bundle is set aside, so go back to the newest that proved healthy here. Known before the lookup: with
+  // nothing cached and no kept rollback bundle a stalled request is asked again (nothingCached); with either, nothing waits.
   val back = keptForEngine(crash.rollbackTo(floor()), hostEngine) { log(it) }
+  val latest = lookupBundle(server, capabilities, facts, cacheName(trust), nothingCached = lastGood == null && back == null)
   return when {
     latest != null -> {
       log("loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
@@ -1716,14 +1744,31 @@ private suspend fun lookupBundle(
   facts: HostFacts,
   /** The key's cache name: what the index says about the start policy, and the sequence it names, are kept under it. */
   cacheName: String,
+  /**
+   * A start with nothing cached (and no kept rollback bundle): a request that STALLED or BROKE (timed out, cannot connect, connection
+   * lost: [lookupStalled]) is asked again after a second, at most twice, inside the same budget ([askAgain], StartPolicy.kt), because
+   * giving up shows "No bundle". Not asked again: no network at all (-1009 is not a stall), TLS and App Transport Security refusals, a
+   * name that does not resolve, any HTTP answer. With something cached nothing is asked again: that release is what a failed lookup shows.
+   */
+  nothingCached: Boolean = false,
 ): Lookup? = runCatching {
   // Short: offline, this decides how long the app waits before it starts from the cache.
-  val deadline = TimeSource.Monotonic.markNow() + LOOKUP_BUDGET_MILLIS.milliseconds
-  val (status, body) = sendBounded(
-    getRequest("${server.base}/bundles/index.json", timeoutSeconds = 10.0),
-    MAX_INDEX_BYTES,
-    timeout = -deadline.elapsedNow(),
-  )
+  val started = TimeSource.Monotonic.markNow()
+  val deadline = started + LOOKUP_BUDGET_MILLIS.milliseconds
+  // A first start's request gets 5 s with NO BYTE (NSURLRequest's timeoutInterval is an idle timeout: a connect, or a slow server's
+  // first byte, counts), so that a stall leaves room to ask again inside the 10 s; otherwise 10 s idle. Android's 5 s is the
+  // connect only: its answer may take the whole budget. A server that needs 5-10 s to answer is therefore asked again here.
+  val requestSeconds = if (nothingCached) 5.0 else 10.0
+  val asked = askAgain(
+    nothingCached, LOOKUP_BUDGET_MILLIS, { started.elapsedNow().inWholeMilliseconds }, { delay(it) }, { false }, { lookupStalled(it) },
+    onAskAgain = { attempt, pause, e ->
+      log("bundle lookup: no answer from ${server.base} (${e.message}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
+    },
+  ) {
+    sendBounded(getRequest("${server.base}/bundles/index.json", timeoutSeconds = requestSeconds), MAX_INDEX_BYTES, timeout = -deadline.elapsedNow())
+  }
+  if (asked.asked > 1) log("bundle lookup: the bundle server answered at attempt ${asked.asked}")
+  val (status, body) = asked.value
   if (status == 404) {
     log("no bundles/index.json at ${server.base}; asking bundles/latest (a relay from tools 0.3.7 or earlier)")
     recordStartOverride(cacheName, null)
@@ -2273,12 +2318,13 @@ private class LoggingEventListener(
 private fun log(message: String) = consoleLine("$TAG: $message")
 
 @Composable
-private fun MessageScreen(title: String, message: String?, safeArea: Boolean = true) {
+private fun MessageScreen(title: String, message: String?, safeArea: Boolean = true, tryAgain: (() -> Unit)? = null) {
   Column(
     modifier = (if (safeArea) Modifier.fillMaxSize().safeDrawingPadding() else Modifier.fillMaxSize()).padding(24.dp),
     verticalArrangement = Arrangement.Center,
   ) {
     BasicText(title)
     if (message != null) BasicText(message, modifier = Modifier.padding(top = 12.dp))
+    if (tryAgain != null) BasicText("Try again", modifier = Modifier.padding(top = 12.dp).clickable(role = Role.Button, onClick = tryAgain))
   }
 }

@@ -4,7 +4,7 @@
 # (natives, sha1) and check-release.py's licence-path rule (review 3, L-d), on small synthetic
 # Maven repositories. No network, no Gradle. Run with:
 #
-#   python3 -I keliver-compose-gatea-profile/engine/zipline-fork/checks_test.py
+#   python3 -I zipline-fork/zipline-fork/checks_test.py
 import contextlib
 import hashlib
 import importlib.util

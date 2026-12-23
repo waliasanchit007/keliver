@@ -74,7 +74,7 @@ allprojects { p ->
 // after the task that wrote it, before the Gradle module metadata records its checksums.
 // check-release.py checks every archive has both, the licence under its own module's name.
 def forkUrl = 'https://github.com/waliasanchit007/keliver'
-def forkPath = 'keliver-compose-gatea-profile/engine/zipline-fork'
+def forkPath = 'zipline-fork/zipline-fork'
 // -PziplineForkSourceRef: the git ref the POMs and the NOTICE point at (the release tag; apply.sh
 // passes ZIPLINE_FORK_SOURCE_REF, default main).
 def sourceRef = startParameter.projectProperties['ziplineForkSourceRef'] ?: 'main'
