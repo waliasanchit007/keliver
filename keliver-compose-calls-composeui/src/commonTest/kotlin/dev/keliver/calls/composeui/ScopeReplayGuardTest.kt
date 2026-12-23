@@ -44,11 +44,19 @@ class ScopeReplayGuardTest {
   @Test fun aCommandThatFailedIsNotTriedAgainWhileItIsTheSameObject() {
     val bad = command(7)
     var tries = 0
-    repeat(5) { ScopeReplayMismatches.guarded("DrawScope", bad) { tries++; error("cannot decode") } }
+    repeat(5) {
+      ScopeReplayMismatches.guarded("DrawScope", bad) {
+        tries++
+        error("cannot decode")
+      }
+    }
     assertEquals(1, tries, "the same failed command is decoded once, not on every frame")
     assertEquals(1, reports.size, "and reported once")
     // The same text as another object (a block recorded again) is tried afresh.
-    ScopeReplayMismatches.guarded("DrawScope", command(7)) { tries++; error("cannot decode") }
+    ScopeReplayMismatches.guarded("DrawScope", command(7)) {
+      tries++
+      error("cannot decode")
+    }
     assertEquals(2, tries)
     // A command that did not fail is always run.
     var ran = 0
