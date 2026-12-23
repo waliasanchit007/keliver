@@ -47,7 +47,7 @@ class ScopeReplayGuardTest {
     repeat(5) {
       ScopeReplayMismatches.guarded("DrawScope", bad) {
         tries++
-        error("cannot decode")
+        decoding { error("cannot decode") }
       }
     }
     assertEquals(1, tries, "the same failed command is decoded once, not on every frame")
@@ -55,7 +55,7 @@ class ScopeReplayGuardTest {
     // The same text as another object (a block recorded again) is tried afresh.
     ScopeReplayMismatches.guarded("DrawScope", command(7)) {
       tries++
-      error("cannot decode")
+      decoding { error("cannot decode") }
     }
     assertEquals(2, tries)
     // A command that did not fail is always run.
@@ -67,11 +67,24 @@ class ScopeReplayGuardTest {
 
   @Test fun onlyTheLastFewFailuresAreRemembered() {
     val first = command(1)
-    ScopeReplayMismatches.guarded("DrawScope", first) { error("x") }
-    repeat(ScopeReplayMismatches.REMEMBERED) { ScopeReplayMismatches.guarded("DrawScope", command(100 + it)) { error("x") } }
+    ScopeReplayMismatches.guarded("DrawScope", first) { decoding { error("x") } }
+    repeat(ScopeReplayMismatches.REMEMBERED) { ScopeReplayMismatches.guarded("DrawScope", command(100 + it)) { decoding { error("x") } } }
     var tries = 0
     ScopeReplayMismatches.guarded("DrawScope", first) { tries++ }
     assertEquals(1, tries, "the oldest failure fell out of the bounded memory")
+  }
+
+  @Test fun aFailureOfTheDrawingItselfIsTriedAgainAndReportedOnce() {
+    val command = command(5)
+    var tries = 0
+    repeat(3) {
+      ScopeReplayMismatches.guarded("DrawScope", command) {
+        tries++
+        error("too large for this frame")
+      }
+    }
+    assertEquals(3, tries)
+    assertEquals(1, reports.size)
   }
 
   @Test fun aCancellationIsRethrownNotSwallowed() {

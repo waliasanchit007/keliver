@@ -167,7 +167,7 @@ class RecordedScopeEmitTest {
     // The role is the widget API's hand-mirrored Role (an int on the wire), not a second Role class.
     val role = function(api, "public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.role:")
     assertTrue("dev.keliver.compose.ui.semantics.Role" in role && "RoleCodec.toJson(value)" in role, role)
-    assertTrue("decodeRole(a.getValue(\"role\"))?.let { role = it }" in host, "the host decodes the int to Compose's Role, and an unknown int sets none")
+    assertTrue("decoding { decodeRole(a.getValue(\"role\")) }?.let { role = it }" in host, "the host decodes the int to Compose's Role, and an unknown int sets none")
     // `awtRole` is desktop-only: not in the guest API, not even as a stub.
     assertFalse("awtRole" in api, "awtRole is excluded")
     assertFalse("$recv#awtRole=" in first.lock.scopes)

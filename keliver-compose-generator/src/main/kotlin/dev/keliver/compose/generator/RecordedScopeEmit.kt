@@ -450,12 +450,14 @@ class RecordedScopeEmitter(
     require(split.size <= 2) { "$id: more than two defaults need a presence split: ${split.map { it.name }}" }
     fun arg(p: KmValueParameter, present: Set<String>): String {
       val blockScope = plan.blocks.firstOrNull { it.first == p }?.second
-      if (blockScope != null) return "${p.name} = { replay${simpleOf(blockScope)}(b!!.getValue(\"${p.name}\").jsonArray$ctxPass) }"
+      if (blockScope != null) return "${p.name} = { replay${simpleOf(blockScope)}(decoding { b!!.getValue(\"${p.name}\").jsonArray }$ctxPass) }"
       plan.context.firstOrNull { it.first == p }?.let { (_, v) -> return "${p.name} = $v ?: error(\"Keliver: this drawing needs the host's ${simpleOf(fqOf(p.type)!!)}: the replay was given none\")" }
       val decoded = dec(p.valueType, "it")
-      fun orDefault(default: String) = if (p.type.isNullable) "${p.name} = a[\"${p.name}\"].let { if (it == null) $default else $decoded }" else "${p.name} = a[\"${p.name}\"]?.let { $decoded } ?: $default"
+
+      // [decoding] is round the reads of the recorded text only: what the replayed call itself throws can depend on the frame.
+      fun orDefault(default: String) = if (p.type.isNullable) "${p.name} = decoding { a[\"${p.name}\"].let { if (it == null) $default else $decoded } }" else "${p.name} = decoding { a[\"${p.name}\"]?.let { $decoded } } ?: $default"
       return when {
-        !p.declaresDefaultValue || p.name in present -> "${p.name} = a.getValue(\"${p.name}\").let { $decoded }"
+        !p.declaresDefaultValue || p.name in present -> "${p.name} = decoding { a.getValue(\"${p.name}\").let { $decoded } }"
         else -> orDefault("(${qualify(defaults.getValue(p.name)!!, imports, pkg, ownerFq)})")
       }
     }
@@ -553,7 +555,7 @@ class RecordedScopeEmitter(
     val iface = "  ${deprecated(msg).replace("@Deprecated", "@get:Deprecated")}\n  public var ${p.name}: $gt\n"
     val encoded = if (t.isNullable) "value?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull" else enc(t, "value")
     val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      recordConverted($tag, { kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) } }, null)\n    }\n"
-    val host = "      $tag -> ${p.name} = ${dec(t, "a.getValue(\"${p.name}\")")} // $key"
+    val host = "      $tag -> ${p.name} = decoding { ${dec(t, "a.getValue(\"${p.name}\")")} } // $key"
     return Command(key, iface, impl, "", host, "")
   }
 
@@ -653,7 +655,7 @@ class RecordedScopeEmitter(
         // A hand decoder that answers null (a role int this host does not know) sets nothing: never a wrong value.
         val decoded = dec(t, "a.getValue(\"${p.name}\")")
         hostCases.appendLine(
-          if (fqOf(t) in nullableDecoders) "      $tag -> $decoded?.let { ${p.name} = it } // $key" else "      $tag -> ${p.name} = $decoded // $key",
+          if (fqOf(t) in nullableDecoders) "      $tag -> decoding { $decoded }?.let { ${p.name} = it } // $key" else "      $tag -> ${p.name} = decoding { $decoded } // $key",
         )
       } else {
         val why = if (!p.isVar) "it is read-only" else "its type (${typeText(p.returnType)}) does not cross"
@@ -755,7 +757,7 @@ class RecordedScopeEmitter(
     host.appendLine("/** Replays a guest's recorded `$name` commands on the real scope, in order (MS4-22, G3). */")
     host.appendLine("public fun $hostFq.replay$name(commands: kotlinx.serialization.json.JsonArray$ctxSig) {")
     // A command this host cannot decode is left out and reported once, never thrown in the draw pass (the rest is drawn).
-    host.appendLine("  for (c in commands) ScopeReplayMismatches.guarded(\"$name\", c) { replay${name}Step(it.jsonObject$ctxPass) }")
+    host.appendLine("  for (c in commands) ScopeReplayMismatches.guarded(\"$name\", c) { replay${name}Step(decoding { it.jsonObject }$ctxPass) }")
     host.appendLine("}")
     host.appendLine()
     // A scope that extends another (ContentDrawScope) has its own commands in `replay<Name>Own`, which
@@ -765,9 +767,9 @@ class RecordedScopeEmitter(
     val subs = scopes.filter { it.type != fq && fq in index.allSupertypes(it.type) }
     val own = if (upstream != null) "Own" else "Step"
     host.appendLine("internal fun $hostFq.replay$name$own(c: JsonObject$ctxSig)${if (upstream != null) ": Boolean" else ""} {")
-    host.appendLine("  val a = c[\"a\"]?.jsonObject ?: JsonObject(emptyMap())")
-    host.appendLine("  val b = c[\"b\"]?.jsonObject")
-    host.appendLine("  when (val tag = c.getValue(\"c\").jsonPrimitive.int) {")
+    host.appendLine("  val a = decoding { c[\"a\"]?.jsonObject } ?: JsonObject(emptyMap())")
+    host.appendLine("  val b = decoding { c[\"b\"]?.jsonObject }")
+    host.appendLine("  when (val tag = decoding { c.getValue(\"c\").jsonPrimitive.int }) {")
     host.append(hostCases)
     if (upstream != null) {
       host.appendLine("    else -> return false")
