@@ -1728,30 +1728,33 @@
   <modifier tag="77" type="dev.keliver.compose.core.GenConsumeWindowInsets1">
     <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
   </modifier>
-  <modifier tag="78" type="dev.keliver.compose.core.GenWindowInsetsTopHeight1">
+  <modifier tag="78" type="dev.keliver.compose.core.GenConsumeWindowInsets2">
+    <property name="paddingValues" type="dev.keliver.compose.foundation.layout.PaddingValues" />
+  </modifier>
+  <modifier tag="79" type="dev.keliver.compose.core.GenWindowInsetsTopHeight1">
     <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
   </modifier>
-  <modifier tag="79" type="dev.keliver.compose.core.GenWindowInsetsBottomHeight1">
+  <modifier tag="80" type="dev.keliver.compose.core.GenWindowInsetsBottomHeight1">
     <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
   </modifier>
-  <modifier tag="80" type="dev.keliver.compose.core.GenWindowInsetsStartWidth1">
+  <modifier tag="81" type="dev.keliver.compose.core.GenWindowInsetsStartWidth1">
     <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
   </modifier>
-  <modifier tag="81" type="dev.keliver.compose.core.GenWindowInsetsEndWidth1">
+  <modifier tag="82" type="dev.keliver.compose.core.GenWindowInsetsEndWidth1">
     <property name="insets" type="dev.keliver.compose.foundation.layout.WindowInsets" />
   </modifier>
-  <modifier tag="82" type="dev.keliver.compose.core.GenStatusBarsPadding1" />
-  <modifier tag="83" type="dev.keliver.compose.core.GenNavigationBarsPadding1" />
-  <modifier tag="84" type="dev.keliver.compose.core.GenSystemBarsPadding1" />
-  <modifier tag="85" type="dev.keliver.compose.core.GenImePadding1" />
-  <modifier tag="86" type="dev.keliver.compose.core.GenSafeDrawingPadding1" />
-  <modifier tag="87" type="dev.keliver.compose.core.GenSafeContentPadding1" />
-  <modifier tag="88" type="dev.keliver.compose.core.GenSafeGesturesPadding1" />
-  <modifier tag="89" type="dev.keliver.compose.core.GenDisplayCutoutPadding1" />
-  <modifier tag="90" type="dev.keliver.compose.core.GenCaptionBarPadding1" />
-  <modifier tag="91" type="dev.keliver.compose.core.GenWaterfallPadding1" />
-  <modifier tag="92" type="dev.keliver.compose.core.GenSystemGesturesPadding1" />
-  <modifier tag="93" type="dev.keliver.compose.core.GenMandatorySystemGesturesPadding1" />
+  <modifier tag="83" type="dev.keliver.compose.core.GenStatusBarsPadding1" />
+  <modifier tag="84" type="dev.keliver.compose.core.GenNavigationBarsPadding1" />
+  <modifier tag="85" type="dev.keliver.compose.core.GenSystemBarsPadding1" />
+  <modifier tag="86" type="dev.keliver.compose.core.GenImePadding1" />
+  <modifier tag="87" type="dev.keliver.compose.core.GenSafeDrawingPadding1" />
+  <modifier tag="88" type="dev.keliver.compose.core.GenSafeContentPadding1" />
+  <modifier tag="89" type="dev.keliver.compose.core.GenSafeGesturesPadding1" />
+  <modifier tag="90" type="dev.keliver.compose.core.GenDisplayCutoutPadding1" />
+  <modifier tag="91" type="dev.keliver.compose.core.GenCaptionBarPadding1" />
+  <modifier tag="92" type="dev.keliver.compose.core.GenWaterfallPadding1" />
+  <modifier tag="93" type="dev.keliver.compose.core.GenSystemGesturesPadding1" />
+  <modifier tag="94" type="dev.keliver.compose.core.GenMandatorySystemGesturesPadding1" />
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="label" type="kotlin.String" />
     <property name="param" type="kotlin.String" />

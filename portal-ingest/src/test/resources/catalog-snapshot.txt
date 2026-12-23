@@ -163,13 +163,15 @@ core dev.keliver.compose.foundation.layout.absoluteOffset#72
 core dev.keliver.compose.foundation.layout.aspectRatio#54
   ratio: float (doc)
   matchHeightConstraintsFirst: boolean = false (doc)
-core dev.keliver.compose.foundation.layout.captionBarPadding#90
+core dev.keliver.compose.foundation.layout.captionBarPadding#91
 core dev.keliver.compose.foundation.layout.consumeWindowInsets#77
   insets: windowInsets
+core dev.keliver.compose.foundation.layout.consumeWindowInsets#78
+  paddingValues: paddingValues
 core dev.keliver.compose.foundation.layout.defaultMinSize#51
   minWidth: dp = Dp.Unspecified
   minHeight: dp = Dp.Unspecified
-core dev.keliver.compose.foundation.layout.displayCutoutPadding#89
+core dev.keliver.compose.foundation.layout.displayCutoutPadding#90
 core dev.keliver.compose.foundation.layout.fillMaxHeight#10
   fraction: float = 1f (doc)
 core dev.keliver.compose.foundation.layout.fillMaxSize#11
@@ -183,9 +185,9 @@ core dev.keliver.compose.foundation.layout.height#53
 core dev.keliver.compose.foundation.layout.heightIn#50
   min: dp = Dp.Unspecified
   max: dp = Dp.Unspecified
-core dev.keliver.compose.foundation.layout.imePadding#85
-core dev.keliver.compose.foundation.layout.mandatorySystemGesturesPadding#93
-core dev.keliver.compose.foundation.layout.navigationBarsPadding#83
+core dev.keliver.compose.foundation.layout.imePadding#86
+core dev.keliver.compose.foundation.layout.mandatorySystemGesturesPadding#94
+core dev.keliver.compose.foundation.layout.navigationBarsPadding#84
 core dev.keliver.compose.foundation.layout.offset#31
   x: dp = 0.dp
   y: dp = 0.dp
@@ -227,9 +229,9 @@ core dev.keliver.compose.foundation.layout.requiredWidth#43
 core dev.keliver.compose.foundation.layout.requiredWidthIn#46
   min: dp = Dp.Unspecified
   max: dp = Dp.Unspecified
-core dev.keliver.compose.foundation.layout.safeContentPadding#87
-core dev.keliver.compose.foundation.layout.safeDrawingPadding#86
-core dev.keliver.compose.foundation.layout.safeGesturesPadding#88
+core dev.keliver.compose.foundation.layout.safeContentPadding#88
+core dev.keliver.compose.foundation.layout.safeDrawingPadding#87
+core dev.keliver.compose.foundation.layout.safeGesturesPadding#89
 core dev.keliver.compose.foundation.layout.size#5
   size: dp
 core dev.keliver.compose.foundation.layout.size#6
@@ -240,10 +242,10 @@ core dev.keliver.compose.foundation.layout.sizeIn#48
   minHeight: dp = Dp.Unspecified
   maxWidth: dp = Dp.Unspecified
   maxHeight: dp = Dp.Unspecified
-core dev.keliver.compose.foundation.layout.statusBarsPadding#82
-core dev.keliver.compose.foundation.layout.systemBarsPadding#84
-core dev.keliver.compose.foundation.layout.systemGesturesPadding#92
-core dev.keliver.compose.foundation.layout.waterfallPadding#91
+core dev.keliver.compose.foundation.layout.statusBarsPadding#83
+core dev.keliver.compose.foundation.layout.systemBarsPadding#85
+core dev.keliver.compose.foundation.layout.systemGesturesPadding#93
+core dev.keliver.compose.foundation.layout.waterfallPadding#92
 core dev.keliver.compose.foundation.layout.width#7
   width: dp
 core dev.keliver.compose.foundation.layout.width#52
@@ -251,15 +253,15 @@ core dev.keliver.compose.foundation.layout.width#52
 core dev.keliver.compose.foundation.layout.widthIn#49
   min: dp = Dp.Unspecified
   max: dp = Dp.Unspecified
-core dev.keliver.compose.foundation.layout.windowInsetsBottomHeight#79
+core dev.keliver.compose.foundation.layout.windowInsetsBottomHeight#80
   insets: windowInsets
-core dev.keliver.compose.foundation.layout.windowInsetsEndWidth#81
+core dev.keliver.compose.foundation.layout.windowInsetsEndWidth#82
   insets: windowInsets
 core dev.keliver.compose.foundation.layout.windowInsetsPadding#76
   insets: windowInsets
-core dev.keliver.compose.foundation.layout.windowInsetsStartWidth#80
+core dev.keliver.compose.foundation.layout.windowInsetsStartWidth#81
   insets: windowInsets
-core dev.keliver.compose.foundation.layout.windowInsetsTopHeight#78
+core dev.keliver.compose.foundation.layout.windowInsetsTopHeight#79
   insets: windowInsets
 core dev.keliver.compose.foundation.layout.wrapContentHeight#38
   align: vertical = Alignment.CenterVertically

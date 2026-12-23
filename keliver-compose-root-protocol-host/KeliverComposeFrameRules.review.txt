@@ -229,7 +229,7 @@ KeliverComposeCore: modifier Clickable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier Clip
 KeliverComposeCore: modifier ColumnScopeAlign
 KeliverComposeCore: modifier ColumnScopeWeight
-KeliverComposeCore: modifier ConsumeWindowInsets
+KeliverComposeCore: modifier ConsumeWindowInsets x2
 KeliverComposeCore: modifier DefaultMinSize
 KeliverComposeCore: modifier DisplayCutoutPadding
 KeliverComposeCore: modifier ExtraAnimated

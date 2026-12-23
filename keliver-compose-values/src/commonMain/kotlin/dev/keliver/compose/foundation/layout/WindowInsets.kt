@@ -253,7 +253,11 @@ public fun WindowInsets.asPaddingValues(density: Any?): Nothing = throw Unsuppor
 public object WindowInsetsCodec : JsonCodec<WindowInsets>("dev.keliver.compose.WindowInsets") {
   override fun toJson(value: WindowInsets): JsonElement = write(value.spec)
 
-  override fun fromJson(json: JsonElement): WindowInsets = DescribedInsets(read(json))
+  override fun fromJson(json: JsonElement): WindowInsets {
+    // The editor's marker for an argument kept as source code (never on a guest's wire): unreadable, so the canvas says so.
+    require(!(json is JsonObject && "code" in json)) { "Keliver: a WindowInsets kept as code" }
+    return DescribedInsets(read(json))
+  }
 
   private fun write(spec: InsetsSpec): JsonElement = when (spec) {
     is InsetsSpec.Named -> JsonPrimitive(spec.name)
