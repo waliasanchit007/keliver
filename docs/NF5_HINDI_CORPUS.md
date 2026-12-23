@@ -34,8 +34,8 @@ Latin control: 0 blocked, 0 placeholders of a different height. So **on the desk
 screen is recorded**: it keeps failing closed (never a wrong frame, never a moved layout), and the cost is that
 Hindi users get today's loading screen and not a cached first frame.
 
-The core group's `Text` gave the same table on the JVM on 2026-12-23 (432 blocked, 0 recorded, Latin control 0
-blocked).
+The core group's `Text` gave the same table on 2026-12-23, on the JVM and, for the first time, on the iOS simulator
+(432 blocked, 0 recorded, Latin control 0 blocked, on both).
 
 ## Repeating it
 
@@ -44,7 +44,7 @@ blocked).
 - **iOS simulator:** the test is in the source set the JVM and the iOS simulator share, so
   `./gradlew :keliver-compose-core-composeui:iosSimulatorArm64Test --tests '*HindiCorpusTest'` runs it on the
   simulator's CoreText stack (`hindi-corpus-ios.txt`, under `build/gate-ios/`; the table is also printed in the
-  test report's standard output). **Not run in A4b** (no simulator was used overnight).
+  test report's standard output). Run on 2026-12-23 (above); CI's iOS job runs it with core's other tests.
 - **A12 (Android device):** the module has no instrumented test source set, and adding one cannot be checked
   without a device, so it is not built here. Two routes, the second needing nothing new:
   1. Add the test to `keliver-compose-core-composeui`'s `syncAndroidGoldenSources` list (it has an instrumented

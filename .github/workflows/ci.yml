@@ -711,10 +711,10 @@ jobs:
       # linux-build). keliver-bridge's guard runs on the iOS simulator too
       # (docs/BRIDGE_CODEGEN_DESIGN.md, section 6). keliver-bridge-fixture is not published, so no
       # publish compiles its iOS klib: the compile task is named. keliver-http-fixtures and
-      # keliver-http-replay-debug run on every target they have. keliver-compose-gatea-composeui's
+      # keliver-http-replay-debug run on every target they have. keliver-compose-core-composeui's
       # iOS test is Gate B part c's same-source pixel test (native Compose against the generated
-      # guest through the real protocol, 0 differing pixels), and keliver-compose-core-composeui
-      # runs the product's copy (MS4-01) with NF1's host tests (MS4-03). keliver-image's iOS test
+      # guest through the real protocol, 0 differing pixels; MS4-01's copy) with NF1's host tests
+      # (MS4-03) and the Hindi corpus (MS4-40 S3; the prototype's iOS test left CI with it). keliver-image's iOS test
       # loads an image through Coil's ktor3 fetcher (compiled against an older Ktor than iOS
       # resolves; Kotlin/Native reports a missing symbol only when it is reached) and sends a
       # request through the real Darwin engine.
@@ -730,7 +730,6 @@ jobs:
           :keliver-bridge-fixture:iosSimulatorArm64Test
           :keliver-http-fixtures:iosSimulatorArm64Test
           :keliver-http-replay-debug:iosSimulatorArm64Test
-          :keliver-compose-gatea-composeui:iosSimulatorArm64Test
           :keliver-compose-core-composeui:iosSimulatorArm64Test
           :keliver-compose-calls-composeui:iosSimulatorArm64Test
           :keliver-image:iosSimulatorArm64Test
