@@ -932,6 +932,7 @@ CD="$APPC/host-android/src/main/kotlin/com/example/demo/host"; CB="$APPC/host-an
   && grep -q '^internal fun appRootWidgetSystem(): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^    DemoComponents = ComposeUiDemoComponentsWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^    KeliverComposeCoil = ComposeUiKeliverComposeCoilWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^internal fun appComponentNames(): Map<Int, String> = mapOf(100000001 to "StyledText")$' "$CD/KeliverLine.kt" \
   && grep -q '^import com.example.demo.schema.composeui.ComposeUiDemoComponentsWidgetFactory$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^import com.example.demo.root.widget.DemoRootWidgetSystem$' "$CD/AppComponentsGroup.kt" \
   && ! grep -q 'MaterialPickers\|pickersFactory' "$CD/AppComponentsGroup.kt" \

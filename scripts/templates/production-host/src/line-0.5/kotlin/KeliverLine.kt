@@ -327,6 +327,9 @@ internal fun frameCanShow(mode: FrameStartMode, lookup: FrameLookup, cached: Fra
   FrameStartMode.NetworkFirst -> lookup is FrameLookup.Pending || (lookup is FrameLookup.Named && lookup.manifestSha256 == cached.manifestSha256)
 }
 
+/** The app's own components' names by wire tag (key 100): empty here; the app-components scaffolder replaces this line with the app's. */
+internal fun appComponentNames(): Map<Int, String> = emptyMap()
+
 /**
  * The recorder's rules from the generated root's `KeliverComposeFrameRules` (docs/SHOW_BEFORE_COMPUTE.md, "The product
  * groups' rules"): core, coil, the values lock and icons-core, and the pickers and overlays groups the root includes.
@@ -355,7 +358,9 @@ internal fun lineRecordingRules(): RecordingRules = RecordingRules(
   textPathModifierProperties = Rules.textPathModifierProperties,
   reportEvents = Rules.reportEvents,
   reportModifierHandles = Rules.reportModifierHandles,
-  notReplayableWidgetNames = Rules.notReplayableWidgetNames,
+  // The app's own components are not in the root's rules (their tags are the app's: key 100): `appComponentNames()`, which
+  // keliver-app-components.py fills from the app's lock files, names them in a debug skip line. Words only; nothing decides on them.
+  notReplayableWidgetNames = Rules.notReplayableWidgetNames + appComponentNames(),
   notReplayableModifierNames = Rules.notReplayableModifierNames,
 )
 
