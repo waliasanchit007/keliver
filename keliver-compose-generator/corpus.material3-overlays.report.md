@@ -26,9 +26,9 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `ExposedDropdownMenuBox(expanded,onExpandedChange,modifier,content)` | widget | full | 2 |  |
 | `ExposedDropdownMenuBoxScope.ExposedDropdownMenu(expanded,onDismissRequest,modifier,scrollState,matchAnchorWidth,shape,containerColor,tonalElevation,shadowElevation,border,content)` | widget | full | 2 |  |
 | `ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)` | widget | full | 2 | not crossing (an error stub): dragHandle: (@Composable ()->kotlin.Unit)?; contentWindowInsets: @Composable ()->androidx.compose.foundation.layout.WindowInsets; properties: androidx.compose.material3.ModalBottomSheetProperties |
-| `SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)` | widget | full | 2 | not crossing (an error stub): colors: androidx.compose.material3.SearchBarColors; windowInsets: androidx.compose.foundation.layout.WindowInsets |
+| `SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)` | widget | partial | 2 | no argument for: windowInsets: androidx.compose.foundation.layout.WindowInsets; not crossing (an error stub): colors: androidx.compose.material3.SearchBarColors |
 | `TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)` | widget | full | 2 |  |
 | `TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)` | widget | full | 2 |  |
 | `TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)` | widget | full | 2 | not crossing (an error stub): tonalElevation: androidx.compose.ui.unit.Dp; shadowElevation: androidx.compose.ui.unit.Dp |
 
-25 entries: 25 full, 0 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).
+25 entries: 24 full, 1 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).

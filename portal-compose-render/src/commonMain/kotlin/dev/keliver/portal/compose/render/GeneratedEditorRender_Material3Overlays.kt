@@ -16,6 +16,7 @@ import dev.keliver.compose.material3.SearchBarDefaults
 import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.contentColorFor
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.unit.dp
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
@@ -121,6 +122,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (SearchBarDefaults.inputFieldShape)
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.TonalElevation)
       val shadowElevation = a.value("shadowElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (SearchBarDefaults.ShadowElevation)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.SearchBar(
         inputField = { slots.Render("inputField", null) },
         expanded = expanded,
@@ -129,6 +131,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
         shape = shape,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
+        windowInsets = windowInsets,
         content = { slots.Render("content", this) },
       )
     }

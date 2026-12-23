@@ -553,10 +553,6 @@ public object BottomAppBarDefaults {
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("BottomAppBarDefaults.containerColor")
-
-  @Deprecated("Keliver: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.BottomSheetDefaults`: the members the generated API names (design §5–§7). */
@@ -1159,10 +1155,6 @@ public object DrawerDefaults {
   public val standardContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("DrawerDefaults.standardContainerColor")
-
-  @Deprecated("Keliver: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.FilterChipDefaults`: the members the generated API names (design §5–§7). */
@@ -1757,10 +1749,6 @@ public object NavigationBarDefaults {
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("NavigationBarDefaults.containerColor")
-
-  @Deprecated("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.NavigationBarItemDefaults`: the members the generated API names (design §5–§7). */
@@ -1829,10 +1817,6 @@ public object NavigationRailDefaults {
   public val ContainerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("NavigationRailDefaults.ContainerColor")
-
-  @Deprecated("Keliver: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.NavigationRailItemDefaults`: the members the generated API names (design §5–§7). */
@@ -2060,13 +2044,6 @@ public object RadioButtonDefaults {
     if (disabledUnselectedColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledUnselectedColor)
     return dev.keliver.compose.material3.RadioButtonColors(dev.keliver.compose.wire.DefaultsCall(74, args))
   }
-}
-
-/** The guest's `androidx.compose.material3.ScaffoldDefaults`: the members the generated API names (design §5–§7). */
-public object ScaffoldDefaults {
-  @Deprecated("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val contentWindowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
@@ -2710,10 +2687,6 @@ public object WideNavigationRailDefaults {
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("WideNavigationRailDefaults.shape")
-
-  @Deprecated("Keliver: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.WideNavigationRailItemDefaults`: the members the generated API names (design §5–§7). */

@@ -359,6 +359,16 @@ fun generate(
   decls.forEach(defaults::qualifyOwnerMembers)
   // A widget's `themeTokenDefaults` entries: their design-token defaults become public theme values (§32).
   for (d in decls) defaults.applyThemeTokens(d) { p -> "${d.spec}#${p.name}" }
+  // §46: a `WindowInsets` parameter's default is a composable of the host (`TopAppBarDefaults.windowInsets`): the guest's default is the
+  // host-default marker (sent as null), the host's own is Compose's text, evaluated in the renderer's composition.
+  for (d in decls) {
+    for (p in d.params) {
+      if (p.type.fq == TypeMap.WINDOW_INSETS && !p.type.nullable && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
+        p.hostDefaultText = p.defaultText
+        p.defaultText = TypeMap.WINDOW_INSETS_DEFAULT
+      }
+    }
+  }
   // MS4-50 (§35): a default replaced by text the guest can write (an entry that matched nothing is the config's mistake).
   val appliedOverrides = mutableSetOf<String>()
   for (d in decls) {

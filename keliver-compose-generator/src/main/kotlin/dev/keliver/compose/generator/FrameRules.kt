@@ -341,6 +341,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.ui.semantics.Role",
       // MS4-36: layout rules, numbers and enum names only (an intrinsic size, how a grid splits its cross axis, a pager's page size).
       "androidx.compose.foundation.layout.IntrinsicSize",
+      // §46: window insets: inset names (a code), numbers and which sides; never text.
+      "androidx.compose.foundation.layout.WindowInsets",
       "androidx.compose.foundation.lazy.grid.GridCells",
       "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells",
       "androidx.compose.foundation.pager.PageSize",

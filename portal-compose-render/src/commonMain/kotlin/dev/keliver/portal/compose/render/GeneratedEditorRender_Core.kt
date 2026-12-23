@@ -28,12 +28,18 @@ import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.layout.absoluteOffset
 import dev.keliver.compose.foundation.layout.aspectRatio
+import dev.keliver.compose.foundation.layout.captionBarPadding
+import dev.keliver.compose.foundation.layout.consumeWindowInsets
 import dev.keliver.compose.foundation.layout.defaultMinSize
+import dev.keliver.compose.foundation.layout.displayCutoutPadding
 import dev.keliver.compose.foundation.layout.fillMaxHeight
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.heightIn
+import dev.keliver.compose.foundation.layout.imePadding
+import dev.keliver.compose.foundation.layout.mandatorySystemGesturesPadding
+import dev.keliver.compose.foundation.layout.navigationBarsPadding
 import dev.keliver.compose.foundation.layout.offset
 import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.layout.requiredHeight
@@ -42,10 +48,22 @@ import dev.keliver.compose.foundation.layout.requiredSize
 import dev.keliver.compose.foundation.layout.requiredSizeIn
 import dev.keliver.compose.foundation.layout.requiredWidth
 import dev.keliver.compose.foundation.layout.requiredWidthIn
+import dev.keliver.compose.foundation.layout.safeContentPadding
+import dev.keliver.compose.foundation.layout.safeDrawingPadding
+import dev.keliver.compose.foundation.layout.safeGesturesPadding
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.sizeIn
+import dev.keliver.compose.foundation.layout.statusBarsPadding
+import dev.keliver.compose.foundation.layout.systemBarsPadding
+import dev.keliver.compose.foundation.layout.systemGesturesPadding
+import dev.keliver.compose.foundation.layout.waterfallPadding
 import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.layout.widthIn
+import dev.keliver.compose.foundation.layout.windowInsetsBottomHeight
+import dev.keliver.compose.foundation.layout.windowInsetsEndWidth
+import dev.keliver.compose.foundation.layout.windowInsetsPadding
+import dev.keliver.compose.foundation.layout.windowInsetsStartWidth
+import dev.keliver.compose.foundation.layout.windowInsetsTopHeight
 import dev.keliver.compose.foundation.layout.wrapContentHeight
 import dev.keliver.compose.foundation.layout.wrapContentSize
 import dev.keliver.compose.foundation.layout.wrapContentWidth
@@ -111,6 +129,7 @@ import dev.keliver.compose.ui.graphics.DefaultShadowColor
 import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.layout.ContentScale
+import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.layout.onFirstVisible
 import dev.keliver.compose.ui.layout.onGloballyPositioned
 import dev.keliver.compose.ui.layout.onPlaced
@@ -496,6 +515,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     }
     "dev.keliver.compose.material3.TopAppBar#23" -> {
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.TopAppBarExpandedHeight)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
       val scrollBehavior = (null)
       dev.keliver.compose.material3.TopAppBar(
@@ -504,6 +524,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         navigationIcon = if (slots.has("navigationIcon")) ({ slots.Render("navigationIcon", null) }) else ({}),
         actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -512,6 +533,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val floatingActionButtonPosition = (FabPosition.End)
       val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (MaterialTheme.colorScheme.background)
       val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(containerColor))
+      val contentWindowInsets = a.value("contentWindowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.Scaffold(
         modifier = modifier,
         topBar = if (slots.has("topBar")) ({ slots.Render("topBar", null) }) else ({}),
@@ -521,6 +543,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
+        contentWindowInsets = contentWindowInsets,
         content = { slotValue -> slots.Render("content", null, slotValue) },
       )
     }
@@ -1302,6 +1325,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     }
     "dev.keliver.compose.material3.CenterAlignedTopAppBar#82" -> {
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.TopAppBarExpandedHeight)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
       val scrollBehavior = (null)
       dev.keliver.compose.material3.CenterAlignedTopAppBar(
@@ -1310,6 +1334,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         navigationIcon = if (slots.has("navigationIcon")) ({ slots.Render("navigationIcon", null) }) else ({}),
         actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -1317,6 +1342,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     "dev.keliver.compose.material3.MediumTopAppBar#83" -> {
       val collapsedHeight = a.value("collapsedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.MediumAppBarCollapsedHeight)
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.MediumAppBarExpandedHeight)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
       val scrollBehavior = (null)
       dev.keliver.compose.material3.MediumTopAppBar(
@@ -1326,6 +1352,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -1333,6 +1360,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     "dev.keliver.compose.material3.LargeTopAppBar#84" -> {
       val collapsedHeight = a.value("collapsedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.LargeAppBarCollapsedHeight)
       val expandedHeight = a.value("expandedHeight", dev.keliver.compose.ui.unit.DpCodec) ?: (TopAppBarDefaults.LargeAppBarExpandedHeight)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       val colors = a.value("colors", dev.keliver.compose.material3.TopAppBarColors.Codec) ?: (TopAppBarDefaults.topAppBarColors())
       val scrollBehavior = (null)
       dev.keliver.compose.material3.LargeTopAppBar(
@@ -1342,6 +1370,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         actions = if (slots.has("actions")) ({ slots.Render("actions", this) }) else ({}),
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -1351,6 +1380,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(containerColor))
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (BottomAppBarDefaults.ContainerElevation)
       val contentPadding = a.value("contentPadding", dev.keliver.compose.foundation.layout.PaddingValuesCodec) ?: (BottomAppBarDefaults.ContentPadding)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.BottomAppBar(
         actions = { slots.Render("actions", this) },
         modifier = modifier,
@@ -1359,6 +1389,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         contentColor = contentColor,
         tonalElevation = tonalElevation,
         contentPadding = contentPadding,
+        windowInsets = windowInsets,
       )
     }
     "dev.keliver.compose.material3.BottomAppBar#86" -> {
@@ -1366,12 +1397,14 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(containerColor))
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (BottomAppBarDefaults.ContainerElevation)
       val contentPadding = a.value("contentPadding", dev.keliver.compose.foundation.layout.PaddingValuesCodec) ?: (BottomAppBarDefaults.ContentPadding)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.BottomAppBar(
         modifier = modifier,
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,
         contentPadding = contentPadding,
+        windowInsets = windowInsets,
         content = { slots.Render("content", this) },
       )
     }
@@ -1379,22 +1412,26 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (NavigationBarDefaults.containerColor)
       val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (MaterialTheme.colorScheme.contentColorFor(containerColor))
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (NavigationBarDefaults.Elevation)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.NavigationBar(
         modifier = modifier,
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,
+        windowInsets = windowInsets,
         content = { slots.Render("content", this) },
       )
     }
     "dev.keliver.compose.material3.NavigationRail#88" -> {
       val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (NavigationRailDefaults.ContainerColor)
       val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(containerColor))
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.NavigationRail(
         modifier = modifier,
         containerColor = containerColor,
         contentColor = contentColor,
         header = if (slots.has("header")) ({ slots.Render("header", this) }) else null,
+        windowInsets = windowInsets,
         content = { slots.Render("content", this) },
       )
     }
@@ -1517,12 +1554,14 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val drawerContainerColor = a.value("drawerContainerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DrawerDefaults.modalContainerColor)
       val drawerContentColor = a.value("drawerContentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(drawerContainerColor))
       val drawerTonalElevation = a.value("drawerTonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (DrawerDefaults.ModalDrawerElevation)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.ModalDrawerSheet(
         modifier = modifier,
         drawerShape = drawerShape,
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { slots.Render("content", this) },
       )
     }
@@ -1531,12 +1570,14 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val drawerContainerColor = a.value("drawerContainerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DrawerDefaults.standardContainerColor)
       val drawerContentColor = a.value("drawerContentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(drawerContainerColor))
       val drawerTonalElevation = a.value("drawerTonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (DrawerDefaults.DismissibleDrawerElevation)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.DismissibleDrawerSheet(
         modifier = modifier,
         drawerShape = drawerShape,
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { slots.Render("content", this) },
       )
     }
@@ -1545,12 +1586,14 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val drawerContainerColor = a.value("drawerContainerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DrawerDefaults.standardContainerColor)
       val drawerContentColor = a.value("drawerContentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (contentColorFor(drawerContainerColor))
       val drawerTonalElevation = a.value("drawerTonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (DrawerDefaults.PermanentDrawerElevation)
+      val windowInsets = a.value("windowInsets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: (dev.keliver.compose.foundation.layout.HostDefaultWindowInsets)
       dev.keliver.compose.material3.PermanentDrawerSheet(
         modifier = modifier,
         drawerShape = drawerShape,
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { slots.Render("content", this) },
       )
     }
@@ -1786,6 +1829,24 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "onFirstVisible#68" -> run { val minDurationMs = a.long("minDurationMs") ?: (0).toLong(); val minFractionVisible = a.float("minFractionVisible") ?: (1f); m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = a.action0("callback")) }
     "maskClip#69" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; scopes.find<dev.keliver.compose.material3.carousel.CarouselItemScope>(null)?.run { m.maskClip(shape = shape) } }
     "maskBorder#70" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; scopes.find<dev.keliver.compose.material3.carousel.CarouselItemScope>(null)?.run { m.maskBorder(border = border, shape = shape) } }
+    "windowInsetsPadding#76" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsPadding(insets = insets) }
+    "consumeWindowInsets#77" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.consumeWindowInsets(insets = insets) }
+    "windowInsetsTopHeight#78" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsTopHeight(insets = insets) }
+    "windowInsetsBottomHeight#79" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsBottomHeight(insets = insets) }
+    "windowInsetsStartWidth#80" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsStartWidth(insets = insets) }
+    "windowInsetsEndWidth#81" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsEndWidth(insets = insets) }
+    "statusBarsPadding#82" -> m.statusBarsPadding()
+    "navigationBarsPadding#83" -> m.navigationBarsPadding()
+    "systemBarsPadding#84" -> m.systemBarsPadding()
+    "imePadding#85" -> m.imePadding()
+    "safeDrawingPadding#86" -> m.safeDrawingPadding()
+    "safeContentPadding#87" -> m.safeContentPadding()
+    "safeGesturesPadding#88" -> m.safeGesturesPadding()
+    "displayCutoutPadding#89" -> m.displayCutoutPadding()
+    "captionBarPadding#90" -> m.captionBarPadding()
+    "waterfallPadding#91" -> m.waterfallPadding()
+    "systemGesturesPadding#92" -> m.systemGesturesPadding()
+    "mandatorySystemGesturesPadding#93" -> m.mandatorySystemGesturesPadding()
     else -> null
   }
 }

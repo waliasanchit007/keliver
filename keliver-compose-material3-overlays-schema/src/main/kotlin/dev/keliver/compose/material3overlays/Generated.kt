@@ -161,6 +161,7 @@ public data class GenSearchBar1(
   @Property(5) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(7) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) @NotData val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) @NotData val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(10) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

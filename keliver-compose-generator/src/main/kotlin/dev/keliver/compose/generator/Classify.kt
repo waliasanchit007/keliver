@@ -41,6 +41,8 @@ object TypeMap {
     "androidx.compose.foundation.layout.Arrangement.Horizontal",
     "androidx.compose.foundation.layout.Arrangement.Vertical",
     "androidx.compose.foundation.layout.PaddingValues",
+    // §46: window insets are DESCRIBED by the guest and resolved by the host's own Compose (named insets, fixed values, only/union/add/exclude).
+    WINDOW_INSETS,
     "androidx.compose.foundation.ScrollState",
     "androidx.compose.ui.layout.ContentScale",
     "androidx.compose.ui.graphics.vector.ImageVector",
@@ -108,6 +110,13 @@ object TypeMap {
 
   /** Types whose wire form can say "explicitly null" (design §5's wrap). */
   fun hasExplicitNull(t: TypeRef): Boolean = t.fq == "androidx.compose.foundation.BorderStroke" || t.fq in opaque
+
+  /**
+   * §46: Compose's `WindowInsets`. A widget parameter of it with a default (`ScaffoldDefaults.contentWindowInsets`, a composable the
+   * guest cannot write) is sent as null for "the host's own default", whose guest-side value is [WINDOW_INSETS_DEFAULT].
+   */
+  const val WINDOW_INSETS = "androidx.compose.foundation.layout.WindowInsets"
+  const val WINDOW_INSETS_DEFAULT = "dev.keliver.compose.foundation.layout.HostDefaultWindowInsets"
 
   /** Compose's `model: Any?` (Coil): a URL string on the wire. */
   const val IMAGE_MODEL = "kotlin.Any"

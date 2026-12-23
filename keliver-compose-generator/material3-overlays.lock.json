@@ -1,6 +1,6 @@
 {
   "group": "material3-overlays",
-  "level": 5,
+  "level": 6,
   "nextWidgetTag": 14,
   "nextModifierTag": 3,
   "widgets": {
@@ -295,7 +295,8 @@
         "shape": 2,
         "tonalElevation": 2,
         "shadowElevation": 2,
-        "content": 2
+        "content": 2,
+        "windowInsets": 6
       }
     },
     "androidx.compose.material3/TooltipBox(positionProvider:androidx.compose.ui.window.PopupPositionProvider,tooltip:@Composable androidx.compose.material3.TooltipScope.()->kotlin.Unit,state:androidx.compose.material3.TooltipState,modifier:androidx.compose.ui.Modifier,onDismissRequest:(()->kotlin.Unit)?,focusable:kotlin.Boolean,enableUserInput:kotlin.Boolean,hasAction:kotlin.Boolean,content:@Composable ()->kotlin.Unit)": {

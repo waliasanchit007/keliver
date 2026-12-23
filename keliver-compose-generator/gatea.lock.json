@@ -1,6 +1,6 @@
 {
   "group": "gatea",
-  "level": 7,
+  "level": 8,
   "nextWidgetTag": 30,
   "nextModifierTag": 39,
   "widgets": {
@@ -609,7 +609,8 @@
         "navigationIcon": 4,
         "actions": 4,
         "expandedHeight": 4,
-        "colors": 4
+        "colors": 4,
+        "windowInsets": 8
       }
     },
     "coil3.compose/AsyncImage(model:kotlin.Any?,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,placeholder:androidx.compose.ui.graphics.painter.Painter?,error:androidx.compose.ui.graphics.painter.Painter?,fallback:androidx.compose.ui.graphics.painter.Painter?,onLoading:((coil3.compose.AsyncImagePainter.State.Loading)->kotlin.Unit)?,onSuccess:((coil3.compose.AsyncImagePainter.State.Success)->kotlin.Unit)?,onError:((coil3.compose.AsyncImagePainter.State.Error)->kotlin.Unit)?,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?,filterQuality:androidx.compose.ui.graphics.FilterQuality,clipToBounds:kotlin.Boolean)": {
