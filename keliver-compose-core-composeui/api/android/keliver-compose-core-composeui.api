@@ -32,6 +32,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public synthetic fun ExtraGraphicsLayer (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraGraphicsLayer;)V
 	public fun ExtraGraphicsLayer (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraGraphicsLayer;)V
 	public fun ExtraInlineContent ()Ldev/keliver/compose/core/widget/ExtraInlineContent;
+	public synthetic fun ExtraInteraction (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraInteraction;)V
+	public fun ExtraInteraction (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraInteraction;)V
 	public fun ExtraLazyItem ()Ldev/keliver/compose/core/widget/ExtraLazyItem;
 	public synthetic fun ExtraNestedScroll (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraNestedScroll;)V
 	public fun ExtraNestedScroll (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraNestedScroll;)V

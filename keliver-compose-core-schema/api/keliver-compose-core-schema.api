@@ -250,6 +250,23 @@ public final class dev/keliver/compose/core/ExtraInlineContent {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraInteraction {
+	public fun <init> (IIIZ)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun copy (IIIZ)Ldev/keliver/compose/core/ExtraInteraction;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraInteraction;IIIZILjava/lang/Object;)Ldev/keliver/compose/core/ExtraInteraction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAck ()I
+	public final fun getMask ()I
+	public final fun getOnState ()I
+	public final fun getWidget ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraLazyItem {
 	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public final fun component1 ()Ljava/lang/String;

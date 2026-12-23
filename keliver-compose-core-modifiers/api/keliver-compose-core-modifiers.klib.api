@@ -113,6 +113,17 @@ abstract interface dev.keliver.compose.core.modifier/ExtraGraphicsLayer : dev.ke
         abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.onSize.<get-onSize>|<get-onSize>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraInteraction : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraInteraction|null[0]
+    abstract val ack // dev.keliver.compose.core.modifier/ExtraInteraction.ack|{}ack[0]
+        abstract fun <get-ack>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraInteraction.ack.<get-ack>|<get-ack>(){}[0]
+    abstract val mask // dev.keliver.compose.core.modifier/ExtraInteraction.mask|{}mask[0]
+        abstract fun <get-mask>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraInteraction.mask.<get-mask>|<get-mask>(){}[0]
+    abstract val onState // dev.keliver.compose.core.modifier/ExtraInteraction.onState|{}onState[0]
+        abstract fun <get-onState>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraInteraction.onState.<get-onState>|<get-onState>(){}[0]
+    abstract val widget // dev.keliver.compose.core.modifier/ExtraInteraction.widget|{}widget[0]
+        abstract fun <get-widget>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraInteraction.widget.<get-widget>|<get-widget>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraNestedScroll : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraNestedScroll|null[0]
     abstract val connection // dev.keliver.compose.core.modifier/ExtraNestedScroll.connection|{}connection[0]
         abstract fun <get-connection>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraNestedScroll.connection.<get-connection>|<get-connection>(){}[0]

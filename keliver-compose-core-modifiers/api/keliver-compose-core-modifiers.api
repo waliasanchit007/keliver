@@ -68,6 +68,13 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraGraphicsL
 	public abstract fun getOnSize ()I
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraInteraction : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAck ()I
+	public abstract fun getMask ()I
+	public abstract fun getOnState ()I
+	public abstract fun getWidget ()Z
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraNestedScroll : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getConnection ()Ljava/lang/String;
 }
