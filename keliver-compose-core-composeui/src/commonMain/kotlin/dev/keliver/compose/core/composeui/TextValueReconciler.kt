@@ -22,9 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import kotlinx.coroutines.launch
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import kotlinx.coroutines.launch
 
 /**
  * The text of a `TextField(value: String, onValueChange)` (MS4-17, review H1 and N1), kept on the host.
@@ -208,7 +208,12 @@ internal fun rememberReconciledValue(value: TextFieldValue, answered: Int, onVal
     ReconciledText(
       value,
       answered,
-      FrameScheduler { block -> scope.launch { withFrameNanos { }; block() } },
+      FrameScheduler { block ->
+        scope.launch {
+          withFrameNanos { }
+          block()
+        }
+      },
     )
   }
   return ReconciledFieldValue(text.currentValue(value, answered, onValueChange), text.onValueChange)

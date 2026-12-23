@@ -1282,7 +1282,7 @@ object Recognizer {
           if (p.kind == "textFieldValue" && declared != p.type) {
             return no("`${v.field}` is not known to be a TextFieldValue (a binding fits one only as a component parameter of that type)")
           }
-          return if (plain != null &&p.type in setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)) {
+          return if (plain != null && p.type in setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)) {
             no("`${v.field}` is a ${plain.trim()} parameter, not a ${p.type?.substringAfterLast('.')}")
           } else if (declared == null || declared == p.type) {
             v
