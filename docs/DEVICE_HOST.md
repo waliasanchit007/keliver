@@ -1707,6 +1707,17 @@ for byte):
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
   logged.
+- **A screen's own links (the 0.5 line's hosts: Android, embed, iOS).**
+  `LocalUriHandler.current.openUri(uri)` (and a tapped link) goes through the
+  handler KeliverLine.kt installs around the guest (design §45.8). The list
+  to edit is `KELIVER_LINK_SCHEMES` (`https`, `http`, `tel`, `mailto`, `sms`):
+  those open (`https` in the in-app tab on Android). On Android `intent:` and
+  your app's own schemes go to `ExternalLinkPolicy.open`, which refuses what it
+  does not know; iOS has no policy, so add your scheme to the list.
+  `javascript:`, `file:`, `content:`, `data:`, a link with no scheme and
+  anything unknown are refused, logged, and the screen's command is failed.
+  This takes the place of a `LocalUriHandler` your app sets outside the
+  Keliver content. The 0.4 line's hosts install none.
 - **Tests**: the standalone host carries the kit's JVM tests
   (`./gradlew -p host-android testDebugUnitTest`): your own client behind the
   policy (allowed with your token, refused before your client, wrong origin,

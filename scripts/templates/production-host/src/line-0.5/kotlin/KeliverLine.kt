@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -82,6 +84,46 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+
+/**
+ * The schemes a screen's link opens (`LocalUriHandler.current.openUri`, or a tapped link). The one list to edit: add your app's own
+ * scheme here (or, on Android, teach ExternalLinkPolicy to open it). [KELIVER_REFUSED_SCHEMES] never open, listed here or not.
+ */
+internal val KELIVER_LINK_SCHEMES: Set<String> = setOf("https", "http", "tel", "mailto", "sms")
+
+/** Never opened: they run code or read the app's own files. */
+private val KELIVER_REFUSED_SCHEMES = setOf("javascript", "file", "content", "data")
+
+private val SCHEME = Regex("[a-z][a-z0-9+.-]*")
+
+/** Where a screen's link goes: opened, asked of the platform's ExternalLinkPolicy (Android; iOS has none), or refused. */
+internal enum class KeliverLink { Open, AppPolicy, Refuse }
+
+internal fun keliverLink(url: String): KeliverLink {
+  val scheme = url.trim().substringBefore(':', missingDelimiterValue = "").lowercase()
+  return when {
+    !SCHEME.matches(scheme) || scheme in KELIVER_REFUSED_SCHEMES -> KeliverLink.Refuse
+    scheme in KELIVER_LINK_SCHEMES -> KeliverLink.Open
+    // `intent:` and an app's own schemes: only through ExternalLinkPolicy, which refuses what it does not know.
+    else -> KeliverLink.AppPolicy
+  }
+}
+
+/**
+ * The `LocalUriHandler` around the guest: a link that is not opened throws `IllegalArgumentException` (the screen's command is
+ * acknowledged as failed, and Compose's own link taps ignore it). This takes the place of ExternalLinkPolicy's "nothing else opens
+ * links": a screen's links come through here. The message names the scheme only, never the link.
+ */
+internal class KeliverUriHandler(private val open: (url: String, route: KeliverLink) -> Boolean) : UriHandler {
+  override fun openUri(uri: String) {
+    val route = keliverLink(uri)
+    if (route == KeliverLink.Refuse || !open(uri.trim(), route)) {
+      val reason = "keliver: link not opened: its ${uri.trim().substringBefore(':', missingDelimiterValue = "(no)")}: scheme is refused, or nothing opens it"
+      println(reason)
+      throw IllegalArgumentException(reason)
+    }
+  }
+}
 
 /** Whether this host owns the process's Coil singleton: true for the standalone host, false for an `--embed` host. */
 private val OWNS_COIL_SINGLETON: Boolean = @@OWNS_COIL_SINGLETON@@
@@ -236,8 +278,11 @@ private fun <A : AppService> LiveTreehouseContent(
   frameObserver: FrameObserver?,
   frameTap: FrameTap?,
 ) {
+  // The guest's links (design §45.8): the schemes above open, everything else is refused.
+  val openLink = rememberPlatformLinkOpener()
+  val links = remember(openLink) { KeliverUriHandler(openLink) }
   // MS4-14: the host's theme as numbers for a guest that reads a theme value; the content sends it in its UiConfiguration.
-  CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot()) {
+  CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot(), LocalUriHandler provides links) {
     // NF5 B4f: the reveal's host half (KeliverReveal.kt): the container's counts, the platform's back for a reveal, and the
     // screen reader told once a revealed screen is drawn. Nothing reveals until an app marks a row.
     KeliverRevealHost(backEnabled) {

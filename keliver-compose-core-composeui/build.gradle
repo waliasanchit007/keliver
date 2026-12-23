@@ -32,6 +32,7 @@ def hostTemplateLineSource = tasks.register('hostTemplateLineSource', Copy) {
   // NF5 B4f: the reveal's counts and its platform half's stand-in (no back dispatcher, no screen reader, no timing mark).
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/kotlin/KeliverReveal.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformReveal.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/line-0.5/jvm/KeliverPlatformLinks.kt'))
   from(rootProject.file('scripts/templates/production-host/src/line-0.5/groups')) {
     include 'no-pickers.kt', 'no-pickers-level.kt', 'no-overlays.kt', 'no-overlays-level.kt'
   }
