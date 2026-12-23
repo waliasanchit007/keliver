@@ -76,12 +76,13 @@ internal object KeliverRevealCounts {
    * background reaches here from the lifecycle's `ON_STOP` and, on iOS, from UIKit's own notification too ([PlatformAppBackground]),
    * and one background is one line, not two.
    */
-  fun logSummary(write: (String) -> Unit) {
+  fun logSummary(signal: String, write: (String) -> Unit) {
     if (!anyReported()) return
     val now = line()
     if (now == lastLogged) return
     lastLogged = now
-    write(now)
+    // The line names the signal that wrote it (`via=UIKit` or `via=ON_STOP`): a device run shows which one the host hears.
+    write("$now via=$signal")
   }
 
   private var lastLogged: String? = null
@@ -115,14 +116,14 @@ internal fun KeliverRevealHost(backEnabled: Boolean, content: @Composable () -> 
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   DisposableEffect(lifecycle) {
     val observer = LifecycleEventObserver { _, event ->
-      if (event == Lifecycle.Event.ON_STOP) KeliverRevealCounts.logSummary(::platformRevealLog)
+      if (event == Lifecycle.Event.ON_STOP) KeliverRevealCounts.logSummary("ON_STOP", ::platformRevealLog)
     }
     lifecycle.addObserver(observer)
     onDispose { lifecycle.removeObserver(observer) }
   }
   // iOS: the same line from UIKit's own "entered the background" too, so it does not depend on which lifecycle the hosted view
   // controller reports (nothing on Android, whose activity lifecycle is the signal). The same line is not written twice.
-  PlatformAppBackground(onBackground = { KeliverRevealCounts.logSummary(::platformRevealLog) })
+  PlatformAppBackground(onBackground = { KeliverRevealCounts.logSummary("UIKit", ::platformRevealLog) })
   ProvideRevealReports(
     onReport = KeliverRevealCounts::record,
     afterBindDraw = { platformScreenChanged() },

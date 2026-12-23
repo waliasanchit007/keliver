@@ -70,17 +70,17 @@ class RevealScreenReaderTest {
   @Test
   fun theSummaryLineIsWrittenOncePerChangeWhicheverSignalSeesTheBackgroundFirst() {
     val written = mutableListOf<String>()
-    KeliverRevealCounts.logSummary { written += it } // nothing reported: nothing written
+    KeliverRevealCounts.logSummary("ON_STOP") { written += it } // nothing reported: nothing written
     assertEquals(emptyList(), written)
 
     KeliverRevealCounts.record("nav.revealLive", "item", "38")
-    KeliverRevealCounts.logSummary { written += it } // the lifecycle's ON_STOP
-    KeliverRevealCounts.logSummary { written += it } // UIKit's enter-background, the same background
-    assertEquals(listOf("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0"), written)
+    KeliverRevealCounts.logSummary("ON_STOP") { written += it } // the lifecycle's ON_STOP
+    KeliverRevealCounts.logSummary("UIKit") { written += it } // UIKit's enter-background, the same background
+    assertEquals(listOf("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0 via=ON_STOP"), written)
 
     KeliverRevealCounts.record("nav.revealDeclined", "item", "noNavigation")
-    KeliverRevealCounts.logSummary { written += it } // the next background, with something new
+    KeliverRevealCounts.logSummary("UIKit") { written += it } // the next background, with something new, heard by UIKit first
     assertEquals(2, written.size)
-    assertEquals("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0 declined[item:noNavigation]=1", written.last())
+    assertEquals("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0 declined[item:noNavigation]=1 via=UIKit", written.last())
   }
 }
