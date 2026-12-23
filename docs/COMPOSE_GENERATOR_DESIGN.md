@@ -4575,10 +4575,21 @@ field that an existing lock entry did not send and the new plan does:
   parameter by its `…IsDefault` as well;
 - **a widget**, whose renderer reads a property never set as `null`: refused only when the parameter is a VALUE with no Compose default, a non-null wire
   type and no explicit-null marker (nothing for the host to fall back on). Events, slots and the factory-made, per-frame and remote-state values have
-  their own fallback. A synthetic property (`value.answered`, `content.before`: bookkeeping counters the generator adds, not Compose parameters) is not checked; that is a gap of this check, not a proof.
+  their own fallback. A synthetic property (`value.answered`, `content.before`: bookkeeping counters the generator adds, not Compose parameters) an existing entry gains later is refused
+  too (`LockBuilder.lateSynthetic`): an older bundle never sends it and the schema declares it without a default.
+
+Three more parts (review of #569, optional items):
+
+- **Against every recorded level, not only the previous lock.** `wireFieldsWithoutDefaultSince` (the lock's own `wire` map: a field whose level is above its entry's) runs on the new lock too,
+  with the 9 fields below allowed BY NAME (`ACCEPTED_LATE_FIELDS`, entry and field), so a hand edit of the lock's `wire` map that then regenerates does not get past the check.
+- **The values lock.** A producer or a scope member that gains a wire parameter later, where the parameter has no Compose default (`lateRequiredFields`, in `ValuesLockBuilder.producer` and the scopes'
+  `lockEntry`), is refused: an older call record omits it and the host's replay has nothing to take. (An argument left out is Compose's default, §1.1 of the mechanisms.)
+- **A nullable modifier field whose Compose default is `null`** gets `= null` in the schema's data class and so passes. (The classifier drops a mapped nullable modifier parameter that has a default before it
+  reaches the wire, so no generated field takes this path today; the rule is for the one that will.)
 
 Tests: `WireDefaultsTest` (a modifier field without a default; a literal-default boolean passes; a widget's required non-null field; a widget's defaulted or
-nullable field passes; an entry that already shipped a field is not "new"). **What today's locks would have failed:** 9 modifier fields, all of core
+nullable field passes; an entry that already shipped a field is not "new"; a nullable `= null` modifier field passes; a hand-edited late field is found against the lock; a late synthetic counter is refused;
+a late values-lock parameter without a default is refused). **What today's locks would have failed:** 9 modifier fields, all of core
 level 31 (MS4-20c). They are harmless for this reason: the `core` lock is NOT reset at C3a (only the extras lock is, RELEASING F2) and stays at level 31, but F1's channel reset removes every bundle that could hold a core level below 31, so no bundle that omits these fields reaches a host after the freeze: `fadeInSpec`, `placementSpec` and `fadeOutSpec` of the three `animateItem` modifiers (`GenLazyItemScopeAnimateItem1`,
 `GenLazyGridItemScopeAnimateItem1`, `GenLazyStaggeredGridItemScopeAnimateItem1`); a test pins that this is the whole set of late modifier fields. Of the 43 late widget
 fields (`keyboardOptions`, `visualTransformation`, `valueRange`, `contentPadding`, `scrollBehavior`, …), none would have failed: each has a Compose default or a nullable
@@ -4607,6 +4618,20 @@ Keliver's own (see 45.4).
    `selectionStart`/`selectionEnd`/`selectCharsIn(Int, Int)` become `@KeliverExperimentalApi` (or go, there being no adopter: the owner rules).
 4. The placeholder in (b) goes, so an `import androidx.compose.ui.text.TextRange` resolves to one class.
 
+**What the first review of this plan found missing** (#569; the agent that builds `TextRange` on `feat/textrange-mirror` reads these):
+5. **`TextRange.Zero` (values tag 532).** It is a constant, not a factory: `producerFields` maps it to `start = end = 0`. `TextRange.Zero == TextRange(0)` and `== TextRange(0, 0)` must hold on the
+   guest (equality compares the two fields).
+6. **Compose's default selection.** `TextFieldState(initialText = "", initialSelection = TextRange(initialText.length))`, and the same default on `rememberTextFieldState(initialText, initialSelection)`: the
+   guest's constructor and `rememberTextFieldState` take `initialSelection: TextRange = TextRange(initialText.length)`, not two `Int`s with a `0` default. (An old-style call with only `initialText` must put the cursor at the END, as Compose does; the interim
+   constructor's defaults put it at 0.)
+7. **`composition: TextRange?`.** `TextFieldState.composition` is a nullable `TextRange` (the IME's marked text). It is host-reported like `selection`, `null` when there is no composition; it needs the same
+   report field and a mirror member, or a screen that reads it does not compile (today it is neither).
+8. **The negative-offset `require`.** Compose's `TextRange(start, end)` throws `IllegalArgumentException` for a negative offset (`require(start >= 0 && end >= 0)`). The guest factories must throw the same,
+   at the call, as Compose does: the host's replay would otherwise throw far from the screen's call, in a later frame.
+9. **`TextFieldValue.selection` and `TextFieldValue.composition`.** That call record exists, but the factory rule of point 1 reads a record's fields from the arguments the GUEST gave. A `TextFieldValue` the HOST builds
+   (the one `BasicTextField(value, onValueChange)` hands to a screen) arrives as a report, not as a guest call, so its `selection` and `composition` are not covered by the rule: they need the reverse decoder (K11)
+   building the `TextRange` mirror from the reported offsets, as the `TextFieldState.selection` report does.
+
 **Cost: 1 to 1.5 days**, so not done here: the generator feature and its golden regeneration of the calls module 0.5 to 0.75 day (the readable-from-factory rule must not make
 another value's fields readable by accident: the values report lists the types it touches), the guest `TextFieldState` and the derived members 0.25, tests (equality with Compose over a
 table, the round trip host report to `selection`, `EditableExposedDropdownMenuSample` compiling) 0.25, `apiCheck` and the docs 0.25. A `value class` over a `Long` was not chosen: Long
@@ -4617,41 +4642,61 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
 A *form* is a text grammar inside a string property. The lock gates a bundle by names (`values@N`), not by what a string holds, so a changed grammar was invisible (U68 says the same of
 a JSON string's shape; the extras' `@jsonShape` covers the extras' members only). Now `values.lock.json` has a `forms` map: name → `version`, `since`, `versions` (the level each version
 started at), `source`. The source of truth is the code: the form's KDoc has a line `@form <name> v<version>`, and `generateComposeApiValues` reads those lines (`--forms-source`: the
-values' and keliver-nav's `commonMain`). Seven forms are named: `per-frame` v2 and `per-frame-layer` v2 (`PerFrameForm`, `PerFrameLayerForm`), `animation-spec` v1 (`AnimationSpecWire`),
-`enter-exit-transition` v1 (the codecs), `style-wire` v1 (`StyleWireCheck`: `SpanStyle`, `ParagraphStyle`, brushes), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`).
+values', keliver-nav's and core-compose's `commonMain`). Thirteen forms are named: `per-frame` v2 and `per-frame-layer` v2 (`PerFrameForm`, `PerFrameLayerForm`), `animation-spec` v1 (`AnimationSpecWire`),
+`animated-ref` v1 (`AnimatedRefCodec`), `enter-exit-transition` v1 (the codecs), `style-wire` v1 (`StyleWireCheck`: `SpanStyle`, `ParagraphStyle`, brushes), `annotated-string` v1 (`AnnotatedStringWire`),
+`keyboard-actions` v1 (`KeyboardActionsWire`), `call-record` v1 (`CallRecordWire`: `{"call":tag,"on":…,"args":{…}}`), `defaults-call` v1 (`DefaultsCall`: `{"f":n,"a":{…}}`),
+`semantics-actions` v1 (`SemanticsActionRecording.toJson` in core-compose: `[{"k","l","n","t"}]`), `reveal-answers` v1 and `reveal-ack` v1 (`RevealWireCodec`).
+(The first version of this item named seven; the review found the other six, among them one whose module was outside `--forms-source`.)
+
+**The rule for what is a form, and what is left out.** A form is a grammar that a guest's hand-written code writes into a string or JSON property and a host parses, and that no lock lists the parts of. Left out:
+the call records' ARGUMENTS and the widgets' and modifiers' own properties (the groups' locks and the values lock list every producer, parameter and tag: `call-record` names only the envelope, and each
+argument's form is the lock's), the extras' members (`@jsonShape`, U68), the remote objects' wire (`RemoteObjectWire`, `RemoteReport`: tagged by `HandWrittenRemoteTypes` and the groups' `remotes`), and the
+event word lists (K13: the payload of a `words` event is frozen by its own tests and carries no grammar a lock could name). A new hand-written grammar of the first kind is named in the same change.
 
 **Rules** (`checkFormsAppendOnly`, inside `checkValuesAppendOnly`): a form is never removed (its `@form` line must stay), its version never goes down, a raised version is a new level of
 the values lock (`withForms` raises it; a hand edit without a level is refused), and a recorded version keeps its level. **The cost of a later change is the visible lock change the item asked for:**
 a new grammar is `vN+1` in the KDoc line, a regeneration, a values level, and a line in the lock's diff.
 
-**What changed on the wire: nothing.** Forms are written at the version their code writes today (goldens: the encoders' tests, unchanged). The values lock moved from level 3 to 4 (naming the
-forms is a lock append, which U69's check requires to be a new level): the only generated difference is `ComposeApi.LEVEL`/`MANIFEST_ITEM` in the calls and calls-composeui `api` files, so a
-bundle now names `values@4`. No 0.5 host exists yet; a host built from main before this level refuses a bundle built after it (the MS4-23 gate, working as designed).
+**What changed on the wire: nothing, and no level.** Forms are written at the version their code writes today. Naming a form raises NO values level (the lock stays at 3), as the lock's `animated`
+flag raises none: a host built from main before this change keeps loading the new bundles (an earlier draft raised the level to 4, which would have made every such host, a pre-built A12 or reveal-kit host
+included, refuse them). Only a RAISED version is a new level (a new grammar can break an older host). The reference app's published route (0.4.1) and the local-maven route are unaffected.
 
-**Not covered** (as U68): the lock cannot see an encoder, so a grammar change that keeps its KDoc line's version is not caught by the lock; the encoder and decoder tests hold the code to the line.
-`PerFrameForm.VERSION` is tied to the lock by `FormsLockTest.theCheckedInLockNamesTheSourcesForms`; the other forms have no version constant in code and are held by their `@form` line.
-Tests: `FormsLockTest` (read, duplicate name, naming raises the level once, a raised version keeps its history, removed and lowered refused, the checked-in lock equals the sources).
+**One golden per form, tied to the form's version** (`keliver-compose-generator/forms.goldens.json`: form → version → one encoder output for a fixed sample; two samples joined by a newline where a form has two shapes).
+The lock records the golden's SHA-256 per version (`forms.<name>.goldens`, append-only: a recorded version keeps its hash). `generateComposeApiValues` writes each golden at the form's CURRENT version as a constant
+(`FormGoldens.<NAME>`, generated `GeneratedFormGoldens.kt` in the tests of keliver-compose-values, keliver-nav and keliver-compose-core-compose), and each form's encoder has a test that compares its output with the
+constant (`FormGoldensTest`, `RevealFormGoldensTest`, `CoreFormGoldensTest`). So: a grammar changed with its `@form` version unchanged fails that test; editing the golden to match fails the generator
+(the lock's hash differs: "a recorded version keeps its golden"); a changed grammar needs `vN+1`, which needs its own golden (and a values level), and the old version's golden stays in the file and the lock.
+Shown failing once: the `KeyboardActionsWire` array written in another order failed `FormGoldensTest.keyboardActions` (expected `[3,1,2]`, was `[1,3,2]`).
+
+**Still not covered:** a golden is one sample, so a grammar change that the sample does not exercise (an optional key that the sample leaves out) passes; the goldens' samples are chosen to carry every key their encoder writes,
+the encoder and decoder tests hold the rest. `PerFrameForm.VERSION` is also tied to the lock by `FormsLockTest.theCheckedInLockNamesTheSourcesForms`.
+Tests: `FormsLockTest` (read, duplicate name, naming raises no level, a raised version keeps its history, removed and lowered refused, golden missing/changed/stray refused, the checked-in lock equals the sources and the goldens).
 
 ### 45.4 The Q10 sweep: public declarations without an opt-in that the documents call unfinished
 
 Q10 (MS4_PLAN, 2026-12-04): Compose mirrors are stable; Keliver-only API is experimental and opts in with `@KeliverExperimentalApi` (or a narrower marker). The sweep read the KDoc and the
 design, KNOWN_BUGS and MS4_PLAN text of the hand-written public API of keliver-compose-values, keliver-compose, keliver-compose-core-compose, keliver-nav and its siblings. Declarations that
 already opt in are left out (`Shimmer`, `pressSignal`, the reveals' wire, `ExperimentalKeliverNavKindApi`, `…RetentionApi`, `…ScreenStateApi`, `ExperimentalKeliverBackApi`,
-`ExperimentalKeliverHostFeaturesApi`, `ExperimentalKeliverAppComponentsApi`, `ExperimentalKeliverSchemaMismatchApi`). **Nothing was changed**: an opt-in changes a public API (apiCheck) and the
-screens and samples that use it, and the owner rules on any opt-in (P1's table).
+`ExperimentalKeliverHostFeaturesApi`, `ExperimentalKeliverAppComponentsApi`, `ExperimentalKeliverSchemaMismatchApi`). **What changed in this PR (review of #569):** the rows marked "done" below are now
+`@KeliverGeneratedApi` (the existing, ERROR-level marker for what the generated code and the host use and a screen does not: not experimental, not `internal`, which the separate host module cannot see). The
+`TextFieldState` rows are left to the `TextRange` build (45.2, on `feat/textrange-mirror`), and the focus rows to the owner. The rest of the opt-ins change a public API (apiCheck) and the screens and
+samples that use it, and the owner rules on them (P1's table).
 
 | Declaration | Where | What the documents call it | A screen's reach | Proposed |
 |---|---|---|---|---|
 | `TextFieldState(initialText, initialSelectionStart, initialSelectionEnd)`, `selectionStart`, `selectionEnd` | `keliver-compose-values/.../TextFieldState.kt` | "interim form: the real `TextRange` mirror comes before the freeze" (KDoc, design §40) | yes: ordinary screens | goes with 45.2 (replaced by `selection: TextRange`); until then `@KeliverExperimentalApi` |
 | `TextFieldState.selectCharsIn(start, end)` | same | Keliver's own (Compose's takes a `TextRange` inside `edit {}`) | yes | `@KeliverExperimentalApi` now, or removed with 45.2 |
 | `TextFieldState.selection` (`Nothing`, ERROR) | same | "a TextRange, which the wire does not carry yet" | compile error by design | replaced by 45.2 |
-| `AnimatedRef.infiniteTo`, `AnimatedRef.transition`, `AnimatedRef.segment` | `.../animation/core/AnimatedReferences.kt` | design §28 L7: "belong in the Q10 sweep before the freeze" | wire type; reached by the host's codec, not written by a screen | `@KeliverExperimentalApi` on the properties, or `internal` if the host module can be made a friend (it cannot today: separate module) |
-| `DecodedSpec.Keyframe`, `Keyframes`, `Repeatable`, `Infinite` | `.../animation/core/AnimationSpec.kt` | design §28 L7, same sentence | host-side decoded spec; not written by a screen | as above |
-| `FocusRequester`/`FocusManager` commands that return `Unit` where Compose returns `Boolean` (`captureFocus`, `freeFocus`, `requestFocus(direction)`, `saveFocusedChild`, `restoreFocusedChild`, `moveFocus`) | `keliver-compose-core-compose/.../ui/focus/Focus.kt` | "provisional, MS4-44's decision list" | yes: a screen that reads the result does not compile | **a mirror with a different return type, not a Keliver-only addition**: Q10 keeps mirrors stable, so the owner rules (a type change after the freeze is a source break) |
+| `AnimatedRef.infiniteTo`, `AnimatedRef.transition`, `AnimatedRef.segment` | `.../animation/core/AnimatedReferences.kt` | design §28 L7: "belong in the Q10 sweep before the freeze" | wire type; reached by the host's codec, not written by a screen | **done: `@KeliverGeneratedApi`** on the three properties (the first draft proposed `@KeliverExperimentalApi`; `internal` cannot work, the host is another module) |
+| `DecodedSpec` (and `Tween`, `Spring`, `Snap`, `Keyframe`, `Keyframes`, `Repeatable`, `Infinite`) | `.../animation/core/AnimationSpec.kt` | design §28 L7, same sentence | host-side decoded spec; not written by a screen | **done: `@KeliverGeneratedApi`** (it also leaves `DecodedSpec` out of `docs/agent/value-mirrors.md`, the list of what a screen writes) |
+| `FocusRequester`/`FocusManager` commands that return `Unit` where Compose returns `Boolean` (`captureFocus`, `freeFocus`, `requestFocus(direction)`, `saveFocusedChild`, `restoreFocusedChild`, `moveFocus`) | `keliver-compose-core-compose/.../ui/focus/Focus.kt` | "provisional, MS4-44's decision list" | yes: a screen that reads the result does not compile | **a mirror with a different return type, not a Keliver-only addition**: Q10 keeps mirrors stable, so the owner rules (a type change after the freeze is a source break). **Today the failure is loud, never silent:** Compose code that uses the result does not compile (`if (r.captureFocus())`, an `onKeyEvent { fm.moveFocus(Down) }` lambda that must return a `Boolean`); code that ignores it compiles and works (`KeyboardActions(onNext = { fm.moveFocus(Next) })`). **Option A (recommended by the review): `Unit` is final**, recorded as a mirror difference and not an opt-in item. It is the honest signature: the host's answer comes a message later (K13), so any `Boolean` is a guess. **Option B: `Boolean` as Compose has it.** The guest has to answer at once, so `true` would mean "sent", not "focus moved", and it silently breaks the usual `if (!moveFocus(Next)) clearFocus()`; B is a source break for no screen today (none reads the result) and a silent semantic one for every screen written later. **The owner rules (A or B) before the freeze; not changed here.** |
+| `customActions = listOf(CustomAccessibilityAction(label) { … })`'s `Boolean` result (and the other semantics actions' lambdas: `onClick`, `onLongClick`, `pageUp`, …) | `keliver-compose-core-compose/.../ui/semantics/SemanticsActions.kt` | K13: "the Boolean a guest's lambda returns is DROPPED" (file header; KNOWN_BUGS U54) | yes, and it compiles as Compose does: the lambda still returns a `Boolean` | **not an opt-in and not a type change:** the signature is Compose's, the result is dropped (the host answers `true` to the accessibility service at once), so an action the guest cannot perform must be left out of the block. A semantic difference to list beside the focus rows; the owner may rule on a warning, none is proposed. |
 | `DrawScope` (constants only) | `keliver-compose-values/.../drawscope/DrawScope.kt` | "only its constants for now" | yes (a subset of Compose's) | a missing part, not an unfinished declaration: no opt-in needed |
-| `HandWrittenRemoteTypes`, `*Members` objects, `RemoteObject`, `RemoteReport`, `RemoteRestore` | `keliver-compose-values/.../remote`, `TextFieldState.kt` | infrastructure; no document calls them unfinished | no (generated and hand-written proxies use them) | none |
+| `HandWrittenRemoteTypes`, `*Members` objects, `RemoteObject`, `RemoteReport`, `RemoteRestore` | `keliver-compose-values/.../remote`, `TextFieldState.kt` | infrastructure; no document calls them unfinished | no (generated and hand-written proxies use them) | **done: `@KeliverGeneratedApi`** on `HandWrittenRemoteTypes`, the `*Members` objects, `RemoteObject` and `RemoteRestore`; the generator's guest and host remote emitters and the stubs that bind a state opt in. **`RemoteReport` stays unmarked:** the schemas' Redwood-generated widget interfaces name it, and Redwood's codegen cannot opt in (a marker there is an ERROR in every group's `widget` module) |
 | `PagerDefaults.BeyondViewportPageCount`; six `*Defaults` constants as ERROR stubs; platform styles as empty mirrors | KNOWN_BUGS U58, U60 | open, recorded | compile error or documented difference | not a declaration without an opt-in; P2 and P3 rule on them |
 | `KeliverNavKind.simple` "at most 100 ms of guest work, provisional" | `keliver-nav` | provisional number | already `@ExperimentalKeliverNavKindApi` | none |
 
-**What an app author must write that Compose does not have:** nothing new from this item. Today the Keliver-only calls above are the only ones a screen can reach without writing more than
-Compose does; each opts in at the use site once marked (`@OptIn(KeliverExperimentalApi::class)`), which is per screen and optional.
+**What an app author must write that Compose does not have:** nothing new from this item. Today the Keliver-only calls above that a screen can reach are `TextFieldState`'s interim members
+(`selectionStart`, `selectionEnd`, `selectCharsIn(Int, Int)`, the two-`Int` constructor: no opt-in yet, 45.2 replaces them); each opts in at the use site once marked
+(`@OptIn(KeliverExperimentalApi::class)`), which is per screen and optional. What this PR marked `@KeliverGeneratedApi` is not reachable from a screen by design (an ERROR without the opt-in, which only
+generated code and the host use). The focus rows are Compose mirrors with a different return type (a screen that uses the result does not compile, loudly), not additions: they are the owner's ruling (A or B).
