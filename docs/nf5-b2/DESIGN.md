@@ -269,15 +269,18 @@ then, B0b). A section the skeleton failed to place by C1's apply is the late-sec
 
 - **Bind** (`navigate(route)` to a kind's route; the kind's entry is `Prepared` and complete, and its park, if
   it was parked, has composed: B1's `bindOnlyComposedParks`, owner ruling 2 of 2026-12-05): *one*
-  `Snapshot.withMutableSnapshot { route = a; epoch++; visitShows = 0 }`, the entry moves to the top of the stack
-  (the container's reorder), and each composition's held dispatcher is **armed to release after that
+  `Snapshot.withMutableSnapshot { route = a; epoch++; visitShows = 0 }`, the entry joins the top of the stack
+  (nothing moves on the wire: section 5), and each composition's held dispatcher is **armed to release after that
   composition's bind recomposition applies** (4.2). The click's task does no composition work of its own.
   An entry still being prepared is **dropped** (every composition disposed) and the route is composed **fresh
   through the inline path** (3.2), held effects released at once.
 - **Park** (pop, or the host's back to an entry below): `route = null; epoch++` in one snapshot; **in the same
   task every dispatcher holds and the park check records the coroutines that exist** (4.2). The entry joins the
   prepared set unless its kind already has an entry there (then it is disposed). The check runs when every
-  composition has composed the park.
+  composition has composed the park. **The content composes the park after the back's frame** (2026-12-23,
+  `docs/nf5-b5/BIND_GAP.md`): until the next frame it reads the visit's route, epoch and shows, so the back's frame
+  composes the list only; its root keeps the old epoch meanwhile, so no host draws it (I14). A tap on a row before
+  then composes fresh, as a tap in the pop's own task does.
 - **Unpark** is a bind of a parked entry. A parked **inline** entry binds in place as a single composition.
 - **Disposal** (memory trim, tap during preparation, leak at the park, a second entry of a kind, the controller
   leaving composition): sections, the presenter, the skeleton, each `EntryComposition.dispose()`.
@@ -695,8 +698,10 @@ does **not** cover is 1.3's list, and T15 and `assertRebindEquivalent` are its t
 | The reveal's answers and acks | the container (B4's schema) | B4; the guest engine is B2 (S6) |
 | "user input active", "memory pressure": **host → guest events** | the touch-down pause's wire | **B3's addition** (3.4) |
 
-Order is today's: prepared and parked entries first, then the stack, the shown entry last (the bind moves an entry
-to the top, the existing reorder). An entry's `(state, epoch)` is published by the **main** composition; its
+Order (changed 2026-12-23): the stack first, the shown entry its last, then the prepared and parked entries. A bind and a
+park then move nothing (moving the list's groups cost a back most of its time: `docs/nf5-b5/BIND_GAP.md`). The host shows the
+entry declared `Shown` whatever the order, so a bundle with the earlier order draws the same. A container that reads no
+state (NF3's on an older host) still gets the prepared entry first. An entry's `(state, epoch)` is published by the **main** composition; its
 content by the skeleton's and the sections' compositions, in any order (I14). With `AllAtOnce` they share one
 batch per frame. The model (2.4) never crosses the wire: it is guest state.
 
