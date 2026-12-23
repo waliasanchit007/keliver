@@ -963,8 +963,8 @@ internal object ComposeValues {
 
   /**
    * Review of #576 (optional item): a `Brush` argument (`Brush.horizontalGradient(listOf(Color.Red, Color.Blue))`, `SolidColor(Color.Red)`) is kept
-   * as written, like a state factory: `{"code":"<source text>"}`, spelled back as that text, not evaluated (the canvas reports that it could not read
-   * it and draws the modifier without it, as for any value its codec cannot read). The modifier binds, so the enclosing widget stays editable
+   * as written, like a state factory: `{"code":"<source text>"}`, spelled back as that text, not evaluated here (the canvas reads the text with its
+   * BrushSource and draws the brush; what that reader refuses is reported, and the modifier is drawn without it). The modifier binds, so the enclosing widget stays editable
    * instead of becoming RawCode. Read only when the expression is static (constants, names through a type, calls of types and of `listOf`, `to`
    * pairs): a binding, a local or an item variable may be out of scope after a move or a copy, so it stays RawCode, with the reason.
    */
