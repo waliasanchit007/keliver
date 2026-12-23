@@ -5,6 +5,10 @@
 package @@PACKAGE@@
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.UriHandler
+
+internal fun isPlatformUriHandler(handler: UriHandler): Boolean =
+  handler::class.qualifiedName?.startsWith("androidx.compose.ui.platform.") == true
 
 @Composable
 internal fun rememberPlatformLinkOpener(): (url: String, route: KeliverLink) -> Boolean = { _, _ -> false }

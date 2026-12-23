@@ -43,7 +43,8 @@ object ExternalLinkPolicy {
       scheme == "https" && httpsHost(trimmed) != null -> Decision.InAppBrowser(trimmed)
       scheme == "https" -> Decision.Refused("an https link without a host")
       scheme == "intent" -> Decision.BrowsableIntent(trimmed) // parsed and checked by open()
-      scheme.isEmpty() -> Decision.Refused("not an absolute URL")
+      // What is before the first colon of a relative link may hold a token: only a well-formed scheme is named.
+      !scheme.matches(Regex("[a-z][a-z0-9+.-]*")) -> Decision.Refused("not an absolute URL")
       else -> Decision.Refused("the $scheme: scheme is not opened")
     }
   }

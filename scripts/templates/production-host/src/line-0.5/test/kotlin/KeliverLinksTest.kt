@@ -1,8 +1,11 @@
 package @@PACKAGE@@
 
+import androidx.compose.ui.platform.UriHandler
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** The links a screen may open (KeliverLine.kt's KeliverUriHandler, design §45.8), one test per scheme. */
 class KeliverLinksTest {
@@ -29,7 +32,52 @@ class KeliverLinksTest {
 
   @Test fun sms() = opens("sms:+15550100")
 
-  @Test fun anUpperCaseSchemeAndSurroundingSpaceAreTheSameScheme() = opens("  HTTPS://example.com ")
+  @Test fun anUpperCaseSchemeAndSurroundingSpaceReachThePlatformInLowerCase() {
+    handler.openUri("  HTTPS://Example.com ")
+    assertEquals(listOf("https://Example.com" to KeliverLink.Open), asked)
+  }
+
+  private val appAsked = mutableListOf<String>()
+
+  private fun withApp(refuses: String? = null) = KeliverUriHandler(
+    object : UriHandler {
+      override fun openUri(uri: String) {
+        if (uri == refuses) throw IllegalArgumentException("the app says no")
+        appAsked.add(uri)
+      }
+    },
+  ) { url, route -> asked.add(url to route) }
+
+  @Test fun theAppsHandlerIsAskedForAListedScheme() {
+    withApp().openUri("https://example.com/a")
+    assertEquals(listOf("https://example.com/a"), appAsked)
+    assertEquals(emptyList(), asked, "the app's handler opens it")
+  }
+
+  @Test fun theAppsHandlerNarrows() {
+    assertFailsWith<IllegalArgumentException> { withApp(refuses = "https://example.com/a").openUri("https://example.com/a") }
+    assertEquals(emptyList(), asked)
+  }
+
+  @Test fun theAppsHandlerCannotWiden() {
+    for (url in listOf("file:///a", "javascript:alert(1)", "intent://x#Intent;end", "myapp://open", "no-scheme")) {
+      assertFailsWith<IllegalArgumentException> { withApp().openUri(url) }
+    }
+    assertEquals(emptyList(), appAsked, "none of them reached the app's handler")
+    assertEquals(emptyList(), asked)
+  }
+
+  @Test fun aRefusedLinkWithoutASchemeIsNotInTheMessage() {
+    for (url in listOf("/reset?token=SECRET&to=https://example.com", "reset?token=SECRET:x", "SECRET value:")) {
+      val message = assertFailsWith<IllegalArgumentException> { handler.openUri(url) }.message.orEmpty()
+      assertFalse("SECRET" in message, message)
+    }
+  }
+
+  @Test fun aLinkThatResolvesToThisAppIsItsOwn() {
+    assertTrue(keliverOpensThisApp(listOf("com.other", "com.me"), "com.me"))
+    assertFalse(keliverOpensThisApp(listOf("com.other", null), "com.me"))
+  }
 
   @Test fun intentGoesToTheAppsPolicy() = opens("intent://scan/#Intent;scheme=zxing;end", KeliverLink.AppPolicy)
 

@@ -99,26 +99,50 @@ private val SCHEME = Regex("[a-z][a-z0-9+.-]*")
 /** Where a screen's link goes: opened, asked of the platform's ExternalLinkPolicy (Android; iOS has none), or refused. */
 internal enum class KeliverLink { Open, AppPolicy, Refuse }
 
+/** [url]'s scheme in lower case, or null when what stands before its first colon is not a scheme (then it may hold anything). */
+internal fun keliverScheme(url: String): String? =
+  url.trim().substringBefore(':', missingDelimiterValue = "").lowercase().takeIf { SCHEME.matches(it) }
+
 internal fun keliverLink(url: String): KeliverLink {
-  val scheme = url.trim().substringBefore(':', missingDelimiterValue = "").lowercase()
+  val scheme = keliverScheme(url)
   return when {
-    !SCHEME.matches(scheme) || scheme in KELIVER_REFUSED_SCHEMES -> KeliverLink.Refuse
+    scheme == null || scheme in KELIVER_REFUSED_SCHEMES -> KeliverLink.Refuse
     scheme in KELIVER_LINK_SCHEMES -> KeliverLink.Open
     // `intent:` and an app's own schemes: only through ExternalLinkPolicy, which refuses what it does not know.
     else -> KeliverLink.AppPolicy
   }
 }
 
+/** Whether a link that [handlers] (the packages that would open it) resolve to would open this app itself. */
+internal fun keliverOpensThisApp(handlers: List<String?>, thisPackage: String): Boolean = thisPackage in handlers
+
 /**
  * The `LocalUriHandler` around the guest: a link that is not opened throws `IllegalArgumentException` (the screen's command is
  * acknowledged as failed, and Compose's own link taps ignore it). This takes the place of ExternalLinkPolicy's "nothing else opens
  * links": a screen's links come through here. The message names the scheme only, never the link.
+ *
+ * [app] is the app's own `LocalUriHandler` around the Keliver content, or null when it has none (the platform's). It is asked
+ * first and may only narrow: it sees the links of KELIVER_LINK_SCHEMES and no others (a refused scheme never reaches it), and
+ * opens or refuses each one itself; with it, `intent:` and unlisted schemes are refused, as ExternalLinkPolicy would open them
+ * past it.
  */
-internal class KeliverUriHandler(private val open: (url: String, route: KeliverLink) -> Boolean) : UriHandler {
+internal class KeliverUriHandler(
+  private val app: UriHandler? = null,
+  private val open: (url: String, route: KeliverLink) -> Boolean,
+) : UriHandler {
   override fun openUri(uri: String) {
+    val scheme = keliverScheme(uri)
     val route = keliverLink(uri)
-    if (route == KeliverLink.Refuse || !open(uri.trim(), route)) {
-      val reason = "keliver: link not opened: its ${uri.trim().substringBefore(':', missingDelimiterValue = "(no)")}: scheme is refused, or nothing opens it"
+    // The scheme in lower case: a platform's URL parser and a manifest's filter compare it as written.
+    val url = if (scheme == null) uri else scheme + uri.trim().substring(scheme.length)
+    val opened = when {
+      route == KeliverLink.Refuse -> false
+      app == null -> open(url, route)
+      route == KeliverLink.Open -> true.also { app.openUri(url) }
+      else -> false
+    }
+    if (!opened) {
+      val reason = "keliver: link not opened: ${scheme?.let { "its $it: scheme is refused, or nothing opens it" } ?: "it has no scheme"}"
       println(reason)
       throw IllegalArgumentException(reason)
     }
@@ -281,9 +305,11 @@ private fun <A : AppService> LiveTreehouseContent(
   frameObserver: FrameObserver?,
   frameTap: FrameTap?,
 ) {
-  // The guest's links (design §45.8): the schemes above open, everything else is refused.
+  // The guest's links (design §45.8): the schemes above open, everything else is refused. A `LocalUriHandler` the app set
+  // around this content is asked first; the platform's own is not one. Keliver puts `links` back in every window.
   val openLink = rememberPlatformLinkOpener()
-  val links = remember(openLink) { KeliverUriHandler(openLink) }
+  val ambient = LocalUriHandler.current
+  val links = remember(openLink, ambient) { KeliverUriHandler(ambient.takeUnless(::isPlatformUriHandler), openLink) }
   // MS4-14: the host's theme as numbers for a guest that reads a theme value; the content sends it in its UiConfiguration.
   CompositionLocalProvider(LocalThemeSnapshot provides themeSnapshot(), LocalUriHandler provides links) {
     // NF5 B4f: the reveal's host half (KeliverReveal.kt): the container's counts, the platform's back for a reveal, and the
