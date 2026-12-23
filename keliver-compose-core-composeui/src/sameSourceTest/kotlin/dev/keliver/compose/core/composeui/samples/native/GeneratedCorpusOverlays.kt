@@ -159,7 +159,7 @@ private fun S023() {
 
 @Composable
 private fun S024() {
-  SearchBar(inputField = { Text("inputField") }, expanded = false, onExpandedChange = { _ -> }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, shadowElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  SearchBar(inputField = { Text("inputField") }, expanded = false, onExpandedChange = { _ -> }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, shadowElevation = 16.dp, windowInsets = WindowInsets(4.dp, 2.dp, 4.dp, 2.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
