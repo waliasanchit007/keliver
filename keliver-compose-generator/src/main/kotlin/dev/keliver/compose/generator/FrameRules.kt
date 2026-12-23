@@ -285,6 +285,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     return when {
       t.fq == TypeMap.IMAGE_MODEL -> "Url" // a nullable String in the schema
       t.fq == "kotlin.String" -> ""
+      // U76: a text field's value (text, selection, composition) is as typed text: the config's replayEmpty row for the field decides.
+      TypeMap.isTextFieldValue(t) -> ""
       // MS4-17e: a `Char` is a string to the recorder's Shell (it replaces a String-bearing property's text and asks the widget for its
       // lines), and the only one is the secure fields' mask glyph: a style (`textObfuscationCharacter`), never typed text, so kept.
       t.fq == "kotlin.Char" -> "StyleToken"

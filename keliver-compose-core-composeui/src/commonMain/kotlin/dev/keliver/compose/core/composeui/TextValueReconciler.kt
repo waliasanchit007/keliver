@@ -19,7 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 
@@ -49,15 +52,40 @@ import androidx.compose.ui.text.input.TextFieldValue
  * first keystroke is not taken for one the guest has handled (review R1). `answered >= sent` (not `==`) is for a
  * guest that has answered events this host object never sent.
  */
-internal class ReconciledText(initial: String, initialAnswered: Int = 0) {
-  private var tick by mutableIntStateOf(0)
-  private var local = TextFieldValue(initial)
+internal class ReconciledText private constructor(
+  initial: TextFieldValue,
+  initialAnswered: Int,
+  /** U76: a `TextFieldValue` field (the guest owns selection and composition too) rather than a `String` one. */
+  private val values: Boolean,
+  private val frames: FrameScheduler,
+) {
+  /** A `String` field's (the text only crosses; selection and composition stay on the host). */
+  constructor(initial: String, initialAnswered: Int = 0) : this(TextFieldValue(initial), initialAnswered, false, FrameScheduler.Never)
 
-  /** The text changes sent to the guest, counted from what it had already answered when this object was made. */
+  /** A `TextFieldValue` field's (U76): see the section below. [frames] times the coalesced selection reports. */
+  constructor(initial: TextFieldValue, initialAnswered: Int, frames: FrameScheduler) : this(initial, initialAnswered, true, frames)
+
+  private var tick by mutableIntStateOf(0)
+  private var local = initial
+
+  /** The events sent to the guest (text changes for a `String` field; every one sent for a value field), counted from what it had already answered. */
   private var sent = initialAnswered
 
   /** Where the text goes: the guest's `onValueChange`, current as of the last composition. */
   private var send: (String) -> Unit = {}
+
+  /** A value field's `onValueChange`, current as of the last composition. */
+  private var sendValue: (TextFieldValue) -> Unit = {}
+
+  /**
+   * A value field: the last value the host and the guest agree on, that is the last one sent, or the guest's own change adopted. A
+   * guest value equal to it is the guest's echo (or no change), not an answer that changes the field.
+   */
+  private var agreed = initial
+
+  /** A value field: a selection or composition move not yet sent (at most one per frame; a text event carries it and supersedes it). */
+  private var pending = false
+  private var flushScheduled = false
 
   /** The value the field draws for the guest's [guest] text and [answered] count. Reads [tick], so typing recomposes. */
   fun current(guest: String, answered: Int, onValueChange: (String) -> Unit): TextFieldValue {
@@ -67,15 +95,78 @@ internal class ReconciledText(initial: String, initialAnswered: Int = 0) {
     return local
   }
 
+  /** The value a `TextFieldValue` field draws for the guest's [guest] value and [answered] count (U76). Reads [tick]. */
+  fun currentValue(guest: TextFieldValue, answered: Int, onValueChange: (TextFieldValue) -> Unit): TextFieldValue {
+    tick
+    sendValue = onValueChange
+    syncValue(guest, answered)
+    return local
+  }
+
   /** What the field calls for each change: the keystroke, a selection move, the IME's composing region. */
   val onValueChange: (TextFieldValue) -> Unit = { new ->
-    val textChanged = new.text != local.text
-    local = new
-    if (textChanged) {
-      sent++
-      send(new.text)
+    if (values) {
+      changed(new)
+    } else {
+      val textChanged = new.text != local.text
+      local = new
+      if (textChanged) {
+        sent++
+        send(new.text)
+      }
     }
     tick++
+  }
+
+  // A value field. A change of text (a keystroke, a deletion, a paste, an IME's composing text) is sent at once, with the selection
+  // and composition as they are then, and is counted. A change of selection or composition alone (a caret move, a drag, an IME's commit)
+  // is kept and sent on the next frame, and only the latest of them: a caret drag is at most one message per frame, and a text
+  // event never waits behind one (it carries the newest selection and drops the pending one).
+  private fun changed(new: TextFieldValue) {
+    val old = local
+    if (new == old) return
+    local = new
+    if (new.text != old.text) {
+      sendNow(new)
+    } else if (!pending) {
+      pending = true
+      if (!flushScheduled) {
+        flushScheduled = true
+        frames.onNextFrame { flush() }
+      }
+    }
+  }
+
+  private fun sendNow(value: TextFieldValue) {
+    pending = false
+    agreed = value
+    sent++
+    sendValue(value)
+  }
+
+  /** The frame's turn: report the latest selection or composition if it still differs from what the guest has. */
+  internal fun flush() {
+    flushScheduled = false
+    if (pending && local != agreed) sendNow(local) else pending = false
+  }
+
+  /** Whether a selection or composition move waits for the next frame (for tests). */
+  internal val hasPendingSelection: Boolean get() = pending
+
+  // The guest's answer, for a value field. While it has not answered the last event the local value is kept, whatever the guest's
+  // value is. Once it has, a value equal to the one last agreed is its echo and changes nothing (so a caret moved since, and an IME's
+  // composing region, stay). Another value is the guest's own edit (a formatted number, a cursor placed at the end, a rejected
+  // character, a reset, select-all on focus) and is adopted whole, selection and composition as the guest gave them, as Compose does
+  // for a value it is handed; but a selection move of the user's not yet sent is newer than the guest's selection over the same text,
+  // so it stays.
+  internal fun syncValue(guest: TextFieldValue, answered: Int) {
+    if (answered < sent) return
+    if (guest == agreed) return
+    agreed = guest
+    if (guest == local) return
+    val keepSelection = pending && guest.text == local.text
+    local = if (keepSelection) guest.copy(selection = local.selection, composition = local.composition) else guest
+    if (!keepSelection) pending = false
   }
 
   /** The text changes not yet handled by the guest, as of [answered] (for tests). */
@@ -104,6 +195,33 @@ internal class ReconciledText(initial: String, initialAnswered: Int = 0) {
 internal fun rememberReconciledText(value: String, answered: Int, onValueChange: (String) -> Unit): ReconciledFieldValue {
   val text = remember { ReconciledText(value, answered) }
   return ReconciledFieldValue(text.current(value, answered, onValueChange), text.onValueChange)
+}
+
+/**
+ * The reconciled value of a `TextFieldValue` field the renderer draws (U76, [ReconciledText]). Annotations in the guest's text do not cross
+ * (the wire is plain text), so a value is plain; the selection and composition are the user's while the guest has not answered.
+ */
+@Composable
+internal fun rememberReconciledValue(value: TextFieldValue, answered: Int, onValueChange: (TextFieldValue) -> Unit): ReconciledFieldValue {
+  val scope = rememberCoroutineScope()
+  val text = remember {
+    ReconciledText(
+      value,
+      answered,
+      FrameScheduler { block -> scope.launch { withFrameNanos { }; block() } },
+    )
+  }
+  return ReconciledFieldValue(text.currentValue(value, answered, onValueChange), text.onValueChange)
+}
+
+/** When the next frame is: the reconciler reports a selection move then (a test supplies its own; the field's is the composition's frame clock). */
+internal fun interface FrameScheduler {
+  fun onNextFrame(block: () -> Unit)
+
+  companion object {
+    /** For a `String` field, which never asks. */
+    val Never: FrameScheduler = FrameScheduler { error("a String field has no frame-scheduled report") }
+  }
 }
 
 /** What the renderer passes to the `TextFieldValue` overload: the generated code reads `value` and `onValueChange`. */
