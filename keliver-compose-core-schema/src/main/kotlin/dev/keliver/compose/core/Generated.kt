@@ -492,7 +492,7 @@ public data class GenImage2(
 @AtOrigin
 @Widget(11)
 public data class GenLazyColumn1(
-  @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
+  @Property(2) @StyleToken val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val reverseLayout: kotlin.Boolean,
   @Property(5) @StyleToken val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
@@ -502,6 +502,7 @@ public data class GenLazyColumn1(
   @Property(11) @NotData val contentBefore: kotlin.Int,
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -510,7 +511,7 @@ public data class GenLazyColumn1(
 @AtOrigin
 @Widget(12)
 public data class GenLazyRow1(
-  @Property(2) @NotData val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
+  @Property(2) @StyleToken val state: dev.keliver.compose.foundation.lazy.LazyListStateWire,
   @Property(3) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(4) @NotData val reverseLayout: kotlin.Boolean,
   @Property(5) @StyleToken val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
@@ -520,6 +521,7 @@ public data class GenLazyRow1(
   @Property(11) @NotData val contentBefore: kotlin.Int,
   @Property(12) @NotData val contentAfter: kotlin.Int,
   @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(14) @Report val contentScroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
