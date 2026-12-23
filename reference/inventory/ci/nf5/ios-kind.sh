@@ -69,25 +69,17 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       # NF5 B4f: the host's own counts (KeliverReveal.kt): one line on the host's console (stdout, through the template's
       # consoleLine; NOT NSLog, which crashes with a Kotlin string) when the app goes to the background; another app in front
       # is what sends it there. It is in the console file this launch wrote; read as text, as the Android row does (K7).
-      xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 3
+      # The host hears the background from UIKit's notification and from the lifecycle (KeliverReveal.kt, once per change), which come
+      # when the transition ends, seconds after `simctl launch` returns on a loaded runner: wait for the line (30 s), not a fixed 3 s.
+      xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1
+      for _ in $(seq 1 30); do grep -q 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" && break; sleep 1; done
       grep 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" > "$EV/nf5-kind-reveal-counts.txt" 2>&1
       NF5_LINE="$(grep -o 'reveal: live=.*' "$EV/nf5-kind-reveal-counts.txt" | tail -1)"
-      # The Debug host also writes one timing mark per report, at the report itself (KeliverRevealMarks.kt): the proof when the
-      # summary line is missing (2026-12-23, run 51110986935: four live marks, and the app was never sent to the background).
-      if [ -z "$NF5_LINE" ]; then
-        nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
-        NF5_LIVE="$(nf5_marks revealLive_item_)"
-        NF5_LINE="reveal: live=$NF5_LIVE (from the marks) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout)"
-        # The probe's own marks: `shiftProbe` once when the host measures, `layoutShift_<kind>_<dp>_` per live reveal. Without them
-        # here the fallback line would say "not measured" of a host that measured.
-        [ "$(nf5_marks shiftProbe)" = 0 ] || NF5_LINE="$NF5_LINE shiftProbe=on"
-        NF5_SHIFTS="$(grep -o 'KeliverTiming: reveal.nav.layoutShift_[^ ]*' "$EV/nf5-kind.console.txt" | awk -F_ '{ print $(NF-1) }')"
-        if [ -n "$NF5_SHIFTS" ]; then
-          NF5_LINE="$NF5_LINE shift=$(echo "$NF5_SHIFTS" | wc -l | tr -d ' ') maxdp=$(echo "$NF5_SHIFTS" | sort -n | tail -1)"
-        fi
-        [ "$(nf5_marks 'revealDeclined.*otherKind')" = 0 ] || NF5_LINE="$NF5_LINE declined[item:otherKind]"
-        echo "$NF5_LINE" >> "$EV/nf5-kind-reveal-counts.txt"
-      fi
+      # The Debug host also writes one timing mark per report, at the report itself (KeliverRevealMarks.kt). They go to the evidence
+      # as INFORMATION ONLY: a missing summary line is a failure (2026-12-23, run 51110986935: four live marks, no summary line
+      # after the app went to the background), and the marks must not turn it green.
+      nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
+      echo "marks (information only): live=$(nf5_marks revealLive_item_) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout) shiftProbe=$(nf5_marks shiftProbe) shifts=$(nf5_marks layoutShift_)" > "$EV/nf5-kind-reveal-marks.txt"
       if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
         ok "NF5-K7: the host's counts: $NF5_LINE"
       else

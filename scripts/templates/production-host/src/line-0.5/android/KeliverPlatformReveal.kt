@@ -54,6 +54,11 @@ internal class ActivityHostBackDispatcher(private val delegate: AndroidOnBackPre
 /** Android tells a screen reader a screen changed by the pane title the container puts on the bound screen (B4e): nothing to post. */
 internal fun platformScreenChanged() = Unit
 
+/** The activity's lifecycle (KeliverReveal.kt's own observer) is the background signal on Android: nothing more is watched. */
+@androidx.compose.runtime.Composable
+@Suppress("UNUSED_PARAMETER")
+internal fun PlatformAppBackground(onBackground: () -> Unit, onForeground: () -> Unit = {}) = Unit
+
 // The timing mark of a report (PLATFORM_REVEAL_MARKS, platformRevealMark) is in src/timing (debug and benchmark) and src/notiming
 // (every other build type): android-timing/ and android-notiming/KeliverRevealMarks.kt, so a release build builds no mark text.
 

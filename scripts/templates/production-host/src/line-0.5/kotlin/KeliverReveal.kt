@@ -113,11 +113,28 @@ internal object KeliverRevealCounts {
   fun countDetail(name: String, detail: String): Int =
     counts.entries.filter { it.key.startsWith("$name[") && it.key.endsWith(":$detail]") }.sumOf { it.value }
 
+  /**
+   * Writes [line] through [write] when something was reported and it differs from what was written last: the app's going to the
+   * background reaches here from the lifecycle's `ON_STOP` and, on iOS, from UIKit's own notification too ([PlatformAppBackground]),
+   * and one background is one line, not two.
+   */
+  fun logSummary(signal: String, write: (String) -> Unit) {
+    if (!anyReported()) return
+    val now = line()
+    if (now == lastLogged) return
+    lastLogged = now
+    // The line names the signal that wrote it (`via=UIKit` or `via=ON_STOP`): a device run shows which one the host hears.
+    write("$now via=$signal")
+  }
+
+  private var lastLogged: String? = null
+
   /** Forgets everything (a test, or a debug screen's reset). */
   fun reset() {
     counts.clear()
     liveMillis.clear()
     shiftDp.clear()
+    lastLogged = null
   }
 
   private const val MAX_TIMES = 64
@@ -145,11 +162,14 @@ internal fun KeliverRevealHost(backEnabled: Boolean, content: @Composable () -> 
   if (PLATFORM_MEASURES_SHIFT) remember { KeliverRevealCounts.mark?.invoke("nav.shiftProbe", "", "on") }
   DisposableEffect(lifecycle) {
     val observer = LifecycleEventObserver { _, event ->
-      if (event == Lifecycle.Event.ON_STOP && KeliverRevealCounts.anyReported()) platformRevealLog(KeliverRevealCounts.line())
+      if (event == Lifecycle.Event.ON_STOP) KeliverRevealCounts.logSummary("ON_STOP", ::platformRevealLog)
     }
     lifecycle.addObserver(observer)
     onDispose { lifecycle.removeObserver(observer) }
   }
+  // iOS: the same line from UIKit's own "entered the background" too, so it does not depend on which lifecycle the hosted view
+  // controller reports (nothing on Android, whose activity lifecycle is the signal). The same line is not written twice.
+  PlatformAppBackground(onBackground = { KeliverRevealCounts.logSummary("UIKit", ::platformRevealLog) })
   ProvideRevealReports(
     onReport = KeliverRevealCounts::record,
     afterBindDraw = { platformScreenChanged() },
