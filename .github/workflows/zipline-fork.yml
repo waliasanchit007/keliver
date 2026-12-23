@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Keliver contributors. Licensed under the Apache License, Version 2.0.
 #
 # NF2 step 4: builds and checks Keliver's fork of Zipline (Zipline 1.28.0 on QuickJS 2026-06-04,
-# kept as a patch set in keliver-compose-gatea-profile/engine/zipline-fork; its README) as
+# kept as a patch set in zipline-fork/zipline-fork; its README) as
 # dev.keliver.zipline:<upstream artifact name>:<RELEASE_VERSION in apply.sh>, and uploads it to
 # Maven Central ONLY when a person dispatches it by hand from main with `publish` ticked, the
 # release tag named and the version typed out. The upload is in REVIEW mode: nothing is released
@@ -54,8 +54,8 @@ on:
     # A draft skips the macOS job (below); marking it ready runs it (see ci.yml's build job).
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'keliver-compose-gatea-profile/engine/zipline-fork/**'
-      - 'keliver-compose-gatea-profile/engine/bigint-ops.js'
+      - 'zipline-fork/zipline-fork/**'
+      - 'zipline-fork/bigint-ops.js'
       - 'scripts/zipline-fork.sh'
       - '.github/workflows/zipline-fork.yml'
       - '!**/*.md'
@@ -141,7 +141,7 @@ jobs:
           TAG: ${{ inputs.tag }}
           CONFIRM: ${{ inputs.confirm_version }}
         run: |
-          version="$(sed -nE 's/^RELEASE_VERSION=(.*)$/\1/p' keliver-compose-gatea-profile/engine/zipline-fork/apply.sh)"
+          version="$(sed -nE 's/^RELEASE_VERSION=(.*)$/\1/p' zipline-fork/zipline-fork/apply.sh)"
           if [ -z "$version" ] || [ "$TAG" != "zipline-fork-v$version" ]; then
             echo "::error::tag '$TAG' is not zipline-fork-v<RELEASE_VERSION> ('$version' at the tag)."; exit 1
           fi
@@ -183,7 +183,7 @@ jobs:
       # Seconds, before hours of build (review 4 of PR #289): publish-checks.py and check-release.py's
       # licence-path rule on synthetic repositories.
       - name: Unit tests of the release checks
-        run: python3 -I keliver-compose-gatea-profile/engine/zipline-fork/checks_test.py -v
+        run: python3 -I zipline-fork/zipline-fork/checks_test.py -v
 
       - uses: actions/setup-java@v4
         with:
