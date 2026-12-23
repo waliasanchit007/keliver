@@ -4596,7 +4596,7 @@ fields (`keyboardOptions`, `visualTransformation`, `valueRange`, `contentPadding
 wire type (read in the host's renderers). The check does not touch the app-components group (`AppComponents.kt` has its own append-only check; an app's own components have no
 frozen lock).
 
-### 45.2 The `TextRange` mirror: costed, not built
+### 45.2 The `TextRange` mirror: built (`feat/textrange-mirror`; the section below is the design it was costed as, "As built" follows it)
 
 **What exists.** Three things, not one: (a) `dev.keliver.calls.compose.ui.text.TextRange`, a call record (values tags 530 `TextRange(index)`, 531 `TextRange(start, end)`, 532
 `Zero`; `AnnotatedString.subSequence(range)` is tag 497) whose `start`, `end`, `min`, `max`, `length`, `collapsed` and `reversed` are ERROR stubs ("computed by Compose on the host");
@@ -4636,6 +4636,35 @@ Keliver's own (see 45.4).
 another value's fields readable by accident: the values report lists the types it touches), the guest `TextFieldState` and the derived members 0.25, tests (equality with Compose over a
 table, the round trip host report to `selection`, `EditableExposedDropdownMenuSample` compiling) 0.25, `apiCheck` and the docs 0.25. A `value class` over a `Long` was not chosen: Long
 arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange` is read per keystroke. `MultiAutocompleteExposedDropdownMenuSample` still needs `edit {}` (MS4-15).
+
+**As built** (a cheaper route than the design's generator feature, no wire and no lock change, as the design required):
+
+1. `dev.keliver.compose.ui.text.TextRange` is a hand-written class in keliver-compose-values (`TextRange.kt`), Compose's package and public API: `start`, `end`,
+   `min`, `max`, `length`, `collapsed`, `reversed`, `contains(TextRange)`, `contains(Int)`, `intersects`, `TextRange.Zero`, `TextRange(index)`, `TextRange(start, end)`
+   (with Compose's message for a negative offset), `TextRange.coerceIn(min, max)` and `CharSequence.substring(range)` (both top-level extensions, as Compose's), `equals`,
+   `hashCode`, `toString`. It holds two `Int`s (no `Long`, as costed). core's three ERROR placeholders are gone (`core.json` `handWrittenFunctions` names the functions;
+   `generateComposeApi` produced exactly that diff). `TextRangeMirrorTest` compares every member with Compose's own over all pairs of seven offsets.
+2. `TextFieldState(initialText, initialSelection: TextRange)`, `rememberTextFieldState(initialText, initialSelection)`, `state.selection: TextRange`, and
+   `state.edit { }` with a guest `TextFieldBuffer`: `selection` (get/set), `hasSelection`, `length`, `charAt`, `asCharSequence`, `originalText`, `originalSelection`,
+   `replace` (one form: `replace(start, end, text: String)`), `append` (three), `placeCursorBeforeCharAt`, `placeCursorAfterCharAt`, `revertAllChanges`, and the extensions Compose has as extensions:
+   `placeCursorAtEnd`, `selectAll`, `insert`, `delete` (native Compose told which is which: `selectCharsIn(range)` is **not** public there, so the design's text on it was wrong
+   and the guest has none). The block's result goes to the host as one change (the existing `SetTextAndPlaceCursorAtEnd` command, then `SelectCharsIn` when the selection
+   is not the end): the wire is unchanged.
+3. The interim members are removed: `selectionStart`, `selectionEnd`, `selectCharsIn(Int, Int)`, the two-offset constructor and the `selection: Nothing` stub.
+4. **There is ONE `TextRange` now** (the calls package takes the values class; calls 530 and 531 are encoded from it, 532 stays in the lock for today's bundles and new hosts
+   still replay it; no wire change). `TextRange.Zero` crosses as call 530 `{index:0}`, which the host builds as `TextRange(0)`, equal to `Zero`. `edit` is `inline` and publishes
+   `startEdit`/`commitEdit`/`finishEditing` (`@PublishedApi`, Compose's names), so the freeze fixes their names and signatures, not their bodies. A text edit moves the selection
+   with Compose's own `adjustTextRange` (ported line by line; a reversed selection included), checked against Compose by `TextFieldBufferMirrorTest`.
+   **`TextFieldValue` (item 6, first step):** ONE hand-written class in keliver-compose-core-compose (beside the guest's `AnnotatedString`, which values cannot see), Compose's
+   public API: `text`, `annotatedString`, `selection` and `composition` (both kept inside the text), two `copy`s, `equals`, `toString`, `getSelectedText`,
+   `getTextBeforeSelection`, `getTextAfterSelection`, `Saver` (text and selection only). It crosses as calls 647 with 530/531 (`textFieldValueWire`); the generator adopts the
+   type (`ADOPTED_GUEST_TYPES`), the call-record class and its widget alias are gone, and the lock and the host's replay are unchanged. `TextFieldValueMirrorTest` compares it
+   with Compose's over 63 cases. A value with annotations is readable but refused on the wire (loud); the widget overloads that take it are KNOWN_BUGS U76 and a ROADMAP row.
+   **Still different from Compose:** (a) a `replace` range outside the text: Compose 1.12.2 does not validate it (it clamps or garbles: `replace(-1, 2, "X")` on ten characters
+   edits `[0, 2)` and moves the cursor to 4; `replace(5, 11, …)` and `replace(11, 11, …)` clamp), so there is no exception type to mirror; the guest throws
+   `IndexOutOfBoundsException`, loudly, and a test pins that. (b) `ExperimentalFoundationApi` is the marker only: no guest declaration carries it, so a missing `@OptIn` is
+   accepted silently in the guest. Decided: it is never enforced, the native build of the same source catches it. (c) `TextFieldBuffer.changes`, tracked ranges, `selectCodepointsIn` and the codepoint cursor functions are not mirrored (MS4-15 remainder). (d) `TextRange` is a class,
+   not a value class: reflection or `@JvmInline` code on it is not source compatible, and nothing a screen writes is.
 
 ### 45.3 The form grammar is named in the lock, with a version (built)
 
@@ -4690,8 +4719,8 @@ samples that use it, and the owner rules on them (P1's table).
 
 | Declaration | Where | What the documents call it | A screen's reach | Proposed |
 |---|---|---|---|---|
-| `TextFieldState(initialText, initialSelectionStart, initialSelectionEnd)`, `selectionStart`, `selectionEnd` | `keliver-compose-values/.../TextFieldState.kt` | "interim form: the real `TextRange` mirror comes before the freeze" (KDoc, design §40) | yes: ordinary screens | goes with 45.2 (replaced by `selection: TextRange`); until then `@KeliverExperimentalApi` |
-| `TextFieldState.selectCharsIn(start, end)` | same | Keliver's own (Compose's takes a `TextRange` inside `edit {}`) | yes | `@KeliverExperimentalApi` now, or removed with 45.2 |
+| `TextFieldState(initialText, initialSelectionStart, initialSelectionEnd)`, `selectionStart`, `selectionEnd` | `keliver-compose-values/.../TextFieldState.kt` | "interim form: the real `TextRange` mirror comes before the freeze" (KDoc, design §40) | yes: ordinary screens | **done by 45.2** (replaced by `selection: TextRange`, the members removed) |
+| `TextFieldState.selectCharsIn(start, end)` | same | Keliver's own (Compose's takes a `TextRange` inside `edit {}`) | yes | **done by 45.2** (removed: Compose's `selectCharsIn` is not public, a screen sets `edit { selection = … }`) |
 | `TextFieldState.selection` (`Nothing`, ERROR) | same | "a TextRange, which the wire does not carry yet" | compile error by design | replaced by 45.2 |
 | `AnimatedRef.infiniteTo`, `AnimatedRef.transition`, `AnimatedRef.segment` | `.../animation/core/AnimatedReferences.kt` | design §28 L7: "belong in the Q10 sweep before the freeze" | wire type; reached by the host's codec, not written by a screen | **done: `@KeliverGeneratedApi`** on the three properties (the first draft proposed `@KeliverExperimentalApi`; `internal` cannot work, the host is another module) |
 | `DecodedSpec` (and `Tween`, `Spring`, `Snap`, `Keyframe`, `Keyframes`, `Repeatable`, `Infinite`) | `.../animation/core/AnimationSpec.kt` | design §28 L7, same sentence | host-side decoded spec; not written by a screen | **done: `@KeliverGeneratedApi`** (it also leaves `DecodedSpec` out of `docs/agent/value-mirrors.md`, the list of what a screen writes) |

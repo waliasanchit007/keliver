@@ -241,52 +241,6 @@ public class SetSelectionCommand @dev.keliver.calls.runtime.InternalCallApi cons
   public val end: kotlin.Int get() = (readValues("SetSelectionCommand.end")["end"] as kotlin.Int)
 }
 
-/** Guest mirror of `androidx.compose.ui.text.input.TextFieldValue`: a recorded call the host replays (MS4-42, call records). */
-public class TextFieldValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `TextFieldValue.annotatedString` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val annotatedString: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TextFieldValue.text` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val text: Nothing get() = error("call-recorded")
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selection: dev.keliver.calls.compose.ui.text.TextRange get() = readValues("TextFieldValue.selection").let { v -> if (v.containsKey("selection")) v["selection"] as dev.keliver.calls.compose.ui.text.TextRange else dev.keliver.calls.compose.ui.text.TextRange.Zero }
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val composition: dev.keliver.calls.compose.ui.text.TextRange? get() = readValues("TextFieldValue.composition").let { v -> if (v.containsKey("composition")) v["composition"] as dev.keliver.calls.compose.ui.text.TextRange? else null }
-  /** `androidx.compose.ui.text.input.TextFieldValue#copy(annotatedString:AnnotatedString,selection:TextRange,composition:TextRange?)` on a recorded value: the call carries the receiver (lock tag 648). */
-  public fun copy(
-    annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString? = null,
-    selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
-    composition: dev.keliver.calls.compose.ui.text.TextRange? = dev.keliver.calls.compose.ui.text.NotPassedTextRange,
-  ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
-    dev.keliver.calls.runtime.CallRecord(
-      648,
-      kotlinx.serialization.json.buildJsonObject {
-        if (annotatedString != null) put("annotatedString", annotatedString.call.toJson())
-        if (selection != null) put("selection", selection.call.toJson())
-        if (composition !== dev.keliver.calls.compose.ui.text.NotPassedTextRange) put("composition", composition?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      },
-      on = call,
-    ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (selection != null) put("selection", selection); if (composition !== dev.keliver.calls.compose.ui.text.NotPassedTextRange) put("composition", composition) } },
-  )
-  /** `androidx.compose.ui.text.input.TextFieldValue#copy(text:String,selection:TextRange,composition:TextRange?)` on a recorded value: the call carries the receiver (lock tag 649). */
-  public fun copy(
-    text: kotlin.String,
-    selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
-    composition: dev.keliver.calls.compose.ui.text.TextRange? = dev.keliver.calls.compose.ui.text.NotPassedTextRange,
-  ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
-    dev.keliver.calls.runtime.CallRecord(
-      649,
-      kotlinx.serialization.json.buildJsonObject {
-        put("text", kotlinx.serialization.json.JsonPrimitive(text))
-        if (selection != null) put("selection", selection.call.toJson())
-        if (composition !== dev.keliver.calls.compose.ui.text.NotPassedTextRange) put("composition", composition?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      },
-      on = call,
-    ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (selection != null) put("selection", selection); if (composition !== dev.keliver.calls.compose.ui.text.NotPassedTextRange) put("composition", composition) } },
-  )
-}
-
 /** Guest mirror of `androidx.compose.ui.text.input.TransformedText`: a recorded call the host replays (MS4-42, call records). */
 public class TransformedText @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
@@ -400,13 +354,13 @@ public fun DeleteSurroundingTextInCodePointsCommand(
 /** `androidx.compose.ui.text.input.EditingBuffer#<init>(text:AnnotatedString,selection:TextRange)`, recorded: the host makes the same call (lock tag 594). */
 public fun EditingBuffer(
   text: dev.keliver.calls.compose.ui.text.AnnotatedString,
-  selection: dev.keliver.calls.compose.ui.text.TextRange,
+  selection: dev.keliver.compose.ui.text.TextRange,
 ): dev.keliver.calls.compose.ui.text.input.EditingBuffer = dev.keliver.calls.compose.ui.text.input.EditingBuffer(
   dev.keliver.calls.runtime.CallRecord(
     594,
     kotlinx.serialization.json.buildJsonObject {
       put("text", text.call.toJson())
-      put("selection", selection.call.toJson())
+      put("selection", dev.keliver.calls.compose.ui.text.textRangeWire(selection))
     },
   ),
 )
@@ -525,40 +479,6 @@ public fun SetSelectionCommand(
     },
   ),
   fieldValues = buildMap<String, Any?> { put("start", start); put("end", end) },
-)
-
-/** `androidx.compose.ui.text.input.TextFieldValue#<init>(annotatedString:AnnotatedString,selection:TextRange,composition:TextRange?)`, recorded: the host makes the same call (lock tag 646). */
-public fun TextFieldValue(
-  annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString,
-  selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
-  composition: dev.keliver.calls.compose.ui.text.TextRange? = null,
-): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
-  dev.keliver.calls.runtime.CallRecord(
-    646,
-    kotlinx.serialization.json.buildJsonObject {
-      put("annotatedString", annotatedString.call.toJson())
-      if (selection != null) put("selection", selection.call.toJson())
-      if (composition != null) put("composition", composition.call.toJson())
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { if (selection != null) put("selection", selection); if (composition != null) put("composition", composition) },
-)
-
-/** `androidx.compose.ui.text.input.TextFieldValue#<init>(text:String,selection:TextRange,composition:TextRange?)`, recorded: the host makes the same call (lock tag 647). */
-public fun TextFieldValue(
-  text: kotlin.String? = null,
-  selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
-  composition: dev.keliver.calls.compose.ui.text.TextRange? = null,
-): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
-  dev.keliver.calls.runtime.CallRecord(
-    647,
-    kotlinx.serialization.json.buildJsonObject {
-      if (text != null) put("text", kotlinx.serialization.json.JsonPrimitive(text))
-      if (selection != null) put("selection", selection.call.toJson())
-      if (composition != null) put("composition", composition.call.toJson())
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { if (selection != null) put("selection", selection); if (composition != null) put("composition", composition) },
 )
 
 /** `androidx.compose.ui.text.input.TransformedText#<init>(text:AnnotatedString,offsetMapping:OffsetMapping)`, recorded: the host makes the same call (lock tag 650). */

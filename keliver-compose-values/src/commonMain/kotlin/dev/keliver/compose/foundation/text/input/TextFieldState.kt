@@ -25,6 +25,7 @@ import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.remote.RemoteRestore
+import dev.keliver.compose.ui.text.TextRange
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -112,33 +113,31 @@ public object TextFieldStateMembers {
  * `text` is a `CharSequence`, which the generator's primitive wire does not carry, so the members the guest
  * needs are mapped by hand onto the same runtime ([RemoteObject]):
  *
- * - **Host to guest:** [text], [selectionStart] and [selectionEnd] follow what the user types on the host
+ * - **Host to guest:** [text] and [selection] follow what the user types on the host
  *   (observed from their first read, as the generated fields are: at most once a frame).
- * - **Guest to host:** [setTextAndPlaceCursorAtEnd], [setTextAndSelectAll], [clearText] and [selectCharsIn]
+ * - **Guest to host:** [setTextAndPlaceCursorAtEnd], [setTextAndSelectAll], [clearText] and [edit]
  *   are commands that are not awaited (as Compose's are synchronous); the new text reads back at once.
  * - **Process death:** the text is what the factory saves (once the host reports it still), and the host's
  *   state is created from it after a restore.
  *
- * Not mirrored: `edit { }`, `undoState`, `textAsFlow`, `selection` as a `TextRange`: a lambda and the
- * types the wire does not carry yet. A text field on this state is MS4-17's `TextField`/`BasicTextField`,
+ * Not mirrored: `undoState`, `textAsFlow`, `composition` (a flow and types the wire does not carry), and `text` is a
+ * `String` (Compose's is a `CharSequence`; a `String` is one). A text field on this state is MS4-17's `TextField`/`BasicTextField`,
  * which binds the proxy with [wire] and [onHostReport] as every remote object's widget does.
  */
 @Stable
 public class TextFieldState(public val remote: RemoteObject) {
   /**
-   * As Compose's `TextFieldState(initialText, initialSelection)`, with the selection as two offsets (an
-   * interim form: the real `TextRange` mirror comes before the freeze). A state made here is not saved
-   * for process death (use [rememberTextFieldState]); it works once a widget binds it.
+   * As Compose's `TextFieldState(initialText, initialSelection)`: the selection is a [TextRange] (clamped to the text), the
+   * cursor at the end by default. A state made here is not saved for process death (use [rememberTextFieldState]); it
+   * works once a widget binds it.
    */
   public constructor(
     initialText: String = "",
-    initialSelectionStart: Int = initialText.length,
-    initialSelectionEnd: Int = initialSelectionStart,
+    initialSelection: TextRange = TextRange(initialText.length),
   ) : this(
     newRemote().also { r ->
       r.seed(TextFieldStateMembers.Text, JsonPrimitive(initialText))
-      r.seed(TextFieldStateMembers.SelectionStart, JsonPrimitive(initialSelectionStart.coerceIn(0, initialText.length)))
-      r.seed(TextFieldStateMembers.SelectionEnd, JsonPrimitive(initialSelectionEnd.coerceIn(0, initialText.length)))
+      seedSelection(r, initialText, initialSelection)
     },
   )
 
@@ -154,16 +153,67 @@ public class TextFieldState(public val remote: RemoteObject) {
   public val text: String get() = remote.read(TextFieldStateMembers.Text)?.jsonPrimitive?.contentOrNull ?: ""
 
   /**
-   * The start of the host's selection (where it began: after [selectionEnd] for a reversed one; the cursor
-   * when equal to it). Interim: it becomes `selection: TextRange` before the freeze.
+   * The host's selection, as last reported (the cursor when collapsed): [TextRange.start] is where it began (after
+   * [TextRange.end] for a reversed one) and [TextRange.end] is where the cursor is. Read in a composition it is observed
+   * from its first read, as [text] is.
    */
-  public val selectionStart: Int get() = remote.read(TextFieldStateMembers.SelectionStart)?.jsonPrimitive?.intOrNull ?: text.length
+  public val selection: TextRange
+    get() {
+      val length = text.length
+      val start = remote.read(TextFieldStateMembers.SelectionStart)?.jsonPrimitive?.intOrNull ?: length
+      val end = remote.read(TextFieldStateMembers.SelectionEnd)?.jsonPrimitive?.intOrNull ?: length
+      return TextRange(start.coerceIn(0, length), end.coerceIn(0, length))
+    }
 
-  /** The end of the host's selection (where the cursor is). Interim, as [selectionStart]. */
-  public val selectionEnd: Int get() = remote.read(TextFieldStateMembers.SelectionEnd)?.jsonPrimitive?.intOrNull ?: text.length
+  /**
+   * Compose's `TextFieldState.edit { }`: [block] changes the text and the selection of a [TextFieldBuffer], and the change
+   * is sent to the host once, when it returns (a block that changes nothing sends nothing). Like the other commands it is
+   * not awaited, and [text] and [selection] read back at once.
+   */
+  public inline fun edit(block: TextFieldBuffer.() -> Unit) {
+    val buffer = startEdit()
+    try {
+      buffer.block()
+      commitEdit(buffer)
+    } finally {
+      finishEditing()
+    }
+  }
 
-  @Deprecated("Keliver: TextFieldState.selection is a TextRange, which the wire does not carry yet; use selectionStart and selectionEnd", level = DeprecationLevel.ERROR)
-  public val selection: Nothing get() = error("not remote")
+  private var editing = false
+
+  // The three halves of `edit` (inline, as Compose's, so a `return` from the block's own function compiles): Compose's names.
+  @PublishedApi
+  internal fun startEdit(): TextFieldBuffer {
+    check(!editing) { "TextFieldState does not support concurrent or nested editing." }
+    editing = true
+    return TextFieldBuffer(text, selection)
+  }
+
+  @PublishedApi
+  internal fun finishEditing() {
+    editing = false
+  }
+
+  @PublishedApi
+  internal fun commitEdit(buffer: TextFieldBuffer) {
+    val result = buffer.selection
+    if (buffer.changedText) {
+      set(TextFieldStateMembers.SetTextAndPlaceCursorAtEnd, buffer.resultText, buffer.resultText.length, buffer.resultText.length)
+      if (result != TextRange(buffer.resultText.length)) moveSelection(result)
+    } else if (result != selection) {
+      moveSelection(result)
+    }
+  }
+
+  /** As Compose's: `TextFieldState(selection=…, text="…")`. */
+  override fun toString(): String {
+    // Without read observation (Compose's `Snapshot.withoutReadObservation`): `peek` reads what `text` and `selection` do, unobserved.
+    val peeked = remote.peek(TextFieldStateMembers.Text)?.jsonPrimitive?.contentOrNull ?: ""
+    val start = (remote.peek(TextFieldStateMembers.SelectionStart)?.jsonPrimitive?.intOrNull ?: peeked.length).coerceIn(0, peeked.length)
+    val end = (remote.peek(TextFieldStateMembers.SelectionEnd)?.jsonPrimitive?.intOrNull ?: peeked.length).coerceIn(0, peeked.length)
+    return "TextFieldState(selection=${TextRange(start, end)}, text=\"$peeked\")"
+  }
 
   // MS4-17h2: Compose's own are EXTENSION functions (`import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd`), so
   // Google's samples import them by name; a member of the same name would make that import unresolved. The public extensions
@@ -181,18 +231,18 @@ public class TextFieldState(public val remote: RemoteObject) {
     readBack("", 0, 0)
   }
 
-  /** Selects [start] until [end] (clamped by the host to the text). */
-  public fun selectCharsIn(start: Int, end: Int) {
+  /** Selects [range] (clamped by the host to the text): the wire's `SelectCharsIn` command, as before. */
+  private fun moveSelection(range: TextRange) {
     sendIfBound(
       TextFieldStateMembers.SelectCharsIn,
       buildJsonObject {
-        put("start", start)
-        put("end", end)
+        put("start", range.start)
+        put("end", range.end)
       },
     )
     val length = text.length
-    remote.preset(TextFieldStateMembers.SelectionStart, JsonPrimitive(start.coerceIn(0, length)))
-    remote.preset(TextFieldStateMembers.SelectionEnd, JsonPrimitive(end.coerceIn(0, length)))
+    remote.preset(TextFieldStateMembers.SelectionStart, JsonPrimitive(range.start.coerceIn(0, length)))
+    remote.preset(TextFieldStateMembers.SelectionEnd, JsonPrimitive(range.end.coerceIn(0, length)))
   }
 
   private fun set(command: Int, text: String, start: Int, end: Int) {
@@ -226,14 +276,21 @@ public class TextFieldState(public val remote: RemoteObject) {
 
 /**
  * Creates the proxy of a host `TextFieldState`, made there by `rememberTextFieldState(initialText)`. The
- * saved state keeps the text the host last reported still, and passes it back as `initialText` after a restore.
+ * saved state keeps the text and the selection the host last reported still, and passes them back as the initial ones after a
+ * restore (the [initialSelection] of a restored state is the saved one). As Compose's `rememberTextFieldState(initialText,
+ * initialSelection)`, the cursor starts at the end of the text.
  */
 @Composable
-public fun rememberTextFieldState(initialText: String = ""): TextFieldState {
+public fun rememberTextFieldState(
+  initialText: String = "",
+  initialSelection: TextRange = TextRange(initialText.length),
+): TextFieldState {
   val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember {
     newRemote(initialText).also { r ->
       r.seed(TextFieldStateMembers.Text, restore.saved?.get("initialText") ?: JsonPrimitive(initialText))
+      // The default (the cursor at the end) is what a state without the two fields means, so the wire stays as it was for it.
+      if (restore.saved == null && initialSelection != TextRange(initialText.length)) seedSelection(r, initialText, initialSelection)
       restore.saved?.get("initialSelectionStart")?.let { r.seed(TextFieldStateMembers.SelectionStart, it) }
       restore.saved?.get("initialSelectionEnd")?.let { r.seed(TextFieldStateMembers.SelectionEnd, it) }
       restore.saved = null
@@ -269,6 +326,11 @@ public fun TextFieldState.clearText() {
  * observed from creation, so a click handler's first read of `text` sees what the user typed.
  */
 private val RestoredFields = listOf(TextFieldStateMembers.Text, TextFieldStateMembers.SelectionStart, TextFieldStateMembers.SelectionEnd)
+
+private fun seedSelection(r: RemoteObject, text: String, selection: TextRange) {
+  r.seed(TextFieldStateMembers.SelectionStart, JsonPrimitive(selection.start.coerceIn(0, text.length)))
+  r.seed(TextFieldStateMembers.SelectionEnd, JsonPrimitive(selection.end.coerceIn(0, text.length)))
+}
 
 private fun newRemote(initialText: String = ""): RemoteObject =
   RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.TextFieldState, "TextFieldState", RestoredFields, observeAtStart = RestoredFields) {

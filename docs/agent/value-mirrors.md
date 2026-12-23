@@ -91,6 +91,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.*`
 
 - `BorderStroke` — class
+- `ExperimentalFoundationApi` — class
 - `ScrollState` — class
 - `ScrollStateCommand` — class
 - `ScrollStateWire` — class
@@ -146,10 +147,15 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.text.input.*`
 
 - `HandWrittenRemoteTypes` — object
+- `TextFieldBuffer` — class
 - `TextFieldLineLimits` — interface
 - `TextFieldState` — class
 - `clearText` — extension function on `TextFieldState`
+- `delete` — extension function on `TextFieldBuffer`
+- `insert` — extension function on `TextFieldBuffer`
+- `placeCursorAtEnd` — extension function on `TextFieldBuffer`
 - `rememberTextFieldState` — function
+- `selectAll` — extension function on `TextFieldBuffer`
 - `setTextAndPlaceCursorAtEnd` — extension function on `TextFieldState`
 - `setTextAndSelectAll` — extension function on `TextFieldState`
 
@@ -318,7 +324,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SpanStyle` — class
 - `StyleWireCheck` — object
 - `TextLinkStyles` — class
+- `TextRange` — class; function
 - `TextStyle` — class
+- `coerceIn` — extension function on `TextRange`
+- `substring` — extension function on `CharSequence`
 
 ### `import dev.keliver.compose.ui.text.font.*`
 

@@ -72,15 +72,15 @@ animation/AnimatedVisibilitySamples.kt/SlideInOutSample	ms4	stub: 'initialOffset
 animation/AnimatedVisibilitySamples.kt/SlideTransition	ms4	stub: `slideInHorizontally` (function in `androidx.compose.animation`) is no [slideInHorizontally]; stub: `slideOutHorizontally` (function in `androidx.compose.animation`) is n [slideOutHorizontally]
 animation/AnimationModifierSample.kt/AnimateContent	compiles
 animation/CrossfadeSample.kt/CrossfadeSample	compiles
-animation/LookaheadAnimationVisualDebugSamples.kt/CustomizedLookaheadAnimationVisualDebuggingSample	nopr	shared elements (MS4-48) [rememberSharedContentState, sharedElement]
-animation/LookaheadAnimationVisualDebugSamples.kt/LookaheadAnimationVisualDebuggingSample	nopr	shared elements (MS4-48) [rememberSharedContentState, sharedElement]
-animation/SharedTransitionSamples.kt/DynamicallyEnableSharedElementsSample	nopr	shared elements (MS4-48) [SharedContentState, rememberSharedContentState, sharedElement]
-animation/SharedTransitionSamples.kt/DynamicallyEnabledSharedElementInPagerSample	nopr	shared elements (MS4-48) [SharedContentState, rememberSharedContentState, sharedElement]; gesture state with guest callbacks (MS4-47) ['beyondViewportPageCount', PagerDefaults.flingBehavior]
+animation/LookaheadAnimationVisualDebugSamples.kt/CustomizedLookaheadAnimationVisualDebuggingSample	ms4	stub: `ExperimentalLookaheadAnimationVisualDebugApi` (class in `androidx.com [ExperimentalLookaheadAnimationVisualDebugApi]; stub: `LookaheadAnimationVisualDebugging` (composable function in `androidx. [LookaheadAnimationVisualDebugging]; stub: `CustomizedLookaheadAnimationVisualDebugging` (composable function in  [CustomizedLookaheadAnimationVisualDebugging]
+animation/LookaheadAnimationVisualDebugSamples.kt/LookaheadAnimationVisualDebuggingSample	ms4	stub: `ExperimentalLookaheadAnimationVisualDebugApi` (class in `androidx.com [ExperimentalLookaheadAnimationVisualDebugApi]; stub: `LookaheadAnimationVisualDebugging` (composable function in `androidx. [LookaheadAnimationVisualDebugging]
+animation/SharedTransitionSamples.kt/DynamicallyEnableSharedElementsSample	ms4	MS4-12 [SpaceEvenly]; stub: `updateTransition` (composable function in `androidx.compose.animation [updateTransition]; stub: a `SharedContentConfig` decides `isEnabled` while Compose lays out, wh [a]; stub: `Transition.AnimatedContent` is not built: it would share another tran [Transition.AnimatedContent]
+animation/SharedTransitionSamples.kt/DynamicallyEnabledSharedElementInPagerSample	nopr	gesture state with guest callbacks (MS4-47) ['beyondViewportPageCount', PagerDefaults.flingBehavior]
 animation/SharedTransitionSamples.kt/ListToDetailSample	android-only	unresolved reference 'R'.
-animation/SharedTransitionSamples.kt/NestedSharedBoundsSample	nopr	shared elements (MS4-48) [rememberSharedContentState, sharedBounds, sharedElement, skipToLookaheadSize]
+animation/SharedTransitionSamples.kt/NestedSharedBoundsSample	ms4	MS4-19 [Create, Favorite, Share]; stub: `sharedBounds` is built in MS4-48 slice 2. Use sharedElement for an el [sharedBounds]; stub: `skipToLookaheadSize` is built in MS4-48 slice 2 (design §42). [skipToLookaheadSize]
 animation/SharedTransitionSamples.kt/SharedBoundsSample	android-only	no value passed for parameter 'resourcePath'.
-animation/SharedTransitionSamples.kt/SharedContentConfigSample	nopr	shared elements (MS4-48) [SharedContentState]
-animation/SharedTransitionSamples.kt/SharedElementClipRevealSample	nopr	shared elements (MS4-48) [rememberSharedContentState, sharedBounds, skipToLookaheadSize]
+animation/SharedTransitionSamples.kt/SharedContentConfigSample	ms4	MS4-13 [Offset, Rect, Size]; stub: a guest cannot implement SharedContentConfig, OverlayClip or Placehold [a]
+animation/SharedTransitionSamples.kt/SharedElementClipRevealSample	ms4	MS4-12 [SpaceEvenly]; stub: `sharedBounds` is built in MS4-48 slice 2. Use sharedElement for an el [sharedBounds]; stub: `clipToBounds` (modifier in `androidx.compose.ui.draw`) is not in the  [clipToBounds]; stub: `skipToLookaheadSize` is built in MS4-48 slice 2 (design §42). [skipToLookaheadSize]; stub: `skipToLookaheadPosition` is built in MS4-48 slice 2 (design §42). [skipToLookaheadPosition]
 animation/SharedTransitionSamples.kt/SharedElementInAnimatedContentSample	android-only	no value passed for parameter 'resourcePath'.
 animation/SharedTransitionSamples.kt/SharedElementWithFABInOverlaySample	android-only	no value passed for parameter 'resourcePath'.
 animation/SharedTransitionSamples.kt/SharedElementWithFlingSample	android-only	unresolved reference 'android'.
@@ -211,43 +211,43 @@ foundation-layout/WindowInsetsSizeSample.kt/insetsBottomHeightSample	android-onl
 foundation-layout/WindowInsetsSizeSample.kt/insetsEndWidthSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsSizeSample.kt/insetsStartWidthSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsSizeSample.kt/insetsTopHeightSample	android-only	unresolved reference 'android'.
-foundation/AnchoredDraggableSample.kt/AnchoredDraggableDynamicAnchorsSample	nopr	gesture state with guest callbacks (MS4-47) [anchoredDraggable]
+foundation/AnchoredDraggableSample.kt/AnchoredDraggableDynamicAnchorsSample	compiles
 foundation/AndroidExternalSurfaceSamples.kt/AndroidEmbeddedExternalSurfaceColors	android-only	unresolved reference 'android'.
 foundation/AndroidExternalSurfaceSamples.kt/AndroidExternalSurfaceColors	android-only	unresolved reference 'android'.
 foundation/BackgroundTextMeasurementSample.kt/BackgroundTextMeasurementSample	android-only	unresolved reference 'LocalBackgroundTextMeasurementExecutor'.
 foundation/BasicMarqueeSamples.kt/BasicFocusableMarqueeSample	ms4	stub: `ExperimentalTextApi` (class in `androidx.compose.ui.text`) is not in  [ExperimentalTextApi]; stub: `basicMarquee` (modifier in `androidx.compose.foundation`) is not in t [basicMarquee]; stub: `MarqueeAnimationMode` (class in `androidx.compose.foundation`) is not [MarqueeAnimationMode]
 foundation/BasicMarqueeSamples.kt/BasicMarqueeSample	ms4	stub: `ExperimentalTextApi` (class in `androidx.compose.ui.text`) is not in  [ExperimentalTextApi]; stub: `basicMarquee` (modifier in `androidx.compose.foundation`) is not in t [basicMarquee]
-foundation/BasicMarqueeSamples.kt/BasicMarqueeWithFadedEdgesSample	ms4	stub: `ExperimentalTextApi` (class in `androidx.compose.ui.text`) is not in  [ExperimentalTextApi]; MS4-13 [Offset, Size]; G3 [ContentDrawScope, drawRect, toPx]; G1 [horizontalGradient]; stub: `CompositingStrategy` (class in `androidx.compose.ui.graphics`) is not [CompositingStrategy]; stub: `basicMarquee` (modifier in `androidx.compose.foundation`) is not in t [basicMarquee]; stub: `MarqueeSpacing` (function in `androidx.compose.foundation`) is not in [MarqueeSpacing]
+foundation/BasicMarqueeSamples.kt/BasicMarqueeWithFadedEdgesSample	ms4	stub: `ExperimentalTextApi` (class in `androidx.compose.ui.text`) is not in  [ExperimentalTextApi]; MS4-13 [Offset, Size]; G3 [ContentDrawScope, drawRect, toPx]; stub: `CompositingStrategy` (class in `androidx.compose.ui.graphics`) is not [CompositingStrategy]; stub: `basicMarquee` (modifier in `androidx.compose.foundation`) is not in t [basicMarquee]; stub: `MarqueeSpacing` (function in `androidx.compose.foundation`) is not in [MarqueeSpacing]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldAnnotatedOutputTransformationSample	android-only	unresolved reference 'android'.
 foundation/BasicTextFieldSamples.kt/BasicTextFieldChangeIterationSample	never	per-keystroke guest code (#312: outside the mechanism) [forEachChange]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldChangeReverseIterationSample	never	per-keystroke guest code (#312: outside the mechanism) [forEachChangeReversed]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldCustomInputTransformationSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; MS4-15 [delete, insert]; stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
-foundation/BasicTextFieldSamples.kt/BasicTextFieldDecoratorSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
+foundation/BasicTextFieldSamples.kt/BasicTextFieldCustomInputTransformationSample	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']; MS4-15 [delete, insert]
+foundation/BasicTextFieldSamples.kt/BasicTextFieldDecoratorSample	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
 foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationByValueChooseSample	never	per-keystroke guest code (#312: outside the mechanism) [byValue]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationByValueReplaceSample	never	per-keystroke guest code (#312: outside the mechanism) [byValue]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationChainingSample	never	per-keystroke guest code (#312: outside the mechanism) [then]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationMaxLengthCustom	never	per-keystroke guest code (#312: outside the mechanism) [TextFieldBuffer, maxLength]
+foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationMaxLengthCustom	never	per-keystroke guest code (#312: outside the mechanism) [maxLength]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldOutputTransformationSample	android-only	unresolved reference 'android'.
-foundation/BasicTextFieldSamples.kt/BasicTextFieldSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; MS4-15 [TextFieldValue]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldStateCompleteSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldStateEditSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; MS4-15 [append, delete, insert, replace]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldTextDerivedStateSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldTextValuesSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangePropertiesSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; G1 [ExpandPolicy]; MS4-15 [delete]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; G1 [ExpandPolicy]; MS4-15 [delete]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]; stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
-foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeTextRangeSetterSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeToggleBoldSample	never	per-keystroke guest code (#312: outside the mechanism) [TextFieldBuffer]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldUndoSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
-foundation/BasicTextFieldSamples.kt/BasicTextFieldWithStringSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
-foundation/BasicTextFieldSamples.kt/CreditCardSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; G1 [OffsetMapping, TransformedText, substring]
-foundation/BasicTextFieldSamples.kt/PlaceholderBasicTextFieldSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
+foundation/BasicTextFieldSamples.kt/BasicTextFieldSample	ms4	overloads/parameters: argument type mismatch: actual type is 'TextFieldValue', but 'String' was expected.
+foundation/BasicTextFieldSamples.kt/BasicTextFieldStateCompleteSample	compiles
+foundation/BasicTextFieldSamples.kt/BasicTextFieldStateEditSample	compiles
+foundation/BasicTextFieldSamples.kt/BasicTextFieldTextDerivedStateSample	compiles
+foundation/BasicTextFieldSamples.kt/BasicTextFieldTextValuesSample	compiles
+foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangePropertiesSample	ms4	G1 [ExpandPolicy]
+foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeSample	ms4	G1 [ExpandPolicy]; MS4-15 [delete]; stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
+foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeTextRangeSetterSample	ms4	overloads/parameters: cannot infer type for value parameter 'trackedRange'. Specify it explicitly.
+foundation/BasicTextFieldSamples.kt/BasicTextFieldTrackedRangeToggleBoldSample	ms4	G1 [ExpandPolicy]
+foundation/BasicTextFieldSamples.kt/BasicTextFieldUndoSample	ms4	overloads/parameters: unresolved reference 'undoState' on receiver of type 'TextFieldState'.
+foundation/BasicTextFieldSamples.kt/BasicTextFieldWithStringSample	compiles
+foundation/BasicTextFieldSamples.kt/CreditCardSample	ms4	G1 [OffsetMapping, TransformedText]
+foundation/BasicTextFieldSamples.kt/PlaceholderBasicTextFieldSample	compiles
 foundation/BasicTextFieldSamples.kt/TextFieldStateApplyOutputTransformation	never	per-keystroke guest code (#312: outside the mechanism) [toTextFieldBuffer]
-foundation/BasicTextFieldSamples.kt/TextFieldWithIconSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]
+foundation/BasicTextFieldSamples.kt/TextFieldWithIconSample	compiles
 foundation/BasicTextFieldValueSample.kt/BasicTextFieldWithValueOnValueChangeSample	never	Modifier.Node API (guest node code) [Node, observeReads]
 foundation/BorderSamples.kt/BorderSample	compiles
-foundation/BorderSamples.kt/BorderSampleWithBrush	ms4	G1 [horizontalGradient]; stub: `TileMode` (class in `androidx.compose.ui.graphics`) is not in the gen [TileMode]; stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
+foundation/BorderSamples.kt/BorderSampleWithBrush	ms4	stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
 foundation/BorderSamples.kt/BorderSampleWithDataClass	compiles
-foundation/BorderSamples.kt/BorderSampleWithDynamicData	ms4	G1 [horizontalGradient]; stub: `TileMode` (class in `androidx.compose.ui.graphics`) is not in the gen [TileMode]; stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
+foundation/BorderSamples.kt/BorderSampleWithDynamicData	ms4	stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
 foundation/BringIntoViewSamples.kt/BringIntoViewSample	nopr	gesture state with guest callbacks (MS4-47) [BringIntoViewRequester, bringIntoViewRequester]
 foundation/BringIntoViewSamples.kt/BringPartOfComposableIntoViewSample	never	custom layout (measure in guest) [this]
 foundation/CanvasSamples.kt/CanvasPieChartSample	ms4	MS4-13 [Offset, Size]; stub: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin ['onDraw']; G3 [drawArc, drawCircle]; MS4-12 [size]
@@ -276,7 +276,7 @@ foundation/DragGestureDetectorSamples.kt/VerticalDragSample	never	guest pointer 
 foundation/Draggable2DSamples.kt/Draggable2DSample	never	custom layout (measure in guest) [this]
 foundation/DraggableSamples.kt/DraggableSample	never	custom layout (measure in guest) [this]
 foundation/DrawBackgroundSamples.kt/DrawBackgroundColor	compiles
-foundation/DrawBackgroundSamples.kt/DrawBackgroundShapedBrush	ms4	G1 [horizontalGradient]; stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
+foundation/DrawBackgroundSamples.kt/DrawBackgroundShapedBrush	ms4	stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
 foundation/FocusableSample.kt/FocusGroupSample	compiles
 foundation/FocusableSample.kt/FocusableFocusGroupSample	ms4	MS4-15 [collectIsFocusedAsState]; stub: 'interactionSource': interaction sources are host state (Gate B). Leav ['interactionSource']
 foundation/FocusableSample.kt/FocusableSample	ms4	MS4-15 [collectIsFocusedAsState]; stub: 'interactionSource': interaction sources are host state (Gate B). Leav ['interactionSource']
@@ -343,17 +343,17 @@ foundation/ReceiveContentSamples.kt/ReceiveContentFullSample	android-only	unreso
 foundation/Scrollable2DSample.kt/Scrollable2DSample	nopr	gesture state with guest callbacks (MS4-47) [scrollable2D]
 foundation/ScrollableAreaSamples.kt/ScrollableAreaSample	never	custom layout (measure in guest) [custom, layout, measure]
 foundation/ScrollableSamples.kt/CanScrollSample	ms4	overloads/parameters: unresolved reference 'canScrollForward' on receiver of type 'LazyListState'.
-foundation/ScrollableSamples.kt/FocusScrollingInLazyRowSample	ms4	stub: `ExperimentalFoundationApi` (class in `androidx.compose.foundation`) i [ExperimentalFoundationApi]; stub: `BringIntoViewSpec` (class in `androidx.compose.foundation.gestures`)  [BringIntoViewSpec]; stub: `LocalBringIntoViewSpec` (property in `androidx.compose.foundation.ges [LocalBringIntoViewSpec]
-foundation/ScrollableSamples.kt/ScrollableSample	nopr	gesture state with guest callbacks (MS4-47) [Modifier.scrollable]
+foundation/ScrollableSamples.kt/FocusScrollingInLazyRowSample	ms4	stub: `BringIntoViewSpec` (class in `androidx.compose.foundation.gestures`)  [BringIntoViewSpec]; stub: `LocalBringIntoViewSpec` (property in `androidx.compose.foundation.ges [LocalBringIntoViewSpec]
+foundation/ScrollableSamples.kt/ScrollableSample	ms4	stub: a scrollable state's consumeScrollDelta must answer how much of the de [a]
 foundation/ScrollerSamples.kt/ControlledScrollableRowSample	ms4	stub: this ScrollState member is not available to the guest: the host's stat [this]; stub: `scrollBy` (function in `androidx.compose.foundation.gestures`) is not [scrollBy]; stub: `animateScrollBy` (function in `androidx.compose.foundation.gestures`) [animateScrollBy]
-foundation/ScrollerSamples.kt/HorizontalScrollSample	ms4	G1 [horizontalGradient]; stub: `TileMode` (class in `androidx.compose.ui.graphics`) is not in the gen [TileMode]; stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
-foundation/ScrollerSamples.kt/VerticalScrollExample	ms4	G1 [verticalGradient]; stub: `TileMode` (class in `androidx.compose.ui.graphics`) is not in the gen [TileMode]; stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
+foundation/ScrollerSamples.kt/HorizontalScrollSample	ms4	stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
+foundation/ScrollerSamples.kt/VerticalScrollExample	ms4	stub: 'brush': brushes are Gate B. Use a solid Color. ['brush']
 foundation/SelectableSamples.kt/SelectableSample	compiles
 foundation/SelectionSample.kt/DisableSelectionSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
 foundation/SelectionSample.kt/ExtendSelectionSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
 foundation/SelectionSample.kt/SelectAllSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
-foundation/SelectionSample.kt/SelectQuerySample	ms4	stub: text selection is not available in the guest: selection state is the h [text]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
-foundation/SelectionSample.kt/SelectThirdTextSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
+foundation/SelectionSample.kt/SelectQuerySample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
+foundation/SelectionSample.kt/SelectThirdTextSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
 foundation/SelectionSample.kt/SelectionSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
 foundation/SelectionSample.kt/SelectionStateSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
 foundation/SnapFlingBehaviorSample.kt/SnapFlingBehaviorCustomizedSample	nopr	gesture state with guest callbacks (MS4-47) ['flingBehavior', SnapLayoutInfoProvider, rememberSnapFlingBehavior]
@@ -381,9 +381,9 @@ material3/AlertDialogSamples.kt/AlertDialogWithIconSample	compiles
 material3/AlertDialogSamples.kt/BasicAlertDialogSample	compiles
 material3/AppBarSamples.kt/BottomAppBarWithFAB	ms4	overloads/parameters: unresolved reference 'bottomAppBarFabColor'.
 material3/AppBarSamples.kt/ExitAlwaysBottomAppBar	ms4	stub: `BottomAppBar` (composable function in `androidx.compose.material3`) i [BottomAppBar]
-material3/AppBarSamples.kt/ExitUntilCollapsedLargeTopAppBar	ms4	stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']
-material3/AppBarSamples.kt/ExitUntilCollapsedMediumTopAppBar	ms4	stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']
-material3/AppBarSamples.kt/PinnedTopAppBar	ms4	MS4-19 [Star]; stub: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a compo ['windowInsets']
+material3/AppBarSamples.kt/ExitUntilCollapsedLargeTopAppBar	compiles
+material3/AppBarSamples.kt/ExitUntilCollapsedMediumTopAppBar	compiles
+material3/AppBarSamples.kt/PinnedTopAppBar	ms4	MS4-19 [Star]
 material3/AppBarSamples.kt/SimpleBottomAppBar	compiles
 material3/AppBarSamples.kt/SimpleCenterAlignedTopAppBar	compiles
 material3/AppBarSamples.kt/SimpleTopAppBar	compiles
@@ -437,9 +437,9 @@ material3/DragHandleSamples.kt/VerticalDragHandleSample	android-only	unresolved 
 material3/DrawerSamples.kt/DismissibleNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
 material3/DrawerSamples.kt/ModalNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
 material3/DrawerSamples.kt/PermanentNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
-material3/ExposedDropdownMenuSamples.kt/EditableExposedDropdownMenuSample	ms4	G1 [substring]
+material3/ExposedDropdownMenuSamples.kt/EditableExposedDropdownMenuSample	compiles
 material3/ExposedDropdownMenuSamples.kt/ExposedDropdownMenuSample	compiles
-material3/ExposedDropdownMenuSamples.kt/MultiAutocompleteExposedDropdownMenuSample	ms4	MS4-15 [insert, replace]; G1 [substring]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]; stub: TextFieldState.selection is a TextRange, which the wire does not carry [TextFieldState.selection]
+material3/ExposedDropdownMenuSamples.kt/MultiAutocompleteExposedDropdownMenuSample	compiles
 material3/FloatingActionButtonSamples.kt/AnimatedExtendedFloatingActionButtonSample	compiles
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonSample	compiles
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonTextSample	compiles
@@ -494,13 +494,13 @@ material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	stub: `remem
 material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
 material3/SegmentedButtonSamples.kt/SegmentedButtonMultiSelectSample	ms4	MS4-19 [BookmarkBorder, StarBorder]; stub: 'border': the generated API leaves it to the host's own default; it ca ['border']; stub: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a v [SegmentedButtonDefaults.Icon]
 material3/SegmentedButtonSamples.kt/SegmentedButtonSingleSelectSample	compiles
-material3/SliderSamples.kt/RangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
-material3/SliderSamples.kt/RangeSliderWithCustomComponents	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
-material3/SliderSamples.kt/SliderSample	jvm-only	uses a JVM-only stdlib API (String.format) (guest code is JS; Kotlin/Native has none)
-material3/SliderSamples.kt/SliderWithCustomThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]; stub: `Label` (composable function in `androidx.compose.material3`) is not i [Label]
-material3/SliderSamples.kt/SliderWithCustomTrackAndThumbSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/RangeSliderSample	jvm-only	uses java.* (guest code is JS)
+material3/SliderSamples.kt/RangeSliderWithCustomComponents	jvm-only	uses java.* (guest code is JS)
+material3/SliderSamples.kt/SliderSample	jvm-only	uses java.* (guest code is JS)
+material3/SliderSamples.kt/SliderWithCustomThumbSample	jvm-only	uses java.* (guest code is JS)
+material3/SliderSamples.kt/SliderWithCustomTrackAndThumbSample	jvm-only	uses java.* (guest code is JS)
 material3/SliderSamples.kt/StepRangeSliderSample	ms4	stub: `rememberRangeSliderState` (composable function in `androidx.compose.m [rememberRangeSliderState]; stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
-material3/SliderSamples.kt/StepsSliderSample	ms4	stub: not generated, by design (K7): this Slider or RangeSlider takes a Slid [not]
+material3/SliderSamples.kt/StepsSliderSample	jvm-only	uses java.* (guest code is JS)
 material3/SurfaceSamples.kt/ClickableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SelectableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SurfaceSample	compiles
@@ -518,18 +518,18 @@ material3/TabSamples.kt/PrimaryTextTabs	compiles
 material3/TabSamples.kt/SecondaryTextTabs	compiles
 material3/TabSamples.kt/TextTabs	compiles
 material3/TextFieldSamples.kt/CustomOutlinedTextFieldBasedOnDecorationBox	never	custom layout (measure in guest) ['onTextLayout']
-material3/TextFieldSamples.kt/CustomOutlinedTextFieldUsingDecorator	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']; stub: `SolidColor` (class in `androidx.compose.ui.graphics`) is not in the g [SolidColor]
+material3/TextFieldSamples.kt/CustomOutlinedTextFieldUsingDecorator	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
 material3/TextFieldSamples.kt/CustomTextFieldBasedOnDecorationBox	never	custom layout (measure in guest) ['onTextLayout']
-material3/TextFieldSamples.kt/CustomTextFieldUsingDecorator	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']; stub: `SolidColor` (class in `androidx.compose.ui.graphics`) is not in the g [SolidColor]
-material3/TextFieldSamples.kt/DenseTextFieldContentPadding	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
-material3/TextFieldSamples.kt/OutlinedTextFieldWithInitialValueAndSelection	ms4	stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
-material3/TextFieldSamples.kt/PasswordTextField	ms4	G1 [TextObfuscationMode]; stub: `SecureTextField` (composable function in `androidx.compose.material3` [SecureTextField]
+material3/TextFieldSamples.kt/CustomTextFieldUsingDecorator	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
+material3/TextFieldSamples.kt/DenseTextFieldContentPadding	compiles
+material3/TextFieldSamples.kt/OutlinedTextFieldWithInitialValueAndSelection	compiles
+material3/TextFieldSamples.kt/PasswordTextField	compiles
 material3/TextFieldSamples.kt/SimpleOutlinedTextFieldSample	compiles
 material3/TextFieldSamples.kt/SimpleTextFieldSample	compiles
 material3/TextFieldSamples.kt/TextFieldWithErrorState	compiles
 material3/TextFieldSamples.kt/TextFieldWithHideKeyboardOnImeAction	ms4	stub: `LocalSoftwareKeyboardController` (property in `androidx.compose.ui.pl [LocalSoftwareKeyboardController]
 material3/TextFieldSamples.kt/TextFieldWithIcons	compiles
-material3/TextFieldSamples.kt/TextFieldWithInitialValueAndSelection	ms4	stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
+material3/TextFieldSamples.kt/TextFieldWithInitialValueAndSelection	compiles
 material3/TextFieldSamples.kt/TextFieldWithPlaceholder	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
 material3/TextFieldSamples.kt/TextFieldWithPrefixAndSuffix	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
 material3/TextFieldSamples.kt/TextFieldWithSupportingText	compiles
@@ -563,7 +563,7 @@ ui/AndroidViewSample.kt/AndroidViewWithReleaseSample	android-only	unresolved ref
 ui/AndroidViewSample.kt/ReusableAndroidViewInLazyColumnSample	android-only	unresolved reference 'android'.
 ui/AutofillSamples.kt/AutofillableTextFieldWithAutofillModifier	compiles
 ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics	compiles
-ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	ms4	MS4-15 [replace]
+ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	compiles
 ui/BlurSample.kt/BlurSample	ms4	stub: `blur` (modifier in `androidx.compose.ui.draw`) is not in the generate [blur]; stub: `BlurredEdgeTreatment` (class in `androidx.compose.ui.draw`) is not in [BlurredEdgeTreatment]
 ui/BlurSample.kt/ImageBlurSample	android-only	unresolved reference 'R'.
 ui/ComposeViewContextSample.kt/ComposeViewContextPrewarmSample	android-only	unresolved reference 'android'.
@@ -571,9 +571,9 @@ ui/ComposeViewContextSample.kt/ComposeViewContextUnattachedSample	android-only	u
 ui/DialogSample.kt/DialogFromServiceSample	android-only	unresolved reference 'android'.
 ui/DialogSample.kt/DialogSample	ms4	MS4-18 [Dialog]
 ui/DrawModifierSample.kt/DrawModifierNodeSample	never	Modifier.Node API (guest node code) [Node]
-ui/DrawModifierSample.kt/DrawWithCacheContentSample	ms4	MS4-13 [Offset]; G3 [Path, drawContent, drawRect, onDrawWithContent]; G1/G3 [PathData]; stub: `SolidColor` (class in `androidx.compose.ui.graphics`) is not in the g [SolidColor]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G1 [linearGradient]
-ui/DrawModifierSample.kt/DrawWithCacheModifierSample	ms4	MS4-13 [Offset]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G1 [linearGradient]; G3 [drawRect, onDrawBehind]
-ui/DrawModifierSample.kt/DrawWithCacheModifierStateParameterSample	ms4	MS4-13 [Offset]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G1 [linearGradient]; G3 [drawRect, onDrawBehind]
+ui/DrawModifierSample.kt/DrawWithCacheContentSample	ms4	MS4-13 [Offset]; G3 [Path, drawContent, drawRect, onDrawWithContent]; G1/G3 [PathData]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']
+ui/DrawModifierSample.kt/DrawWithCacheModifierSample	ms4	MS4-13 [Offset]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G3 [drawRect, onDrawBehind]
+ui/DrawModifierSample.kt/DrawWithCacheModifierStateParameterSample	ms4	MS4-13 [Offset]; stub: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->andro ['onBuildDrawCache']; G3 [drawRect, onDrawBehind]
 ui/FocusAwareInputSamples.kt/KeyEventIsAltPressedSample	never	guest pointer code (pointerInput) [Key, onKeyEvent]
 ui/FocusAwareInputSamples.kt/KeyEventIsCtrlPressedSample	never	guest pointer code (pointerInput) [Key, onKeyEvent]
 ui/FocusAwareInputSamples.kt/KeyEventIsMetaPressedSample	never	guest pointer code (pointerInput) [Key, onKeyEvent]
@@ -603,7 +603,7 @@ ui/InspectorInfoInComposedModifierSamples.kt/InspectorInfoInComposedModifierWith
 ui/LayerModifierSamples.kt/AnimateFadeIn	ms4	overloads/parameters: keliver: Animatable runs on the guest's clock and sends one change over the bridge per frame. animat
 ui/LayerModifierSamples.kt/ChangeOpacity	ms4	overloads/parameters: none of the following candidates is applicable:
 ui/LayerModifierSamples.kt/CompositingStrategyModulateAlpha	ms4	G3 [inset]; stub: `CompositingStrategy` (class in `androidx.compose.ui.graphics`) is not [CompositingStrategy]
-ui/LayerModifierSamples.kt/CompositingStrategyOffscreenLayerOutsets	ms4	MS4-13 [Offset, Size]; stub: `LayerOutsets` (function in `androidx.compose.ui.graphics`) is not in  [LayerOutsets]; stub: `SolidColor` (class in `androidx.compose.ui.graphics`) is not in the g [SolidColor]
+ui/LayerModifierSamples.kt/CompositingStrategyOffscreenLayerOutsets	ms4	MS4-13 [Offset, Size]; stub: `LayerOutsets` (function in `androidx.compose.ui.graphics`) is not in  [LayerOutsets]
 ui/LayoutSample.kt/ConvenienceLayoutModifierSample	never	custom layout (measure in guest) [Modifier.layout, layout, measure]
 ui/LayoutSample.kt/LayoutModifierNodeSample	never	Modifier.Node API (guest node code) [Node]; custom layout (measure in guest) [MeasureResult, Modifier.layout, custom, placeRelative]
 ui/LayoutSample.kt/LayoutModifierSample	never	custom layout (measure in guest) [MeasureResult, Modifier.layout, custom, placeRelative]

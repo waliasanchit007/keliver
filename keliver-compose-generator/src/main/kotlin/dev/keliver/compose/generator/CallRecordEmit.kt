@@ -70,6 +70,12 @@ class ValuesConfig(
    * ([CallRecordEmitter.widgetAliases]). A widget group lists the ones its parameters take in `callRecordTypes`.
    */
   val widgetAliases: List<String> = emptyList(),
+  /**
+   * Producer keys a widget alias does not forward (the alias's typealias still names the type, and the producer stays on the
+   * mirror): one that takes a mirrored type with no widget-API name of its own (`TextFieldValue(annotatedString, …)`: the guest's
+   * `AnnotatedString` is the hand-written one, which this producer cannot take).
+   */
+  val widgetAliasSkip: Set<String> = emptySet(),
 )
 
 /** The values' file of widget-API aliases (MS4-17d), in each `dev.keliver.compose.…` package that has one. */
@@ -237,6 +243,7 @@ class CallRecordEmitter(
       fq == "kotlin.Pair" -> "kotlin.Pair<${guestType(t.arguments[0].type!!)}, ${guestType(t.arguments[1].type!!)}>"
       fq in primitives -> fq
       fq in hand -> hand.getValue(fq).guest
+      fq in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(fq)
       else -> guestFq(fq)
     }
     return if (t.isNullable || forceNullable) "$base?" else base
@@ -247,6 +254,9 @@ class CallRecordEmitter(
     val args = if (t.arguments.isEmpty()) "" else t.arguments.joinToString(",", "<", ">") { a -> a.type?.let(::hostType) ?: "*" }
     return fq + args + (if (t.isNullable) "?" else "")
   }
+
+  /** The guest's encoder of an adopted type's class (`textRangeWire`, written by [adoptedGuestSupport] in the mirror's package). */
+  private fun adoptedWire(fq: String) = guestPkg(packageOf(fq)) + "." + simpleOf(fq).replaceFirstChar { it.lowercase() } + "Wire"
 
   /** Guest: the JSON of [v] (non-null). */
   private fun enc(t: KmType, v: String): String {
@@ -260,6 +270,7 @@ class CallRecordEmitter(
       fq == "kotlin.Char" -> "kotlinx.serialization.json.JsonPrimitive($v.toString())"
       fq in primitives -> "kotlinx.serialization.json.JsonPrimitive($v)"
       fq in hand -> hand.getValue(fq).enc(v)
+      fq in ADOPTED_GUEST_TYPES -> "${adoptedWire(fq)}($v)"
       else -> "$v.call.toJson()"
     }
   }
@@ -625,6 +636,7 @@ class CallRecordEmitter(
         when {
           tf in hand && m.groupValues[2] in setOf("Unspecified", "Zero", "Infinite", "Transparent", "Black", "Hairline", "Infinity") && tf in handConstants(m.groupValues[2]) ->
             "${hand.getValue(tf).guest}.${m.groupValues[2]}"
+          tf in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(tf).takeIf { m.groupValues[2] == "Zero" }?.let { "$it.Zero" }
           tf in mirroredCompanionConstants -> mirroredCompanionConstants[tf]!!.takeIf { m.groupValues[2] in it }?.let { "${guestFq(tf)}.${m.groupValues[2]}" }
           else -> null
         }
@@ -644,6 +656,44 @@ class CallRecordEmitter(
 
   /** Mirrored type → its constant companion producers' names (set in [emit]). */
   private var mirroredCompanionConstants: Map<String, Set<String>> = emptyMap()
+
+  /**
+   * What the guest needs beside an adopted type's hand class (see [ADOPTED_GUEST_TYPES]): the encoder of the class as the
+   * call the host already replays (`TextRange(index)` for a cursor, `TextRange(start, end)` otherwise; the lock's tags, found
+   * by the producers' shapes), and the "not passed" sentinel, a fresh instance compared by identity.
+   */
+  private fun adoptedGuestSupport(fq: String, order: List<Cand>, entries: Map<Cand, ValuesEntry>): String {
+    // TextFieldValue (design §45.2, item 6): the class and its encoder (`textFieldValueWire`, calls 647 with 530/531) are written by hand
+    // in keliver-compose-core-compose, beside the hand AnnotatedString it holds, which this module cannot see; nothing is generated.
+    if (fq == "androidx.compose.ui.text.input.TextFieldValue") return ""
+    require(fq == "androidx.compose.ui.text.TextRange") { "adopted type $fq has no guest support written" }
+    val guest = ADOPTED_GUEST_TYPES.getValue(fq)
+    val producers = order.filter { it.returns == fq }
+    val members = producers.filter { it.kind == Kind.MEMBER || it.kind == Kind.STATIC }
+    require(members.isEmpty()) { "adopted $fq has member producers the hand class does not: ${members.map { it.key }}" }
+    val index = producers.single { it.kind == Kind.PACKAGE_FN && it.params.map { p -> p.name } == listOf("index") }
+    val range = producers.single { it.kind == Kind.PACKAGE_FN && it.params.map { p -> p.name } == listOf("start", "end") }
+    val name = simpleOf(fq)
+    val wire = name.replaceFirstChar { it.lowercase() } + "Wire"
+    return buildString {
+      appendLine("/** The guest's `$name` is `$guest` (hand-written): it crosses as the call the host replays (lock tags ${entries.getValue(index).tag} and ${entries.getValue(range).tag}). */")
+      appendLine("internal fun $wire(value: $guest): kotlinx.serialization.json.JsonElement =")
+      appendLine("  if (value.collapsed) {")
+      appendLine("    dev.keliver.calls.runtime.CallRecord(${entries.getValue(index).tag}, kotlinx.serialization.json.buildJsonObject { put(\"index\", kotlinx.serialization.json.JsonPrimitive(value.start)) }).toJson()")
+      appendLine("  } else {")
+      appendLine("    dev.keliver.calls.runtime.CallRecord(")
+      appendLine("      ${entries.getValue(range).tag},")
+      appendLine("      kotlinx.serialization.json.buildJsonObject {")
+      appendLine("        put(\"start\", kotlinx.serialization.json.JsonPrimitive(value.start))")
+      appendLine("        put(\"end\", kotlinx.serialization.json.JsonPrimitive(value.end))")
+      appendLine("      },")
+      appendLine("    ).toJson()")
+      appendLine("  }")
+      appendLine("/** \"Not passed\", for a nullable parameter whose default is not null: a fresh instance, compared by identity, never sent (M3). */")
+      appendLine("internal val NotPassed$name: $guest = $guest(0, 0)")
+      appendLine()
+    }
+  }
 
   private fun emit(admitted: List<Cand>, types: Set<String>, aliases: Map<String, Cand>): ValuesOutput {
     val lockBuilder = ValuesLockBuilder(oldLock)
@@ -701,6 +751,10 @@ class CallRecordEmitter(
     val byType = order.groupBy { it.typeFq }
 
     for (fq in types.sorted()) {
+      if (fq in ADOPTED_GUEST_TYPES) {
+        file(packageOf(fq)).append(adoptedGuestSupport(fq, order, entries))
+        continue
+      }
       val k = index.classes.getValue(fq)
       val abstract = abstractMirror(fq)
       val supers = index.allSupertypes(fq).filter { it in types && abstractMirror(it) }
@@ -757,7 +811,7 @@ class CallRecordEmitter(
       out.appendLine()
     }
     // Constructors and top-level producers: top-level functions named as Compose names them.
-    for (c in order.filter { it.kind == Kind.CTOR || it.kind == Kind.PACKAGE_FN || it.kind == Kind.PACKAGE_PROP }) {
+    for (c in order.filter { (it.kind == Kind.CTOR || it.kind == Kind.PACKAGE_FN || it.kind == Kind.PACKAGE_PROP) && it.returns !in ADOPTED_GUEST_TYPES }) {
       val pkg = if (c.kind == Kind.CTOR) packageOf(c.returns) else c.pkg
       file(pkg).append(producerFun(c, entries.getValue(c).tag, "", readable, ::abstractMirror)).appendLine()
     }
@@ -817,7 +871,7 @@ class CallRecordEmitter(
       types = types.sorted().map { fq ->
         EditorValueType(
           fqName = fq,
-          guestName = guestFq(fq),
+          guestName = ADOPTED_GUEST_TYPES[fq] ?: guestFq(fq),
           isInterface = abstractMirror(fq),
           producers = order.filter { it.returns == fq }.map { c ->
             EditorValueProducer(
@@ -871,8 +925,8 @@ class CallRecordEmitter(
     for (fq in cfg.widgetAliases.sorted()) {
       // Every mirrored type a forwarder's parameter names is listed too, so a screen can write the argument
       // (`imeAction = ImeAction.Done`) with Compose's import rewritten, and nothing else.
-      val producers = order.filter { (it.kind == Kind.CTOR || it.kind == Kind.PACKAGE_FN || it.kind == Kind.PACKAGE_PROP) && it.returns == fq }
-      val unnamed = producers.flatMap { c -> c.params.filter { supported(it.valueType) }.mapNotNull { fqOf(it.valueType)?.takeIf { t -> t in types && t !in cfg.widgetAliases } } }.distinct()
+      val producers = order.filter { (it.kind == Kind.CTOR || it.kind == Kind.PACKAGE_FN || it.kind == Kind.PACKAGE_PROP) && it.returns == fq && it.key !in cfg.widgetAliasSkip }
+      val unnamed = producers.flatMap { c -> c.params.filter { supported(it.valueType) }.mapNotNull { fqOf(it.valueType)?.takeIf { t -> t in types && t !in cfg.widgetAliases && t !in ADOPTED_GUEST_TYPES } } }.distinct()
       require(unnamed.isEmpty()) { "widgetAliases: $fq's producers take ${unnamed.sorted()}, which are not listed" }
       val out = files.getOrPut(packageOf(fq)) { StringBuilder() }
       val name = simpleOf(fq)
@@ -1113,3 +1167,15 @@ class CallRecordEmitter(
 
   private val kotlin.metadata.KmProperty.isVar: Boolean get() = setter != null
 }
+
+/**
+ * Compose types whose guest type is a class the values module writes by hand, not a generated recorded call: `TextRange` is the
+ * ONE `dev.keliver.compose.ui.text.TextRange` the screen's imports name (design §45.2), so a `TextFieldValue` written with
+ * Compose's imports compiles. The host's replay and the values lock keep their cases (tags 530 to 532), so no wire and no lock
+ * entry changes: the guest encodes the class as the same call (`textRangeWire`, written beside the mirrors).
+ */
+val ADOPTED_GUEST_TYPES: Map<String, String> = mapOf(
+  "androidx.compose.ui.text.TextRange" to "dev.keliver.compose.ui.text.TextRange",
+  // Hand-written in keliver-compose-core-compose (it holds the guest's AnnotatedString); crosses as calls 646/647 (design §45.2).
+  "androidx.compose.ui.text.input.TextFieldValue" to "dev.keliver.compose.ui.text.input.TextFieldValue",
+)

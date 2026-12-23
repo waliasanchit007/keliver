@@ -3,7 +3,7 @@
 Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
 - 226 mirrored types, 717 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
-- 327 readable constructor-backed properties; 202 property error stubs (computed by Compose on the host)
+- 325 readable constructor-backed properties; 193 property error stubs (computed by Compose on the host)
 
 ## Does not cross
 
