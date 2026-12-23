@@ -11,7 +11,7 @@
 // resolving `zipline-iosx64` warns, and a build that would link an iosX64 binary fails
 // (-PziplineForkAllowIosX64 lets it through, for a build that loads no bundle).
 //
-//   ./gradlew -I keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+//   ./gradlew -I zipline-fork/zipline-fork/use-fork.init.gradle \
 //     -PziplineForkRepo=<the scratch Maven repo `apply.sh publish` wrote> --no-daemon <tasks>
 //
 // -PziplineForkRepo=none keeps Zipline 1.28.0: the baseline for a measurement of the fork. Both

@@ -831,6 +831,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/no-overlays.kt" | cmp -s - "$KD/OverlaysGroup.kt" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/no-overlays-level.kt" | cmp -s - "$KD/OverlaysLevel.kt" \
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-android/src/test/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
+    && [ ! -e "$APPF/host-android/src/test/kotlin/com/example/demo/host/RevealScreenReaderTest.kt" ] \
+    && ! grep -rq 'screenChangedPosts\|runComposeUiTest' "$APPF/host-android/src" \
     && grep -q 'val servesLegacySchema: Boolean = false' "$KD/HostFeatures.kt" \
     && ok "MS4-32: an app on $v gets the generated root (core, coil, values, icons-core; no pickers, no overlays, no keliver-material), generated-only" \
     || bad "MS4-32: the generated host of an app on $v: $(grep -hE 'keliver-' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
