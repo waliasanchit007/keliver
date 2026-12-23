@@ -410,7 +410,7 @@ class FrameRuleEmitterTest {
     // NF5 A5, precondition 4: a lazy list's viewport report is not input, so a screen with a list can
     // be recorded; a Compose event parameter (a click) is the user's and stays unannotated.
     val schema = richSchema()
-    val reports =Regex("""^ {2}@Property\(\d+\) @Report val (\w+):""", RegexOption.MULTILINE).findAll(schema).map { it.groupValues[1] }.toList()
+    val reports = Regex("""^ {2}@Property\(\d+\) @Report val (\w+):""", RegexOption.MULTILINE).findAll(schema).map { it.groupValues[1] }.toList()
     assertEquals(listOf("contentViewport", "contentViewport"), reports, "the two lazy lists' viewports")
     assertTrue("import dev.keliver.schema.Report\n" in schema, schema)
     assertTrue(Regex("""@Report val on[A-Z]""").find(schema) == null, "no user event is a report")
