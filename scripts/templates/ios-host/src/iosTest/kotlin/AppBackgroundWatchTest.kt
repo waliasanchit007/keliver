@@ -17,7 +17,7 @@ class AppBackgroundWatchTest {
   fun eachTransitionIsHeardOnceHoweverOftenUIKitPostsIt() {
     val center = NSNotificationCenter()
     val log = mutableListOf<String>()
-    val watch = AppBackgroundWatch(center, onBackground = { log += "background" }, onForeground = { log += "foreground" })
+    val watch = AppBackgroundWatch(center, onBackground = { log += "background" }, onForeground = { log += "foreground" }, isInBackground = { false })
     watch.start()
     watch.start() // a second start adds nothing
 
@@ -37,10 +37,22 @@ class AppBackgroundWatchTest {
   }
 
   @Test
+  fun aWatchStartedInTheBackgroundHearsItsFirstReturn() {
+    val center = NSNotificationCenter()
+    val log = mutableListOf<String>()
+    val watch = AppBackgroundWatch(center, onBackground = { log += "background" }, onForeground = { log += "foreground" }, isInBackground = { true })
+    watch.start()
+    post(center, UIApplicationWillEnterForegroundNotification)
+    assertEquals(listOf("foreground"), log)
+    post(center, UIApplicationWillEnterForegroundNotification)
+    assertEquals(listOf("foreground"), log)
+  }
+
+  @Test
   fun aStoppedWatchHearsNothing() {
     val center = NSNotificationCenter()
     var heard = 0
-    val watch = AppBackgroundWatch(center, onBackground = { heard++ }, onForeground = { heard++ })
+    val watch = AppBackgroundWatch(center, onBackground = { heard++ }, onForeground = { heard++ }, isInBackground = { false })
     watch.start()
     watch.stop()
     post(center, UIApplicationDidEnterBackgroundNotification)

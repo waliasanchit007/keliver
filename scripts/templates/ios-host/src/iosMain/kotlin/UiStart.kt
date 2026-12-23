@@ -189,13 +189,19 @@ internal class AppBackgroundWatch(
   private val center: NSNotificationCenter = NSNotificationCenter.defaultCenter,
   private val onBackground: () -> Unit,
   private val onForeground: () -> Unit = {},
+  /** The app's real state when the watch starts (a test injects it): no scene of the app in the foreground is the background. */
+  private val isInBackground: () -> Boolean = { !sceneInForeground() },
 ) {
   private var inBackground = false
   private var observers: List<NSObjectProtocol>? = null
 
-  /** Starts watching; a second call adds nothing. */
+  /**
+   * Starts watching, from the application's real state (a watch made while the app is in the background hears its first
+   * return); a second call adds nothing.
+   */
   fun start() {
     if (observers != null) return
+    inBackground = isInBackground()
     observers = listOf(
       // A null queue: the block runs where the notification is posted (UIKit: the main thread).
       center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, null) { _ ->
