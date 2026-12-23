@@ -4951,7 +4951,41 @@ are also restorable, so the host sends them settled from the first frame (a firs
 own (the lazy window tells the state how to find one). `GridLayoutInfoTest` compares every value with Compose's own grids after each scripted scroll; "load more" on a grid of 3 columns
 reports 10 times in 60 frames. The lock: two more remote members at the same level 33.
 
-**Left, and each needs the host before the 0.5.0 freeze.** `ScrollState.value`/`maxValue`/`canScroll*`/`viewportSize`/`isScrollInProgress` (still compile errors naming the reason): a
-scroll modifier's event carries no payload, so its report needs a new report channel on `verticalScroll`/`horizontalScroll`, and every other widget that takes a `ScrollState` has to
-report too, or a read of a state bound only there is silently old (about 1.5 agent-days). The pager's `layoutInfo` (the same `jsonFields` route, about 0.3 day). `scrollBy` on grids,
-pagers and `ScrollState` (about 0.5 day). Un-observing needs no host change.
+**Since closed (§45.9):** `ScrollState`, the pager's `layoutInfo` and `scrollBy` everywhere. Only un-observing is left, and it needs no host change.
+
+### 45.9 `ScrollState` as in Compose, and the rest of the scroll states (`feat/scroll-positions`, extras level 9)
+
+**The places that take a `ScrollState`** (all from the generated code): `verticalScroll`, `horizontalScroll`, `scrollable(ScrollState, …)`, the state-based
+`BasicTextField`, `TextField` and `OutlinedTextField` (`scrollState`), and the overlays group's `DropdownMenu` and `ExposedDropdownMenu`. The scrollable tab rows
+are compile errors. A scroll modifier's event carries no payload, and a widget would need its own report property, so the report is one hand-written element that
+every one of these adds to its chain: `ExtraScrollStateReport` (tag 522), with the state's `RemoteObjectWire` as JSON (never stored: a replayed frame has no
+guest and runs no command), the guest state's id, and the event handle. The generator adds it (`scrollStateReport(state)`), so no place can be forgotten. It is
+`@HostReport`, so its events are not input to the frame recorder.
+
+**One host state.** The host keys the real `ScrollState` by the guest's id (`HostRemoteObjects.scrollStates`): every place that takes the guest's state shares it,
+as in Compose. The first report element of a state reports and runs commands. A state shown again (its places all left and came back) starts where the last report
+said (`ScrollStateWire.initial`), and `rememberScrollState` saves that position.
+
+**Fields.** `value` and the three booleans are one field (`value * 8 + flags`, so one frame moves one word), `maxValue` and `viewportSize` two more. Each is a
+word `payload * 8 + kind` on the modifier's event, then the handle: 2 events per scrolled frame, and 0 when nothing reads and nothing scrolls. The
+settled values are sent once the state is first shown and each time it has been still for 300 ms, so a first read in a handler is right. A field a composition
+reads is observed for the state's life. **A first read of an unwatched field during a scroll** answers the last settled value, so it is at most the scroll's
+length plus 300 ms old; the KDoc says so. The words are not dropped for a slow guest as a `RemoteReport` is: a modifier event is an `Int`, and the backlog is
+what every modifier event has.
+
+**Commands.** `scrollTo`, `animateScrollTo(value, animationSpec)`, `scrollBy` and `animateScrollBy(value, animationSpec)` return when the host's call has, with
+what it consumed. `scrollBy` and `animateScrollBy` on lists, grids, the pager and `ScrollState` are one host command (`ScrollByMembers`), run on the real
+`ScrollableState`. A call while nothing shows a `ScrollState` falls back to the property's command (`scrollTo`, as before) or throws (`scrollBy`), as a list's
+command does. A host without the element (the prototype group `gatea`) keeps the property's commands, and its guest's `ScrollState` reads stay at `initial`:
+that group is not published.
+
+**Pager.** `PagerState.layoutInfo` crosses by the grids' `jsonFields` route: the pages' indices and offsets, `pageSize`, `pageSpacing`, the viewport and paddings.
+`PageInfo.key` is the index (a pager's `key` lambda is not in the generated API).
+
+**Un-observing (designed, not built; guest only).** A field stays observed for its state's life. To drop it, `RemoteObject.read` would keep, per field, the
+`Snapshot` read observers that read it: Compose has no public signal that a state lost its last reader, so the guest must track readers itself (a
+`derivedStateOf` per field with a `DisposableEffect` in the reading composition does not see reads in handlers or `snapshotFlow`). It is more than half a day
+and needs no host change: `observed` is already what the host reads each frame.
+
+**Compared with real Compose** (`ScrollStateReportTest`, `PagerScrollTest`): the host state is Compose's own, read through the real protocol, and each value and each
+command's consumed amount is compared after scripted scrolls.
