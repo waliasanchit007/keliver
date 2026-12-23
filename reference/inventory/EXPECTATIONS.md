@@ -61,8 +61,13 @@ emulator by its author), and reads the host's `cachedFrame: <event>` debug lines
 | id | action | expected |
 |---|---|---|
 | C0 | the host with the switch on (accounts `NONE`) builds, and installs with its data cleared; the marked bundle publishes | build, install and publish succeed |
-| C1 | first start, nothing stored | `cachedFrame: miss:…`, then `cachedFrame: written:<bytes>` with bytes > 0 at the screen's ready; no `failed:` and no `skipped:` line |
+| C1 | first start at the **stock summary** (`logic/StockSummary.kt`: `Text`, `Column`, `Spacer`; not the list, see below), nothing stored | `cachedFrame: miss:…`, then `cachedFrame: written:<bytes>` with bytes > 0 at the screen's ready; no `failed:` and no `skipped:` line |
 | C2 | second start, the same release | `cachedFrame: hit` and `cachedFrame: shown` **before** the first `codeLoadSuccess`; `cachedFrame: handOff:Ready` after it; no `failed:`, no `loadingHandOff:` line |
+| C3 | the app's real start, the **stock list**, as the marked root, on a host with its data cleared | `cachedFrame: miss:…`, then `cachedFrame: skipped:notReplayable:widget:<tag> (StyledText, not @Replayable)`: the host names the widget in words; no `written:` line |
+
+Why the summary and not the list or the item screen: both use `StyledText`, the app's own component (schema tag 100, not `@Replayable`), and the first run on an
+emulator (run 51248238383) failed C1 and C2 with `skipped:notReplayable:widget:100000001` for that reason. The rule is right; the row had the wrong screen. The JVM test
+compiles a stand-in for `StyledText` (core `Text`), so it records the list and the item screen, which the device never will until the component is `@Replayable`.
 
 `hit` is a read (the loading screen reads the frame under every start mode, even one that forbids drawing it); `shown` is logged once per start
 at the frame's first draw, so C2's order on `shown` is the proof that a stored frame was composed and drawn while the guest's code was still

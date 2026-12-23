@@ -1350,9 +1350,19 @@ you decide. A frame is deleted when the session changes, when the app's build ch
 whatever the guest asks), and with `KeliverCachedFrames.clear(route)` for data your native screens change. Frames live in the app's
 no-backup storage, are never logged, and never leave the device.
 
-**A screen with a search field records no frame yet** (the text field is not replayable until NF5 decision 14 lands in the product groups'
-rules, MS4-36 slice 2): the recorder says `skipped:notReplayable…` and the live screen draws as before. A screen whose guest sends an event
-(a tap, a TalkBack action, a tap in a dialog) before its `ready` also records nothing (`input`).
+**Which start screens can be saved.** The host saves a screen's first frame only when everything on it is something the frame can draw again
+without your code. What stops a screen: a **dialog, bottom sheet, menu, tooltip or picker**, and the **search bars** (`SearchBar`,
+`DockedSearchBar`: windows or live input, never saved); **your own component** (a `@KeliverAppComponent` such as a `StyledText`: its widget is
+not `@Replayable` in your schema, so the whole screen is refused); a **list, grid or pager that is not at its top** or whose position the host
+cannot read yet (every grid and pager today); a widget that holds a host handle (a top bar with `scrollBehavior`, a drawer, pull-to-refresh);
+and any **tap, TalkBack action or typing before the screen's `ready`**. A plain **text field** is saved EMPTY (a typed or pre-filled text is
+never stored): the frame draws the field with its label and no text, so a field that starts with text jumps at the swap. A refused screen is
+not an error: it draws live as before, and the next start looks the same as it does today. **How to see it:** in a Debug build the host logs one
+line per start, `cachedFrame: skipped:notReplayable:widget:<tag> (<Name>, not @Replayable)`, naming the first widget the recorder met that it
+cannot draw (`<Name>` is the widget or your component's name, as you wrote it); `cachedFrame: written:<bytes>` means the frame was saved, and
+`cachedFrame: hit`, then `shown`, on the next start means it was drawn while the code loaded. A release build logs nothing. The reference app's
+own start, the stock list, is refused for its `StyledText` (the row C3 in `reference/inventory/EXPECTATIONS.md`); its `StockSummary` screen
+(plain `Text`, `Column`, `Spacer`) is saved (C1, C2).
 
 ## 3. Your own production iOS host
 

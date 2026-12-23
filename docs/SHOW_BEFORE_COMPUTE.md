@@ -781,7 +781,8 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
 - *The host test* (`TemplateCachedFrameHostTest`, in keliver-compose-core-composeui's JVM tests, compiling the template's two files and the
   reference app's `inventory.kt` and `item.kt` as written): start 1 records the item screen at `ready` and start 2 draws the stored frame over a
   live tree that has had no batch: 0 differing pixels against start 1's live screen and against start 2's own live screen after the swap; the
-  inventory list records nothing (`skipped:notReplayable…`, its search field), the start table's `parallel` `LOAD_NAMED` drop and `network-first`
+  inventory list records its frame there (its search field replays empty since MS4-36 2c; the test stands in for `StyledText` with core `Text`, and on a device the
+  app's own `StyledText` is refused, `skipped:notReplayable:widget:100000001 (StyledText, …)`, which the CI row C3 reads), the start table's `parallel` `LOAD_NAMED` drop and `network-first`
   cases, a `codeLoadSuccess` of another release, and the session's fail-closed behaviour. A host on a real device is what only the A12 run proves.
 
 **As built (A5, template wiring; the PR "New apps show their last first frame at start (0.5 templates)").**
