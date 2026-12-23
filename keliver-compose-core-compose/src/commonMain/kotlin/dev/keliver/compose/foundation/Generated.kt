@@ -11,6 +11,8 @@ import dev.keliver.compose.core.compose.GenBorder2Impl
 import dev.keliver.compose.core.compose.GenBorder3Impl
 import dev.keliver.compose.core.compose.GenClickable1Impl
 import dev.keliver.compose.core.compose.GenClickable2Impl
+import dev.keliver.compose.core.compose.GenCombinedClickable1Impl
+import dev.keliver.compose.core.compose.GenCombinedClickable2Impl
 import dev.keliver.compose.core.compose.GenFocusGroup1Impl
 import dev.keliver.compose.core.compose.GenFocusable1Impl
 import dev.keliver.compose.core.compose.GenHorizontalScroll1Impl
@@ -101,6 +103,37 @@ public fun dev.keliver.compose.ui.Modifier.clickable(
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
   return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable2Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
+}
+/** Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.combinedClickable(
+  enabled: kotlin.Boolean = true,
+  onClickLabel: kotlin.String? = null,
+  role: dev.keliver.compose.ui.semantics.Role? = null,
+  onLongClickLabel: kotlin.String? = null,
+  onLongClick: (() -> kotlin.Unit)? = null,
+  onDoubleClick: (() -> kotlin.Unit)? = null,
+  hapticFeedbackEnabled: kotlin.Boolean = true,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  onClick: () -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierEventListElement(listOfNotNull(onLongClick, onDoubleClick, onClick)) { handles -> var next = 0; val handle_onLongClick = if (onLongClick != null) handles[next++] else 0; val handle_onDoubleClick = if (onDoubleClick != null) handles[next++] else 0; val handle_onClick = handles[next++]; GenCombinedClickable1Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onLongClickLabel = onLongClickLabel ?: "", onLongClickLabelIsDefault = onLongClickLabel == null, onLongClick = handle_onLongClick, onLongClickIsDefault = onLongClick == null, onDoubleClick = handle_onDoubleClick, onDoubleClickIsDefault = onDoubleClick == null, hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = handle_onClick) })
+}
+/** Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.combinedClickable(
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource?,
+  indication: dev.keliver.compose.foundation.Indication?,
+  enabled: kotlin.Boolean = true,
+  onClickLabel: kotlin.String? = null,
+  role: dev.keliver.compose.ui.semantics.Role? = null,
+  onLongClickLabel: kotlin.String? = null,
+  onLongClick: (() -> kotlin.Unit)? = null,
+  onDoubleClick: (() -> kotlin.Unit)? = null,
+  hapticFeedbackEnabled: kotlin.Boolean = true,
+  onClick: () -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierEventListElement(listOfNotNull(onLongClick, onDoubleClick, onClick)) { handles -> var next = 0; val handle_onLongClick = if (onLongClick != null) handles[next++] else 0; val handle_onDoubleClick = if (onDoubleClick != null) handles[next++] else 0; val handle_onClick = handles[next++]; GenCombinedClickable2Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onLongClickLabel = onLongClickLabel ?: "", onLongClickLabelIsDefault = onLongClickLabel == null, onLongClick = handle_onLongClick, onLongClickIsDefault = onLongClick == null, onDoubleClick = handle_onDoubleClick, onDoubleClickIsDefault = onDoubleClick == null, hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = handle_onClick) })
 }
 /** Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @androidx.compose.runtime.Stable
@@ -284,14 +317,6 @@ public fun checkScrollableContainerConstraints(constraints: Any?, orientation: A
 @Deprecated("Keliver: `clipScrollableContainer` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.clipScrollableContainer(orientation: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `combinedClickable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.combinedClickable(enabled: Any? = null, onClickLabel: Any? = null, role: Any? = null, onLongClickLabel: Any? = null, onLongClick: Any? = null, onDoubleClick: Any? = null, hapticFeedbackEnabled: Any? = null, interactionSource: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `combinedClickable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.combinedClickable(interactionSource: Any?, indication: Any?, enabled: Any? = null, onClickLabel: Any? = null, role: Any? = null, onLongClickLabel: Any? = null, onLongClick: Any? = null, onDoubleClick: Any? = null, hapticFeedbackEnabled: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `contextMenuOpenDetector` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

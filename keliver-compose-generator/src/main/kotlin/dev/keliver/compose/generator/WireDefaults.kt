@@ -94,7 +94,13 @@ internal fun modifierProps(m: Plan.Generated): List<Triple<String, String, Strin
         add(Triple(p.name, TypeMap.wireType(p.type, literal == "null"), literal))
         if (c.defaultCase == DefaultCase.EXPRESSION) add(Triple("${p.name}IsDefault", "kotlin.Boolean", null))
       }
-      ParamKind.EVENT -> add(Triple(p.name, "kotlin.Int", null))
+      ParamKind.EVENT -> if (p.type.nullable && m.params.count { it.kind == ParamKind.EVENT } > 1) {
+        // Design §46: an optional event (`combinedClickable`'s `onLongClick`): a handle, and a flag that says there is none (an older bundle sends neither).
+        add(Triple(p.name, "kotlin.Int", "0"))
+        add(Triple("${p.name}IsDefault", "kotlin.Boolean", "true"))
+      } else {
+        add(Triple(p.name, "kotlin.Int", null))
+      }
       else -> {}
     }
   }

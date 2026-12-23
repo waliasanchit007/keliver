@@ -721,6 +721,7 @@ class Emitter(
     val animated = animatedParams(p)
     append(animatedPrologue(animated))
     genericWireImports(p, imports)
+    val manyEvents = p.params.count { it.kind == ParamKind.EVENT } > 1
     val args = buildList {
       for (c in p.params) {
         val n = c.param.name
@@ -751,7 +752,12 @@ class Emitter(
           } else {
             add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
           }
-          ParamKind.EVENT -> add("$n = handle")
+          ParamKind.EVENT -> if (manyEvents) {
+            add("$n = handle_$n")
+            if (c.param.type.nullable) add("${n}IsDefault = $n == null")
+          } else {
+            add("$n = handle")
+          }
           else -> {}
         }
       }
@@ -761,7 +767,17 @@ class Emitter(
     val event = p.params.firstOrNull { it.kind == ParamKind.EVENT }
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
     val before = animated.joinToString("") { "then(animated_${it.param.name})." }
-    if (event != null) {
+    if (manyEvents) {
+      // Design §46: `combinedClickable`'s click, long click and double click: one element holds the lambdas that are present, and
+      // the handles it was given go to their events in order (an absent event has none, and its flag says so).
+      val events = p.params.filter { it.kind == ParamKind.EVENT }
+      val lambdas = events.joinToString(", ") { it.param.name }
+      val takes = events.joinToString("; ") { c ->
+        val n = c.param.name
+        if (c.param.type.nullable) "val handle_$n = if ($n != null) handles[next++] else 0" else "val handle_$n = handles[next++]"
+      }
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventListElement(listOfNotNull($lambdas)) { handles -> var next = 0; $takes; $construct })\n}\n")
+    } else if (event != null) {
       // A modifier's event travels as a bare handle, with no arguments (MS4-12). The one with an
       // argument is `toggleable`'s `onValueChange(Boolean)`: Compose calls it with the negation of
       // the `value` it was composed with, so the guest says so.
@@ -1582,6 +1598,17 @@ class Emitter(
         }
         // Design §46: Compose's parameter, which the guest accepted and the host answers with its own (`interactionSource`, no `indication`).
         ParamKind.CONST -> args += "$n = ${TypeMap.hostConstants.getValue("${d.spec}#$n")}"
+        // Design §46: one of several events (`combinedClickable`): a handle each, and an optional one is null when its flag says so.
+        ParamKind.EVENT if mod.params.count { it.kind == ParamKind.EVENT } > 1 -> {
+          locals += "val handle_$n = e.$n"
+          val send = "{ owner?.modifierEventSink?.invoke(handle_$n) }"
+          val lambda = if (revealsClicks && d.kind == DeclKind.MODIFIER && d.name == "combinedClickable" && n == "onClick") {
+            "{ reveal.click { owner?.modifierEventSink?.invoke(handle_$n) } }"
+          } else {
+            send
+          }
+          args += if (t.nullable) "$n = if (e.${n}IsDefault) null else ($lambda)" else "$n = $lambda"
+        }
         ParamKind.EVENT -> {
           locals += "val handle = e.$n"
           val arg = t.functionParams.singleOrNull()
@@ -1591,6 +1618,7 @@ class Emitter(
             locals += "val report = rememberHostWords(owner)"
             "$n = { a -> report.send(handle, HostWords.of(a)) }"
           } else if (revealsClicks && d.kind == DeclKind.MODIFIER && d.name == "clickable" && n == "onClick") {
+            // (`combinedClickable`'s onClick is the same mark: it has several events, so it takes the branch above.)
             // NF5 B4c: the one lambda Compose calls for a real click of this row; `reveal` is the chain's mark, or null (then plain).
             "$n = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }"
           } else {

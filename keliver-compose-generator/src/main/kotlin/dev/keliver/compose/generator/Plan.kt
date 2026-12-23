@@ -583,7 +583,9 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
     when {
       blocking != null -> Plan.ErrorStub(decl, params, dropMessage(config, blocking))
       decl.kind == DeclKind.WIDGET && !decl.isComposable -> Plan.ErrorStub(decl, params, "Keliver: not a composable widget.")
-      params.count { it.kind == ParamKind.EVENT } > 1 && decl.kind != DeclKind.WIDGET ->
+      // Design §46: several `() -> Unit` events cross (`combinedClickable`'s click, long click and double click); one with an argument does not.
+      params.count { it.kind == ParamKind.EVENT } > 1 && decl.kind != DeclKind.WIDGET &&
+        !params.filter { it.kind == ParamKind.EVENT }.all { it.param.type.functionParams.isEmpty() } ->
         Plan.ErrorStub(decl, params, "Keliver: a modifier with more than one lambda is Gate B ($DESIGN §8).")
       else -> {
         val probe = Plan.Generated(decl, LockEntry(0, "", emptyMap(), 0), params)

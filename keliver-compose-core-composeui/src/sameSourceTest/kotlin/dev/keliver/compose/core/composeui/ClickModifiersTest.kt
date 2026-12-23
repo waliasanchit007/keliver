@@ -28,7 +28,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -42,6 +44,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /**
  * Clicks with a role, a label and no ripple (docs/COMPOSE_GENERATOR_DESIGN.md §46): `Modifier.clickable(onClickLabel, role)`, `clickable(interactionSource,
@@ -73,7 +76,11 @@ class ClickModifiersTest {
 
   private companion object {
     const val PUMPS = 8
-    val TAGS = listOf("labelled", "plain", "noRipple", "withSource", "selectable", "toggleable", "tri", "selectableNoRipple")
+    const val DOUBLE_TAP_WAIT_MS = 600L
+    val TAGS = listOf(
+      "labelled", "plain", "noRipple", "withSource", "selectable", "toggleable", "tri", "selectableNoRipple",
+      "combined", "comboClickOnly", "comboNoRipple",
+    )
   }
 
   /** Runs [block] on the native panel (host null) or on the guest's, inside a 200 x 130 slot. */
@@ -81,7 +88,7 @@ class ClickModifiersTest {
     val host = if (guest) guestOnHost { GuestClicksPanel() }.also { hosts += it } else null
     setContent {
       Theme {
-        Box(Modifier.size(200.dp, 130.dp).testTag("slot")) {
+        Box(Modifier.size(200.dp, 200.dp).testTag("slot")) {
           if (host != null) host.root.Render(null) else NativeClicksPanel()
         }
       }
@@ -136,8 +143,11 @@ class ClickModifiersTest {
     fun taps(guest: Boolean): List<String> {
       val seen = mutableListOf<String>()
       run(guest) { host ->
+        seen += "start: ${counts()}"
         for (tag in TAGS) {
           onNodeWithTag(tag).performClick()
+          // `combinedClickable` with a double click waits for the double-tap timeout before it is a click.
+          mainClock.advanceTimeBy(DOUBLE_TAP_WAIT_MS)
           settle(host)
           seen += "$tag: ${counts()} | ${describe(tag)}"
         }
@@ -147,7 +157,7 @@ class ClickModifiersTest {
     val native = taps(false)
     val guest = taps(true)
     assertEquals(native, guest)
-    assertNotEquals("counts 0 0 0 0 false false Off", guest.last().substringAfter(": ").substringBefore(" |"), "the taps changed state")
+    assertNotEquals(guest.first().substringAfter(": "), guest.last().substringAfter(": ").substringBefore(" |"), "the taps changed state")
   }
 
   @Test fun aPressedElementWithNoIndicationShowsNoRipple() {
@@ -175,10 +185,47 @@ class ClickModifiersTest {
     assertEquals(differingPixels(nativeRest, nativeDown, "click-modifiers/ripple-native-diff.png") > 0, true)
   }
 
-  @Suppress("unused")
-  private fun unusedLongAndDouble(c: ComposeUiTest) {
-    // Long and double click are combinedClickable's (ClickModifiersTest's second half).
-    c.onNodeWithTag("x").performTouchInput { longClick() }
-    c.onNodeWithTag("x").performTouchInput { doubleClick() }
+  @Test fun aLongPressAndADoubleTapReachTheirOwnHandlers() {
+    fun gestures(guest: Boolean): List<String> {
+      val seen = mutableListOf<String>()
+      run(guest) { host ->
+        fun step(label: String, tag: String, input: TouchInjectionScope.() -> Unit) {
+          onNodeWithTag(tag).performTouchInput(input)
+          // A click that may become a double click waits for the double-tap timeout before it is a click.
+          mainClock.advanceTimeBy(DOUBLE_TAP_WAIT_MS)
+          settle(host)
+          seen += "$label: ${counts()}"
+        }
+        step("long press, all three handlers", "combined") { longClick() }
+        step("double tap, all three handlers", "combined") { doubleClick() }
+        step("tap, all three handlers", "combined") { click() }
+        step("long press, click only", "comboClickOnly") { longClick() }
+        step("double tap, click only", "comboClickOnly") { doubleClick() }
+        step("long press, click and long click", "comboNoRipple") { longClick() }
+        step("tap, click and long click", "comboNoRipple") { click() }
+        step("double tap, click and long click", "comboNoRipple") { doubleClick() }
+      }
+      return seen
+    }
+    val native = gestures(false)
+    val guest = gestures(true)
+    assertEquals(native, guest)
+    // Not only equal: each handler ran for its own gesture (the log is `L`ong, `D`ouble, `C`lick in the order they happened).
+    assertTrue(guest[0].endsWith(" L 0 "), guest[0])
+    assertTrue(" LD " in guest[1], guest[1])
+    assertTrue(" LDC " in guest[2], guest[2])
+  }
+
+  @Test fun anElementWithNoLongClickHasNoLongClickAction() {
+    run(true) {
+      assertEquals(
+        "role=null, selected=null, toggle=null, disabled=false, click=null/true, long=null/false",
+        describe("comboClickOnly"),
+      )
+      assertEquals(
+        "role=Button, selected=null, toggle=null, disabled=false, click=Open/true, long=More/true",
+        describe("combined"),
+      )
+    }
   }
 }

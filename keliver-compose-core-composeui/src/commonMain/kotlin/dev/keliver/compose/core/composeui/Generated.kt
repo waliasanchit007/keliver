@@ -21,6 +21,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
@@ -179,6 +180,8 @@ import dev.keliver.compose.core.modifier.GenClickable2
 import dev.keliver.compose.core.modifier.GenClip1
 import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
 import dev.keliver.compose.core.modifier.GenColumnScopeWeight1
+import dev.keliver.compose.core.modifier.GenCombinedClickable1
+import dev.keliver.compose.core.modifier.GenCombinedClickable2
 import dev.keliver.compose.core.modifier.GenDefaultMinSize1
 import dev.keliver.compose.core.modifier.GenFillMaxHeight1
 import dev.keliver.compose.core.modifier.GenFillMaxSize1
@@ -6267,6 +6270,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenBorder3(value: @Composable (Modifier) -> Unit, modifier: GenBorder3) {}
   override fun GenClickable1(value: @Composable (Modifier) -> Unit, modifier: GenClickable1) {}
   override fun GenClickable2(value: @Composable (Modifier) -> Unit, modifier: GenClickable2) {}
+  override fun GenCombinedClickable1(value: @Composable (Modifier) -> Unit, modifier: GenCombinedClickable1) {}
+  override fun GenCombinedClickable2(value: @Composable (Modifier) -> Unit, modifier: GenCombinedClickable2) {}
   override fun GenHorizontalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenHorizontalScroll1) {}
   override fun GenVerticalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenVerticalScroll1) {}
   override fun GenClip1(value: @Composable (Modifier) -> Unit, modifier: GenClip1) {}
@@ -6379,6 +6384,8 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, brush = brush, shape = shape) }
         is GenClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, interactionSource = null, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
         is GenClickable2 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(interactionSource = null, indication = null, enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
+        is GenCombinedClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; m.combinedClickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, interactionSource = null, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) }
+        is GenCombinedClickable2 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; m.combinedClickable(interactionSource = null, indication = null, enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); m.clip(shape = shape) }

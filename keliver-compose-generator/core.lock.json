@@ -2,7 +2,7 @@
   "group": "core",
   "level": 33,
   "nextWidgetTag": 127,
-  "nextModifierTag": 80,
+  "nextModifierTag": 82,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -4176,6 +4176,59 @@
         "enabled": 33,
         "onClickLabel": 33,
         "role": 33,
+        "onClick": 33
+      }
+    },
+    "androidx.compose.foundation/combinedClickable(enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onLongClickLabel:kotlin.String?,onLongClick:(()->kotlin.Unit)?,onDoubleClick:(()->kotlin.Unit)?,hapticFeedbackEnabled:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
+      "tag": 80,
+      "name": "GenCombinedClickable1",
+      "params": {
+        "enabled": 1,
+        "onClickLabel": 2,
+        "role": 3,
+        "onLongClickLabel": 4,
+        "onLongClick": 5,
+        "onDoubleClick": 6,
+        "hapticFeedbackEnabled": 7,
+        "interactionSource": 8,
+        "onClick": 9
+      },
+      "since": 33,
+      "wire": {
+        "enabled": 33,
+        "onClickLabel": 33,
+        "role": 33,
+        "onLongClickLabel": 33,
+        "onLongClick": 33,
+        "onDoubleClick": 33,
+        "hapticFeedbackEnabled": 33,
+        "onClick": 33
+      }
+    },
+    "androidx.compose.foundation/combinedClickable(interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,indication:androidx.compose.foundation.Indication?,enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onLongClickLabel:kotlin.String?,onLongClick:(()->kotlin.Unit)?,onDoubleClick:(()->kotlin.Unit)?,hapticFeedbackEnabled:kotlin.Boolean,onClick:()->kotlin.Unit)": {
+      "tag": 81,
+      "name": "GenCombinedClickable2",
+      "params": {
+        "interactionSource": 1,
+        "indication": 2,
+        "enabled": 3,
+        "onClickLabel": 4,
+        "role": 5,
+        "onLongClickLabel": 6,
+        "onLongClick": 7,
+        "onDoubleClick": 8,
+        "hapticFeedbackEnabled": 9,
+        "onClick": 10
+      },
+      "since": 33,
+      "wire": {
+        "enabled": 33,
+        "onClickLabel": 33,
+        "role": 33,
+        "onLongClickLabel": 33,
+        "onLongClick": 33,
+        "onDoubleClick": 33,
+        "hapticFeedbackEnabled": 33,
         "onClick": 33
       }
     },

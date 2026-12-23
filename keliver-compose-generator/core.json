@@ -63,6 +63,8 @@
     "androidx.compose.foundation.border(width,brush,shape)",
     "androidx.compose.foundation.clickable(enabled,onClickLabel,role,interactionSource,onClick)",
     "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)",
+    "androidx.compose.foundation.combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)",
+    "androidx.compose.foundation.combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)",
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.foundation.horizontalScroll(state,overscrollEffect,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.foundation.verticalScroll(state,enabled,flingBehavior,reverseScrolling)",
@@ -354,6 +356,9 @@
     "androidx.compose.material3.carousel.CarouselState|initialItem=currentItem"
   ],
   "hostConstants": {
+    "androidx.compose.foundation.combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)#indication": "null",
     "androidx.compose.foundation.clickable(enabled,onClickLabel,role,interactionSource,onClick)#interactionSource": "null",
     "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)#interactionSource": "null",
     "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)#indication": "null",

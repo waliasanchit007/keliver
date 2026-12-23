@@ -17,6 +17,7 @@ package dev.keliver.compose.core.composeui.clickmodifiers.native
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,9 @@ fun ClicksPanel() {
   var selected by remember { mutableStateOf(false) }
   var on by remember { mutableStateOf(false) }
   var tri by remember { mutableStateOf(ToggleableState.Off) }
+  var combined by remember { mutableStateOf("") }
+  var clickOnly by remember { mutableIntStateOf(0) }
+  var comboNoRipple by remember { mutableStateOf("") }
   val source = remember { MutableInteractionSource() }
   Column {
     Row {
@@ -73,7 +77,24 @@ fun ClicksPanel() {
       )
       Box1("selectableNoRipple", Modifier.selectable(selected = selected, interactionSource = null, indication = null, role = Role.Tab) { selected = !selected })
     }
-    Text("counts $labelled $plain $noRipple $withSource $selected $on $tri", modifier = Modifier.testTag("counts"))
+    Row {
+      Box1(
+        "combined",
+        Modifier.combinedClickable(
+          onClickLabel = "Open",
+          role = Role.Button,
+          onLongClickLabel = "More",
+          onLongClick = { combined += "L" },
+          onDoubleClick = { combined += "D" },
+        ) { combined += "C" },
+      )
+      Box1("comboClickOnly", Modifier.combinedClickable { clickOnly++ })
+      Box1(
+        "comboNoRipple",
+        Modifier.combinedClickable(interactionSource = source, indication = null, onLongClick = { comboNoRipple += "L" }) { comboNoRipple += "C" },
+      )
+    }
+    Text("counts $labelled $plain $noRipple $withSource $selected $on $tri $combined $clickOnly $comboNoRipple", modifier = Modifier.testTag("counts"))
   }
 }
 

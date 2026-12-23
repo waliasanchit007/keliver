@@ -99,6 +99,24 @@ public class ModifierEventPairElement(
   override fun hashCode(): Int = 31 * first.hashCode() + second.hashCode()
 }
 
+/**
+ * A lambda modifier with several lambdas, some of them optional (`combinedClickable`'s click, long click and double click; design §46):
+ * [lambdas] are the ones that are present, and [factory] is given one handle each, in order. Equal when the same lambda instances are
+ * there in the same order and the wire element (`factory` with zero handles) is equal, as for [ModifierEventPairElement].
+ */
+public class ModifierEventListElement(
+  public val lambdas: List<() -> Unit>,
+  public val factory: (handles: IntArray) -> Modifier.Element,
+) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean =
+    other is ModifierEventListElement &&
+      other.lambdas.size == lambdas.size &&
+      other.lambdas.indices.all { other.lambdas[it] === lambdas[it] } &&
+      other.factory(IntArray(lambdas.size)) == factory(IntArray(lambdas.size))
+
+  override fun hashCode(): Int = lambdas.fold(1) { h, l -> 31 * h + l.hashCode() }
+}
+
 /** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
 public class BlockRecording(public val json: String, public val readSize: Boolean)
 
@@ -551,6 +569,7 @@ private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
   modifier.forEach {
     if (it is ModifierEventElement ||
       it is ModifierEventPairElement ||
+      it is ModifierEventListElement ||
       it is ModifierRecordedElement ||
       it is ModifierNeedsFeature ||
       it is ModifierGuestConnectionElement
@@ -650,6 +669,14 @@ private fun split(
         val first = slot(element::class to 0, e.first)
         val second = slot(element::class to 1, e.second)
         if (first != provisionalFirst || second != provisionalSecond) element = e.factory(first, second)
+        element
+      }
+      is ModifierEventListElement -> {
+        val index = lambdas.size
+        val provisional = IntArray(e.lambdas.size) { gens.handleAt(index + it) }
+        var element = e.factory(provisional)
+        val handles = IntArray(e.lambdas.size) { slot(element::class to it, e.lambdas[it]) }
+        if (!handles.contentEquals(provisional)) element = e.factory(handles)
         element
       }
       is ModifierRecordedElement -> {

@@ -213,6 +213,8 @@ import dev.keliver.schema.StyleToken
     GenBorder3::class,
     GenClickable1::class,
     GenClickable2::class,
+    GenCombinedClickable1::class,
+    GenCombinedClickable2::class,
     GenHorizontalScroll1::class,
     GenVerticalScroll1::class,
     GenClip1::class,
@@ -2606,6 +2608,44 @@ public data class GenClickable2(
   @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
   @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
   @NotData val roleIsDefault: kotlin.Boolean = true,
+  @NotData val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
+@Replayable
+@Modifier(80)
+public data class GenCombinedClickable1(
+  val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  val onLongClickLabel: kotlin.String = "",
+  @NotData val onLongClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val onLongClick: kotlin.Int = 0,
+  @NotData val onLongClickIsDefault: kotlin.Boolean = true,
+  @NotData val onDoubleClick: kotlin.Int = 0,
+  @NotData val onDoubleClickIsDefault: kotlin.Boolean = true,
+  val hapticFeedbackEnabled: kotlin.Boolean = true,
+  @NotData val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
+@Replayable
+@Modifier(81)
+public data class GenCombinedClickable2(
+  val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
+  val onLongClickLabel: kotlin.String = "",
+  @NotData val onLongClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val onLongClick: kotlin.Int = 0,
+  @NotData val onLongClickIsDefault: kotlin.Boolean = true,
+  @NotData val onDoubleClick: kotlin.Int = 0,
+  @NotData val onDoubleClickIsDefault: kotlin.Boolean = true,
+  val hapticFeedbackEnabled: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 

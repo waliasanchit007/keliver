@@ -137,6 +137,8 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `clickable(enabled,onClickLabel,role,interactionSource,onClick)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)` | modifier | none | 0 | its required parameter `interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?` has no representative argument |
 | `clip(shape)` | modifier | full | 1 | no optional parameter: one sample |
+| `combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
+| `combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)` | modifier | none | 0 | its required parameter `interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?` has no representative argument |
 | `defaultMinSize(minWidth,minHeight)` | modifier | full | 2 |  |
 | `fillMaxHeight(fraction)` | modifier | full | 2 |  |
 | `fillMaxSize(fraction)` | modifier | full | 2 |  |
@@ -327,4 +329,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors; not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 
-321 entries: 283 full, 14 partial, 0 defaults only, 24 none (each with its reason); 4 uncovered (no sample and no reason).
+323 entries: 283 full, 15 partial, 0 defaults only, 25 none (each with its reason); 5 uncovered (no sample and no reason).
