@@ -29,7 +29,7 @@ import kotlinx.coroutines.test.runTest
  * The review's fixes for NF5 B2 S4 (PR #545): a listener that throws, `HostLeft`, a gate that cannot wake the driver, the
  * wire of an app with no kinds, and the per-visit counts around a reveal and a nested stack.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindReviewTest {
   private lateinit var current: KindRig
 

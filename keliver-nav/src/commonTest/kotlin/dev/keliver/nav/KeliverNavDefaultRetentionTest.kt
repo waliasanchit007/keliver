@@ -56,7 +56,7 @@ import kotlinx.coroutines.test.runTest
  * retained stack must handle: data changed elsewhere, refresh on return, results, in-flight work,
  * per-route opt-out, stack replacement and deep links, memory pressure.
  */
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class KeliverNavDefaultRetentionTest {
   private sealed interface Route {
     data object Home : Route

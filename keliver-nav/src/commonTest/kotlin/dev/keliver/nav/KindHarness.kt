@@ -41,7 +41,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 
 /** A node of the test tree: what a host would be sent, as plain data. */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class KNode(var name: String) {
   val children = mutableListOf<KNode>()
   var key: String? = null
@@ -90,7 +90,7 @@ internal class KApplier(root: KNode) : AbstractApplier<KNode>(root) {
 }
 
 /** A frame that builds [KNode]s: the container is `stack`, an entry `entry[<state><epoch>]` once it declares, its content root `epoch(<n>)`. */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal object KFrame : KeliverNavKindFrame {
   @Composable
   override fun HostStack(backHandled: Int, onBack: (entryId: String) -> Unit, content: @Composable () -> Unit) {

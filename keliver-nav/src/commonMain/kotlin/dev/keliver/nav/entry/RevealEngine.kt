@@ -20,7 +20,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavReveal
 import dev.keliver.nav.RevealAck
@@ -58,7 +58,7 @@ internal class RevealRecord(
  * visit's first show for a revealed bind. It exists only where a host attached a channel
  * ([KeliverNavController.attachRevealChannel]), so a guest without reveals behaves as before.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class RevealEngine<R : Any>(
   private val controller: KeliverNavController<R>,
   private val channel: RevealChannel,
@@ -274,7 +274,7 @@ internal class RevealEngine<R : Any>(
  * The answer, in the host's own composition (docs/SHOW_BEFORE_COMPUTE.md 3.2): `reveal(t)` writes the record, which
  * schedules this composition even if the click changed nothing; the click has run by then, so the stack says what it did.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 internal fun <R : Any> RevealAnswers(controller: KindController<R>) {
   val engine = controller.reveal ?: return

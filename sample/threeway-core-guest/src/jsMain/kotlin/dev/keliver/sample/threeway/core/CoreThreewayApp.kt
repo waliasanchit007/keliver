@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.sample.threeway.core
 
@@ -24,8 +24,7 @@ import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.platform.testTag
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavDefaults

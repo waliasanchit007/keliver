@@ -22,6 +22,7 @@ import assertk.assertions.isTrue
 import kotlin.test.Test
 
 /** The lock: a tag never changes and is never reused. Change a literal here only to add a row. */
+@OptIn(KeliverFrameMarksApi::class)
 class FrameCacheTagsTest {
   @Test fun assignedTagsAreLocked() {
     assertThat(FrameCacheTags.CACHED_FRAME).isEqualTo(-4_600_001)

@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import dev.keliver.compose.core.compose.extraRevealBack
 import dev.keliver.compose.material3.IconButton
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 
 /**
  * For a CUSTOM shell only: the shell's own back button (NF5 B4d, docs/SHOW_BEFORE_COMPUTE.md 3.2). While the host shows a revealed
@@ -33,7 +33,7 @@ import dev.keliver.nav.ExperimentalKeliverNavKindApi
  * A screen built on core's `TopAppBar` family writes nothing: the host takes a tap on the `navigationIcon` slot as back. An ordinary
  * modifier function, like `revealsPrepared`: the mark travels with the widget, and a host that does not reveal ignores it.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun Modifier.revealBack(): Modifier = extraRevealBack()
 
 /**
@@ -41,7 +41,7 @@ public fun Modifier.revealBack(): Modifier = extraRevealBack()
  * is false, as the button does nothing then either). [onClick] is
  * the ordinary back (`nav.pop()`): it runs in a live screen, and in the shell the host takes the tap as back before the guest could.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun KeliverNavBackButton(
   onClick: () -> Unit,

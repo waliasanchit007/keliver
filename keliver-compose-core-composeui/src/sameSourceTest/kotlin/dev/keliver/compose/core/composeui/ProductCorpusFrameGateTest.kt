@@ -57,6 +57,7 @@ import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocolAdapter
 import dev.keliver.protocol.host.UiChange
 import dev.keliver.treehouse.FrameKey
+import dev.keliver.treehouse.FrameRead
 import dev.keliver.treehouse.FrameRecorder
 import dev.keliver.treehouse.FrameRecording
 import dev.keliver.treehouse.FrameRelease
@@ -70,8 +71,9 @@ import dev.keliver.treehouse.LateHostedWidgets
 import dev.keliver.treehouse.RecordingFrameTap
 import dev.keliver.treehouse.RecordingRules
 import dev.keliver.treehouse.RetainedNavigation
+import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.composeui.CachedFrameContent
-import dev.keliver.treehouse.composeui.readCachedFrame
+import dev.keliver.treehouse.composeui.readCachedFrameResult
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import dev.keliver.widget.compose.FrameListening
@@ -257,7 +259,7 @@ class ProductCorpusFrameGateTest {
         }
         val liveHeight = if (heightsOnly) onNodeWithTag("content").fetchSemanticsNode().size.height else 0
         val liveImage = captureToImage()
-        val frame = readCachedFrame(store, "gate", key)
+        val frame = (readCachedFrameResult(store, "gate", key, StateSnapshot.Id(null)) as? FrameRead.Hit)?.frame
         if (frame == null) {
           outcome = "failed: the store gave no frame back"
           return@runSkikoComposeUiTest

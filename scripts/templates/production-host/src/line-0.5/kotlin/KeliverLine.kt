@@ -9,7 +9,7 @@
 @file:OptIn(
   ExperimentalKeliverBackApi::class,
   ExperimentalKeliverHostFeaturesApi::class,
-  ExperimentalKeliverSchemaMismatchApi::class,
+  KeliverSchemaMismatchApi::class,
   KeliverFrameFoldApi::class,
 )
 
@@ -48,7 +48,7 @@ import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.CompositeFrameTap
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.EventListener
-import dev.keliver.treehouse.ExperimentalKeliverSchemaMismatchApi
+import dev.keliver.treehouse.KeliverSchemaMismatchApi
 import dev.keliver.treehouse.FrameAccounts
 import dev.keliver.treehouse.FrameKey
 import dev.keliver.treehouse.FrameObserver

@@ -39,7 +39,7 @@ import kotlinx.coroutines.test.runTest
  * The idle policy (NF5 B3a, docs/SHOW_BEFORE_COMPUTE.md 3.4, decisions 16 and items 18 to 20 of section 11). Time is the test
  * scheduler's virtual clock: nothing here reads the real one, and the rig's call clock stands still.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KeliverNavIdleTest {
   /** The test scheduler's virtual clock as a time source: the gate's timer measures with it, never the real one. */
   private fun TestScope.virtualClock(): TimeSource = object : TimeSource {

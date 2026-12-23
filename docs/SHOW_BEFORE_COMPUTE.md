@@ -689,8 +689,8 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   **a screen with a lazy list would always record `input` once the sink is wired**. The pixel gate passes the
   two tags by hand; generating them is the A1 follow-up, and recording must not be turned on for a schema
   until its `FrameRules` carries them.
-- *`CachedFrameContent`* reads nothing itself: `readCachedFrame(store, cacheName, key, stateSnapshotId)` is
-  the read (a non-null snapshot id gives null: no frame for a restored binding) and the composable draws a
+- *`CachedFrameContent`* reads nothing itself: `readCachedFrameResult(store, cacheName, key, stateSnapshotId)` is
+  the read (a non-null snapshot id gives null: no frame for a restored binding; a `FrameRead.Hit` carries the frame) and the composable draws a
   `StoredFrame` through a fresh `HostProtocolAdapter` with the app's widget system, whose image loader the
   host builds cache-only (nothing here can fetch; the template does that, A5). Events go nowhere. An unknown tag or a failure
   in applying discards the frame (`HandOffReason.Discarded`); it never throws. An overlay as the last

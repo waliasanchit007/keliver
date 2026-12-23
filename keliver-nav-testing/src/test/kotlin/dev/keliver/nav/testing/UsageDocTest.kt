@@ -15,8 +15,7 @@
  */
 @file:Suppress("ktlint:compose:modifier-missing-check") // The document's app root takes no modifier.
 @file:OptIn(
-  ExperimentalKeliverNavKindApi::class,
-  ExperimentalKeliverNavRetentionApi::class,
+  ExperimentalKeliverNavApi::class,
   ExperimentalKeliverHostFeaturesApi::class,
 )
 
@@ -27,8 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.material3.Text
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDefaults
 import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.KeliverNavKind

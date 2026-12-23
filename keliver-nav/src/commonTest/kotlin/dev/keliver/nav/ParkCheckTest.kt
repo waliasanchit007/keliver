@@ -36,7 +36,7 @@ import kotlinx.coroutines.test.runTest
  * dispatchers and is still running once every composition composed the park. The first three are the ones the
  * review of the design asked for first.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class ParkCheckTest {
   private fun TestScope.rig(content: @Composable (KRoute.Profile?, Probe) -> Unit): KindRig {
     lateinit var rig: KindRig

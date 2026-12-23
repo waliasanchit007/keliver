@@ -25,7 +25,7 @@ import kotlinx.coroutines.test.TestScope
  * A host with one profile kind (and, optionally, a second kind for orders) on the test frame, ready for a test. The
  * kind's content is the test's; the screen's inline path is the kind's `Destination`.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class KindRig(
   scope: TestScope,
   features: Set<String> = Container2,

@@ -28,7 +28,7 @@ import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.host.ProtocolMismatchHandler
 
-@OptIn(ExperimentalKeliverSchemaMismatchApi::class)
+@OptIn(KeliverSchemaMismatchApi::class)
 internal class RealEventPublisher(
   listener: EventListener,
 ) : EventPublisher {

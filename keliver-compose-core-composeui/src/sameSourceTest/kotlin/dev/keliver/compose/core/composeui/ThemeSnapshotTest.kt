@@ -53,7 +53,7 @@ import kotlinx.serialization.json.Json
  * MS4-14 (docs/COMPOSE_GENERATOR_DESIGN.md §44): a guest that reads a theme value sees the host's, a host without the
  * snapshot reads the Material 3 baseline, and a theme switch recomposes only the scope that reads.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
 class ThemeSnapshotTest {
   private val hosts = mutableListOf<GuestOnHost>()
 

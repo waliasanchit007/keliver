@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.nav
 
@@ -48,7 +48,7 @@ import androidx.compose.runtime.setValue
  * cleared on cancel (the finger moved away or the press was taken by a scroll). One at a time: a
  * second [prepare] replaces the first.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Stable
 public class KeliverNavPreparation<K : Any> {
   /** The key being composed ahead of its tap, or null. */
@@ -114,7 +114,7 @@ public class KeliverNavPreparation<K : Any> {
  * its entry moves to the top (the host moves its native tree, nothing is created). The host never
  * goes back on its own here: back goes through the guest (use [KeliverNavHost] for host back).
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <K : Any> KeliverPreparedStack(
   keys: List<K>,

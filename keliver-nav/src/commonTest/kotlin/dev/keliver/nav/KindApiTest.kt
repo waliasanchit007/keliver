@@ -24,7 +24,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /** T10: the kind's declaration and I7, the route as an argument: `A?`, and an equal-kind rebind keeps the composition. */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindApiTest {
   private fun TestScope.rig(): KindRig {
     lateinit var rig: KindRig

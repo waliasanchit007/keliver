@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  * NF5 B4f review: the reveal's wire starts with the first marked row. What keliver-nav holds for that is one flag per kind, set by
  * `Modifier.revealsPrepared` (keliver-nav-core-frame) through [KeliverNavKind.noteRevealMark]; the stack's `started` reads it.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class RevealMarkTest {
   private val order = KeliverNavKind.simple<String, String>("order", { it }) { }
   private val profile = KeliverNavKind.simple<String, String>("profile", { it }) { }

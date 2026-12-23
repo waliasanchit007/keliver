@@ -21,7 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** How the data of a kind's screen arrives (docs/nf5-b2/DESIGN.md 3.3). Declared, and checked by the kind's tests (S5). */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public enum class KeliverNavDataArrives {
   /** In the route: everything the screen shows is in its route, so the bind carries the data. */
   Arguments,
@@ -70,7 +70,7 @@ public enum class KeliverNavDataArrives {
  *   Work that needs the item is written `route?.let { LaunchedEffect(it) { … } }`.
  *   An effect keyed on a constant outlives the visit and makes the entry unparkable (the park check disposes it).
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public class KeliverNavKind<R : Any, A : R> internal constructor(
   /** Unique among the kinds of one host. */
   public val id: String,
@@ -148,7 +148,7 @@ public class KeliverNavKind<R : Any, A : R> internal constructor(
      * @param id unique among the kinds of one host.
      * (`paneTitle` comes after `revealable`, so that a call with a positional `match` lambda as its second argument stays the other overload's.)
      */
-    @ExperimentalKeliverNavKindApi
+    @ExperimentalKeliverNavApi
     public inline fun <R : Any, reified A : R> simple(
       id: String,
       dataArrives: KeliverNavDataArrives = KeliverNavDataArrives.Arguments,
@@ -161,13 +161,13 @@ public class KeliverNavKind<R : Any, A : R> internal constructor(
 }
 
 /** What a kind is made of. S1 has the simple plan; S2 adds one for sectioned kinds, with no change to [KeliverNavKind]'s public face. */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal sealed interface KindPlan<A> {
   class Simple<A>(val content: @Composable (A?) -> Unit) : KindPlan<A>
 }
 
 /** The kinds of one [KeliverNavHost]; each owns its `match`. Their ids must be unique. */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public class KeliverNavKinds<R : Any>(vararg kinds: KeliverNavKind<R, *>) {
   internal val kinds: List<KeliverNavKind<R, *>> = kinds.toList()
 
