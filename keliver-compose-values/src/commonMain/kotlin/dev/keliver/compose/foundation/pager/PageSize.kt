@@ -49,6 +49,8 @@ public sealed interface PageSize {
 }
 
 public object PageSizeCodec : JsonCodec<PageSize>("dev.keliver.compose.PageSize") {
+  override fun harmless(): PageSize = PageSize.Fill
+
   override fun toJson(value: PageSize): JsonElement = when (value) {
     PageSize.Fill -> JsonArray(listOf(JsonPrimitive("fill")))
     is PageSize.Fixed -> JsonArray(listOf(JsonPrimitive("fixed"), JsonPrimitive(value.pageSize.value)))

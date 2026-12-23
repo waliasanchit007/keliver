@@ -66,6 +66,8 @@ public sealed interface TextFieldLineLimits {
 }
 
 public object TextFieldLineLimitsCodec : JsonCodec<TextFieldLineLimits>("dev.keliver.compose.TextFieldLineLimits") {
+  override fun harmless(): TextFieldLineLimits = TextFieldLineLimits.Default
+
   override fun toJson(value: TextFieldLineLimits): JsonElement = when (value) {
     TextFieldLineLimits.SingleLine -> JsonArray(listOf(JsonPrimitive("single")))
     is TextFieldLineLimits.MultiLine -> JsonArray(

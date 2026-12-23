@@ -68,6 +68,8 @@ public sealed interface StaggeredGridCells {
 }
 
 public object StaggeredGridCellsCodec : JsonCodec<StaggeredGridCells>("dev.keliver.compose.StaggeredGridCells") {
+  override fun harmless(): StaggeredGridCells = StaggeredGridCells.Fixed(1)
+
   override fun toJson(value: StaggeredGridCells): JsonElement = when (value) {
     is StaggeredGridCells.Fixed -> JsonArray(listOf(JsonPrimitive("f"), JsonPrimitive(value.count)))
     is StaggeredGridCells.Adaptive -> JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive(value.minSize.value)))

@@ -224,6 +224,7 @@ public class SolidColor(public val value: Color) : Brush() {
  * infinite or unspecified is null; a null centre is the shape's centre).
  */
 public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
+  override fun harmless(): Brush = SolidColor(Color.Transparent)
   override fun toJson(value: Brush): JsonElement = value.toJson()
 
   private val KINDS = setOf("s", "l", "r", "w")

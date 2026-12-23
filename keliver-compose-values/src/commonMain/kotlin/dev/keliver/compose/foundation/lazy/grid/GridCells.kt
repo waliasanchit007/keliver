@@ -68,6 +68,8 @@ public sealed interface GridCells {
 }
 
 public object GridCellsCodec : JsonCodec<GridCells>("dev.keliver.compose.GridCells") {
+  override fun harmless(): GridCells = GridCells.Fixed(1)
+
   override fun toJson(value: GridCells): JsonElement = when (value) {
     is GridCells.Fixed -> JsonArray(listOf(JsonPrimitive("f"), JsonPrimitive(value.count)))
     is GridCells.Adaptive -> JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive(value.minSize.value)))

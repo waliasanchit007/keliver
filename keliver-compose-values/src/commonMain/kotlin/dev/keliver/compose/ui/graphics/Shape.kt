@@ -99,6 +99,7 @@ private object Rectangle : Shape() {
 @Stable public val RectangleShape: Shape = Rectangle
 
 public object ShapeCodec : JsonCodec<Shape>("dev.keliver.compose.Shape") {
+  override fun harmless(): Shape = RectangleShape
   override fun toJson(value: Shape): JsonElement = when (value) {
     is RoundedCornerShape -> buildJsonObject { put("rr", corners(value.topStart, value.topEnd, value.bottomEnd, value.bottomStart)) }
     is CutCornerShape -> buildJsonObject { put("cut", corners(value.topStart, value.topEnd, value.bottomEnd, value.bottomStart)) }
