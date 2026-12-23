@@ -205,6 +205,20 @@ fun ThreewayApp(
           selected = it
         },
       )
+    } else if (marks.detailFetch) {
+      // NF5 B5 `detailfetch` (native): a loading look at the tap, the item loaded by id after it.
+      FetchedDetailScreen(
+        id = item.id,
+        api = api,
+        nav = nav,
+        marks = marks,
+        onBack = {
+          marks.mark(NAV_BASE + nav + 1, "click")
+          frameMark(NAV_BASE + nav + 1)
+          nav += 1
+          selected = null
+        },
+      )
     } else if (marks.heavyDetail) {
       HeavyDetailScreen(
         item = item,
@@ -234,7 +248,7 @@ fun ThreewayApp(
 }
 
 @Composable
-private fun ListScreen(
+internal fun ListScreen(
   page: ItemsPage?,
   nav: Int,
   marks: ThreewayMarks,
@@ -299,7 +313,7 @@ private fun StatusChip(status: String) {
 }
 
 @Composable
-private fun DetailScreen(item: Item, nav: Int, marks: ThreewayMarks, onBack: () -> Unit) {
+internal fun DetailScreen(item: Item, nav: Int, marks: ThreewayMarks, onBack: () -> Unit) {
   val hidden = LocalDetailHidden.current
   DisposableEffect(item.id, nav) {
     if (!hidden) marks.composed("detail", NAV_BASE + nav)
@@ -320,13 +334,43 @@ private fun DetailScreen(item: Item, nav: Int, marks: ThreewayMarks, onBack: () 
 }
 
 /**
+ * NF5 B5's `detailfetch`: the detail whose data is not in the list's row. At the tap it shows a header with no
+ * title and a loading line (the shell: no item's data), loads item [id] by id, and shows the ordinary (or heavy) detail
+ * once it is in. [id] null is the prepared shell of a kind, before its bind: it loads nothing. `composed("detail")` is
+ * the data drawn: the loading look reports nothing, so the tap's number is answered by the detail itself.
+ */
+@Composable
+internal fun FetchedDetailScreen(id: Int?, api: ThreewayApi, nav: Int, marks: ThreewayMarks, onBack: () -> Unit) {
+  var item by remember(id) { mutableStateOf<Item?>(null) }
+  LaunchedEffect(id) {
+    if (id != null) item = api.item(id)
+  }
+  val loaded = item
+  if (loaded == null) {
+    // NF5 B5: the loading look is the destination's own first content (a hidden prepared shell reports nothing): the host takes the
+    // first draw of its composition as the destination's first draw, as it takes `composed("detail")`'s for the data.
+    val hidden = LocalDetailHidden.current
+    DisposableEffect(nav, hidden) {
+      if (!hidden) marks.composed("shell", NAV_BASE + nav)
+      onDispose {}
+    }
+    Header("", onBack = onBack)
+    Text("Loading…", Modifier.padding(16.dp), color = Muted, fontSize = 14.sp)
+  } else if (marks.heavyDetail) {
+    HeavyDetailScreen(item = loaded, nav = nav, marks = marks, onBack = onBack)
+  } else {
+    DetailScreen(item = loaded, nav = nav, marks = marks, onBack = onBack)
+  }
+}
+
+/**
  * The heavy detail variant (the `heavy` experiment): a first visit that builds about 100 widgets at
  * once, text only. Header (4), the amount and status (4), a row of four chips (9), four sections of
  * a title and six label/value rows (4 × 19), a row of three buttons (7), the footer (1), in one
  * column (1): 102 widgets. index.html draws the same layout and the same strings.
  */
 @Composable
-private fun HeavyDetailScreen(item: Item, nav: Int, marks: ThreewayMarks, onBack: () -> Unit) {
+internal fun HeavyDetailScreen(item: Item, nav: Int, marks: ThreewayMarks, onBack: () -> Unit) {
   val hidden = LocalDetailHidden.current
   DisposableEffect(item.id, nav) {
     if (!hidden) marks.composed("detail", NAV_BASE + nav)
@@ -409,7 +453,7 @@ private fun Field(label: String, value: String) {
 }
 
 @Composable
-private fun Header(title: String, onBack: (() -> Unit)?) {
+internal fun Header(title: String, onBack: (() -> Unit)?) {
   Row(
     Modifier.fillMaxWidth().height(56.dp).background(Indigo),
     verticalAlignment = Alignment.CenterVertically,

@@ -150,8 +150,8 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) =
       guard { listener.preparedDropped(kind, reason, callIndex) }
 
-    override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) =
-      guard { listener.prepareTooSlow(kind, callIndex, millis) }
+    override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) =
+      guard { listener.prepareTooSlow(kind, callIndex, millis, marked) }
 
     override fun parked(kind: KeliverNavKind<*, *>) = guard { listener.parked(kind) }
 
@@ -262,10 +262,14 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   var callLimitMillis: Long = CALL_LIMIT_MILLIS
 
   /**
-   * Kinds that took more than twice the limit in a call: not prepared again this session (Q6). If the slow call was the
-   * last one, its finished entry is kept for the next tap; otherwise the unfinished entry is dropped.
+   * Kinds marked too slow: [SLOW_PREPARATIONS_TO_MARK] preparations in a row each had a call over twice the limit. Not
+   * prepared again this session (Q6). The slow call that completes the mark keeps a finished entry for the next tap;
+   * an unfinished one is dropped.
    */
   val tooSlow: MutableSet<KeliverNavKind<R, *>> = HashSet()
+
+  /** Preparations in a row, per kind, that had a call over twice the limit; a preparation without one starts it over. */
+  private val slowPreparations = HashMap<KeliverNavKind<R, *>, Int>()
 
   /** True while a call runs: the gate must never be asked then (a test's check). */
   var callRunning: Boolean = false
@@ -390,11 +394,34 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val millis = started.elapsedNow().inWholeMilliseconds
     safe.prepareCall(entry.kind, index, millis)
     if (millis > 2 * callLimitMillis) {
-      // Q6: one call over twice the limit marks the kind for the session. If it was the LAST call the entry is complete:
-      // it is kept for the next tap (a tap pays nothing for it); the kind is only not prepared again.
-      tooSlow += entry.kind
-      safe.prepareTooSlow(entry.kind, index, millis)
-      if (!entry.complete) dispose(entry, KeliverNavDropReason.TooSlow)
+      // Q6 (two strikes, 2026-12-23): a preparation with a call over twice the limit is one strike (however many of its calls
+      // were slow); the kind is marked for the session at the second strike in a row. A slow call is always reported; the
+      // entry that has an unfinished plan is dropped (the kind is prepared again under the usual policy unless marked), a
+      // complete one is kept for the next tap (a tap pays nothing for it).
+      var marked = false
+      // `slowCall` is read only here and in the reset below: it is what makes a preparation ONE strike however many of its calls
+      // were slow. With the two-call plan a slow call either drops the entry or finishes it, so it is false at every slow call
+      // today; it is there for plans with sections (more calls per entry), where a second slow call of one entry must not count twice.
+      if (!entry.slowCall) {
+        entry.slowCall = true
+        val strikes = (slowPreparations[entry.kind] ?: 0) + 1
+        slowPreparations[entry.kind] = strikes
+        if (strikes >= SLOW_PREPARATIONS_TO_MARK) {
+          tooSlow += entry.kind
+          marked = true
+        }
+      }
+      safe.prepareTooSlow(entry.kind, index, millis, marked)
+      if (!entry.complete) {
+        dispose(entry, KeliverNavDropReason.TooSlow)
+        // The second try waits for the NEXT quiet period: a slow call is almost always a busy moment (a cold start, a collection),
+        // and a retry one frame later lands inside it. The drop closes the idle gate, as a guest change does. Without the idle gate
+        // nothing is prepared again at all (`reprepareCandidate`), so there is nothing to hold back.
+        (gate as? KeliverNavIdle)?.slowCallDropped()
+      }
+    } else if (entry.complete && !entry.slowCall) {
+      // A preparation that finished with no slow call: the count starts over.
+      slowPreparations.remove(entry.kind)
     }
     return true
   }
@@ -532,6 +559,9 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
 
     /** A call's limit: 100 ms of guest work on the A12, provisional (docs/nf5-b2/DESIGN.md 3.1). */
     const val CALL_LIMIT_MILLIS: Long = 100L
+
+    /** Preparations in a row with a call over twice the limit that mark a kind too slow (Q6; one slow moment is not enough). */
+    const val SLOW_PREPARATIONS_TO_MARK: Int = 2
 
     /** The calls of a simple kind's plan: C0 (the entry starts) and C1 (its content). */
     const val PLAN_CALLS: Int = 2

@@ -197,6 +197,63 @@ internal fun afterParallelLookup(namedUrl: String?, namedSha256: String?, cached
 internal fun retryAfterShownCache(step: ParallelStep, namedUrl: String?, namedSha256: String?): Pair<String, String>? =
   if (step == ParallelStep.SHOW_CACHED && namedUrl != null && namedSha256 != null) namedUrl to namedSha256 else null
 
+/** How long a first start pauses before it asks the bundle server again ([lookupAgainAfter]). */
+internal const val LOOKUP_AGAIN_PAUSE_MILLIS = 1_000L
+
+/** The least of the lookup's budget worth one more request ([lookupAgainAfter]). */
+internal const val LOOKUP_AGAIN_LEAST_MILLIS = 1_000L
+
+/** How many more times than the first a lookup request is asked ([lookupAgainAfter]). */
+internal const val LOOKUP_ASKS_AGAIN_AT_MOST = 2
+
+/**
+ * A start's lookup request failed in a way another try can change (see [askAgain]): the pause
+ * before asking again, or null to give up now. Only a start with [nothingCached] asks again
+ * (with something cached, the cached release is what a failed lookup shows, and waiting longer
+ * only delays it; with nothing cached, giving up shows "No bundle"), at most
+ * [LOOKUP_ASKS_AGAIN_AT_MOST] times ([askedAgain] so far), and only while [leftMillis] of the
+ * lookup's one budget (LOOKUP_BUDGET_MILLIS) leaves room for a pause and a request.
+ */
+internal fun lookupAgainAfter(nothingCached: Boolean, leftMillis: Long, askedAgain: Int = 0): Long? =
+  if (nothingCached && askedAgain < LOOKUP_ASKS_AGAIN_AT_MOST && leftMillis >= LOOKUP_AGAIN_PAUSE_MILLIS + LOOKUP_AGAIN_LEAST_MILLIS) LOOKUP_AGAIN_PAUSE_MILLIS else null
+
+/** What [askAgain] returns: the call's [value], and how many times the call was made ([asked], at least 1). */
+internal class AskedAnswer<T>(val value: T, val asked: Int)
+
+/**
+ * The one first-start rule for a lookup request, with its time, sleep and call injected. Calls
+ * [call]; when it throws something [stalled] calls a stall or a broken connection (a connect or
+ * read timeout, a connection closed before a response, a connection refused), asks again per
+ * [lookupAgainAfter]: at most twice, inside the budget that ends at [deadline] on [now]'s clock.
+ * It throws what the last call threw, at once, for anything else (a TLS, cleartext or key refusal:
+ * the app's setup has spoken; an HTTP answer is no throw at all and is never asked again), and
+ * when [noNetwork] says the device has no active network (nothing changes that before the user
+ * comes back or taps). [onAskAgain] hears the attempt about to be made, the pause and what failed.
+ */
+internal fun <T> askAgain(
+  nothingCached: Boolean,
+  deadline: Long,
+  now: () -> Long,
+  sleep: (Long) -> Unit,
+  noNetwork: () -> Boolean,
+  stalled: (Throwable) -> Boolean,
+  onAskAgain: (Int, Long, Throwable) -> Unit = { _, _, _ -> },
+  call: () -> T,
+): AskedAnswer<T> {
+  var asked = 1
+  while (true) {
+    try {
+      return AskedAnswer(call(), asked)
+    } catch (e: Exception) {
+      if (!stalled(e) || noNetwork()) throw e
+      val pause = lookupAgainAfter(nothingCached, deadline - now(), askedAgain = asked - 1) ?: throw e
+      asked++
+      onAskAgain(asked, pause, e)
+      sleep(pause)
+    }
+  }
+}
+
 /**
  * One TreehouseApp's code loads, as the host sees them (a PARALLEL start's cached load, and an
  * update after a start from the cache, each load in an app of their own):

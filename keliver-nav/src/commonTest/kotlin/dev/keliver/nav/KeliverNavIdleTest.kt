@@ -291,23 +291,43 @@ class KeliverNavIdleTest {
 
   @Test
   fun aTooSlowKindIsNotPreparedAgain() = runTest {
-    val slowOnce = object : TimeSource {
-      var marks = 0
-      override fun markNow(): TimeMark {
-        val millis = if (marks++ == 0) 250L else 0L
-        return object : TimeMark {
-          override fun elapsedNow() = millis.milliseconds
-        }
-      }
-    }
     val r = rig(KeliverNavIdle(ready = { true }))
     try {
-      r.nav.kindController.timeSource = slowOnce
-      r.quiet()
+      r.nav.kindController.timeSource = ScriptedTime(250, 250) // two preparations in a row with a slow call
+      r.quiet() // slow: dropped; the drop closes the gate, so nothing is prepared before the NEXT quiet period
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
+      r.quiet(299, 2)
+      assertTrue(r.nav.kindController.prepared.isEmpty(), "299 ms after the slow call: not prepared again")
+      assertEquals(1, r.calls().size, "no second call yet")
+      r.quiet(2) // the quiet period has passed: prepared again, slow again: marked
       assertTrue(r.kind in r.nav.kindController.tooSlow)
+      assertEquals(1, r.recorded.events.count { it == "marked profile" }, "${r.recorded.events}")
       r.quiet(60_000)
       assertTrue(r.nav.kindController.prepared.isEmpty())
-      assertEquals(0, r.nav.kindController.repreparationsOf(r.kind))
+      assertEquals(1, r.nav.kindController.repreparationsOf(r.kind), "prepared again once, after the first slow one")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun oneSlowMomentUnderTheIdleGateIsPreparedAgainAndKeptWhenItIsFast() = runTest {
+    val r = rig(KeliverNavIdle(ready = { true }))
+    try {
+      r.nav.kindController.timeSource = ScriptedTime(250) // the first call of the guest only
+      r.quiet()
+      assertTrue(r.recorded.events.contains("dropped profile TooSlow 1"), "slow C0: the unfinished entry was dropped: ${r.recorded.events}")
+      assertEquals(0, r.nav.kindController.repreparationsOf(r.kind), "not at once: the drop closed the quiet period")
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      r.quiet(299, 2)
+      assertTrue(r.nav.kindController.prepared.isEmpty())
+      r.quiet(2)
+      assertEquals(1, r.nav.kindController.repreparationsOf(r.kind))
+      assertFalse(r.kind in r.nav.kindController.tooSlow)
+      assertEquals(1, r.nav.kindController.prepared.size, "prepared again by the idle policy, at the next quiet period")
+      assertEquals(0, r.nav.pendingCalls)
+      assertTrue(r.recorded.events.none { it.startsWith("marked") }, "${r.recorded.events}")
     } finally {
       r.close()
     }
