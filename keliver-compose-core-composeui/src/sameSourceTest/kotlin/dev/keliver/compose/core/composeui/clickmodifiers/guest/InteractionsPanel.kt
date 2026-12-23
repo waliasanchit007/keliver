@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
+import dev.keliver.compose.foundation.interaction.collectIsDraggedAsState
 import dev.keliver.compose.foundation.interaction.collectIsFocusedAsState
 import dev.keliver.compose.foundation.interaction.collectIsHoveredAsState
 import dev.keliver.compose.foundation.interaction.collectIsPressedAsState
@@ -30,7 +31,9 @@ import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Card
 import dev.keliver.compose.material3.Checkbox
+import dev.keliver.compose.material3.Slider
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.platform.testTag
@@ -53,7 +56,13 @@ fun InteractionsPanel() {
   val checkPressed by box.collectIsPressedAsState()
   val parentPressed by parent.collectIsPressedAsState()
   val parentHovered by parent.collectIsHoveredAsState()
+  val slider = remember { MutableInteractionSource() }
+  val field = remember { MutableInteractionSource() }
+  val sliderDragged by slider.collectIsDraggedAsState()
+  val fieldFocused by field.collectIsFocusedAsState()
   Column {
+    Slider(value = 0.5f, onValueChange = {}, modifier = Modifier.testTag("slider"), interactionSource = slider)
+    TextField(value = "x", onValueChange = {}, modifier = Modifier.testTag("field"), interactionSource = field)
     Button(onClick = {}, modifier = Modifier.testTag("button"), interactionSource = button) { Text("go") }
     Card(onClick = {}, modifier = Modifier.testTag("card"), interactionSource = card) { Text("a card") }
     Checkbox(checked = false, onCheckedChange = {}, modifier = Modifier.testTag("check"), interactionSource = box)
@@ -64,7 +73,7 @@ fun InteractionsPanel() {
       Box(Modifier.size(40.dp).background(Color.Gray).testTag("child").clickable {}) {}
     }
     Text(
-      "$buttonPressed $buttonFocused $cardPressed $checkPressed $parentPressed $parentHovered",
+      "$buttonPressed $buttonFocused $cardPressed $checkPressed $parentPressed $parentHovered $sliderDragged $fieldFocused",
       modifier = Modifier.testTag("pressed"),
     )
   }

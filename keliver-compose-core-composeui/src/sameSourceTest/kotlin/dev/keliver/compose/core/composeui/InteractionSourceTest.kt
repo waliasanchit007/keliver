@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
@@ -86,6 +87,15 @@ class InteractionSourceTest {
       }
       onNodeWithTag("button").requestFocus()
       see("focus the button")
+      onNodeWithTag("slider").performTouchInput {
+        down(center)
+        repeat(4) { moveBy(Offset(30f, 0f)) }
+      }
+      see("drag the slider")
+      onNodeWithTag("slider").performTouchInput { up() }
+      see("up")
+      onNodeWithTag("field").performTouchInput { click(center) }
+      see("tap the field")
       // The child takes the press: the parent is not pressed.
       onNodeWithTag("child").performTouchInput { down(center) }
       see("down on the child")
@@ -116,7 +126,8 @@ class InteractionSourceTest {
     val native = run(guest = false)
     val guest = run(guest = true)
     assertEquals(native, guest)
-    // The states of one step, in the panel's order: button pressed, button focused, card, checkbox, parent pressed, parent hovered.
+    // The states of one step, in the panel's order: button pressed, button focused, card, checkbox, parent pressed, parent hovered,
+    // slider dragged, field focused.
     fun at(label: String) = guest.first { it.startsWith("$label: ") }.removePrefix("$label: ").split(" ").map { it.toBoolean() }
     assertEquals(true, at("down on button")[0])
     assertEquals(true, at("down on card")[2])
@@ -128,5 +139,7 @@ class InteractionSourceTest {
     assertEquals(true, at("down beside the child")[4])
     assertEquals(true, at("hover over the parent")[5])
     assertEquals(false, at("hover gone")[5])
+    assertEquals(true, at("drag the slider")[6], guest.joinToString("\n"))
+    assertEquals(true, at("tap the field")[7], guest.joinToString("\n"))
   }
 }
