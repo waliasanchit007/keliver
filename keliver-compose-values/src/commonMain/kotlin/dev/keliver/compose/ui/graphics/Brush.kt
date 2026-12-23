@@ -19,6 +19,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.unknownForm
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -225,6 +226,8 @@ public class SolidColor(public val value: Color) : Brush() {
 public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
   override fun toJson(value: Brush): JsonElement = value.toJson()
 
+  private val KINDS = setOf("s", "l", "r", "w")
+
   /** A brush as the host reads it: the kind and its parts, read from the wire (a gradient is not rebuilt as a guest object). */
   public class Parts(
     public val kind: String,
@@ -238,6 +241,8 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
 
   /** The brush a wire describes (a gradient keeps its description; [parts] reads it). */
   override fun fromJson(json: JsonElement): Brush {
+    val kind = json.jsonArray[0].jsonPrimitive.content
+    if (kind !in KINDS) return unknownForm("a brush of kind '${kind.take(8)}'", SolidColor(Color.Transparent))
     val p = parts(json)
     return if (p.kind == "s") SolidColor(p.colors.single()) else Brush.Gradient.of(json)
   }

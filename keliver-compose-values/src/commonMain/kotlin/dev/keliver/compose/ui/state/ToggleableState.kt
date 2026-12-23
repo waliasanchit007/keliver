@@ -16,6 +16,7 @@
 package dev.keliver.compose.ui.state
 
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,5 +31,7 @@ public fun ToggleableState(value: Boolean): ToggleableState = if (value) Togglea
 
 public object ToggleableStateCodec : JsonCodec<ToggleableState>("dev.keliver.compose.ToggleableState") {
   override fun toJson(value: ToggleableState): JsonElement = JsonPrimitive(value.name)
-  override fun fromJson(json: JsonElement): ToggleableState = ToggleableState.valueOf(json.jsonPrimitive.content)
+  override fun fromJson(json: JsonElement): ToggleableState = json.jsonPrimitive.content.let { name ->
+    ToggleableState.entries.firstOrNull { it.name == name } ?: unknownForm("a ToggleableState '${name.take(16)}'", ToggleableState.Off)
+  }
 }

@@ -260,7 +260,20 @@ public object WindowInsetsCodec : JsonCodec<WindowInsets>("dev.keliver.compose.W
     is InsetsSpec.Exclude -> JsonObject(mapOf("exclude" to JsonArray(listOf(write(spec.a), write(spec.b)))))
   }
 
-  private fun read(json: JsonElement): InsetsSpec = when (json) {
+  /** A form this side cannot read is a [InsetsSpec.Named] with a name no host knows (`?…`): reported once, zero, never thrown. */
+  private fun read(json: JsonElement): InsetsSpec = try {
+    readKnown(json)
+  } catch (e: IllegalArgumentException) {
+    unread(json)
+  } catch (e: IndexOutOfBoundsException) {
+    unread(json)
+  } catch (e: NoSuchElementException) {
+    unread(json)
+  }
+
+  private fun unread(json: JsonElement): InsetsSpec = InsetsSpec.Named("?" + ((json as? JsonObject)?.keys?.firstOrNull() ?: "").take(16))
+
+  private fun readKnown(json: JsonElement): InsetsSpec = when (json) {
     is JsonArray -> json.map { it.jsonPrimitive.float }.let { InsetsSpec.Fixed(it[0], it[1], it[2], it[3], dp = false) }
     is JsonObject -> {
       val (key, value) = json.entries.single()
@@ -271,7 +284,7 @@ public object WindowInsetsCodec : JsonCodec<WindowInsets>("dev.keliver.compose.W
         "union" -> InsetsSpec.Union(read(parts[0]), read(parts[1]))
         "add" -> InsetsSpec.Add(read(parts[0]), read(parts[1]))
         "exclude" -> InsetsSpec.Exclude(read(parts[0]), read(parts[1]))
-        else -> throw IllegalArgumentException("Keliver: an unknown WindowInsets form `$key`")
+        else -> InsetsSpec.Named("?" + key.take(16))
       }
     }
     else -> InsetsSpec.Named(json.jsonPrimitive.content)

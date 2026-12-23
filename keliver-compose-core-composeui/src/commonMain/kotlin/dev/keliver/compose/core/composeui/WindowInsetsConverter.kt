@@ -76,7 +76,11 @@ internal fun resolveInsets(spec: InsetsSpec): WindowInsets = when (spec) {
     "waterfall" -> WindowInsets.waterfall
     "safeDrawing" -> WindowInsets.safeDrawing
     "safeContent" -> WindowInsets.safeContent
-    else -> throw IllegalArgumentException("Keliver: the guest named a window inset this host does not know: `${spec.name}`")
+    // Never thrown: no lock level sees a name inside a value, and a released host cannot be patched.
+    else -> {
+      reportMismatchOnce("window inset `${spec.name.take(24)}` is not known to this host (a newer guest's); zero insets instead")
+      WindowInsets(0, 0, 0, 0)
+    }
   }
   is InsetsSpec.Fixed ->
     if (spec.dp) {

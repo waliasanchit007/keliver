@@ -18,6 +18,7 @@ package dev.keliver.compose.foundation.lazy.staggeredgrid
 import androidx.compose.runtime.Immutable
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -79,7 +80,7 @@ public object StaggeredGridCellsCodec : JsonCodec<StaggeredGridCells>("dev.keliv
       "f" -> StaggeredGridCells.Fixed(a[1].jsonPrimitive.int)
       "a" -> StaggeredGridCells.Adaptive(Dp(a[1].jsonPrimitive.float))
       "s" -> StaggeredGridCells.FixedSize(Dp(a[1].jsonPrimitive.float))
-      else -> throw IllegalArgumentException("unknown StaggeredGridCells kind '$kind'")
+      else -> unknownForm("a StaggeredGridCells kind '${kind.take(16)}'", StaggeredGridCells.Fixed(1))
     }
   }
 }

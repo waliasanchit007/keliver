@@ -18,6 +18,7 @@ package dev.keliver.compose.foundation.lazy.grid
 import androidx.compose.runtime.Immutable
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -79,7 +80,7 @@ public object GridCellsCodec : JsonCodec<GridCells>("dev.keliver.compose.GridCel
       "f" -> GridCells.Fixed(a[1].jsonPrimitive.int)
       "a" -> GridCells.Adaptive(Dp(a[1].jsonPrimitive.float))
       "s" -> GridCells.FixedSize(Dp(a[1].jsonPrimitive.float))
-      else -> throw IllegalArgumentException("unknown GridCells kind '$kind'")
+      else -> unknownForm("a GridCells kind '${kind.take(16)}'", GridCells.Fixed(1))
     }
   }
 }

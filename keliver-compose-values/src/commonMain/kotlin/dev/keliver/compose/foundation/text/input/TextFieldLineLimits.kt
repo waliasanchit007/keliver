@@ -17,6 +17,7 @@ package dev.keliver.compose.foundation.text.input
 
 import androidx.compose.runtime.Immutable
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -77,7 +78,7 @@ public object TextFieldLineLimitsCodec : JsonCodec<TextFieldLineLimits>("dev.kel
     return when (val kind = a[0].jsonPrimitive.content) {
       "single" -> TextFieldLineLimits.SingleLine
       "multi" -> TextFieldLineLimits.MultiLine(a[1].jsonPrimitive.int, a[2].jsonPrimitive.int)
-      else -> throw IllegalArgumentException("unknown TextFieldLineLimits kind '$kind'")
+      else -> unknownForm("a TextFieldLineLimits kind '${kind.take(16)}'", TextFieldLineLimits.Default)
     }
   }
 }

@@ -26,6 +26,7 @@ import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.toCompact
+import dev.keliver.compose.wire.unknownForm
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -529,5 +530,5 @@ private fun decodeBasic(o: JsonObject): DecodedSpec {
   o["spring"]?.jsonArray?.let { a -> return DecodedSpec.Spring(a[0].jsonPrimitive.float, a[1].jsonPrimitive.float, o["vt"]) }
   o["snap"]?.let { return DecodedSpec.Snap(it.jsonPrimitive.int) }
   check("null" !in o) { "AnimationSpecWire.ExplicitNull is a marker, not a spec: ask isExplicitNull() before decode() ($o)" }
-  error("unknown animation spec $o")
+  return unknownForm("an animation spec ${o.keys}", DecodedSpec.Spring(1f, 1500f, null))
 }

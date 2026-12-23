@@ -18,6 +18,7 @@ package dev.keliver.compose.foundation.pager
 import androidx.compose.runtime.Immutable
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -58,7 +59,7 @@ public object PageSizeCodec : JsonCodec<PageSize>("dev.keliver.compose.PageSize"
     return when (val kind = a[0].jsonPrimitive.content) {
       "fill" -> PageSize.Fill
       "fixed" -> PageSize.Fixed(Dp(a[1].jsonPrimitive.float))
-      else -> throw IllegalArgumentException("unknown PageSize kind '$kind'")
+      else -> unknownForm("a PageSize kind '${kind.take(16)}'", PageSize.Fill)
     }
   }
 }
