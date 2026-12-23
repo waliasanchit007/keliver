@@ -342,7 +342,8 @@
   "listFields": true,
   "jsonFields": [
     "androidx.compose.foundation.lazy.grid.LazyGridState.layoutInfo|dev.keliver.compose.foundation.lazy.grid.LazyGridLayoutInfo|lazyGridLayoutInfoFromJson|lazyGridLayoutInfoToJson",
-    "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState.layoutInfo|dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridLayoutInfo|lazyStaggeredGridLayoutInfoFromJson|lazyStaggeredGridLayoutInfoToJson"
+    "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState.layoutInfo|dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridLayoutInfo|lazyStaggeredGridLayoutInfoFromJson|lazyStaggeredGridLayoutInfoToJson",
+    "androidx.compose.foundation.pager.PagerState.layoutInfo|dev.keliver.compose.foundation.pager.PagerLayoutInfo|pagerLayoutInfoFromJson|pagerLayoutInfoToJson"
   ],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",

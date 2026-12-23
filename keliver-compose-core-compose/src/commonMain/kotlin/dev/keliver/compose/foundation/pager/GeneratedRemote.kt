@@ -42,8 +42,8 @@ public class PagerState(public val remote: RemoteObject) {
   /** The host's `pageCount`, as last reported (observed from the first read; at most once a frame). */
   public val pageCount: kotlin.Int get() = remote.read(1)?.jsonPrimitive?.intOrNull ?: 0
 
-  @Deprecated("Keliver: `PagerState.layoutInfo` (PagerLayoutInfo) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val layoutInfo: Nothing get() = error("not remote")
+  /** The host's `layoutInfo`, as last reported (observed from the first read; decoded once per report). */
+  public val layoutInfo: PagerLayoutInfo get() = remote.decode(14, ::pagerLayoutInfoFromJson)
 
   @Deprecated("Keliver: `PagerState.interactionSource` (InteractionSource) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
   public val interactionSource: Nothing get() = error("not remote")
@@ -124,7 +124,7 @@ public fun rememberPagerState(initialPage: kotlin.Int = 0, initialPageOffsetFrac
   val pageCountLatest by rememberUpdatedState(pageCount)
   val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 1, "PagerState", listOf(2, 5)) {
+    RemoteObject(RemoteObject.nextId(), 1, "PagerState", listOf(2, 5, 14)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialPage", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(initialPage))
         put("initialPageOffsetFraction", peek(5) ?: kotlinx.serialization.json.JsonPrimitive(initialPageOffsetFraction))

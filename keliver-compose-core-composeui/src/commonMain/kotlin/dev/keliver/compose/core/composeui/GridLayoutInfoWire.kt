@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridLayoutInfo
+import androidx.compose.foundation.pager.PagerLayoutInfo
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -57,6 +58,21 @@ internal fun lazyGridLayoutInfoToJson(info: LazyGridLayoutInfo): JsonObject = bu
       },
     ),
   )
+}
+
+// The page offset is second, so that [compareLayout] can leave it out, as an item's.
+internal fun pagerLayoutInfoToJson(info: PagerLayoutInfo): JsonObject = buildJsonObject {
+  put("p", info.pageSize)
+  put("g", info.pageSpacing)
+  put("s", info.viewportStartOffset)
+  put("e", info.viewportEndOffset)
+  put("b", info.beforeContentPadding)
+  put("a", info.afterContentPadding)
+  put("w", info.viewportSize.width)
+  put("h", info.viewportSize.height)
+  put("v", info.orientation == Orientation.Vertical)
+  put("r", info.reverseLayout)
+  put("i", JsonArray(info.visiblePagesInfo.map { pair(it.index, it.offset) }))
 }
 
 internal fun lazyStaggeredGridLayoutInfoToJson(info: LazyStaggeredGridLayoutInfo): JsonObject = buildJsonObject {

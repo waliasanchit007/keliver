@@ -6246,11 +6246,13 @@
         "lastScrolledBackward": 10,
         "scrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 11,
         "requestScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 12,
-        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 13
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 13,
+        "layoutInfo": 14
       },
       "since": 2,
       "wire": {
         "pageCount": 2,
+        "layoutInfo": 33,
         "currentPage": 2,
         "settledPage": 2,
         "targetPage": 2,
@@ -6266,6 +6268,7 @@
       },
       "types": {
         "pageCount": "kotlin.Int",
+        "layoutInfo": "dev.keliver.compose.foundation.pager.PagerLayoutInfo",
         "currentPage": "kotlin.Int",
         "settledPage": "kotlin.Int",
         "targetPage": "kotlin.Int",

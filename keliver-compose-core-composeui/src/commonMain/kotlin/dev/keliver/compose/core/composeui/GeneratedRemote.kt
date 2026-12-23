@@ -31,6 +31,7 @@ import kotlinx.serialization.json.longOrNull
 internal object PagerStateRemote : RemoteDispatcher<androidx.compose.foundation.pager.PagerState> {
   override fun read(state: androidx.compose.foundation.pager.PagerState, member: Int): JsonElement? = when (member) {
     1 -> kotlinx.serialization.json.JsonPrimitive(state.pageCount)
+    14 -> pagerLayoutInfoToJson(state.layoutInfo)
     2 -> kotlinx.serialization.json.JsonPrimitive(state.currentPage)
     3 -> kotlinx.serialization.json.JsonPrimitive(state.settledPage)
     4 -> kotlinx.serialization.json.JsonPrimitive(state.targetPage)
@@ -409,7 +410,7 @@ internal object GeneratedRemoteObjects {
             initialPageOffsetFraction = (wire.init["initialPageOffsetFraction"] as? JsonPrimitive)?.floatOrNull ?: 0f,
             pageCount = { (init.value["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0 }
       )
-      RemoteHost(wire, state, PagerStateRemote, report)
+      RemoteHostReporting(wire, state, PagerStateRemote, reportStart = true, report = report, compareBy = compareLayout(14))
       state
     }
   }
