@@ -394,7 +394,7 @@ class KeliverNavHostBackTest {
     var keys by mutableStateOf(listOf("a"))
     val calls = mutableListOf<String>()
     harness.setContent {
-      KeliverRetainedStack(
+      KeliverNavRetainedStack(
         keys,
         KeliverNavRetention(RecordingHostFrame),
         onHostBack = { key ->
@@ -430,7 +430,7 @@ class KeliverNavHostBackTest {
     val harness = Harness(this)
     var keys by mutableStateOf(listOf("a"))
     harness.setContent {
-      KeliverRetainedStack(keys, KeliverNavRetention(RecordingHostFrame), onHostBack = null) { Leaf(it) }
+      KeliverNavRetainedStack(keys, KeliverNavRetention(RecordingHostFrame), onHostBack = null) { Leaf(it) }
     }
     keys = listOf("a", "b")
     harness.settle()
@@ -444,7 +444,7 @@ class KeliverNavHostBackTest {
     var keys by mutableStateOf(listOf("a"))
     val calls = mutableListOf<String>()
     harness.setContent {
-      KeliverRetainedStack(
+      KeliverNavRetainedStack(
         keys,
         KeliverNavRetention(RecordingHostFrame),
         onHostBack = { key ->

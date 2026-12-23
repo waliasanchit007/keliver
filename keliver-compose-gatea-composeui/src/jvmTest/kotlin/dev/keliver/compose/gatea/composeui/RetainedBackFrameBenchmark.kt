@@ -54,8 +54,8 @@ import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavHostFrame
+import dev.keliver.nav.KeliverNavRetainedStack
 import dev.keliver.nav.KeliverNavRetention
-import dev.keliver.nav.KeliverRetainedStack
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -177,7 +177,7 @@ class RetainedBackFrameBenchmark {
     val back = PressDispatcher()
     val tap = EventTap()
     val host = guestOnHost(tap, back) {
-      KeliverRetainedStack(keys, KeliverNavRetention(HostFrame, depth = 1), onHostBack = { key -> keys = keys.subList(0, keys.indexOf(key) + 1) }) { key ->
+      KeliverNavRetainedStack(keys, KeliverNavRetention(HostFrame, depth = 1), onHostBack = { key -> keys = keys.subList(0, keys.indexOf(key) + 1) }) { key ->
         // Each screen is one column, as the prototype's entry content.
         if (key == "list") {
           ListScreen()
