@@ -546,11 +546,11 @@
       },
       {
         "spec": "androidx.compose.foundation.selection.toggleable(value,interactionSource,indication,enabled,role,onValueChange)",
-        "reason": "its required `interactionSource` has no representative argument (design §46); this overload itself is NOT sampled: ClickModifiersTest's ClicksPanel samples `toggleable` without `indication` (a role, real taps against Compose), and the two differ only in the host constant `indication = null`"
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample (`toggleNoRipple`, with a role, real taps against Compose)"
       },
       {
         "spec": "androidx.compose.foundation.selection.triStateToggleable(state,interactionSource,indication,enabled,role,onClick)",
-        "reason": "its required `interactionSource` has no representative argument (design §46); this overload itself is NOT sampled: ClickModifiersTest's ClicksPanel samples `triStateToggleable` without `indication` (`tri`, a role, real taps against Compose), and the two differ only in the host constant `indication = null`"
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample (`triNoRipple`, with a role, real taps against Compose)"
       },
       {
         "spec": "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",

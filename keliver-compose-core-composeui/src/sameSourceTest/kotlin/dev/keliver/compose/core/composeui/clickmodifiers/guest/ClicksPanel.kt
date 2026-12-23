@@ -103,6 +103,17 @@ fun ClicksPanel() {
         Modifier.clickable(interactionSource = null, indication = ripple(bounded = false, radius = 30.dp, color = MaterialTheme.colorScheme.error)) {},
       )
       Box1("themed", Modifier.clickable(interactionSource = null, indication = LocalIndication.current) {})
+      Box1("toggleNoRipple", Modifier.toggleable(value = on, interactionSource = null, indication = null, role = Role.Switch) { on = it })
+      Box1(
+        "triNoRipple",
+        Modifier.triStateToggleable(
+          state = tri,
+          interactionSource = null,
+          indication = null,
+          role = Role.Checkbox,
+        ) { tri = if (tri == ToggleableState.Off) ToggleableState.On else ToggleableState.Off },
+      )
+      Box1("disabled", Modifier.combinedClickable(enabled = false, onLongClick = { combined += "x" }) { combined += "y" })
     }
     Text("counts$labelled $plain $noRipple $withSource $selected $on $tri $combined $clickOnly $comboNoRipple", modifier = Modifier.testTag("counts"))
   }

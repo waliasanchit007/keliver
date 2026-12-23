@@ -79,7 +79,7 @@ class ClickModifiersTest {
     const val DOUBLE_TAP_WAIT_MS = 600L
     val TAGS = listOf(
       "labelled", "plain", "noRipple", "withSource", "selectable", "toggleable", "tri", "selectableNoRipple",
-      "combined", "comboClickOnly", "comboNoRipple",
+      "combined", "comboClickOnly", "comboNoRipple", "toggleNoRipple", "triNoRipple", "disabled",
     )
   }
 
@@ -236,6 +236,28 @@ class ClickModifiersTest {
     assertTrue(guest[0].endsWith(" L 0 "), guest[0])
     assertTrue(" LD " in guest[1], guest[1])
     assertTrue(" LDC " in guest[2], guest[2])
+  }
+
+  /** Without `onDoubleClick` a tap is a click at once, as natively: no double-tap timeout is waited for. */
+  @Test fun aSingleTapWithoutADoubleClickDoesNotWait() {
+    fun clickedAt(guest: Boolean): String {
+      var seen = ""
+      run(guest) { host ->
+        mainClock.autoAdvance = false
+        onNodeWithTag("comboClickOnly").performTouchInput { click() }
+        repeat(3) {
+          host?.pump()
+          mainClock.advanceTimeByFrame()
+        }
+        seen = counts()
+        mainClock.autoAdvance = true
+      }
+      return seen
+    }
+    val native = clickedAt(false)
+    assertEquals(native, clickedAt(true))
+    // `counts labelled plain noRipple withSource selected on tri combined clickOnly comboNoRipple`: clickOnly is 1 after three frames.
+    assertTrue(native.endsWith(" Off  1 "), native)
   }
 
   @Test fun anElementWithNoLongClickHasNoLongClickAction() {
