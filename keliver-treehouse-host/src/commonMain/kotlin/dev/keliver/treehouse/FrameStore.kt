@@ -121,7 +121,8 @@ public sealed interface FrameWrite {
  *
  * **Clearing.** [session] (synchronously, before it returns: every frame of every `cacheName`),
  * [setOff], [clear], [clearRoute], [clearAll], [variantChanged] (the old variant's frames), and a
- * changed [hostBuild] (the first call after an app update deletes every frame).
+ * changed [hostBuild] (the first call after an app update deletes every frame). A process's first
+ * [session] also deletes any frame file of another session that is left.
  */
 @KeliverFrameFoldApi
 public class FrameStore(
@@ -139,6 +140,8 @@ public class FrameStore(
   @Volatile private var state = State(session = null, generation = 0)
 
   @Volatile private var started = false
+
+  @Volatile private var swept = false
 
   @Volatile private var installKey: ByteString? = null
 
@@ -187,6 +190,12 @@ public class FrameStore(
   private fun setSession(value: String) {
     if (!ensureStarted()) return closeAfterFailure()
     val recorded = readText(sessionPath)
+    // A process's first session: a file of another session can be left over, by a process killed between a write's rename and the
+    // deletion that follows it (a different recorded session deletes everything below).
+    if (!swept) {
+      swept = true
+      if (recorded == value) deleteFramesOfOtherSessions(value)
+    }
     // The same session again: keep the generation, so a write in flight is not deleted after its rename.
     if (recorded == value && state.session == value) return
     if (recorded != value) {
@@ -473,6 +482,20 @@ public class FrameStore(
     } ?: return
     for (entry in entries) {
       if (fileSystem.metadataOrNull(entry)?.isDirectory == true) deleteFrames(entry)
+    }
+  }
+
+  private fun deleteFramesOfOtherSessions(session: String) {
+    val entries = try {
+      fileSystem.listOrNull(directory)
+    } catch (_: Exception) {
+      null
+    } ?: return
+    for (entry in entries) {
+      if (fileSystem.metadataOrNull(entry)?.isDirectory != true) continue
+      forEachFrame(entry) { path, header ->
+        if (header == null || header.session != session) delete(path)
+      }
     }
   }
 
