@@ -364,6 +364,8 @@ class FrameRuleEmitterTest {
         "ExtraRevealsPrepared", "ExtraEntryKind",
         // NF5 B4d: the shell's own back button's marker likewise (it matters only while a live reveal's shell is inert).
         "ExtraRevealBack",
+        // §45.9: a ScrollState's report element is a host-object handle.
+        "ExtraScrollStateReport",
       ),
       "coil" to emptySet(),
       "material3-pickers" to emptySet(),

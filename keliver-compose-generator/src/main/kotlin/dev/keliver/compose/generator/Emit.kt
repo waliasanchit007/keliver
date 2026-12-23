@@ -174,6 +174,22 @@ class Emitter(
 
   /** NF5 B4c: the group owns `Modifier.revealsPrepared`, so its `clickable` and its widgets' `onClick` ask the container (RevealClick.kt). */
   private val revealsClicks = "RevealsPrepared" in config.extraModifiers
+
+  /**
+   * §45.9: whether a place that takes a `ScrollState` reports it back (core's `ExtraScrollStateReport`, which a group based on
+   * core sends too). A group with its own runtime (gatea) does not, so its guest's `ScrollState` keeps the commands-only path.
+   */
+  private val reportsScroll = "ScrollStateReport" in config.extraModifiers || config.base != null
+
+  private fun scrollStates(p: Plan.Generated): List<String> = if (!reportsScroll) {
+    emptyList()
+  } else {
+    p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq == "androidx.compose.foundation.ScrollState" && !it.param.type.nullable }
+      .map { it.param.name }
+  }
+
+  private fun scrollReports(p: Plan.Generated): String =
+    scrollStates(p).joinToString("") { ".then(dev.keliver.compose.internal.scrollStateReport($it))" }
   private fun sent(p: Plan.Generated): String = (aliases[p] ?: p).entry.name
   private val schemaPkg = config.schemaPackage
   private val composePkg = "$schemaPkg.compose"
@@ -566,7 +582,8 @@ class Emitter(
     // composition, which binds the remote objects a modifier carries (a FocusRequester) and the composition's
     // FocusManager; the prototype's own runtime has no focus and keeps the plain split.
     val split = if (config.sharedRuntime || config.base != null) "rememberModifierEvents" else "splitModifierEvents"
-    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier)\n")
+    require(hasModifier || scrollStates(p).isEmpty()) { "${d.spec}: a ScrollState is reported through the modifier chain, and this has no modifier" }
+    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier${scrollReports(p)})\n")
     p.params.filter { it.defaultCase == DefaultCase.EXPRESSION }.forEach {
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }
@@ -799,7 +816,7 @@ class Emitter(
       val identity = if (arg == null) "" else ", identity = ${event.param.name}"
       append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda$identity) { handle -> $construct })\n}\n")
     } else {
-      append("  return ${before}then($construct)\n}\n")
+      append("  return ${before}then($construct)${scrollReports(p)}\n}\n")
     }
   }
 

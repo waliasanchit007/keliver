@@ -258,7 +258,7 @@ public fun DropdownMenu(
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
   val default_shape = MenuDefaults.shape
   val default_containerColor = MenuDefaults.containerColor
   val default_tonalElevation = MenuDefaults.TonalElevation
@@ -591,7 +591,7 @@ public interface ExposedDropdownMenuBoxScope {
     border: dev.keliver.compose.foundation.BorderStroke? = null,
     content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
   ) {
-    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
     val default_shape = MenuDefaults.shape
     val default_containerColor = MenuDefaults.containerColor
     val default_tonalElevation = MenuDefaults.TonalElevation

@@ -2171,7 +2171,7 @@ public fun TextField(
   colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = if (label == null) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() },
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
   val default_textStyle = LocalTextStyle.current
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default
@@ -2268,7 +2268,7 @@ public fun OutlinedTextField(
   colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.scrollStateReport(scrollState)))
   val default_textStyle = LocalTextStyle.current
   val default_keyboardOptions = KeyboardOptions.Default
   val default_lineLimits = TextFieldLineLimits.Default

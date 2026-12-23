@@ -17,22 +17,55 @@
 
 package dev.keliver.compose.foundation.gestures
 
+import dev.keliver.compose.animation.core.AnimationSpec
+import dev.keliver.compose.animation.core.spring
+import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.lazy.LazyListState
-import dev.keliver.compose.foundation.text.input.LazyListStateMembers
+import dev.keliver.compose.foundation.lazy.grid.LazyGridState
+import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import dev.keliver.compose.foundation.pager.PagerState
+import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.ScrollByMembers
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/**
- * As Compose's `ScrollableState.scrollBy` for a list: the host scrolls by [value] px and returns what it consumed, when it has.
- * It works while the list is composed (as every command of a state); the list's position is current when it returns.
- */
-public suspend fun LazyListState.scrollBy(value: Float): Float = command(LazyListStateMembers.ScrollBy, value)
+// As Compose's `ScrollableState.scrollBy` and `animateScrollBy`: host commands that return what the state consumed, once it has.
+// They work while the state is shown (as every command of a state); its fields are current, or a frame behind, when they return.
 
-/** As [scrollBy], animated by the host with Compose's default spring (there is no `animationSpec` parameter). */
-public suspend fun LazyListState.animateScrollBy(value: Float): Float = command(LazyListStateMembers.AnimateScrollBy, value)
+public suspend fun LazyListState.scrollBy(value: Float): Float = remote.scroll(value, null)
 
-private suspend fun LazyListState.command(member: Int, value: Float): Float =
-  remote.call(member, buildJsonObject { put("value", JsonPrimitive(value)) }).jsonPrimitive.float
+public suspend fun LazyListState.animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float =
+  remote.scroll(value, animationSpec)
+
+public suspend fun LazyGridState.scrollBy(value: Float): Float = remote.scroll(value, null)
+
+public suspend fun LazyGridState.animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float =
+  remote.scroll(value, animationSpec)
+
+public suspend fun LazyStaggeredGridState.scrollBy(value: Float): Float = remote.scroll(value, null)
+
+public suspend fun LazyStaggeredGridState.animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float =
+  remote.scroll(value, animationSpec)
+
+public suspend fun PagerState.scrollBy(value: Float): Float = remote.scroll(value, null)
+
+public suspend fun PagerState.animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float =
+  remote.scroll(value, animationSpec)
+
+public suspend fun ScrollState.scrollBy(value: Float): Float = scrollByWire(value, false, null)
+
+public suspend fun ScrollState.animateScrollBy(value: Float, animationSpec: AnimationSpec<Float> = spring()): Float =
+  scrollByWire(value, true, animationSpec.wire.json)
+
+private suspend fun RemoteObject.scroll(value: Float, animationSpec: AnimationSpec<Float>?): Float {
+  val args = buildJsonObject {
+    put("value", JsonPrimitive(value))
+    animationSpec?.let { put("spec", it.wire.json) }
+  }
+  val member = if (animationSpec != null) ScrollByMembers.ANIMATE_SCROLL_BY else ScrollByMembers.SCROLL_BY
+  return call(member, args).jsonPrimitive.float
+}

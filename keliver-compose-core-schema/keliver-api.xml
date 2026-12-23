@@ -1831,4 +1831,9 @@
   <modifier tag="521" type="dev.keliver.compose.core.ExtraRevealBack">
     <property name="enabled" type="kotlin.Boolean" />
   </modifier>
+  <modifier tag="522" type="dev.keliver.compose.core.ExtraScrollStateReport">
+    <property name="onReport" type="kotlin.Int" />
+    <property name="state" type="kotlin.String" />
+    <property name="stateId" type="kotlin.String" />
+  </modifier>
 </schema>

@@ -624,3 +624,22 @@ public data class ExtraEntryKind(
 public data class ExtraRevealBack(
   val enabled: Boolean = true,
 )
+
+/**
+ * §45.9 (extras level 9). Every place that takes a guest `ScrollState` adds this to its chain: [state] is the remote object that
+ * carries the fields the guest reads and its commands (never stored: a replayed frame has no guest to answer and runs no command),
+ * [stateId] the guest state's id (the host keys its one real `ScrollState` by it), [onReport] the event handle: words, then the
+ * handle, as `anchoredDraggable`'s. Its events are the host's own reports, not input. Draws and lays out nothing.
+ */
+@HostReport
+@Replayable
+@Modifier(522)
+public data class ExtraScrollStateReport(
+  /**
+   * The remote object's `RemoteObjectWire` as JSON text; "" in a replayed frame.
+   * @jsonShape RemoteObjectWire
+   */
+  @NeverCached val state: String = "",
+  @StyleToken val stateId: String = "",
+  @NotData val onReport: Int = -1,
+)

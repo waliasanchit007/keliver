@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
@@ -27,10 +29,12 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.compose.remote.ScrollByMembers
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 import kotlinx.coroutines.CancellationException
@@ -86,6 +90,10 @@ internal class HostRemoteObjects {
   private class Entry(val cls: Int, val state: Any?, val dispatcher: RemoteDispatcher<Any?>)
 
   private val entries = mutableStateMapOf<String, Entry>()
+
+  /** §45.9: the one real `ScrollState` per guest state id, and the places (tokens) that carry its report element. */
+  internal val scrollStates = mutableStateMapOf<Int, SharedScrollState>()
+  internal val scrollReporters = mutableStateMapOf<Int, SnapshotStateList<Any>>()
 
   /** Registers [state] for guest id [id] (class tag [cls]); returns its removal, which removes only this entry. */
   internal fun <S> register(id: String, cls: Int, state: S, dispatcher: RemoteDispatcher<S>): () -> Unit {
@@ -194,7 +202,12 @@ internal fun <S> RemoteHostReporting(
         if (!started.add(command.seq)) return@LaunchedEffect
         val outcome = try {
           var commandFailure: String? = null
-          val result = dispatcher.invoke(state, command.member, command.args) { commandFailure = it }
+          // §45.9: `scrollBy` is the host's own, on any state that scrolls.
+          val result = if (command.member == ScrollByMembers.SCROLL_BY || command.member == ScrollByMembers.ANIMATE_SCROLL_BY) {
+            scrollByCommand(state, command.member, command.args)
+          } else {
+            dispatcher.invoke(state, command.member, command.args) { commandFailure = it }
+          }
           if (result == null) {
             RemoteReport(failed = mapOf(command.seq to (commandFailure ?: "unknown command ${command.member}: this host does not have it (a newer guest?)")))
           } else {

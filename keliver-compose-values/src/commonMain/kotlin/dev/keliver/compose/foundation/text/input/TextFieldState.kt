@@ -79,10 +79,6 @@ public object LazyListStateMembers {
 
   /** Not a field: the guest has read an item's offset in [LayoutInfo], so the host reports it when offsets alone change. */
   public const val LayoutOffsets: Int = 1000
-
-  /** Commands: `scrollBy(value)` and `animateScrollBy(value)`, answered with what the list consumed. */
-  public const val ScrollBy: Int = 8
-  public const val AnimateScrollBy: Int = 9
 }
 
 /** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */

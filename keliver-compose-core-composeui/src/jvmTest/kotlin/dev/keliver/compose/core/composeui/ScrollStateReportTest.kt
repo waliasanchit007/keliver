@@ -1,0 +1,230 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(ExperimentalTestApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.DelicateCoroutinesApi::class)
+
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.ScrollState as HostScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import dev.keliver.compose.foundation.ScrollState
+import dev.keliver.compose.foundation.gestures.animateScrollBy
+import dev.keliver.compose.foundation.gestures.scrollBy
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.layout.height
+import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.unit.dp as guestDp
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+
+/**
+ * §45.9: what a screen reads of a `ScrollState` is what the host's real Compose `ScrollState` says once a scroll has settled, through the
+ * real protocol (the generated stubs, JSON, the generated renderer and the modifier events). Time is never read: the script is frames.
+ */
+class ScrollStateReportTest {
+  private var real: HostScrollState? = null
+
+  private fun probe() {
+    remoteStateProbe = { id, state -> if (id.startsWith("ss")) real = state as HostScrollState }
+  }
+
+  @AfterTest fun clear() {
+    remoteStateProbe = null
+  }
+
+  private fun ComposeUiTest.show(guest: GuestOnHost) {
+    setContent { Box(Modifier.size(400.dp, 300.dp)) { guest.root.Render(null) } }
+  }
+
+  private fun ComposeUiTest.sync(guest: GuestOnHost) = repeat(3) {
+    Snapshot.sendApplyNotifications()
+    guest.pump()
+    waitForIdle()
+  }
+
+  private fun ComposeUiTest.settle(guest: GuestOnHost) {
+    sync(guest)
+    mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+    sync(guest)
+  }
+
+  private fun ComposeUiTest.scrollHost(guest: GuestOnHost, delta: Float) {
+    runOnIdle { real!!.dispatchRawDelta(delta) }
+    sync(guest)
+  }
+
+  private fun assertSame(state: ScrollState, where: String) {
+    val r = real!!
+    assertEquals(r.value, state.value, "$where: value")
+    assertEquals(r.maxValue, state.maxValue, "$where: maxValue")
+    assertEquals(r.viewportSize, state.viewportSize, "$where: viewportSize")
+    assertEquals(r.canScrollForward, state.canScrollForward, "$where: canScrollForward")
+    assertEquals(r.canScrollBackward, state.canScrollBackward, "$where: canScrollBackward")
+    assertEquals(r.isScrollInProgress, state.isScrollInProgress, "$where: isScrollInProgress")
+  }
+
+  private fun column(state: ScrollState): @androidx.compose.runtime.Composable () -> Unit = {
+    Column(GuestModifier.fillMaxSize().verticalScroll(state)) {
+      repeat(30) { GuestText("row $it", GuestModifier.height(100.guestDp)) }
+    }
+  }
+
+  @Test fun everyValueAReaderSeesEqualsComposesAfterAScroll() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    var shadow = false
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      shadow = s.value > 0
+      s.maxValue
+      s.viewportSize
+      s.canScrollForward
+      s.canScrollBackward
+      s.isScrollInProgress
+      column(s)()
+    }
+    show(guest)
+    settle(guest)
+    assertSame(state, "at the top")
+    assertEquals(false, shadow)
+    scrollHost(guest, 20f)
+    assertEquals(20, state.value)
+    assertTrue(shadow, "the shadow shows once the column left its top")
+    scrollHost(guest, 500f)
+    settle(guest)
+    assertSame(state, "after a scroll")
+    scrollHost(guest, 100_000f)
+    settle(guest)
+    assertSame(state, "at the end")
+    assertEquals(false, state.canScrollForward)
+    guest.close()
+  }
+
+  @Test fun aFirstReadOutsideCompositionSeesTheSettledValues() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      column(s)()
+    }
+    show(guest)
+    settle(guest)
+    // Nothing read it in composition: an unscrolled column, as a click handler would.
+    assertEquals(true, state.canScrollForward)
+    assertEquals(false, state.canScrollBackward)
+    assertEquals(real!!.maxValue, state.maxValue)
+    scrollHost(guest, 700f)
+    settle(guest)
+    assertSame(state, "after an unwatched scroll")
+    guest.close()
+  }
+
+  @Test fun scrollByAndAnimateScrollByReturnWhatComposeConsumed() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      column(s)()
+    }
+    show(guest)
+    settle(guest)
+    fun run(call: suspend () -> Float): Float {
+      val d = GlobalScope.async(Dispatchers.Unconfined + guest.clock) { call() }
+      repeat(300) { if (!d.isCompleted) sync(guest) }
+      return d.getCompleted()
+    }
+    assertEquals(150f, run { state.scrollBy(150f) })
+    assertEquals(150, real!!.value)
+    assertEquals(150, state.value)
+    assertEquals(-150f, run { state.scrollBy(-1000f) })
+    assertEquals(0, state.value)
+    assertEquals(300f, run { state.animateScrollBy(300f) })
+    assertEquals(300, state.value)
+    assertEquals(200f, run { state.scrollTo(500) })
+    assertEquals(500, state.value)
+    val to = GlobalScope.launch(Dispatchers.Unconfined + guest.clock) { state.animateScrollTo(100) }
+    repeat(300) { if (!to.isCompleted) sync(guest) }
+    assertTrue(to.isCompleted)
+    assertEquals(100, real!!.value)
+    guest.close()
+  }
+
+  @Test fun twoPlacesShareOneStateAsInCompose() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      s.value
+      Column(GuestModifier.fillMaxSize()) {
+        Column(GuestModifier.height(100.guestDp).verticalScroll(s)) { repeat(10) { GuestText("a $it", GuestModifier.height(100.guestDp)) } }
+        Column(GuestModifier.height(100.guestDp).verticalScroll(s)) { repeat(10) { GuestText("b $it", GuestModifier.height(100.guestDp)) } }
+      }
+    }
+    show(guest)
+    settle(guest)
+    scrollHost(guest, 250f)
+    settle(guest)
+    assertEquals(250, real!!.value)
+    assertEquals(250, state.value)
+    guest.close()
+  }
+
+  @Test fun aStateThatLeavesAndComesBackStaysWhereItWas() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    var shown by mutableStateOf(true)
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      if (shown) column(s)()
+    }
+    show(guest)
+    settle(guest)
+    scrollHost(guest, 640f)
+    settle(guest)
+    shown = false
+    settle(guest)
+    real = null
+    shown = true
+    settle(guest)
+    assertEquals(640, real!!.value, "the new host state starts where the old one was")
+    assertEquals(640, state.value)
+    guest.close()
+  }
+}
