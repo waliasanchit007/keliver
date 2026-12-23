@@ -19,11 +19,11 @@
 # change between the starts), reading the host's `cachedFrame: <event>` debug lines (cached_start_log.py; the order of events, never wall
 # time):
 #   C1  the first start: `miss:` (nothing stored), then `written:<bytes>` at the screen's ready          [cached_start_log.py first]
-#   C2  the second start: `hit` (read) and `shown` (the template's event at the frame's FIRST DRAW) BEFORE `codeLoadSuccess`,
-#       `handOff:Ready` after it, no failed/skipped/early-leave   [... second]
+#   C2  the second start: `hit` (read) BEFORE `codeLoadSuccess`, `shown` (the frame's composition is committed) BEFORE the live screen's
+#       first frame (`KeliverTiming: first-frame`), by how many ms (printed), `handOff:Ready` after the code, no failed/skipped/early-leave   [... second]
 #   C3  the stock list as the start (a fresh install of the same host): `miss:`, then `skipped:notReplayable:widget:...` and no
 #       `written:` and no `failed:`   [... refused]
-# C2 fails honestly when the frame was not drawn while the code loaded (`hit` alone is a read, which the loading screen does under every
+# C2 fails honestly when the frame was not up before the live screen (`hit` alone is a read, which the loading screen does under every
 # mode, so C2 orders on `shown`). What it cannot see: the pixels (the 0-differing-pixels proof is TemplateCachedFrameHostTest's, on the
 # JVM) and that the frame was SEEN by the user; a screenshot taken at `shown` is a follow-up.
 #
@@ -111,7 +111,7 @@ KT
               || bad "NF5-C1: $(printf '%s' "$out" | tr '\n' ' ') (logcat-prod-nf5-cached-1.txt)"
             launch prod "$EV/logcat-prod-nf5-cached-2.txt"
             out="$(python3 -I "$HERE/nf5/cached_start_log.py" second "$EV/logcat-prod-nf5-cached-2.txt" 2>&1)" \
-              && ok "NF5-C2: the second start read the frame before the code loaded and handed it off at ready" \
+              && ok "NF5-C2: the second start read the frame before the code loaded, showed it before the live screen and handed it off at ready: $out" \
               || bad "NF5-C2: $(printf '%s' "$out" | tr '\n' ' ') (logcat-prod-nf5-cached-2.txt)"
             # C3: the app's OWN start, the stock list, marked the same way, on a host with its data cleared: it must NOT be saved, and the
             # host must say why in words (the search field's TextField is saved empty since MS4-36 2c; the list's `StyledText` is the

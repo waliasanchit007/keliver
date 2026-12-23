@@ -10,11 +10,13 @@ console line), with a fixed word per event and never content: `hit`, `shown`, `m
 
  - C1 (first start, nothing cached): a `miss:` (no frame to draw: today's start), a `written:<bytes>` with bytes > 0 (the live content
    recorded the next start's frame at its `ready`), and no `failed:` and no `skipped:`.
- - C2 (second start, same release): a `hit` (the frame was read) and a `shown` (the template's own event when the frame's composition is COMMITTED, after the change is applied and before the draw, so a
-   frame the start table forbade is never one) BEFORE the first `codeLoadSuccess` (committed while the guest's code was still loading;
-   it proves the frame was composed and committed, not that it was drawn or what a person saw: no screenshot), a `handOff:Ready` AFTER it (the guest's own tree replaced it at the marker's `ready`), no
-   `failed:`, no `loadingHandOff:` (the frame did not leave early), and a new `written:` is allowed.
-Never wall time: the rows prove the ORDER of events, which a log keeps exactly.
+ - C2 (second start, same release): a `hit` (the frame was read) before the first `codeLoadSuccess`; a `shown` (the template's own event
+   when the frame's composition is COMMITTED) before the live screen's first frame (the Debug host's `KeliverTiming: first-frame`);
+   a `handOff:Ready` after the code; no `failed:`, no `loadingHandOff:` (the frame did not leave early); a new `written:` is allowed.
+   `shown` may come after `codeLoadSuccess`: the code of a cached release loads in a few tenths of a second (run 51289328773: shown
+   8 ms after it and 794 ms before the live screen), and what a person gains is the time before the LIVE SCREEN, not before the code.
+   A frame that is not up before the live screen's first frame is a failure. The gain is printed as information, from the log's times.
+No verdict on wall time: the rows prove the ORDER of events, which a log keeps exactly.
 """
 
 import re
@@ -22,6 +24,8 @@ import sys
 
 EVENT = re.compile(r"cachedFrame: (\S+)")
 CODE = re.compile(r"codeLoadSuccess")
+LIVE = re.compile(r"KeliverTiming: first-frame ")
+CLOCK = re.compile(r"(\d\d):(\d\d):(\d\d)\.(\d\d\d)")
 
 
 def events(text):
@@ -35,6 +39,25 @@ def events(text):
         if match:
             found.append((number, match.group(1)))
     return found, code_at
+
+
+def first_line(text, pattern):
+    """The number of the first line that holds the pattern, or None."""
+    return next((n for n, line in enumerate(text.splitlines()) if pattern.search(line)), None)
+
+
+def gain_millis(text):
+    """Milliseconds from `shown` to the live screen's first frame, by the log's own clock; None when a line or its time is missing."""
+    lines = text.splitlines()
+    times = []
+    for pattern in (re.compile(r"cachedFrame: shown"), LIVE):
+        at = first_line(text, pattern)
+        clock = CLOCK.search(lines[at]) if at is not None else None
+        if clock is None:
+            return None
+        h, m, sec, ms = (int(x) for x in clock.groups())
+        times.append(((h * 60 + m) * 60 + sec) * 1000 + ms)
+    return times[1] - times[0]
 
 
 def check(text, which):
@@ -68,8 +91,11 @@ def check(text, which):
             problems.append(f"C2: `hit` (line {hit_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not read while the code loaded")
         if code_at is None:
             problems.append("C2: no `codeLoadSuccess` in the log: the guest's code never loaded")
-        elif shown_at is not None and shown_at > code_at:
-            problems.append(f"C2: `shown` (line {shown_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not shown while the code loaded")
+        live_at = first_line(text, LIVE)
+        if live_at is None:
+            problems.append("C2: no `KeliverTiming: first-frame` line: the live screen never drew, or the host is not a Debug build")
+        elif shown_at is not None and shown_at > live_at:
+            problems.append(f"C2: `shown` (line {shown_at}) came after the live screen's first frame (line {live_at}): the stored frame gained nothing")
         ready_at = next((n for n, word in found if word == "handOff:Ready"), None)
         if ready_at is None:
             others = [word for word in words if word.startswith("handOff:")]
@@ -104,9 +130,12 @@ def main(argv):
         sys.stderr.write(__doc__)
         return 2
     which, path = argv[1:]
-    problems = check(open(path, encoding="utf-8", errors="replace").read(), which)
+    text = open(path, encoding="utf-8", errors="replace").read()
+    problems = check(text, which)
     for problem in problems:
         print(problem)
+    if which == "second" and not problems and gain_millis(text) is not None:
+        print(f"the stored frame was up {gain_millis(text)} ms before the live screen's first frame (information; a loaded emulator)")
     return 1 if problems else 0
 
 

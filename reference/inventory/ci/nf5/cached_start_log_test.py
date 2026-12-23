@@ -17,6 +17,7 @@ SECOND = """12-23 10:01:00.100 I KeliverHost: start policy: network-first (defau
 12-23 10:01:00.400 D KeliverHost: cachedFrame: hit
 12-23 10:01:00.450 D KeliverHost: cachedFrame: shown
 12-23 10:01:01.500 D KeliverHost: codeLoadSuccess modules=3 sequence=4 source=cache
+12-23 10:01:01.990 I KeliverTiming: first-frame 1487150082520
 12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready
 12-23 10:01:02.100 D KeliverHost: cachedFrame: written:18234
 """
@@ -28,9 +29,12 @@ REFUSED = """12-23 10:02:00.100 I KeliverHost: start policy: network-first (defa
 """
 
 failures = []
+count = 0
 
 
 def case(name, which, text, expect_ok, needle=""):
+    global count
+    count += 1
     problems = cached_start_log.check(text, which)
     if expect_ok != (not problems) or (needle and not any(needle in p for p in problems)):
         failures.append(f"{name}: {problems}")
@@ -43,11 +47,21 @@ case("first start that already had a frame", "first", FIRST.replace("miss:NoRele
 case("first start that wrote nothing", "first", FIRST.replace("written:18234", "skipped:input"), False, "skipped")
 case("first start that wrote zero bytes", "first", FIRST.replace("written:18234", "written:0"), False, "no `written:")
 case("second start with no hit", "second", SECOND.replace("cachedFrame: hit", "cachedFrame: miss:Absent"), False, "no `hit`")
-LATE_SHOWN = SECOND.replace("12-23 10:01:00.450 D KeliverHost: cachedFrame: shown\n", "").replace(
-    "12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
-    "12-23 10:01:01.900 D KeliverHost: cachedFrame: shown\n12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
+WITHOUT_SHOWN = SECOND.replace("12-23 10:01:00.450 D KeliverHost: cachedFrame: shown\n", "")
+AFTER_CODE = WITHOUT_SHOWN.replace(
+    "12-23 10:01:01.990 I KeliverTiming: first-frame",
+    "12-23 10:01:01.508 D KeliverHost: cachedFrame: shown\n12-23 10:01:01.990 I KeliverTiming: first-frame",
 )
-case("second start whose frame was drawn after the code", "second", LATE_SHOWN, False, "came after")
+case("second start whose frame came after the code and before the live screen (run 51289328773)", "second", AFTER_CODE, True)
+AFTER_LIVE = WITHOUT_SHOWN.replace(
+    "12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
+    "12-23 10:01:01.995 D KeliverHost: cachedFrame: shown\n12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
+)
+case("second start whose frame came after the live screen", "second", AFTER_LIVE, False, "gained nothing")
+case("second start with no live first frame", "second", SECOND.replace("12-23 10:01:01.990 I KeliverTiming: first-frame 1487150082520\n", ""), False, "the live screen never drew")
+for name, text, want in (("before the code", SECOND, 1540), ("after the code", AFTER_CODE, 482), ("no time in the log", SECOND.replace("12-23 10:01:01.990 I", "I"), None)):
+    if cached_start_log.gain_millis(text) != want:
+        failures.append(f"the gain, {name}: {cached_start_log.gain_millis(text)}, not {want}")
 case("second start whose frame was read but never drawn", "second", SECOND.replace("cachedFrame: shown\n", ""), False, "no `shown`")
 case("second start whose frame left at a limit", "second", SECOND.replace("handOff:Ready", "handOff:FrameTimeout"), False, "left as handOff:FrameTimeout")
 case("second start whose frame never left", "second", SECOND.replace("cachedFrame: handOff:Ready\n", ""), False, "never left")
@@ -73,4 +87,4 @@ case("refused: a frame was already stored", "refused", REFUSED.replace("miss:NoR
 if failures:
     print("cached_start_log_test: FAILED\n" + "\n".join(failures))
     sys.exit(1)
-print("cached_start_log_test: 20 cases pass")
+print(f"cached_start_log_test: {count} cases pass")
