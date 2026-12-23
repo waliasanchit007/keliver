@@ -57,17 +57,17 @@ class CallRecordParamTest {
 
   /** The six text fields carry `keyboardOptions`, the three `String` ones `visualTransformation`, as call records. */
   @Test fun theTextFieldsCarryTheRecordsOnTheWire() {
-    // (the six, and the two secure fields, MS4-17e)
-    assertEquals(8, Regex("""val keyboardOptions: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
-    assertEquals(3, Regex("""val visualTransformation: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
+    // (the six, the two secure fields (MS4-17e) and the three `TextFieldValue` fields (U76))
+    assertEquals(11, Regex("""val keyboardOptions: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
+    assertEquals(6, Regex("""val visualTransformation: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
     // The guest sends the record only when it differs from Compose's default (design §5, case 3).
-    assertEquals(8, Regex("""keyboardOptions = if \(keyboardOptions == default_keyboardOptions\) null else dev\.keliver\.compose\.internal\.callRecordWire\(keyboardOptions\),""").findAll(guest).count())
+    assertEquals(11, Regex("""keyboardOptions = if \(keyboardOptions == default_keyboardOptions\) null else dev\.keliver\.compose\.internal\.callRecordWire\(keyboardOptions\),""").findAll(guest).count())
     // The host replays it, and passes Compose's own default when the guest sent none (or this host cannot replay it).
     assertEquals(
-      6,
+      9,
       Regex("""val keyboardOptions = \(p_keyboardOptions as dev\.keliver\.compose\.wire\.CallRecordWire\?\)\?\.replayAs<androidx\.compose\.foundation\.text\.KeyboardOptions>\(\) \?: KeyboardOptions\.Default""").findAll(host).count(),
     )
-    assertEquals(3, Regex("""replayAs<androidx\.compose\.ui\.text\.input\.VisualTransformation>\(\) \?: VisualTransformation\.None""").findAll(host).count())
+    assertEquals(6, Regex("""replayAs<androidx\.compose\.ui\.text\.input\.VisualTransformation>\(\) \?: VisualTransformation\.None""").findAll(host).count())
     // The secure fields' own default (Compose's is private to material3): a password keyboard without auto-correct.
     assertEquals(
       2,
@@ -111,17 +111,18 @@ class CallRecordParamTest {
    * Compose's `KeyboardActions` from the binding.
    */
   @Test fun keyboardActionsAreBoundToTheirWidget() {
-    assertEquals(3, Regex("""val keyboardActions: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
-    assertEquals(3, Regex("""val keyboardActionsEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
-    assertEquals(3, Regex("""val keyboardActionsBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionsBinding\(keyboardActions\)""").findAll(guest).count())
-    assertEquals(3, Regex("""keyboardActions = keyboardActionsBinding\.wire,\n {4}keyboardActionsEvent = keyboardActionsBinding::onEvent,""").findAll(guest).count())
-    assertEquals(3, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    // The three `String` fields and the three `TextFieldValue` ones (U76).
+    assertEquals(6, Regex("""val keyboardActions: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
+    assertEquals(6, Regex("""val keyboardActionsEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
+    assertEquals(6, Regex("""val keyboardActionsBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionsBinding\(keyboardActions\)""").findAll(guest).count())
+    assertEquals(6, Regex("""keyboardActions = keyboardActionsBinding\.wire,\n {4}keyboardActionsEvent = keyboardActionsBinding::onEvent,""").findAll(guest).count())
+    assertEquals(6, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
     // No `String` field's stub fails on it any more, and the placeholder class is gone (the hand-written one replaces it).
     assertTrue("'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross" !in guest)
     assertTrue("public class KeyboardActions private constructor()" !in guest)
     // The event is appended to the lock (the parameter's own tag is Compose's index): a tag and a level for each field.
     val lock = File("core.lock.json").readText()
-    assertEquals(6, Regex(""""keyboardActions\.event": \d+""").findAll(lock).count())
+    assertEquals(12, Regex(""""keyboardActions\.event": \d+""").findAll(lock).count())
     // `onKeyboardAction` (the three TextFieldState fields and the two secure ones (MS4-17e), nullable) is bound the same way; the host passes null without a handler.
     assertEquals(5, Regex("""val onKeyboardAction: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
     assertEquals(5, Regex("""val onKeyboardActionEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())

@@ -4659,12 +4659,47 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    public API: `text`, `annotatedString`, `selection` and `composition` (both kept inside the text), two `copy`s, `equals`, `toString`, `getSelectedText`,
    `getTextBeforeSelection`, `getTextAfterSelection`, `Saver` (text and selection only). It crosses as calls 647 with 530/531 (`textFieldValueWire`); the generator adopts the
    type (`ADOPTED_GUEST_TYPES`), the call-record class and its widget alias are gone, and the lock and the host's replay are unchanged. `TextFieldValueMirrorTest` compares it
-   with Compose's over 63 cases. A value with annotations is readable but refused on the wire (loud); the widget overloads that take it are KNOWN_BUGS U76 and a ROADMAP row.
+   with Compose's over 63 cases. A value with annotations is readable but refused on the wire (loud); the widget overloads that take it are U76, built below.
    **Still different from Compose:** (a) a `replace` range outside the text: Compose 1.12.2 does not validate it (it clamps or garbles: `replace(-1, 2, "X")` on ten characters
    edits `[0, 2)` and moves the cursor to 4; `replace(5, 11, …)` and `replace(11, 11, …)` clamp), so there is no exception type to mirror; the guest throws
    `IndexOutOfBoundsException`, loudly, and a test pins that. (b) `ExperimentalFoundationApi` is the marker only: no guest declaration carries it, so a missing `@OptIn` is
    accepted silently in the guest. Decided: it is never enforced, the native build of the same source catches it. (c) `TextFieldBuffer.changes`, tracked ranges, `selectCodepointsIn` and the codepoint cursor functions are not mirrored (MS4-15 remainder). (d) `TextRange` is a class,
    not a value class: reflection or `@JvmInline` code on it is not source compatible, and nothing a screen writes is.
+
+**The text fields that take a `TextFieldValue` (U76, `feat/text-field-value`; core lock level 33).** `BasicTextField`, `TextField` and `OutlinedTextField` with
+`value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` compile with Compose's imports only: `var v by remember { mutableStateOf(TextFieldValue("")) }`.
+
+*The design (written before the code).*
+1. **Who owns what.** The host owns text, selection and composition from the user's input until the guest has *answered* that input; the guest owns them after it
+   answers with something other than an echo. The guest's wrapper counts the handler runs (`valueAnswered`, as the `String` fields; every event the host sent is one run), the host counts the
+   events it sent (`sent`). The host keeps `agreed`, the last value both sides hold: the last one it sent, or the guest's own change it adopted.
+2. **`answered < sent`**: the guest has not handled the last event. Whatever `value` it sends is ignored; the local value (text, selection, composition) is drawn. An answer to an older
+   keystroke cannot undo a newer one; typing faster than a round trip loses nothing and reorders nothing (events are in order on the bridge, each carries the whole value).
+3. **`answered >= sent`**: the guest's `value` is its answer to the last event. Equal to `agreed` it is the echo (or no change): the local value stays, so a caret moved since, and an IME's
+   composing region, survive. Anything else is the guest's own edit and is adopted whole, selection and composition as the guest gave them (Compose does the same with a value it is handed).
+4. **An edit by the guest** (a phone number formatted while typing, `TextFieldValue(formatted, TextRange(formatted.length))`, a rejected character, a reset, select-all on focus):
+   adopted by rule 3, once it has answered; during the round trip the field shows what the user typed (one round trip of the user's own text before the format, as the `String` fields).
+   A guest change of its own while a keystroke is in flight (a timer) is ignored until the guest has answered it (limit L1 of the `String` fields, unchanged).
+5. **The IME's composing region** (Hindi, Japanese): every composing change is a text change, so it is sent at once with its region and counted; the echo never touches the local region.
+   A guest that returns the value it was given keeps the region (Compose's own behaviour); one that changes the text and passes `copy(text = …)` carries the region it had, clamped.
+6. **The wire.** `TextFieldValueWire` (keliver-compose-values), `[text, selStart, selEnd, compStart, compEnd]`, no composition = `-1`: the `value` property and the event argument
+   (a K11 event with one argument, as a float range's bounds). The guest's class is the hand-written one (§45.2 above); the host's conversions are `toCompose()`/`toWire()`.
+   Plain text only: a value with annotations is refused at the guest (`textFieldValueToWire`, `IllegalArgumentException`), as at the call-record wire.
+7. **Messages.** A text change (a keystroke, a deletion, a paste, a composing change) is one event, sent at once. A selection-only or composition-only change (a caret move, a drag, the IME's commit)
+   is **held and sent on the next frame, only the latest of them**: a caret drag is at most one event per frame (the `FrameScheduler` is the composition's frame clock; a test supplies its own),
+   a text event carries the newest selection and drops the pending one, so it never waits behind a caret move; a move back to what the guest already has sends nothing.
+   A held selection that the guest's answer would overwrite wins when the text is the same (it is newer).
+8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays); the transformed text is never what crosses.
+9. **The code.** `ReconciledText` is one class for both: the `String` fields are the same class with `values = false` (they report text changes only; their tests are unchanged), the
+   value fields use `currentValue`/`syncValue`/`flush`. The generator routes by the parameter's type: `TypeMap.isTextFieldValue` (property, event argument, `replayEmpty`).
+   The three overloads are lock entries with `value.answered` like the `String` ones (appended tags; core level 32 -> 33). Tests: `ReconciledValueTest` (the class, a manual frame),
+   `TextFieldValueTest` (the real protocol: fast typing, deletion, a paste, a caret move between keystroke and answer, a guest held 300 ms-equivalent, a phone formatter, a mention picker, select-all
+   on focus; messages per keystroke and per caret drag), Google's `BasicTextFieldSample` (the manifest line is `compiles`).
+   **Still different from Compose:** (a) annotated text in the value is refused loudly (above); (b) the guest's selection
+   over the same text loses to a held caret move of the user's (newer; Compose would apply them in the order they happened); (c) one round trip of the user's own text before a guest's format or
+   rejection shows (the field is local while the guest has not answered), where Compose applies the guest's value at the next recomposition; (d) a guest's own change while a keystroke is in flight
+   is ignored until that keystroke is answered (L1, as the `String` fields); (e) `onFocusChanged` on the text field's own modifier did not reach the guest in the harness (it did on a `Box` around the field:
+   the sample uses the `Box`); not investigated whether that is the harness or a defect, and the `String` fields were not compared.
 
 ### 45.3 The form grammar is named in the lock, with a version (built)
 

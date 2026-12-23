@@ -38,8 +38,8 @@ import kotlinx.serialization.json.buildJsonObject
  *
  * Still different from Compose: (a) an [annotatedString] with annotations (spans, links) is readable here but does not cross (the
  * wire's 646 takes the text only: the guest's one `AnnotatedString` crosses as call 495 and annotated text is refused, §45.5; [textFieldValueWire] refuses it, loudly), and [Saver]
- * saves the text and the selection only. (b) The text field overloads that take a `TextFieldValue` are not generated yet
- * (docs/ROADMAP.md): no widget takes this class today.
+ * saves the text and the selection only. (b) The text fields that take a `TextFieldValue` (`BasicTextField`, `TextField`,
+ * `OutlinedTextField`, U76) send it as `TextFieldValueWire` ([textFieldValueToWire], [textFieldValue]), not as the calls above.
  */
 @Immutable
 public class TextFieldValue(
