@@ -416,6 +416,16 @@ jobs:
           trap 'kill $mon' EXIT
           ./gradlew test apiCheck ziplineApiCheck redwoodApiCheck redwoodFrameRulesCheck spotlessCheck :keliver-gradle-plugin:validatePlugins :keliver-treehouse-host:checkBaselineProfilePackaged -DRELEASE_SIGNING_ENABLED=false
 
+      # What the nested builds still fetched (their TestKit home starts empty on a runner): each one is a
+      # request that can meet the 429. A long list means the read-only cache above is not being used.
+      - name: Files the nested test builds downloaded
+        if: ${{ !cancelled() }}
+        run: |
+          list="$RUNNER_TEMP/nested-downloads.txt"
+          find /tmp/.gradle-test-kit-*/caches/modules-2 -path '*/files-*' -type f > "$list" 2>/dev/null || true
+          echo "nested test builds downloaded $(wc -l < "$list") files"
+          sed -e 's|.*/files-[^/]*/||' "$list" | head -200
+
       # The `test` aggregate above only reaches projects that HAVE a `test`
       # task — i.e. the `kotlin.jvm` ones (portal-ingest, portal-relay,
       # portal-schema-codegen). Every multiplatform portal module registers
