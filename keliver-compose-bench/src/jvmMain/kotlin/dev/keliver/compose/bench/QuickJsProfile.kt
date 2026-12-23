@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import app.cash.zipline.QuickJs
 import app.cash.zipline.Zipline

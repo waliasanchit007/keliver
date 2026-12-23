@@ -32,8 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.foundation.layout.fillMaxSize
-import dev.keliver.compose.gatea.compose.ExtraRetained
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.compose.ExtraRetained
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

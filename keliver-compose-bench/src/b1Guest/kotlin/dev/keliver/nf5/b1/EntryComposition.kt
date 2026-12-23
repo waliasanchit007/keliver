@@ -28,8 +28,8 @@ import dev.keliver.compose.RedwoodApplier
 import dev.keliver.compose.RedwoodComposeContent
 import dev.keliver.compose.RedwoodComposeNode
 import dev.keliver.compose.WidgetNode
-import dev.keliver.compose.gatea.widget.ExtraRetainedEntry
-import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetFactoryOwner
+import dev.keliver.compose.core.widget.ExtraRetainedEntry
+import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
 import dev.keliver.widget.Widget
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -143,8 +143,8 @@ public fun SubcomposedEntry(
   modifier: dev.keliver.Modifier,
   onNode: (Any) -> Unit,
 ) {
-  RedwoodComposeNode<KeliverComposeGateAWidgetFactoryOwner<Any>, ExtraRetainedEntry<Any>, Any>(
-    factory = { it.KeliverComposeGateA.ExtraRetainedEntry() },
+  RedwoodComposeNode<KeliverComposeCoreWidgetFactoryOwner<Any>, ExtraRetainedEntry<Any>, Any>(
+    factory = { it.KeliverComposeCore.ExtraRetainedEntry() },
     update = {
       set(key) {
         recordChanged()

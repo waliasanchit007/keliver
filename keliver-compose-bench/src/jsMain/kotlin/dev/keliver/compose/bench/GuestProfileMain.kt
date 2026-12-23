@@ -9,7 +9,7 @@
   ExperimentalKeliverHostFeaturesApi::class,
 )
 
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import androidx.compose.runtime.BroadcastFrameClock
 import app.cash.zipline.Zipline
@@ -30,7 +30,7 @@ import dev.keliver.sample.threeway.B1BindState
 import dev.keliver.sample.threeway.B1KitStack
 import dev.keliver.sample.threeway.B1Shell
 import dev.keliver.sample.threeway.GateAPress
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
@@ -63,7 +63,7 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  *  REAL: the JetBrains Compose runtime (Recomposer, slot table, snapshots), keliver-compose's
  *        RedwoodComposition and node applier, the generated Gate A guest API (Text, Row, LazyColumn…)
- *        and its generated protocol widgets (keliver-compose-gatea-protocol-guest), the lazy list's
+ *        and its generated protocol widgets (keliver-compose-root-protocol-guest), the lazy list's
  *        window (LazyDsl.kt), the mirror types and their codecs, kotlinx.serialization.
  *  COPY: the protocol recorder (ProfileAdapter.kt is FastGuestProtocolAdapter with counters).
  *  STUB: Zipline. No bridge: a change batch is JSON.stringify'd (timed separately) and dropped; the
@@ -248,7 +248,7 @@ internal class ProfileRun(
   val adapter = ProfileAdapter(
     json = Json,
     hostVersion = guestRedwoodVersion,
-    widgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory,
+    widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory,
     encoding = encoding,
     timeCalls = timeCalls,
     sendChanges = { changes ->

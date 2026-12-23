@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.composeui.b1
+package dev.keliver.compose.bench.b1
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,19 +34,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import dev.keliver.Modifier as KeliverModifier
-import dev.keliver.compose.gatea.composeui.ComposeUiKeliverComposeGateAWidgetFactory
-import dev.keliver.compose.gatea.composeui.GeneratedWidget
-import dev.keliver.compose.gatea.composeui.HostBackDispatcher
-import dev.keliver.compose.gatea.composeui.ScopedChildren
-import dev.keliver.compose.gatea.composeui.applyGenerated
-import dev.keliver.compose.gatea.composeui.applyScoped
-import dev.keliver.compose.gatea.widget.ExtraRetained
-import dev.keliver.compose.gatea.widget.ExtraRetainedEntry
-import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetFactory
-import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetSystem
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
+import dev.keliver.compose.core.composeui.ComposeUiKeliverComposeCoreWidgetFactory
+import dev.keliver.compose.core.composeui.GeneratedWidget
+import dev.keliver.compose.core.composeui.HostBackDispatcher
+import dev.keliver.compose.core.composeui.ScopedChildren
+import dev.keliver.compose.core.composeui.applyGenerated
+import dev.keliver.compose.core.composeui.applyScoped
+import dev.keliver.compose.core.widget.ExtraRetained
+import dev.keliver.compose.core.widget.ExtraRetainedEntry
+import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
+import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
+import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.nf5.b1.B1Wire
 import dev.keliver.nf5.b1.EntryState
 import dev.keliver.nf5.b1.RevealControl
@@ -89,6 +87,11 @@ internal class B1HostEntry :
   override fun hostBack(hostBack: Boolean) {
     this.hostBack = hostBack
   }
+
+  // The core entry's declared state and epoch (NF5 B0): the spike carries both in the key (B1Wire), so these stay unset.
+  override fun state(state: Int) = Unit
+
+  override fun epoch(epoch: Int) = Unit
 
   val parsed: B1Wire.EntryKey? get() = B1Wire.parseEntryKey(key)
   val id: String? get() = parsed?.id
@@ -445,6 +448,18 @@ internal class B1Container(private val host: B1Host) :
     this.onBack = onBack
   }
 
+  // The core container's reveal properties (NF5 B4): the spike's own reveal travels in the entry keys, so a guest
+  // built from the spike's code never sets these, and the double ignores them.
+  override fun revealAnswers(revealAnswers: String) = Unit
+
+  override fun revealAck(revealAck: String) = Unit
+
+  override fun reveal(reveal: ((Int, String) -> Unit)?) = Unit
+
+  override fun cancelReveal(cancelReveal: ((Int) -> Unit)?) = Unit
+
+  override fun revealLive(revealLive: ((Int) -> Unit)?) = Unit
+
   fun sendToGuest(event: String) {
     host.containerSending = true
     try {
@@ -591,22 +606,29 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.consumeA
 /** The host back dispatcher the container's callbacks use (the platform's, in a template). */
 internal val LocalB1Dispatcher = androidx.compose.runtime.staticCompositionLocalOf<HostBackDispatcher?> { null }
 
-/** Gate A's widget system with the B1 container and entry; every other widget the generated one. */
-internal fun b1GateA(host: B1Host): KeliverComposeGateAWidgetSystem<@Composable (Modifier) -> Unit> {
-  val base = ComposeUiKeliverComposeGateAWidgetFactory()
-  val factory = object : KeliverComposeGateAWidgetFactory<@Composable (Modifier) -> Unit> by base {
+/** The core group's host: the generated renderers, [core] the one whose extras the caller replaces. */
+internal fun coreRootSystem(
+  core: KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> = ComposeUiKeliverComposeCoreWidgetFactory(),
+): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> = KeliverComposeWidgetSystem(
+  KeliverCompose = object : KeliverComposeWidgetFactory<@Composable (Modifier) -> Unit> {},
+  KeliverComposeCore = core,
+  KeliverComposeCoil = null,
+  KeliverComposeMaterial3Pickers = null,
+  KeliverComposeMaterial3Overlays = null,
+  absentWidget = {
+    object : Widget<@Composable (Modifier) -> Unit> {
+      override val value: @Composable (Modifier) -> Unit = {}
+      override var modifier: KeliverModifier = KeliverModifier
+    }
+  },
+)
+
+/** The core group's host with the B1 container and entry; every other widget the generated one. */
+internal fun b1CoreSystem(host: B1Host): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
+  val base = ComposeUiKeliverComposeCoreWidgetFactory()
+  val factory = object : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> by base {
     override fun ExtraRetained(): ExtraRetained<@Composable (Modifier) -> Unit> = B1Container(host)
     override fun ExtraRetainedEntry(): ExtraRetainedEntry<@Composable (Modifier) -> Unit> = B1HostEntry().also { it.host = host }
   }
-  val material = dev.keliver.material.widget.KeliverMaterialWidgetSystem(
-    KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(coil3.ImageLoader.Builder(coil3.PlatformContext.INSTANCE).build()),
-    RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-    RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-  )
-  return KeliverComposeGateAWidgetSystem(
-    KeliverComposeGateA = factory,
-    RedwoodLayout = material.RedwoodLayout,
-    RedwoodLazyLayout = material.RedwoodLazyLayout,
-    KeliverMaterial = material.KeliverMaterial,
-  )
+  return coreRootSystem(factory)
 }

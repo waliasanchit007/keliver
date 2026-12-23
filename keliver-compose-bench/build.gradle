@@ -1,13 +1,15 @@
 // The guest profile (docs/GUEST_PROFILE.md): the three-way benchmark's screens
 // (sample/threeway-guest, copied in unchanged) composed headlessly against the real guest Compose
-// runtime, the real generated Gate A widgets and a copy of the guest's protocol recorder, driven by a
+// runtime, the real generated core group's widgets and a copy of the guest's protocol recorder, driven by a
 // manual frame clock. One Kotlin/JS executable runs
-//  - in Node (`:keliver-compose-gatea-profile:jsNodeProductionRun`, optionally --jitless --cpu-prof), and
+//  - in Node (`:keliver-compose-bench:jsNodeProductionRun`, optionally --jitless --cpu-prof), and
 //  - in Zipline's own QuickJS on the JVM (`profileQuickJs`: the .zipline bytecode the Zipline plugin
 //    compiles, loaded by a small JVM harness that also sets the QuickJS GC threshold).
+// The jvmTest source set holds NF5 B1's host tests (src/jvmTest/.../b1, both recomposer orders) and
+// src/b1Guest the spike's guest half, on the core group (MS4-40 S2; B2's keliver-nav replaces both).
 //
-// Prototype only: included in the build only with -Pkeliver.guestProfile (settings.gradle), never
-// published, not part of CI's graph.
+// The bench: included in the build only with -Pkeliver.guestProfile (settings.gradle), never
+// published (no publishing(), no API dump), not part of CI's graph.
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsExec
 
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
@@ -29,6 +31,8 @@ def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1KitSections.kt'))
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1AnimRows.kt'))
   from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
+  // sample/threeway-guest is built on the prototype's package until MS4-40 S3 repoints it; here it is the core group's.
+  filter { line -> line.replace('dev.keliver.compose.gatea.compose.', 'dev.keliver.compose.core.compose.') }
   into(layout.buildDirectory.dir('threeway/kotlin'))
 }
 
@@ -51,12 +55,12 @@ kotlin {
     jsMain {
       kotlin.srcDir(threewayCopy)
       // NF5 B1's guest code (docs/nf5-b1/README.md), for the slice measurement (B1Slices.kt).
-      kotlin.srcDir(rootProject.file('keliver-compose-gatea-composeui/src/b1Guest/kotlin'))
+      kotlin.srcDir('src/b1Guest/kotlin')
       dependencies {
         implementation projects.keliverProtocolGuest
         implementation projects.keliverCompose
-        implementation projects.keliverComposeGateaCompose
-        implementation projects.keliverComposeGateaProtocolGuest
+        implementation projects.keliverComposeCoreCompose
+        implementation projects.keliverComposeRootProtocolGuest
         implementation projects.keliverNav
         implementation projects.keliverTreehouse // serialization share: the real ChangesSinkService bridge
         implementation libs.zipline
@@ -77,13 +81,42 @@ kotlin {
         // Serialization share: the host's side of the bridge (decode, UiChange.fromProtocol).
         implementation projects.keliverTreehouse
         implementation projects.keliverProtocolHost
-        implementation projects.keliverComposeGateaProtocolHost
+        implementation projects.keliverComposeRootProtocolHost
         implementation libs.jetbrains.compose.runtime // only because the Compose compiler plugin requires it
         implementation libs.kotlinx.serialization.json
         implementation libs.kotlinx.coroutines.core
       }
     }
+    // NF5 B1's host half (src/jvmTest/.../b1): the guest spike (src/b1Guest, common Kotlin) and its test doubles on the
+    // core group's renderers, through the generated root's protocol, as `guestOnHost` does.
+    jvmTest {
+      kotlin.srcDir('src/b1Guest/kotlin')
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.kotlinx.coroutines.test
+        implementation libs.jetbrains.compose.ui.test
+        implementation libs.jetbrains.compose.foundation
+        implementation rootProject.ext.skikoHostRuntime()
+        implementation projects.keliverComposeCoreCompose
+        implementation projects.keliverComposeCoreComposeui
+        implementation projects.keliverComposeRootWidget
+        implementation projects.keliverComposeRootProtocolGuest
+        implementation projects.keliverComposeRootProtocolHost
+        implementation projects.keliverProtocolGuest
+        implementation projects.keliverProtocolHost
+        implementation projects.keliverCompose
+        implementation projects.keliverLeakDetector
+      }
+    }
   }
+}
+
+// B1SubcompositionTest and B1Host use core-composeui's internal renderers and its `applyScoped` (the container's own
+// code): the test compilation is a friend of that module's jar, so none of them is made public for a bench.
+evaluationDependsOn(':keliver-compose-core-composeui')
+def coreComposeuiJar = project(':keliver-compose-core-composeui').tasks.named('jvmJar')
+kotlin.jvm().compilations.test.compileTaskProvider.configure {
+  compilerOptions.freeCompilerArgs.add(coreComposeuiJar.flatMap { it.archiveFile }.map { "-Xfriend-paths=${it.asFile.absolutePath}".toString() })
 }
 
 zipline {
@@ -122,7 +155,7 @@ tasks.register('saveBundle', Copy) {
 tasks.register('profileQuickJs', JavaExec) {
   if (!savedBundle.present) dependsOn(ziplineCompile)
   classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
-  mainClass = 'dev.keliver.compose.gatea.profile.QuickJsProfileKt'
+  mainClass = 'dev.keliver.compose.bench.QuickJsProfileKt'
   def bundle = ziplineCompile.flatMap { it.outputDir }
   argumentProviders.add({ [savedBundle.present ? savedBundle.get() : bundle.get().asFile.path, outDir, profileArgs] } as CommandLineArgumentProvider)
 }
@@ -130,6 +163,6 @@ tasks.register('profileQuickJs', JavaExec) {
 // Summarise a Node .cpuprofile into shares by module and by function group.
 tasks.register('profileSummary', JavaExec) {
   classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
-  mainClass = 'dev.keliver.compose.gatea.profile.CpuProfileSummaryKt'
+  mainClass = 'dev.keliver.compose.bench.CpuProfileSummaryKt'
   args(providers.gradleProperty('cpuProfile').getOrElse(''))
 }

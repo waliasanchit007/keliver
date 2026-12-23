@@ -15,7 +15,7 @@
  */
 @file:OptIn(KeliverGeneratedApi::class)
 
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import dev.keliver.compose.perframe.LayerSlots
 import dev.keliver.compose.perframe.PerFrameFixtures

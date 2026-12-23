@@ -27,7 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 
 /*

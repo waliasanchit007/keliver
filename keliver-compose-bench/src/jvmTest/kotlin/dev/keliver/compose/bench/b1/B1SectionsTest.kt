@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.composeui.b1
+package dev.keliver.compose.bench.b1
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.ui.test.ComposeUiTest

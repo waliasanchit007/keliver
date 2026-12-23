@@ -4,13 +4,13 @@
  */
 @file:OptIn(RedwoodCodegenApi::class)
 
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.ZiplineFile
 import dev.keliver.RedwoodCodegenApi
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.host.HostProtocol
 import dev.keliver.protocol.host.ProtocolMismatchHandler
@@ -52,7 +52,7 @@ internal fun serialShare(
   file: File,
 ) {
   val lines = ArrayList<String>()
-  val protocol = KeliverComposeGateAHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
+  val protocol = KeliverComposeHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
   for (heavy in heavies) {
     // wall times (ms) per step kind, per config
     val wall = HashMap<String, MutableList<Double>>()

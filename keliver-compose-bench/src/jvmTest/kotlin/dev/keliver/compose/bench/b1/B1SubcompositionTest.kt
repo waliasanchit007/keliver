@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.composeui.b1
+package dev.keliver.compose.bench.b1
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
@@ -34,17 +34,12 @@ import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.items
-import dev.keliver.compose.gatea.compose.ExtraRetained
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
-import dev.keliver.compose.gatea.composeui.ComposeUiExtraRetained
-import dev.keliver.compose.gatea.composeui.ComposeUiExtraRetainedEntry
-import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
+import dev.keliver.compose.core.compose.ExtraRetained
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.composeui.ComposeUiExtraRetained
+import dev.keliver.compose.core.composeui.ComposeUiExtraRetainedEntry
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
-import dev.keliver.material.widget.KeliverMaterialWidgetSystem
 import dev.keliver.nf5.b1.EntryComposition
 import dev.keliver.nf5.b1.SubcomposedEntry
 import kotlin.test.AfterTest
@@ -53,14 +48,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The plain gate-A host (no B1 container): what the guest side of the spike settles on its own. */
-internal fun plainGateA() = keliverComposeGateAWidgetSystem(
-  KeliverMaterialWidgetSystem(
-    KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(coil3.ImageLoader.Builder(coil3.PlatformContext.INSTANCE).build()),
-    RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-    RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-  ),
-)
+/** The plain core host (no B1 container): what the guest side of the spike settles on its own. */
+internal fun plainCore() = coreRootSystem()
 
 private val LocalProbe = compositionLocalOf { "default" }
 
@@ -83,7 +72,7 @@ private fun B1Line(i: Int) {
  * and one Redwood applier fed by two recomposers.
  */
 class B1SubcompositionTest {
-  private val guest = B1Guest(plainGateA())
+  private val guest = B1Guest(plainCore())
 
   @AfterTest
   fun close() {

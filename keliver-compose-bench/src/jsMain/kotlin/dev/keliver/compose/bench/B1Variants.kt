@@ -4,7 +4,7 @@
  */
 @file:OptIn(RedwoodCodegenApi::class)
 
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
@@ -27,13 +27,13 @@ import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
-import dev.keliver.compose.gatea.widget.GenBox1 as GenBox1Widget
-import dev.keliver.compose.gatea.widget.GenBox2 as GenBox2Widget
-import dev.keliver.compose.gatea.widget.GenColumn1 as GenColumn1Widget
-import dev.keliver.compose.gatea.widget.GenRow1 as GenRow1Widget
-import dev.keliver.compose.gatea.widget.GenSpacer1 as GenSpacer1Widget
-import dev.keliver.compose.gatea.widget.GenText1 as GenText1Widget
-import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetFactoryOwner
+import dev.keliver.compose.core.widget.GenBox1 as GenBox1Widget
+import dev.keliver.compose.core.widget.GenBox2 as GenBox2Widget
+import dev.keliver.compose.core.widget.GenColumn1 as GenColumn1Widget
+import dev.keliver.compose.core.widget.GenRow1 as GenRow1Widget
+import dev.keliver.compose.core.widget.GenSpacer1 as GenSpacer1Widget
+import dev.keliver.compose.core.widget.GenText1 as GenText1Widget
+import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
 import dev.keliver.compose.internal.splitModifierEvents
 import dev.keliver.compose.material3.LocalTextStyle
 import dev.keliver.compose.material3.Text
@@ -124,7 +124,7 @@ private object MyBoxScope : BoxScope
 private object MyRowScope : RowScope
 private object MyColumnScope : ColumnScope
 
-private typealias Owner = KeliverComposeGateAWidgetFactoryOwner<Any>
+private typealias Owner = KeliverComposeCoreWidgetFactoryOwner<Any>
 
 /**
  * What the generator could emit instead of the two-level stubs (public function, then `Gen*`):
@@ -155,7 +155,7 @@ internal open class FastPrim(private val skipDefaults: Boolean, private val styl
     val split = splitModifierEvents(m)
     val skip = skipDefaults
     RedwoodComposeNode<Owner, GenBox1Widget<Any>, Any>(
-      factory = { it.KeliverComposeGateA.GenBox1() },
+      factory = { it.KeliverComposeCore.GenBox1() },
       update = {
         set(align) { if (!skip || it != Alignment.TopStart) { recordChanged(); widget.contentAlignment(it) } }
         set(false) { if (!skip) { recordChanged(); widget.propagateMinConstraints(it) } }
@@ -170,7 +170,7 @@ internal open class FastPrim(private val skipDefaults: Boolean, private val styl
   override fun empty(m: Modifier) {
     val split = splitModifierEvents(m)
     RedwoodComposeNode<Owner, GenBox2Widget<Any>, Any>(
-      factory = { it.KeliverComposeGateA.GenBox2() },
+      factory = { it.KeliverComposeCore.GenBox2() },
       update = {
         set(split.events) { recordChanged(); widget.modifierEvent(it) }
         set(split.modifier, WidgetNode.SetModifiers)
@@ -184,7 +184,7 @@ internal open class FastPrim(private val skipDefaults: Boolean, private val styl
     val split = splitModifierEvents(m)
     val skip = skipDefaults
     RedwoodComposeNode<Owner, GenRow1Widget<Any>, Any>(
-      factory = { it.KeliverComposeGateA.GenRow1() },
+      factory = { it.KeliverComposeCore.GenRow1() },
       update = {
         set(Arrangement.Start) { if (!skip) { recordChanged(); widget.horizontalArrangement(it) } }
         set(va) { if (!skip || it != Alignment.Top) { recordChanged(); widget.verticalAlignment(it) } }
@@ -200,7 +200,7 @@ internal open class FastPrim(private val skipDefaults: Boolean, private val styl
     val split = splitModifierEvents(m)
     val skip = skipDefaults
     RedwoodComposeNode<Owner, GenColumn1Widget<Any>, Any>(
-      factory = { it.KeliverComposeGateA.GenColumn1() },
+      factory = { it.KeliverComposeCore.GenColumn1() },
       update = {
         set(Arrangement.Top) { if (!skip) { recordChanged(); widget.verticalArrangement(it) } }
         set(ha) { if (!skip || it != Alignment.Start) { recordChanged(); widget.horizontalAlignment(it) } }
@@ -219,7 +219,7 @@ internal open class FastPrim(private val skipDefaults: Boolean, private val styl
     // and sends null when the style equals it. The object is chosen outside the composition (no group).
     styleReads.read()
     RedwoodComposeNode<Owner, GenText1Widget<Any>, Any>(
-      factory = { it.KeliverComposeGateA.GenText1() },
+      factory = { it.KeliverComposeCore.GenText1() },
       update = {
         set(s) { recordChanged(); widget.text(it) }
         set(color) { if (!skip || it != Color.Unspecified) { recordChanged(); widget.color(it) } }
@@ -250,7 +250,7 @@ internal class FastSpacerPrim(skipDefaults: Boolean, styleReads: StyleReads = No
   override fun empty(m: Modifier) {
     val split = splitModifierEvents(m)
     RedwoodComposeNode<Owner, GenSpacer1Widget<Any>, Any>(
-      factory = { it.KeliverComposeGateA.GenSpacer1() },
+      factory = { it.KeliverComposeCore.GenSpacer1() },
       update = {
         set(split.events) { recordChanged(); widget.modifierEvent(it) }
         set(split.modifier, WidgetNode.SetModifiers)

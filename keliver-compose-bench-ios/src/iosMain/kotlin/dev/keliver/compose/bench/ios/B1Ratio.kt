@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.profile.ios
+package dev.keliver.compose.bench.ios
 
 import app.cash.zipline.QuickJs
 import app.cash.zipline.Zipline
@@ -30,7 +30,7 @@ import okio.Path.Companion.toPath
 
 /*
  * NF5 B1's iOS ratio arm. A Kotlin/Native port of the Mac harness's `b1Runs` and `b1SectionRuns`
- * (keliver-compose-gatea-profile/src/jvmMain/.../QuickJsProfile.kt): the same commands to the same
+ * (keliver-compose-bench/src/jvmMain/.../QuickJsProfile.kt): the same commands to the same
  * guest bytecode (`globalThis.guestProfile`), the same JSON lines, timed on the monotonic clock around
  * each evaluate. Only the engine's host differs: Zipline's native QuickJS here, its JNI build on the
  * Mac. The slices' `cancel` series is not ported (the A12 rows do not use it).

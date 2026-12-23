@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
@@ -21,8 +21,8 @@ import dev.keliver.compose.BackHandler
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
-import dev.keliver.compose.gatea.compose.ExtraRetained
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.compose.ExtraRetained
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.nf5.b1.B1Env
@@ -49,7 +49,7 @@ import kotlinx.coroutines.plus
 /**
  * NF5 B1's slice measurement (docs/nf5-b1/README.md): the three-way app on a stack that composes a
  * detail HIDDEN in its own sub-composition (NF5 B1's [EntryComposition], the guest code of the spike,
- * src/b1Guest in keliver-compose-gatea-composeui), either in one go ([sliced] false: what a Prepared
+ * src/b1Guest in this module), either in one go ([sliced] false: what a Prepared
  * entry costs unpaused) or as a pausable composition the driver resumes one slice per step, so the
  * JVM harness times each slice on its own clock (QuickJS's `Date.now` steps in milliseconds).
  * Measurement only: the shown screens are plain entries; nothing here is (B)'s design.

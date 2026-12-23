@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.composeui.b1
+package dev.keliver.compose.bench.b1
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
@@ -33,8 +33,8 @@ import androidx.compose.ui.test.performTouchInput
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
-import dev.keliver.compose.gatea.composeui.HostBackDispatcher
-import dev.keliver.compose.gatea.composeui.ScopedChildren
+import dev.keliver.compose.core.composeui.HostBackDispatcher
+import dev.keliver.compose.core.composeui.ScopedChildren
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.nf5.b1.B1Env
@@ -184,7 +184,7 @@ internal class B1Fixture(
   }
 
   private fun startGuest(): B1Guest {
-    val g = B1Guest(b1GateA(host), bridge)
+    val g = B1Guest(b1CoreSystem(host), bridge)
     bridge.guest = g
     host.guest = g
     g.sink = host::onEvent

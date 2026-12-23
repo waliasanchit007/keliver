@@ -14,13 +14,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
-import dev.keliver.compose.gatea.modifier.GenClickable1
-import dev.keliver.compose.gatea.modifier.GenClickable2
+import dev.keliver.compose.core.modifier.GenClickable1
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChangesSink
@@ -50,7 +49,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.encodeToDynamic
 
 /** How [ProfileAdapter] encodes property and modifier values. */
-/** `@Widget(14) GenLazyColumn1` in keliver-compose-gatea-schema; its viewport event is `@Property(13)`. */
+/** `@Widget(14) GenLazyColumn1` in keliver-compose-core-schema; its viewport event is `@Property(13)`. */
 internal const val LAZY_COLUMN_TAG = 14
 internal const val LAZY_VIEWPORT_TAG = 13
 
@@ -251,7 +250,7 @@ internal class ProfileAdapter(
       // Not in the real recorder: two interface checks per element, so the driver can click. It
       // replaced a class-name check (`element::class.simpleName`); the tables moved by no more than
       // run-to-run noise when it did (docs/GUEST_PROFILE.md).
-      if (element is GenClickable1 || element is GenClickable2) clickable = true
+      if (element is GenClickable1) clickable = true
       when {
         encoding == Encoding.NONE -> Unit
         serializer != null && encoding == Encoding.DIRECT_MODCACHE -> {

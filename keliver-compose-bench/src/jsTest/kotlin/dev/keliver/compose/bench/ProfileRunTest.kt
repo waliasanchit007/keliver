@@ -4,7 +4,7 @@
  */
 @file:OptIn(KeliverGeneratedApi::class)
 
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import dev.keliver.compose.foundation.lazy.LazyWindowSizing
 import dev.keliver.compose.wire.KeliverGeneratedApi

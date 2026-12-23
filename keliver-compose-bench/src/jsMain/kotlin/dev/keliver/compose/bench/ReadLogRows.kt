@@ -15,7 +15,7 @@
  */
 @file:OptIn(KeliverGeneratedApi::class)
 
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

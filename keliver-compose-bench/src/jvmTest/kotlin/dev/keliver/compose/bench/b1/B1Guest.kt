@@ -13,17 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.composeui.b1
+package dev.keliver.compose.bench.b1
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import dev.keliver.compose.foundation.lazy.LazyWindowSizing
-import dev.keliver.compose.gatea.composeui.ScopedChildren
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
-import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetSystem
+import dev.keliver.compose.core.composeui.ScopedChildren
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
+import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.nf5.b1.TaskQueue
@@ -55,7 +55,7 @@ import kotlinx.serialization.json.Json
  */
 @OptIn(KeliverGeneratedApi::class)
 internal class B1Guest(
-  widgetSystem: KeliverComposeGateAWidgetSystem<@Composable (Modifier) -> Unit>,
+  widgetSystem: KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit>,
   backDispatcher: OnBackPressedDispatcher? = null,
 ) {
   val tasks = TaskQueue()
@@ -84,7 +84,7 @@ internal class B1Guest(
     return CoroutineScope(tasks + frameClock + job)
   }
 
-  val guestAdapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory)
+  val guestAdapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   private val composition = ProtocolRedwoodComposition(
     scope = scope,
     guestAdapter = guestAdapter,
@@ -98,7 +98,7 @@ internal class B1Guest(
     uiConfigurations = MutableStateFlow(UiConfiguration()),
   )
   val root = ScopedChildren()
-  private val protocol = KeliverComposeGateAHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
+  private val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
 
   /** Events the host sent, in order (each a task on the guest's queue). */
   val events = mutableListOf<dev.keliver.protocol.Event>()

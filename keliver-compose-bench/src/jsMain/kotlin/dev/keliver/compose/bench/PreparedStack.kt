@@ -4,7 +4,7 @@
  */
 @file:OptIn(ExperimentalKeliverNavApi::class)
 
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.BackHandler

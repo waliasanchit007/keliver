@@ -17,7 +17,7 @@ package dev.keliver.nf5.b1
 
 /*
  * NF5 B1, a SPIKE (docs/nf5-b1/README.md; docs/SHOW_BEFORE_COMPUTE.md 3.2, 3.4, 3.7). Test and bench
- * code only: compiled into keliver-compose-gatea-composeui's jvmTest and copied into the guest
+ * code only: compiled into keliver-compose-bench's jvmTest and copied into the guest
  * profile; never published.
  *
  * The spike's wire is IN-BAND, in the properties gate A's container already has, so the spike changes

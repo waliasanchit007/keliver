@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-package dev.keliver.compose.gatea.profile
+package dev.keliver.compose.bench
 
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -74,8 +74,8 @@ fun main(args: Array<String>) {
     "mirror codecs toJson (Color/TextUnit/TextStyle…)" to Regex("toJson"),
     "Compose runtime (module, inclusive)" to Regex("@ compose-multiplatform-core-compose-runtime-runtime\\b|@ .*compose-runtime-runtime\\.js|@ .*runtime-runtime"),
     "Recomposer/Composition (recompose, applyChanges)" to Regex("^(recompose|performRecompose|applyChanges|composeContent|doCompose|composeInitial|setContent|runRecomposeAndApplyChanges)[_0-9]*\\b"),
-    "generated widget stubs (gatea-compose)" to Regex("@ keliver-compose-gatea-compose\\b|@ keliver-keliver-compose-gatea-compose"),
-    "generated protocol widgets (gatea-protocol-guest)" to Regex("protocol-guest"),
+    "generated widget stubs (core-compose)" to Regex("@ keliver-compose-core-compose\\b|@ keliver-keliver-compose-core-compose"),
+    "generated protocol widgets (root-protocol-guest)" to Regex("protocol-guest"),
     "lazy list (LazyDsl, lazylayout)" to Regex("Lazy|lazylayout|loadRange|Intervals|Items_"),
     "splitModifierEvents" to Regex("splitModifierEvents"),
     "Long emulation (stdlib Long)" to Regex("^(Long|add|subtract|multiply|divide|modulo|compare|equalsLong|fromInt|fromNumber|toNumber|negate|shiftLeft|shiftRight|shiftRightUnsigned|bitwiseAnd|bitwiseOr|bitwiseXor|invert|isNegative|isZero|isOdd|lessThan|greaterThan|numberToLong|toLong|longFromTwoInts|getHighBits|getLowBits|hashCodeLong|convertToByte|ULong|ulongCompare|ulongDivide|_ULong___init__)[_0-9]*\\b.*@ kotlin-kotlin-stdlib"),
@@ -138,8 +138,8 @@ fun main(args: Array<String>) {
         val name = when {
           ownerModule.contains("compose-runtime-runtime") -> "Compose runtime"
           ownerModule.contains("collection") -> "Compose runtime: androidx.collection"
-          ownerModule.contains("gatea-compose") -> "generated stubs (gatea-compose)"
-          ownerModule.contains("gatea-protocol-guest") -> "generated protocol widgets"
+          ownerModule.contains("core-compose") -> "generated stubs (core-compose)"
+          ownerModule.contains("protocol-guest") -> "generated protocol widgets"
           ownerModule.contains("compose-values") -> "mirror types (compose-values)"
           ownerModule.contains("lazylayout") -> "lazy layout window"
           ownerModule.startsWith("keliver-") -> "other Keliver runtime ($ownerModule)"
