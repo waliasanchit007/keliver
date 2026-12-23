@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsPanel as GuestInsetsPanel
@@ -144,7 +146,8 @@ class WindowInsetsTest {
 
   /** A name this host does not know (a newer guest's) is zero insets and is reported; the screen still draws. */
   @OptIn(RedwoodCodegenApi::class, KeliverGeneratedApi::class)
-  @Test fun anUnknownInsetNameIsZeroAndNeverThrown() = runComposeUiTest {
+  @Test
+  fun anUnknownInsetNameIsZeroAndNeverThrown() = runComposeUiTest {
     val reported = mutableListOf<String>()
     val before = GeneratedMismatches.sink
     GeneratedMismatches.reset()
@@ -168,6 +171,28 @@ class WindowInsetsTest {
       GeneratedMismatches.sink = before
       GeneratedMismatches.reset()
     }
+  }
+
+  /** `only(Start)` and `only(End)` follow the layout direction, as Compose's sides do. */
+  @OptIn(RedwoodCodegenApi::class, KeliverGeneratedApi::class)
+  @Test
+  fun startAndEndFollowTheLayoutDirection() = runComposeUiTest {
+    // Fixed(left = 5, top = 0, right = 9, bottom = 0), then only(Start) (bits 9) and only(End) (bits 6).
+    val start = WindowInsetsCodec.fromJson(Json.parseToJsonElement("""{"only":[[5,0,9,0],9]}"""))
+    val end = WindowInsetsCodec.fromJson(Json.parseToJsonElement("""{"only":[[5,0,9,0],6]}"""))
+    val seen = mutableListOf<List<Int>>()
+    setContent {
+      listOf(LayoutDirection.Ltr, LayoutDirection.Rtl).forEach { direction ->
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+          val density = LocalDensity.current
+          val s = start.toCompose()
+          val e = end.toCompose()
+          seen += listOf(s.getLeft(density, direction), s.getRight(density, direction), e.getLeft(density, direction), e.getRight(density, direction))
+        }
+      }
+    }
+    waitForIdle()
+    assertEquals(listOf(listOf(5, 0, 0, 9), listOf(0, 9, 5, 0)), seen.take(2))
   }
 
   /** A sheet's scene (its popup layer included) at a keyboard of 50 px, on one side. */
