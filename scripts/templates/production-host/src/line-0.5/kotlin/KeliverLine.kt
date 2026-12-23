@@ -379,7 +379,7 @@ internal class CachedFrameWiring(
   /** Where the encode and the store write run: off the main thread (a tests' host passes `FrameWriteExecutor.Inline`). */
   val writer: FrameWriteExecutor = BackgroundWriter,
   /** The clock of the hand-off's limits (monotonic milliseconds); a test injects its own. */
-  val nowMillis: () -> Long = monotonicMillis(),
+  val nowMillis: () -> Long = frameMonotonicMillis(),
 ) {
   /** This start's mode and what its lookup said; set by the host as they happen (main thread). */
   var startMode: FrameStartMode? by mutableStateOf(null)
@@ -723,7 +723,7 @@ internal fun cachedBelowFloor(sequence: Long?, floor: Long): Boolean = (sequence
 internal fun frameLocaleKey(configured: String, process: String): String = if (configured == process) configured else "$configured|$process"
 
 /** A monotonic clock in milliseconds from now: the wiring's default [CachedFrameWiring.nowMillis] (a test passes its own). */
-internal fun monotonicMillis(): () -> Long {
+internal fun frameMonotonicMillis(): () -> Long {
   val origin = TimeSource.Monotonic.markNow()
   return { origin.elapsedNow().inWholeMilliseconds }
 }
