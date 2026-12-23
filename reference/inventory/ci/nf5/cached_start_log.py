@@ -1,0 +1,89 @@
+"""NF5 A5's cached-start rows C1 and C2, read from a host's log (docs/SHOW_BEFORE_COMPUTE.md, "As built (A5, template wiring)").
+
+    python3 -I cached_start_log.py first  <logcat-or-console-file>     # C1: the first start records a frame
+    python3 -I cached_start_log.py second <logcat-or-console-file>     # C2: the second start draws it before the code runs
+
+The template's host logs one line per cached-frame event in a debug build, `cachedFrame: <event>` (Android: tag KeliverHost; iOS: the
+console line), with a fixed word per event and never content: `hit`, `miss:<reason>`, `handOff:<reason>`, `written:<bytes>`,
+`skipped:<reason>`, `failed:<step>`, `loadingHandOff:<reason>`. The code's own line is `codeLoadSuccess` (the host's EventListener).
+
+ - C1 (first start, nothing cached): a `miss:` (no frame to draw: today's start), a `written:<bytes>` with bytes > 0 (the live content
+   recorded the next start's frame at its `ready`), and no `failed:` and no `skipped:`.
+ - C2 (second start, same release): a `hit` BEFORE the first `codeLoadSuccess` (the frame was read and, under the start table, drawn while
+   the guest's code was still loading), a `handOff:Ready` AFTER it (the guest's own tree replaced it at the marker's `ready`), no
+   `failed:`, no `loadingHandOff:` (the frame did not leave early), and a new `written:` is allowed.
+Never wall time: the rows prove the ORDER of events, which a log keeps exactly.
+"""
+
+import re
+import sys
+
+EVENT = re.compile(r"cachedFrame: (\S+)")
+CODE = re.compile(r"codeLoadSuccess")
+
+
+def events(text):
+    """Every event with the position of its line, and the line of the first `codeLoadSuccess` (None: it never came)."""
+    found = []
+    code_at = None
+    for number, line in enumerate(text.splitlines()):
+        if code_at is None and CODE.search(line):
+            code_at = number
+        match = EVENT.search(line)
+        if match:
+            found.append((number, match.group(1)))
+    return found, code_at
+
+
+def check(text, which):
+    """The problems of [text] as the first or second start's log; none means the row is met."""
+    found, code_at = events(text)
+    words = [word for _, word in found]
+    problems = []
+    if not words:
+        return ["no `cachedFrame:` line at all: the switch is off in this build, or this is not a debug build's log"]
+    for word in words:
+        if word.startswith("failed:"):
+            problems.append(f"a step failed ({word}): that is today's start, not a cached one")
+        if word.startswith("skipped:"):
+            problems.append(f"the recorder skipped the frame ({word})")
+    if which == "first":
+        if not any(word.startswith("miss:") for word in words):
+            problems.append("C1: no `miss:` line (a frame was already stored: the first start must begin with none)")
+        written = [int(m.group(1)) for word in words if (m := re.fullmatch(r"written:(\d+)", word))]
+        if not written or max(written) <= 0:
+            problems.append("C1: no `written:<bytes>` line: the first start recorded no frame")
+    elif which == "second":
+        hit_at = next((n for n, word in found if word == "hit"), None)
+        if hit_at is None:
+            problems.append("C2: no `hit`: the stored frame was not read")
+        if code_at is None:
+            problems.append("C2: no `codeLoadSuccess` in the log: the guest's code never loaded")
+        elif hit_at is not None and hit_at > code_at:
+            problems.append(f"C2: `hit` (line {hit_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not there while the code loaded")
+        ready_at = next((n for n, word in found if word == "handOff:Ready"), None)
+        if ready_at is None:
+            others = [word for word in words if word.startswith("handOff:")]
+            problems.append("C2: no `handOff:Ready`" + (f" (the frame left as {others[0]})" if others else " (the frame never left: no hand-off was started)"))
+        elif code_at is not None and ready_at < code_at:
+            problems.append(f"C2: `handOff:Ready` (line {ready_at}) came before `codeLoadSuccess` (line {code_at})")
+        if any(word.startswith("loadingHandOff:") for word in words):
+            problems.append("C2: the frame left the loading screen early (`loadingHandOff:`)")
+    else:
+        problems.append(f"unknown start '{which}' (first or second)")
+    return problems
+
+
+def main(argv):
+    if len(argv) != 3:
+        sys.stderr.write(__doc__)
+        return 2
+    which, path = argv[1:]
+    problems = check(open(path, encoding="utf-8", errors="replace").read(), which)
+    for problem in problems:
+        print(problem)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -765,7 +765,8 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
 - *The off switch and the default.* `HostFeatures.cachedFrames` (one line, `false`): off declares no `keliver.cachedFrame@1`, builds nothing and
   draws the live content as before. **Shipped off**, because section 0's rule is that the owner reads A-1 to A-8 before (A) is on by default,
   and the same gates (A-3, A-4, A-7, A-8) are NOT MET today.
-- *Not wired, for the reason above* (each is a call in a shared file, which moves the 0.4 manifests, or a scaffolder change): the host does not
+- *Not wired, for the reason above* (**wired since by the PR "New apps show their last first frame at start (0.5 templates)": see "As built
+  (A5, template wiring)" below; what is left of this list is named there**): the host does not
   set `startMode`/`lookup` from `StartChoice.mode` and the lookup's step, nor `loadedRelease` from `codeLoadSuccess` (so until it does, `startMode`
   is null and **no frame is drawn**: the content composes live alone, with no hand-off to hide it, and nothing is recorded until `loadedRelease` is
   set, so no frame is filed under the cached release's identity), the frame is not shown before the host state is `Running` (so under `parallel` it appears when
@@ -782,6 +783,30 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   live tree that has had no batch: 0 differing pixels against start 1's live screen and against start 2's own live screen after the swap; the
   inventory list records nothing (`skipped:notReplayable…`, its search field), the start table's `parallel` `LOAD_NAMED` drop and `network-first`
   cases, a `codeLoadSuccess` of another release, and the session's fail-closed behaviour. A host on a real device is what only the A12 run proves.
+
+**As built (A5, template wiring; the PR "New apps show their last first frame at start (0.5 templates)").**
+- *Where it lives.* The 0.5 line's edits to the shared host files are `src/line-0.5/patches/<File>.edits` (find/replace blocks, each of which
+  must match exactly once), applied by `scripts/keliver-line-edits.py` to the template's file before the scaffolders substitute their
+  placeholders: `KeliverHost.kt`, `KeliverScreen.kt`, `HostApp.kt` (Android), `MainViewController.kt` and `iOSApp.swift` (iOS). The 0.4 line
+  has no `patches/` directory, so its output is unchanged (`scripts/fixtures/host-0.4.1/*.sha256`, both self-tests). The platform halves are
+  `line-0.5/android/KeliverPlatformFrames.kt` and `line-0.5/ios/KeliverPlatformFrames.kt` (the store and the key's configuration string,
+  dark mode in it); the rest is `KeliverLine.kt` (the wiring's hooks, `installCachedFrames`, `KeliverLoadingFrame`).
+- *`StartChoice.mode` and the lookup.* `KeliverCachedFrames.startChosen(mode.wireName, crashRollback)` after `chooseStart` (rollback: never a
+  frame), `lookupConfirmed`/`lookupNamed(sha)`/`lookupFailed` where `afterParallelLookup`, the network-first lookup and the "lookup failed"
+  start answer, `beginStart()` at each `start()`.
+- *Before `Running`, released at `codeLoadSuccess`.* `KeliverLoadingFrame` in the loading branch (Android `KeliverScreen`; iOS's
+  `Keliver.viewController`): the frame alone, dead, under `parallel`; `CachedFirstFrame` takes over at `Running` and counts the loading
+  screen's time against the one 5 s limit. `codeLoaded(sequence, sha256, moduleDigest)` from the `onLoaded` that records the last-good bundle
+  (a network load), `codeLoadedFromCache(sequence, moduleDigest)` from `codeLoadSuccess` for a cache load, which reports no URL: the record's
+  sha256 with the manifest's own sequence and digest. `loadFailed()` from `codeLoadFailed` and `uncaughtException`.
+- *`session()`.* `KeliverHost.session(id)` / `Keliver.shared.session(id:)`: a change of account drops the prefetched responses and (while the switch
+  is on) the frames of another session; `discardPrefetched()` stays, `@Deprecated(ReplaceWith("session(id)"))`, and never opens the store.
+  The scaffolded `HostApp.kt` and `iOSApp.swift` comments name `session`.
+- *Failure is today's start.* Every hook is guarded (`failed:<step>` in the debug log, the start's mode cleared); tests: `TemplateCachedFrameHostTest`
+  (an unreadable cached release, a store that cannot read the frame, a code failure, crash rollback, an unknown mode, a failed lookup, no record).
+- *Still the switch.* `HostFeatures.cachedFrames` stays `false`: A-3, A-4, A-7 and A-8 are not met. Turning it on is the owner's reading of A-1 to A-8.
+- *Not done.* A device run (the maintainer starts it: `ios-host.yml` and the reference-app emulator leg with the switch on, and a cached start's row),
+  the key's variant and window insets, the guest's own session report (`keliver.frameScope@1`).
 
 ### 2.8 Which release the frame belongs to
 
