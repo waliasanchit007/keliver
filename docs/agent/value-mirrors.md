@@ -92,6 +92,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.*`
 
 - `BorderStroke` — class
+- `ExperimentalFoundationApi` — class
 - `ScrollState` — class
 - `ScrollStateCommand` — class
 - `ScrollStateWire` — class

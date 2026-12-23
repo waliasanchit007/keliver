@@ -7,15 +7,15 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 
 | module | samples | compile | rendered | match | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| material3 | 179 | 76 | 74 | 74 | 77 | 0 | 1 | 6 | 3 | 16 | 0 |
-| foundation | 165 | 31 | 31 | 30 | 55 | 4 | 13 | 45 | 0 | 17 | 0 |
+| material3 | 179 | 79 | 77 | 77 | 69 | 0 | 1 | 6 | 8 | 16 | 0 |
+| foundation | 165 | 39 | 35 | 34 | 50 | 4 | 11 | 44 | 0 | 17 | 0 |
 | foundation-layout | 124 | 35 | 35 | 35 | 52 | 9 | 0 | 5 | 0 | 23 | 0 |
-| animation | 49 | 5 | 5 | 5 | 24 | 2 | 7 | 1 | 0 | 10 | 0 |
+| animation | 49 | 5 | 5 | 5 | 30 | 2 | 1 | 1 | 0 | 10 | 0 |
 | animation-core | 37 | 6 | 3 | 3 | 20 | 3 | 0 | 4 | 0 | 4 | 0 |
-| ui | 141 | 23 | 20 | 20 | 30 | 3 | 1 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 176 | 168 | 167 | 258 | 21 | 22 | 121 | 6 | 91 | 0 |
+| ui | 141 | 24 | 21 | 21 | 29 | 3 | 1 | 60 | 3 | 21 | 0 |
+| **all** | 695 | 188 | 176 | 175 | 250 | 21 | 14 | 120 | 11 | 91 | 0 |
 
-**76 of 179 material3 samples compile; 74 match.**
+**79 of 179 material3 samples compile; 77 match.**
 
 ## Google's semantics samples (MS4-45's gate)
 
@@ -33,7 +33,7 @@ The samples that call a semantics modifier (`semantics`, `clearAndSetSemantics`,
 | `material3/SwitchSamples.kt/SwitchWithThumbIconSample` | compiles |  |
 | `material3/TextFieldSamples.kt/TextFieldWithErrorState` | compiles |  |
 | `ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics` | compiles |  |
-| `ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics` | ms4 | MS4-15 [replace] |
+| `ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics` | compiles |  |
 | `ui/ModifierSamples.kt/DelegatedNodeSampleImplicit` | never | Modifier.Node API (guest node code) [Node, delegate]; guest pointer code (pointerInput) [PointerEventPass, raw] |
 | `ui/ModifierSamples.kt/LazyDelegationExample` | never | Modifier.Node API (guest node code) [Node, delegate]; guest pointer code (pointerInput) [PointerEventPass, raw] |
 | `ui/SetFrameRateCategorySample.kt/SetFrameRateCategorySample` | android-only | unresolved reference 'android'. |
