@@ -366,6 +366,10 @@ fun generate(
       if (p.type.fq == TypeMap.WINDOW_INSETS && !p.type.nullable && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
         p.hostDefaultText = p.defaultText
         p.defaultText = TypeMap.WINDOW_INSETS_DEFAULT
+      } else if (d.kind == DeclKind.WIDGET && TypeMap.isInsetsLambda(p.type) && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
+        // The host's default is Compose's lambda; `insetsDefault` types it as the composable one the elvis needs.
+        p.hostDefaultText = "dev.keliver.compose.core.composeui.insetsDefault(${p.defaultText})"
+        p.defaultText = TypeMap.WINDOW_INSETS_LAMBDA_DEFAULT
       }
     }
   }

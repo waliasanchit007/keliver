@@ -48,8 +48,11 @@ import dev.keliver.compose.foundation.layout.windowInsetsEndWidth
 import dev.keliver.compose.foundation.layout.windowInsetsPadding
 import dev.keliver.compose.foundation.layout.windowInsetsStartWidth
 import dev.keliver.compose.foundation.layout.windowInsetsTopHeight
+import dev.keliver.compose.material3.ExperimentalMaterial3Api
+import dev.keliver.compose.material3.ModalBottomSheet
 import dev.keliver.compose.material3.Scaffold
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.rememberModalBottomSheetState
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp
@@ -109,6 +112,20 @@ fun InsetsPanel() {
       Box(Modifier.width(60.dp).windowInsetsBottomHeight(WindowInsets.navigationBars).background(Color.Red))
       Box(Modifier.width(60.dp).windowInsetsBottomHeight(WindowInsets.ime).background(Color.Green))
     }
+  }
+}
+
+/** A sheet whose content takes the navigation bar's insets (or none): `contentWindowInsets` is a composable lambda. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun InsetsSheet(zero: Boolean) {
+  ModalBottomSheet(
+    onDismissRequest = {},
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    contentWindowInsets = { if (zero) WindowInsets(0) else WindowInsets.navigationBars.union(WindowInsets.ime) },
+  ) {
+    Box(Modifier.fillMaxWidth().height(80.dp).background(Color.Red))
   }
 }
 

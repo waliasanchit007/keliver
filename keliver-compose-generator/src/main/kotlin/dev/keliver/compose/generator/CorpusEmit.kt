@@ -144,6 +144,8 @@ class CorpusEmitter(
           arg("{ item { $boxes }; item { $boxes } }", *boxesImports.toTypedArray())
         }
       }
+      // §46: a sheet's `contentWindowInsets` lambda returns insets, not content.
+      if (TypeMap.isInsetsLambda(t)) return arg("{ WindowInsets(0) }", "androidx.compose.foundation.layout.WindowInsets")
       if (t.composable) {
         // A content slot gets boxes (arrangement, alignment) and a Text (the content colour shows in it);
         // Scaffold's content takes its padding, so the bars' sizes show.

@@ -29,7 +29,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsSheet as GuestInsetsSheet
+import dev.keliver.compose.core.composeui.windowinsets.native.InsetsSheet as NativeInsetsSheet
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsPanel as GuestInsetsPanel
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsScaffold as GuestInsetsScaffold
 import dev.keliver.compose.core.composeui.windowinsets.native.InsetsPanel as NativeInsetsPanel
@@ -127,6 +132,36 @@ class WindowInsetsTest {
     // The keyboard really moved the picture (an injection that changed nothing would pass the check above).
     assertTrue(differingPixels(native[0], native[2], "window-insets/ime-moves.png") > 0, "the keyboard's inset changes the native picture")
     assertEquals(wireBefore, wireAfter, "the keyboard's animation sends no message between the host and the guest")
+  }
+
+  /** A sheet's scene (its popup layer included) at a keyboard of 50 px, on one side. */
+  private fun sheetPicture(zero: Boolean, guest: Boolean): ImageBitmap {
+    var image: ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val host = if (guest) guestOnHost { GuestInsetsSheet(zero) }.also { hosts += it } else null
+      setContent {
+        Theme(50) { Box(Modifier.size(360.dp, 640.dp)) { if (host != null) host.root.Render(null) else NativeInsetsSheet(zero) } }
+      }
+      repeat(40) {
+        mainClock.advanceTimeByFrame()
+        host?.pump(mainClock.currentTime * 1_000_000)
+      }
+      image = captureToImage()
+    }
+    return image!!
+  }
+
+  @Test fun aSheetsContentWindowInsetsAreTheInsetsTheGuestDescribed() {
+    val natives = listOf(true, false).map { zero ->
+      val native = sheetPicture(zero, guest = false)
+      val guest = sheetPicture(zero, guest = true)
+      saveImage("window-insets/sheet-$zero-native.png", native)
+      saveImage("window-insets/sheet-$zero-guest.png", guest)
+      assertEquals(0, differingPixels(native, guest, "window-insets/sheet-$zero-diff.png"), "pixels that differ between native Compose and the guest (zero insets: $zero)")
+      native
+    }
+    assertTrue(differingPixels(natives[0], natives[1], "window-insets/sheet-insets-move.png") > 0, "the sheet's content insets change the native picture")
   }
 
   @Test fun aScaffoldConsumesTheInsetsOfItsContentAsInCompose() {

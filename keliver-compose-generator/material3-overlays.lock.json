@@ -269,7 +269,8 @@
         "tonalElevation": 2,
         "scrimColor": 2,
         "content": 2,
-        "sheetState.report": 2
+        "sheetState.report": 2,
+        "contentWindowInsets": 6
       }
     },
     "androidx.compose.material3/SearchBar(inputField:@Composable ()->kotlin.Unit,expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SearchBarColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {

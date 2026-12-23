@@ -47,8 +47,11 @@ import androidx.compose.foundation.layout.windowInsetsEndWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsStartWidth
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -109,6 +112,20 @@ fun InsetsPanel() {
       Box(Modifier.width(60.dp).windowInsetsBottomHeight(WindowInsets.navigationBars).background(Color.Red))
       Box(Modifier.width(60.dp).windowInsetsBottomHeight(WindowInsets.ime).background(Color.Green))
     }
+  }
+}
+
+/** A sheet whose content takes the navigation bar's insets (or none): `contentWindowInsets` is a composable lambda. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun InsetsSheet(zero: Boolean) {
+  ModalBottomSheet(
+    onDismissRequest = {},
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    contentWindowInsets = { if (zero) WindowInsets(0) else WindowInsets.navigationBars.union(WindowInsets.ime) },
+  ) {
+    Box(Modifier.fillMaxWidth().height(80.dp).background(Color.Red))
   }
 }
 

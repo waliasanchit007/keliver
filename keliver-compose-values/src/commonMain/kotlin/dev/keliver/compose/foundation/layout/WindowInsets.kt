@@ -121,6 +121,10 @@ public object HostDefaultWindowInsets : WindowInsets() {
   override fun toString(): String = "WindowInsets(the host's default)"
 }
 
+/** The default of a sheet's `contentWindowInsets` lambda: it answers [HostDefaultWindowInsets], and the stub sends null for it. */
+@KeliverGeneratedApi
+public val HostDefaultWindowInsetsLambda: @Composable () -> WindowInsets = { HostDefaultWindowInsets }
+
 /** The guest mirror of `WindowInsetsSides`: which edges of an inset `only` keeps. Bits as Compose's. */
 @Stable
 @JvmInline

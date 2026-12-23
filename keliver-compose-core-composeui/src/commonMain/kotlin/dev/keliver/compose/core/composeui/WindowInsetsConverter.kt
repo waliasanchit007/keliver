@@ -52,6 +52,14 @@ import dev.keliver.compose.foundation.layout.WindowInsets as K_WindowInsets
 @RedwoodCodegenApi
 public fun K_WindowInsets.toCompose(): WindowInsets = resolveInsets(spec)
 
+/** A sheet's `contentWindowInsets`: the lambda Compose evaluates where it needs the insets, resolving the guest's description. */
+@RedwoodCodegenApi
+public fun K_WindowInsets.toInsetsLambda(): @Composable () -> WindowInsets = { toCompose() }
+
+/** Types Compose's own default lambda (`{ BottomSheetDefaults.windowInsets }`) as the composable one [toInsetsLambda] returns. */
+@RedwoodCodegenApi
+public fun insetsDefault(default: @Composable () -> WindowInsets): @Composable () -> WindowInsets = default
+
 @Composable
 internal fun resolveInsets(spec: InsetsSpec): WindowInsets = when (spec) {
   is InsetsSpec.Named -> when (spec.name) {

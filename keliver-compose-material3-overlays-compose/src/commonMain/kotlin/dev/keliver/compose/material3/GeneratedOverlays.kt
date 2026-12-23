@@ -37,6 +37,7 @@ public fun ModalBottomSheet(
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
   scrimColor: dev.keliver.compose.ui.graphics.Color = BottomSheetDefaults.ScrimColor,
+  contentWindowInsets: @androidx.compose.runtime.Composable () -> dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -45,6 +46,7 @@ public fun ModalBottomSheet(
   val default_containerColor = BottomSheetDefaults.ContainerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_scrimColor = BottomSheetDefaults.ScrimColor
+  val default_contentWindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda
   val sheetStateWire = sheetState.remote.bind()
   GenModalBottomSheet1(
     onDismissRequest = onDismissRequest,
@@ -57,13 +59,14 @@ public fun ModalBottomSheet(
     contentColor = if (contentColor == default_contentColor) null else contentColor,
     tonalElevation = tonalElevation,
     scrimColor = if (scrimColor == default_scrimColor) null else scrimColor,
+    contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets(),
     content = { ColumnScopeInstanceOverlays.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'contentWindowInsets': its default: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'properties': a androidx.compose.material3.ModalBottomSheetProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'properties': a androidx.compose.material3.ModalBottomSheetProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun ModalBottomSheet(
   onDismissRequest: () -> kotlin.Unit,
@@ -77,10 +80,10 @@ public fun ModalBottomSheet(
   tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
   scrimColor: dev.keliver.compose.ui.graphics.Color = BottomSheetDefaults.ScrimColor,
   dragHandle: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  contentWindowInsets: @androidx.compose.runtime.Composable () -> dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
+  contentWindowInsets: @androidx.compose.runtime.Composable () -> dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda,
   properties: Any? = null,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'contentWindowInsets': its default: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'properties': a androidx.compose.material3.ModalBottomSheetProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+): Unit = throw UnsupportedOperationException("Keliver: 'dragHandle': its default: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'properties': a androidx.compose.material3.ModalBottomSheetProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** [Material Design standard bottom sheet scaffold](https://m3.material.io/components/bottom-sheets/overview) Standard bottom sheets co-exist with the screen’s main UI region and allow for simultaneously viewing and interacting with both regions. */
 @androidx.compose.runtime.Composable

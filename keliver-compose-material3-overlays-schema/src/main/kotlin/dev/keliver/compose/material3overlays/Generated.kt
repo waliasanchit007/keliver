@@ -64,6 +64,7 @@ public data class GenModalBottomSheet1(
   @Property(8) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(9) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp,
   @Property(10) @NotData val scrimColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(12) val contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(14) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
