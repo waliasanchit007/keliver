@@ -457,6 +457,24 @@ class RevealEngineTest {
     }
   }
 
+  @Test
+  fun theAnswersWordsDoNotChangeWhenItIsCommitted() = runTest {
+    // The host's stack reads the words as a derived state: were the committed answer's words not the pending one's, the
+    // stack would recompose a second time after every open.
+    val s = rig()
+    try {
+      val engine = s.r.nav.kindController.reveal!!
+      s.tap(1, KRoute.Profile(7))
+      val pending = RevealWireCodec.text(engine.wire)
+      assertTrue(s.ch.wires.isEmpty(), "not committed yet")
+      s.r.h.frame()
+      assertEquals(1, s.answers().size, "committed")
+      assertEquals(pending, RevealWireCodec.text(engine.wire))
+    } finally {
+      s.r.close()
+    }
+  }
+
   // --- revealLive: the visit's first show. ---
 
   @Test
