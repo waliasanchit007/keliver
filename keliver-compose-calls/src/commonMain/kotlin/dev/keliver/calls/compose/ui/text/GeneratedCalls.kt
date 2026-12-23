@@ -30,12 +30,12 @@ public class AnnotatedString @dev.keliver.calls.runtime.InternalCallApi construc
   )
   /** `androidx.compose.ui.text.AnnotatedString#subSequence(range:TextRange)` on a recorded value: the call carries the receiver (lock tag 497). */
   public fun subSequence(
-    range: dev.keliver.calls.compose.ui.text.TextRange,
+    range: dev.keliver.compose.ui.text.TextRange,
   ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
     dev.keliver.calls.runtime.CallRecord(
       497,
       kotlinx.serialization.json.buildJsonObject {
-        put("range", range.call.toJson())
+        put("range", dev.keliver.calls.compose.ui.text.textRangeWire(range))
       },
       on = call,
     ),
@@ -417,30 +417,21 @@ public class TextLinkStyles @dev.keliver.calls.runtime.InternalCallApi construct
   public val pressedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? get() = readValues("TextLinkStyles.pressedStyle").let { v -> if (v.containsKey("pressedStyle")) v["pressedStyle"] as dev.keliver.calls.compose.ui.text.SpanStyle? else null }
 }
 
-/** Guest mirror of `androidx.compose.ui.text.TextRange`: a recorded call the host replays (MS4-42, call records). */
-public class TextRange @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `TextRange.start` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val start: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TextRange.end` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val end: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TextRange.min` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val min: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TextRange.max` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val max: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TextRange.collapsed` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val collapsed: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TextRange.reversed` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val reversed: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TextRange.length` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val length: Nothing get() = error("call-recorded")
-  public companion object {
-    /** `androidx.compose.ui.text.TextRange.Companion#Zero`, recorded: the host makes the same call (lock tag 532). */
-    public val Zero: dev.keliver.calls.compose.ui.text.TextRange get() = dev.keliver.calls.compose.ui.text.TextRange(dev.keliver.calls.runtime.CallRecord(532))
+/** The guest's `TextRange` is `dev.keliver.compose.ui.text.TextRange` (hand-written): it crosses as the call the host replays (lock tags 530 and 531). */
+internal fun textRangeWire(value: dev.keliver.compose.ui.text.TextRange): kotlinx.serialization.json.JsonElement =
+  if (value.collapsed) {
+    dev.keliver.calls.runtime.CallRecord(530, kotlinx.serialization.json.buildJsonObject { put("index", kotlinx.serialization.json.JsonPrimitive(value.start)) }).toJson()
+  } else {
+    dev.keliver.calls.runtime.CallRecord(
+      531,
+      kotlinx.serialization.json.buildJsonObject {
+        put("start", kotlinx.serialization.json.JsonPrimitive(value.start))
+        put("end", kotlinx.serialization.json.JsonPrimitive(value.end))
+      },
+    ).toJson()
   }
-}
-/** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
-@dev.keliver.calls.runtime.InternalCallApi
-internal val NotPassedTextRange: TextRange = TextRange(dev.keliver.calls.runtime.CallRecord(-1))
+/** "Not passed", for a nullable parameter whose default is not null: a fresh instance, compared by identity, never sent (M3). */
+internal val NotPassedTextRange: dev.keliver.compose.ui.text.TextRange = dev.keliver.compose.ui.text.TextRange(0, 0)
 
 /** Guest mirror of `androidx.compose.ui.text.TextStyle`: a recorded call the host replays (MS4-42, call records). */
 public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
@@ -1006,32 +997,6 @@ public fun TextLinkStyles(
     },
   ),
   fieldValues = buildMap<String, Any?> { if (style != null) put("style", style); if (focusedStyle != null) put("focusedStyle", focusedStyle); if (hoveredStyle != null) put("hoveredStyle", hoveredStyle); if (pressedStyle != null) put("pressedStyle", pressedStyle) },
-)
-
-/** `androidx.compose.ui.text.TextRange(index:Int)`, recorded: the host makes the same call (lock tag 530). */
-public fun TextRange(
-  index: kotlin.Int,
-): dev.keliver.calls.compose.ui.text.TextRange = dev.keliver.calls.compose.ui.text.TextRange(
-  dev.keliver.calls.runtime.CallRecord(
-    530,
-    kotlinx.serialization.json.buildJsonObject {
-      put("index", kotlinx.serialization.json.JsonPrimitive(index))
-    },
-  ),
-)
-
-/** `androidx.compose.ui.text.TextRange(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 531). */
-public fun TextRange(
-  start: kotlin.Int,
-  end: kotlin.Int,
-): dev.keliver.calls.compose.ui.text.TextRange = dev.keliver.calls.compose.ui.text.TextRange(
-  dev.keliver.calls.runtime.CallRecord(
-    531,
-    kotlinx.serialization.json.buildJsonObject {
-      put("start", kotlinx.serialization.json.JsonPrimitive(start))
-      put("end", kotlinx.serialization.json.JsonPrimitive(end))
-    },
-  ),
 )
 
 /** `androidx.compose.ui.text.TextStyle#<init>(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 533). */

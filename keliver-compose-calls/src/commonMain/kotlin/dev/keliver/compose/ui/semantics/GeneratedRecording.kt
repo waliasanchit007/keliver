@@ -182,17 +182,17 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.text
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#textCompositionRange=`, recorded (lock tag 942) and replayed on the host's real scope. */
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.textCompositionRange: dev.keliver.calls.compose.ui.text.TextRange?
+public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.textCompositionRange: dev.keliver.compose.ui.text.TextRange?
   @Deprecated("Keliver: `SemanticsPropertyReceiver.textCompositionRange` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
-    recordCommand(942, kotlinx.serialization.json.buildJsonObject { put("textCompositionRange", value?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull) }, null)
+    recordCommand(942, kotlinx.serialization.json.buildJsonObject { put("textCompositionRange", value?.let { dev.keliver.calls.compose.ui.text.textRangeWire(it) } ?: kotlinx.serialization.json.JsonNull) }, null)
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#textSelectionRange=`, recorded (lock tag 943) and replayed on the host's real scope. */
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.textSelectionRange: dev.keliver.calls.compose.ui.text.TextRange
+public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.textSelectionRange: dev.keliver.compose.ui.text.TextRange
   @Deprecated("Keliver: `SemanticsPropertyReceiver.textSelectionRange` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
-    recordCommand(943, kotlinx.serialization.json.buildJsonObject { put("textSelectionRange", value.call.toJson()) }, null)
+    recordCommand(943, kotlinx.serialization.json.buildJsonObject { put("textSelectionRange", dev.keliver.calls.compose.ui.text.textRangeWire(value)) }, null)
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#textSubstitution=`, recorded (lock tag 944) and replayed on the host's real scope. */

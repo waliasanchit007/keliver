@@ -63,6 +63,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
       )
     }.orEmpty(),
     widgetAliases = strings("widgetAliases"),
+    widgetAliasSkip = strings("widgetAliasSkip").toSet(),
   )
 }
 

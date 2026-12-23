@@ -174,6 +174,7 @@ class RecordedScopeEmitter(
       fq == "kotlin.collections.List" -> "kotlin.collections.List<${guestType(t.arguments.single().type!!)}>"
       fq in primitives -> fq
       fq in hand -> hand.getValue(fq).guest
+      fq in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(fq)
       else -> guestFq(fq)
     }
     return if (t.isNullable || forceNullable) "$base?" else base
@@ -194,6 +195,7 @@ class RecordedScopeEmitter(
       fq in primitives -> "kotlinx.serialization.json.JsonPrimitive($v)"
       fq in hand -> hand.getValue(fq).enc(v)
       fq in builders -> "$v.recorded"
+      fq in ADOPTED_GUEST_TYPES -> "${guestPkg(packageOf(fq))}.${simpleOf(fq).replaceFirstChar { it.lowercase() }}Wire($v)"
       else -> "$v.call.toJson()"
     }
   }

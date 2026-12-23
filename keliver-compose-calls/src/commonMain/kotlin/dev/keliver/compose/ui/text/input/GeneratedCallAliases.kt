@@ -21,5 +21,15 @@ public fun PasswordVisualTransformation(
   mask: kotlin.Char? = null,
 ): dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation = dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation(mask = mask)
 
+/** Compose's `androidx.compose.ui.text.input.TextFieldValue` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue
+
+/** `androidx.compose.ui.text.input.TextFieldValue#<init>(text:String,selection:TextRange,composition:TextRange?)`, recorded: the host makes the same call (lock tag 647). */
+public fun TextFieldValue(
+  text: kotlin.String? = null,
+  selection: dev.keliver.compose.ui.text.TextRange? = null,
+  composition: dev.keliver.compose.ui.text.TextRange? = null,
+): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(text = text, selection = selection, composition = composition)
+
 /** Compose's `androidx.compose.ui.text.input.VisualTransformation` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias VisualTransformation = dev.keliver.calls.compose.ui.text.input.VisualTransformation

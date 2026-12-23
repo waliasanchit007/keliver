@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
 import androidx.compose.ui.graphics.TileMode as HostTileMode
 import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
+import androidx.compose.ui.text.TextRange as HostTextRange
 import androidx.compose.ui.text.TextStyle as HostTextStyle
+import androidx.compose.ui.text.input.TextFieldValue as HostTextFieldValue
 import androidx.compose.ui.text.font.FontWeight as HostFontWeight
 import androidx.compose.ui.text.style.TextAlign as HostTextAlign
 import androidx.compose.ui.unit.dp as hostDp
@@ -40,6 +42,8 @@ import dev.keliver.calls.compose.ui.text.style.TextAlign
 import dev.keliver.calls.runtime.CallRecorded
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.text.TextRange as GuestTextRange
+import dev.keliver.compose.ui.text.input.TextFieldValue
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
@@ -61,6 +65,34 @@ import kotlinx.serialization.json.Json
 class CallRecordsTest {
   /** Through JSON text, as the protocol carries it. */
   private fun replay(v: CallRecorded): Any = GeneratedReplay.replay(Json.parseToJsonElement(v.call.toJson().toString()))
+
+  /**
+   * Design §45.2, ONE `TextRange`: the guest's `TextFieldValue` takes the values module's class (what `import androidx.compose.ui.text.TextRange`
+   * becomes), and it crosses as today's calls 530 (an index) and 531 (start, end), which the host replays unchanged: no wire and no lock change.
+   */
+  @Test fun aTextFieldValueTakesTheValuesTextRange() {
+    val cursor = TextFieldValue("abc", GuestTextRange(2))
+    assertEquals("""{"call":647,"args":{"text":"abc","selection":{"call":530,"args":{"index":2}}}}""", cursor.call.toJson().toString())
+    assertEquals(HostTextFieldValue("abc", HostTextRange(2)), replay(cursor))
+
+    val range = TextFieldValue("abcdef", GuestTextRange(1, 4), GuestTextRange(0, 2))
+    assertEquals(
+      """{"call":647,"args":{"text":"abcdef","selection":{"call":531,"args":{"start":1,"end":4}},"composition":{"call":531,"args":{"start":0,"end":2}}}}""",
+      range.call.toJson().toString(),
+    )
+    assertEquals(HostTextFieldValue("abcdef", HostTextRange(1, 4), HostTextRange(0, 2)), replay(range))
+
+    // A reversed selection keeps its direction across the wire.
+    assertEquals(HostTextFieldValue("abcdef", HostTextRange(5, 1)), replay(TextFieldValue("abcdef", GuestTextRange(5, 1))))
+    // Compose's default selection (TextRange.Zero) is the host's to evaluate: nothing is sent.
+    assertEquals("""{"call":647,"args":{"text":"x"}}""", TextFieldValue("x").call.toJson().toString())
+    assertEquals(HostTextFieldValue("x"), replay(TextFieldValue("x")))
+    // The class is the one a screen reads: the selection comes back as the values class.
+    assertEquals(GuestTextRange(1, 4), range.selection)
+    assertEquals(GuestTextRange(0, 2), range.composition)
+    // copy keeps a field it does not name.
+    assertEquals(HostTextFieldValue("abcdef", HostTextRange(3), HostTextRange(0, 2)), replay(range.copy(selection = GuestTextRange(3))))
+  }
 
   @Test fun roundedCornerShape() {
     val guest = RoundedCornerShape(8.dp)

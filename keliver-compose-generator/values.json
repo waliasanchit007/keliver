@@ -74,7 +74,11 @@
     "androidx.compose.ui.text.input.KeyboardCapitalization",
     "androidx.compose.ui.text.input.KeyboardType",
     "androidx.compose.ui.text.input.PasswordVisualTransformation",
+    "androidx.compose.ui.text.input.TextFieldValue",
     "androidx.compose.ui.text.input.VisualTransformation"
+  ],
+  "widgetAliasSkip": [
+    "androidx.compose.ui.text.input.TextFieldValue#<init>(annotatedString:AnnotatedString,selection:TextRange,composition:TextRange?)"
   ],
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
