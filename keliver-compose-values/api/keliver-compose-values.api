@@ -891,6 +891,7 @@ public final class dev/keliver/compose/foundation/lazy/LazyListState {
 	public final fun getPendingScroll ()Ldev/keliver/compose/foundation/lazy/ScrollCommand;
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
 	public final fun getScrollIndicatorState ()Ljava/lang/Void;
+	public final fun getWindowIndex ()I
 	public final fun getWire ()Ldev/keliver/compose/foundation/lazy/LazyListStateWire;
 	public final fun isScrollInProgress ()Z
 	public final fun onHostViewport (III)V
@@ -1159,6 +1160,7 @@ public final class dev/keliver/compose/foundation/text/input/LazyListStateMember
 	public static final field $stable I
 	public static final field CanScrollBackward I
 	public static final field CanScrollForward I
+	public static final field FirstVisibleItemIndex I
 	public static final field FirstVisibleItemScrollOffset I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/LazyListStateMembers;
 	public static final field IsScrollInProgress I
@@ -2507,6 +2509,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun bind (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun call (ILkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun cancelPending ()V
+	public final fun forgetUnobserved (I)V
 	public final fun getId ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getType ()I
@@ -2568,7 +2571,7 @@ public final class dev/keliver/compose/remote/RemoteObjectWire$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/keliver/compose/remote/RemoteReport {
+public final class dev/keliver/compose/remote/RemoteReport : dev/keliver/SupersedableEventArg {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/remote/RemoteReport$Companion;
 	public fun <init> ()V
@@ -2588,6 +2591,7 @@ public final class dev/keliver/compose/remote/RemoteReport {
 	public final fun getFields ()Ljava/util/Map;
 	public final fun getSettled ()Ljava/util/Map;
 	public fun hashCode ()I
+	public fun superseding (Ljava/lang/Object;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
 }
 
