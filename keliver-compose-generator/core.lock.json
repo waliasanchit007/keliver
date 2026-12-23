@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 32,
+  "level": 33,
   "nextWidgetTag": 127,
   "nextModifierTag": 76,
   "widgets": {
@@ -354,7 +354,8 @@
         "content": 10,
         "content.before": 11,
         "content.after": 12,
-        "content.viewport": 13
+        "content.viewport": 13,
+        "content.scroll": 14
       },
       "since": 1,
       "wire": {
@@ -367,7 +368,8 @@
         "content": 1,
         "content.before": 1,
         "content.after": 1,
-        "content.viewport": 1
+        "content.viewport": 1,
+        "content.scroll": 33
       }
     },
     "androidx.compose.foundation.lazy/LazyRow(modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.LazyListState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,verticalAlignment:androidx.compose.ui.Alignment.Vertical,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.LazyListScope.()->kotlin.Unit)": {
@@ -386,7 +388,8 @@
         "content": 10,
         "content.before": 11,
         "content.after": 12,
-        "content.viewport": 13
+        "content.viewport": 13,
+        "content.scroll": 14
       },
       "since": 1,
       "wire": {
@@ -399,7 +402,8 @@
         "content": 1,
         "content.before": 1,
         "content.after": 1,
-        "content.viewport": 1
+        "content.viewport": 1,
+        "content.scroll": 33
       }
     },
     "androidx.compose.foundation.pager/HorizontalPager(state:androidx.compose.foundation.pager.PagerState,modifier:androidx.compose.ui.Modifier,contentPadding:androidx.compose.foundation.layout.PaddingValues,pageSize:androidx.compose.foundation.pager.PageSize,beyondViewportPageCount:kotlin.Int,pageSpacing:androidx.compose.ui.unit.Dp,verticalAlignment:androidx.compose.ui.Alignment.Vertical,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,reverseLayout:kotlin.Boolean,key:((kotlin.Int)->kotlin.Any)?,pageNestedScrollConnection:androidx.compose.ui.input.nestedscroll.NestedScrollConnection,snapPosition:androidx.compose.foundation.gestures.snapping.SnapPosition,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,pageContent:@Composable androidx.compose.foundation.pager.PagerScope.(kotlin.Int)->kotlin.Unit)": {

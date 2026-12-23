@@ -55,6 +55,25 @@ public object HandWrittenRemoteTypes {
 
   /** MS4-47 slice 3: `androidx.compose.foundation.gestures.AnchoredDraggableState` (its wire rides `Modifier.anchoredDraggable`). */
   public const val AnchoredDraggableState: Int = 1005
+
+  /** §45.8: the fields a guest composition reads of a `LazyListState` (the wire's `"r"`; its commands stay on the list's own wire). */
+  public const val LazyListState: Int = 1006
+
+  /** §45.8: `androidx.compose.foundation.ScrollState` (its wire rides the scroll modifier's `state`). */
+  public const val ScrollState: Int = 1007
+}
+
+/** §45.8: the observed fields of a `LazyListState`, by tag (the host's `LazyListStateRemote` reads the same numbers). */
+@Suppress("ktlint:standard:property-naming")
+@dev.keliver.compose.wire.KeliverGeneratedApi
+public object LazyListStateMembers {
+  public const val FirstVisibleItemScrollOffset: Int = 1
+  public const val CanScrollBackward: Int = 2
+  public const val CanScrollForward: Int = 3
+  public const val IsScrollInProgress: Int = 4
+
+  /** The layout: [dev.keliver.compose.foundation.lazy.layoutInfoToJson]'s object. */
+  public const val LayoutInfo: Int = 5
 }
 
 /** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */

@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.foundation.lazy
 
 import androidx.compose.runtime.Composable
@@ -26,17 +28,24 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
+import dev.keliver.compose.foundation.text.input.LazyListStateMembers
+import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -67,16 +76,61 @@ public class LazyListState(
   public var firstVisibleItemIndex: Int by mutableIntStateOf(firstVisibleItemIndex)
     private set
 
-  /** The scroll offset of the first visible item, as the host last reported it. */
-  public var firstVisibleItemScrollOffset: Int by mutableIntStateOf(firstVisibleItemScrollOffset)
-    private set
+  private var viewportOffset: Int by mutableIntStateOf(firstVisibleItemScrollOffset)
+
+  /** The guest's name for this state (never 0): the host remembers the last command it ran per id (`CommandLedger`). */
+  private val stateId: Int = Random.nextInt().let { if (it == 0) 1 else it }
+
+  /**
+   * The host's real state's field reports, for the fields a composition reads (§45.8): a field is observed from its first read, and
+   * the host reports it each frame it changes, never before it is read. Named by [id] from [stateId], so no id from the counter is used.
+   */
+  @KeliverGeneratedApi
+  public val remote: RemoteObject = RemoteObject("ll$stateId", HandWrittenRemoteTypes.LazyListState, "LazyListState")
+
+  /**
+   * The scroll offset of the first visible item. Not read: the host reports it with the viewport, when the first or last visible item
+   * changes. Read by a composition (the top bar's shadow, a scroll-to-top button): the host reports it every frame it changes
+   * (the value is at most one frame old), so the offset is never stale.
+   */
+  public val firstVisibleItemScrollOffset: Int
+    get() = remote.read(LazyListStateMembers.FirstVisibleItemScrollOffset)?.jsonPrimitive?.intOrNull ?: viewportOffset
 
   /** The index of the last visible item, as the host last reported it (Compose: `layoutInfo`). */
   @KeliverGeneratedApi
   public var lastVisibleItemIndex: Int by mutableIntStateOf(firstVisibleItemIndex)
     private set
 
-  public val canScrollBackward: Boolean get() = firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 0
+  /** As Compose's: whether the list can scroll towards its start. Read by a composition, it follows the host every frame. */
+  public val canScrollBackward: Boolean
+    get() = remote.read(LazyListStateMembers.CanScrollBackward)?.jsonPrimitive?.booleanOrNull
+      ?: (firstVisibleItemIndex > 0 || viewportOffset > 0)
+
+  /** As Compose's: whether the list can scroll towards its end (false until the host's first report). */
+  public val canScrollForward: Boolean
+    get() = remote.read(LazyListStateMembers.CanScrollForward)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /** As Compose's: whether a scroll (a drag, a fling, an animated scroll) is running on the host (false until the host's first report). */
+  public val isScrollInProgress: Boolean
+    get() = remote.read(LazyListStateMembers.IsScrollInProgress)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /**
+   * Resolves the guest's key for an item index (the list's content block); set by the list's window. The host reports only
+   * indices, offsets and sizes: the keys are the guest's own.
+   */
+  @KeliverGeneratedApi
+  public var itemKeyOf: (Int) -> Any = { it }
+
+  /**
+   * As Compose's `layoutInfo`: the host's items on screen, the total count and the viewport. Read by a composition, the host reports
+   * it every frame it changes (so it is at most one frame old, and equal to Compose's once a scroll settled); before the host's first
+   * report it is empty.
+   */
+  public val layoutInfo: LazyListLayoutInfo
+    get() {
+      val json = remote.read(LazyListStateMembers.LayoutInfo)
+      return layoutInfoFromJson(json, itemKeyOf)
+    }
 
   private var command: ScrollCommand? by mutableStateOf(null)
 
@@ -94,10 +148,12 @@ public class LazyListState(
 
   /** What the list sends as its `state` property; reading it subscribes to new commands. */
   @KeliverGeneratedApi
-  public val wire: LazyListStateWire get() = LazyListStateWire(initialIndex, initialOffset, command, if (command != null) stateId else 0)
-
-  /** The guest's name for this state (never 0): the host remembers the last command it ran per id (`CommandLedger`). */
-  private val stateId: Int = Random.nextInt().let { if (it == 0) 1 else it }
+  public val wire: LazyListStateWire
+    get() {
+      // The fields the guest reads, once any is: a list nobody reads sends the wire it always did.
+      val fields = remote.wire.takeIf { it.observed.isNotEmpty() }
+      return LazyListStateWire(initialIndex, initialOffset, command, if (command != null) stateId else 0, fields)
+    }
 
   public suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
     scroll(index, scrollOffset, animated = false)
@@ -120,7 +176,7 @@ public class LazyListState(
   public fun onHostViewport(firstIndex: Int, lastIndex: Int, firstOffset: Int) {
     firstVisibleItemIndex = firstIndex
     lastVisibleItemIndex = lastIndex
-    firstVisibleItemScrollOffset = firstOffset
+    viewportOffset = firstOffset
   }
 
   public companion object {
@@ -129,7 +185,7 @@ public class LazyListState(
      * restored guest starts where the host last reported, without a command to re-run.
      */
     public val Saver: Saver<LazyListState, *> = listSaver(
-      save = { listOf(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset, it.lastCommandId) },
+      save = { listOf(it.firstVisibleItemIndex, it.viewportOffset, it.lastCommandId) },
       restore = { LazyListState(it[0], it[1]).apply { lastCommandId = it[2] } },
     )
   }
@@ -158,7 +214,8 @@ public class ScrollCommand(public val id: Int, public val index: Int, public val
 
 /**
  * The wire value of a [LazyListState]: where the host's state starts, and the latest command.
- * Wire: `{"i":0,"o":0}`, with `"c":[id,index,offset,animated]` once the guest has scrolled.
+ * Wire: `{"i":0,"o":0}`, with `"c":[id,index,offset,animated]` once the guest has scrolled, and (§45.8) `"r"`, the
+ * [RemoteObjectWire] of the fields a composition reads, once it reads one (absent from every older bundle: a host reads it as no fields).
  */
 @Immutable
 @Serializable(with = LazyListStateWireCodec::class)
@@ -167,15 +224,17 @@ public class LazyListStateWire(
   public val initialOffset: Int,
   public val command: ScrollCommand?,
   public val stateId: Int = 0,
+  public val fields: RemoteObjectWire? = null,
 ) {
   override fun equals(other: Any?): Boolean =
     other is LazyListStateWire &&
       other.initialIndex == initialIndex &&
       other.initialOffset == initialOffset &&
       other.command == command &&
-      other.stateId == stateId
-  override fun hashCode(): Int = ((initialIndex * 31 + initialOffset) * 31 + (command?.hashCode() ?: 0)) * 31 + stateId
-  override fun toString(): String = "LazyListStateWire($initialIndex, $initialOffset, $command, state=$stateId)"
+      other.stateId == stateId &&
+      other.fields == fields
+  override fun hashCode(): Int = (((initialIndex * 31 + initialOffset) * 31 + (command?.hashCode() ?: 0)) * 31 + stateId) * 31 + (fields?.hashCode() ?: 0)
+  override fun toString(): String = "LazyListStateWire($initialIndex, $initialOffset, $command, state=$stateId, fields=$fields)"
 }
 
 public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver.compose.LazyListState") {
@@ -184,6 +243,7 @@ public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver
     put("o", value.initialOffset)
     if (value.stateId != 0) put("s", value.stateId)
     value.command?.let { c -> put("c", JsonArray(listOf(JsonPrimitive(c.id), JsonPrimitive(c.index), JsonPrimitive(c.offset), JsonPrimitive(c.animated)))) }
+    value.fields?.let { put("r", Json.encodeToJsonElement(RemoteObjectWire.serializer(), it)) }
   }
 
   override fun fromJson(json: JsonElement): LazyListStateWire {
@@ -191,6 +251,7 @@ public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver
     val c = o["c"]?.takeIf { it != JsonNull }?.jsonArray?.let {
       ScrollCommand(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int, it[2].jsonPrimitive.int, it[3].jsonPrimitive.boolean)
     }
-    return LazyListStateWire(o.getValue("i").jsonPrimitive.int, o.getValue("o").jsonPrimitive.int, c, o["s"]?.jsonPrimitive?.int ?: 0)
+    val fields = o["r"]?.takeIf { it != JsonNull }?.let { Json.decodeFromJsonElement(RemoteObjectWire.serializer(), it) }
+    return LazyListStateWire(o.getValue("i").jsonPrimitive.int, o.getValue("o").jsonPrimitive.int, c, o["s"]?.jsonPrimitive?.int ?: 0, fields)
   }
 }

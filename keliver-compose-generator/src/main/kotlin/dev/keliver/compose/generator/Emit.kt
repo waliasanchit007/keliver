@@ -235,6 +235,9 @@ class Emitter(
               append("  @Property(${p.getValue("$n.before")}) ${frameRules.bookkeepingAnnotation()}val ${n}Before: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.after")}) ${frameRules.bookkeepingAnnotation()}val ${n}After: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.viewport")}) ${frameRules.reportAnnotation()}val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
+              if (listScrollReport(w.params, config.listFields)) {
+                append("  @Property(${p.getValue("$n.scroll")}) ${frameRules.reportAnnotation()}val ${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,\n")
+              }
             }
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
@@ -664,6 +667,7 @@ class Emitter(
           append("    ${n}Before = window_$n.before,\n")
           append("    ${n}After = window_$n.after,\n")
           append("    ${n}Viewport = window_$n::onViewport,\n")
+          if (listScrollReport(p.params, config.listFields)) append("    ${n}Scroll = window_$n::onScroll,\n")
         }
         ParamKind.VALUE -> when {
           // A remote object's state (MS4-43): bound to this widget from its first composition (the wire is the
@@ -972,6 +976,10 @@ class Emitter(
             body.append("  private fun laidOutRows_$n(host: LazyHost): IntRange = host.laidOutPositions(count_${n}Before, $n.widgets.size)\n")
             body.append("  private var p_${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null\n")
             body.append("  override fun ${n}Viewport(${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_${n}Viewport = ${n}Viewport }\n")
+            if (listScrollReport(w.params, config.listFields)) {
+              body.append("  private var p_${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null\n")
+              body.append("  override fun ${n}Scroll(${n}Scroll: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_${n}Scroll = ${n}Scroll }\n")
+            }
           }
           ParamKind.EVENT -> {
             body.append("  private var p_$n: Any? = null\n")
@@ -1127,6 +1135,11 @@ class Emitter(
       for (c in lazyParams) {
         val n = c.param.name
         body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
+        // §45.8: the fields the guest reads of the list's state come back by the list's own report event.
+        if (listScrollReport(w.params, config.listFields)) {
+          val state = w.params.first { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }.param.name
+          body.append("      ReportListFields((p_$state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, $state, p_${n}Scroll)\n")
+        }
       }
       body.append("    }\n  }\n}\n\n")
     }

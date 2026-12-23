@@ -1,0 +1,75 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.RedwoodCodegenApi::class)
+
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.foundation.lazy.layoutInfoToJson
+import dev.keliver.compose.foundation.text.input.LazyListStateMembers
+import dev.keliver.compose.remote.RemoteObjectWire
+import dev.keliver.compose.remote.RemoteReport
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * §45.8: a list's state as the guest reads it. The guest observes a field from its first read (the wire's `r`), and
+ * [RemoteHost] reports the observed ones from a `snapshotFlow`: when one changes, at most once a frame, and nothing at all for a list
+ * whose screen reads none. The layout is the real `layoutInfo` (a read the list's own layout writes once per frame).
+ */
+internal object LazyListStateRemote : RemoteDispatcher<LazyListState> {
+  override fun read(state: LazyListState, member: Int): JsonElement? = when (member) {
+    LazyListStateMembers.FirstVisibleItemScrollOffset -> JsonPrimitive(state.firstVisibleItemScrollOffset)
+    LazyListStateMembers.CanScrollBackward -> JsonPrimitive(state.canScrollBackward)
+    LazyListStateMembers.CanScrollForward -> JsonPrimitive(state.canScrollForward)
+    LazyListStateMembers.IsScrollInProgress -> JsonPrimitive(state.isScrollInProgress)
+    LazyListStateMembers.LayoutInfo -> layout(state)
+    else -> null
+  }
+
+  // The list has no commands here: scrolls travel in the list's own wire (`LazyListStateWire.command`).
+  override suspend fun invoke(state: LazyListState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = null
+
+  private fun layout(state: LazyListState): JsonObject {
+    val info = state.layoutInfo
+    val items = info.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) }
+    return layoutInfoToJson(
+      items = items,
+      total = info.totalItemsCount,
+      viewportStart = info.viewportStartOffset,
+      viewportEnd = info.viewportEndOffset,
+      width = info.viewportSize.width,
+      height = info.viewportSize.height,
+      vertical = info.orientation == Orientation.Vertical,
+      reverse = info.reverseLayout,
+      before = info.beforeContentPadding,
+      after = info.afterContentPadding,
+      spacing = info.mainAxisItemSpacing,
+    )
+  }
+}
+
+/**
+ * Reports the fields the guest observes of [state] (its [wire], the `fields` the list's `state` property carries) through [report]
+ * (the list's `contentScroll` event). Nothing is composed for a guest that reads no field, or a bundle that has no such event.
+ */
+@Composable
+internal fun ReportListFields(wire: RemoteObjectWire?, state: LazyListState, report: ((RemoteReport) -> Unit)?) {
+  if (wire != null && report != null && wire.observed.isNotEmpty()) RemoteHost(wire, state, LazyListStateRemote, report)
+}

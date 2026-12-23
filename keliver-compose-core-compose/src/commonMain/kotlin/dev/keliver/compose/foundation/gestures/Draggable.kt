@@ -35,8 +35,6 @@ import kotlinx.coroutines.launch
  * are: the lambdas are the guest's own, the wire element carries only the gesture's settings.
  */
 
-/** Compose's `Orientation`: the axis of a drag (the guest's own copy: the same-source rewrite maps the import here). */
-public enum class Orientation { Vertical, Horizontal }
 
 /**
  * Compose's `DraggableState`: where a drag's deltas go. The guest's has only [dispatchRawDelta]: Compose's `drag { }`
