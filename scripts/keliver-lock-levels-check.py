@@ -63,7 +63,40 @@ def collect_since(node, path, out, in_wire=False):
             collect_since(value, here, out, key == "wire")
 
 
-FROZEN_COPY_DIR = os.path.join("src", "test", "resources", "product-0.5.0")
+def form_problems(head, base, base_level):
+    """values.lock.json `forms` (design 45.3) against the base's: append-only, and a raised version is a new level.
+
+    A form or a recorded version removed, a recorded version's level or golden hash changed or removed: refused.
+    A version added to an EXISTING form must carry a level above the base's. A form that is new passes at the
+    base's level (naming a form raises no level)."""
+    problems = []
+    head_forms = head.get("forms") or {}
+    for name, was in (base.get("forms") or {}).items():
+        now = head_forms.get(name)
+        if not isinstance(now, dict):
+            problems.append(f"forms/{name} was removed (a form is never dropped: its bundles are on devices)")
+            continue
+        if now.get("version", 0) < was.get("version", 0):
+            problems.append(f"forms/{name}/version went from {was.get('version')} to {now.get('version')}")
+        now_versions = now.get("versions") or {}
+        for v, level in (was.get("versions") or {}).items():
+            if v not in now_versions:
+                problems.append(f"forms/{name}/versions/{v} was removed")
+            elif now_versions[v] != level:
+                problems.append(f"forms/{name}/versions/{v} changed from level {level} to {now_versions[v]}")
+        for v, level in now_versions.items():
+            if v not in (was.get("versions") or {}) and level <= base_level:
+                problems.append(f"forms/{name}/versions/{v} is new at level {level}, but the base is already at level {base_level}")
+        now_goldens = now.get("goldens") or {}
+        for v, digest in (was.get("goldens") or {}).items():
+            if v not in now_goldens:
+                problems.append(f"forms/{name}/goldens/{v} was removed")
+            elif now_goldens[v] != digest:
+                problems.append(f"forms/{name}/goldens/{v} changed: a recorded version keeps its golden")
+    return problems
+
+
+FROZEN_COPY_DIR =os.path.join("src", "test", "resources", "product-0.5.0")
 
 
 def check_file(base, path, copy_dir=None):
@@ -92,6 +125,7 @@ def check_file(base, path, copy_dir=None):
         return [], f"level {head_level} < the base's {base_level}: a pre-freeze reset (level 1, every `since` 1), passed"
     problems = []
     walk(head, old, [], base_level, problems)
+    problems += form_problems(head, old, base_level)
     return [f"{path}: {p}" for p in problems], None
 
 

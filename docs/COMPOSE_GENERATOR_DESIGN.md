@@ -4640,8 +4640,8 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
 ### 45.3 The form grammar is named in the lock, with a version (built)
 
 A *form* is a text grammar inside a string property. The lock gates a bundle by names (`values@N`), not by what a string holds, so a changed grammar was invisible (U68 says the same of
-a JSON string's shape; the extras' `@jsonShape` covers the extras' members only). Now `values.lock.json` has a `forms` map: name → `version`, `since`, `versions` (the level each version
-started at), `source`. The source of truth is the code: the form's KDoc has a line `@form <name> v<version>`, and `generateComposeApiValues` reads those lines (`--forms-source`: the
+a JSON string's shape; the extras' `@jsonShape` covers the extras' members only). Now `values.lock.json` has a `forms` map: name → `version`, `versions` (the level each version
+started at; there is no `since`: naming a form raises no level, and `keliver-lock-levels-check.py` refuses a `since` that is new at the base's level), `source`, `goldens`. The source of truth is the code: the form's KDoc has a line `@form <name> v<version>`, and `generateComposeApiValues` reads those lines (`--forms-source`: the
 values', keliver-nav's and core-compose's `commonMain`). Thirteen forms are named: `per-frame` v2 and `per-frame-layer` v2 (`PerFrameForm`, `PerFrameLayerForm`), `animation-spec` v1 (`AnimationSpecWire`),
 `animated-ref` v1 (`AnimatedRefCodec`), `enter-exit-transition` v1 (the codecs), `style-wire` v1 (`StyleWireCheck`: `SpanStyle`, `ParagraphStyle`, brushes), `annotated-string` v1 (`AnnotatedStringWire`),
 `keyboard-actions` v1 (`KeyboardActionsWire`), `call-record` v1 (`CallRecordWire`: `{"call":tag,"on":…,"args":{…}}`), `defaults-call` v1 (`DefaultsCall`: `{"f":n,"a":{…}}`),
@@ -4656,6 +4656,12 @@ event word lists (K13: the payload of a `words` event is frozen by its own tests
 **Rules** (`checkFormsAppendOnly`, inside `checkValuesAppendOnly`): a form is never removed (its `@form` line must stay), its version never goes down, a raised version is a new level of
 the values lock (`withForms` raises it; a hand edit without a level is refused), and a recorded version keeps its level. **The cost of a later change is the visible lock change the item asked for:**
 a new grammar is `vN+1` in the KDoc line, a regeneration, a values level, and a line in the lock's diff.
+
+**Which check enforces what.** The generator (`checkFormsAppendOnly`, `formGoldenProblems`) compares with the lock in the same checkout, so it stops an honest mistake but not an author who edits the lock
+too. The comparison with the BASE branch is `scripts/keliver-lock-levels-check.py` (the CI step "Compose-generated group is fresh"), which reads `values.lock.json`'s `forms` against the base's:
+a form removed, a recorded version removed, a recorded version's level changed, a recorded golden hash changed or removed: REFUSED. A version added to an EXISTING form must carry a level greater than the base's
+(two pull requests that raise a grammar at the same level are refused, as U69). A form that is new, with its first version, passes at the base's level (naming raises no level). The pre-freeze reset (level 1) passes as for
+every lock. Cases: `scripts/keliver-lock-levels-check-selftest.sh` (cases 9a–9h).
 
 **What changed on the wire: nothing, and no level.** Forms are written at the version their code writes today. Naming a form raises NO values level (the lock stays at 3), as the lock's `animated`
 flag raises none: a host built from main before this change keeps loading the new bundles (an earlier draft raised the level to 4, which would have made every such host, a pre-built A12 or reveal-kit host

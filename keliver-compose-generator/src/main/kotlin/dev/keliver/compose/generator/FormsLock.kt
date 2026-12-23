@@ -35,8 +35,6 @@ import kotlinx.serialization.builtins.serializer
 data class FormEntry(
   /** The version the code writes now. */
   val version: Int,
-  /** The level at which the form was first named. */
-  val since: Int,
   /** Every version this form has had, with the level it started at (`{"1": 4, "2": 9}`). */
   val versions: Map<String, Int>,
   /** The file whose KDoc carries the `@form` line (repository-relative; informational: a move is not a change). */
@@ -97,7 +95,7 @@ fun withForms(old: ValuesLock, built: ValuesLock, found: Map<String, FoundForm>,
   val forms = found.mapValues { (name, f) ->
     val was = old.forms[name]
     when {
-      was == null -> FormEntry(f.version, level, mapOf(f.version.toString() to level), f.source, hash(name, f.version))
+      was == null -> FormEntry(f.version, mapOf(f.version.toString() to level), f.source, hash(name, f.version))
       was.version == f.version -> was.copy(source = f.source, goldens = hash(name, f.version) + was.goldens)
       else -> was.copy(version = f.version, versions = was.versions + (f.version.toString() to level), source = f.source, goldens = hash(name, f.version) + was.goldens)
     }
@@ -112,7 +110,6 @@ fun checkFormsAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = build
     when {
       now == null -> add("form $name was removed or lost its `@form` line (a form is never dropped: its bundles are on devices)")
       now.version < was.version -> add("form $name went from version ${was.version} to ${now.version}: a version never goes down")
-      now.since != was.since -> add("form $name changed its level")
       was.versions.any { (v, level) -> now.versions[v] != level } -> add("form $name changed a recorded version's level")
       now.version > was.version && new.level <= old.level -> add("form $name is now version ${now.version} (was ${was.version}), which is a new level of the values lock: regenerate")
     }

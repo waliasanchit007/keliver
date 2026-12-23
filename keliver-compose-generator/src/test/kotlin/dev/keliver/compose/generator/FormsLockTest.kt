@@ -53,7 +53,7 @@ class FormsLockTest {
     val first = withForms(old, old, found, goldens)
     // Naming a form changes no byte on the wire: a host built from main before this still loads the bundle (as the `animated` flag).
     assertEquals(3, first.level)
-    assertEquals(FormEntry(1, 3, mapOf("1" to 3), "One.kt", mapOf("1" to sha256Hex("g1"))), first.forms.getValue("spec"))
+    assertEquals(FormEntry(1, mapOf("1" to 3), "One.kt", mapOf("1" to sha256Hex("g1"))), first.forms.getValue("spec"))
     assertEquals(emptyList(), checkValuesAppendOnly(old, first))
     // Regenerating the same sources appends nothing.
     assertEquals(first, withForms(first, first, found, goldens))
@@ -63,7 +63,7 @@ class FormsLockTest {
     val v1 = withForms(ValuesLock(level = 3), ValuesLock(level = 3), mapOf("spec" to FoundForm(1, "One.kt")), goldens)
     val v2 = withForms(v1, v1, mapOf("spec" to FoundForm(2, "One.kt")), goldens)
     assertEquals(4, v2.level)
-    assertEquals(FormEntry(2, 3, mapOf("1" to 3, "2" to 4), "One.kt", mapOf("1" to sha256Hex("g1"), "2" to sha256Hex("g2"))), v2.forms.getValue("spec"))
+    assertEquals(FormEntry(2, mapOf("1" to 3, "2" to 4), "One.kt", mapOf("1" to sha256Hex("g1"), "2" to sha256Hex("g2"))), v2.forms.getValue("spec"))
     assertEquals(emptyList(), checkValuesAppendOnly(v1, v2))
     // A version raised by hand without a new level is refused.
     val sameLevel = v1.copy(forms = v2.forms)
