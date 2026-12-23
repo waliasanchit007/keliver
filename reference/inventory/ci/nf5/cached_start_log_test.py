@@ -58,6 +58,10 @@ AFTER_LIVE = WITHOUT_SHOWN.replace(
     "12-23 10:01:01.995 D KeliverHost: cachedFrame: shown\n12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
 )
 case("second start whose frame came after the live screen", "second", AFTER_LIVE, False, "gained nothing")
+NINETY_NINE = SECOND.replace("10:01:01.990 I KeliverTiming", "10:01:00.549 I KeliverTiming")
+case("second start whose frame gained under 100 ms", "second", NINETY_NINE, False, "only 99 ms")
+case("second start whose frame gained exactly 100 ms", "second", NINETY_NINE.replace("10:01:00.549", "10:01:00.550"), True)
+case("second start with no time on the first frame: no verdict on the gain", "second", SECOND.replace("12-23 10:01:01.990 I", "I"), True)
 case("second start with no live first frame", "second", SECOND.replace("12-23 10:01:01.990 I KeliverTiming: first-frame 1487150082520\n", ""), False, "the live screen never drew")
 for name, text, want in (("before the code", SECOND, 1540), ("after the code", AFTER_CODE, 482), ("no time in the log", SECOND.replace("12-23 10:01:01.990 I", "I"), None)):
     if cached_start_log.gain_millis(text) != want:

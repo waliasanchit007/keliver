@@ -617,6 +617,8 @@ internal object KeliverCachedFrames {
     if (!seen || changed) wiring?.sessionChanging()
     sessionSeen = true
     sessionId = id
+    // Before the store's file work, so a frame on screen goes at once ([CachedFrameWiring.userChanged] again after it).
+    if (changed || underGuest) wiring?.startMode = null
     try {
       (wiring?.store ?: store)?.let { follow(it, id) }
       if (changed || underGuest) wiring?.userChanged()

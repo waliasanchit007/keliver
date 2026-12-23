@@ -62,7 +62,7 @@ emulator by its author), and reads the host's `cachedFrame: <event>` debug lines
 |---|---|---|
 | C0 | the host with the switch on (accounts `NONE`) builds, and installs with its data cleared; the marked bundle publishes | build, install and publish succeed |
 | C1 | first start at the **stock summary** (`logic/StockSummary.kt`: `Text`, `Column`, `Spacer`; not the list, see below), nothing stored | `cachedFrame: miss:…`, then `cachedFrame: written:<bytes>` with bytes > 0 at the screen's ready; no `failed:` and no `skipped:` line |
-| C2 | second start, the same release | `cachedFrame: hit` **before** the first `codeLoadSuccess`; `cachedFrame: shown` **before** the live screen's first frame (`KeliverTiming: first-frame`), and the row prints by how many milliseconds; `cachedFrame: handOff:Ready` after the code; no `failed:`, no `loadingHandOff:` line |
+| C2 | second start, the same release | `cachedFrame: hit` **before** the first `codeLoadSuccess`; `cachedFrame: shown` **before** the live screen's first frame (`KeliverTiming: first-frame`), by at least 100 ms when both lines carry a time (the row prints the gain); `cachedFrame: handOff:Ready` after the code; no `failed:`, no `loadingHandOff:` line |
 | C3 | the app's real start, the **stock list**, as the marked root, on a host with its data cleared | `cachedFrame: miss:…`, then `cachedFrame: skipped:notReplayable:widget:<tag> (StyledText, not @Replayable)`: the host names the widget in words; no `written:` line |
 
 Why the summary and not the list or the item screen: both use `StyledText`, the app's own component (schema tag 100, not `@Replayable`), and the first run on an
@@ -75,6 +75,11 @@ drawn), so C2's order on `shown` is the proof that a stored frame was composed a
 frame, not that it was drawn. (Not before the code: a cached release's code loads in tenths of a second; run 51289328773 had the frame up 8 ms after it and 794 ms before the live screen.) It does not show the pixels (the template's JVM host test does: 0 differing pixels) nor that a user saw them (no screenshot); and under the default `network-first` it proves the table's
 "only after the lookup names the frame's own manifest" case, not `parallel`'s loading-screen frame (the unit tests do). The iOS simulator has no
 row yet: its host logs the same `cachedFrame:` lines, and `cached_start_log.py` reads them.
+
+**The gain** is the log's time of the `KeliverTiming: first-frame` line minus that of `cachedFrame: shown`. `first-frame` is logged about two
+frames after the live content is applied, so the gain is overstated by about two frames, and a frame committed together with the live content
+would still show a small one: hence the 100 ms floor. C2 does **not** compare with a start without a frame, so it is not a measure of how much
+sooner that start would have drawn.
 
 **Amended 2026-09-30, P1 only.** P1 was written for a production host
 compiled from Keliver's source (`portal-device-android`, which has a

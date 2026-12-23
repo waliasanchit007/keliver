@@ -1,7 +1,7 @@
 """NF5 A5's cached-start rows C1 and C2, read from a host's log (docs/SHOW_BEFORE_COMPUTE.md, "As built (A5, template wiring)").
 
     python3 -I cached_start_log.py first  <logcat-or-console-file>     # C1: the first start records a frame
-    python3 -I cached_start_log.py second <logcat-or-console-file>     # C2: the second start draws it before the code runs
+    python3 -I cached_start_log.py second <logcat-or-console-file>     # C2: the second start draws it before the live screen
     python3 -I cached_start_log.py refused <logcat-or-console-file>    # C3: a start whose screen cannot be saved says so, in words
 
 The template's host logs one line per cached-frame event in a debug build, `cachedFrame: <event>` (Android: tag KeliverHost; iOS: the
@@ -15,8 +15,10 @@ console line), with a fixed word per event and never content: `hit`, `shown`, `m
    a `handOff:Ready` after the code; no `failed:`, no `loadingHandOff:` (the frame did not leave early); a new `written:` is allowed.
    `shown` may come after `codeLoadSuccess`: the code of a cached release loads in a few tenths of a second (run 51289328773: shown
    8 ms after it and 794 ms before the live screen), and what a person gains is the time before the LIVE SCREEN, not before the code.
-   A frame that is not up before the live screen's first frame is a failure. The gain is printed as information, from the log's times.
-No verdict on wall time: the rows prove the ORDER of events, which a log keeps exactly.
+   A frame that is not up before the live screen's first frame is a failure. When both lines carry a time, the gain (`shown` to
+   `first-frame`, which is logged about two frames late) must be at least MIN_GAIN_MILLIS; it is printed. It does not compare with
+   a start without a frame.
+No other verdict on wall time: the rows prove the ORDER of events, which a log keeps exactly.
 """
 
 import re
@@ -26,6 +28,7 @@ EVENT = re.compile(r"cachedFrame: (\S+)")
 CODE = re.compile(r"codeLoadSuccess")
 LIVE = re.compile(r"KeliverTiming: first-frame ")
 CLOCK = re.compile(r"(\d\d):(\d\d):(\d\d)\.(\d\d\d)")
+MIN_GAIN_MILLIS = 100
 
 
 def events(text):
@@ -96,6 +99,8 @@ def check(text, which):
             problems.append("C2: no `KeliverTiming: first-frame` line: the live screen never drew, or the host is not a Debug build")
         elif shown_at is not None and shown_at > live_at:
             problems.append(f"C2: `shown` (line {shown_at}) came after the live screen's first frame (line {live_at}): the stored frame gained nothing")
+        elif shown_at is not None and (gain := gain_millis(text)) is not None and gain < MIN_GAIN_MILLIS:
+            problems.append(f"C2: the stored frame was up only {gain} ms before the live screen's first frame (at least {MIN_GAIN_MILLIS} ms)")
         ready_at = next((n for n, word in found if word == "handOff:Ready"), None)
         if ready_at is None:
             others = [word for word in words if word.startswith("handOff:")]
@@ -135,7 +140,7 @@ def main(argv):
     for problem in problems:
         print(problem)
     if which == "second" and not problems and gain_millis(text) is not None:
-        print(f"the stored frame was up {gain_millis(text)} ms before the live screen's first frame (information; a loaded emulator)")
+        print(f"the stored frame was up {gain_millis(text)} ms before the live screen's first frame (a loaded emulator)")
     return 1 if problems else 0
 
 

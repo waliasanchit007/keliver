@@ -945,6 +945,20 @@ class TemplateCachedFrameHostTest {
     assertNull(wiring.storedFor(null), "the in-memory frames went with the change")
   }
 
+  @Test fun aFrameOnScreenGoesBeforeTheStoreHasFollowedTheChange() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    runOnUiThread { KeliverCachedFrames.session("user-1") }
+    settle()
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/user-follow-before.png"), "the frame is up")
+    // `session` swallows what `follow` throws, so what is seen there is asserted after it.
+    var whileFollowing: androidx.compose.ui.graphics.ImageBitmap? = null
+    KeliverCachedFrames.session("user-2", follow = { target, account ->
+      settle()
+      whileFollowing = captureToImage()
+      target.session(account)
+    })
+    assertTrue(differingPixels(live1, whileFollowing!!, "template-a5/user-follow-held.png") != 0, "a's frame was still drawn while the store followed")
+  }
+
   @Test fun aChangeOfUserTakesTheRunningScreensFrameDownAtOnce() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->
     assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/user-run-before.png"))
     runOnUiThread { KeliverCachedFrames.session("user-1") }

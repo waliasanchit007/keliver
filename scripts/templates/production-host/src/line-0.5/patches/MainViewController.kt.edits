@@ -28,7 +28,8 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
    * response not taken yet ([prefetch]; HostPrefetch.kt), so a screen never gets an answer fetched for another session (a request
    * other than a GET through HostHttp does the same by itself), and, while the cached first frame is on (HostFeatures.cachedFrames),
    * deletes the frames of any other session before it returns. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until
-   * the cached first frame has been told, it draws and records nothing (fail closed). From any thread.
+   * the cached first frame has been told, it draws and records nothing (fail closed). Call it before `start()`: a first call after
+   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest). From any thread.
    */
   public fun session(id: String?) {
     sessionLock.lock()

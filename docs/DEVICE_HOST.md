@@ -1326,6 +1326,8 @@ The guest's own memory may still hold the old user's data, so no screen of it is
 The same user again, and a first call before `start()`, change nothing. A frame on screen at the change goes at once. So after an in-app
 sign-out or account switch the next cold start has no saved frame for the new user; one later start records it. Clearing the old user's data
 from the guest's own state stays your app's job, as before: the rule keeps frames, not live screens, apart.
+**What the rule does not cover: two hosts in one process** (with different bundle keys). The switched-off flag is one per process, so the
+second host's `start()` switches saved frames back on under the first host's guest. Use one host per process (enforced only per key).
 
 **What the start does with it** (the 0.5 line's edits to the shared host files, `src/line-0.5/patches/*.edits`, which the scaffolders apply
 before substituting placeholders, so the 0.4 line's output stays byte for byte):
@@ -1371,7 +1373,7 @@ line per start, `cachedFrame: skipped:notReplayable:widget:<tag> (<Name>, not @R
 cannot draw (`<Name>` is the widget or your component's name, as you wrote it; a component added to the app **after the host was scaffolded**
 shows only its tag); `cachedFrame: skipped:sessionChanged` means the user changed under this guest
 (the rule above), and `cachedFrame: written:<bytes>` means the frame was saved, and
-`cachedFrame: hit`, then `shown`, on the next start means it was put on screen (committed, just before the draw) while the code loaded. A release build logs nothing. The reference app's
+`cachedFrame: hit`, then `shown`, on the next start means it was put on screen (committed, just before the draw), before the live screen's first frame (not necessarily before the code loaded). A release build logs nothing. The reference app's
 own start, the stock list, is refused for its `StyledText` (the row C3 in `reference/inventory/EXPECTATIONS.md`); its `StockSummary` screen
 (plain `Text`, `Column`, `Spacer`) is saved (C1, C2).
 
