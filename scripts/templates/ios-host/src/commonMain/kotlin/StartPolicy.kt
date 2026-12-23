@@ -229,8 +229,9 @@ internal class AskedAnswer<T>(val value: T, val asked: Int)
  * the app's setup has spoken; an HTTP answer is no throw at all and is never asked again), and
  * when [noNetwork] says the device has no active network (nothing changes that before the user
  * comes back or taps). [onAskAgain] hears the attempt about to be made, the pause and what failed.
+ * Inline, so that [call] and [sleep] may suspend where the caller does (iOS: a suspending request and `delay`).
  */
-internal fun <T> askAgain(
+internal inline fun <T> askAgain(
   nothingCached: Boolean,
   deadline: Long,
   now: () -> Long,
