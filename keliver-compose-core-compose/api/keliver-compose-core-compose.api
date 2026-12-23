@@ -2410,6 +2410,7 @@ public final class dev/keliver/compose/ui/graphics/ColorProducer {
 
 public final class dev/keliver/compose/ui/graphics/RecordedGraphicsLayerKt {
 	public static final fun graphicsLayer (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
+	public static final fun graphicsLayer-9O4LS8M (Ldev/keliver/Modifier;FFFFFFFFFFLdev/keliver/calls/compose/ui/graphics/TransformOrigin;Ldev/keliver/compose/ui/graphics/Shape;ZJJLdev/keliver/calls/compose/ui/graphics/CompositingStrategy;ILdev/keliver/compose/ui/graphics/ColorFilter;Landroidx/compose/runtime/Composer;III)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/ui/input/nestedscroll/HostNestedScrollConnection : dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
