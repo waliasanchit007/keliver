@@ -805,6 +805,9 @@ class CallRecordEmitter(
         } else {
           val ctorBacked = order.any { it.kind == Kind.CTOR && it.returns == fq && it.params.any { p -> p.name == prop.name } }
           val why = if (ctorBacked) "constructor-backed, but its default or its types do not cross" else "computed by Compose on the host"
+          // An ERROR reader is outside the API dumps (`@KeliverErrorStub`): making it readable later (a computed value the host
+          // sends back) would otherwise change a dumped getter, a break after the freeze.
+          out.appendLine("  @dev.keliver.compose.KeliverErrorStub")
           out.appendLine("  @Deprecated(\"Keliver: `$name.${prop.name}` is not readable in the guest: this value is a recorded call ($why).\", level = DeprecationLevel.ERROR)")
           out.appendLine("  public val ${prop.name}: Nothing get() = error(\"call-recorded\")")
           stubCount++

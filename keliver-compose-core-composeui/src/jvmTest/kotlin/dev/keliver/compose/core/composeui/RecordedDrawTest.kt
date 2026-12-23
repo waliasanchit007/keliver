@@ -50,9 +50,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.keliver.calls.compose.ui.graphics.StrokeCap
-import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
-import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -65,6 +62,9 @@ import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.draw.drawBehind as guestDrawBehind
 import dev.keliver.compose.ui.draw.drawWithContent as guestDrawWithContent
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.StrokeCap
+import dev.keliver.compose.ui.graphics.drawscope.DrawScope
+import dev.keliver.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.compose.ui.graphics.graphicsLayer as guestGraphicsLayer
 import dev.keliver.compose.ui.unit.dp as guestDp
 import kotlin.test.Test

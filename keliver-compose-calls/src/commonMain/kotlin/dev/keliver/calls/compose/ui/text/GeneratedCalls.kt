@@ -31,6 +31,7 @@ public class Bullet @dev.keliver.calls.runtime.InternalCallApi constructor(call:
   public val brush: dev.keliver.calls.compose.ui.graphics.Brush? get() = readValues("Bullet.brush").let { v -> if (v.containsKey("brush")) v["brush"] as dev.keliver.calls.compose.ui.graphics.Brush? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val alpha: kotlin.Float get() = readValues("Bullet.alpha").let { v -> if (v.containsKey("alpha")) v["alpha"] as kotlin.Float else Float.NaN }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Bullet.drawStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val drawStyle: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.text.Bullet#copy(shape:Shape,width:TextUnit,height:TextUnit,padding:TextUnit,brush:Brush?,alpha:Float,drawStyle:DrawStyle)` on a recorded value: the call carries the receiver (lock tag 502). */
@@ -74,6 +75,7 @@ public class ParagraphStyle @dev.keliver.calls.runtime.InternalCallApi construct
   public val lineHeight: dev.keliver.compose.ui.unit.TextUnit get() = readValues("ParagraphStyle.lineHeight").let { v -> if (v.containsKey("lineHeight")) v["lineHeight"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? get() = readValues("ParagraphStyle.textIndent").let { v -> if (v.containsKey("textIndent")) v["textIndent"] as dev.keliver.calls.compose.ui.text.style.TextIndent? else null }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ParagraphStyle.platformStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val platformStyle: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
@@ -84,12 +86,16 @@ public class ParagraphStyle @dev.keliver.calls.runtime.InternalCallApi construct
   public val hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens get() = readValues("ParagraphStyle.hyphens").let { v -> if (v.containsKey("hyphens")) v["hyphens"] as dev.keliver.calls.compose.ui.text.style.Hyphens else dev.keliver.calls.compose.ui.text.style.Hyphens.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? get() = readValues("ParagraphStyle.textMotion").let { v -> if (v.containsKey("textMotion")) v["textMotion"] as dev.keliver.calls.compose.ui.text.style.TextMotion? else null }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ParagraphStyle.deprecated_boxing_textAlign` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_textAlign: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ParagraphStyle.deprecated_boxing_textDirection` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_textDirection: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ParagraphStyle.deprecated_boxing_hyphens` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_hyphens: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ParagraphStyle.deprecated_boxing_lineBreak` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_lineBreak: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.text.ParagraphStyle#copy(textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformParagraphStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 505). */
@@ -212,6 +218,7 @@ public class SpanStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   public val baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? get() = readValues("SpanStyle.baselineShift").let { v -> if (v.containsKey("baselineShift")) v["baselineShift"] as dev.keliver.calls.compose.ui.text.style.BaselineShift? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? get() = readValues("SpanStyle.textGeometricTransform").let { v -> if (v.containsKey("textGeometricTransform")) v["textGeometricTransform"] as dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? else null }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SpanStyle.localeList` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val localeList: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
@@ -220,14 +227,18 @@ public class SpanStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   public val textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? get() = readValues("SpanStyle.textDecoration").let { v -> if (v.containsKey("textDecoration")) v["textDecoration"] as dev.keliver.calls.compose.ui.text.style.TextDecoration? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val shadow: dev.keliver.calls.compose.ui.graphics.Shadow? get() = readValues("SpanStyle.shadow").let { v -> if (v.containsKey("shadow")) v["shadow"] as dev.keliver.calls.compose.ui.graphics.Shadow? else null }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SpanStyle.platformStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val platformStyle: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? get() = readValues("SpanStyle.drawStyle").let { v -> if (v.containsKey("drawStyle")) v["drawStyle"] as dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? else null }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SpanStyle.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val color: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SpanStyle.brush` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val brush: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SpanStyle.alpha` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val alpha: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.text.SpanStyle#copy(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)` on a recorded value: the call carries the receiver (lock tag 519). */
@@ -396,12 +407,16 @@ internal val NotPassedTextRange: dev.keliver.compose.ui.text.TextRange = dev.kel
 
 /** Guest mirror of `androidx.compose.ui.text.TextStyle`: a recorded call the host replays (MS4-42, call records). */
 public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.platformStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val platformStyle: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.brush` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val brush: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val color: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.alpha` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val alpha: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
@@ -422,6 +437,7 @@ public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   public val baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? get() = readValues("TextStyle.baselineShift").let { v -> if (v.containsKey("baselineShift")) v["baselineShift"] as dev.keliver.calls.compose.ui.text.style.BaselineShift? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? get() = readValues("TextStyle.textGeometricTransform").let { v -> if (v.containsKey("textGeometricTransform")) v["textGeometricTransform"] as dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? else null }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.localeList` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val localeList: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
@@ -434,10 +450,12 @@ public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   public val drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? get() = readValues("TextStyle.drawStyle").let { v -> if (v.containsKey("drawStyle")) v["drawStyle"] as dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign get() = readValues("TextStyle.textAlign").let { v -> if (v.containsKey("textAlign")) v["textAlign"] as dev.keliver.calls.compose.ui.text.style.TextAlign else dev.keliver.calls.compose.ui.text.style.TextAlign.Unspecified }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_textAlign` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_textAlign: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection get() = readValues("TextStyle.textDirection").let { v -> if (v.containsKey("textDirection")) v["textDirection"] as dev.keliver.calls.compose.ui.text.style.TextDirection else dev.keliver.calls.compose.ui.text.style.TextDirection.Unspecified }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_textDirection` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_textDirection: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
@@ -448,10 +466,12 @@ public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   public val lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? get() = readValues("TextStyle.lineHeightStyle").let { v -> if (v.containsKey("lineHeightStyle")) v["lineHeightStyle"] as dev.keliver.calls.compose.ui.text.style.LineHeightStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens get() = readValues("TextStyle.hyphens").let { v -> if (v.containsKey("hyphens")) v["hyphens"] as dev.keliver.calls.compose.ui.text.style.Hyphens else dev.keliver.calls.compose.ui.text.style.Hyphens.Unspecified }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_hyphens` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_hyphens: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak get() = readValues("TextStyle.lineBreak").let { v -> if (v.containsKey("lineBreak")) v["lineBreak"] as dev.keliver.calls.compose.ui.text.style.LineBreak else dev.keliver.calls.compose.ui.text.style.LineBreak.Unspecified }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_lineBreak` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_lineBreak: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */

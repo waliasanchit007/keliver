@@ -12,10 +12,12 @@ public class BackspaceCommand @dev.keliver.calls.runtime.InternalCallApi constru
 
 /** Guest mirror of `androidx.compose.ui.text.input.CommitTextCommand`: a recorded call the host replays (MS4-42, call records). */
 public class CommitTextCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CommitTextCommand.annotatedString` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val annotatedString: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val newCursorPosition: kotlin.Int get() = (readValues("CommitTextCommand.newCursorPosition")["newCursorPosition"] as kotlin.Int)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CommitTextCommand.text` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val text: Nothing get() = error("call-recorded")
 }
@@ -88,8 +90,10 @@ public class ImeOptions @dev.keliver.calls.runtime.InternalCallApi constructor(c
   public val keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = readValues("ImeOptions.keyboardType").let { v -> if (v.containsKey("keyboardType")) v["keyboardType"] as dev.keliver.calls.compose.ui.text.input.KeyboardType else dev.keliver.calls.compose.ui.text.input.KeyboardType.Text }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction get() = readValues("ImeOptions.imeAction").let { v -> if (v.containsKey("imeAction")) v["imeAction"] as dev.keliver.calls.compose.ui.text.input.ImeAction else dev.keliver.calls.compose.ui.text.input.ImeAction.Default }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ImeOptions.platformImeOptions` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val platformImeOptions: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ImeOptions.hintLocales` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val hintLocales: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.text.input.ImeOptions#copy(singleLine:Boolean,capitalization:KeyboardCapitalization,autoCorrect:Boolean,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,hintLocales:LocaleList)` on a recorded value: the call carries the receiver (lock tag 606). */
@@ -211,6 +215,7 @@ internal class OffsetMappingCall(call: dev.keliver.calls.runtime.CallRecord, fie
 
 /** Guest mirror of `androidx.compose.ui.text.input.PasswordVisualTransformation`: a recorded call the host replays (MS4-42, call records). */
 public class PasswordVisualTransformation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.VisualTransformation {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `PasswordVisualTransformation.mask` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val mask: Nothing get() = error("call-recorded")
 }
@@ -225,10 +230,12 @@ public class SetComposingRegionCommand @dev.keliver.calls.runtime.InternalCallAp
 
 /** Guest mirror of `androidx.compose.ui.text.input.SetComposingTextCommand`: a recorded call the host replays (MS4-42, call records). */
 public class SetComposingTextCommand @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.input.EditCommand {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SetComposingTextCommand.annotatedString` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val annotatedString: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val newCursorPosition: kotlin.Int get() = (readValues("SetComposingTextCommand.newCursorPosition")["newCursorPosition"] as kotlin.Int)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SetComposingTextCommand.text` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val text: Nothing get() = error("call-recorded")
 }
