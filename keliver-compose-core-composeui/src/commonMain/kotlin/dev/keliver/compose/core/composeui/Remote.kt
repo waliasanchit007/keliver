@@ -198,7 +198,9 @@ internal fun <S> RemoteHostReporting(
           if (result == null) {
             RemoteReport(failed = mapOf(command.seq to (commandFailure ?: "unknown command ${command.member}: this host does not have it (a newer guest?)")))
           } else {
-            RemoteReport(done = mapOf(command.seq to result))
+            // A list's caller reads where the list is as soon as the call returns, as in Compose: the values come with the answer.
+            val now = if (reportStart) readFields(state, dispatcher, (wire.observed + wire.restore).distinct()) else emptyMap()
+            RemoteReport(fields = now, done = mapOf(command.seq to result))
           }
         } catch (e: CancellationException) {
           // The guest took the command off the wire (this coroutine is cancelled): nobody waits. Otherwise

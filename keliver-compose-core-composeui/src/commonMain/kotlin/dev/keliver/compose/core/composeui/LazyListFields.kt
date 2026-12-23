@@ -18,6 +18,8 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.foundation.lazy.layoutInfoToJson
@@ -28,6 +30,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.floatOrNull
 
 /**
  * §45.8: a list's state as the guest reads it. The guest observes a field from its first read (the wire's `r`), and
@@ -45,8 +48,16 @@ internal object LazyListStateRemote : RemoteDispatcher<LazyListState> {
     else -> null
   }
 
-  // The list has no commands here: scrolls travel in the list's own wire (`LazyListStateWire.command`).
-  override suspend fun invoke(state: LazyListState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = null
+  // Pixel scrolls only: `scrollToItem` travels in the list's own wire (`LazyListStateWire.command`).
+  override suspend fun invoke(state: LazyListState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    val value = (args["value"] as? JsonPrimitive)?.floatOrNull
+    return when {
+      value == null -> null
+      member == LazyListStateMembers.ScrollBy -> JsonPrimitive(state.scrollBy(value))
+      member == LazyListStateMembers.AnimateScrollBy -> JsonPrimitive(state.animateScrollBy(value))
+      else -> null
+    }
+  }
 
   private fun layout(state: LazyListState): JsonObject {
     val info = state.layoutInfo

@@ -4913,6 +4913,22 @@ hook that says a state lost its last reader, so un-observing needs read tracking
 (`SupersedingEvents`, `SupersedableEventArg`); a report with `done`, `failed` or `cancelled` never does. A click closes the slot, so it waits behind at most the report that was newest
 when it was clicked (and the one in flight), never behind a backlog, and its handler reads what the host had at the click.
 
+**Cheaper reports (the wire, this level raise).** `RemoteObjectWire.thresholds` (tag -> values) makes the host report a numeric field only when it crosses one of them; its
+decoder ignores unknown keys from now on. No guest sets it yet (`RemoteObject.threshold`). A list's `layoutInfo` is reported only when indices, sizes, the total or the viewport
+change; the first read of an item's `offset` observes tag 7 and then offsets alone count. The guest parses one report once.
+
+**Pixel scrolls.** `scrollBy` and `animateScrollBy` (extensions in `dev.keliver.compose.foundation.gestures`) are host commands on the list's object (tags 8, 9); the answer
+carries the observed values, so the caller reads the new position when the call returns. Grids, the pager and `ScrollState` do not have them yet.
+
+**Measured, messages in 60 frames of 7 px (one second at 60 Hz; 12 viewport reports always go out).**
+
+| Reader | Field reports |
+|---|---|
+| nobody | 0 while scrolling, 1 when it stops |
+| a top-bar shadow (`offset > 0`) | 60; with a threshold of 0 (not set by any guest yet), 1 |
+| "load more" (indices, total) | 10 |
+| a parallax header (an item's `offset`, or `firstVisibleItemScrollOffset`) | 60 |
+
 **How old a value can be.** After a scroll has settled every value equals Compose's (the test below). During a scroll a read field is at most one host frame old (reported once a frame
 from the frame's layout) plus the guest's own queue (one report, however slow the guest) and frame; the first read of a field costs one frame, before which it has the last settled value.
 
@@ -4927,7 +4943,8 @@ reports; a reader of `firstVisibleItemScrollOffset` 60 field reports (one per fr
 guest's offset, `canScrollBackward`, `canScrollForward`, `isScrollInProgress`, `totalItemsCount`, viewport offsets and size, paddings, and each visible item's index, offset and size are equal.
 
 **What an app author must write that Compose does not have: nothing.** The code is Compose's with its imports changed. Each `LazyListState` member that is not mirrored (`interactionSource`,
-`requestScrollToItem`, `scrollBy`, `dispatchRawDelta`, `animateScrollBy`, `lastScrolledForward`, `lastScrolledBackward`, `scrollIndicatorState`) is a compile error that says so.
+`requestScrollToItem`, `dispatchRawDelta`, `lastScrolledForward`, `lastScrolledBackward`, `scrollIndicatorState`) is a compile error that says so.
 
-**Left.** `ScrollState.value`/`maxValue`/`canScroll*` (still compile errors naming the reason): a scroll modifier's event carries no payload, so its report needs a words channel on the generated
-`verticalScroll`/`horizontalScroll` (about 1.5 agent-days). The grids' and pager's `layoutInfo` (the same classes, a generated field of a JSON type; about 1 day). `scrollBy` as a command.
+**Left, and each needs the host before the 0.5.0 freeze.** `ScrollState.value`/`maxValue`/`canScroll*` (still compile errors naming the reason): a scroll modifier's event carries no payload, so its
+report needs a new report channel on `verticalScroll`/`horizontalScroll` (about 1.5 agent-days). The grids', staggered grid's and pager's `layoutInfo` (a generated field of a JSON type; about 1 day).
+`scrollBy` on grids, pagers and `ScrollState` (about 0.5 day). Un-observing needs no host change.

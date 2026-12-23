@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,6 +37,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.foundation.gestures.animateScrollBy
+import dev.keliver.compose.foundation.gestures.scrollBy
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.foundation.lazy.LazyListStateWire
 import dev.keliver.compose.foundation.text.input.LazyListStateMembers
@@ -44,6 +47,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 /**
@@ -217,6 +222,35 @@ class ListScrollPositionsTest {
     assertEquals(false, guest.canScrollForward)
     assertEquals(99, guest.layoutInfo.visibleItemsInfo.last().index)
     assertEquals(100, guest.layoutInfo.totalItemsCount)
+  }
+
+  @Test fun scrollByIsAHostCommandThatReturnsWhatTheListConsumed() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    var consumed = -1f
+    var offsetOnReturn = -1
+    lateinit var scope: CoroutineScope
+    val run = host(guest) {
+      scope = rememberCoroutineScope()
+    }
+    settle()
+    runOnIdle {
+      scope.launch {
+        consumed = guest.scrollBy(130f)
+        offsetOnReturn = guest.firstVisibleItemScrollOffset
+      }
+    }
+    waitForIdle()
+    settle()
+    assertEquals(130f, consumed)
+    assertEquals(run.real().firstVisibleItemScrollOffset, offsetOnReturn)
+    assertEquals(2, guest.firstVisibleItemIndex)
+    // Past the start: only what was there is consumed.
+    runOnIdle { scope.launch { consumed = guest.animateScrollBy(-1000f) } }
+    waitForIdle()
+    settle()
+    assertEquals(-130f, consumed, 0.5f)
+    assertEquals(0, run.real().firstVisibleItemIndex)
+    assertEquals(0, guest.firstVisibleItemIndex)
   }
 
   @Test fun aListNobodyReadsReportsNothingAndSendsTheWireItAlwaysDid() = runComposeUiTest {

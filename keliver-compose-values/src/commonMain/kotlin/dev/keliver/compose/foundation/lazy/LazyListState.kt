@@ -67,8 +67,11 @@ import kotlinx.serialization.json.put
  *   guest's queue), and equal to Compose's once the scroll has settled. The window of items the guest composes follows the
  *   viewport event, which predicts a fling's end; no public field reads it.
  *
- * Not mirrored, each a compile error that says so: `interactionSource`, `requestScrollToItem`, `scrollBy`,
- * `dispatchRawDelta`, `animateScrollBy` (a scroll by pixels is not a command of this state yet), `lastScrolledForward`,
+ * `scrollBy` and `animateScrollBy` are extensions (`dev.keliver.compose.foundation.gestures`, as Compose's): host commands that
+ * return what the list consumed (the fields are current when they return).
+ *
+ * Not mirrored, each a compile error that says so: `interactionSource`, `requestScrollToItem`,
+ * `dispatchRawDelta`, `lastScrolledForward`,
  * `lastScrolledBackward`, `scrollIndicatorState`.
  */
 @Stable
@@ -223,12 +226,6 @@ public class LazyListState(
 
   @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
   public fun dispatchRawDelta(delta: Float): Nothing = error("not remote")
-
-  @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
-  public suspend fun scrollBy(value: Float): Nothing = error("not remote")
-
-  @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
-  public suspend fun animateScrollBy(value: Float): Nothing = error("not remote")
 
   public suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
     scroll(index, scrollOffset, animated = false)
