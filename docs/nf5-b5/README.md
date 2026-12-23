@@ -235,7 +235,8 @@ What else each open reports (host side, one JSON line, ms from the UP unless `n_
 rate in tenths of Hz). **The guest's state at the click** (from keliver-nav's own `KeliverNavListener`): `n_atTap` (0 nothing, 1 half prepared, 2
 complete, 3 parked), `n_tooSlow` and `n_tooSlowMs` (calls over twice the limit, the last one's ms), `n_prepCalls`, `n_prepMaxMs`, `n_prepSumMs`,
 `n_prepOver100` (the calls since the last open, in whole milliseconds), `n_pcm0..7` (each call's ms), `n_parked`, `n_disposed`, `n_leaked`,
-`n_dropped` (cumulative), `n_landedInPrep`. **What the container reported** (the host's tally of `LocalRevealReports`, read 150 ms after the
+`n_dropped` (cumulative), `n_landedInPrep`. A **back** of a kind arm carries `n_atTapBack`, the `n_atTap` of the open before
+it (`analyse.sh` prints B-4's medians by it: only a back after a bound open has an entry to park). **What the container reported** (the host's tally of `LocalRevealReports`, read 150 ms after the
 data is drawn, since the report comes in the frame that ends the reveal): `n_hLive`, `n_hDeclined`, `n_hSkipped`, `n_hNotPrepared`, `n_hTimeout`,
 `n_hLiveMs`. **The guest's frames** (the host's side of Zipline: `sendFrame` start and end in the frame log): `n_cfCalls` (the calls the
 listener reported since the last open), `n_cfFound` (how many were found in a frame by when they ran), `n_cfMissing`, `n_cfBelow` (frames
