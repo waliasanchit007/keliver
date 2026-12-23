@@ -164,9 +164,33 @@ public class TextFieldState(public val remote: RemoteObject) {
    * is sent to the host once, when it returns (a block that changes nothing sends nothing). Like the other commands it is
    * not awaited, and [text] and [selection] read back at once.
    */
-  public fun edit(block: TextFieldBuffer.() -> Unit) {
-    val buffer = TextFieldBuffer(text, selection)
-    buffer.block()
+  public inline fun edit(block: TextFieldBuffer.() -> Unit) {
+    val buffer = startEdit()
+    try {
+      buffer.block()
+      commitEdit(buffer)
+    } finally {
+      finishEditing()
+    }
+  }
+
+  private var editing = false
+
+  // The three halves of `edit` (inline, as Compose's, so a `return` from the block's own function compiles): Compose's names.
+  @PublishedApi
+  internal fun startEdit(): TextFieldBuffer {
+    check(!editing) { "TextFieldState does not support concurrent or nested editing." }
+    editing = true
+    return TextFieldBuffer(text, selection)
+  }
+
+  @PublishedApi
+  internal fun finishEditing() {
+    editing = false
+  }
+
+  @PublishedApi
+  internal fun commitEdit(buffer: TextFieldBuffer) {
     val result = buffer.selection
     if (buffer.changedText) {
       set(TextFieldStateMembers.SetTextAndPlaceCursorAtEnd, buffer.resultText, buffer.resultText.length, buffer.resultText.length)
@@ -174,6 +198,15 @@ public class TextFieldState(public val remote: RemoteObject) {
     } else if (result != selection) {
       moveSelection(result)
     }
+  }
+
+  /** As Compose's: `TextFieldState(selection=…, text="…")`. */
+  override fun toString(): String {
+    // Without read observation (Compose's `Snapshot.withoutReadObservation`): `peek` reads what `text` and `selection` do, unobserved.
+    val peeked = remote.peek(TextFieldStateMembers.Text)?.jsonPrimitive?.contentOrNull ?: ""
+    val start = (remote.peek(TextFieldStateMembers.SelectionStart)?.jsonPrimitive?.intOrNull ?: peeked.length).coerceIn(0, peeked.length)
+    val end = (remote.peek(TextFieldStateMembers.SelectionEnd)?.jsonPrimitive?.intOrNull ?: peeked.length).coerceIn(0, peeked.length)
+    return "TextFieldState(selection=${TextRange(start, end)}, text=\"$peeked\")"
   }
 
   // MS4-17h2: Compose's own are EXTENSION functions (`import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd`), so

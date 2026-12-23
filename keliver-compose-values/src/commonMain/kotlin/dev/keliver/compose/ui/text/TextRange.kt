@@ -65,7 +65,9 @@ public class TextRange private constructor(
 
   override fun equals(other: Any?): Boolean = other is TextRange && start == other.start && end == other.end
 
-  override fun hashCode(): Int = 31 * start + end
+  // Compose's is the hash of the packed Long (start in the high word, end in the low one): start xor end. The same, so a
+  // HashSet or HashMap of ranges iterates in Compose's order.
+  override fun hashCode(): Int = start xor end
 
   override fun toString(): String = "TextRange($start, $end)"
 
