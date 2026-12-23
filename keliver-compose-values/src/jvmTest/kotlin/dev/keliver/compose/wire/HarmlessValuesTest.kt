@@ -17,6 +17,8 @@
 
 package dev.keliver.compose.wire
 
+import dev.keliver.compose.animation.core.AnimatedRefCodec
+import dev.keliver.compose.ui.semantics.RoleCodec
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.HorizontalArrangementCodec
 import dev.keliver.compose.foundation.layout.InsetsPaddingValues
@@ -55,6 +57,16 @@ class HarmlessValuesTest {
 
   @Test fun aColorFilterKeepsThePixels() {
     assertEquals(BlendMode.Dst, read(ColorFilterCodec, "{\"matrix\":[1]}").blendMode)
+  }
+
+  @Test fun anUnreadableRoleIsNoRole() {
+    assertEquals(-1, read(RoleCodec, "\"zz\"").value)
+  }
+
+  @Test fun anUnreadableAnimatedReferenceSnaps() {
+    val read = read(AnimatedRefCodec, "\"zz\"")
+    assertEquals(-1, read.id)
+    assertEquals("{\"snap\":0}", read.spec?.json.toString())
   }
 
   /** `calculateBottomPadding() + 16.dp` on a window inset's padding names the form that works. */

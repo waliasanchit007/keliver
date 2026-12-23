@@ -196,6 +196,11 @@ requests (#524, #525, #527) have no entry.
 `keliver-new-screen.sh` write screens that keep clear of the bars. No value decoder throws in a host: a newer guest's form
 is reported once and a harmless value drawn (docs/COMPOSE_GENERATOR_DESIGN.md §46).
 
+**What a host cannot read is harmless.** Unknown keys of a wire object are ignored; unknown names and roles give a reported
+default or none; an unreadable animated reference does not animate; numbers Compose refuses (corner percent over 100,
+negative padding, zero weight, `maxLines = 0`, negative `steps`) are clamped or the modifier is left out; the canvas says
+what it could not read (§46).
+
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
 1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
 (#234, #300). An app on 0.5.0 needs:

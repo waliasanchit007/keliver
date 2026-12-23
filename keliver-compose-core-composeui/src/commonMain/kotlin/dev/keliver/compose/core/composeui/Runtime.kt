@@ -96,6 +96,23 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
  * is drawn; only the element is left out. Reported once.
  */
 @RedwoodCodegenApi
+public fun reportRefusedModifier(modifier: String, why: String?) {
+  reportMismatchOnce("modifier $modifier: $why; it is left out")
+}
+
+/**
+ * [block] applies one modifier to [m]. Compose refuses some numbers when the modifier is made (a negative padding, a zero weight):
+ * a bundle can send them and a released host cannot be patched, so the modifier is left out and reported.
+ */
+@RedwoodCodegenApi
+public inline fun harmlessModifier(m: Modifier, modifier: String, block: () -> Modifier): Modifier = try {
+  block()
+} catch (e: IllegalArgumentException) {
+  reportRefusedModifier(modifier, e.message)
+  m
+}
+
+@RedwoodCodegenApi
 public fun reportMissingModifierScope(modifier: String, scope: String, got: Any?) {
   reportMismatchOnce(
     "$modifier: applied where no enclosing slot gives a $scope (its direct parent's gives ${got?.let { it::class.simpleName } ?: "no scope"}; " +

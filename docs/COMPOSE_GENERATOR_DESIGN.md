@@ -4900,3 +4900,15 @@ Built before the freeze because a host must know a call to replay it: what is on
 **Gating.** `asPaddingValues()` and the new names arrive with this item's core level (33), which every bundle built from these libraries declares, so a host below it refuses the bundle. A later new name is harmless on an older host (zero, reported) and, for the inset grammar, a raised form version (§45.3, `window-insets`) raises a values level.
 
 **Edge to edge (the 0.5 line's hosts).** DEVICE_HOST.md, "Edge to edge": the templates no longer pad the root, one switch brings it back.
+
+**What a host cannot read is harmless (`fix/harmless-rest`, the review of #579).** Before the freeze, since each needs a new host:
+- **Unknown keys.** `RemoteCommand`, `RemoteObjectWire` and `RemoteReport` carry `@JsonIgnoreUnknownKeys`, and the host's own `Json`
+  defaults (`HostProtocol`, the frame store, `CachedFrameContent`, the guest adapters) ignore them, as Zipline's does.
+  `UnknownFormsAreNeverThrownTest` lists the compiler's serializers and fails on a new one.
+- **Unreadable.** An animated reference is a `snap` (no animation); a role is no role, for a screen reader too.
+- **Unknown names** (arrangement, content scale, blend mode, filter quality, text alignment and overflow): the default, reported once.
+- **Numbers out of range.** A corner percent is clamped to 0..100, a negative corner or padding to zero; `maxLines`, `minLines`
+  and `steps` to what Compose accepts; a modifier whose factory refuses its numbers (a zero weight or aspect ratio, a negative
+  padding) is left out and reported (`harmlessModifier`). `OutOfRangeValuesTest` is the table. NaN and infinity as a plain `Float`
+  do not cross the wire (the guest's encoder refuses them).
+- **The canvas** reports a value it could not read, `IntSize` and `IntOffset` included.

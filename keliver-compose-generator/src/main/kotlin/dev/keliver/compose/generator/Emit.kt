@@ -1413,6 +1413,18 @@ class Emitter(
     return if (c.present) "if (p_${n}Present == true) ($lambda) else null" else lambda
   }
 
+  /**
+   * The range a count must be in, as a suffix of its local: Compose refuses the others while it composes (a `require`), and a
+   * released host cannot be patched, so the host clamps what a bundle sent. `minLines` follows `maxLines` in every declaration.
+   */
+  private fun countRange(d: DeclInfo, t: TypeRef, n: String): String = when {
+    t.fq != "kotlin.Int" || config.group == "gatea" -> ""
+    n == "maxLines" -> ".coerceAtLeast(1)"
+    n == "minLines" -> if (d.params.takeWhile { it.name != n }.any { it.name == "maxLines" }) ".coerceIn(1, maxLines)" else ".coerceAtLeast(1)"
+    n == "steps" -> ".coerceAtLeast(0)"
+    else -> ""
+  }
+
   /** A widget renderer's local for one parameter: the decoded value, or Compose's default when not sent. */
   private fun hostLocal(c: Classified, d: DeclInfo, imports: MutableSet<String>): String? {
     val n = c.param.name
@@ -1482,7 +1494,8 @@ class Emitter(
           // memory and disk caches only, so drawing a stored frame never reaches the network (2.5, I5).
           "val $n = $FRAME_REPLAY_IMAGE(${local.removePrefix("val $n = ")})"
         } else {
-          local
+          // Parenthesised: `?:` binds looser than the suffix.
+          countRange(d, t, n).let { range -> if (range.isEmpty()) local else "val $n = (${local.removePrefix("val $n = ")})$range" }
         }
       }
       ParamKind.EVENT -> {
@@ -1596,7 +1609,15 @@ class Emitter(
         else -> {}
       }
     }
-    val call = "$receiver.${d.name}(${args.joinToString(", ")})" + scrollContainerMark(mod, "owner")
+    // A number a factory refuses (a negative padding, a zero weight) leaves that one modifier off: a released host never throws.
+    // The Gate A prototype's group has a host of its own, without core's helper.
+    val plain = "$receiver.${d.name}(${args.joinToString(", ")})"
+    val call = if (config.group == "gatea") {
+      plain
+    } else {
+      imports += "dev.keliver.compose.core.composeui.harmlessModifier"
+      "harmlessModifier($receiver, \"${d.name}\") { $plain }"
+    } + scrollContainerMark(mod, "owner")
     if (d.kind == DeclKind.MODIFIER) imports += "${d.pkg}.${d.name}"
     return if (locals.isEmpty()) call else "run { ${locals.joinToString("; ")}; $call }"
   }
