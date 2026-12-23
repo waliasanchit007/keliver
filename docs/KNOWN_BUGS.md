@@ -4018,7 +4018,8 @@ change, one undo entry. Sending them as one command (a new member appended to th
 ### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — FIXED in `feat/text-field-value` (design §45.2; core lock level 33; found 2026-12-23, review of PR #570, item 6)
 **Fixed:** the three overloads are generated (the `value` property and the `onValueChange` argument cross as `TextFieldValueWire`), the host keeps text, selection and composition locally until the guest
 has answered (`ReconciledText`, one class for the `String` and the value fields), a caret drag is at most one event per frame; `var v by remember { mutableStateOf(TextFieldValue("")) }` compiles with Compose's
-imports. Annotated text in the value is refused loudly. What still differs is listed in design §45.2 ("Still different from Compose"). Not run on a device (A12, iPhone): the JVM harness only.
+imports. Annotated text in the value: a debug host throws, a release host reports once and sends plain text. A guest's own change while the user typed on (a clear on Send, a formatter) is applied with that typing
+(the chat case, `String` and value fields). What still differs is listed in design §45.2 ("Still different from Compose"). Not run on a device (A12, iPhone): the JVM harness only.
 **Was:** Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
