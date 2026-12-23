@@ -133,6 +133,11 @@ class Config(
    */
   val handWrittenRemoteObjects: List<String> = emptyList(),
   /**
+   * §45.8: `<class fq>.<property>|<guest type fq>|<guest decode function>|<host encode function>`: a remote object's field of a type that is
+   * not primitive, carried as JSON by the two hand-written functions (a grid's `layoutInfo`). Only a group whose host is core's runtime.
+   */
+  val jsonFields: List<String> = emptyList(),
+  /**
    * §45.8: a lazy list over a `LazyListState` has the event the fields a screen reads of its state come back by
    * (`content.scroll`, [listScrollReport]). Only a group whose host runs remote objects (core) can report them.
    */

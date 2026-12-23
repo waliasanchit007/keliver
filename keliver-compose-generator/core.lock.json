@@ -6151,12 +6151,14 @@
         "lastScrolledBackward": 7,
         "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 8,
         "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 9,
-        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 10
+        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 10,
+        "layoutInfo": 11
       },
       "since": 2,
       "wire": {
         "firstVisibleItemIndex": 2,
         "firstVisibleItemScrollOffset": 2,
+        "layoutInfo": 33,
         "isScrollInProgress": 2,
         "canScrollForward": 2,
         "canScrollBackward": 2,
@@ -6169,6 +6171,7 @@
       "types": {
         "firstVisibleItemIndex": "kotlin.Int",
         "firstVisibleItemScrollOffset": "kotlin.Int",
+        "layoutInfo": "dev.keliver.compose.foundation.lazy.grid.LazyGridLayoutInfo",
         "isScrollInProgress": "kotlin.Boolean",
         "canScrollForward": "kotlin.Boolean",
         "canScrollBackward": "kotlin.Boolean",
@@ -6194,12 +6197,14 @@
         "isScrollInProgress": 7,
         "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 8,
         "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 9,
-        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 10
+        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 10,
+        "layoutInfo": 11
       },
       "since": 2,
       "wire": {
         "firstVisibleItemIndex": 2,
         "firstVisibleItemScrollOffset": 2,
+        "layoutInfo": 33,
         "canScrollForward": 2,
         "canScrollBackward": 2,
         "lastScrolledForward": 2,
@@ -6212,6 +6217,7 @@
       "types": {
         "firstVisibleItemIndex": "kotlin.Int",
         "firstVisibleItemScrollOffset": "kotlin.Int",
+        "layoutInfo": "dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridLayoutInfo",
         "canScrollForward": "kotlin.Boolean",
         "canScrollBackward": "kotlin.Boolean",
         "lastScrolledForward": "kotlin.Boolean",

@@ -225,6 +225,9 @@ public class LazyWindow internal constructor(
   /** The state this window follows, when it is a list's: `layoutInfo` gives the guest's keys back through it (§45.8). */
   internal var listState: LazyListState? = null
 
+  /** As [listState] for a grid: told how to find an item's key. */
+  internal var onKeys: (((Int) -> Any) -> Unit)? = null
+
   /** The host's report of the fields a composition reads of the list's state (the generated stub's `contentScroll` event). */
   public fun onScroll(report: dev.keliver.compose.remote.RemoteReport) {
     listState?.remote?.onHostReport(report)
@@ -232,6 +235,7 @@ public class LazyWindow internal constructor(
 
   internal fun update(intervals: ItemIntervals) {
     listState?.itemKeyOf = intervals::keyAt
+    onKeys?.invoke(intervals::keyAt)
     uncoveredReports // read: see its KDoc
     pendingScroll()?.let { c ->
       if (c.id != lastCommand) {

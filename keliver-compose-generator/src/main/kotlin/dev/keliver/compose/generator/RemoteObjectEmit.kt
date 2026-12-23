@@ -71,6 +71,14 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     override fun toString(): String = "$lo..$hi;$usualLo..$usualHi"
   }
 
+  private class JsonField(val type: String, val decode: String, val encode: String)
+
+  /** `jsonFields` by `<class fq>.<property>`. */
+  private val jsonFields: Map<String, JsonField> = config.jsonFields.associate { spec ->
+    val parts = spec.split('|').also { require(it.size == 4) { "jsonFields: `$spec` is not `<fq>.<property>|<type>|<decode>|<encode>`" } }
+    parts[0] to JsonField(parts[1], parts[2], parts[3])
+  }
+
   /** `perFrameFields` by class, then by member key (a field's name, or `name()`). */
   private val perFrame: Map<String, Map<String, PerFrameRange>> = config.perFrameFields.map { spec ->
     val (head, ranges) = spec.split('=', limit = 2).also { require(it.size == 2) { "perFrameFields: `$spec` has no `=<lo>..<hi>;<usual>`" } }
@@ -292,7 +300,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val jvm = index.jvmName(owner)
       for (p in k.properties.filter { it.visibility == Visibility.PUBLIC && it.receiverParameterType == null }) {
         if (!seen.add("p:" + p.name)) continue
-        if (crosses(p.returnType)) {
+        val json = jsonFields["$fq.${p.name}"]
+        if (json != null) {
+          out += Member(p.name, Member.Kind.OBSERVED, p.name, "${p.name}: ${json.type}")
+        } else if (crosses(p.returnType)) {
           out += Member(p.name, Member.Kind.OBSERVED, p.name, "${p.name}: ${typeKey(p.returnType)}")
           // A settable primitive is a `var` on the guest: the new value reads back at once, and crosses as a command that is not awaited.
           if (p.isVar && (p.setter?.visibility ?: Visibility.PUBLIC) == Visibility.PUBLIC) {
@@ -350,7 +361,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val out = linkedMapOf<String, String>()
     for (m in crossing) {
       out[m.key] = when (m.kind) {
-        Member.Kind.OBSERVED, Member.Kind.SETTER -> typeKey(propertyType(fq, m.name))
+        Member.Kind.OBSERVED, Member.Kind.SETTER -> jsonFields["$fq.${m.name}"]?.type ?: typeKey(propertyType(fq, m.name))
         else -> typeKey(commands.getValue(m.key).second.returnType)
       }
     }
@@ -435,10 +446,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         val m = members.first { it.key == member }
         "r.perFrame(${tag(m)}, dev.keliver.compose.remote.PerFrameField(\"$sn.$member\", ${r.lo}f, ${r.hi}f, ${r.usualLo}f, ${r.usualHi}f))"
       }
-      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines)
+      // A JSON field (a grid's `layoutInfo`) is sent settled, so that a first read in a handler has it.
+      val jsonTags = members.filter { jsonFields.containsKey("$fq.${it.name}") }.map { tag(it) }
+      require(jsonTags.isEmpty() || (!ctor && config.base == null)) { "$spec: jsonFields need a factory and core's runtime" }
+      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines, jsonTags)
       hostBodies += hostDispatcher(fq, sn, members, tag, commands)
       creatorBranches += "    ${entry.tag} -> ${creatorName(sn)}(wire, report)\n"
-      registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg)
+      registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg, jsonTags)
     }
     // The enums the proxies name (a state's value, a command's result, a factory's argument), written once each, last: a
     // command's own members above name them in guest text, and the stub emitter skips names this file declares.
@@ -509,6 +523,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       g.append("\n")
       when (m.kind) {
         Member.Kind.OBSERVED -> {
+          val json = jsonFields["$fq.${m.name}"]
+          if (json != null) {
+            g.append("  /** The host's `${m.name}`, as last reported (observed from the first read; decoded once per report). */\n")
+            g.append("  public val ${m.name}: ${json.type.substringAfterLast('.')} get() = remote.decode(${tag(m)}, ::${json.decode})\n")
+            continue
+          }
           val t = propertyType(fq, m.name)
           val setter = members.firstOrNull { it.kind == Member.Kind.SETTER && it.name == m.name }
           if (m.key in perFrame[fq].orEmpty()) {
@@ -568,6 +588,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     restore: Map<String, Int>,
     seeds: Map<Int, String> = emptyMap(),
     perFrameLines: List<String> = emptyList(),
+    jsonTags: List<Int> = emptyList(),
   ) {
     val params = ps.sent.joinToString(", ") { p ->
       val t = if (isSupplier(p.type)) "() -> ${guestTypeOf(p.type.arguments.single().type!!)}" else guestTypeOf(p.type)
@@ -580,7 +601,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     g.append("\n */\n@Composable\npublic fun $factoryName($params): $sn {\n")
     for (p in ps.sent.filter { isSupplier(it.type) }) g.append("  val ${p.name}Latest by rememberUpdatedState(${p.name})\n")
     if (restore.isNotEmpty()) g.append("  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }\n")
-    g.append("  val remote = remember {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${restore.values.joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
+    g.append("  val remote = remember {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${(restore.values + jsonTags).joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
     for (p in ps.sent) {
       val v = if (isSupplier(p.type)) "${p.name}Latest()" else p.name
       val t = if (isSupplier(p.type)) p.type.arguments.single().type!! else p.type
@@ -673,7 +694,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     // A tag this host does not know (a newer guest's) is null: the field is ignored, the command answered with a failure.
     append("  override fun read(state: $fq, member: Int): JsonElement? = when (member) {\n")
     for (m in members.filter { it.kind == Member.Kind.OBSERVED }) {
-      append("    ${tag(m)} -> ${encodeHost(propertyType(fq, m.name), "state.${m.name}")}\n")
+      val json = jsonFields["$fq.${m.name}"]
+      append("    ${tag(m)} -> ${if (json != null) "${json.encode}(state.${m.name})" else encodeHost(propertyType(fq, m.name), "state.${m.name}")}\n")
     }
     // A field in disguise throws before Compose has a value (`requireOffset()` before the anchors): nothing to report yet.
     for (m in members.filter { it.kind == Member.Kind.FIELD_FUNCTION }) {
@@ -754,7 +776,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   /** The visibility keyword of the registry's members: explicit in a public (based group's) registry. */
   private val vis get() = if (config.base != null) "public " else ""
 
-  private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String): String {
+  private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String, jsonTags: List<Int>): String {
     val head = "  /** The real `$fq` for [wire] (class tag $typeTag), or null when [wire] is another class. */\n" +
       "  @Composable\n  ${vis}fun ${creatorName(sn)}(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): $fq? {\n    if (wire.type != $typeTag) return null\n    return "
     if (ctor) {
@@ -770,6 +792,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     }
     // Keyed by the guest's id: a binding that receives another proxy of the same class gets its own state (and its own commands).
     return head + "key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $pkg.$factoryName(\n            $args\n      )\n" +
-      "      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
+      "      ${remoteHostCall(sn, jsonTags)}\n      state\n    }\n  }\n\n"
+  }
+
+  private fun remoteHostCall(sn: String, jsonTags: List<Int>): String = if (jsonTags.isEmpty()) {
+    "RemoteHost(wire, state, ${sn}Remote, report)"
+  } else {
+    "RemoteHostReporting(wire, state, ${sn}Remote, reportStart = true, report = report, compareBy = compareLayout(${jsonTags.single()}))"
   }
 }

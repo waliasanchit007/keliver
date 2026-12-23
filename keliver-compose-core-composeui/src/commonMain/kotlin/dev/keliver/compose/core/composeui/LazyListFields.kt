@@ -87,7 +87,7 @@ internal fun ReportListFields(wire: RemoteObjectWire?, state: LazyListState, hos
   host.marksPredicted = wire != null
   if (wire != null && report != null && (wire.observed.isNotEmpty() || wire.restore.isNotEmpty())) {
     // The first settled report is sent too: an unscrolled list's `canScrollForward` and `layoutInfo` are not known to the guest.
-    RemoteHostReporting(wire, state, LazyListStateRemote, reportStart = true, report = report, compareBy = ::compareLayout)
+    RemoteHostReporting(wire, state, LazyListStateRemote, reportStart = true, report = report, compareBy = compareLayout(LazyListStateMembers.LayoutInfo))
   }
 }
 
@@ -96,7 +96,10 @@ internal fun ReportListFields(wire: RemoteObjectWire?, state: LazyListState, hos
  * offsets move every frame, so they alone are a change only once the guest has read one ([LazyListStateMembers.LayoutOffsets]).
  * The report itself always carries them.
  */
-internal fun compareLayout(member: Int, value: JsonElement, observed: List<Int>): Any {
-  if (member != LazyListStateMembers.LayoutInfo || LazyListStateMembers.LayoutOffsets in observed || value !is JsonObject) return value
-  return value.mapValues { (key, v) -> if (key == "i" && v is JsonArray) v.map { item -> (item as JsonArray).filterIndexed { i, _ -> i != 1 } } else v }
+internal fun compareLayout(layout: Int): (Int, JsonElement, List<Int>) -> Any = { member, value, observed ->
+  if (member != layout || LazyListStateMembers.LayoutOffsets in observed || value !is JsonObject) {
+    value
+  } else {
+    value.mapValues { (key, v) -> if (key == "i" && v is JsonArray) v.map { item -> (item as JsonArray).filterIndexed { i, _ -> i != 1 } } else v }
+  }
 }

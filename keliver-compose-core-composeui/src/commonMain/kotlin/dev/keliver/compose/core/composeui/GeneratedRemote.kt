@@ -65,6 +65,7 @@ internal object LazyGridStateRemote : RemoteDispatcher<androidx.compose.foundati
   override fun read(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int): JsonElement? = when (member) {
     1 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemIndex)
     2 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemScrollOffset)
+    11 -> lazyGridLayoutInfoToJson(state.layoutInfo)
     3 -> kotlinx.serialization.json.JsonPrimitive(state.isScrollInProgress)
     4 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollForward)
     5 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollBackward)
@@ -95,6 +96,7 @@ internal object LazyStaggeredGridStateRemote : RemoteDispatcher<androidx.compose
   override fun read(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int): JsonElement? = when (member) {
     1 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemIndex)
     2 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemScrollOffset)
+    11 -> lazyStaggeredGridLayoutInfoToJson(state.layoutInfo)
     3 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollForward)
     4 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollBackward)
     5 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledForward)
@@ -422,7 +424,7 @@ internal object GeneratedRemoteObjects {
             initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
             initialFirstVisibleItemScrollOffset = (wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0
       )
-      RemoteHost(wire, state, LazyGridStateRemote, report)
+      RemoteHostReporting(wire, state, LazyGridStateRemote, reportStart = true, report = report, compareBy = compareLayout(11))
       state
     }
   }
@@ -437,7 +439,7 @@ internal object GeneratedRemoteObjects {
             initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
             initialFirstVisibleItemScrollOffset = (wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0
       )
-      RemoteHost(wire, state, LazyStaggeredGridStateRemote, report)
+      RemoteHostReporting(wire, state, LazyStaggeredGridStateRemote, reportStart = true, report = report, compareBy = compareLayout(11))
       state
     }
   }

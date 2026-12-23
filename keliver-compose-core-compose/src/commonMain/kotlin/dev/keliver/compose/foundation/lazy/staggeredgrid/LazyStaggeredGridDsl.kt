@@ -148,7 +148,7 @@ public fun rememberLazyStaggeredGridWindow(state: LazyStaggeredGridState, conten
   val site = currentCompositeKeyHash
   val window = remember(state) {
     val initial = state.remote.peek(LAZY_STAGGERED_GRID_FIRST_VISIBLE_ITEM_INDEX)?.jsonPrimitive?.intOrNull ?: 0
-    LazyWindow(initial, { null }, { _, _, _ -> }, site)
+    LazyWindow(initial, { null }, { _, _, _ -> }, site).also { w -> w.onKeys = { state.remote.itemKeyOf = it } }
   }
   window.update(StaggeredGridIntervals().apply(content))
   return window

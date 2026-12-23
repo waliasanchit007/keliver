@@ -78,7 +78,7 @@ public object LazyListStateMembers {
   public const val FirstVisibleItemIndex: Int = 6
 
   /** Not a field: the guest has read an item's offset in [LayoutInfo], so the host reports it when offsets alone change. */
-  public const val LayoutOffsets: Int = 7
+  public const val LayoutOffsets: Int = 1000
 
   /** Commands: `scrollBy(value)` and `animateScrollBy(value)`, answered with what the list consumed. */
   public const val ScrollBy: Int = 8

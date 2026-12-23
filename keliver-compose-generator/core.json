@@ -340,6 +340,10 @@
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent", "SharedTransitionLayout", "ContentEpoch", "EntrySection"],
   "scopeWrappers": {"androidx.compose.animation.AnimatedVisibilityScope": "dev.keliver.compose.animation.WithAnimatedVisibilityScope"},
   "listFields": true,
+  "jsonFields": [
+    "androidx.compose.foundation.lazy.grid.LazyGridState.layoutInfo|dev.keliver.compose.foundation.lazy.grid.LazyGridLayoutInfo|lazyGridLayoutInfoFromJson|lazyGridLayoutInfoToJson",
+    "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState.layoutInfo|dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridLayoutInfo|lazyStaggeredGridLayoutInfoFromJson|lazyStaggeredGridLayoutInfoToJson"
+  ],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",

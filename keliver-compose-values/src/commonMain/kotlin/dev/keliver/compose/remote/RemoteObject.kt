@@ -184,6 +184,20 @@ public class RemoteObject(
   private val signal = Channel<Unit>(Channel.CONFLATED)
   private val observed = mutableStateListOf<Int>().apply { addAll(observeAtStart.distinct()) }
 
+  /** The guest's key for an item index, set by a lazy layout's window: the keys of the layout info the host reports (§45.8). */
+  public var itemKeyOf: (Int) -> Any = { it }
+
+  private val decoded = HashMap<Int, Pair<JsonElement?, Any>>()
+
+  /** [read] of [member] decoded by [decode], once per report: every read of one report is the same object. */
+  public fun <T : Any> decode(member: Int, decode: (JsonElement?, RemoteObject) -> T): T {
+    val json = read(member)
+    val last = decoded[member]
+    @Suppress("UNCHECKED_CAST")
+    if (last != null && last.first === json) return last.second as T
+    return decode(json, this).also { decoded[member] = json to it }
+  }
+
   private val thresholds = mutableStateMapOf<Int, List<Float>>()
 
   /** [RemoteObjectWire.thresholds] of [member]: empty removes them. Nothing calls this automatically. */

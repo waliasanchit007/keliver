@@ -70,6 +70,7 @@ fun loadConfig(file: File): Config {
     }.orEmpty(),
     remoteObjects = strings("remoteObjects"),
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
+    jsonFields = strings("jsonFields"),
     objectSupertypes = strings("objectSupertypes"),
     dropParams = strings("dropParams"),
     themeTokenDefaults = strings("themeTokenDefaults"),
