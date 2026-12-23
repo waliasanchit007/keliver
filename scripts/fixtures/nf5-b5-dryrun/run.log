@@ -1,0 +1,57 @@
+COMPILE 2026-12-22 22:43:12  arm64: [status=speed-profile] [reason=cmdline] [primary-abi] 
+START quick 2026-12-22 22:43:12
+STATE quick nat-s 1 2026-12-22 22:43:12 up=19.35 load=8.87 1.86 0.60 level=100 ac=true usb=false temp=25 thermal=0
+DONE quick nat-s 1 2026-12-22 22:43:29 after 12s
+STATE quick nat-h 1 2026-12-22 22:43:32 up=38.67 load=7.04 1.91 0.65 level=100 ac=true usb=false temp=25 thermal=0
+DONE quick nat-h 1 2026-12-22 22:43:48 after 12s
+STATE quick fprep-s 1 2026-12-22 22:43:51 up=57.94 load=5.04 1.78 0.63 level=100 ac=true usb=false temp=25 thermal=0
+DONE quick fprep-s 1 2026-12-22 22:44:15 after 20s
+STATE quick fprep-h 1 2026-12-22 22:44:18 up=85.31 load=3.18 1.65 0.62 level=100 ac=true usb=false temp=25 thermal=0
+DONE quick fprep-h 1 2026-12-22 22:44:43 after 20s
+STATE quick frev-s 1 2026-12-22 22:44:46 up=112.65 load=2.09 1.51 0.60 level=100 ac=true usb=false temp=25 thermal=0
+DONE quick frev-s 1 2026-12-22 22:45:10 after 20s
+STATE quick frev-h 1 2026-12-22 22:45:13 up=140.01 load=2.35 1.62 0.66 level=100 ac=true usb=false temp=25 thermal=0
+DONE quick frev-h 1 2026-12-22 22:45:37 after 20s
+START back 2026-12-22 22:45:40
+STATE back ret-s 1 2026-12-22 22:45:40 up=167.41 load=1.42 1.46 0.64 level=100 ac=true usb=false temp=25 thermal=0
+DONE back ret-s 1 2026-12-22 22:46:11 after 26s
+STATE back ret-h 1 2026-12-22 22:46:14 up=200.79 load=0.95 1.33 0.63 level=100 ac=true usb=false temp=25 thermal=0
+DONE back ret-h 1 2026-12-22 22:46:44 after 26s
+STATE back prep-s 1 2026-12-22 22:46:47 up=234.23 load=0.64 1.22 0.61 level=100 ac=true usb=false temp=25 thermal=0
+DONE back prep-s 1 2026-12-22 22:47:18 after 26s
+STATE back prep-h 1 2026-12-22 22:47:21 up=267.70 load=0.36 1.08 0.59 level=100 ac=true usb=false temp=25 thermal=0
+DONE back prep-h 1 2026-12-22 22:47:51 after 26s
+STATE back rev-s 1 2026-12-22 22:47:54 up=301.16 load=0.35 1.01 0.58 level=100 ac=true usb=false temp=25 thermal=0
+DONE back rev-s 1 2026-12-22 22:48:25 after 26s
+STATE back rev-h 1 2026-12-22 22:48:28 up=334.63 load=0.66 1.03 0.60 level=100 ac=true usb=false temp=25 thermal=0
+DONE back rev-h 1 2026-12-22 22:48:58 after 26s
+START prep 2026-12-22 22:49:01
+STATE prep ret-s 1 2026-12-22 22:49:01 up=368.10 load=0.37 0.92 0.58 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep ret-s 1 2026-12-22 22:49:35 after 30s
+STATE prep ret-h 1 2026-12-22 22:49:39 up=405.61 load=0.60 0.91 0.59 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep ret-h 1 2026-12-22 22:50:15 after 32s
+STATE prep rev-s 1 2026-12-22 22:50:18 up=445.04 load=0.33 0.81 0.57 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep rev-s 1 2026-12-22 22:50:52 after 30s
+STATE prep rev-h 1 2026-12-22 22:50:55 up=482.53 load=0.27 0.74 0.55 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep rev-h 1 2026-12-22 22:51:30 after 30s
+STATE prep revi-s 1 2026-12-22 22:51:33 up=519.95 load=0.33 0.70 0.55 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep revi-s 1 2026-12-22 22:52:11 after 34s
+STATE prep revi-h 1 2026-12-22 22:52:14 up=561.47 load=0.36 0.65 0.54 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep revi-h 1 2026-12-22 22:52:53 after 34s
+STATE prep revi-s 1 2026-12-22 22:52:56 up=602.96 load=0.25 0.58 0.52 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep revi-s 1 2026-12-22 22:53:34 after 34s
+STATE prep revi-h 1 2026-12-22 22:53:37 up=644.44 load=0.13 0.51 0.50 level=100 ac=true usb=false temp=25 thermal=0
+DONE prep revi-h 1 2026-12-22 22:54:16 after 34s
+START fetch 2026-12-22 22:54:19
+STATE fetch natf-s 1 2026-12-22 22:54:19 up=685.95 load=0.26 0.48 0.49 level=100 ac=true usb=false temp=25 thermal=0
+DONE fetch natf-s 1 2026-12-22 22:54:45 after 22s
+STATE fetch natf-h 1 2026-12-22 22:54:48 up=715.35 load=0.32 0.48 0.48 level=100 ac=true usb=false temp=25 thermal=0
+DONE fetch natf-h 1 2026-12-22 22:55:15 after 22s
+STATE fetch fprepf-s 1 2026-12-22 22:55:18 up=744.77 load=0.19 0.43 0.47 level=100 ac=true usb=false temp=25 thermal=0
+DONE fetch fprepf-s 1 2026-12-22 22:56:00 after 38s
+STATE fetch fprepf-h 1 2026-12-22 22:56:03 up=790.32 load=0.14 0.38 0.45 level=100 ac=true usb=false temp=25 thermal=0
+DONE fetch fprepf-h 1 2026-12-22 22:56:46 after 38s
+STATE fetch frevf-s 1 2026-12-22 22:56:49 up=835.86 load=0.51 0.45 0.47 level=100 ac=true usb=false temp=25 thermal=0
+DONE fetch frevf-s 1 2026-12-22 22:57:31 after 38s
+STATE fetch frevf-h 1 2026-12-22 22:57:34 up=881.43 load=0.52 0.46 0.47 level=100 ac=true usb=false temp=25 thermal=0
+DONE fetch frevf-h 1 2026-12-22 22:58:17 after 38s

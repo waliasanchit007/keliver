@@ -39,22 +39,30 @@ internal object LocalFixture {
   private fun payload(n: Int): String {
     val items = StringBuilder()
     for (i in 0 until n) {
-      val name = NAMES[i % NAMES.size]
-      val city = CITIES[(i * 3) % CITIES.size]
-      val amount = 199 + (i * 7919) % 250000
       if (i > 0) items.append(',')
-      items.append("{\"id\":").append(i + 1)
-        .append(",\"title\":").append(JSONObject.quote("Order #${10000 + i + 1}"))
-        .append(",\"subtitle\":").append(JSONObject.quote("$name - ${1 + i % 9} items - ${1 + i % 28} Nov"))
-        .append(",\"amount\":").append(JSONObject.quote(String.format(Locale.US, "%,d.%02d", amount / 100, amount % 100)))
-        .append(",\"status\":").append(JSONObject.quote(STATUSES[i % STATUSES.size]))
-        .append(",\"address\":").append(JSONObject.quote("${12 + i % 80} Market Street, Block ${'A' + i % 6}, $city"))
-        .append(",\"note\":").append(JSONObject.quote("Leave at the front desk."))
-        .append(",\"reference\":").append(JSONObject.quote(String.format(Locale.US, "REF-%06d-%s", (i * 104729L) % 1000000, city.uppercase(Locale.US))))
-        .append('}')
+      appendItem(items, i)
     }
     return "{\"seq\":0,\"count\":$n,\"items\":[$items]}"
   }
+
+  /** The item with index [i] (id `i + 1`), as the list carries it. */
+  private fun appendItem(items: StringBuilder, i: Int) {
+    val name = NAMES[i % NAMES.size]
+    val city = CITIES[(i * 3) % CITIES.size]
+    val amount = 199 + (i * 7919) % 250000
+    items.append("{\"id\":").append(i + 1)
+      .append(",\"title\":").append(JSONObject.quote("Order #${10000 + i + 1}"))
+      .append(",\"subtitle\":").append(JSONObject.quote("$name - ${1 + i % 9} items - ${1 + i % 28} Nov"))
+      .append(",\"amount\":").append(JSONObject.quote(String.format(Locale.US, "%,d.%02d", amount / 100, amount % 100)))
+      .append(",\"status\":").append(JSONObject.quote(STATUSES[i % STATUSES.size]))
+      .append(",\"address\":").append(JSONObject.quote("${12 + i % 80} Market Street, Block ${'A' + i % 6}, $city"))
+      .append(",\"note\":").append(JSONObject.quote("Leave at the front desk."))
+      .append(",\"reference\":").append(JSONObject.quote(String.format(Locale.US, "REF-%06d-%s", (i * 104729L) % 1000000, city.uppercase(Locale.US))))
+      .append('}')
+  }
+
+  /** NF5 B5's `detailfetch`: `GET /item?id=N`, the same item as the list's N-th row, after the same fixed delay as `/items`. */
+  internal fun itemBody(id: Int): ByteArray = StringBuilder().also { appendItem(it, (id - 1).coerceIn(0, 999)) }.toString().toByteArray()
 
   private val templates by lazy { mapOf("small" to payload(20), "large" to payload(1000)) }
 
@@ -125,6 +133,12 @@ internal object LocalFixture {
           val leftMillis = delay - (System.nanoTime() - receivedNs) / 1_000_000
           if (leftMillis > 0) Thread.sleep(leftMillis)
           head.append("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n")
+        }
+        path == "/item" -> {
+          body = listOf(itemBody(query["id"]?.toIntOrNull() ?: 1))
+          val leftMillis = itemsDelayMillis - (System.nanoTime() - receivedNs) / 1_000_000
+          if (leftMillis > 0) Thread.sleep(leftMillis)
+          head.append("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n")
         }
         path != "/items" -> {
           head.append("HTTP/1.1 404 Not Found\r\n")

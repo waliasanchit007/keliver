@@ -114,6 +114,12 @@ if (composePrototype) {
     from(threeway.layout.buildDirectory.dir("zipline/Production"))
     into(layout.buildDirectory.dir("generated/threewayAssets/threeway"))
   }
+  // NF5 B5: the core-group guest's bundle (the production groups) as assets/threewaycore/*, beside the prototype's.
+  val threewayCoreAssets = tasks.register<Sync>("threewayCoreBundleAssets") {
+    dependsOn(":threeway-core-guest:compileProductionExecutableKotlinJsZipline")
+    from(project(":threeway-core-guest").layout.buildDirectory.dir("zipline/Production"))
+    into(layout.buildDirectory.dir("generated/threewayCoreAssets/threewaycore"))
+  }
   val threewayNative = tasks.register<Sync>("threewayNativeScreen") {
     from(threeway.file("src/jsMain/kotlin/dev/keliver/sample/threeway/ThreewayScreens.kt"))
     into(layout.buildDirectory.dir("generated/threewayNative/kotlin/dev/keliver/sample/threeway/nativecopy"))
@@ -146,6 +152,7 @@ if (composePrototype) {
         kotlin.srcDir(layout.buildDirectory.dir("generated/threewayNative/kotlin"))
         assets.srcDir("src/threeway/assets")
         assets.srcDir(layout.buildDirectory.dir("generated/threewayAssets"))
+        assets.srcDir(layout.buildDirectory.dir("generated/threewayCoreAssets"))
       }
     }
     // NF5 A6's pure helpers (A6Keys.kt), tested on the JVM: `:host-android:testDebugUnitTest`.
@@ -157,8 +164,8 @@ if (composePrototype) {
   // src/gateb/AndroidManifest.xml, beside Gate B-e's.
   tasks.configureEach {
     if (name.startsWith("compile") && name.endsWith("Kotlin")) dependsOn(gatebNative, threewayNative)
-    if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(gatebAssets, threewayAssets)
-    if (name.contains("lint", ignoreCase = true)) dependsOn(gatebAssets, gatebNative, threewayAssets, threewayNative)
+    if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(gatebAssets, threewayAssets, threewayCoreAssets)
+    if (name.contains("lint", ignoreCase = true)) dependsOn(gatebAssets, gatebNative, threewayAssets, threewayCoreAssets, threewayNative)
   }
   dependencies {
     for (type in routeBuildTypes) {
@@ -166,6 +173,10 @@ if (composePrototype) {
       add("${type}Implementation", project(":gateb-guest"))
       add("${type}Implementation", "dev.keliver:keliver-compose-gatea-composeui:$keliverVersion")
       add("${type}Implementation", "dev.keliver:keliver-compose-gatea-protocol-host:$keliverVersion")
+      // NF5 B5: the production host's pieces (scripts/templates/production-host's line-0.5 dependencies), for `x=core`.
+      add("${type}Implementation", "dev.keliver:keliver-compose-root-composeui:$keliverVersion")
+      add("${type}Implementation", "dev.keliver:keliver-compose-root-protocol-host:$keliverVersion")
+      add("${type}Implementation", "dev.keliver:keliver-compose-core-composeui:$keliverVersion")
       add("${type}Implementation", "dev.keliver:keliver-material-composeui:$keliverVersion")
       add("${type}Implementation", "org.jetbrains.compose.material3:material3:1.9.0")
       add("${type}Implementation", "org.jetbrains.compose.animation:animation:${libs.versions.composeMultiplatform.get()}")
