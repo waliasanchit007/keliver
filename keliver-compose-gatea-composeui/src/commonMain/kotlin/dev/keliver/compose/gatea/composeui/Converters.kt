@@ -396,7 +396,47 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
 /** A border: solid, or made by the real `*Defaults` factory the guest recorded a call to. */
 @Composable
 internal fun K_BorderStroke.toCompose(): BorderStroke =
-  call?.let { defaultsBorderStroke(it) } ?: BorderStroke(width.toCompose(), color.toCompose())
+  call?.let { defaultsBorderStroke(it) }
+    ?: brush.let { b -> if (b is dev.keliver.compose.ui.graphics.SolidColor) BorderStroke(width.toCompose(), color.toCompose()) else BorderStroke(width.toCompose(), b.toCompose()) }
+
+/**
+ * A guest brush as Compose's (a solid colour or a gradient; theme colours inside it resolve as `Color` does): the same conversion as the
+ * core renderer's, for `Modifier.background(brush)`, `border(width, brush)` and a `BorderStroke` with a brush (review of #576, blocking 1).
+ */
+@Composable
+internal fun dev.keliver.compose.ui.graphics.Brush.toCompose(): androidx.compose.ui.graphics.Brush {
+  val p = dev.keliver.compose.ui.graphics.BrushCodec.parts(this)
+  val colors = p.colors.map { it.toCompose() }
+  val stops = p.stops
+  val tile = when (p.tileMode) {
+    dev.keliver.compose.ui.graphics.TileMode.Repeated -> androidx.compose.ui.graphics.TileMode.Repeated
+    dev.keliver.compose.ui.graphics.TileMode.Mirror -> androidx.compose.ui.graphics.TileMode.Mirror
+    dev.keliver.compose.ui.graphics.TileMode.Decal -> androidx.compose.ui.graphics.TileMode.Decal
+    else -> androidx.compose.ui.graphics.TileMode.Clamp
+  }
+  fun Float?.orInfinity(): Float = this ?: Float.POSITIVE_INFINITY
+  fun stopped(): Array<Pair<Float, Color>> = Array(colors.size) { stops!![it] to colors[it] }
+  val brush = androidx.compose.ui.graphics.Brush
+  fun offset(x: Float?, y: Float?) = androidx.compose.ui.geometry.Offset(x.orInfinity(), y.orInfinity())
+  val unspecified = androidx.compose.ui.geometry.Offset.Unspecified
+  return when (p.kind) {
+    "s" -> androidx.compose.ui.graphics.SolidColor(colors.single())
+    "l" -> {
+      val start = offset(p.points[0], p.points[1])
+      val end = offset(p.points[2], p.points[3])
+      if (stops != null) brush.linearGradient(*stopped(), start = start, end = end, tileMode = tile) else brush.linearGradient(colors, start, end, tile)
+    }
+    "r" -> {
+      val center = if (p.points.isEmpty()) unspecified else offset(p.points[0], p.points[1])
+      val radius = p.radius.orInfinity()
+      if (stops != null) brush.radialGradient(*stopped(), center = center, radius = radius, tileMode = tile) else brush.radialGradient(colors, center, radius, tile)
+    }
+    else -> {
+      val center = if (p.points.isEmpty()) unspecified else offset(p.points[0], p.points[1])
+      if (stops != null) brush.sweepGradient(*stopped(), center = center) else brush.sweepGradient(colors, center)
+    }
+  }
+}
 
 /** An icon's vector painter or a colour painter (the painters a guest can describe, §6). */
 @Composable

@@ -579,8 +579,6 @@ public final class dev/keliver/compose/foundation/BorderStroke {
 	public synthetic fun <init> (FLdev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun copy-6IOWxtk (FLdev/keliver/compose/ui/graphics/Brush;)Ldev/keliver/compose/foundation/BorderStroke;
 	public static synthetic fun copy-6IOWxtk$default (Ldev/keliver/compose/foundation/BorderStroke;FLdev/keliver/compose/ui/graphics/Brush;ILjava/lang/Object;)Ldev/keliver/compose/foundation/BorderStroke;
-	public final fun copy-As9ht8Q (FJ)Ldev/keliver/compose/foundation/BorderStroke;
-	public static synthetic fun copy-As9ht8Q$default (Ldev/keliver/compose/foundation/BorderStroke;FJILjava/lang/Object;)Ldev/keliver/compose/foundation/BorderStroke;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
 	public final fun getCall ()Ldev/keliver/compose/wire/DefaultsCall;
@@ -748,6 +746,15 @@ public final class dev/keliver/compose/foundation/layout/HorizontalArrangementCo
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/foundation/layout/HostDefaultWindowInsets : dev/keliver/compose/foundation/layout/WindowInsets {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/HostDefaultWindowInsets;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSpec ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/foundation/layout/HostPaddingValues : dev/keliver/compose/foundation/layout/PaddingValues {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/layout/HostPaddingValues$Companion;
@@ -766,6 +773,98 @@ public final class dev/keliver/compose/foundation/layout/HostPaddingValues : dev
 
 public final class dev/keliver/compose/foundation/layout/HostPaddingValues$Companion {
 	public final fun newHandle ()I
+}
+
+public abstract class dev/keliver/compose/foundation/layout/InsetsSpec {
+	public static final field $stable I
+}
+
+public final class dev/keliver/compose/foundation/layout/InsetsSpec$Add : dev/keliver/compose/foundation/layout/InsetsSpec {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun component2 ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun copy (Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Add;
+	public static synthetic fun copy$default (Ldev/keliver/compose/foundation/layout/InsetsSpec$Add;Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;ILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Add;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun getB ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/InsetsSpec$Exclude : dev/keliver/compose/foundation/layout/InsetsSpec {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun component2 ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun copy (Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Exclude;
+	public static synthetic fun copy$default (Ldev/keliver/compose/foundation/layout/InsetsSpec$Exclude;Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;ILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Exclude;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun getB ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/InsetsSpec$Fixed : dev/keliver/compose/foundation/layout/InsetsSpec {
+	public static final field $stable I
+	public fun <init> (FFFFZ)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()Z
+	public final fun copy (FFFFZ)Ldev/keliver/compose/foundation/layout/InsetsSpec$Fixed;
+	public static synthetic fun copy$default (Ldev/keliver/compose/foundation/layout/InsetsSpec$Fixed;FFFFZILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Fixed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getDp ()Z
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/InsetsSpec$Named : dev/keliver/compose/foundation/layout/InsetsSpec {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Named;
+	public static synthetic fun copy$default (Ldev/keliver/compose/foundation/layout/InsetsSpec$Named;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Named;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/InsetsSpec$Only : dev/keliver/compose/foundation/layout/InsetsSpec {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/foundation/layout/InsetsSpec;I)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun component2 ()I
+	public final fun copy (Ldev/keliver/compose/foundation/layout/InsetsSpec;I)Ldev/keliver/compose/foundation/layout/InsetsSpec$Only;
+	public static synthetic fun copy$default (Ldev/keliver/compose/foundation/layout/InsetsSpec$Only;Ldev/keliver/compose/foundation/layout/InsetsSpec;IILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Only;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInsets ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun getSides ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/InsetsSpec$Union : dev/keliver/compose/foundation/layout/InsetsSpec {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun component2 ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun copy (Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Union;
+	public static synthetic fun copy$default (Ldev/keliver/compose/foundation/layout/InsetsSpec$Union;Ldev/keliver/compose/foundation/layout/InsetsSpec;Ldev/keliver/compose/foundation/layout/InsetsSpec;ILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/InsetsSpec$Union;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public final fun getB ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/keliver/compose/foundation/layout/IntrinsicSize : java/lang/Enum {
@@ -835,6 +934,78 @@ public final class dev/keliver/compose/foundation/layout/VerticalArrangementCode
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public abstract class dev/keliver/compose/foundation/layout/WindowInsets {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public abstract fun getSpec ()Ldev/keliver/compose/foundation/layout/InsetsSpec;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/WindowInsets$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/layout/WindowInsetsCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/WindowInsetsCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/layout/WindowInsets;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/foundation/layout/WindowInsetsKt {
+	public static final fun WindowInsets (IIII)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static synthetic fun WindowInsets$default (IIIIILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun WindowInsets-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static synthetic fun WindowInsets-xzAeQ4s$default (FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun add (Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun exclude (Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getCaptionBar (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getDisplayCutout (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getHostDefaultWindowInsetsLambda ()Lkotlin/jvm/functions/Function2;
+	public static final fun getIme (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getMandatorySystemGestures (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getNavigationBars (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getSafeContent (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getSafeDrawing (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getSafeGestures (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getStatusBars (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getSystemBars (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getSystemGestures (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getTappableElement (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun getWaterfall (Ldev/keliver/compose/foundation/layout/WindowInsets$Companion;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun only-r1nGde8 (Ldev/keliver/compose/foundation/layout/WindowInsets;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
+	public static final fun union (Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/compose/foundation/layout/WindowInsets;
+}
+
+public final class dev/keliver/compose/foundation/layout/WindowInsetsSides {
+	public static final field Companion Ldev/keliver/compose/foundation/layout/WindowInsetsSides$Companion;
+	public static final synthetic fun box-impl (I)Ldev/keliver/compose/foundation/layout/WindowInsetsSides;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public static final fun plus-0hFDQ98 (II)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class dev/keliver/compose/foundation/layout/WindowInsetsSides$Companion {
+	public final fun getBottom-jYjCOBg ()I
+	public final fun getEnd-jYjCOBg ()I
+	public final fun getHorizontal-jYjCOBg ()I
+	public final fun getLeft-jYjCOBg ()I
+	public final fun getRight-jYjCOBg ()I
+	public final fun getStart-jYjCOBg ()I
+	public final fun getTop-jYjCOBg ()I
+	public final fun getVertical-jYjCOBg ()I
 }
 
 public final class dev/keliver/compose/foundation/lazy/LazyListState {
@@ -1285,7 +1456,6 @@ public final class dev/keliver/compose/material3/BottomAppBarDefaults {
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getContainerElevation-2cwfqtY ()F
 	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
-	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/BottomSheetDefaults {
@@ -1587,7 +1757,6 @@ public final class dev/keliver/compose/material3/DrawerDefaults {
 	public final fun getScrimColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getStandardContainerColor (Landroidx/compose/runtime/Composer;I)J
-	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
 public abstract interface annotation class dev/keliver/compose/material3/ExperimentalMaterial3Api : java/lang/annotation/Annotation {
@@ -1789,7 +1958,6 @@ public final class dev/keliver/compose/material3/NavigationBarDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationBarDefaults;
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getElevation-2cwfqtY ()F
-	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/NavigationBarItemColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1858,7 +2026,6 @@ public final class dev/keliver/compose/material3/NavigationRailDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailDefaults;
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
-	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/NavigationRailItemColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1953,12 +2120,6 @@ public final class dev/keliver/compose/material3/RichTooltipColors$Codec : dev/k
 public final class dev/keliver/compose/material3/RichTooltipColors$Companion {
 	public final fun getExplicitNull ()Ldev/keliver/compose/material3/RichTooltipColors;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class dev/keliver/compose/material3/ScaffoldDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/ScaffoldDefaults;
-	public final fun getContentWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/SearchBarColors : dev/keliver/compose/wire/DefaultsValue {
@@ -2293,7 +2454,6 @@ public final class dev/keliver/compose/material3/WideNavigationRailDefaults {
 	public final fun getContainerColor ()Ljava/lang/Void;
 	public final fun getModalExpandedProperties ()Ljava/lang/Void;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/WideNavigationRailItemDefaults {
@@ -2799,6 +2959,7 @@ public final class dev/keliver/compose/ui/graphics/Color {
 	public fun hashCode ()I
 	public static fun hashCode-impl (J)I
 	public static final fun isReference-impl (J)Z
+	public static final fun themeArgbOrNull-impl (J)Ljava/lang/Integer;
 	public fun toString ()Ljava/lang/String;
 	public static fun toString-impl (J)Ljava/lang/String;
 	public final synthetic fun unbox-impl ()J
@@ -4212,9 +4373,10 @@ public final class dev/keliver/compose/ui/text/style/TextOverflowCodec : dev/kel
 
 public abstract interface class dev/keliver/compose/ui/unit/Density {
 	public abstract fun getDensity ()F
-	public fun getFontScale ()Ljava/lang/Void;
+	public abstract fun getFontScale ()F
 	public fun roundToPx-Gh-9aM4 (F)I
 	public fun roundToPx-P9ZER6I (J)Ljava/lang/Void;
+	public fun toDp-P9ZER6I (J)Ljava/lang/Void;
 	public fun toDp-WKBSDYA (F)F
 	public fun toDp-WKBSDYA (I)F
 	public fun toPx-Gh-9aM4 (F)F

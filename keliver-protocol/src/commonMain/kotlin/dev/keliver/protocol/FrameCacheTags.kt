@@ -24,7 +24,11 @@ package dev.keliver.protocol
  *
  * A tag never changes and is never reused: a new marker takes the next free number, and a retired
  * one stays here. `FrameCacheTagsTest` locks the values.
+ *
+ * Behind [KeliverFrameMarksApi] like [FrameMarks], the class that reads them: the guest and the host
+ * encode and consume these, no app author does.
  */
+@KeliverFrameMarksApi
 public object FrameCacheTags {
   /** `Modifier.cachedFrame(policy, ready, paneTitle)` on a screen's root. Value: an object. */
   public const val CACHED_FRAME: Int = -4_600_001

@@ -32,7 +32,7 @@ import kotlinx.coroutines.test.runTest
  * `remember(id) { mutableStateOf(null) }` with a `LaunchedEffect(id)` does not, in the parked shell and in item 8's
  * first frame.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindKeyingTest {
   private lateinit var current: KindRig
 

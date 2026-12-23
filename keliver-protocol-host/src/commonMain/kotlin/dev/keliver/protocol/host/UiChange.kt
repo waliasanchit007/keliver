@@ -23,6 +23,7 @@ import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.Create
 import dev.keliver.protocol.FrameCacheTags
 import dev.keliver.protocol.Id
+import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.ModifierChange
 import dev.keliver.protocol.PropertyChange
 import dev.keliver.protocol.PropertyTag
@@ -44,7 +45,7 @@ public sealed interface UiChange {
      * @return `null` if there was a protocol mismatch and the supplied [protocol]'s mismatch
      * handler returned `null`.
      */
-    @OptIn(RedwoodCodegenApi::class)
+    @OptIn(RedwoodCodegenApi::class, KeliverFrameMarksApi::class)
     public fun fromProtocol(
       protocol: HostProtocol,
       change: Change,

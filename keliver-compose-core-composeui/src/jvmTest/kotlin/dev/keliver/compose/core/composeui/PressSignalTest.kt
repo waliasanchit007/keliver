@@ -49,7 +49,7 @@ import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavHost
 import dev.keliver.nav.KeliverNavHostFrame
@@ -79,7 +79,7 @@ private const val PRESS_ON_WIRE = "\"onCancel\""
  *
  * The product's copy (docs/MS4_PLAN.md, MS4-02) of the prototype's test, on the generated root.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class PressSignalTest {
   private object HostFrame : KeliverNavHostFrame {
     @Composable

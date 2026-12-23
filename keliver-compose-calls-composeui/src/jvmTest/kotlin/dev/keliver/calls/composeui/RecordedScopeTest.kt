@@ -545,6 +545,52 @@ class RecordedScopeTest {
     assertEquals(setOf("DrawScope:99999"), ScopeReplayMismatches.skipped)
   }
 
+  /**
+   * Review of #576, blocking 3 (host side): a command the host cannot decode (a theme reference where the draw phase wants a literal
+   * colour, a wrong shape of arguments, a missing argument) is never thrown in the draw pass. It is left out and reported once (per scope,
+   * tag and kind of error), at the top level and inside a nested block, and the rest is drawn.
+   */
+  @Test fun aCommandTheHostCannotDecodeIsLeftOutAndReportedNeverThrown() {
+    val two = record {
+      drawRect(color = Color.Red, size = Size(40f, 40f))
+      drawRect(color = Color.Blue, topLeft = Offset(50f, 0f), size = Size(40f, 40f))
+    }
+    val bad = two[0].jsonObject
+    val reference = buildJsonObject {
+      bad.forEach { (k, v) ->
+        if (k != "a") {
+          put(k, v)
+        } else {
+          put("a", buildJsonObject { v.jsonObject.forEach { (n, x) -> put(n, if (n == "color") buildJsonObject { put("ref", JsonPrimitive("colorScheme.primary")) } else x) } })
+        }
+      }
+    }
+    val wrongShape = buildJsonObject { bad.forEach { (k, v) -> put(k, if (k == "a") JsonPrimitive("not an object") else v) } }
+    val missing = buildJsonObject { bad.forEach { (k, v) -> put(k, if (k == "a") buildJsonObject { } else v) } }
+    val good = two[1]
+    val nested = record { translate(left = 0f, top = 60f) { drawRect(color = Color.Green, size = Size(20f, 20f)) } }[0].jsonObject
+    val nestedWithBad = buildJsonObject {
+      nested.forEach { (k, v) -> if (k != "b") put(k, v) }
+      put("b", buildJsonObject { put("block", JsonArray(listOf(reference) + nested["b"]!!.jsonObject["block"]!!.jsonArray + wrongShape)) })
+    }
+    val commands = JsonArray(listOf(reference, wrongShape, missing, good, reference, nestedWithBad))
+    val reported = mutableListOf<String>()
+    ScopeReplayMismatches.reset()
+    ScopeReplayMismatches.sink = { reported += it }
+    try {
+      val native: HostDrawScope.() -> Unit = {
+        drawRect(color = HostColor.Blue, topLeft = HostOffset(50f, 0f), size = HostSize(40f, 40f))
+        hostTranslate(left = 0f, top = 60f) { drawRect(color = HostColor.Green, size = HostSize(20f, 20f)) }
+      }
+      assertEquals(0, differing(commands, native), "the commands that decode are drawn, the others left out")
+    } finally {
+      ScopeReplayMismatches.sink = { println("keliver-compose: $it") }
+    }
+    // One report per tag and kind of exception: an IllegalArgumentException (the reference, the wrong shape) and a NoSuchElementException (the missing argument).
+    assertEquals(2, reported.size, "reported once each: $reported")
+    assertTrue(reported.all { "could not be decoded" in it && "left out" in it }, reported.toString())
+  }
+
   /** `graphicsLayer {}`: recorded setters replayed on the host's `GraphicsLayerScope`; a layer-phase read is an error stub. */
   @Test fun graphicsLayer() {
     val recorder = RecordingGraphicsLayerScope(CommandStack(Size(100f, 100f)))

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class, ExperimentalTestApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, ExperimentalTestApi::class, dev.keliver.protocol.KeliverFrameMarksApi::class)
 
 package dev.keliver.treehouse.composeui
 

@@ -126,7 +126,7 @@ Nothing is required for an ordinary screen. Each item below is opt-in, for one s
 - To make a screen editable: events written as calls on a bindings object (`onClick = { b.refresh() }`). The compiler
   does not need it; the editor does (docs/ADOPTER_NOTES_0.5.0.md).
 - Prepared screens: `KeliverNavKind.simple`, `KeliverNavKinds`, `KeliverNavPrepare`, `Destination(route)`, the opt-in
-  `@ExperimentalKeliverNavKindApi`, optionally `paneTitle`, `Modifier.revealsPrepared(kind)` on a row, and
+  `@ExperimentalKeliverNavApi`, optionally `paneTitle`, `Modifier.revealsPrepared(kind)` on a row, and
   `KeliverNavIdle`.
 - The cached first frame: `Modifier.cachedFrame(...)`, `cached()` and `notCached()`.
 - Retained back stack: `LaunchedOnReturn`, `LaunchedWhileVisible`, `LaunchedOnceShown`.
@@ -286,7 +286,7 @@ New:
   and never makes an outbound call. Add it with `debugImplementation` (Android) or a
   Debug-only dependency (iOS). Wiring and the release-build self-test:
   `docs/DEBUG_HTTP_REPLAY.md` (#232).
-- keliver-nav: an experimental retained back stack (opt in with `@ExperimentalKeliverNavRetentionApi`).
+- keliver-nav: an experimental retained back stack (opt in with `@ExperimentalKeliverNavApi`).
   `KeliverNavHost(controller, retention, content)` and `KeliverRetainedStack(keys, retention, content)`
   keep up to `KeliverNavRetention.depth` (default 2) entries below the top composed and hidden by a
   `KeliverNavFrame`, so going back composes nothing in the guest and creates nothing on the host.
@@ -295,12 +295,12 @@ New:
   while the screen is shown; a retained stack inside a hidden entry is hidden too (#259).
 - keliver-compose: an experimental `LocalBackHandlersEnabled` (opt in with `@ExperimentalKeliverBackApi`).
   A `BackHandler` is enabled only while both its own `enabled` and this composition local are true (#259).
-- keliver-nav: experimental host back for retained stacks (`@ExperimentalKeliverNavRetentionApi`).
+- keliver-nav: experimental host back for retained stacks (`@ExperimentalKeliverNavApi`).
   A `KeliverNavHostFrame` puts the stack in a host container that, on a system back press, shows the
   entry below in the frame of the press; the guest then pops to it (`KeliverNavHost` pops its
   controller; `KeliverRetainedStack(keys, retention, onHostBack, content)` calls `onHostBack`).
   A `BackHandler` enabled in the top entry still takes the press (#262).
-- keliver-nav: `KeliverNavPreparation` and `KeliverPreparedStack` (experimental, `ExperimentalKeliverNavRetentionApi`):
+- keliver-nav: `KeliverNavPreparation` and `KeliverPreparedStack` (experimental, `ExperimentalKeliverNavApi`):
   compose a screen while the finger is down and show it at the tap without composing it again (NF3). A prepared
   screen's effects run on press; on a host container the prepared entry is placed under the shown entries.
   keliver-nav exposes `keliver-runtime` as an `api` dependency (#265, #278).
@@ -372,7 +372,7 @@ New:
   failing with a sealed `ScreenStateException`: `UnknownScreenStateException`,
   `MissingScreenStateFixturesException` or `StaleScreenStateRegistryException` (#323).
 - `keliver-treehouse-host`: `EventListener.schemaMismatch(SchemaMismatch)` (experimental,
-  `@ExperimentalKeliverSchemaMismatchApi`; new kinds may be added), called once per code session for
+  `@KeliverSchemaMismatchApi`, a host-written marker; new kinds may be added), called once per code session for
   each distinct unknown widget, modifier, property, children or event tag (the per-occurrence
   `unknown*` callbacks are unchanged) (#330).
 - keliver-compose: `KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1` (`keliver.schemaMismatchReports@1`,
@@ -550,11 +550,11 @@ New:
   grid item scopes. An explicit `null` crosses as `AnimationSpecWire.ExplicitNull`. Core lock level 30 to 31. A bundle
   built at level 30 on a level-31 host throws `MissingFieldException`, and the compatibility gate admits it (30 is
   not above 31): accepted until the freeze reset, as no published host or bundle has level 30 (KNOWN_BUGS U67) (#528).
-- keliver-nav (experimental, `@ExperimentalKeliverNavKindApi`): prepared screens, the simple kind.
+- keliver-nav (experimental, `@ExperimentalKeliverNavApi`): prepared screens, the simple kind.
   `KeliverNavKind.simple<R, A>(id, match, paneTitle, dataArrives, samples, revealable) { route: A? -> … }`,
   `KeliverNavKinds`, `KeliverNavHost(controller, kinds, content)`, `KeliverNavPrepare(controller, kind)`,
   `KeliverNavController.discard(kind)`, `KeliverNavKindFrame`, `KeliverNavEntryState`, `KeliverNavDataArrives`,
-  `LocalKeliverNavEntryLoopContext` (under `@KeliverNavTestingApi`). A kind has its own composition under the
+  `LocalKeliverNavEntryLoopContext` (under `@KeliverNavTestingApi`, outside the frozen API). A kind has its own composition under the
   container entry, prepared one call per frame, and is bound in place at the tap (one snapshot write of the route and
   the epoch). Effects that wait (`LaunchedEffect`, `produceState`, `collectAsState`, `snapshotFlow`) start after the
   bind; a `DisposableEffect` or `SideEffect` body runs at prepare time. A tap during a preparation, or with nothing

@@ -26,7 +26,9 @@ final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.
         final fun <set-sink>(kotlin/Function1<kotlin/String, kotlin/Unit>) // dev.keliver.calls.composeui/ScopeReplayMismatches.sink.<set-sink>|<set-sink>(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
 
     final fun reset() // dev.keliver.calls.composeui/ScopeReplayMismatches.reset|reset(){}[0]
+    final fun undecodable(kotlin/String, kotlinx.serialization.json/JsonElement, kotlin/Exception) // dev.keliver.calls.composeui/ScopeReplayMismatches.undecodable|undecodable(kotlin.String;kotlinx.serialization.json.JsonElement;kotlin.Exception){}[0]
     final fun unknownCommand(kotlin/String, kotlin/Int) // dev.keliver.calls.composeui/ScopeReplayMismatches.unknownCommand|unknownCommand(kotlin.String;kotlin.Int){}[0]
+    final inline fun guarded(kotlin/String, kotlinx.serialization.json/JsonElement, kotlin/Function1<kotlinx.serialization.json/JsonElement, kotlin/Unit>) // dev.keliver.calls.composeui/ScopeReplayMismatches.guarded|guarded(kotlin.String;kotlinx.serialization.json.JsonElement;kotlin.Function1<kotlinx.serialization.json.JsonElement,kotlin.Unit>){}[0]
 }
 
 final val dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop // dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop|#static{}dev_keliver_calls_composeui_api_ComposeApi$stableprop[0]

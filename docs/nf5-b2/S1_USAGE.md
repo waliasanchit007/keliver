@@ -1,6 +1,6 @@
 # Prepared screens in keliver-nav, S1: the simple kind
 
-**Status: experimental** (`@ExperimentalKeliverNavKindApi`). The design is [`DESIGN.md`](DESIGN.md); this is what S1 (its
+**Status: experimental** (`@ExperimentalKeliverNavApi`). The design is [`DESIGN.md`](DESIGN.md); this is what S1 (its
 section 8.2) ships and how to use it. An app that declares no kind behaves exactly as before.
 
 ## What it is
@@ -104,7 +104,7 @@ without `kinds` is the host it always was. For ONE prepared screen, on top of th
 | What the app writes | What it is for | Goes when |
 |---|---|---|
 | dependencies `keliver-nav`, `keliver-nav-core-frame` | the navigation and the stock frame of the core schema | never (an app with navigation has the first) |
-| opt-ins `ExperimentalKeliverNavKindApi`, `ExperimentalKeliverNavRetentionApi` | the API is experimental | at stabilization |
+| opt-in `ExperimentalKeliverNavApi` (one, for prepared screens and the retained stack) | the API is experimental | at stabilization |
 | `KeliverNavKind.simple<Route, Route.Detail>(` ... `)` | declares the screen as a kind | never |
 | `id = "detail"` | the kind's identity (listener, debug messages, tests) | could be derived from the route class (see below) |
 | the route type in `simple<Route, Route.Detail>` | which routes are this kind: `match` is derived from it (a reified overload). `match = { it as? Route.Detail }` stays as an explicit argument for a kind that matches on more than the class (a tab, a flag in the route) | never |

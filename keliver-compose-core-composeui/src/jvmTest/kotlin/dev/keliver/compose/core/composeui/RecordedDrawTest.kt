@@ -80,6 +80,14 @@ import kotlin.test.assertTrue
  * in turn (Skia antialiases by device position, so two boxes side by side would differ).
  */
 class RecordedDrawTest {
+  /** Review of #576, blocking 3: a block that is not a JSON array (a faulty guest) is "no recording", not an exception in composition. */
+  @Test fun aBlockThatIsNotAJsonArrayIsIgnoredNotThrown() {
+    assertEquals(null, parseBlock("not json {"))
+    assertEquals(null, parseBlock("{\"c\":1}"))
+    assertEquals(null, parseBlock(""))
+    assertEquals(1, parseBlock("[{\"c\":1}]")!!.size)
+  }
+
   private val tap = EventTap()
 
   /** A real Compose box that shows the guest's tree, or [native] (Compose drawing the same thing directly). */

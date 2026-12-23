@@ -54,7 +54,7 @@ import kotlinx.coroutines.flow.filterNotNull
  * once, as a top-level `val`, and use that one value on both sides. It never equals a key made by
  * [keliverNavResultKey].
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public class KeliverNavResultKey<T> @PublishedApi internal constructor(
   public val name: String,
   private val type: KType?,
@@ -77,7 +77,7 @@ public class KeliverNavResultKey<T> @PublishedApi internal constructor(
  * A result key named [name] for results of type [T], equal to every other key made here with the
  * same name and type (see [KeliverNavResultKey]).
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public inline fun <reified T> keliverNavResultKey(name: String): KeliverNavResultKey<T> = KeliverNavResultKey(name, typeOf<T>())
 
 /** The [KeliverNavHost] entry being composed, or null outside one. */
@@ -95,7 +95,7 @@ internal val LocalKeliverNavEntry = staticCompositionLocalOf<NavEntry<*>?> { nul
  * Results are not saved: one not yet received when the guest is recreated is lost.
  * Outside a [KeliverNavHost] (a preview, a test of the screen alone) nothing is delivered.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <T> LaunchedOnResult(key: KeliverNavResultKey<T>, onResult: suspend CoroutineScope.(T) -> Unit) {
   val entry = LocalKeliverNavEntry.current ?: return

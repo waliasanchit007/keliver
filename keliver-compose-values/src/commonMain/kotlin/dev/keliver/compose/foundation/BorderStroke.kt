@@ -63,11 +63,9 @@ public class BorderStroke private constructor(
   /** Compose's `BorderStroke.brush`: a solid colour is a [SolidColor]. */
   public val brush: Brush get() = gradient ?: SolidColor(color)
 
+  /** Compose's `copy(width, brush)`, the only form it has: `stroke.copy(width = 4.dp)` keeps a gradient (a solid colour is its [SolidColor]). */
   @Stable
-  public fun copy(width: Dp = this.width, color: Color = this.color): BorderStroke = BorderStroke(width, color)
-
-  @Stable
-  public fun copy(width: Dp = this.width, brush: Brush): BorderStroke = BorderStroke(width, brush)
+  public fun copy(width: Dp = this.width, brush: Brush = this.brush): BorderStroke = BorderStroke(width, brush)
 
   override fun equals(other: Any?): Boolean =
     other is BorderStroke && other.call == call && (call != null || other.width == width && other.color == color && other.gradient == gradient)

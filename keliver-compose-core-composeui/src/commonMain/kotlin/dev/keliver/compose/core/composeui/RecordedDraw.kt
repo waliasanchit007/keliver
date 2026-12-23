@@ -51,8 +51,16 @@ import kotlinx.serialization.json.JsonArray
  */
 
 /** The block as commands, or null when the guest has not recorded one (the empty string). */
-internal fun parseBlock(text: String): JsonArray? =
-  if (text.isEmpty()) null else Json.parseToJsonElement(text) as JsonArray
+internal fun parseBlock(text: String): JsonArray? {
+  if (text.isEmpty()) return null
+  // Runs in composition: text that is not a JSON array (a faulty guest) is reported once and read as "no recording", never thrown.
+  return try {
+    Json.parseToJsonElement(text) as JsonArray
+  } catch (e: Exception) {
+    reportMismatchOnce("a recorded block that is not a JSON array (${e::class.simpleName}); ignored")
+    null
+  }
+}
 
 /**
  * Tells the guest this element's size when it changes: the width and height as two payload words

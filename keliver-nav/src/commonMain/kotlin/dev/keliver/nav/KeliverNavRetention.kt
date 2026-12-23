@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 @file:Suppress("ktlint:compose:lambda-param-in-effect", "ktlint:compose:content-trailing-lambda")
 // LaunchedWhileVisible keeps LaunchedEffect's contract; internal RetainedEntries takes named arguments.
 // (A function-level suppression of lambda-param-in-effect is not honoured.)
@@ -63,7 +63,7 @@ import kotlinx.coroutines.flow.first
  * a stand-in that does not guarantee the focus and accessibility points; a schema-level container
  * that hides an entry is the open decision that retention by default depends on.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Stable
 public interface KeliverNavFrame {
   /** The container every composed entry is emitted into; entries must overlap (bottom first). */
@@ -96,7 +96,7 @@ public interface KeliverNavFrame {
  * - Switching between retention and none, or changing [depth] or [frame], at run time recreates
  *   every entry's composition (their `rememberSaveable` state survives under [KeliverNavHost]).
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public class KeliverNavRetention(
   public val frame: KeliverNavFrame,
   public val depth: Int = DEFAULT_DEPTH,
@@ -119,7 +119,7 @@ public class KeliverNavRetention(
 }
 
 /** Whether a navigation entry is the one on screen. */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public enum class KeliverNavEntryLifecycle {
   /** The top of the stack (and any content outside a retained stack). */
   Visible,
@@ -131,10 +131,10 @@ public enum class KeliverNavEntryLifecycle {
   Hidden,
 }
 
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 private val AlwaysVisible: State<KeliverNavEntryLifecycle> = mutableStateOf(KeliverNavEntryLifecycle.Visible)
 
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal val LocalKeliverNavEntryLifecycle = staticCompositionLocalOf { AlwaysVisible }
 
 /**
@@ -143,7 +143,7 @@ internal val LocalKeliverNavEntryLifecycle = staticCompositionLocalOf { AlwaysVi
  * `snapshotFlow`) does not, which keeps going back free of guest composition.
  * Outside a retained stack it is always [KeliverNavEntryLifecycle.Visible].
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun keliverNavEntryLifecycle(): State<KeliverNavEntryLifecycle> = LocalKeliverNavEntryLifecycle.current
 
@@ -164,7 +164,7 @@ public fun keliverNavEntryLifecycle(): State<KeliverNavEntryLifecycle> = LocalKe
  * is cancelled when the visit ends (the park), and starts again in the next visit (item 7, then item 8). Being
  * cancelled at the park, it is not a leak for the park check.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun LaunchedWhileVisible(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
   val lifecycle = LocalKeliverNavEntryLifecycle.current
@@ -176,7 +176,7 @@ public fun LaunchedWhileVisible(vararg keys: Any?, block: suspend CoroutineScope
   }
 }
 
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 private suspend fun whileVisible(lifecycle: State<KeliverNavEntryLifecycle>, block: suspend CoroutineScope.() -> Unit) {
   snapshotFlow { lifecycle.value }.collectLatest {
     if (it == KeliverNavEntryLifecycle.Visible) coroutineScope { block() }
@@ -222,7 +222,7 @@ internal val LocalKeliverNavEntryVisit = staticCompositionLocalOf<State<Int>?> {
  * only when the host shows it live, so a visit the user left before that (a back before the host's `revealLive`) runs no
  * [block] at all. Leaving the visit cancels a [block] still running. Any other entry keeps the rule above.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun LaunchedOnceShown(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
   val shows = LocalKeliverNavEntryShows.current
@@ -257,7 +257,7 @@ private suspend fun CoroutineScope.onceShown(shows: State<Int>, block: suspend C
  * visit is item 8's; [LaunchedOnceShown] covers it). Leaving the visit (the park) cancels it, and the next visit starts
  * counting again from its own first show.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun LaunchedOnReturn(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
   val shows = LocalKeliverNavEntryShows.current
@@ -278,7 +278,7 @@ private suspend fun onReturn(shows: State<Int>, block: suspend CoroutineScope.()
 }
 
 /** Counts [lifecycle]'s shows, for [LaunchedOnceShown] and [LaunchedOnReturn]. */
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 internal fun CountShows(lifecycle: EntryLifecycle) {
   LaunchedEffect(lifecycle) {
@@ -294,7 +294,7 @@ internal fun CountShows(lifecycle: EntryLifecycle) {
  * [retention] null or of depth 0 only the top is composed, as a plain conditional would.
  * See [KeliverNavRetention] for what retention costs and does not change.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <K : Any> KeliverRetainedStack(
   keys: List<K>,
@@ -313,7 +313,7 @@ public fun <K : Any> KeliverRetainedStack(
  * entry takes the press instead, as without host back. With [onHostBack] null, or a frame that is
  * not a [KeliverNavHostFrame], every back goes through the guest.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <K : Any> KeliverRetainedStack(
   keys: List<K>,
@@ -339,7 +339,7 @@ public fun <K : Any> KeliverRetainedStack(
  * while the finger is down); when it is pushed its composition is the one shown. [framed] uses the
  * frame even at depth 0, so a press does not change the top's place in the composition.
  */
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverBackApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverBackApi::class)
 @Composable
 internal fun <T : Any> RetainedEntries(
   items: List<T>,
@@ -434,7 +434,7 @@ internal fun <T> EntryContent(item: T, content: @Composable (T) -> Unit) {
   content(item)
 }
 
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class EntryLifecycle(
   visible: Boolean,
   parentLifecycle: State<KeliverNavEntryLifecycle>,

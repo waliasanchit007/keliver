@@ -21,8 +21,13 @@ import assertk.assertions.isNull
 import kotlin.test.Test
 
 /**
+<<<<<<< HEAD
  * 0.4.1's `UiConfiguration` had six constructor parameters and a six-parameter `copy`; MS4-14 added `theme` and the window-insets
  * item `fontScale`. A host compiled against 0.4.1 calls the old JVM signatures, which source cannot name any more (they are
+=======
+ * 0.4.1's `UiConfiguration` had six constructor parameters and a six-parameter `copy`; MS4-14 added `theme`.
+ * A host compiled against 0.4.1 calls the old JVM signatures, which source cannot name any more (they are
+>>>>>>> origin/feat/brush-modifiers
  * hidden), so this test calls them by reflection exactly as 0.4.1's bytecode did, including the `$default`
  * synthetic that fills in omitted arguments.
  */
@@ -46,7 +51,10 @@ class UiConfiguration041CompatTest {
     assertThat(config.density).isEqualTo(2.0)
     assertThat(config.layoutDirection).isEqualTo(LayoutDirection.Rtl)
     assertThat(config.theme).isNull()
+<<<<<<< HEAD
     assertThat(config.fontScale).isEqualTo(1.0)
+=======
+>>>>>>> origin/feat/brush-modifiers
   }
 
   @Test fun oldDefaultConstructorStillLinks() {
@@ -60,10 +68,18 @@ class UiConfiguration041CompatTest {
     assertThat(config).isEqualTo(UiConfiguration())
   }
 
+<<<<<<< HEAD
   @Test fun oldCopyStillLinksAndKeepsTheThemeAndTheFontScale() {
     val copy = UiConfiguration::class.java.getMethod("copy", *oldTypes)
     val original = UiConfiguration(density = 3.0, fontScale = 1.3)
     val copied = copy.invoke(original, true, Margin.Zero, Margin.Zero, null, 3.0, LayoutDirection.Ltr)
     assertThat(copied).isEqualTo(UiConfiguration(darkMode = true, density = 3.0, fontScale = 1.3))
+=======
+  @Test fun oldCopyStillLinksAndKeepsTheTheme() {
+    val copy = UiConfiguration::class.java.getMethod("copy", *oldTypes)
+    val original = UiConfiguration(density = 3.0)
+    val copied = copy.invoke(original, true, Margin.Zero, Margin.Zero, null, 3.0, LayoutDirection.Ltr)
+    assertThat(copied).isEqualTo(UiConfiguration(darkMode = true, density = 3.0))
+>>>>>>> origin/feat/brush-modifiers
   }
 }

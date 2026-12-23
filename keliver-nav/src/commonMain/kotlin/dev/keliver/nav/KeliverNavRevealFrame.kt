@@ -27,7 +27,7 @@ import androidx.compose.runtime.Stable
  * A class and not a data class on purpose (a data class freezes its constructor and `copy` in the API dump); it is made by
  * keliver-nav, in the composition that declares the entries' states, so what it says leaves in the same batch as they do.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @Stable
 public class KeliverNavRevealWire internal constructor(
   /** The container's `revealAnswers`: one answer per token, the newest four, oldest first; "" for none. */
@@ -47,7 +47,7 @@ public class KeliverNavRevealWire internal constructor(
  * method of the same name. The host sends `reveal` and the click it belongs to in one task, `reveal` first, so the guest
  * handles them in that order.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @Stable
 public class KeliverNavRevealEvents internal constructor(private val target: KeliverNavReveal) {
   /** `reveal(token, entryKey)`: the host revealed the entry with this key for the click that follows. */
@@ -71,7 +71,7 @@ public class KeliverNavRevealEvents internal constructor(private val target: Kel
  * add to it without changing the interface a frame implements: what the guest says ([wire]) and where the container's events
  * go ([events]).
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @Stable
 public class KeliverNavRevealStackParams internal constructor(
   /** What the guest says: set the container's `revealAnswers` and `revealAck` from it. */
@@ -95,7 +95,7 @@ public class KeliverNavRevealStackParams internal constructor(
  * host declares both features and the app declares kinds. Anywhere else the frame is asked for [HostStack] as before, so a
  * frame that implements this interface behaves as its plain self for an app without reveals.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public interface KeliverNavRevealFrame : KeliverNavKindFrame {
   /**
    * [HostStack] with the reveal's properties and events: set the container's `revealAnswers` and `revealAck` from

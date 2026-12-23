@@ -2062,7 +2062,9 @@ class Emitter(
 
     val text = buildString {
       append(header(config.group))
-      append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"DEPRECATION\", \"UNUSED_VARIABLE\")\n\n")
+      append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"DEPRECATION\", \"UNUSED_VARIABLE\")\n")
+      // §46: a widget's `windowInsets` default is the guest's host-default marker, a generated-API member.
+      append("@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n\n")
       append("package $pkg\n\n")
       (listOf("androidx.compose.runtime.Composable", "dev.keliver.compose.ui.Modifier") + imports).distinct().sorted().forEach { append("import $it\n") }
       append('\n').append(body)

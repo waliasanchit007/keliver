@@ -30,7 +30,7 @@ import kotlinx.coroutines.test.runTest
  * [LaunchedOnReturn] never on a visit's first show, and again on each show after the first within the visit. An ordinary
  * entry keeps its rules, which one test pins.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindVisitTest {
   private lateinit var current: KindRig
 

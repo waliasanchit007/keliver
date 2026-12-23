@@ -64,6 +64,7 @@ import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.protocol.host.HostProtocolAdapter
 import dev.keliver.protocol.host.UiChange
 import dev.keliver.treehouse.FrameKey
+import dev.keliver.treehouse.FrameRead
 import dev.keliver.treehouse.FrameRecorder
 import dev.keliver.treehouse.FrameRecording
 import dev.keliver.treehouse.FrameRelease
@@ -77,8 +78,9 @@ import dev.keliver.treehouse.LateHostedWidgets
 import dev.keliver.treehouse.RecordingFrameTap
 import dev.keliver.treehouse.RecordingRules
 import dev.keliver.treehouse.RetainedNavigation
+import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.composeui.CachedFrameContent
-import dev.keliver.treehouse.composeui.readCachedFrame
+import dev.keliver.treehouse.composeui.readCachedFrameResult
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import dev.keliver.widget.compose.FrameListening
@@ -114,7 +116,7 @@ import okio.Path.Companion.toOkioPath
  * with the prototype's widgets, drawn at 360 by 640 dp) through the real recorder's tap
  * (`RecordingFrameTap`, `FrameStore` on a temporary directory). At the ready edge the recorder reads
  * the host's widgets and stores the folded frame; the host's pixels at that moment are the "live"
- * image. The frame is read back through `readCachedFrame` and drawn by `CachedFrameContent` in the
+ * image. The frame is read back through `readCachedFrameResult` and drawn by `CachedFrameContent` in the
  * same box; its pixels must equal the live ones. `Whole`, because a `Shell` frame replaces the text on
  * purpose (its height is `ShellHeightTest`'s gate).
  */
@@ -360,7 +362,7 @@ class CachedFramePixelGateTest {
       assertTrue(recording is FrameRecording.Written, "${scenario.name}: the recorder stored the frame, was ${(recording as? FrameRecording.Skipped)?.reason}")
 
       val liveImage = onNodeWithTag("frame").captureToImage()
-      val frame = readCachedFrame(store, "gate", key)
+      val frame = (readCachedFrameResult(store, "gate", key, StateSnapshot.Id(null)) as? FrameRead.Hit)?.frame
       assertTrue(frame != null, "${scenario.name}: the store gives the frame back")
       runOnUiThread {
         replayed = frame

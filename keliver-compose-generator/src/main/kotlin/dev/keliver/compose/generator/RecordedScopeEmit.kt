@@ -173,7 +173,8 @@ class RecordedScopeEmitter(
   private val nullableDecoders = setOf("androidx.compose.ui.semantics.Role")
 
   private val hand = mapOf(
-    "androidx.compose.ui.graphics.Color" to Hand("dev.keliver.compose.ui.graphics.Color", { "dev.keliver.compose.ui.graphics.ColorCodec.toJson($it)" }, { "decodeColor($it)" }),
+    // A theme colour is resolved from the snapshot in the guest (`colorWire`): the host's draw-phase decoder takes a literal colour only.
+    "androidx.compose.ui.graphics.Color" to Hand("dev.keliver.compose.ui.graphics.Color", { "dev.keliver.calls.runtime.colorWire($it)" }, { "decodeColor($it)" }),
     "androidx.compose.ui.unit.Dp" to Hand("dev.keliver.compose.ui.unit.Dp", { "dev.keliver.compose.ui.unit.DpCodec.toJson($it)" }, { "decodeDp($it)" }),
     "androidx.compose.ui.unit.TextUnit" to Hand("dev.keliver.compose.ui.unit.TextUnit", { "dev.keliver.compose.ui.unit.TextUnitCodec.toJson($it)" }, { "decodeTextUnit($it)" }),
     // MS4-45: `role = Role.Button` is the widget API's hand-mirrored Role (the one `clickable(role)` takes), its wire an int.
@@ -753,7 +754,8 @@ class RecordedScopeEmitter(
     val hostFq = fq
     host.appendLine("/** Replays a guest's recorded `$name` commands on the real scope, in order (MS4-22, G3). */")
     host.appendLine("public fun $hostFq.replay$name(commands: kotlinx.serialization.json.JsonArray$ctxSig) {")
-    host.appendLine("  for (c in commands) replay${name}Step(c.jsonObject$ctxPass)")
+    // A command this host cannot decode is left out and reported once, never thrown in the draw pass (the rest is drawn).
+    host.appendLine("  for (c in commands) ScopeReplayMismatches.guarded(\"$name\", c) { replay${name}Step(it.jsonObject$ctxPass) }")
     host.appendLine("}")
     host.appendLine()
     // A scope that extends another (ContentDrawScope) has its own commands in `replay<Name>Own`, which
