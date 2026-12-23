@@ -15,7 +15,7 @@
  */
 @file:OptIn(KeliverFrameFoldApi::class)
 
-package dev.keliver.compose.gatea.composeui
+package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -44,19 +44,15 @@ import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
-import dev.keliver.compose.gatea.composeui.samples.guest.ItemDetail
-import dev.keliver.compose.gatea.composeui.samples.guest.LongList
-import dev.keliver.compose.gatea.composeui.samples.guest.SampleCard
-import dev.keliver.compose.gatea.composeui.samples.guest.SampleOrders
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Rules
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.compose.core.composeui.samples.guest.ItemDetail
+import dev.keliver.compose.core.composeui.samples.guest.LongList
+import dev.keliver.compose.core.composeui.samples.guest.SampleCard
+import dev.keliver.compose.core.composeui.samples.guest.SampleOrders
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Rules
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.ui.Modifier as GuestModifier
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
-import dev.keliver.material.widget.KeliverMaterialWidgetSystem
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.Create
@@ -205,15 +201,7 @@ class CachedFramePixelGateTest {
     var title by mutableStateOf("Ceramic mug set")
   }
 
-  private val widgetSystem by lazy {
-    keliverComposeGateAWidgetSystem(
-      KeliverMaterialWidgetSystem(
-        KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(coil3.ImageLoader.Builder(coil3.PlatformContext.INSTANCE).build()),
-        RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-        RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-      ),
-    )
-  }
+  private val widgetSystem by lazy { coreWidgetSystem() }
 
   private fun scenarios(): List<ComposeUiTest.() -> Scenario> = listOf(
     {
@@ -287,7 +275,7 @@ class CachedFramePixelGateTest {
   @Test fun replayedFramesDrawZeroDifferingPixelsAgainstLive() = runComposeUiTest {
     val dir = Files.createTempDirectory("nf5-gate").also { directories.add(it) }.toOkioPath()
     val random = Random(7)
-    val protocol = KeliverComposeGateAHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
+    val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
     val results = mutableListOf<Triple<String, Int, Int>>()
     var sawMove = false
     var sawRemove = false
@@ -338,7 +326,7 @@ class CachedFramePixelGateTest {
               CachedFrameContent(
                 frame = replayed,
                 widgetSystem = widgetSystem,
-                hostProtocolFactory = KeliverComposeGateAHostProtocol,
+                hostProtocolFactory = KeliverComposeHostProtocol,
                 guestVersion = guestRedwoodVersion,
               )
             }

@@ -15,7 +15,7 @@
  */
 @file:OptIn(KeliverFrameFoldApi::class)
 
-package dev.keliver.compose.gatea.composeui
+package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,13 +46,9 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
 import dev.keliver.compose.material3.Button as GuestButton
 import dev.keliver.compose.material3.Text as GuestText
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
-import dev.keliver.material.widget.KeliverMaterialWidgetSystem
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.Create
 import dev.keliver.protocol.Id
@@ -98,15 +94,7 @@ class CachedFrameContentTest {
     directories.forEach { FileSystem.SYSTEM.deleteRecursively(it.toOkioPath(), mustExist = false) }
   }
 
-  private val widgetSystem by lazy {
-    keliverComposeGateAWidgetSystem(
-      KeliverMaterialWidgetSystem(
-        KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(coil3.ImageLoader.Builder(coil3.PlatformContext.INSTANCE).build()),
-        RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-        RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-      ),
-    )
-  }
+  private val widgetSystem by lazy { coreWidgetSystem() }
 
   /** A real frame: the guest's screen, folded, as a stored frame. */
   private fun androidx.compose.ui.test.ComposeUiTest.storedFrame(): StoredFrame {
@@ -133,7 +121,7 @@ class CachedFrameContentTest {
           CachedFrameContent(
             frame = frame,
             widgetSystem = widgetSystem,
-            hostProtocolFactory = KeliverComposeGateAHostProtocol,
+            hostProtocolFactory = KeliverComposeHostProtocol,
             guestVersion = guestRedwoodVersion,
             modifier = Modifier.size(200.dp, 300.dp),
             handOff = handOff,

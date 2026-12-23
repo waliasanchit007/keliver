@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.composeui
+package dev.keliver.compose.bench
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -28,18 +28,16 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.bench.b1.coreRootSystem
+import dev.keliver.compose.core.composeui.ScopedChildren
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.items
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.ui.Modifier as GuestModifier
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
-import dev.keliver.material.widget.KeliverMaterialWidgetSystem
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.ChildrenTag
@@ -72,7 +70,7 @@ import kotlinx.serialization.json.Json
  *    a small list composed here, a smoke run) are folded into one snapshot of the current tree
  *    ([fold]: Create, the last value of each property and modifier, then Adds; Move and Remove
  *    applied, removed subtrees dropped), which [SnapshotChangeList] accepts.
- * 2. The snapshot's JSON is replayed into a fresh [HostProtocolAdapter] with gate A's Compose UI
+ * 2. The snapshot's JSON is replayed into a fresh [HostProtocolAdapter] with the core group's Compose UI
  *    widgets, and drawn. Its pixels must equal those of a host that applied the guest's batches as
  *    they came (the fold is checked, not assumed).
  * 3. Timed (each step on the UI thread, then one frame): reading the file, decoding it, the
@@ -80,9 +78,10 @@ import kotlinx.serialization.json.Json
  *    list's viewport report) are counted and dropped: no guest is there to take them.
  *
  * Numbers are the Mac's (a JIT-warmed JVM, Skia on the CPU): relative only, written to
- * `build/nf5-cached-frame.txt`. A plain jvmTest run (CI's) is the smoke run: it checks the fold
+ * `build/nf5-cached-frame.txt`. A plain jvmTest run is the smoke run: it checks the fold
  * and the replay, times 5 replays with no warm-up, and its numbers mean nothing. A measurement:
  * `-Dkeliver.nf5.wire=<file> -Dkeliver.nf5.measured=40` (forwarded by the module's jvmTest task).
+ * The bench is property-gated (`-Pkeliver.guestProfile`), so CI does not run it (it ran in the prototype's jvmTest).
  */
 @OptIn(ExperimentalTestApi::class)
 class CachedFrameReplayBenchmark {
@@ -96,7 +95,7 @@ class CachedFrameReplayBenchmark {
     val measuredProperty = System.getProperty("keliver.nf5.measured")?.toInt()
     val warmup = if (measuredProperty == null) 0 else 40
     val measured = measuredProperty ?: 5
-    val protocol = KeliverComposeGateAHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
+    val protocol = KeliverComposeHostProtocol.create(Json.Default, ProtocolMismatchHandler.Throwing)
 
     // 1. The guest's batches, as they came over the wire.
     val batches: List<String> = if (wireFile != null) {
@@ -133,16 +132,11 @@ class CachedFrameReplayBenchmark {
     var dropped = 0
     fun newHost(): Pair<ScopedChildren, HostProtocolAdapter<@androidx.compose.runtime.Composable (UiModifier) -> Unit>> {
       val root = ScopedChildren()
-      val material = KeliverMaterialWidgetSystem(
-        KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(coil3.ImageLoader.Builder(coil3.PlatformContext.INSTANCE).build()),
-        RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-        RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-      )
       return root to HostProtocolAdapter(
         guestVersion = guestRedwoodVersion,
         container = root,
         protocol = protocol,
-        widgetSystem = keliverComposeGateAWidgetSystem(material),
+        widgetSystem = coreRootSystem(),
         eventSink = { dropped++ },
         leakDetector = LeakDetector.none(),
       )

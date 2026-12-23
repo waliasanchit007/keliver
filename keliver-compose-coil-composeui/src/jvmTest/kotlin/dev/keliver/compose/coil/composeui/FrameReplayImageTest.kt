@@ -15,7 +15,7 @@
  */
 @file:OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class, ExperimentalCoilApi::class)
 
-package dev.keliver.compose.gatea.composeui
+package dev.keliver.compose.coil.composeui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.gatea.composeui
+package dev.keliver.compose.bench
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionContext
@@ -42,8 +42,10 @@ import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.items
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
-import dev.keliver.compose.gatea.compose.ExtraRetained
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.compose.ExtraRetained
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.composeui.HostBackDispatcher
+import dev.keliver.compose.core.composeui.LocalHostBackDispatcher
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
