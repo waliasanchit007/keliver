@@ -44,8 +44,9 @@ appears first in a file (`GETS_KELIVER_HEADER`, build-support).
 Material 2 (`androidx.compose.material.`, which the foundation, animation and ui samples use, except
 `material.icons`) becomes Material 3, so the two copies stay pixel-comparable; in the guest copy,
 `androidx.compose.` becomes `dev.keliver.compose.` except `androidx.compose.runtime.` (the real runtime
-runs in the guest) and `androidx.compose.ui.util.` (the pure-Kotlin library the guest's real ui-geometry
-already brings).
+runs in the guest), `androidx.compose.ui.util.` (the pure-Kotlin library the guest's real ui-geometry
+already brings) and `androidx.compose.ui.geometry.` (`Offset`, `Size`, `Rect`: the guest's draw scope takes Compose's own
+geometry classes, so a sample's `Offset(1f, 2f)` is the same class in both copies; MS4-51c).
 
 **Stand-ins** (`src/main/resources/standins/`, written beside the copies): `androidx.annotation.Sampled`
 (documentation only, both copies) and, in the guest copy, `dev.keliver.compose.ui.tooling.preview.Preview`

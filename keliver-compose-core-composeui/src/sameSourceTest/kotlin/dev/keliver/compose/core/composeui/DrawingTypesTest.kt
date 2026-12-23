@@ -74,7 +74,7 @@ class DrawingTypesTest {
   private fun ComposeUiTest.picture(host: GuestOnHost?): ImageBitmap {
     setContent {
       Theme {
-        Box(Modifier.size(200.dp, 360.dp).testTag("slot")) {
+        Box(Modifier.size(200.dp, 440.dp).testTag("slot")) {
           if (host != null) host.root.Render(null) else NativeDrawingPanel()
         }
       }

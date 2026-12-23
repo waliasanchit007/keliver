@@ -94,6 +94,62 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
   return then(ModifierRecordedElement(recorded) { json, handle -> ExtraGraphicsLayerImpl(block = json, onSize = handle) })
 }
 
+/**
+ * MS4-51c: Compose's `Modifier.graphicsLayer(scaleX = …, alpha = …, shape = …, clip = …)`, the parameter form, written with Compose's own
+ * classes. It is the block form with a setter for each value that is not Compose's default (a value at its default is what the layer
+ * starts with, so leaving it out changes nothing), and it is recorded again when a value changes, as Compose's applies the new value.
+ * `renderEffect` and `outsets` are not in this form (their classes do not cross yet): use the block form for them.
+ */
+@Composable
+public fun Modifier.graphicsLayer(
+  scaleX: Float = 1f,
+  scaleY: Float = 1f,
+  alpha: Float = 1f,
+  translationX: Float = 0f,
+  translationY: Float = 0f,
+  shadowElevation: Float = 0f,
+  rotationX: Float = 0f,
+  rotationY: Float = 0f,
+  rotationZ: Float = 0f,
+  cameraDistance: Float = 8f,
+  transformOrigin: TransformOrigin = TransformOrigin.Center,
+  shape: Shape = RectangleShape,
+  clip: Boolean = false,
+  ambientShadowColor: Color = Color.Black,
+  spotShadowColor: Color = Color.Black,
+  compositingStrategy: CompositingStrategy = CompositingStrategy.Auto,
+  blendMode: BlendMode = BlendMode.SrcOver,
+  colorFilter: ColorFilter? = null,
+): Modifier {
+  val block = remember(
+    scaleX, scaleY, alpha, translationX, translationY, shadowElevation, rotationX, rotationY, rotationZ, cameraDistance,
+    transformOrigin, shape, clip, ambientShadowColor, spotShadowColor, compositingStrategy, blendMode, colorFilter,
+  ) {
+    val set: GraphicsLayerScope.() -> Unit = {
+      if (scaleX != 1f) this.scaleX = scaleX
+      if (scaleY != 1f) this.scaleY = scaleY
+      if (alpha != 1f) this.alpha = alpha
+      if (translationX != 0f) this.translationX = translationX
+      if (translationY != 0f) this.translationY = translationY
+      if (shadowElevation != 0f) this.shadowElevation = shadowElevation
+      if (rotationX != 0f) this.rotationX = rotationX
+      if (rotationY != 0f) this.rotationY = rotationY
+      if (rotationZ != 0f) this.rotationZ = rotationZ
+      if (cameraDistance != 8f) this.cameraDistance = cameraDistance
+      if (transformOrigin != TransformOrigin.Center) this.transformOrigin = transformOrigin
+      if (shape != RectangleShape) this.shape = shape
+      if (clip) this.clip = true
+      if (ambientShadowColor != Color.Black) this.ambientShadowColor = ambientShadowColor
+      if (spotShadowColor != Color.Black) this.spotShadowColor = spotShadowColor
+      if (compositingStrategy != CompositingStrategy.Auto) this.compositingStrategy = compositingStrategy
+      if (blendMode != BlendMode.SrcOver) this.blendMode = blendMode
+      if (colorFilter != null) this.colorFilter = colorFilter
+    }
+    set
+  }
+  return graphicsLayer(block)
+}
+
 private const val LAYER_SITE = "Modifier.graphicsLayer { … }"
 
 /**
