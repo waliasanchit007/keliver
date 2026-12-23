@@ -1,6 +1,13 @@
 # MS4-40: retiring the gatea prototype (design note)
 
 Status: a note, 2026-12-22, written against `origin/main` after #517/#518 (B0, MS4-30 remainder).
+**Decisions, 2026-12-23:** the owner said yes to Q1 with option (b) (B1's guest and host halves go to the
+bench module). The maintainer takes this note's recommendations for Q2, Q3 and Q5 to Q7. Q4's tag
+(`gatea-final`) is NOT made: S5's PR records the last commit that has the prototype instead.
+**S1 done** (PR "The Zipline fork moves out of the prototype"): the directory is now top-level
+`zipline-fork/` (so the patch set is `zipline-fork/zipline-fork/`, the QuickJS engine tools and
+`bigint-ops.js` beside it); the release procedure is unchanged.
+
 No code. [`MS4_PLAN.md`](MS4_PLAN.md) holds the row (MS4-40, 3 agent-days, L2); this note says what is
 in the prototype today, where each piece goes, in what order, what each step takes out of CI, the
 risks, and what the owner must decide. Numbers marked *(counted)* were counted in this checkout;

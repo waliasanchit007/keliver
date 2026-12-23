@@ -61,7 +61,7 @@ LICENSE_ENTRY = re.compile(r"META-INF/([^/]+)/LICENSE-QuickJS\.txt$")
 LICENSE_NEEDLE = b"Permission is hereby granted"
 NOTICE_ENTRY = "META-INF/NOTICE"
 NOTICE_NEEDLE = b"Keliver's fork of Zipline"
-FORK_DIR = "https://github.com/waliasanchit007/keliver/tree/%s/keliver-compose-gatea-profile/engine/zipline-fork" % source_ref
+FORK_DIR = "https://github.com/waliasanchit007/keliver/tree/%s/zipline-fork/zipline-fork" % source_ref
 CHECKSUMS = (".md5", ".sha1", ".sha256", ".sha512")
 errors = []
 
