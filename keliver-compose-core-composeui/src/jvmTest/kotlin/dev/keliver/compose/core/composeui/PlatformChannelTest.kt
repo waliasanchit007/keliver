@@ -57,7 +57,6 @@ import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.focusable as guestFocusable
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.Column
-import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.size as guestSize
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier as GuestModifier
