@@ -2925,7 +2925,7 @@ W=<this worktree>; OUT=<scratch dir>
 ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
   "-PprofileArgs=modes=kotlinx,retain=1,warmup=10,iterations=40,label=retain-stock" -PprofileOut=$OUT
 # (A), the host's replay of the list
-./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*CachedFrameReplayBenchmark' \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jvmTest --tests '*CachedFrameReplayBenchmark' \
   -Dkeliver.nf5.wire=$OUT/nf5-stock-list-wire.json -Dkeliver.nf5.measured=40
 ```
 

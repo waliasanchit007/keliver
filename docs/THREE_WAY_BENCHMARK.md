@@ -1317,8 +1317,8 @@ presses back 5 times with no warm-up and measures nothing; these numbers are
 forwards to the test JVM (as it does every `keliver.retainedBack.*` property):
 
 ```
-./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*RetainedBackFrameBenchmark' \
-  -Dkeliver.retainedBack.measured=60     # results: that module's build/retained-back-frame.txt
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jvmTest --tests '*RetainedBackFrameBenchmark' \
+  -Dkeliver.retainedBack.measured=60     # results: that module's build/retained-back-frame.txt (the bench since MS4-40 S2; the prototype before)
 ```
 
 | | Before | After |
@@ -1466,9 +1466,9 @@ covered only the frame missed it. Each scenario also writes the state reads the 
 compositions record (`StateReads`, read by reflection). The same commands as above:
 
 ```
-./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*RetainedBackFrameBenchmark' \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jvmTest --tests '*RetainedBackFrameBenchmark' \
   -Dkeliver.retainedBack.measured=60                      # medians
-./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*RetainedBackFrameBenchmark' \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jvmTest --tests '*RetainedBackFrameBenchmark' \
   -Dkeliver.retainedBack.measured=2000 -Dkeliver.retainedBack.sample=true   # profile
 ```
 

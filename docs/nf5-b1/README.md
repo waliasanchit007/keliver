@@ -656,7 +656,7 @@ spike (`feat/nf5-b1-speed`) changes the shells. The four items need more than th
 
 ```
 # the host tests (43: B1Subcomposition 7, B1EpochRule 6, B1RevealProtocol 23, B1EntryLifecycle 7)
-./gradlew :keliver-compose-gatea-composeui:jvmTest --tests 'dev.keliver.compose.gatea.composeui.b1.*'
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jvmTest --tests 'dev.keliver.compose.bench.b1.*'
 # the slices on QuickJS (prints "QJS B1 …" lines; JSON in <out>/b1shells.jsonl); shells= picks
 # the cases (full = the detail with its data, for each heavy=)
 ./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
