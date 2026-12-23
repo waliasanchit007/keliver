@@ -1311,6 +1311,25 @@ no-backup storage, are never logged, and never leave the device.
 rules, MS4-36 slice 2): the recorder says `skipped:notReplayable…` and the live screen draws as before. A screen whose guest sends an event
 (a tap, a TalkBack action, a tap in a dialog) before its `ready` also records nothing (`input`).
 
+### Edge to edge (the 0.5 line's hosts)
+
+A host scaffolded for Keliver **0.5** is edge to edge, as Android Studio's own Compose template is: Android calls `enableEdgeToEdge()`
+and sets `android:windowSoftInputMode="adjustResize"` (without them the keyboard's inset is zero before Android 15), and neither host
+pads the root. A screen keeps clear of the bars and the keyboard as a Compose screen does: a `Scaffold`'s `innerPadding`,
+`statusBarsPadding()`, `imePadding()`, `windowInsetsPadding(…)`. The host's own screens (loading, unavailable, try again) keep clear of
+the bars. The 0.4 line's hosts are unchanged: they pad the root.
+
+**One switch brings the padded root back** for an app whose screens do not handle insets (every inset modifier then reads zero below
+it, because the root consumed them):
+
+- Android: `keliver.padRoot=true` in `host-android/gradle.properties`.
+- iOS: `const val PAD_ROOT: Boolean = true` in `host-ios/src/iosMain/kotlin/<package>/HostConfig.kt`.
+
+**Moving an existing app from a 0.4 host to a 0.5 host:** either give its screens insets (the usual one line is
+`Scaffold { innerPadding -> Column(Modifier.padding(innerPadding)) { … } }`, or `Modifier.safeDrawingPadding()` on the screen's root),
+or set the switch. Without either, the screen's top and bottom sit under the system bars. An embedded module follows its app's own
+activity: the app decides whether it is edge to edge.
+
 ## 3. Your own production iOS host
 
 `keliver-new-ios-host.sh` (run from the app root; scaffolding needs bash and

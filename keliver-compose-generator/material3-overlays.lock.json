@@ -1,6 +1,6 @@
 {
   "group": "material3-overlays",
-  "level": 6,
+  "level": 5,
   "nextWidgetTag": 14,
   "nextModifierTag": 3,
   "widgets": {
@@ -269,8 +269,7 @@
         "tonalElevation": 2,
         "scrimColor": 2,
         "content": 2,
-        "sheetState.report": 2,
-        "contentWindowInsets": 6
+        "sheetState.report": 2
       }
     },
     "androidx.compose.material3/SearchBar(inputField:@Composable ()->kotlin.Unit,expanded:kotlin.Boolean,onExpandedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SearchBarColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -296,8 +295,7 @@
         "shape": 2,
         "tonalElevation": 2,
         "shadowElevation": 2,
-        "content": 2,
-        "windowInsets": 6
+        "content": 2
       }
     },
     "androidx.compose.material3/TooltipBox(positionProvider:androidx.compose.ui.window.PopupPositionProvider,tooltip:@Composable androidx.compose.material3.TooltipScope.()->kotlin.Unit,state:androidx.compose.material3.TooltipState,modifier:androidx.compose.ui.Modifier,onDismissRequest:(()->kotlin.Unit)?,focusable:kotlin.Boolean,enableUserInput:kotlin.Boolean,hasAction:kotlin.Boolean,content:@Composable ()->kotlin.Unit)": {
