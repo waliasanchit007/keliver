@@ -3,6 +3,7 @@
   "schemaPackage": "dev.keliver.compose.core",
   "schemaName": "KeliverComposeCore",
   "sharedRuntime": true,
+  "windowInsets": true,
   "declarations": [
     "androidx.compose.foundation.layout.Box(modifier,contentAlignment,propagateMinConstraints,content)",
     "androidx.compose.foundation.layout.Box(modifier)",

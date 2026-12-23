@@ -21,7 +21,6 @@ import dev.keliver.compose.gatea.compose.GenTextButton1
 import dev.keliver.compose.gatea.compose.GenTopAppBar1
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.RectangleShape
-import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
@@ -476,26 +475,23 @@ public fun TopAppBar(
   navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
 ) {
   val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
   val default_expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight
-  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   GenTopAppBar1(
     title = { title() },
     navigationIcon = { navigationIcon() },
     actions = { RowScopeInstance.actions() },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
-    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     colors = if (colors == default_colors) null else colors,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun TopAppBar(
   title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -503,10 +499,10 @@ public fun TopAppBar(
   navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).")
+): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).")
 
 @Deprecated("Keliver: Scaffold's content takes the PaddingValues the host measures (a slot with a parameter: Gate B, part b). Use a Column with the TopAppBar and Modifier.weight(1f) on the content.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
@@ -519,7 +515,7 @@ public fun Scaffold(
   floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = TODO("unreachable"),
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
-  contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets = ScaffoldDefaults.contentWindowInsets,
+  contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
 ): Unit = throw UnsupportedOperationException("Keliver: Scaffold's content takes the PaddingValues the host measures (a slot with a parameter: Gate B, part b). Use a Column with the TopAppBar and Modifier.weight(1f) on the content.")
 
@@ -576,6 +572,10 @@ public object TopAppBarDefaults {
     if (subtitleContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(subtitleContentColor)
     return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(15, args))
   }
+
+  @Deprecated("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */

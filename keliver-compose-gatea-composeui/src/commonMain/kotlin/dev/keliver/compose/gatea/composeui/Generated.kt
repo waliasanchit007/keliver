@@ -1273,8 +1273,6 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
   override val actions: ScopedChildren = ScopedChildren()
   private var p_expandedHeight: Any? = null
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
-  private var p_windowInsets: Any? = null
-  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -1282,7 +1280,6 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
-      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: TopAppBarDefaults.windowInsets
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
       androidx.compose.material3.TopAppBar(
         title = { this@ComposeUiGenTopAppBar1.title.Render(null) },
@@ -1290,7 +1287,6 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
         navigationIcon = { this@ComposeUiGenTopAppBar1.navigationIcon.Render(null) },
         actions = { this@ComposeUiGenTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
-        windowInsets = windowInsets,
         colors = colors,
       )
     }

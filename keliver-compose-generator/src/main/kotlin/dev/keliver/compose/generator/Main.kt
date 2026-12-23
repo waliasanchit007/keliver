@@ -82,6 +82,7 @@ fun loadConfig(file: File): Config {
     guestDefaultsOwners = strings("guestDefaultsOwners"),
     ownScopes = strings("ownScopes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
+    windowInsets = o["windowInsets"]?.jsonPrimitive?.boolean ?: false,
     perFrameFields = strings("perFrameFields"),
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
@@ -334,6 +335,7 @@ fun generate(
   TypeMap.eventEnums.clear()
   TypeMap.eventEnums += config.eventEnums
   TypeMap.perFrameEnabled = config.perFrameBindings
+  TypeMap.windowInsetsEnabled = config.windowInsets
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
   TypeMap.reconciled.clear()
@@ -361,7 +363,7 @@ fun generate(
   for (d in decls) defaults.applyThemeTokens(d) { p -> "${d.spec}#${p.name}" }
   // §46: a `WindowInsets` parameter's default is a composable of the host (`TopAppBarDefaults.windowInsets`): the guest's default is the
   // host-default marker (sent as null), the host's own is Compose's text, evaluated in the renderer's composition.
-  for (d in decls) {
+  for (d in decls.filter { config.windowInsets }) {
     for (p in d.params) {
       if (p.type.fq == TypeMap.WINDOW_INSETS && !p.type.nullable && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
         p.hostDefaultText = p.defaultText

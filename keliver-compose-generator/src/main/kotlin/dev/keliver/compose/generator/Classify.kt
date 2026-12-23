@@ -41,8 +41,6 @@ object TypeMap {
     "androidx.compose.foundation.layout.Arrangement.Horizontal",
     "androidx.compose.foundation.layout.Arrangement.Vertical",
     "androidx.compose.foundation.layout.PaddingValues",
-    // §46: window insets are DESCRIBED by the guest and resolved by the host's own Compose (named insets, fixed values, only/union/add/exclude).
-    WINDOW_INSETS,
     "androidx.compose.foundation.ScrollState",
     "androidx.compose.ui.layout.ContentScale",
     "androidx.compose.ui.graphics.vector.ImageVector",
@@ -211,6 +209,9 @@ object TypeMap {
   const val PER_FRAME_WIRE = "dev.keliver.compose.wire.PerFrameForm"
   var perFrameEnabled: Boolean = false
 
+  /** §46: the group mirrors `WindowInsets` (the config's `windowInsets`; reset by every run). */
+  var windowInsetsEnabled: Boolean = false
+
   /** The binding of a per-frame lambda parameter of type [t], or null (not bound: the K12 error stub stays). */
   fun perFrameOf(t: TypeRef): PerFrameBinding? =
     if (perFrameEnabled && t.isFunction && !t.composable && !t.suspend && !t.nullable) perFrame[t.canonical()] else null
@@ -225,7 +226,8 @@ object TypeMap {
 
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
-      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
+      // §46: window insets are DESCRIBED by the guest and resolved by the host's own Compose (named insets, fixed values, only/union/add/exclude).
+      (t.args.isEmpty() && (t.fq in mirrored || (windowInsetsEnabled && t.fq == WINDOW_INSETS) || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
         (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs }) ||
         isFloatRange(t)
       )

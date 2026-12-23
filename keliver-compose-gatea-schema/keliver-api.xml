@@ -236,7 +236,6 @@
   </widget>
   <widget tag="26" type="dev.keliver.compose.gatea.GenTopAppBar1">
     <property tag="5" name="expandedHeight" type="dev.keliver.compose.ui.unit.Dp?" />
-    <property tag="6" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <property tag="7" name="colors" type="dev.keliver.compose.material3.TopAppBarColors?" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="title" />
