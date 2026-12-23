@@ -65,7 +65,15 @@ public class BorderStroke private constructor(
 
   /** Compose's `copy(width, brush)`, the only form it has: `stroke.copy(width = 4.dp)` keeps a gradient (a solid colour is its [SolidColor]). */
   @Stable
-  public fun copy(width: Dp = this.width, brush: Brush = this.brush): BorderStroke = BorderStroke(width, brush)
+  public fun copy(width: Dp = this.width, brush: Brush = this.brush): BorderStroke {
+    // A border a `*Defaults` factory made is the host's call: its width and brush are not known here, and a copy would be an invisible one.
+    if (call != null) {
+      throw UnsupportedOperationException(
+        "BorderStroke.copy of a border a *Defaults factory made: the host makes that border, so its width and brush are not known in the guest; build a BorderStroke(width, brush) instead",
+      )
+    }
+    return BorderStroke(width, brush)
+  }
 
   override fun equals(other: Any?): Boolean =
     other is BorderStroke && other.call == call && (call != null || other.width == width && other.color == color && other.gradient == gradient)

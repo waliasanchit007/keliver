@@ -32,24 +32,55 @@ public object ScopeReplayMismatches {
   /** The commands skipped so far, as `Scope:tag`, for a test. */
   public val skipped: Set<String> get() = seen.toSet()
 
-  public fun reset(): Unit = seen.clear()
+  public fun reset() {
+    seen.clear()
+    failed.fill(null)
+    failedCount = 0
+    failedNext = 0
+  }
+
+  /** How many failed commands [guarded] remembers by identity. */
+  public const val REMEMBERED: Int = 32
 
   /**
    * Replays one recorded command with [step], never throwing in the host's draw pass: a command this host cannot decode (bytes a newer or
    * a faulty guest wrote, a value of a wrong shape, a theme reference the draw phase cannot resolve) is left out, reported once per
    * scope, tag and kind of error, and the rest of the block is drawn. Nested blocks replay through the same loops, so a failure inside one
-   * leaves out that command only. Only `Exception`s are caught (a cancellation or an out-of-memory is not this host's to swallow).
+   * leaves out that command only. Only `Exception`s are caught: a cancellation is rethrown (`CancellationException` is an
+   * `IllegalStateException`, so it would otherwise be caught; a draw pass never suspends, so it does not arise there, but a replay run inside
+   * a coroutine must not swallow it), and an out-of-memory is an `Error`, never caught.
+   *
+   * A command that fails is remembered by identity (the last [REMEMBERED] ones): the block's parsed commands are the same objects on every
+   * frame, so a drawing that animates does not decode, throw and format a report again for each frame. A block recorded again has new
+   * objects, so a changed block is tried afresh.
    */
   public inline fun guarded(scope: String, command: JsonElement, step: (JsonElement) -> Unit) {
+    if (failedBefore(command)) return
     try {
       step(command)
+    } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+      throw e
     } catch (e: Exception) {
       undecodable(scope, command, e)
     }
   }
 
-  /** Reports a command [guarded] left out; public only because [guarded] is inline. */
+  private val failed = arrayOfNulls<JsonElement>(REMEMBERED)
+  private var failedCount = 0
+  private var failedNext = 0
+
+  /** True when [command] (this very object) failed before; public only because [guarded] is inline. */
+  public fun failedBefore(command: JsonElement): Boolean {
+    if (failedCount == 0) return false
+    for (i in 0 until failedCount) if (failed[i] === command) return true
+    return false
+  }
+
+  /** Reports a command [guarded] left out, and remembers it; public only because [guarded] is inline. */
   public fun undecodable(scope: String, command: JsonElement, e: Exception) {
+    failed[failedNext] = command
+    failedNext = (failedNext + 1) % REMEMBERED
+    if (failedCount < REMEMBERED) failedCount++
     val tag = (command as? kotlinx.serialization.json.JsonObject)?.get("c")?.toString() ?: "?"
     if (seen.add("$scope:$tag:${e::class.simpleName}")) {
       sink("a recorded $scope command $tag could not be decoded (${e::class.simpleName}: ${e.message?.take(120)}); left out, the rest is drawn")
