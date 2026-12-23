@@ -99,6 +99,6 @@ fun ClicksPanel() {
 }
 
 @Composable
-private fun Box1(tag: String, modifier: Modifier) {
+private fun Box1(tag: String, modifier: Modifier = Modifier) {
   Box(Modifier.size(40.dp).background(Color.LightGray).testTag(tag).then(modifier)) {}
 }
