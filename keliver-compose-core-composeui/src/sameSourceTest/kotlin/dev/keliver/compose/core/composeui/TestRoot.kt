@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
@@ -234,6 +236,9 @@ private val testIcons = IconResolver { name ->
     "Filled.Search" -> Icons.Filled.Search
     "Filled.Info" -> Icons.Filled.Info
     "Filled.Receipt" -> Icons.Filled.Receipt
+    // icons-extended's two (PasswordTextField's eye): a host that ships that group draws them, the test host has no group.
+    "Filled.Visibility" -> Icons.Filled.Visibility
+    "Filled.VisibilityOff" -> Icons.Filled.VisibilityOff
     "Filled.ChevronRight" -> Icons.Filled.ChevronRight
     "AutoMirrored.Filled.ArrowBack" -> Icons.AutoMirrored.Filled.ArrowBack
     else -> null

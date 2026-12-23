@@ -133,6 +133,7 @@ public class RemoteCommandException(message: String) : RuntimeException(message)
  *   until a widget binds this object again (as in Compose, where a scroll waits for layout); cancel the
  *   caller to stop it.
  */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RemoteObject(
   public val id: String,
   public val type: Int,
@@ -439,6 +440,7 @@ public class RemoteObject(
  * (Treehouse's default `MemoryStateStore` does not; an app that wants this restore supplies a
  * persistent `StateStore`).
  */
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public class RemoteRestore {
   public var saved: JsonObject? = null
   public var live: (() -> JsonObject)? = null

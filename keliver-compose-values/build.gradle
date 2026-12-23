@@ -48,7 +48,7 @@ kotlin {
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude("src/**/GeneratedDefaults.kt")
+      targetExclude("src/**/GeneratedDefaults.kt", "src/**/GeneratedFormGoldens.kt")
     }
   }
 }

@@ -1313,7 +1313,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 ### `TextRange`
 
-`import dev.keliver.calls.compose.ui.text.TextRange`
+`import dev.keliver.compose.ui.text.TextRange`
 
 - `TextRange(index: Int)`
 - `TextRange(start: Int, end: Int)`
@@ -1578,7 +1578,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 ### `TextFieldValue`
 
-`import dev.keliver.calls.compose.ui.text.input.TextFieldValue`
+`import dev.keliver.compose.ui.text.input.TextFieldValue`
 
 - `<TextFieldValue>.copy(annotatedString: AnnotatedString = …, selection: TextRange = …, composition: TextRange? = …)`
 - `<TextFieldValue>.copy(text: String, selection: TextRange = …, composition: TextRange? = …)`

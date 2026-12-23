@@ -27,6 +27,8 @@ import kotlinx.serialization.json.JsonElement
  * `"on"` for a call on a recorded value); the host's generated replay (`GeneratedReplay`, keliver-compose-calls-composeui)
  * makes the same call on Compose. The schema names this one class for every call-record parameter, so the
  * widget's wire does not depend on the values module's mirrors (and a host links none of them).
+ *
+ * @form call-record v1
  */
 @Immutable
 @Serializable(with = CallRecordWire.Codec::class)

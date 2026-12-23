@@ -28,6 +28,9 @@ package dev.keliver.nav
  *
  * Written by hand: keliver-nav takes no serialization library. The host reads it with its own (`RevealWireText` in
  * keliver-compose-core-composeui), and a test there reads what this writes through the real protocol.
+ *
+ * @form reveal-answers v1
+ * @form reveal-ack v1
  */
 internal object RevealWireCodec {
   fun answers(wire: RevealWire): String {

@@ -1,0 +1,150 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.generator
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** KNOWN_BUGS U67's open half: a new wire field of an existing modifier or widget needs a default an older bundle can lean on. */
+class WireDefaultsTest {
+  private val dp = TypeRef("androidx.compose.ui.unit.Dp")
+  private val string = TypeRef("kotlin.String")
+
+  private fun decl(kind: DeclKind, name: String, vararg params: ParamInfo) = DeclInfo(
+    "x",
+    "androidx.compose.foundation",
+    name,
+    null,
+    null,
+    params.toList(),
+    TypeRef(if (kind == DeclKind.WIDGET) "kotlin.Unit" else MODIFIER),
+    isInline = false,
+  ).let { if (kind == DeclKind.WIDGET) it.copy(isComposable = true) else it }
+
+  /** The old lock already has the entry, with only [shipped] on the wire; the plan now sends every parameter. */
+  private fun problems(d: DeclInfo, shipped: List<String>): List<String> {
+    val first = LockBuilder(Lock("g")).apply { if (d.kind == DeclKind.WIDGET) widget(d, shipped) else modifier(d, shipped) }.build()
+    val entry = (first.widgets + first.modifiers).getValue(d.key)
+    val plan = Plan.Generated(d, entry, classify(d))
+    return newWireFieldsWithoutDefault(first, listOf(plan))
+  }
+
+  @Test fun aModifierFieldWithoutADefaultIsRefused() {
+    val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), ParamInfo("b", dp, false))
+    val found = problems(d, shipped = listOf("a"))
+    assertEquals(1, found.size, found.toString())
+    assertTrue("field b" in found.single() && "no default" in found.single(), found.single())
+  }
+
+  @Test fun aModifierBooleanWithALiteralDefaultPasses() {
+    val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), ParamInfo("on", TypeRef("kotlin.Boolean"), true, "true"))
+    assertEquals(emptyList(), problems(d, shipped = listOf("a")))
+  }
+
+  @Test fun aWidgetRequiredNonNullFieldIsRefused() {
+    val d = decl(DeclKind.WIDGET, "Pane", ParamInfo("title", string, false), ParamInfo("subtitle", string, false))
+    val found = problems(d, shipped = listOf("title"))
+    assertEquals(1, found.size, found.toString())
+    assertTrue("widget" in found.single() && "field subtitle" in found.single(), found.single())
+  }
+
+  @Test fun aWidgetFieldComposeDefaultsOrNullsPasses() {
+    val d = decl(
+      DeclKind.WIDGET,
+      "Pane",
+      ParamInfo("title", string, false),
+      ParamInfo("subtitle", string, true, "\"\""),
+      ParamInfo("hint", TypeRef("kotlin.String", nullable = true), false),
+    )
+    assertEquals(emptyList(), problems(d, shipped = listOf("title")))
+  }
+
+  @Test fun aNullableModifierFieldWhoseComposeDefaultIsNullIsAccepted() {
+    // (The classifier drops a mapped nullable modifier parameter that has a default, so such a field rarely reaches the wire; the rule
+    // is for the one that does. The plan is built by hand here.)
+    val hint = ParamInfo("hint", TypeRef("androidx.compose.ui.unit.Dp", nullable = true), true, "null")
+    val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), hint)
+    val entry = LockBuilder(Lock("g")).apply { modifier(d, listOf("a")) }.build().modifiers.getValue(d.key)
+    val plan = Plan.Generated(d, entry, listOf(Classified(d.params[0], ParamKind.VALUE, DefaultCase.NONE), Classified(hint, ParamKind.VALUE, DefaultCase.LITERAL)))
+    assertTrue(modifierProps(plan).any { (name, _, default) -> name == "hint" && default == "null" }, modifierProps(plan).toString())
+  }
+
+  /** A hand edit of the lock's `wire` map (the field "shipped" at a later level) gets past the check against the previous lock, not this one. */
+  @Test fun aLateFieldRecordedInTheLockIsFoundWheneverItWasRecorded() {
+    val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), ParamInfo("b", dp, false))
+    val first = LockBuilder(Lock("g")).apply { modifier(d, listOf("a")) }.build()
+    val handEdited = first.copy(modifiers = first.modifiers.mapValues { (_, e) -> e.copy(wire = e.wire.orEmpty() + ("b" to e.since + 1)) })
+    val plan = Plan.Generated(d, handEdited.modifiers.getValue(d.key), classify(d))
+    assertEquals(emptyList(), newWireFieldsWithoutDefault(handEdited, listOf(plan)), "the previous-lock check sees nothing")
+    val late = wireFieldsWithoutDefaultSince(handEdited, listOf(plan))
+    assertEquals(1, late.size, late.toString())
+    assertTrue(ACCEPTED_LATE_FIELDS.none { it in late.single() }, "only the 9 named fields are accepted")
+    // The accepted ones are matched by entry name and field, as the message names them.
+    assertEquals(9, ACCEPTED_LATE_FIELDS.size)
+    assertTrue("(GenLazyItemScopeAnimateItem1) field fadeInSpec" in ACCEPTED_LATE_FIELDS)
+  }
+
+  @Test fun aSyntheticCounterAnExistingEntryGainsLaterIsRefused() {
+    val d = decl(DeclKind.WIDGET, "Pane", ParamInfo("title", string, false))
+    val builder = LockBuilder(Lock("g")).apply { widget(d, listOf("title")) }
+    val next = LockBuilder(builder.build())
+    next.widget(d, listOf("title"), listOf("title.answered"))
+    assertTrue(next.lateSynthetic.single().contains("synthetic title.answered"), next.lateSynthetic.toString())
+    // A new entry's counters, and an existing entry's old ones, are not late.
+    val fresh = LockBuilder(Lock("g")).apply { widget(d, listOf("title"), listOf("title.answered")) }
+    assertEquals(emptyList(), fresh.lateSynthetic)
+    val again = LockBuilder(fresh.build()).apply { widget(d, listOf("title"), listOf("title.answered")) }
+    assertEquals(emptyList(), again.lateSynthetic)
+  }
+
+  @Test fun aLateValuesFieldWithoutAComposeDefaultIsRefused() {
+    val existing = ValuesEntry(tag = 7, since = 1, wire = mapOf("a" to 1))
+    assertEquals(null, lateRequiredFields("producer", "k", existing, listOf("a", "b"), required = setOf("a")))
+    val problem = lateRequiredFields("producer", "k", existing, listOf("a", "b"), required = setOf("a", "b"))
+    assertTrue(problem != null && "new wire field b" in problem && "no Compose default" in problem, problem)
+    val builder = ValuesLockBuilder(ValuesLock(level = 1, nextTag = 8, producers = mapOf("k" to existing)))
+    builder.producer("k", listOf("a", "b"), required = setOf("b"))
+    assertEquals(1, builder.problems.size)
+    // A key that is not in the old lock is a new entry: nothing is late.
+    builder.producer("new", listOf("a"), required = setOf("a"))
+    assertEquals(1, builder.problems.size)
+  }
+
+  @Test fun anEntryThatAlreadyShippedAFieldIsNotNew() {
+    val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), ParamInfo("b", dp, false))
+    assertEquals(emptyList(), problems(d, shipped = listOf("a", "b")))
+  }
+
+  /**
+   * The record: the modifier fields the checked-in locks hold that joined the wire after their entry's own level, and that
+   * the new check would have refused (accepted until the freeze: the check applies to what is added from now on). Exactly the
+   * three `animateItem` modifiers' three specs (MS4-20c, core level 31). Every late WIDGET field (43, read in the host's
+   * renderers) has a Compose default or a nullable wire type, so none would have failed.
+   */
+  @Test fun theOnlyLateModifierFieldsInTheLocksAreAnimateItemsSpecs() {
+    val late = listOf("core", "coil", "material3-pickers", "material3-overlays").flatMap { g ->
+      val lock = lockJson.decodeFromString(Lock.serializer(), File("$g.lock.json").readText())
+      lock.modifiers.values.flatMap { e ->
+        e.wire.orEmpty().filter { (_, level) -> level > e.since }.keys.map { "$g ${e.name} $it" }
+      }
+    }
+    val specs = listOf("fadeInSpec", "placementSpec", "fadeOutSpec")
+    val scopes = listOf("LazyGridItemScope", "LazyStaggeredGridItemScope", "LazyItemScope")
+    assertEquals(scopes.flatMap { s -> specs.map { "core Gen${s}AnimateItem1 $it" } }.toSet(), late.toSet())
+  }
+}

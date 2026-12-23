@@ -130,6 +130,47 @@ out="$(run)"; rc=$?
 [[ $rc -eq 0 ]] && ok "a new lock passes" || bad "a new lock passes (rc=$rc: $out)"
 has "$out" "new lock (not on the base)" "and says so"
 
+# 9. The values lock's `forms` (design 45.3) against the base's. The base: level 3, form `spec` at v1 (level 3, golden hash h1).
+put newgroup '{"group":"new","level":1,"widgets":{"N":{"tag":1,"since":1,"wire":{}}}}'
+form(){ printf '"%s":{"version":%s,"versions":{%s},"source":"S.kt","goldens":{%s}}' "$1" "$2" "$3" "$4"; }
+vals(){ printf '{"group":"values","level":%s,"forms":{%s}}' "$1" "$2"; }
+SPEC1="$(form spec 1 '"1":3' '"1":"h1"')"
+put values "$(vals 3 "$SPEC1")"
+git -C "$R" add -A; git -C "$R" commit -q -m values-base
+BASE="$(git -C "$R" rev-parse HEAD)"
+expect_refused(){ out="$(run)"; rc=$?; [[ $rc -eq 1 ]] && ok "$1" || bad "$1 (rc=$rc: $out)"; has "$out" "$2" "$1: it says why"; }
+expect_pass(){ out="$(run)"; rc=$?; [[ $rc -eq 0 ]] && ok "$1" || bad "$1 (rc=$rc: $out)"; }
+
+# 9a. A new form with its first version passes at the base's level (naming raises no level).
+put values "$(vals 3 "$SPEC1,$(form other 1 '"1":3' '"1":"h2"')")"
+expect_pass "a new form at the base's level passes"
+# 9b. A form removed.
+put values "$(vals 3 "")"
+expect_refused "a removed form is refused" "forms/spec was removed"
+# 9c. A recorded version's level changed.
+put values "$(vals 4 "$(form spec 1 '"1":4' '"1":"h1"')")"
+expect_refused "a recorded version's changed level is refused" "forms/spec/versions/1 changed from level 3 to 4"
+# 9d. A recorded golden hash changed, and removed.
+put values "$(vals 3 "$(form spec 1 '"1":3' '"1":"h9"')")"
+expect_refused "a changed golden hash is refused" "forms/spec/goldens/1 changed"
+put values "$(vals 3 "$(form spec 1 '"1":3' '')")"
+expect_refused "a removed golden hash is refused" "forms/spec/goldens/1 was removed"
+# 9e. A recorded version removed (and the version lowered).
+put values "$(vals 3 "$(form spec 1 '"2":4' '"1":"h1"')")"
+expect_refused "a removed recorded version is refused" "forms/spec/versions/1 was removed"
+# 9f. A version added to an EXISTING form at the base's level (two pull requests raise at one level) is refused; at the next level it passes.
+put values "$(vals 3 "$(form spec 2 '"1":3,"2":3' '"1":"h1","2":"h2"')")"
+expect_refused "a version added at the base's level is refused" "forms/spec/versions/2 is new at level 3"
+put values "$(vals 4 "$(form spec 2 '"1":3,"2":4' '"1":"h1","2":"h2"')")"
+expect_pass "a version added at the next level passes"
+# 9g. A stray `since` on a form that is new at the base's level is refused (the old entry shape).
+put values '{"group":"values","level":3,"forms":{"spec":{"version":1,"versions":{"1":3},"source":"S.kt","goldens":{"1":"h1"}},"other":{"version":1,"since":3,"versions":{"1":3},"source":"S.kt","goldens":{}}}}'
+expect_refused "a form with a since at the base's level is refused" "forms/other/since is new at level 3"
+# 9h. The pre-freeze reset of the values lock (level 1, versions at 1) still passes.
+put values "$(vals 1 "$(form spec 1 '"1":1' '"1":"h1"')")"
+out="$(run)"; rc=$?
+[[ $rc -eq 0 ]] && ok "a reset of the values lock passes" || bad "a reset of the values lock passes (rc=$rc: $out)"
+
 echo "keliver-lock-levels-check-selftest: $pass passed, $fail failed"
 rm -rf "$RUN"
 [[ $fail -eq 0 ]]
