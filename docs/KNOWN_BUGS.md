@@ -1090,8 +1090,9 @@ cancelled drag calls `onDragStopped` with velocity 0 and cancels no running call
 not per modifier, so a removed `draggable`'s still-suspended callback is cancelled only when the widget's LAST such modifier
 leaves (two `draggable`s on one widget, one removed: its callback keeps running, where Compose would cancel that node's); (3) the guest's `DraggableState` has only
 `dispatchRawDelta`: Compose's `drag { }` (a suspend block with a `DragScope`, `MutatePriority`) is an ERROR stub, and a custom
-`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's type is a placeholder) and
-`ExtraDraggable` (513) carries no handle for it, so a guest `collectIsDraggedAsState` cannot work: **a gap to add after the freeze
+`DraggableState` is only ever told deltas; (4) `interactionSource` is accepted and ignored (the guest's source carries only the
+press a click reports, design §46) and `ExtraDraggable` (513) carries no handle for it, so a guest `collectIsDraggedAsState` cannot
+work (it is a compile error): **a gap to add after the freeze
 as a defaulted property (nothing is reserved now; one line for the 0.5.0 freeze checklist)**; (5) the host sends no report for an
 `onDragStarted` / `onDragStopped` left at its default (no event, no cost); (6) **handles are positions in the widget's chain**, so
 an event in flight after the guest drops `draggable` (a stream of deltas makes the window real) can reach whichever event element
