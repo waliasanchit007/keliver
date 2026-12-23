@@ -70,8 +70,9 @@ emulator (run 51248238383) failed C1 and C2 with `skipped:notReplayable:widget:1
 compiles a stand-in for `StyledText` (core `Text`), so it records the list and the item screen, which the device never will until the component is `@Replayable`.
 
 `hit` is a read (the loading screen reads the frame under every start mode, even one that forbids drawing it); `shown` is logged once per start
-at the frame's first draw, so C2's order on `shown` is the proof that a stored frame was composed and drawn while the guest's code was still
-loading. It does not show the pixels (the template's JVM host test does: 0 differing pixels) nor that a user saw them (no screenshot); and under the default `network-first` it proves the table's
+when the frame's composition is COMMITTED (a side effect of the composition, which runs after the change is applied and before the frame is
+drawn), so C2's order on `shown` is the proof that a stored frame was composed and committed while the guest's code was still
+loading, not that it was drawn. It does not show the pixels (the template's JVM host test does: 0 differing pixels) nor that a user saw them (no screenshot); and under the default `network-first` it proves the table's
 "only after the lookup names the frame's own manifest" case, not `parallel`'s loading-screen frame (the unit tests do). The iOS simulator has no
 row yet: its host logs the same `cachedFrame:` lines, and `cached_start_log.py` reads them.
 

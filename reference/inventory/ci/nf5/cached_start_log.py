@@ -10,9 +10,9 @@ console line), with a fixed word per event and never content: `hit`, `shown`, `m
 
  - C1 (first start, nothing cached): a `miss:` (no frame to draw: today's start), a `written:<bytes>` with bytes > 0 (the live content
    recorded the next start's frame at its `ready`), and no `failed:` and no `skipped:`.
- - C2 (second start, same release): a `hit` (the frame was read) and a `shown` (the template's own event at the frame's FIRST DRAW, so a
-   frame the start table forbade is never one) BEFORE the first `codeLoadSuccess` (drawn while the guest's code was still loading;
-   it proves the frame was composed and drawn, not what a person saw: no screenshot), a `handOff:Ready` AFTER it (the guest's own tree replaced it at the marker's `ready`), no
+ - C2 (second start, same release): a `hit` (the frame was read) and a `shown` (the template's own event when the frame's composition is COMMITTED, after the change is applied and before the draw, so a
+   frame the start table forbade is never one) BEFORE the first `codeLoadSuccess` (committed while the guest's code was still loading;
+   it proves the frame was composed and committed, not that it was drawn or what a person saw: no screenshot), a `handOff:Ready` AFTER it (the guest's own tree replaced it at the marker's `ready`), no
    `failed:`, no `loadingHandOff:` (the frame did not leave early), and a new `written:` is allowed.
 Never wall time: the rows prove the ORDER of events, which a log keeps exactly.
 """
@@ -61,7 +61,7 @@ def check(text, which):
         if hit_at is None:
             problems.append("C2: no `hit`: the stored frame was not read")
         if shown_at is None:
-            problems.append("C2: no `shown`: the frame was read but never drawn (the start table may have forbidden it)")
+            problems.append("C2: no `shown`: the frame was read but never shown (the start table may have forbidden it)")
         if hit_at is not None and shown_at is not None and hit_at > shown_at:
             problems.append(f"C2: `hit` (line {hit_at}) came after `shown` (line {shown_at}): a frame is read before it is drawn")
         if hit_at is not None and code_at is not None and hit_at > code_at:
@@ -69,7 +69,7 @@ def check(text, which):
         if code_at is None:
             problems.append("C2: no `codeLoadSuccess` in the log: the guest's code never loaded")
         elif shown_at is not None and shown_at > code_at:
-            problems.append(f"C2: `shown` (line {shown_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not drawn while the code loaded")
+            problems.append(f"C2: `shown` (line {shown_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not shown while the code loaded")
         ready_at = next((n for n, word in found if word == "handOff:Ready"), None)
         if ready_at is None:
             others = [word for word in words if word.startswith("handOff:")]

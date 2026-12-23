@@ -1314,7 +1314,9 @@ write until your code calls `keliver.session(id)`** (Android `KeliverHost.sessio
 every start and on every sign-in, sign-out and change of user: an app that never calls it gets no frames (fail closed). It **replaces
 `discardPrefetched()`**, which stays (it was in 0.4.1) but is deprecated: a change of account drops the prefetched responses as that call did
 and deletes every frame of another session before it returns (a change of account also clears the frames already read into memory, and a
-frame on screen goes at once); the first call of a process drops the prefetched responses too, and
+frame on screen goes at once; and a screen that was still loading under the old account records nothing and writes nothing
+once the call is made: a session counter, raised before anything else the call does, is checked when the screen is ready, when its frame is
+taken, in the writer and by the store right before the file is renamed into place); the first call of a process drops the prefetched responses too, and
 `discardPrefetched()` never opens the frame store. `GUEST` (the guest's own login) opens from the session recorded at the last start, but this
 host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST` or `NONE`.
 
@@ -1360,7 +1362,7 @@ never stored): the frame draws the field with its label and no text, so a field 
 not an error: it draws live as before, and the next start looks the same as it does today. **How to see it:** in a Debug build the host logs one
 line per start, `cachedFrame: skipped:notReplayable:widget:<tag> (<Name>, not @Replayable)`, naming the first widget the recorder met that it
 cannot draw (`<Name>` is the widget or your component's name, as you wrote it); `cachedFrame: written:<bytes>` means the frame was saved, and
-`cachedFrame: hit`, then `shown`, on the next start means it was drawn while the code loaded. A release build logs nothing. The reference app's
+`cachedFrame: hit`, then `shown`, on the next start means it was put on screen (committed, just before the draw) while the code loaded. A release build logs nothing. The reference app's
 own start, the stock list, is refused for its `StyledText` (the row C3 in `reference/inventory/EXPECTATIONS.md`); its `StockSummary` screen
 (plain `Text`, `Column`, `Spacer`) is saved (C1, C2).
 

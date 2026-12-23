@@ -425,7 +425,10 @@ internal class CachedFrameWiring(
   /** "Loading…" was announced to screen readers in this start (the frame itself has no semantics): once per start, across both screens. */
   var loadingAnnounced: Boolean = false
 
-  /** The frame is drawn (the loading screen's or the running screen's): the first call of a start stamps the time and reports `shown`. */
+  /**
+   * The frame's composition is committed (the loading screen's or the running screen's; called from a `SideEffect`, after the change is
+   * applied and before the draw): the first call of a start stamps the time and reports `shown`.
+   */
   fun frameShown() = guarded("shown", Unit) {
     if (frameShownMillis == null) {
       frameShownMillis = nowMillis()
