@@ -389,7 +389,7 @@ class KeliverNavDefaultRetentionTest {
     val preparation = KeliverNavPreparation<String>()
     var keys by mutableStateOf(listOf("list"))
     harness.setContent {
-      KeliverPreparedStack(keys, preparation, GuestFrame) { key ->
+      KeliverNavPreparedStack(keys, preparation, GuestFrame) { key ->
         if (key == "detail") {
           LaunchedEffect(Unit) { loads++ }
           LaunchedOnceShown { views++ }

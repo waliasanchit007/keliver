@@ -33,10 +33,10 @@ import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavFrame
 import dev.keliver.nav.KeliverNavHostFrame
 import dev.keliver.nav.KeliverNavPreparation
+import dev.keliver.nav.KeliverNavPreparedStack
 import dev.keliver.nav.KeliverNavPress
+import dev.keliver.nav.KeliverNavRetainedStack
 import dev.keliver.nav.KeliverNavRetention
-import dev.keliver.nav.KeliverPreparedStack
-import dev.keliver.nav.KeliverRetainedStack
 import dev.keliver.nav.prepareOnPress
 
 // The guest's `retain` experiment (NF1, docs/PLAN_2026-11.md WS7): keliver-nav's retained stack with
@@ -74,7 +74,7 @@ internal object RetainedThreewayStack : ThreewayStack {
   override fun Show(keys: List<Any>, next: Any?, onBack: () -> Unit, content: @Composable (Any) -> Unit) {
     // System back through the guest (the round trip host back removes).
     BackHandler(enabled = keys.size > 1) { onBack() }
-    KeliverRetainedStack(keys, retention, content)
+    KeliverNavRetainedStack(keys, retention, content)
   }
 
   @Composable
@@ -116,7 +116,7 @@ internal object RetainedHostThreewayStack : ThreewayStack {
   @Composable
   override fun Show(keys: List<Any>, next: Any?, onBack: () -> Unit, content: @Composable (Any) -> Unit) {
     BackHandler(enabled = keys.size > 1) { onBack() }
-    KeliverRetainedStack(keys, retention, onHostBack = { onBack() }, content = content)
+    KeliverNavRetainedStack(keys, retention, onHostBack = { onBack() }, content = content)
   }
 
   @Composable
@@ -124,7 +124,7 @@ internal object RetainedHostThreewayStack : ThreewayStack {
 }
 
 /**
- * NF3 (`prepared`): the app's screens on keliver-nav's [KeliverPreparedStack] at depth 1 (the list
+ * NF3 (`prepared`): the app's screens on keliver-nav's [KeliverNavPreparedStack] at depth 1 (the list
  * stays composed under the detail, as `retain`), each row carrying `prepareOnPress`. With `press`
  * the host declares its press signal and [GateAPress] is provided, so a touch-down on a row composes
  * its detail, hidden, before the click; without it the rows add nothing and the stack composes what
@@ -136,7 +136,7 @@ internal object PressPreparedThreewayStack : ThreewayStack {
   @Composable
   override fun Show(keys: List<Any>, next: Any?, onBack: () -> Unit, content: @Composable (Any) -> Unit) {
     BackHandler(enabled = keys.size > 1) { onBack() }
-    KeliverPreparedStack(keys, preparation, GateAFrame, depth = 1, content = content)
+    KeliverNavPreparedStack(keys, preparation, GateAFrame, depth = 1, content = content)
   }
 
   @Composable

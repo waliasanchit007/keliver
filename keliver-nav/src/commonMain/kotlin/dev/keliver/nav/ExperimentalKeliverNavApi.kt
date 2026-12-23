@@ -18,8 +18,8 @@ package dev.keliver.nav
 /**
  * The one opt-in of an app that prepares screens or retains its back stack: prepared screens
  * ([KeliverNavKind], [KeliverNavKinds], [KeliverNavPrepare], the reveal and the idle gate) and the
- * retained back stack ([KeliverNavRetention], [KeliverNavFrame], [KeliverPreparedStack],
- * [KeliverRetainedStack], [LaunchedWhileVisible], [keliverNavEntryLifecycle]). Both depend on a host
+ * retained back stack ([KeliverNavRetention], [KeliverNavFrame], [KeliverNavPreparedStack],
+ * [KeliverNavRetainedStack], [LaunchedWhileVisible], [keliverNavEntryLifecycle]). Both depend on a host
  * feature and a protocol (`keliver.nav.retainedContainer@2`) that are still being built, and on decisions
  * still open (the idle policy, the reveal, whether retention becomes the default and its depth); members
  * may be added, changed or removed in any release. An app that declares no kind and no retention is not
