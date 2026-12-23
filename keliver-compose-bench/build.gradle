@@ -91,6 +91,8 @@ kotlin {
     // core group's renderers, through the generated root's protocol, as `guestOnHost` does.
     jvmTest {
       kotlin.srcDir('src/b1Guest/kotlin')
+      // The applier and converters the container's code shares with generated renderers (core-composeui's own opt-in).
+      languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
       dependencies {
         implementation libs.kotlin.test
         implementation libs.kotlinx.coroutines.test
