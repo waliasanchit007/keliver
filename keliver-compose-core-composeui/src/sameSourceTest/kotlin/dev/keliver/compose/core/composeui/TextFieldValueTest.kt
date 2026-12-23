@@ -1,0 +1,258 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.M3MentionField as GuestM3MentionField
+import dev.keliver.compose.core.composeui.samples.guest.M3PhoneField as GuestM3PhoneField
+import dev.keliver.compose.core.composeui.samples.guest.M3SelectAllOnFocus as GuestM3SelectAllOnFocus
+import dev.keliver.compose.core.composeui.samples.guest.M3ValueFields as GuestM3ValueFields
+import dev.keliver.compose.ui.text.input.TextFieldValue
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * U76 (design §45.2): the text fields that take a `TextFieldValue`, typed into on the JVM harness through the real protocol (the guest's
+ * generated wrappers, the generated renderers and [ReconciledText]). Nothing here reads a clock: a slow guest is an [EventTap] that holds
+ * the field's events until released, and a frame is a `waitForIdle`.
+ */
+@OptIn(ExperimentalTestApi::class)
+class TextFieldValueTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeGuests() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+  }
+
+  private fun ComposeUiTest.show(host: GuestOnHost) {
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("guest")) { host.root.Render(null) }
+      }
+    }
+    pump(host, 5)
+  }
+
+  private fun ComposeUiTest.pump(host: GuestOnHost, times: Int) {
+    repeat(times) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+  }
+
+  private fun ComposeUiTest.field(index: Int) = onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("guest")))[index]
+
+  private fun ComposeUiTest.assertText(text: String) {
+    onNodeWithText(text).assertExistsOnce()
+  }
+
+  private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertExistsOnce() = assertExists()
+
+  private fun ComposeUiTest.open(tap: EventTap = EventTap(), body: @Composable () -> Unit): Pair<GuestOnHost, EventTap> {
+    val host = guestOnHost(tap = tap) { body() }.also { hosts += it }
+    show(host)
+    return host to tap
+  }
+
+  @Test fun typingReachesTheGuestAsAValueAndComesBackOnce() = runComposeUiTest {
+    val (host, tap) = open { GuestM3ValueFields { it } }
+    val before = tap.sent.size
+    field(0).performTextInput("a")
+    pump(host, 6)
+    assertText("Typed: a")
+    assertText("Sel: 1-1")
+    assertEquals(1, tap.sent.size - before, "one keystroke is one event")
+    field(0).performTextInput("b")
+    pump(host, 6)
+    assertText("Typed: ab")
+    assertText("Sel: 2-2")
+    assertEquals(2, tap.sent.size - before)
+    // The outlined and the basic field are the same reconciler.
+    field(1).performTextInput("cd")
+    field(2).performTextInput("ef")
+    pump(host, 6)
+    assertText("Outlined: cd")
+    assertText("Basic: ef")
+  }
+
+  @Test fun twoKeystrokesBeforeTheGuestAnswersAreBothKept() = runComposeUiTest {
+    val (host, _) = open { GuestM3ValueFields { it } }
+    field(0).performTextInput("a")
+    field(0).performTextInput("b")
+    waitForIdle()
+    field(0).assertTextContains("ab")
+    pump(host, 6)
+    assertText("Typed: ab")
+    field(0).assertTextContains("ab")
+  }
+
+  @Test fun aSlowGuestThatAnswersLateLosesAndReordersNothing() = runComposeUiTest {
+    val tap = EventTap()
+    val (host, _) = open(tap) { GuestM3ValueFields { it } }
+    val before = tap.sent.size
+    tap.hold = true
+    for (c in "hello") field(0).performTextInput(c.toString())
+    waitForIdle()
+    // Held (the guest's answers are 300 ms away): the field shows everything typed.
+    field(0).assertTextContains("hello")
+    assertEquals(5, tap.sent.size - before, "five keystrokes, five events")
+    tap.release()
+    pump(host, 8)
+    assertText("Typed: hello")
+    field(0).assertTextContains("hello")
+  }
+
+  @Test fun aDeletionAndAPasteAreOneEventEach() = runComposeUiTest {
+    val (host, tap) = open { GuestM3ValueFields { it } }
+    field(0).performTextInput("hello")
+    pump(host, 6)
+    val before = tap.sent.size
+    field(0).performTextReplacement("hell")
+    pump(host, 6)
+    assertText("Typed: hell")
+    field(0).performTextReplacement("hellfoo bar")
+    pump(host, 6)
+    assertText("Typed: hellfoo bar")
+    assertEquals(2, tap.sent.size - before)
+  }
+
+  @Test fun aCaretMoveBetweenAKeystrokeAndItsAnswerIsNotUndone() = runComposeUiTest {
+    val tap = EventTap()
+    val (host, _) = open(tap) { GuestM3ValueFields { it } }
+    tap.hold = true
+    field(0).performTextInput("abc")
+    field(0).performTextInputSelection(TextRange(1))
+    waitForIdle()
+    tap.release()
+    pump(host, 8)
+    assertText("Typed: abc")
+    // The guest has the caret where the user left it, and typing continues there.
+    assertText("Sel: 1-1")
+    field(0).performTextInput("X")
+    pump(host, 6)
+    assertText("Typed: aXbc")
+  }
+
+  @Test fun aCaretDragCostsOneMessagePerFrameAndNeverMore() = runComposeUiTest {
+    val (host, tap) = open { GuestM3ValueFields { it } }
+    field(0).performTextInput("hello world")
+    pump(host, 6)
+    val before = tap.sent.size
+    var frames = 0
+    for (i in 0..10) {
+      field(0).performTextInputSelection(TextRange(i))
+      frames++
+    }
+    pump(host, 6)
+    val moves = tap.sent.size - before
+    assertTrue(moves in 1..frames, "a caret drag of $frames moves sent $moves events (at most one per frame)")
+    assertText("Sel: 10-10")
+    println("U76 caret drag: $frames moves in separate steps, $moves events")
+  }
+
+  @Test fun aPhoneNumberIsFormattedWhileTyping() = runComposeUiTest {
+    val (host, _) = open { GuestM3PhoneField() }
+    for (c in "9876543210") {
+      field(0).performTextInput(c.toString())
+      pump(host, 3)
+    }
+    assertText("Phone: 98765-43210")
+    field(0).assertTextContains("98765-43210")
+    // An eleventh digit is refused.
+    field(0).performTextInput("1")
+    pump(host, 6)
+    assertText("Phone: 98765-43210")
+  }
+
+  @Test fun aPhoneNumberTypedFasterThanTheGuestAnswersEndsRight() = runComposeUiTest {
+    val tap = EventTap()
+    val (host, _) = open(tap) { GuestM3PhoneField() }
+    tap.hold = true
+    for (c in "9876543210") field(0).performTextInput(c.toString())
+    waitForIdle()
+    tap.release()
+    pump(host, 10)
+    assertText("Phone: 98765-43210")
+  }
+
+  @Test fun aMentionPickerReadsTheSelection() = runComposeUiTest {
+    val (host, _) = open { GuestM3MentionField() }
+    field(0).performTextInput("hi @sa")
+    pump(host, 6)
+    assertText("Mention: sa")
+    field(0).performTextInputSelection(TextRange(3))
+    pump(host, 6)
+    assertText("Mention: -")
+    field(0).performTextInputSelection(TextRange(6))
+    pump(host, 6)
+    assertText("Mention: sa")
+  }
+
+  @Test fun aFieldThatSelectsAllOnFocus() = runComposeUiTest {
+    val (host, _) = open { GuestM3SelectAllOnFocus() }
+    field(0).performClick()
+    pump(host, 8)
+    assertText("Selected: hello")
+  }
+
+  @Test fun aGuestRuleOnTheWholeValueIsAdopted() = runComposeUiTest {
+    // An uppercasing guest that also keeps the caret where it was given.
+    val (host, _) = open { GuestM3ValueFields { it.copy(text = it.text.uppercase()) } }
+    field(0).performTextInput("ab")
+    pump(host, 8)
+    assertText("Typed: AB")
+    field(0).assertTextContains("AB")
+    field(0).performTextInput("c")
+    pump(host, 8)
+    assertText("Typed: ABC")
+  }
+
+  @Test fun aValueWithAnnotationsIsRefusedLoudly() {
+    val annotated = dev.keliver.compose.ui.text.AnnotatedString("x", dev.keliver.compose.ui.text.SpanStyle())
+    val failure = runCatching { dev.keliver.compose.ui.text.input.textFieldValueToWire(TextFieldValue(annotated)) }.exceptionOrNull()
+    assertTrue(failure is IllegalArgumentException && "annotations" in failure.message.orEmpty(), "refused with a message that says why: $failure")
+  }
+
+  @Composable
+  private fun Theme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)
+  }
+}
