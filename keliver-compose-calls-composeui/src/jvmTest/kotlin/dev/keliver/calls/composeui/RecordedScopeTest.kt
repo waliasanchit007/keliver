@@ -82,7 +82,6 @@ import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.calls.runtime.leaveOutFailedCommands
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.animation.core.AnimationMismatches
-import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.foundation.shape.CircleShape
 import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
@@ -110,6 +109,7 @@ import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.style.TextDecoration
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.sp
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
