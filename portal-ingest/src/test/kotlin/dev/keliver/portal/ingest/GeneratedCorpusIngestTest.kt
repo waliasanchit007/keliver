@@ -138,7 +138,9 @@ class GeneratedCorpusIngestTest {
       // BasicTextField's cursorBrush: 4 functions, 6 widgets read. Review of #576: the recognizer keeps a static `Brush.…Gradient(…)` or
       // `SolidColor(…)` argument as written (`{"code":…}`, like a state factory): the 3 samples whose brush it did not read now bind, +6 widgets,
       // and no new "matches no generated overload" row.
-      functions = 452,
+      // Window insets (design §46): the 18 inset modifiers join (+18 functions) and every widget's explicit `windowInsets` / `contentWindowInsets`
+      // argument is kept as written (`keptInsets`, like a brush), so the samples that carry one still bind: +54 widgets, no new raw row.
+      functions = 470,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -154,7 +156,7 @@ class GeneratedCorpusIngestTest {
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
       // MS4-29 (slot parameter): Scaffold's two samples (S286, S287) read their `{ padding -> Column(Modifier.padding(padding)) { … } }`
       // content: widgets 1093 -> 1101, "is outside the Compose ingest subset" 2 -> 0.
-      widgets = 1113,
+      widgets = 1167,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 151,
