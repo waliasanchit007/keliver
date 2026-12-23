@@ -124,6 +124,7 @@ import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.zIndex
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
 @Composable
@@ -1762,6 +1763,7 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "verticalScroll#23" -> run { val state = a.value("state", dev.keliver.compose.foundation.ScrollStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); val reverseScrolling = a.bool("reverseScrolling") ?: (false); m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }
     "clip#24" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; m.clip(shape = shape) }
     "alpha#25" -> run { val alpha = a.float("alpha") ?: return null; m.alpha(alpha = alpha) }
+    "zIndex#76" -> run { val zIndex = a.float("zIndex") ?: return null; m.zIndex(zIndex = zIndex) }
     "shadow#26" -> run { val elevation = a.value("elevation", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); val clip = a.bool("clip") ?: (elevation > 0.dp); val ambientColor = a.value("ambientColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); val spotColor = a.value("spotColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
     "fillParentMaxSize#27" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxSize(fraction = fraction) } }
     "fillParentMaxWidth#28" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxWidth(fraction = fraction) } }

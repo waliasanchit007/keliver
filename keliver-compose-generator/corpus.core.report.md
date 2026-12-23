@@ -185,6 +185,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `wrapContentHeight(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentSize(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentWidth(align,unbounded)` | modifier | full | 2 |  |
+| `zIndex(zIndex)` | modifier | full | 1 | no optional parameter: one sample |
 | `CarouselState` | remote object | full | 2 | as the state of HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content) |
 | `DrawerState` | remote object | full | 2 | as the state of DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content) |
 | `LazyGridState` | remote object | full | 2 | as the state of LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content) |
@@ -323,4 +324,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors; not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 
-317 entries: 287 full, 10 partial, 0 defaults only, 20 none (each with its reason); 0 uncovered (no sample and no reason).
+318 entries: 288 full, 10 partial, 0 defaults only, 20 none (each with its reason); 0 uncovered (no sample and no reason).

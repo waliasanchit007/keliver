@@ -137,6 +137,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
@@ -235,6 +236,7 @@ import dev.keliver.compose.core.modifier.GenWidthIn1
 import dev.keliver.compose.core.modifier.GenWrapContentHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
+import dev.keliver.compose.core.modifier.GenZIndex1
 import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraCrossfade
@@ -6263,6 +6265,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenVerticalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenVerticalScroll1) {}
   override fun GenClip1(value: @Composable (Modifier) -> Unit, modifier: GenClip1) {}
   override fun GenAlpha1(value: @Composable (Modifier) -> Unit, modifier: GenAlpha1) {}
+  override fun GenZIndex1(value: @Composable (Modifier) -> Unit, modifier: GenZIndex1) {}
   override fun GenShadow1(value: @Composable (Modifier) -> Unit, modifier: GenShadow1) {}
   override fun GenOffset1(value: @Composable (Modifier) -> Unit, modifier: GenOffset1) {}
   override fun GenOffset2(value: @Composable (Modifier) -> Unit, modifier: GenOffset2) {}
@@ -6371,6 +6374,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); m.clip(shape = shape) }
         is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); m.alpha(alpha = alpha) }
+        is GenZIndex1 -> run { val zIndex = e.zIndex; m.zIndex(zIndex = zIndex) }
         is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
         is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); m.offset(x = x, y = y) }
         is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.offset(offset) }

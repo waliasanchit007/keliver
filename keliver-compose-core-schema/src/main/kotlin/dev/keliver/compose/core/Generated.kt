@@ -213,6 +213,7 @@ import dev.keliver.schema.StyleToken
     GenVerticalScroll1::class,
     GenClip1::class,
     GenAlpha1::class,
+    GenZIndex1::class,
     GenShadow1::class,
     GenLazyItemScopeFillParentMaxSize1::class,
     GenLazyItemScopeFillParentMaxWidth1::class,
@@ -2582,6 +2583,13 @@ public data class GenClip1(
 @Modifier(25)
 public data class GenAlpha1(
   @NotData val alpha: kotlin.Float,
+)
+
+/** `androidx.compose.ui.zIndex`: Creates a modifier that controls the drawing order for the children of the same layout parent. */
+@Replayable
+@Modifier(76)
+public data class GenZIndex1(
+  val zIndex: kotlin.Float,
 )
 
 /** `androidx.compose.ui.draw.shadow`: Creates a [graphicsLayer] that draws a shadow. */

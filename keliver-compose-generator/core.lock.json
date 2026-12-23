@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 32,
+  "level": 33,
   "nextWidgetTag": 127,
-  "nextModifierTag": 76,
+  "nextModifierTag": 77,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -4322,6 +4322,17 @@
         "minDurationMs": 9,
         "minFractionVisible": 9,
         "callback": 9
+      }
+    },
+    "androidx.compose.ui/zIndex(zIndex:kotlin.Float)": {
+      "tag": 76,
+      "name": "GenZIndex1",
+      "params": {
+        "zIndex": 1
+      },
+      "since": 33,
+      "wire": {
+        "zIndex": 33
       }
     }
   },
