@@ -3937,7 +3937,8 @@ internal class ComposeUiGenTextField3 : GenTextField3<@Composable (Modifier) -> 
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  private var flushHeld: () -> Unit = {}
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
@@ -3949,13 +3950,14 @@ internal class ComposeUiGenTextField3 : GenTextField3<@Composable (Modifier) -> 
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
       val reconciled = rememberReconciledValue(value, p_valueAnswered, onValueChange)
+      flushHeld = reconciled.flush
       androidx.compose.material3.TextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,
@@ -4044,7 +4046,8 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  private var flushHeld: () -> Unit = {}
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
@@ -4056,13 +4059,14 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
+      flushHeld = reconciled.flush
       androidx.compose.material3.TextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,
@@ -4151,7 +4155,8 @@ internal class ComposeUiGenOutlinedTextField3 : GenOutlinedTextField3<@Composabl
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  private var flushHeld: () -> Unit = {}
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
@@ -4163,13 +4168,14 @@ internal class ComposeUiGenOutlinedTextField3 : GenOutlinedTextField3<@Composabl
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
       val reconciled = rememberReconciledValue(value, p_valueAnswered, onValueChange)
+      flushHeld = reconciled.flush
       androidx.compose.material3.OutlinedTextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,
@@ -4258,7 +4264,8 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  private var flushHeld: () -> Unit = {}
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
@@ -4270,13 +4277,14 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
       val isError = (p_isError as kotlin.Boolean?) ?: false
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
+      flushHeld = reconciled.flush
       androidx.compose.material3.OutlinedTextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,
@@ -4591,7 +4599,8 @@ internal class ComposeUiGenBasicTextField3 : GenBasicTextField3<@Composable (Mod
   private var p_cursorBrush: Any? = null
   override fun cursorBrush(cursorBrush: dev.keliver.compose.ui.graphics.Brush?) { if (p_cursorBrush != cursorBrush) { p_cursorBrush = cursorBrush; version++ } }
   override val decorationBox: ScopedChildren = ScopedChildren()
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  private var flushHeld: () -> Unit = {}
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
@@ -4601,13 +4610,14 @@ internal class ComposeUiGenBasicTextField3 : GenBasicTextField3<@Composable (Mod
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val cursorBrush = (p_cursorBrush as dev.keliver.compose.ui.graphics.Brush?)?.toCompose() ?: SolidColor(Color.Black)
       val reconciled = rememberReconciledValue(value, p_valueAnswered, onValueChange)
+      flushHeld = reconciled.flush
       androidx.compose.foundation.text.BasicTextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,
@@ -4664,7 +4674,8 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
   private var p_cursorBrush: Any? = null
   override fun cursorBrush(cursorBrush: dev.keliver.compose.ui.graphics.Brush?) { if (p_cursorBrush != cursorBrush) { p_cursorBrush = cursorBrush; version++ } }
   override val decorationBox: ScopedChildren = ScopedChildren()
-  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  private var flushHeld: () -> Unit = {}
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
@@ -4674,13 +4685,14 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
-      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
+      val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> flushHeld(); p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val cursorBrush = (p_cursorBrush as dev.keliver.compose.ui.graphics.Brush?)?.toCompose() ?: SolidColor(Color.Black)
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
+      flushHeld = reconciled.flush
       androidx.compose.foundation.text.BasicTextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,

@@ -122,7 +122,8 @@ class ReconciledValueTest {
     frame()
     assertEquals(1, sent.size)
     assertEquals(TextRange(40 % 11), sent.single().selection)
-    // The next drag, the next frame.
+    // The next drag, the next frame (once the guest has answered the first).
+    f.show(v("hello world", 40 % 11), 1)
     f.type("hello world", caret = 3)
     f.type("hello world", caret = 4)
     frame()
@@ -140,6 +141,33 @@ class ReconciledValueTest {
     assertFalse(f.hasPendingSelection)
     frame()
     assertEquals(1, sent.size, "the frame sends nothing more")
+  }
+
+  @Test fun anImesCommitIsSentAtOnceAheadOfItsSend() {
+    val f = field()
+    f.type("hello", composition = TextRange(0, 5))
+    // The commit: the same text and caret, no composing region. It leaves now, not on a frame, so the Send that follows is behind it.
+    f.type("hello")
+    assertEquals(listOf(TextRange(0, 5), null), sent.map { it.composition })
+    assertFalse(f.hasPendingSelection)
+  }
+
+  @Test fun aSelectionMoveWaitsWhileTheGuestIsBehindUnlessTheFieldSendsSomethingElse() {
+    val f = field()
+    f.type("abc")
+    f.type("abc", caret = 1)
+    frame()
+    assertEquals(1, sent.size, "held: the guest has not answered the keystroke")
+    f.show(v("abc"), 1)
+    frame()
+    assertEquals(listOf(TextRange(3), TextRange(1)), sent.map { it.selection })
+    // Held again, then flushed by the field's own event (a keyboard action, a focus change) or by leaving.
+    f.type("abc", caret = 2)
+    f.flushHeld()
+    assertEquals(TextRange(2), sent.last().selection)
+    assertEquals(3, sent.size)
+    f.flushHeld()
+    assertEquals(3, sent.size, "nothing left to send")
   }
 
   @Test fun aMoveBackToWhatTheGuestHasSendsNothing() {

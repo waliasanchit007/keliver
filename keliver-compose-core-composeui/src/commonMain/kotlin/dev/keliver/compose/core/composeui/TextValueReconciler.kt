@@ -16,6 +16,7 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -83,9 +84,12 @@ internal class ReconciledText private constructor(
    */
   private var agreed = initial
 
-  /** A value field: a selection or composition move not yet sent (at most one per frame; a text event carries it and supersedes it). */
+  /** A value field: a selection move not yet sent (at most one per frame; a text or composition event carries it and supersedes it). */
   private var pending = false
   private var flushScheduled = false
+
+  /** The guest's last acknowledgement: selection moves are held while it is behind [sent]. */
+  private var lastAnswered = initialAnswered
 
   /** The value the field draws for the guest's [guest] text and [answered] count. Reads [tick], so typing recomposes. */
   fun current(guest: String, answered: Int, onValueChange: (String) -> Unit): TextFieldValue {
@@ -118,23 +122,28 @@ internal class ReconciledText private constructor(
     tick++
   }
 
-  // A value field. A change of text (a keystroke, a deletion, a paste, an IME's composing text) is sent at once, with the selection
-  // and composition as they are then, and is counted. A change of selection or composition alone (a caret move, a drag, an IME's commit)
-  // is kept and sent on the next frame, and only the latest of them: a caret drag is at most one message per frame, and a text
-  // event never waits behind one (it carries the newest selection and drops the pending one).
+  // A value field. A change of text or of the composing region (a keystroke, a deletion, a paste, an IME's composing text or its
+  // commit) is sent at once, with the selection as it is then, and is counted: an IME's commit followed by its own Send must reach
+  // the guest before the Send. A change of selection alone (a caret move, a drag) is kept and sent on a later frame, only the
+  // latest of them, and not while the guest has an unanswered event (a slow guest queues them behind a keystroke). It is sent
+  // at once, unanswered or not, before anything else the field sends (a keyboard action, a modifier's event: [flushHeld]) and when the
+  // field leaves.
   private fun changed(new: TextFieldValue) {
     val old = local
     if (new == old) return
     local = new
-    if (new.text != old.text) {
+    if (new.text != old.text || new.composition != old.composition) {
       sendNow(new)
     } else if (!pending) {
       pending = true
-      if (!flushScheduled) {
-        flushScheduled = true
-        frames.onNextFrame { flush() }
-      }
+      scheduleFlush()
     }
+  }
+
+  private fun scheduleFlush() {
+    if (flushScheduled) return
+    flushScheduled = true
+    frames.onNextFrame { flush() }
   }
 
   private fun sendNow(value: TextFieldValue) {
@@ -144,13 +153,18 @@ internal class ReconciledText private constructor(
     sendValue(value)
   }
 
-  /** The frame's turn: report the latest selection or composition if it still differs from what the guest has. */
+  /** The frame's turn: report the latest selection, unless the guest still has an unanswered event (it then waits). */
   internal fun flush() {
     flushScheduled = false
+    if (lastAnswered >= sent) flushHeld()
+  }
+
+  /** Sends what is held back now, whatever the guest has answered: before the field's other events and when it leaves. */
+  fun flushHeld() {
     if (pending && local != agreed) sendNow(local) else pending = false
   }
 
-  /** Whether a selection or composition move waits for the next frame (for tests). */
+  /** Whether a selection move waits to be sent (for tests). */
   internal val hasPendingSelection: Boolean get() = pending
 
   // The guest's answer, for a value field. While it has not answered the last event the local value is kept, whatever the guest's
@@ -160,13 +174,17 @@ internal class ReconciledText private constructor(
   // for a value it is handed; but a selection move of the user's not yet sent is newer than the guest's selection over the same text,
   // so it stays.
   internal fun syncValue(guest: TextFieldValue, answered: Int) {
+    lastAnswered = answered
     if (answered < sent) return
-    if (guest == agreed) return
-    agreed = guest
-    if (guest == local) return
-    val keepSelection = pending && guest.text == local.text
-    local = if (keepSelection) guest.copy(selection = local.selection, composition = local.composition) else guest
-    if (!keepSelection) pending = false
+    if (guest != agreed) {
+      agreed = guest
+      if (guest != local) {
+        val keepSelection = pending && guest.text == local.text
+        local = if (keepSelection) guest.copy(selection = local.selection, composition = local.composition) else guest
+        if (!keepSelection) pending = false
+      }
+    }
+    if (pending) scheduleFlush()
   }
 
   /** The text changes not yet handled by the guest, as of [answered] (for tests). */
@@ -194,7 +212,7 @@ internal class ReconciledText private constructor(
 @Composable
 internal fun rememberReconciledText(value: String, answered: Int, onValueChange: (String) -> Unit): ReconciledFieldValue {
   val text = remember { ReconciledText(value, answered) }
-  return ReconciledFieldValue(text.current(value, answered, onValueChange), text.onValueChange)
+  return ReconciledFieldValue(text.current(value, answered, onValueChange), text.onValueChange, text::flushHeld)
 }
 
 /**
@@ -216,7 +234,8 @@ internal fun rememberReconciledValue(value: TextFieldValue, answered: Int, onVal
       },
     )
   }
-  return ReconciledFieldValue(text.currentValue(value, answered, onValueChange), text.onValueChange)
+  DisposableEffect(text) { onDispose { text.flushHeld() } }
+  return ReconciledFieldValue(text.currentValue(value, answered, onValueChange), text.onValueChange, text::flushHeld)
 }
 
 /** When the next frame is: the reconciler reports a selection move then (a test supplies its own; the field's is the composition's frame clock). */
@@ -229,5 +248,5 @@ internal fun interface FrameScheduler {
   }
 }
 
-/** What the renderer passes to the `TextFieldValue` overload: the generated code reads `value` and `onValueChange`. */
-internal class ReconciledFieldValue(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit)
+/** What the renderer passes to the `TextFieldValue` overload: the generated code reads `value`, `onValueChange` and `flush`. */
+internal class ReconciledFieldValue(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit, val flush: () -> Unit)

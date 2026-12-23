@@ -20,12 +20,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -41,6 +45,7 @@ import dev.keliver.compose.core.composeui.samples.guest.M3MentionField as GuestM
 import dev.keliver.compose.core.composeui.samples.guest.M3PhoneField as GuestM3PhoneField
 import dev.keliver.compose.core.composeui.samples.guest.M3SelectAllOnFocus as GuestM3SelectAllOnFocus
 import dev.keliver.compose.core.composeui.samples.guest.M3ValueFields as GuestM3ValueFields
+import dev.keliver.compose.ui.focus.onFocusChanged
 import dev.keliver.compose.ui.text.input.TextFieldValue
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -259,6 +264,70 @@ class TextFieldValueTest {
     field(0).performTextInput("c")
     pump(host, 8)
     assertText("Typed: ABC")
+  }
+
+  // What a Send reads and leaves: the text and caret the guest's handler saw.
+  private val sends = mutableListOf<String>()
+
+  @Suppress("ktlint:compose:modifier-missing-check", "ktlint:standard:function-naming")
+  @Composable
+  private fun SendField() {
+    var v by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(TextFieldValue("")) }
+    var blurred by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("-") }
+    dev.keliver.compose.foundation.layout.Column {
+      dev.keliver.compose.foundation.text.BasicTextField(
+        value = v,
+        onValueChange = { v = it },
+        modifier = dev.keliver.compose.ui.Modifier.onFocusChanged {
+          if (!it.hasFocus && v.text.isNotEmpty()) blurred = "${v.selection.start}-${v.selection.end}"
+        },
+        keyboardOptions = dev.keliver.compose.foundation.text.KeyboardOptions(imeAction = dev.keliver.compose.ui.text.input.ImeAction.Send),
+        keyboardActions = dev.keliver.compose.foundation.text.KeyboardActions(
+          onSend = {
+            sends += "${v.text}|${v.selection.start}"
+            v = TextFieldValue("")
+          },
+        ),
+      )
+      dev.keliver.compose.foundation.text.BasicTextField(value = TextFieldValue("other"), onValueChange = {})
+      dev.keliver.compose.material3.Text("Blur: $blurred")
+    }
+  }
+
+  @Composable
+  private fun Focusable(content: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+      dev.keliver.compose.LocalHostFeatures provides setOf(dev.keliver.compose.KeliverHostFeatures.FOCUS_1),
+      content = content,
+    )
+  }
+
+  @Test fun aCaretMoveAndSendInOneFrameAreInOrderAndTheClearedTextStaysCleared() = runComposeUiTest {
+    val (host, tap) = open { Focusable { SendField() } }
+    field(0).performTextInput("hello")
+    pump(host, 6)
+    tap.hold = true
+    mainClock.autoAdvance = false
+    field(0).performTextInputSelection(TextRange(1))
+    field(0).performImeAction()
+    mainClock.autoAdvance = true
+    tap.release()
+    pump(host, 8)
+    assertEquals(listOf("hello|1"), sends, "the Send saw the caret moved in the same frame")
+    field(0).assertTextEquals("")
+  }
+
+  @Test fun aCaretMoveAndABlurInOneFrameAreInOrder() = runComposeUiTest {
+    val (host, _) = open { Focusable { SendField() } }
+    field(0).performTextInput("hello")
+    field(0).requestFocus()
+    pump(host, 6)
+    mainClock.autoAdvance = false
+    field(0).performTextInputSelection(TextRange(2))
+    field(1).requestFocus()
+    mainClock.autoAdvance = true
+    pump(host, 8)
+    assertText("Blur: 2-2")
   }
 
   @Test fun aValueWithAnnotationsIsRefusedLoudly() {

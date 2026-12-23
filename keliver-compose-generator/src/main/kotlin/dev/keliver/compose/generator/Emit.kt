@@ -1002,7 +1002,13 @@ class Emitter(
           }
         }
       }
-      body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
+      if (d.spec in config.reconcileStringValue) {
+        // U76: every event of the field's modifiers (focus, keys, a tap) goes after what the field holds back.
+        body.append("  private var flushHeld: () -> Unit = {}\n")
+        body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(); send(handle) } } }\n")
+      } else {
+        body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
+      }
       val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault && !frameRules.replaysEmpty(d.spec, it.param.name) }
       if (scopeReceiver != null) {
         // Outside a parent's slot there is no scope: RenderIn draws nothing and reports once.
@@ -1074,6 +1080,7 @@ class Emitter(
         // U76: the `TextFieldValue` overloads keep the selection and the composing region too (one class, two entry points).
         val remember = if (w.called.any { it.param.name == "value" && TypeMap.isTextFieldValue(it.param.type) }) "rememberReconciledValue" else "rememberReconciledText"
         body.append("      val reconciled = $remember(value, p_valueAnswered, onValueChange)\n")
+        body.append("      flushHeld = reconciled.flush\n")
       }
       // NF5 B3b follow-up: a window's own motion is "user input active" while it moves, as a scroll container's is: a menu's
       // `scrollState`, a sheet's drag (from its handle) and settle. Nothing is registered where the host has no HostInput.
@@ -1451,7 +1458,9 @@ class Emitter(
     // (an old guest): Compose's default.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.actionBinding) {
       val factory = TypeMap.actionBinding.getValue(t.fq).second
-      return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> p_${n}Event?.invoke(code) }"
+      // U76: a text field sends what it holds back (a caret move, a merged text) before the action, so the guest's handler reads it.
+      val flush = if (d.spec in config.reconcileStringValue) "flushHeld(); " else ""
+      return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> ${flush}p_${n}Event?.invoke(code) }"
     }
     // MS4-51b (§37): a lambda Compose reads in its own phase, evaluating the form against the host's input each frame.
     if (c.kind == ParamKind.VALUE) {
