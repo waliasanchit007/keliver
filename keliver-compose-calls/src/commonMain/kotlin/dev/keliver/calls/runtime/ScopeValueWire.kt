@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(InternalCallApi::class)
+@file:OptIn(InternalCallApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.calls.runtime
 
@@ -40,7 +40,6 @@ import dev.keliver.calls.compose.ui.text.font.FontWeight as FontWeightRecord
 import dev.keliver.calls.compose.ui.text.style.TextAlign as TextAlignRecord
 import dev.keliver.calls.compose.ui.text.style.TextDecoration as TextDecorationRecord
 import dev.keliver.calls.compose.ui.text.style.TextOverflow as TextOverflowRecord
-import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
@@ -223,7 +222,7 @@ private fun shapeRecord(v: Shape): ShapeRecord {
   // state read, so a recording that converts it (a draw or layer block) is made again when the theme changes. A host without the snapshot
   // (or a theme shape of another kind than rounded, which the snapshot has no entry for) is refused, never drawn as a rectangle.
   if (v is ShapeReference) {
-    val s = ThemeSnapshotState.current.shapes[v.name]
+    val s = v.themeCorners()
       ?: refuse(
         "a theme shape (`MaterialTheme.${v.name}`)",
         "this host sent no theme snapshot with it (an older host, or a shape that is not rounded); use RoundedCornerShape(...) with the dp the theme has",
