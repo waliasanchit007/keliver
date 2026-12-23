@@ -200,7 +200,7 @@ private fun pathEffectRecord(v: PathEffect): PathEffectRecord {
   return when (p.kind) {
     "corner" -> PathEffectRecord.cornerPathEffect(p.radius)
     "chain" -> PathEffectRecord.chainPathEffect(pathEffectRecord(p.outer!!), pathEffectRecord(p.inner!!))
-    else -> refuse("a dashPathEffect","the recorded calls have no form for a dash yet (its FloatArray does not cross); cornerPathEffect and chainPathEffect do")
+    else -> refuse("a dashPathEffect", "the recorded calls have no form for a dash yet (its FloatArray does not cross); cornerPathEffect and chainPathEffect do")
   }
 }
 

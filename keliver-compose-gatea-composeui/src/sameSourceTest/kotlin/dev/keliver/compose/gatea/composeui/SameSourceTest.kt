@@ -49,16 +49,16 @@ import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.foundation.lazy.LazyWindowSizing
 import dev.keliver.compose.gatea.composeui.samples.guest.AnimatedPanel as GuestAnimatedPanel
 import dev.keliver.compose.gatea.composeui.samples.guest.FrameClockPanel as GuestFrameClockPanel
-import dev.keliver.compose.gatea.composeui.samples.guest.InsertedModifierPanel as GuestInsertedModifierPanel
 import dev.keliver.compose.gatea.composeui.samples.guest.GradientBorders as GuestGradientBorders
+import dev.keliver.compose.gatea.composeui.samples.guest.InsertedModifierPanel as GuestInsertedModifierPanel
 import dev.keliver.compose.gatea.composeui.samples.guest.ItemDetail as GuestItemDetail
 import dev.keliver.compose.gatea.composeui.samples.guest.LongList as GuestLongList
 import dev.keliver.compose.gatea.composeui.samples.guest.SampleCard as GuestSampleCard
 import dev.keliver.compose.gatea.composeui.samples.guest.SampleOrders as GuestSampleOrders
 import dev.keliver.compose.gatea.composeui.samples.native.AnimatedPanel as NativeAnimatedPanel
 import dev.keliver.compose.gatea.composeui.samples.native.FrameClockPanel as NativeFrameClockPanel
-import dev.keliver.compose.gatea.composeui.samples.native.InsertedModifierPanel as NativeInsertedModifierPanel
 import dev.keliver.compose.gatea.composeui.samples.native.GradientBorders as NativeGradientBorders
+import dev.keliver.compose.gatea.composeui.samples.native.InsertedModifierPanel as NativeInsertedModifierPanel
 import dev.keliver.compose.gatea.composeui.samples.native.ItemDetail as NativeItemDetail
 import dev.keliver.compose.gatea.composeui.samples.native.SampleCard as NativeSampleCard
 import dev.keliver.compose.gatea.composeui.samples.native.SampleOrders as NativeSampleOrders
