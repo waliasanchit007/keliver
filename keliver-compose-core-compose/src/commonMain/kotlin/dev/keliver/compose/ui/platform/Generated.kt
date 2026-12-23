@@ -49,16 +49,6 @@ public val LocalAutofillManager: Any?
 public val LocalAutofillTree: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LocalClipboard` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalClipboard: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalClipboardManager` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalClipboardManager: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalCursorBlinkEnabled` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalCursorBlinkEnabled: Any?
@@ -82,11 +72,6 @@ public val LocalFontLoader: Any?
 @Deprecated("Keliver: `LocalGraphicsContext` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalGraphicsContext: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalHapticFeedback` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalHapticFeedback: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LocalInputModeManager` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
@@ -149,11 +134,6 @@ public val LocalProvidableLocaleList: Any?
 public val LocalScrollCaptureInProgress: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LocalSoftwareKeyboardController` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalSoftwareKeyboardController: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalSoundEffect` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalSoundEffect: Any?
@@ -167,11 +147,6 @@ public val LocalTextInputService: Any?
 @Deprecated("Keliver: `LocalTextToolbar` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalTextToolbar: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalUriHandler` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalUriHandler: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
@@ -189,6 +164,16 @@ public val LocalWindowInfo: Any?
 public val NoInspectorInfo: Any?
   get() = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `asAwtTransferable` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.ui.platform.ClipEntry.asAwtTransferable: Any?
+  get() = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `awtClipboard` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.ui.platform.Clipboard.awtClipboard: Any?
+  get() = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `isDebugInspectorInfoEnabled` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val isDebugInspectorInfoEnabled: Any?
@@ -198,21 +183,9 @@ public val isDebugInspectorInfoEnabled: Any?
 @dev.keliver.compose.KeliverErrorStub
 public interface AccessibilityManager
 
-@Deprecated("Keliver: `ClipEntry` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ClipEntry private constructor()
-
 @Deprecated("Keliver: `ClipMetadata` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ClipMetadata private constructor()
-
-@Deprecated("Keliver: `Clipboard` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface Clipboard
-
-@Deprecated("Keliver: `ClipboardManager` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface ClipboardManager
 
 @Deprecated("Keliver: `DefaultArchitectureComponentsOwner` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -322,10 +295,6 @@ public interface PlatformWindowInsets
 @dev.keliver.compose.KeliverErrorStub
 public class PlatformWindowInsetsProviderNode private constructor()
 
-@Deprecated("Keliver: `SoftwareKeyboardController` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SoftwareKeyboardController
-
 @Deprecated("Keliver: `SoundEffect` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface SoundEffect
@@ -337,10 +306,6 @@ public interface TextToolbar
 @Deprecated("Keliver: `TextToolbarStatus` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TextToolbarStatus private constructor()
-
-@Deprecated("Keliver: `UriHandler` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface UriHandler
 
 @Deprecated("Keliver: `ValueElement` (class in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

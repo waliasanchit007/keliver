@@ -1707,6 +1707,9 @@
     <property name="scaleX" type="kotlin.Float" />
     <property name="scaleY" type="kotlin.Float" />
   </modifier>
+  <modifier tag="76" type="dev.keliver.compose.core.GenZIndex1">
+    <property name="zIndex" type="kotlin.Float" />
+  </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="label" type="kotlin.String" />
     <property name="param" type="kotlin.String" />
@@ -1828,5 +1831,9 @@
   </modifier>
   <modifier tag="521" type="dev.keliver.compose.core.ExtraRevealBack">
     <property name="enabled" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="522" type="dev.keliver.compose.core.ExtraPlatformCommands">
+    <property name="commands" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property name="onReport" type="kotlin.Int" />
   </modifier>
 </schema>

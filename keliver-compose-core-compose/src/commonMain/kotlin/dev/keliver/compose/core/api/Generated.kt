@@ -22,7 +22,7 @@ public object ComposeApi {
 
 /**
  * What a bundle built against core's hand-written extras (core-extras.lock.json) needs of its host (MS4-23, design
- * §33.2): `dev.keliver.compose-manifest` writes `extras@8` into the bundle's signed `keliver.compose`, and a
+ * §33.2): `dev.keliver.compose-manifest` writes `extras@9` into the bundle's signed `keliver.compose`, and a
  * host whose declared extras level is below [LEVEL] refuses the bundle. Do not reference [MANIFEST_ITEM] from other code.
  */
 public object ExtrasApi {
@@ -30,8 +30,8 @@ public object ExtrasApi {
   public const val KEY: String = "extras"
 
   /** The level of the extras lock these stubs were generated at. */
-  public const val LEVEL: Int = 8
+  public const val LEVEL: Int = 9
 
   /** The item the manifest step reads. */
-  public const val MANIFEST_ITEM: String = "keliver.compose[extras@8]"
+  public const val MANIFEST_ITEM: String = "keliver.compose[extras@9]"
 }

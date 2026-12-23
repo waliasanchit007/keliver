@@ -35,6 +35,9 @@ import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
+import dev.keliver.compose.core.compose.ExtraPlatformCommandsImpl
+import dev.keliver.compose.ui.platform.PlatformCommandsProxy
+import dev.keliver.compose.ui.platform.PlatformHolder
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
@@ -360,7 +363,7 @@ internal object StaleModifierEvents {
  * Outside composition (a hand-written stub that has not moved to [rememberModifierEvents]) a remote
  * element's object is sent unbound, and an element that needs a host feature is sent as if the host had it.
  */
-public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = null)
+public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = emptyList())
 
 /**
  * The generated stubs' split (MS4-44), in the stub's composition: as [splitModifierEvents], and also
@@ -472,7 +475,17 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     if (scope.carrier == null) scope.carrier = claim
     if (scope.carrier === claim) manager = scope.proxy
   }
-  if (!needsFeature && !hasRemote && manager == null) return split(modifier, features = null, append = null, scope = gestureScope, generations = generations)
+  // The platform locals' commands (design §46): the same choice of carrier, for a second object that needs no host feature (the
+  // extras level gates it). null until a screen asks a platform local.
+  val platformScope = PlatformHolder.published[currentComposer]
+  var platform: PlatformCommandsProxy? = null
+  if (platformScope != null) {
+    platformScope.epoch // a carrier left: whoever composes next may take over
+    val claim = remember(platformScope) { PlatformHolder.Claim(platformScope) }
+    if (platformScope.carrier == null) platformScope.carrier = claim
+    if (platformScope.carrier === claim) platform = platformScope.proxy
+  }
+  if (!needsFeature && !hasRemote && manager == null && platform == null) return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   // The objects whose commands the focus feature carries (a host without it never acknowledges them).
@@ -487,6 +500,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     remotes += manager.remote
     focusRemotes += manager.remote
   }
+  if (platform != null) remotes += platform.remote
   for (remote in remotes) {
     key(remote) {
       remote.bind()
@@ -507,12 +521,16 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     for (remote in focusRemotes) DropCommandsOnce(remote)
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
-  val append = if (manager != null && focus) {
-    ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
+  val append = ArrayList<ModifierRemoteElement>(2)
+  if (manager != null && focus) {
+    append += ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
       ExtraFocusManagerImpl(manager = wire, onReport = handle)
     }, onFailed = manager.reports::say)
-  } else {
-    null
+  }
+  if (platform != null) {
+    append += ModifierRemoteElement(null, "PlatformCommands", platform.remote, factory = { wire, handle ->
+      ExtraPlatformCommandsImpl(commands = wire, onReport = handle)
+    }, onFailed = platform.reports::say)
   }
   return split(modifier, features, append, gestureScope, generations)
 }
@@ -564,12 +582,12 @@ private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
 private fun split(
   modifier: Modifier,
   features: Set<String>?,
-  append: ModifierRemoteElement?,
+  append: List<ModifierRemoteElement>,
   scope: CoroutineScope? = null,
   // U64 (6): null outside composition (splitModifierEvents keeps nothing between calls: every slot is generation 0 then).
   generations: ChainGenerations? = null,
 ): SplitModifier {
-  if (!chainHasEvents(modifier, append != null)) {
+  if (!chainHasEvents(modifier, append.isNotEmpty())) {
     generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
     return SplitModifier(modifier, null)
   }
@@ -625,7 +643,7 @@ private fun split(
           for (a in acks) {
             val seq = a shr 2
             when (a and 3) {
-              1 -> failed[seq] = "the host could not run the command (a focus target no element has taken yet?)"
+              1 -> failed[seq] = "the host could not run the command (a focus target no element has taken yet, or a keyboard, link, clipboard or haptic request this host refused?)"
               2 -> cancelled += seq
               else -> done[seq] = JsonNull
             }
@@ -682,7 +700,7 @@ private fun split(
       else -> e
     }
   }
-  if (append != null) out = out then remote(append)
+  for (e in append) out = out then remote(e)
   gens.finish(lambdas.size)
   return SplitModifier(out) { handle ->
     if (handle < 0) {

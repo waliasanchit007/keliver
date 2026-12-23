@@ -6,7 +6,7 @@ Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, an
 
 **Depend on:** `dev.keliver:keliver-compose-core-compose`. Always present.
 
-Widgets: 101 (overloads: 125). Modifiers: 55 (overloads: 75). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 101 (overloads: 125). Modifiers: 56 (overloads: 76). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
@@ -256,6 +256,10 @@ Widgets: 101 (overloads: 125). Modifiers: 55 (overloads: 75). Write them exactly
 
 - `Modifier.maskBorder(border: BorderStroke, shape: Shape)` (in `CarouselItemScope`) — Draw a border on the composable using the given shape, taking into account the item's size in the cross axis and mask in the main axis.
 - `Modifier.maskClip(shape: Shape)` (in `CarouselItemScope`) — Clips the composable to the given shape, taking into account the item's size in the cross axis and mask in the main axis.
+
+### `import dev.keliver.compose.ui.*`
+
+- `Modifier.zIndex(zIndex: Float)` — Creates a modifier that controls the drawing order for the children of the same layout parent.
 
 ### `import dev.keliver.compose.ui.draw.*`
 

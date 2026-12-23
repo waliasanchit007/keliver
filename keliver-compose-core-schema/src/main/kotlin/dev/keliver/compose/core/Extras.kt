@@ -624,3 +624,23 @@ public data class ExtraEntryKind(
 public data class ExtraRevealBack(
   val enabled: Boolean = true,
 )
+
+/*
+ * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §46), extras level 9. `LocalSoftwareKeyboardController`,
+ * `LocalUriHandler`, `LocalClipboardManager`, `LocalClipboard` (setting text) and `LocalHapticFeedback` are ONE remote
+ * object per guest composition, built like the focus manager's: the guest's proxy sends its commands in its wire, the
+ * host runs each once on ITS OWN locals (so an app restricts links by providing its own `LocalUriHandler` around the
+ * content) and acknowledges it. A command that fails on the host (a refused link, no keyboard) is told as failed and
+ * said once by the guest; it is never thrown into the host. No host feature: the extras level gates it (§33.2).
+ */
+
+/**
+ * The guest's platform commands: one proxy per guest composition, carried by one widget of that composition (the
+ * oldest one alive), whose renderer runs the commands on the host's platform locals. Structure only; screens never
+ * name it.
+ */
+@Modifier(522)
+public data class ExtraPlatformCommands(
+  val commands: dev.keliver.compose.remote.RemoteObjectWire,
+  val onReport: Int,
+)

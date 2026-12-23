@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 8,
+  "level": 9,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -878,6 +878,24 @@
           "type": "kotlin.Boolean",
           "since": 8,
           "default": true
+        }
+      }
+    },
+    "522": {
+      "name": "ExtraPlatformCommands",
+      "since": 9,
+      "members": {
+        "property:commands": {
+          "name": "commands",
+          "type": "dev.keliver.compose.remote.RemoteObjectWire",
+          "since": 9,
+          "default": false
+        },
+        "property:onReport": {
+          "name": "onReport",
+          "type": "kotlin.Int",
+          "since": 9,
+          "default": false
         }
       }
     }

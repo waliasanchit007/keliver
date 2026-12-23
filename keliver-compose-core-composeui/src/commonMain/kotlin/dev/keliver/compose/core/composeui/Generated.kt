@@ -153,6 +153,7 @@ import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
+import dev.keliver.compose.core.modifier.ExtraPlatformCommands
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraRevealBack
@@ -6304,6 +6305,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraRevealsPrepared(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealsPrepared) {}
   override fun ExtraEntryKind(value: @Composable (Modifier) -> Unit, modifier: ExtraEntryKind) {}
   override fun ExtraRevealBack(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealBack) {}
+  override fun ExtraPlatformCommands(value: @Composable (Modifier) -> Unit, modifier: ExtraPlatformCommands) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6420,6 +6422,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraRevealsPrepared -> m.applyExtraRevealsPrepared(e, owner)
         is ExtraEntryKind -> m.applyExtraEntryKind(e, owner)
         is ExtraRevealBack -> m.applyExtraRevealBack(e, owner)
+        is ExtraPlatformCommands -> m.applyExtraPlatformCommands(e, owner)
         else -> m
       }
     }

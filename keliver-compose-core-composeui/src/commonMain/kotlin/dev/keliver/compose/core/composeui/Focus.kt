@@ -149,7 +149,7 @@ internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
  * (`-1 - (seq * 4 + kind)`, kind 0 ran, 1 failed, 2 cancelled), then [handle]. A failed command (a
  * request to a requester no element has taken) is told as failed, so the guest can say so.
  */
-private fun acknowledge(handle: Int, owner: GeneratedWidget?): (RemoteReport) -> Unit = { report ->
+internal fun acknowledge(handle: Int, owner: GeneratedWidget?): (RemoteReport) -> Unit = { report ->
   val sink = owner?.modifierEventSink
   if (sink != null && (report.done.isNotEmpty() || report.failed.isNotEmpty() || report.cancelled.isNotEmpty())) {
     for (s in report.done.keys) sink(-1 - s * 4)
