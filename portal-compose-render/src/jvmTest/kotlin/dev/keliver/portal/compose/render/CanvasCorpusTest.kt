@@ -408,6 +408,7 @@ class CanvasCorpusTest {
     // MS4-51b (PR #523): + 1 hand sample (PerFrameTriplePanel, per-frame lambdas: RawCode).
     // Review of #576: + 4 samples (the brush modifiers' defaults and explicit ones): the canvas reads a kept static `Brush.…Gradient(…)` (BrushSource)
     // and draws it, so all four draw and equal (246 -> 250), 626 samples. The exemptions are keyed by the sample's id, which does not shift.
-    const val EXPECTED_TOTALS = "626 samples: {K11 event=1, RawCode=294, drawn and equal=250, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    // Design §46: + the two `combinedClickable` samples, RawCode as the other click samples are (`{ }`, a `Role`).
+    const val EXPECTED_TOTALS = "628 samples: {K11 event=1, RawCode=296, drawn and equal=250, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
   }
 }
