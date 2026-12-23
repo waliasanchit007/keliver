@@ -357,6 +357,43 @@ class TemplateCachedFrameHostTest {
     }
   }
 
+  @Test fun theRecorderFollowsTheRouteWhenItChanges() {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      val wiring = wiringOver(store, FrameStartMode.CacheFirst)
+      var route by mutableStateOf<String?>("r1")
+      var observer: FrameObserver? = null
+      var tap: FrameTap? = null
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp), route = route) { _, o, t ->
+              observer = o
+              tap = t
+              val listening = FrameListening { !o.finished }
+              CompositionLocalProvider(LocalFrameListening provides listening) { feed.children.Render() }
+            }
+          }
+        }
+      }
+      settle()
+      // The deep link is re-delivered: the view's route is now r2, and the screen that draws is r2's.
+      runOnUiThread { route = "r2" }
+      settle()
+      runOnUiThread { feed.attach(checkNotNull(tap)) }
+      feed(feed, batches)
+      runOnUiThread { checkNotNull(observer).laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    fun stored(route: String) = (store.read("app", FrameKey(release, "engine", "1", "schema", route, "configuration", "variant")) as? FrameRead.Hit)?.frame
+    assertNotNull(stored("r2"), "the frame is filed under the route that drew it")
+    assertNull(stored("r1"), "not under the route the view started with")
+  }
+
   @Test fun theInventoryListWithItsSearchFieldIsRecorded() {
     val store = newStore()
     val batches = batchesOf { InventoryScreen(inventoryBindings) }

@@ -752,8 +752,9 @@ internal fun CachedFirstFrame(
   route: String? = null,
   live: @Composable (backEnabled: Boolean, observer: FrameObserver, tap: FrameTap) -> Unit,
 ) {
-  val late = remember(wiring) { LateHostedWidgets() }
-  val recorder = remember(wiring) {
+  // The recorder follows the route (a re-delivered deep link changes it): a frame is filed under the route of the screen that drew it.
+  val late = remember(wiring, route) { LateHostedWidgets() }
+  val recorder = remember(wiring, route) {
     FrameRecorder(
       rules = wiring.rules,
       store = wiring.store,
@@ -795,7 +796,7 @@ internal fun CachedFirstFrame(
       onHandOff = { wiring.report("handOff:${it.name}") },
     )
   }
-  val tap = remember(state) { CompositeFrameTap(recordingTap, state) }
+  val tap = remember(state, recordingTap) { CompositeFrameTap(recordingTap, state) }
   val mode = wiring.startMode
   val lookup = wiring.lookup
   val cached = wiring.cachedReleaseOrNull()
