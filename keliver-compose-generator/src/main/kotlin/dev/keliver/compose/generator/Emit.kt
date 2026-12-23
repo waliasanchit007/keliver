@@ -1682,11 +1682,14 @@ class Emitter(
           is DefaultsMirror.Member.Reference -> {
             val (type, value) = when (m.type.fq) {
               "androidx.compose.ui.graphics.Color" -> "dev.keliver.compose.ui.graphics.Color" to "dev.keliver.compose.ui.graphics.Color.reference(\"$simple.${m.name}\")"
+              TypeMap.WINDOW_INSETS -> "dev.keliver.compose.foundation.layout.WindowInsets" to "dev.keliver.compose.foundation.layout.hostDefaultsInsets(\"$simple.${m.name}\")"
               else -> "dev.keliver.compose.ui.graphics.Shape" to "dev.keliver.compose.ui.graphics.ShapeReference.of(\"$simple.${m.name}\")"
             }
             sb.append("  /** A reference: the host reads `$simple.${m.name}` where the widget renders. */\n")
             // rv-417 M1: `@Composable` only where Compose's getter is (a constant shape reads outside composition, as in Compose).
-            val composable = if (m.composable) "    @androidx.compose.runtime.Composable\n" else ""
+            val composable = (if (m.composable) "    @androidx.compose.runtime.Composable\n" else "") +
+              // The insets' constructor by name is a generated-API member.
+              (if (m.type.fq == TypeMap.WINDOW_INSETS) "    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n" else "")
             sb.append(propertyDeprecation(m.deprecated))
             sb.append("  public val ${m.name}: $type\n$composable    get() = $value\n\n")
           }

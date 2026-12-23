@@ -213,6 +213,7 @@
     "androidx.compose.material3.NavigationBarItem@RowScope(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)",
     "androidx.compose.foundation.layout.windowInsetsPadding(insets)",
     "androidx.compose.foundation.layout.consumeWindowInsets(insets)",
+    "androidx.compose.foundation.layout.consumeWindowInsets(paddingValues)",
     "androidx.compose.foundation.layout.windowInsetsTopHeight(insets)",
     "androidx.compose.foundation.layout.windowInsetsBottomHeight(insets)",
     "androidx.compose.foundation.layout.windowInsetsStartWidth(insets)",

@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -33,16 +35,22 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsPanel as GuestInsetsPanel
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsScaffold as GuestInsetsScaffold
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsSheet as GuestInsetsSheet
+import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsValues as GuestInsetsValues
 import dev.keliver.compose.core.composeui.windowinsets.native.InsetsPanel as NativeInsetsPanel
 import dev.keliver.compose.core.composeui.windowinsets.native.InsetsScaffold as NativeInsetsScaffold
 import dev.keliver.compose.core.composeui.windowinsets.native.InsetsSheet as NativeInsetsSheet
+import dev.keliver.compose.core.composeui.windowinsets.native.InsetsValues as NativeInsetsValues
+import dev.keliver.compose.foundation.layout.WindowInsetsCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 /**
  * Window insets as in Compose (docs/COMPOSE_GENERATOR_DESIGN.md §46). A guest DESCRIBES an inset and the host's own Compose resolves it,
@@ -134,6 +142,34 @@ class WindowInsetsTest {
     assertEquals(wireBefore, wireAfter, "the keyboard's animation sends no message between the host and the guest")
   }
 
+  /** A name this host does not know (a newer guest's) is zero insets and is reported; the screen still draws. */
+  @OptIn(RedwoodCodegenApi::class, KeliverGeneratedApi::class)
+  @Test fun anUnknownInsetNameIsZeroAndNeverThrown() = runComposeUiTest {
+    val reported = mutableListOf<String>()
+    val before = GeneratedMismatches.sink
+    GeneratedMismatches.reset()
+    GeneratedMismatches.sink = { reported += it }
+    try {
+      val unknown = WindowInsetsCodec.fromJson(Json.parseToJsonElement("""{"union":["futureInset",[0,3,0,0]]}"""))
+      var top = -1
+      var left = -1
+      setContent {
+        Theme(0) {
+          val resolved = unknown.toCompose()
+          top = resolved.getTop(LocalDensity.current)
+          left = resolved.getLeft(LocalDensity.current, LocalLayoutDirection.current)
+        }
+      }
+      waitForIdle()
+      assertEquals(3, top)
+      assertEquals(0, left)
+      assertEquals(1, reported.size, reported.joinToString())
+    } finally {
+      GeneratedMismatches.sink = before
+      GeneratedMismatches.reset()
+    }
+  }
+
   /** A sheet's scene (its popup layer included) at a keyboard of 50 px, on one side. */
   private fun sheetPicture(zero: Boolean, guest: Boolean): ImageBitmap {
     var image: ImageBitmap? = null
@@ -164,23 +200,47 @@ class WindowInsetsTest {
     assertTrue(differingPixels(natives[0], natives[1], "window-insets/sheet-insets-move.png") > 0, "the sheet's content insets change the native picture")
   }
 
-  @Test fun aScaffoldConsumesTheInsetsOfItsContentAsInCompose() {
+  @Test fun theDefaultsInsetsAndAsPaddingValuesDrawTheSamePixelsAtEachKeyboardHeight() {
+    var native: List<ImageBitmap> = emptyList()
+    runComposeUiTest { native = pictures(null) { NativeInsetsValues() } }
+    var guest: List<ImageBitmap> = emptyList()
+    runComposeUiTest {
+      val host = guestOnHost { GuestInsetsValues() }
+      hosts += host
+      guest = pictures(host) { }
+    }
+    HEIGHTS.indices.forEach { i ->
+      saveImage("window-insets/values-${HEIGHTS[i]}-native.png", native[i])
+      saveImage("window-insets/values-${HEIGHTS[i]}-guest.png", guest[i])
+      assertEquals(
+        0,
+        differingPixels(native[i], guest[i], "window-insets/values-${HEIGHTS[i]}-diff.png"),
+        "pixels that differ between native Compose and the guest, keyboard at ${HEIGHTS[i]} px",
+      )
+    }
+    assertTrue(differingPixels(native[0], native[2], "window-insets/values-ime-moves.png") > 0, "the keyboard moves the native picture")
+  }
+
+  /** A Scaffold pads and does not consume: the content consumes, at each keyboard height, as in Compose. */
+  @Test fun aScaffoldPadsItsContentAndTheContentConsumesAsInCompose() {
     listOf(true, false).forEach { contentInsets ->
-      var native: ImageBitmap? = null
-      runComposeUiTest { native = pictures(null) { NativeInsetsScaffold(contentInsets) }.first() }
-      var guest: ImageBitmap? = null
+      var native: List<ImageBitmap> = emptyList()
+      runComposeUiTest { native = pictures(null) { NativeInsetsScaffold(contentInsets) } }
+      var guest: List<ImageBitmap> = emptyList()
       runComposeUiTest {
         val host = guestOnHost { GuestInsetsScaffold(contentInsets) }
         hosts += host
-        guest = pictures(host) { }.first()
+        guest = pictures(host) { }
       }
-      saveImage("window-insets/scaffold-$contentInsets-native.png", native!!)
-      saveImage("window-insets/scaffold-$contentInsets-guest.png", guest!!)
-      assertEquals(
-        0,
-        differingPixels(native!!, guest!!, "window-insets/scaffold-$contentInsets-diff.png"),
-        "pixels that differ between native Compose and the guest (contentWindowInsets zero: $contentInsets)",
-      )
+      HEIGHTS.indices.forEach { i ->
+        saveImage("window-insets/scaffold-$contentInsets-${HEIGHTS[i]}-native.png", native[i])
+        saveImage("window-insets/scaffold-$contentInsets-${HEIGHTS[i]}-guest.png", guest[i])
+        assertEquals(
+          0,
+          differingPixels(native[i], guest[i], "window-insets/scaffold-$contentInsets-${HEIGHTS[i]}-diff.png"),
+          "pixels that differ between native Compose and the guest (contentWindowInsets zero: $contentInsets, keyboard ${HEIGHTS[i]} px)",
+        )
+      }
     }
   }
 }

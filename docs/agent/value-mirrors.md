@@ -110,6 +110,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `WindowInsets` — class; function
 - `WindowInsetsSides` — class
 - `add` — extension function on `WindowInsets`
+- `asPaddingValues` — extension function on `WindowInsets`
 - `captionBar` — extension property on `WindowInsets.Companion`
 - `displayCutout` — extension property on `WindowInsets.Companion`
 - `exclude` — extension function on `WindowInsets`
@@ -236,6 +237,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `RadioButtonColors` — class
 - `RadioButtonDefaults` — object
 - `RichTooltipColors` — class
+- `ScaffoldDefaults` — object
 - `SearchBarColors` — class
 - `SearchBarDefaults` — object
 - `SegmentedButtonColors` — class

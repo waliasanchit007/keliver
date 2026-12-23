@@ -155,6 +155,10 @@ public value class WindowInsetsSides internal constructor(internal val value: In
   }
 }
 
+/** A `*Defaults` inset by name (`TopAppBarDefaults.windowInsets`): the host reads Compose's own member, so `.only(…)` and `.exclude(…)` work. */
+@KeliverGeneratedApi
+public fun hostDefaultsInsets(member: String): WindowInsets = DescribedInsets(InsetsSpec.Named(member))
+
 // ---- the window's own insets: composable properties of the companion, as in Compose ----
 
 private fun named(name: String): WindowInsets = DescribedInsets(InsetsSpec.Named(name))
@@ -226,22 +230,25 @@ public infix fun WindowInsets.union(insets: WindowInsets): WindowInsets = Descri
 @Stable
 public infix fun WindowInsets.only(sides: WindowInsetsSides): WindowInsets = DescribedInsets(InsetsSpec.Only(spec, sides.value))
 
-/** Compose's `WindowInsets.asPaddingValues()`: padding as numbers is the host's measurement, which a guest cannot read. */
-@Deprecated(
-  "Keliver: `asPaddingValues` turns a window inset into numbers, which the host measures (and animates, for the keyboard); a guest cannot read them and stay correct. " +
-    "Pass the WindowInsets itself (`Modifier.windowInsetsPadding(insets)`, `contentWindowInsets = insets`), or use `Modifier.windowInsetsPadding` on the list (docs/COMPOSE_GENERATOR_DESIGN.md §46).",
-  level = DeprecationLevel.ERROR,
-)
-@KeliverErrorStub
+/**
+ * Compose's `WindowInsets.asPaddingValues()`: a padding the host resolves, for `contentPadding = …` and `Modifier.padding(…)`. It
+ * ignores consumption, as Compose's does. Its numbers cannot be read in a guest (reading one throws with the reason).
+ */
 @Composable
-public fun WindowInsets.asPaddingValues(): Nothing = throw UnsupportedOperationException()
+public fun WindowInsets.asPaddingValues(): PaddingValues = InsetsPaddingValues(this)
 
 /** Compose's `WindowInsets.asPaddingValues(density)`. */
 @Deprecated(READS_AS_NUMBER, level = DeprecationLevel.ERROR)
 @KeliverErrorStub
 public fun WindowInsets.asPaddingValues(density: Any?): Nothing = throw UnsupportedOperationException()
 
-/** The wire: a name (`"ime"`), `[l,t,r,b]` (pixels), `{"dp":[l,t,r,b]}`, `{"only":[x,bits]}`, `{"union":[a,b]}`, `{"add":[a,b]}`, `{"exclude":[a,b]}`. */
+/**
+ * The wire: a name (`"ime"`, or a `*Defaults` member such as `"TopAppBarDefaults.windowInsets"`), `[l,t,r,b]` (pixels),
+ * `{"dp":[l,t,r,b]}`, `{"only":[x,bits]}`, `{"union":[a,b]}`, `{"add":[a,b]}`, `{"exclude":[a,b]}`; a `PaddingValues` of an inset
+ * is `{"ins":<this>}`. A new name or form is a new version (a host that does not know it draws zero insets and says so).
+ *
+ * @form window-insets v1
+ */
 @OptIn(KeliverGeneratedApi::class)
 public object WindowInsetsCodec : JsonCodec<WindowInsets>("dev.keliver.compose.WindowInsets") {
   override fun toJson(value: WindowInsets): JsonElement = write(value.spec)

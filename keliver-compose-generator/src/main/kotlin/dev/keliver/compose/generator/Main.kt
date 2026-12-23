@@ -366,10 +366,14 @@ fun generate(
   for (d in decls.filter { config.windowInsets }) {
     for (p in d.params) {
       if (p.type.fq == TypeMap.WINDOW_INSETS && !p.type.nullable && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
+        // The `*Defaults` member it names (`TopAppBarDefaults.windowInsets`) is a value a screen can write too: registered here,
+        // because the scan of the default texts below sees the marker.
+        defaults.resolve(p.defaultText!!, d.imports, d.pkg)
         p.hostDefaultText = p.defaultText
         p.defaultText = TypeMap.WINDOW_INSETS_DEFAULT
       } else if (d.kind == DeclKind.WIDGET && TypeMap.isInsetsLambda(p.type) && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
         // The host's default is Compose's lambda; `insetsDefault` types it as the composable one the elvis needs.
+        defaults.resolve(p.defaultText!!, d.imports, d.pkg)
         p.hostDefaultText = "dev.keliver.compose.core.composeui.insetsDefault(${p.defaultText})"
         p.defaultText = TypeMap.WINDOW_INSETS_LAMBDA_DEFAULT
       }

@@ -4082,6 +4082,12 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
     if (subtitleContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(subtitleContentColor)
     return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(15, args))
   }
+
+  /** A reference: the host reads `TopAppBarDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("TopAppBarDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
@@ -4513,10 +4519,6 @@ public class RippleConfiguration private constructor()
 @Deprecated("Keliver: `RippleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object RippleDefaults
-
-@Deprecated("Keliver: `ScaffoldDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object ScaffoldDefaults
 
 @Deprecated("Keliver: `SearchBarScrollBehavior` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

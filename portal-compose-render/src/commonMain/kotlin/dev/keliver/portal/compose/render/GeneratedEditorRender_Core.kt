@@ -1832,22 +1832,23 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "maskBorder#70" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; scopes.find<dev.keliver.compose.material3.carousel.CarouselItemScope>(null)?.run { m.maskBorder(border = border, shape = shape) } }
     "windowInsetsPadding#76" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsPadding(insets = insets) }
     "consumeWindowInsets#77" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.consumeWindowInsets(insets = insets) }
-    "windowInsetsTopHeight#78" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsTopHeight(insets = insets) }
-    "windowInsetsBottomHeight#79" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsBottomHeight(insets = insets) }
-    "windowInsetsStartWidth#80" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsStartWidth(insets = insets) }
-    "windowInsetsEndWidth#81" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsEndWidth(insets = insets) }
-    "statusBarsPadding#82" -> m.statusBarsPadding()
-    "navigationBarsPadding#83" -> m.navigationBarsPadding()
-    "systemBarsPadding#84" -> m.systemBarsPadding()
-    "imePadding#85" -> m.imePadding()
-    "safeDrawingPadding#86" -> m.safeDrawingPadding()
-    "safeContentPadding#87" -> m.safeContentPadding()
-    "safeGesturesPadding#88" -> m.safeGesturesPadding()
-    "displayCutoutPadding#89" -> m.displayCutoutPadding()
-    "captionBarPadding#90" -> m.captionBarPadding()
-    "waterfallPadding#91" -> m.waterfallPadding()
-    "systemGesturesPadding#92" -> m.systemGesturesPadding()
-    "mandatorySystemGesturesPadding#93" -> m.mandatorySystemGesturesPadding()
+    "consumeWindowInsets#78" -> run { val paddingValues = a.value("paddingValues", dev.keliver.compose.foundation.layout.PaddingValuesCodec) ?: return null; m.consumeWindowInsets(paddingValues = paddingValues) }
+    "windowInsetsTopHeight#79" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsTopHeight(insets = insets) }
+    "windowInsetsBottomHeight#80" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsBottomHeight(insets = insets) }
+    "windowInsetsStartWidth#81" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsStartWidth(insets = insets) }
+    "windowInsetsEndWidth#82" -> run { val insets = a.value("insets", dev.keliver.compose.foundation.layout.WindowInsetsCodec) ?: return null; m.windowInsetsEndWidth(insets = insets) }
+    "statusBarsPadding#83" -> m.statusBarsPadding()
+    "navigationBarsPadding#84" -> m.navigationBarsPadding()
+    "systemBarsPadding#85" -> m.systemBarsPadding()
+    "imePadding#86" -> m.imePadding()
+    "safeDrawingPadding#87" -> m.safeDrawingPadding()
+    "safeContentPadding#88" -> m.safeContentPadding()
+    "safeGesturesPadding#89" -> m.safeGesturesPadding()
+    "displayCutoutPadding#90" -> m.displayCutoutPadding()
+    "captionBarPadding#91" -> m.captionBarPadding()
+    "waterfallPadding#92" -> m.waterfallPadding()
+    "systemGesturesPadding#93" -> m.systemGesturesPadding()
+    "mandatorySystemGesturesPadding#94" -> m.mandatorySystemGesturesPadding()
     else -> null
   }
 }

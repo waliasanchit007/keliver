@@ -129,7 +129,11 @@ fun InsetsSheet(zero: Boolean) {
   }
 }
 
-/** A Scaffold under the system bars: its content's insets are consumed, so a `systemBarsPadding` below it adds nothing. */
+/**
+ * A Scaffold under the system bars. Compose's Scaffold does NOT consume the insets it turns into padding: the content says so,
+ * with `consumeWindowInsets(padding)` (Compose's own sample), or a `systemBarsPadding` below it pads a second time. The left half
+ * does not consume, the right half is the standard line with the keyboard on top.
+ */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun InsetsScaffold(contentInsets: Boolean) {
@@ -137,7 +141,10 @@ fun InsetsScaffold(contentInsets: Boolean) {
     contentWindowInsets = if (contentInsets) WindowInsets(0) else WindowInsets.safeDrawing,
     topBar = { Box(Modifier.fillMaxWidth().height(20.dp).background(Color.Red)) },
     content = { padding ->
-      Box(Modifier.padding(padding).fillMaxSize().systemBarsPadding().background(Color.Blue)) { Text("x") }
+      Row(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).padding(padding).fillMaxSize().systemBarsPadding().background(Color.Blue)) { Text("x") }
+        Box(Modifier.weight(1f).padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding().background(Color.Green))
+      }
     },
   )
 }

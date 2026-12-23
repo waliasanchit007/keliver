@@ -17,6 +17,7 @@ import dev.keliver.compose.core.compose.GenColumn1
 import dev.keliver.compose.core.compose.GenColumnScopeAlign1Impl
 import dev.keliver.compose.core.compose.GenColumnScopeWeight1Impl
 import dev.keliver.compose.core.compose.GenConsumeWindowInsets1Impl
+import dev.keliver.compose.core.compose.GenConsumeWindowInsets2Impl
 import dev.keliver.compose.core.compose.GenDefaultMinSize1Impl
 import dev.keliver.compose.core.compose.GenDisplayCutoutPadding1Impl
 import dev.keliver.compose.core.compose.GenFillMaxHeight1Impl
@@ -523,6 +524,13 @@ public fun dev.keliver.compose.ui.Modifier.consumeWindowInsets(
 ): dev.keliver.compose.ui.Modifier {
   return then(GenConsumeWindowInsets1Impl(insets = insets))
 }
+/** Consume [paddingValues] as insets as if the padding was added irrespective of insets. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.consumeWindowInsets(
+  paddingValues: dev.keliver.compose.foundation.layout.PaddingValues,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenConsumeWindowInsets2Impl(paddingValues = paddingValues))
+}
 /** Sets the height to that of [insets] at the [top][WindowInsets.getTop] of the screen. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.windowInsetsTopHeight(
@@ -847,10 +855,6 @@ public fun dev.keliver.compose.foundation.layout.PaddingValues.calculateEndPaddi
 @Deprecated("Keliver: `calculateStartPadding` (function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.foundation.layout.PaddingValues.calculateStartPadding(layoutDirection: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `consumeWindowInsets` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.consumeWindowInsets(paddingValues: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `fitInside` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

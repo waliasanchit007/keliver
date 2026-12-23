@@ -138,6 +138,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `clickable(enabled,onClickLabel,role,interactionSource,onClick)` | modifier | full | 2 | not crossing (an error stub): onClickLabel: kotlin.String?; role: androidx.compose.ui.semantics.Role?; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `clip(shape)` | modifier | full | 1 | no optional parameter: one sample |
 | `consumeWindowInsets(insets)` | modifier | full | 1 | no optional parameter: one sample |
+| `consumeWindowInsets(paddingValues)` | modifier | full | 1 | no optional parameter: one sample |
 | `defaultMinSize(minWidth,minHeight)` | modifier | full | 2 |  |
 | `displayCutoutPadding()` | modifier | full | 1 | no optional parameter: one sample |
 | `fillMaxHeight(fraction)` | modifier | full | 2 |  |
@@ -341,4 +342,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors; not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 
-335 entries: 305 full, 10 partial, 0 defaults only, 20 none (each with its reason); 0 uncovered (no sample and no reason).
+336 entries: 306 full, 10 partial, 0 defaults only, 20 none (each with its reason); 0 uncovered (no sample and no reason).

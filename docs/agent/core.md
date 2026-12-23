@@ -6,7 +6,7 @@ Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, an
 
 **Depend on:** `dev.keliver:keliver-compose-core-compose`. Always present.
 
-Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 93). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 94). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
@@ -197,6 +197,7 @@ Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 93). Write them exactly
 - `Modifier.aspectRatio(ratio: Float, matchHeightConstraintsFirst: Boolean = false)` — Attempts to size the content to match a specified aspect ratio by trying to match one of the incoming constraints in the following order: Constraints.maxWidth, Constrain…
 - `Modifier.captionBarPadding()` — Adds padding to accommodate the caption barWindowInsets.Companion.captionBar insets.
 - `Modifier.consumeWindowInsets(insets: WindowInsets)` — Consume insets that haven't been consumed yet by other insets Modifiers similar to windowInsetsPadding without adding any padding.
+- `Modifier.consumeWindowInsets(paddingValues: PaddingValues)` — Consume paddingValues as insets as if the padding was added irrespective of insets.
 - `Modifier.defaultMinSize(minWidth: Dp = Dp.Unspecified, minHeight: Dp = Dp.Unspecified)` — Constrain the size of the wrapped layout only when it would be otherwise unconstrained: the minWidth and minHeight constraints are only applied when the incoming corresp…
 - `Modifier.displayCutoutPadding()` — Adds padding to accommodate the display cutoutWindowInsets.Companion.displayCutout.
 - `Modifier.fillMaxHeight(fraction: Float = 1f)` — Have the content fill (possibly only partially) the Constraints.maxHeight of the incoming measurement constraints, by setting the minimum heightConstraints.minHeight and…

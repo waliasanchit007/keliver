@@ -20,6 +20,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -322,6 +323,9 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
 public fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
   // MS4-09: Scaffold's innerPadding, resolved in the slot that was passed it (Slots.kt); none in scope: reported, zero padding.
   resolveHostPadding(handle)
+} else if (this is dev.keliver.compose.foundation.layout.InsetsPaddingValues) {
+  // §46: Compose's own `asPaddingValues()` of the described inset: read at layout, so the keyboard's animation moves it.
+  insets.toCompose().asPaddingValues()
 } else {
   PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
 }

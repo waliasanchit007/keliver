@@ -36,6 +36,16 @@ import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.waterfall
+import androidx.compose.material3.BottomAppBarDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.DrawerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationRailDefaults
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import dev.keliver.RedwoodCodegenApi
@@ -60,6 +70,7 @@ public fun K_WindowInsets.toInsetsLambda(): @Composable () -> WindowInsets = { t
 @RedwoodCodegenApi
 public fun insetsDefault(default: @Composable () -> WindowInsets): @Composable () -> WindowInsets = default
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun resolveInsets(spec: InsetsSpec): WindowInsets = when (spec) {
   is InsetsSpec.Named -> when (spec.name) {
@@ -76,6 +87,16 @@ internal fun resolveInsets(spec: InsetsSpec): WindowInsets = when (spec) {
     "waterfall" -> WindowInsets.waterfall
     "safeDrawing" -> WindowInsets.safeDrawing
     "safeContent" -> WindowInsets.safeContent
+    // A `*Defaults` member a screen names (`TopAppBarDefaults.windowInsets`): Compose's own, so `.only(…)` and `.exclude(…)` work.
+    "ScaffoldDefaults.contentWindowInsets" -> ScaffoldDefaults.contentWindowInsets
+    "TopAppBarDefaults.windowInsets" -> TopAppBarDefaults.windowInsets
+    "BottomAppBarDefaults.windowInsets" -> BottomAppBarDefaults.windowInsets
+    "NavigationBarDefaults.windowInsets" -> NavigationBarDefaults.windowInsets
+    "NavigationRailDefaults.windowInsets" -> NavigationRailDefaults.windowInsets
+    "WideNavigationRailDefaults.windowInsets" -> WideNavigationRailDefaults.windowInsets
+    "DrawerDefaults.windowInsets" -> DrawerDefaults.windowInsets
+    "BottomSheetDefaults.windowInsets" -> BottomSheetDefaults.windowInsets
+    "SearchBarDefaults.windowInsets" -> SearchBarDefaults.windowInsets
     // Never thrown: no lock level sees a name inside a value, and a released host cannot be patched.
     else -> {
       reportMismatchOnce("window inset `${spec.name.take(24)}` is not known to this host (a newer guest's); zero insets instead")

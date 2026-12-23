@@ -239,6 +239,7 @@ import dev.keliver.schema.StyleToken
     GenCarouselItemScopeMaskBorder1::class,
     GenWindowInsetsPadding1::class,
     GenConsumeWindowInsets1::class,
+    GenConsumeWindowInsets2::class,
     GenWindowInsetsTopHeight1::class,
     GenWindowInsetsBottomHeight1::class,
     GenWindowInsetsStartWidth1::class,
@@ -2832,91 +2833,98 @@ public data class GenConsumeWindowInsets1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
 )
 
-/** `androidx.compose.foundation.layout.windowInsetsTopHeight`: Sets the height to that of [insets] at the [top][WindowInsets.getTop] of the screen. */
+/** `androidx.compose.foundation.layout.consumeWindowInsets`: Consume [paddingValues] as insets as if the padding was added irrespective of insets. */
 @Replayable
 @Modifier(78)
+public data class GenConsumeWindowInsets2(
+  @StyleToken val paddingValues: dev.keliver.compose.foundation.layout.PaddingValues,
+)
+
+/** `androidx.compose.foundation.layout.windowInsetsTopHeight`: Sets the height to that of [insets] at the [top][WindowInsets.getTop] of the screen. */
+@Replayable
+@Modifier(79)
 public data class GenWindowInsetsTopHeight1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
 )
 
 /** `androidx.compose.foundation.layout.windowInsetsBottomHeight`: Sets the height to that of [insets] at the [bottom][WindowInsets.getBottom] of the screen. */
 @Replayable
-@Modifier(79)
+@Modifier(80)
 public data class GenWindowInsetsBottomHeight1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
 )
 
 /** `androidx.compose.foundation.layout.windowInsetsStartWidth`: Sets the width to that of [insets] at the [start][androidx.compose.ui.Alignment.Start] of the screen, using either [left][WindowInsets.getLeft] or [right][WindowInsets.getRight], depending on the [LayoutDirection]. */
 @Replayable
-@Modifier(80)
+@Modifier(81)
 public data class GenWindowInsetsStartWidth1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
 )
 
 /** `androidx.compose.foundation.layout.windowInsetsEndWidth`: Sets the width to that of [insets] at the [end][androidx.compose.ui.Alignment.End] of the screen, using either [left][WindowInsets.getLeft] or [right][WindowInsets.getRight], depending on the [LayoutDirection]. */
 @Replayable
-@Modifier(81)
+@Modifier(82)
 public data class GenWindowInsetsEndWidth1(
   @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
 )
 
 /** `androidx.compose.foundation.layout.statusBarsPadding`: Adds padding to accommodate the [status bars][WindowInsets.Companion.statusBars] insets. */
 @Replayable
-@Modifier(82)
+@Modifier(83)
 public object GenStatusBarsPadding1
 
 /** `androidx.compose.foundation.layout.navigationBarsPadding`: Adds padding to accommodate the [navigation bars][WindowInsets.Companion.navigationBars] insets. */
 @Replayable
-@Modifier(83)
+@Modifier(84)
 public object GenNavigationBarsPadding1
 
 /** `androidx.compose.foundation.layout.systemBarsPadding`: Adds padding to accommodate the [system bars][WindowInsets.Companion.systemBars] insets. */
 @Replayable
-@Modifier(84)
+@Modifier(85)
 public object GenSystemBarsPadding1
 
 /** `androidx.compose.foundation.layout.imePadding`: Adds padding to accommodate the [ime][WindowInsets.Companion.ime] insets. */
 @Replayable
-@Modifier(85)
+@Modifier(86)
 public object GenImePadding1
 
 /** `androidx.compose.foundation.layout.safeDrawingPadding`: Adds padding to accommodate the [safe drawing][WindowInsets.Companion.safeDrawing] insets. */
 @Replayable
-@Modifier(86)
+@Modifier(87)
 public object GenSafeDrawingPadding1
 
 /** `androidx.compose.foundation.layout.safeContentPadding`: Adds padding to accommodate the [safe content][WindowInsets.Companion.safeContent] insets. */
 @Replayable
-@Modifier(87)
+@Modifier(88)
 public object GenSafeContentPadding1
 
 /** `androidx.compose.foundation.layout.safeGesturesPadding`: Adds padding to accommodate the [safe gestures][WindowInsets.Companion.safeGestures] insets. */
 @Replayable
-@Modifier(88)
+@Modifier(89)
 public object GenSafeGesturesPadding1
 
 /** `androidx.compose.foundation.layout.displayCutoutPadding`: Adds padding to accommodate the [display cutout][WindowInsets.Companion.displayCutout]. */
 @Replayable
-@Modifier(89)
+@Modifier(90)
 public object GenDisplayCutoutPadding1
 
 /** `androidx.compose.foundation.layout.captionBarPadding`: Adds padding to accommodate the [caption bar][WindowInsets.Companion.captionBar] insets. */
 @Replayable
-@Modifier(90)
+@Modifier(91)
 public object GenCaptionBarPadding1
 
 /** `androidx.compose.foundation.layout.waterfallPadding`: Adds padding to accommodate the [waterfall][WindowInsets.Companion.waterfall] insets. */
 @Replayable
-@Modifier(91)
+@Modifier(92)
 public object GenWaterfallPadding1
 
 /** `androidx.compose.foundation.layout.systemGesturesPadding`: Adds padding to accommodate the [system gestures][WindowInsets.Companion.systemGestures] insets. */
 @Replayable
-@Modifier(92)
+@Modifier(93)
 public object GenSystemGesturesPadding1
 
 /** `androidx.compose.foundation.layout.mandatorySystemGesturesPadding`: Adds padding to accommodate the [mandatory system gestures][WindowInsets.Companion.mandatorySystemGestures] insets. */
 @Replayable
-@Modifier(93)
+@Modifier(94)
 public object GenMandatorySystemGesturesPadding1
 

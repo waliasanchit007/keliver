@@ -199,6 +199,7 @@ import dev.keliver.compose.core.modifier.GenClip1
 import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
 import dev.keliver.compose.core.modifier.GenColumnScopeWeight1
 import dev.keliver.compose.core.modifier.GenConsumeWindowInsets1
+import dev.keliver.compose.core.modifier.GenConsumeWindowInsets2
 import dev.keliver.compose.core.modifier.GenDefaultMinSize1
 import dev.keliver.compose.core.modifier.GenDisplayCutoutPadding1
 import dev.keliver.compose.core.modifier.GenFillMaxHeight1
@@ -6378,6 +6379,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenOnFirstVisible1(value: @Composable (Modifier) -> Unit, modifier: GenOnFirstVisible1) {}
   override fun GenWindowInsetsPadding1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsPadding1) {}
   override fun GenConsumeWindowInsets1(value: @Composable (Modifier) -> Unit, modifier: GenConsumeWindowInsets1) {}
+  override fun GenConsumeWindowInsets2(value: @Composable (Modifier) -> Unit, modifier: GenConsumeWindowInsets2) {}
   override fun GenWindowInsetsTopHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsTopHeight1) {}
   override fun GenWindowInsetsBottomHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsBottomHeight1) {}
   override fun GenWindowInsetsStartWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsStartWidth1) {}
@@ -6504,6 +6506,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenWindowInsetsPadding1 -> run { val insets = e.insets.toCompose(); m.windowInsetsPadding(insets = insets) }
         is GenConsumeWindowInsets1 -> run { val insets = e.insets.toCompose(); m.consumeWindowInsets(insets = insets) }
+        is GenConsumeWindowInsets2 -> run { val paddingValues = e.paddingValues.toCompose(); m.consumeWindowInsets(paddingValues = paddingValues) }
         is GenWindowInsetsTopHeight1 -> run { val insets = e.insets.toCompose(); m.windowInsetsTopHeight(insets = insets) }
         is GenWindowInsetsBottomHeight1 -> run { val insets = e.insets.toCompose(); m.windowInsetsBottomHeight(insets = insets) }
         is GenWindowInsetsStartWidth1 -> run { val insets = e.insets.toCompose(); m.windowInsetsStartWidth(insets = insets) }
