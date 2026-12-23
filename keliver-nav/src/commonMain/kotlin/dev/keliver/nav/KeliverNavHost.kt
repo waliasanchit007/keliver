@@ -98,7 +98,7 @@ public fun <R : Any> KeliverNavHost(
  * NF3: with a retention of depth 1 or more, the route being prepared
  * ([KeliverNavController.prepare], usually from the host's press signal through [prepareOnPress]) is
  * composed hidden while the finger is down, and [KeliverNavController.navigate] to it shows that
- * composition. See [KeliverPreparedStack] for what preparing does to a screen's effects.
+ * composition. See [KeliverNavPreparedStack] for what preparing does to a screen's effects.
  */
 @ExperimentalKeliverNavApi
 @Composable

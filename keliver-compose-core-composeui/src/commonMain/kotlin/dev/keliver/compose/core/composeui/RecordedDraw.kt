@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
+import dev.keliver.calls.composeui.ReplayContentColor
 import dev.keliver.calls.composeui.ScopeReplayMismatches
 import dev.keliver.calls.composeui.replayContentDrawScope
 import dev.keliver.calls.composeui.replayDrawScope
@@ -96,8 +98,9 @@ internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: Generat
   ReportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
+  val content by rememberUpdatedState(LocalContentColor.current)
   // The commands are read in the draw phase: a new recording redraws, and does not recompose.
-  return reportSize(draw.onSize, owner).drawBehind { commands?.let { replayDrawScope(it, measurer) } }
+  return reportSize(draw.onSize, owner).drawBehind { commands?.let { c -> ReplayContentColor.provide(content) { replayDrawScope(c, measurer) } } }
 }
 
 @Composable
@@ -105,9 +108,10 @@ internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owne
   ReportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
+  val content by rememberUpdatedState(LocalContentColor.current)
   return reportSize(draw.onSize, owner).drawWithContent {
     val recorded = commands
-    if (recorded == null) drawContent() else replayContentDrawScope(recorded, measurer)
+    if (recorded == null) drawContent() else ReplayContentColor.provide(content) { replayContentDrawScope(recorded, measurer) }
   }
 }
 
@@ -121,8 +125,9 @@ internal fun Modifier.applyExtraGraphicsLayer(layer: ExtraGraphicsLayer, owner: 
   val commands by rememberUpdatedState(parsed?.first)
   val perFrame by rememberUpdatedState(rememberHostPerFrameLayer(parsed?.second))
   val measurer: TextMeasurer = rememberTextMeasurer()
+  val content by rememberUpdatedState(LocalContentColor.current)
   return reportSize(layer.onSize, owner).graphicsLayer {
-    commands?.let { replayGraphicsLayerScope(it, measurer) }
+    commands?.let { c -> ReplayContentColor.provide(content) { replayGraphicsLayerScope(c, measurer) } }
     perFrame?.invoke(this)
   }
 }

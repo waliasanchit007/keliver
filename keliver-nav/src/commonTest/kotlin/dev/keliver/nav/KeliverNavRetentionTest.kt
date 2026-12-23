@@ -388,7 +388,7 @@ class KeliverNavRetentionTest {
    */
   @Composable
   private fun App(keys: List<String>, retention: KeliverNavRetention, counts: Counts) {
-    KeliverRetainedStack(keys, retention) { key ->
+    KeliverNavRetainedStack(keys, retention) { key ->
       Screen(key, counts)
     }
   }
@@ -488,9 +488,9 @@ class KeliverNavRetentionTest {
   /** Home holds its own retained stack (as a tab would); the outer stack opens Detail over Home. */
   @Composable
   private fun Nested(outerKeys: List<String>, retention: KeliverNavRetention, counts: Counts, top: InnerTop) {
-    KeliverRetainedStack(outerKeys, retention) { outer ->
+    KeliverNavRetainedStack(outerKeys, retention) { outer ->
       if (outer == "home") {
-        KeliverRetainedStack(listOf("tab", "tabTop"), retention) { inner ->
+        KeliverNavRetainedStack(listOf("tab", "tabTop"), retention) { inner ->
           InnerEntry(inner, counts, top)
         }
       } else {
@@ -681,7 +681,7 @@ class KeliverNavRetentionTest {
     val labels = mutableMapOf<String, Int>()
     harness.setContent {
       val depth = keys.size
-      KeliverRetainedStack(keys, retention) { key ->
+      KeliverNavRetainedStack(keys, retention) { key ->
         counts.compositions[key] = (counts.compositions[key] ?: 0) + 1
         labels[key] = depth
         Leaf(key)
@@ -705,7 +705,7 @@ class KeliverNavRetentionTest {
     val harness = Harness(this, Counts())
     val retention = KeliverNavRetention(TestFrame(Counts()))
     val e = assertFailsWith<IllegalArgumentException> {
-      harness.setContent { KeliverRetainedStack(listOf("a", "b", "a"), retention) { Leaf(it) } }
+      harness.setContent { KeliverNavRetainedStack(listOf("a", "b", "a"), retention) { Leaf(it) } }
     }
     assertTrue("unique" in e.message.orEmpty(), e.message)
     runCatching { harness.close() }
