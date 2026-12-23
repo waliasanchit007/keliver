@@ -228,7 +228,7 @@ foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationByValueRepl
 foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationChainingSample	never	per-keystroke guest code (#312: outside the mechanism) [then]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldInputTransformationMaxLengthCustom	never	per-keystroke guest code (#312: outside the mechanism) [maxLength]
 foundation/BasicTextFieldSamples.kt/BasicTextFieldOutputTransformationSample	android-only	unresolved reference 'android'.
-foundation/BasicTextFieldSamples.kt/BasicTextFieldSample	ms4	MS4-15 [TextFieldValue]
+foundation/BasicTextFieldSamples.kt/BasicTextFieldSample	ms4	overloads/parameters: argument type mismatch: actual type is 'TextFieldValue', but 'String' was expected.
 foundation/BasicTextFieldSamples.kt/BasicTextFieldStateCompleteSample	compiles
 foundation/BasicTextFieldSamples.kt/BasicTextFieldStateEditSample	compiles
 foundation/BasicTextFieldSamples.kt/BasicTextFieldTextDerivedStateSample	compiles
