@@ -18,19 +18,14 @@
 package dev.keliver.compose.ui.platform
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.RememberObserver
-import androidx.compose.runtime.currentComposer
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.KeliverScreenPresence
 import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.internal.channelId
 import dev.keliver.compose.internal.gateNow
+import dev.keliver.compose.internal.rememberPlatformChannel
 import dev.keliver.compose.remote.CommandGate
 import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
@@ -194,85 +189,10 @@ private fun commandName(member: Int): String = when (member) {
   else -> "command $member"
 }
 
-/**
- * A guest composition's platform commands (one per composition, keyed by its composer), and the widget that carries their
- * wire ([PlatformScope.carrier], chosen by `rememberModifierEvents` as the focus manager's is). Reset between tests with [reset].
- */
-internal object PlatformHolder {
-  // A plain map on purpose, as FocusManagerHolder's: every composition of one guest runs on the guest's single dispatcher.
-  private val scopes = HashMap<Any, PlatformScope>()
-
-  /** The scopes some screen has asked a platform local of (set once composed): the stubs of that composition read this. */
-  val published = mutableStateMapOf<Any, PlatformScope>()
-
-  fun scope(key: Any): PlatformScope = scopes.getOrPut(key) { PlatformScope(key) }
-
-  fun publish(scope: PlatformScope) {
-    scopes[scope.key] = scope
-    published[scope.key] = scope
-  }
-
-  fun drop(scope: PlatformScope) {
-    scopes.remove(scope.key)
-    published.remove(scope.key)
-  }
-
-  fun reset() {
-    scopes.clear()
-    published.clear()
-  }
-
-  /** A widget's claim to carry its composition's platform commands. */
-  class Claim(private val scope: PlatformScope) : RememberObserver {
-    override fun onRemembered() {}
-    override fun onForgotten() = leave()
-    override fun onAbandoned() = leave()
-    private fun leave() {
-      if (scope.carrier === this) {
-        scope.carrier = null
-        scope.epoch++
-      }
-    }
-  }
-}
-
-internal class PlatformScope(val key: Any) {
-  val proxy = PlatformCommandsProxy()
-
-  /** The claim of the widget carrying the commands now (plain: set in composition, cleared when it leaves). */
-  var carrier: PlatformHolder.Claim? = null
-  var epoch: Int by mutableIntStateOf(0)
-  var users = 0
-}
-
-/** The platform API of this composition, published once composed (and withdrawn when the last screen asking leaves). */
+/** The platform API of this composition, published once composed (and released when no screen asks and nothing waits). */
 @Composable
 internal fun rememberPlatformApi(): PlatformApi {
-  val composer = currentComposer
-  val scope = remember(composer) { PlatformHolder.scope(composer) }
-  remember(scope) { PlatformPublication(scope) }
-  val presence = LocalKeliverScreenPresence.current ?: return scope.proxy.api
-  return remember(scope, presence) { PlatformApi(scope.proxy, presence) }
-}
-
-private class PlatformPublication(private val scope: PlatformScope) : RememberObserver {
-  private var remembered = false
-
-  override fun onRemembered() {
-    remembered = true
-    scope.users++
-    PlatformHolder.publish(scope)
-  }
-
-  override fun onForgotten() = release()
-  override fun onAbandoned() = release()
-
-  private fun release() {
-    if (remembered) {
-      remembered = false
-      scope.users--
-    }
-    // A scope with commands still to send stays published, so a widget keeps carrying them (design §45.8).
-    if (scope.users <= 0 && !scope.proxy.remote.hasPending) PlatformHolder.drop(scope)
-  }
+  val proxy = rememberPlatformChannel()
+  val presence = LocalKeliverScreenPresence.current ?: return proxy.api
+  return remember(proxy, presence) { PlatformApi(proxy, presence) }
 }

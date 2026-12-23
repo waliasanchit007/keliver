@@ -77,6 +77,7 @@ import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.core.CoreKeliverNavFrame
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import dev.keliver.compose.core.modifier.ExtraPlatformCommands
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -226,6 +227,65 @@ class PlatformChannelTest {
     host!!.close()
   }
 
+  @Test fun aHiddenScreensHeldCommandsDoNotBlockTheVisibleOne() = runComposeUiTest {
+    val host = start {
+      KeliverNavRetainedStack(keys, KeliverNavRetention(CoreKeliverNavFrame)) {
+        if (it == "home") {
+          val haptic = GuestLocalHapticFeedback.current
+          LaunchedEffect(tick) { if (tick > 0) repeat(70) { haptic.performHapticFeedback(GuestHapticType.Confirm) } }
+          Text("home screen")
+        } else {
+          val uri = GuestLocalUriHandler.current
+          Text("open", modifier = GuestModifier.clickable { uri.openUri("https://example.com/visible") })
+        }
+      }
+    }
+    keys = listOf("home", "detail")
+    sync(host)
+    tick++
+    sync(host)
+    onNodeWithText("open").performClick()
+    sync(host)
+    assertEquals(listOf("open https://example.com/visible"), log.filter { it != "clearFocus" })
+    host.close()
+  }
+
+  private var leftBuzzer by mutableStateOf(false)
+
+  /** The carrier's chain holds the channel's element only while the channel is held. */
+  private fun GuestOnHost.carries(): Boolean {
+    var found = false
+    root.widgets.single().modifier.forEach { if (it is ExtraPlatformCommands) found = true }
+    return found
+  }
+
+  @Test fun theChannelIsReleasedOnDrainAndNoWidgetPaysAfterwards() = runComposeUiTest {
+    val tap = EventTap()
+    val host = start(tap) {
+      Column {
+        if (leftBuzzer) {
+          Text("done")
+        } else {
+          val haptic = GuestLocalHapticFeedback.current
+          Text("buzz", modifier = GuestModifier.clickable { haptic.performHapticFeedback(GuestHapticType.Confirm) })
+        }
+      }
+    }
+    assertTrue(host.carries())
+    onNodeWithText("buzz").performClick()
+    // "Haptic, then close": the screen that asked for the local leaves before the host's answer arrives.
+    tap.hold = true
+    sync(host)
+    leftBuzzer = true
+    sync(host)
+    assertTrue(host.carries(), "a command is still unacknowledged")
+    tap.release()
+    sync(host)
+    assertTrue(!host.carries(), "released once drained")
+    assertEquals(1, log.count { it == "haptic" })
+    host.close()
+  }
+
   private var step by mutableIntStateOf(0)
 
   @Composable
@@ -327,6 +387,14 @@ class PlatformChannelTest {
     onNodeWithText("go").performClick()
     sync(host)
     // The container itself clears the focus of the entry it hides.
+    assertEquals(listOf("haptic"), log.filter { it != "clearFocus" })
+    host.close()
+  }
+
+  @Test fun hapticThenReplaceTheScreenWithOneThatUsesNoLocalStillRuns() = runComposeUiTest {
+    val host = start { if (keys.size == 1) Home() else Text("detail screen") }
+    onNodeWithText("go").performClick()
+    sync(host)
     assertEquals(listOf("haptic"), log.filter { it != "clearFocus" })
     host.close()
   }

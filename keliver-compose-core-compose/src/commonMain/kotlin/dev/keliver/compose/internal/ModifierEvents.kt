@@ -41,10 +41,8 @@ import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
-import dev.keliver.compose.ui.focus.FocusManagerHolder
 import dev.keliver.compose.ui.focus.FocusManagerProxy
 import dev.keliver.compose.ui.platform.PlatformCommandsProxy
-import dev.keliver.compose.ui.platform.PlatformHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -374,7 +372,7 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   recomposes this stub alone;
  * - leaves out the elements a host feature they need is missing for ([ModifierNeedsFeature]), and says so once;
  * - takes part in the guest composition's choice of the widget that carries its `FocusManager`
- *   (`FocusManagerHolder.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
+ *   (`ChannelScope.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
  */
 @Composable
 public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier =
@@ -466,26 +464,22 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   var hasScoped = false
   modifier.forEach { if (it is ModifierWordsEventElement && it.scopedLambda != null) hasScoped = true }
   val gestureScope = if (hasScoped) rememberCoroutineScope() else null
-  // The one state read every stub makes: null until a screen asks for LocalFocusManager.
-  // The scope is this composition's (its composer is the key), so two compositions of one guest each
-  // carry their own manager.
-  val scope = FocusManagerHolder.published[currentComposer]
+  // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier. The one
+  // state read every stub makes: null until a screen asks for one. The scope is this composition's (its composer is the key).
+  val scope = ChannelHolder.published[currentComposer]
   var manager: FocusManagerProxy? = null
-  if (scope != null) {
-    scope.epoch // a carrier left: whoever composes next may take over
-    val claim = remember(scope) { FocusManagerHolder.Claim(scope) }
-    if (scope.carrier == null) scope.carrier = claim
-    if (scope.carrier === claim) manager = scope.proxy
-  }
-  // The platform locals' commands (design §45.8): the same choice of carrier, for a second object that needs no host feature (the
-  // extras level gates it). null until a screen asks a platform local.
-  val platformScope = PlatformHolder.published[currentComposer]
+  // The platform commands need no host feature (the extras level gates them).
   var platform: PlatformCommandsProxy? = null
-  if (platformScope != null) {
-    platformScope.epoch // a carrier left: whoever composes next may take over
-    val claim = remember(platformScope) { PlatformHolder.Claim(platformScope) }
-    if (platformScope.carrier == null) platformScope.carrier = claim
-    if (platformScope.carrier === claim) platform = platformScope.proxy
+  if (scope != null) {
+    scope.epoch // a carrier left, or a channel came or went
+    val claim = remember(scope) { ChannelScope.Claim(scope) }
+    if (scope.carrier == null) scope.carrier = claim
+    if (scope.carrier === claim) {
+      manager = scope.focus
+      platform = scope.platform
+      // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
+      SideEffect { scope.release() }
+    }
   }
   if (!needsFeature && !hasRemote && manager == null && platform == null) return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
