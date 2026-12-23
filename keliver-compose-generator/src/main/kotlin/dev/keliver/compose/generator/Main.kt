@@ -496,7 +496,9 @@ fun generate(
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
     excludedConstants = defaults.excludedConstants,
     carriedDeprecations = defaults.carriedDeprecations,
-    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans),
+    wireDefaultProblems = newWireFieldsWithoutDefault(oldLock, plans) + lock.lateSynthetic +
+      // Every field that joined the wire after its entry's level, against the recorded locks: only the 9 named ones are accepted.
+      wireFieldsWithoutDefaultSince(built, plans).filter { late -> ACCEPTED_LATE_FIELDS.none { it in late } },
   )
 }
 

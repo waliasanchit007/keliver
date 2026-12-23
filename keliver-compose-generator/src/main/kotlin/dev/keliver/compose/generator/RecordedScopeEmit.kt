@@ -88,6 +88,8 @@ class ScopeOutput(
   val rejected: Map<String, List<String>>,
   val recorded: Int,
   val stubs: Int,
+  /** U67 for the values lock: a late wire field of an existing scope member with no Compose default ([lateRequiredFields]). */
+  val lateFieldProblems: List<String> = emptyList(),
 )
 
 /**
@@ -295,12 +297,15 @@ class RecordedScopeEmitter(
   /** The lock tag of each recorded setter, by (scope type, property): a restart keeps the last of those it names. */
   private val setterTags = mutableMapOf<Pair<String, String>, Int>()
 
-  private fun lockEntry(key: String, wire: List<String>): ValuesEntry {
+  private val lateProblems = mutableListOf<String>()
+
+  private fun lockEntry(key: String, wire: List<String>, required: Set<String> = emptySet()): ValuesEntry {
     val existing = oldLock.scopes[key]
     val entry = if (existing == null) {
       appended = true
       ValuesEntry(nextTag++, newLevel, wire.associateWith { newLevel })
     } else {
+      lateRequiredFields("scope member", key, existing, wire, required)?.let { lateProblems += it }
       if (wire.any { it !in existing.wire }) appended = true
       existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
     }
@@ -467,7 +472,11 @@ class RecordedScopeEmitter(
     if (plan.carried.any { nullableWithDefault(it, defaults) }) return stub("a nullable parameter has a default other than null")
     val usedPlan = plan
     val key = "${s.type}#$name" + f.valueParameters.joinToString(",", "(", ")") { it.name + ":" + typeText(it.valueType) }
-    val tag = lockEntry(key, usedPlan.carried.map { it.name } + usedPlan.blocks.map { it.first.name }).tag
+    val tag = lockEntry(
+      key,
+      usedPlan.carried.map { it.name } + usedPlan.blocks.map { it.first.name },
+      (usedPlan.carried + usedPlan.blocks.map { it.first }).filter { !it.declaresDefaultValue }.map { it.name }.toSet(),
+    ).tag
     val gp = guestParams(f.valueParameters, usedPlan, true)
     val gpNoDefaults = guestParams(f.valueParameters, usedPlan, false)
     val split = usedPlan.carried.count { p -> p.declaresDefaultValue && !hostEvaluable(defaults[p.name] ?: "", f.valueParameters.map { it.name }.toSet(), ownerFq) }
@@ -744,7 +753,7 @@ class RecordedScopeEmitter(
       nextTag = nextTag,
       scopes = scopesLock,
     )
-    return ScopeOutput(guestFiles, mapOf(hostPath to hostFile.toString()), lock, rejected, recordedCount, stubCount)
+    return ScopeOutput(guestFiles, mapOf(hostPath to hostFile.toString()), lock, rejected, recordedCount, stubCount, lateProblems)
   }
 
   private fun header(host: Boolean) = """
