@@ -962,9 +962,7 @@ final class dev.keliver.compose.foundation.lazy/LazyListState { // dev.keliver.c
     final fun dispatchRawDelta(kotlin/Float): kotlin/Nothing // dev.keliver.compose.foundation.lazy/LazyListState.dispatchRawDelta|dispatchRawDelta(kotlin.Float){}[0]
     final fun onHostViewport(kotlin/Int, kotlin/Int, kotlin/Int) // dev.keliver.compose.foundation.lazy/LazyListState.onHostViewport|onHostViewport(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
     final fun requestScrollToItem(kotlin/Int, kotlin/Int = ...): kotlin/Nothing // dev.keliver.compose.foundation.lazy/LazyListState.requestScrollToItem|requestScrollToItem(kotlin.Int;kotlin.Int){}[0]
-    final suspend fun animateScrollBy(kotlin/Float): kotlin/Nothing // dev.keliver.compose.foundation.lazy/LazyListState.animateScrollBy|animateScrollBy(kotlin.Float){}[0]
     final suspend fun animateScrollToItem(kotlin/Int, kotlin/Int = ...) // dev.keliver.compose.foundation.lazy/LazyListState.animateScrollToItem|animateScrollToItem(kotlin.Int;kotlin.Int){}[0]
-    final suspend fun scrollBy(kotlin/Float): kotlin/Nothing // dev.keliver.compose.foundation.lazy/LazyListState.scrollBy|scrollBy(kotlin.Float){}[0]
     final suspend fun scrollToItem(kotlin/Int, kotlin/Int = ...) // dev.keliver.compose.foundation.lazy/LazyListState.scrollToItem|scrollToItem(kotlin.Int;kotlin.Int){}[0]
 
     final object Companion { // dev.keliver.compose.foundation.lazy/LazyListState.Companion|null[0]
@@ -1655,6 +1653,11 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final val wire // dev.keliver.compose.remote/RemoteObject.wire|{}wire[0]
         final fun <get-wire>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObject.wire.<get-wire>|<get-wire>(){}[0]
 
+    final var itemKeyOf // dev.keliver.compose.remote/RemoteObject.itemKeyOf|{}itemKeyOf[0]
+        final fun <get-itemKeyOf>(): kotlin/Function1<kotlin/Int, kotlin/Any> // dev.keliver.compose.remote/RemoteObject.itemKeyOf.<get-itemKeyOf>|<get-itemKeyOf>(){}[0]
+        final fun <set-itemKeyOf>(kotlin/Function1<kotlin/Int, kotlin/Any>) // dev.keliver.compose.remote/RemoteObject.itemKeyOf.<set-itemKeyOf>|<set-itemKeyOf>(kotlin.Function1<kotlin.Int,kotlin.Any>){}[0]
+
+    final fun <#A1: kotlin/Any> decode(kotlin/Int, kotlin/Function2<kotlinx.serialization.json/JsonElement?, dev.keliver.compose.remote/RemoteObject, #A1>): #A1 // dev.keliver.compose.remote/RemoteObject.decode|decode(kotlin.Int;kotlin.Function2<kotlinx.serialization.json.JsonElement?,dev.keliver.compose.remote.RemoteObject,0:0>){0§<kotlin.Any>}[0]
     final fun assign(kotlin/Int, kotlinx.serialization.json/JsonElement, kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.assign|assign(kotlin.Int;kotlinx.serialization.json.JsonElement;kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
     final fun attach(): kotlin/Function0<kotlin/Unit> // dev.keliver.compose.remote/RemoteObject.attach|attach(){}[0]
     final fun bind(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObject.bind|bind(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
@@ -1671,6 +1674,7 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final fun send(kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.send|send(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
     final fun targetEntered() // dev.keliver.compose.remote/RemoteObject.targetEntered|targetEntered(){}[0]
     final fun targetLeft() // dev.keliver.compose.remote/RemoteObject.targetLeft|targetLeft(){}[0]
+    final fun threshold(kotlin/Int, kotlin.collections/List<kotlin/Float>) // dev.keliver.compose.remote/RemoteObject.threshold|threshold(kotlin.Int;kotlin.collections.List<kotlin.Float>){}[0]
     final suspend fun call(kotlin/Int, kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonElement // dev.keliver.compose.remote/RemoteObject.call|call(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
 
     final object Companion { // dev.keliver.compose.remote/RemoteObject.Companion|null[0]
@@ -1679,7 +1683,7 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
 }
 
 final class dev.keliver.compose.remote/RemoteObjectWire { // dev.keliver.compose.remote/RemoteObjectWire|null[0]
-    constructor <init>(kotlin/String, kotlin/Int, kotlinx.serialization.json/JsonObject, kotlin.collections/List<kotlin/Int>, kotlin.collections/List<dev.keliver.compose.remote/RemoteCommand>, kotlin.collections/List<kotlin/Int> = ...) // dev.keliver.compose.remote/RemoteObjectWire.<init>|<init>(kotlin.String;kotlin.Int;kotlinx.serialization.json.JsonObject;kotlin.collections.List<kotlin.Int>;kotlin.collections.List<dev.keliver.compose.remote.RemoteCommand>;kotlin.collections.List<kotlin.Int>){}[0]
+    constructor <init>(kotlin/String, kotlin/Int, kotlinx.serialization.json/JsonObject, kotlin.collections/List<kotlin/Int>, kotlin.collections/List<dev.keliver.compose.remote/RemoteCommand>, kotlin.collections/List<kotlin/Int> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/List<kotlin/Float>> = ...) // dev.keliver.compose.remote/RemoteObjectWire.<init>|<init>(kotlin.String;kotlin.Int;kotlinx.serialization.json.JsonObject;kotlin.collections.List<kotlin.Int>;kotlin.collections.List<dev.keliver.compose.remote.RemoteCommand>;kotlin.collections.List<kotlin.Int>;kotlin.collections.Map<kotlin.Int,kotlin.collections.List<kotlin.Float>>){}[0]
 
     final val commands // dev.keliver.compose.remote/RemoteObjectWire.commands|{}commands[0]
         final fun <get-commands>(): kotlin.collections/List<dev.keliver.compose.remote/RemoteCommand> // dev.keliver.compose.remote/RemoteObjectWire.commands.<get-commands>|<get-commands>(){}[0]
@@ -1691,6 +1695,8 @@ final class dev.keliver.compose.remote/RemoteObjectWire { // dev.keliver.compose
         final fun <get-observed>(): kotlin.collections/List<kotlin/Int> // dev.keliver.compose.remote/RemoteObjectWire.observed.<get-observed>|<get-observed>(){}[0]
     final val restore // dev.keliver.compose.remote/RemoteObjectWire.restore|{}restore[0]
         final fun <get-restore>(): kotlin.collections/List<kotlin/Int> // dev.keliver.compose.remote/RemoteObjectWire.restore.<get-restore>|<get-restore>(){}[0]
+    final val thresholds // dev.keliver.compose.remote/RemoteObjectWire.thresholds|{}thresholds[0]
+        final fun <get-thresholds>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/List<kotlin/Float>> // dev.keliver.compose.remote/RemoteObjectWire.thresholds.<get-thresholds>|<get-thresholds>(){}[0]
     final val type // dev.keliver.compose.remote/RemoteObjectWire.type|{}type[0]
         final fun <get-type>(): kotlin/Int // dev.keliver.compose.remote/RemoteObjectWire.type.<get-type>|<get-type>(){}[0]
 
@@ -1700,7 +1706,8 @@ final class dev.keliver.compose.remote/RemoteObjectWire { // dev.keliver.compose
     final fun component4(): kotlin.collections/List<kotlin/Int> // dev.keliver.compose.remote/RemoteObjectWire.component4|component4(){}[0]
     final fun component5(): kotlin.collections/List<dev.keliver.compose.remote/RemoteCommand> // dev.keliver.compose.remote/RemoteObjectWire.component5|component5(){}[0]
     final fun component6(): kotlin.collections/List<kotlin/Int> // dev.keliver.compose.remote/RemoteObjectWire.component6|component6(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlinx.serialization.json/JsonObject = ..., kotlin.collections/List<kotlin/Int> = ..., kotlin.collections/List<dev.keliver.compose.remote/RemoteCommand> = ..., kotlin.collections/List<kotlin/Int> = ...): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObjectWire.copy|copy(kotlin.String;kotlin.Int;kotlinx.serialization.json.JsonObject;kotlin.collections.List<kotlin.Int>;kotlin.collections.List<dev.keliver.compose.remote.RemoteCommand>;kotlin.collections.List<kotlin.Int>){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/Int, kotlin.collections/List<kotlin/Float>> // dev.keliver.compose.remote/RemoteObjectWire.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., kotlinx.serialization.json/JsonObject = ..., kotlin.collections/List<kotlin/Int> = ..., kotlin.collections/List<dev.keliver.compose.remote/RemoteCommand> = ..., kotlin.collections/List<kotlin/Int> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/List<kotlin/Float>> = ...): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObjectWire.copy|copy(kotlin.String;kotlin.Int;kotlinx.serialization.json.JsonObject;kotlin.collections.List<kotlin.Int>;kotlin.collections.List<dev.keliver.compose.remote.RemoteCommand>;kotlin.collections.List<kotlin.Int>;kotlin.collections.Map<kotlin.Int,kotlin.collections.List<kotlin.Float>>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.remote/RemoteObjectWire.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.remote/RemoteObjectWire.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.remote/RemoteObjectWire.toString|toString(){}[0]
@@ -3811,6 +3818,8 @@ final object dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes { 
 }
 
 final object dev.keliver.compose.foundation.text.input/LazyListStateMembers { // dev.keliver.compose.foundation.text.input/LazyListStateMembers|null[0]
+    final const val AnimateScrollBy // dev.keliver.compose.foundation.text.input/LazyListStateMembers.AnimateScrollBy|{}AnimateScrollBy[0]
+        final fun <get-AnimateScrollBy>(): kotlin/Int // dev.keliver.compose.foundation.text.input/LazyListStateMembers.AnimateScrollBy.<get-AnimateScrollBy>|<get-AnimateScrollBy>(){}[0]
     final const val CanScrollBackward // dev.keliver.compose.foundation.text.input/LazyListStateMembers.CanScrollBackward|{}CanScrollBackward[0]
         final fun <get-CanScrollBackward>(): kotlin/Int // dev.keliver.compose.foundation.text.input/LazyListStateMembers.CanScrollBackward.<get-CanScrollBackward>|<get-CanScrollBackward>(){}[0]
     final const val CanScrollForward // dev.keliver.compose.foundation.text.input/LazyListStateMembers.CanScrollForward|{}CanScrollForward[0]
@@ -3823,6 +3832,10 @@ final object dev.keliver.compose.foundation.text.input/LazyListStateMembers { //
         final fun <get-IsScrollInProgress>(): kotlin/Int // dev.keliver.compose.foundation.text.input/LazyListStateMembers.IsScrollInProgress.<get-IsScrollInProgress>|<get-IsScrollInProgress>(){}[0]
     final const val LayoutInfo // dev.keliver.compose.foundation.text.input/LazyListStateMembers.LayoutInfo|{}LayoutInfo[0]
         final fun <get-LayoutInfo>(): kotlin/Int // dev.keliver.compose.foundation.text.input/LazyListStateMembers.LayoutInfo.<get-LayoutInfo>|<get-LayoutInfo>(){}[0]
+    final const val LayoutOffsets // dev.keliver.compose.foundation.text.input/LazyListStateMembers.LayoutOffsets|{}LayoutOffsets[0]
+        final fun <get-LayoutOffsets>(): kotlin/Int // dev.keliver.compose.foundation.text.input/LazyListStateMembers.LayoutOffsets.<get-LayoutOffsets>|<get-LayoutOffsets>(){}[0]
+    final const val ScrollBy // dev.keliver.compose.foundation.text.input/LazyListStateMembers.ScrollBy|{}ScrollBy[0]
+        final fun <get-ScrollBy>(): kotlin/Int // dev.keliver.compose.foundation.text.input/LazyListStateMembers.ScrollBy.<get-ScrollBy>|<get-ScrollBy>(){}[0]
 }
 
 final object dev.keliver.compose.foundation.text.input/TextFieldLineLimitsCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.text.input/TextFieldLineLimits> { // dev.keliver.compose.foundation.text.input/TextFieldLineLimitsCodec|null[0]
