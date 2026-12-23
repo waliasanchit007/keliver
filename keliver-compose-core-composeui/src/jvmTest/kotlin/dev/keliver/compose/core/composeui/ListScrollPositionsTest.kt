@@ -279,7 +279,14 @@ class ListScrollPositionsTest {
       scope = rememberCoroutineScope()
       scrolling = it.isScrollInProgress
     }
-    runOnIdle { scope.launch { second.real().scroll { scrollBy(10f); release.await() } } }
+    runOnIdle {
+      scope.launch {
+        second.real().scroll {
+          scrollBy(10f)
+          release.await()
+        }
+      }
+    }
     waitForIdle()
     assertTrue(scrolling, "the host is scrolling")
     runOnIdle { release.complete(Unit) }

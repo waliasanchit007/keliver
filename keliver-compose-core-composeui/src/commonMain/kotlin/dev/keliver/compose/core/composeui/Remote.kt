@@ -246,7 +246,15 @@ internal fun <S> RemoteHostReporting(
 /** Which side of each threshold [value] is on; a value that is not a number is compared whole. */
 private fun sides(value: JsonElement, thresholds: List<Float>): Any {
   val v = (value as? JsonPrimitive)?.floatOrNull ?: return value
-  return thresholds.map { if (v < it) -1 else if (v > it) 1 else 0 }
+  return thresholds.map {
+    if (v < it) {
+      -1
+    } else if (v > it) {
+      1
+    } else {
+      0
+    }
+  }
 }
 
 private fun <S> readFields(state: S, dispatcher: RemoteDispatcher<S>, tags: List<Int>): Map<Int, JsonElement> {

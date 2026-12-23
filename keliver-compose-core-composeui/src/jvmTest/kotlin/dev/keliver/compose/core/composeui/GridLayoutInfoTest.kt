@@ -26,8 +26,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState as GuestStaggered
-import dev.keliver.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
@@ -36,6 +34,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.lazy.grid.LazyGridState as GuestLazyGridState
 import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState
+import dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState as GuestStaggered
+import dev.keliver.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlin.test.Test

@@ -598,7 +598,17 @@ internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIn
     // A predicted window is reported with offset 0: the list is not there yet. When the fling ends
     // in that same window, one more report carries the real offset (the window is unchanged, so
     // the guest's window does not move).
-    latest(viewport.first, viewport.last, if (!viewport.predicted) source.firstOffset() else if (host.marksPredicted) -1 else 0)
+    latest(
+      viewport.first,
+      viewport.last,
+      if (!viewport.predicted) {
+        source.firstOffset()
+      } else if (host.marksPredicted) {
+        -1
+      } else {
+        0
+      },
+    )
   }
 }
 
