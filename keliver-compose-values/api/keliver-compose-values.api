@@ -2469,6 +2469,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun perFrame (ILdev/keliver/compose/remote/PerFrameField;)V
 	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun probedFloat (I)Ljava/lang/Float;
+	public final fun purgeDead ()V
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun send (ILkotlinx/serialization/json/JsonObject;)V
