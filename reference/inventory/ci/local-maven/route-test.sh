@@ -167,6 +167,8 @@ done
 for f in components/keliver-app.lock.json components/keliver-app-root.lock.json components/src/commonMain/kotlin/legacy/recipes/StyledText.kt; do
   printf '%s\n' "$NEW_FILES" | grep -qx "$f" && case_ok || case_bad "the port has no $f"
 done
+# NF5 A5 (run 51269290372): rows C1 and C2 start the app at logic/StockSummary.kt, which the legacy app does not have.
+printf '%s\n' "$NEW_FILES" | grep -qx "src/jsMain/kotlin/logic/StockSummary.kt" && case_ok || case_bad "the port has no src/jsMain/kotlin/logic/StockSummary.kt (the C rows' start screen)"
 for f in $NEW_FILES; do cmp -s "$REF/app-0.5/$f" "$P/$f" && case_ok || case_bad "the port's $f was not laid over the app"; done
 if lm_move_app "$P"; then case_ok; else case_bad "lm_move_app on the port: $LM_ERROR"; fi
 has "$P/build.gradle" "'dev.keliver:keliver-compose-core-compose:$V'" && ! has "$P/build.gradle" "keliver-material" \
