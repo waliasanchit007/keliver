@@ -51,8 +51,8 @@ import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavHostFrame
+import dev.keliver.nav.KeliverNavRetainedStack
 import dev.keliver.nav.KeliverNavRetention
-import dev.keliver.nav.KeliverRetainedStack
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import kotlin.test.BeforeTest
@@ -125,7 +125,7 @@ class RetainedHostBackTest {
 
   private fun ComposeUiTest.start(): GuestOnHost {
     val host = guestOnHost(tap, back) {
-      KeliverRetainedStack(
+      KeliverNavRetainedStack(
         keys,
         KeliverNavRetention(HostFrame),
         onHostBack = { key -> keys = keys.subList(0, keys.indexOf(key) + 1) },
@@ -521,7 +521,7 @@ class RetainedHostBackTest {
   @Test
   fun withoutAHostDispatcherBackStaysWithTheGuest() = runComposeUiTest {
     val host = guestOnHost(tap, back) {
-      KeliverRetainedStack(keys, KeliverNavRetention(HostFrame), onHostBack = { keys = listOf("home") }) { key ->
+      KeliverNavRetainedStack(keys, KeliverNavRetention(HostFrame), onHostBack = { keys = listOf("home") }) { key ->
         GuestText("$key screen")
       }
     }

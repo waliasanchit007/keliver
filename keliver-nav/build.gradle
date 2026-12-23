@@ -37,3 +37,12 @@ kotlin {
     }
   }
 }
+
+// The generator writes GeneratedFormGoldens.kt (design §45.3) and compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/GeneratedFormGoldens.kt")
+    }
+  }
+}

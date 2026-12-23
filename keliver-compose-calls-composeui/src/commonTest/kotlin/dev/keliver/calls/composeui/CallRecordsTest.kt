@@ -24,8 +24,10 @@ import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
 import androidx.compose.ui.graphics.TileMode as HostTileMode
 import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
+import androidx.compose.ui.text.TextRange as HostTextRange
 import androidx.compose.ui.text.TextStyle as HostTextStyle
 import androidx.compose.ui.text.font.FontWeight as HostFontWeight
+import androidx.compose.ui.text.input.TextFieldValue as HostTextFieldValue
 import androidx.compose.ui.text.style.TextAlign as HostTextAlign
 import androidx.compose.ui.unit.dp as hostDp
 import androidx.compose.ui.unit.sp as hostSp
@@ -61,6 +63,30 @@ import kotlinx.serialization.json.Json
 class CallRecordsTest {
   /** Through JSON text, as the protocol carries it. */
   private fun replay(v: CallRecorded): Any = GeneratedReplay.replay(Json.parseToJsonElement(v.call.toJson().toString()))
+
+  /**
+   * Design §45.2, ONE `TextRange` and the hand-written `TextFieldValue` (in core-compose; its guest half is tested against Compose in
+   * core-composeui's `TextFieldValueMirrorTest`): it crosses as calls 647, 530 and 531, which the host replays unchanged. The tags
+   * are pinned here, on every platform: no wire and no lock change.
+   */
+  @Test fun theHostReplaysTheTextFieldValueCalls() {
+    fun host(json: String): Any = GeneratedReplay.replay(Json.parseToJsonElement(json))
+    assertEquals(
+      HostTextFieldValue("abc", HostTextRange(2)),
+      host("""{"call":647,"args":{"text":"abc","selection":{"call":530,"args":{"index":2}}}}"""),
+    )
+    assertEquals(
+      HostTextFieldValue("abcdef", HostTextRange(1, 4), HostTextRange(0, 2)),
+      host("""{"call":647,"args":{"text":"abcdef","selection":{"call":531,"args":{"start":1,"end":4}},"composition":{"call":531,"args":{"start":0,"end":2}}}}"""),
+    )
+    // A reversed selection keeps its direction across the wire.
+    assertEquals(
+      HostTextFieldValue("abcdef", HostTextRange(5, 1)),
+      host("""{"call":647,"args":{"text":"abcdef","selection":{"call":531,"args":{"start":5,"end":1}}}}"""),
+    )
+    // No selection sent is Compose's default (TextRange.Zero), the host's to evaluate.
+    assertEquals(HostTextFieldValue("x"), host("""{"call":647,"args":{"text":"x"}}"""))
+  }
 
   @Test fun roundedCornerShape() {
     val guest = RoundedCornerShape(8.dp)

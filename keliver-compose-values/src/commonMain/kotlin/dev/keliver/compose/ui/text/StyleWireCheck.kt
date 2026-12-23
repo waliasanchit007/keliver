@@ -34,6 +34,8 @@ import kotlinx.serialization.json.intOrNull
  *
  * Every problem is a short fixed sentence: it names the field and, at most, a key or code cut to a few characters, never a
  * text of the guest's.
+ *
+ * @form style-wire v1
  */
 public object StyleWireCheck {
   private val FONT_SYNTHESIS = 0..3

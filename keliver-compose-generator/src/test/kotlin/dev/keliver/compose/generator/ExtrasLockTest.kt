@@ -20,7 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The extras' level history (levels 4 to 7) is pinned until the freeze: once the frozen copy exists the reset has rewritten it. */
+/** The extras' level history (levels 4 to 8) is pinned until the freeze: once the frozen copy exists the reset has rewritten it. */
 internal fun extrasHistoryIsPinned(copyExists: Boolean): Boolean = !copyExists
 
 /** MS4-23 (design §33.2): the hand-written extras' lock, the `extras` key of `keliver.compose`. */
@@ -75,7 +75,7 @@ class ExtrasLockTest {
    */
   /**
    * The pre-freeze reset (C3a, RELEASING.md row F2) deletes the extras lock and regenerates it at level 1 with every `since` 1:
-   * the level history the tests below pin (levels 4 to 7) is gone by design, so they are SKIPPED (visible in the report, not
+   * the level history the tests below pin (levels 4 to 8) is gone by design, so they are SKIPPED (visible in the report, not
    * passed) once the FROZEN COPY exists, never by the level's number: after the freeze a third addition brings the lock back to
    * level 4, which would revive the level-4 test against a lock whose `since` is 1. The freeze's own guards (the append-only
    * check against the frozen copy, the level-went-backwards check) do not depend on the history.
@@ -195,6 +195,7 @@ class ExtrasLockTest {
    * (521) with one defaulted member, so nothing level 7 locked moved.
    */
   @Test fun theRevealBackMarkerIsLockedAtLevelEight() {
+    historyUpTo(8)
     assertTrue(checkedIn.level >= 8)
     val m = checkedIn.modifiers.getValue("521")
     assertEquals("ExtraRevealBack", m.name)

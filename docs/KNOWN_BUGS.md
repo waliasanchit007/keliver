@@ -3740,8 +3740,8 @@ records it; a fix would keep the leaving content alive in the guest for the exit
 CLOSED by MS4-17h2: `ExposedDropdownMenuDefaults.TrailingIcon(expanded, modifier)`, `.textFieldColors()` (every colour a theme reference; `selectionColors`
 left to the host), `.ItemContentPadding` and `Modifier.exposedDropdownSize(matchAnchorWidth)` generate, and `TextFieldState.setTextAndPlaceCursorAtEnd`,
 `setTextAndSelectAll` and `clearText` are extension functions as in Compose. Google's `ExposedDropdownMenuSample` compiles as guest code.
-Still not compiling: `EditableExposedDropdownMenuSample` (it imports `androidx.compose.ui.text.substring`, `CharSequence.substring(TextRange)`) and
-`MultiAutocompleteExposedDropdownMenuSample` (`TextRange`, `TextFieldState.edit`/`selection`, the same import): both need a guest `TextRange`.
+`EditableExposedDropdownMenuSample` and `MultiAutocompleteExposedDropdownMenuSample` (`TextRange`, `TextFieldState.edit`/`selection`, `substring(range)`) compile as guest
+code since `feat/textrange-mirror` (design 45.2: a guest `TextRange`, `TextFieldState.selection` and `edit { }`), with the two `…WithInitialValueAndSelection` samples.
 `textFieldColors` has Compose's 38 colour parameters, each defaulting to its theme colour; `selectionColors` is the one left out (a
 `TextSelectionColors` is not on the wire yet: a later wire append at a new level). The guest `TextRange` is its own small slice (~0.5 day,
 no wire or lock; `MultiAutocomplete…` also needs `TextFieldState.edit { }`, costed separately).
@@ -3837,7 +3837,7 @@ with their bounds until then.
 
 **Fixed (design §33.3):** the lock reads each member's default from the schema sources (`--extras-source`) and records `default`; generation fails
 naming a new property of an existing extra that has none, and a lost default is refused (`ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`,
-`theLockRecordsEachMembersDefault`). Members that already lack a default stay: their level never shipped. **Still open (2026-12-22, PR #528):** the refusal covers the extras lock only. The generated groups' locks (`core.lock.json` and the others) have no such check: MS4-20c's `animateItem` specs gave an existing modifier six required fields at core level 31 (accepted until the freeze reset, design §36.2), and nothing would refuse the same after the freeze. Before the freeze, the group lock check must refuse a new wire field of an existing modifier whose generated property has no default. The original report follows.
+`theLockRecordsEachMembersDefault`). Members that already lack a default stay: their level never shipped. **The groups' half is FIXED (2026-12-23, branch `fix/prefreeze-wire`, design §45.1; `WireDefaultsTest`):** `newWireFieldsWithoutDefault` refuses the same in every group's run. It was open as follows (2026-12-22, PR #528): the refusal covered the extras lock only. The generated groups' locks (`core.lock.json` and the others) have no such check: MS4-20c's `animateItem` specs gave an existing modifier 9 required fields at core level 31 (harmless because F1's channel reset leaves no bundle below core level 31; the core lock is not reset at C3a, only the extras lock is; design §36.2, §45.1), and nothing would refuse the same after the freeze. Before the freeze, the group lock check must refuse a new wire field of an existing modifier whose generated property has no default. The original report follows.
 
 `keliver-api.xml` carries no `default=` for a modifier member, and the extras lock (design §33.2) reads only that file. Suppose a modifier gains a member
 without a default. A newer host admits an older bundle (`extras@1 ≤ 2`), then throws `MissingFieldException` in `decodeFromJsonElement` when the
@@ -4001,3 +4001,21 @@ checks each call's text, size and weight in the canvas's wire and compares the r
 of the recipe, not the widget the device builds; (2) the table covers one recipe, and any other app component with a host-Compose body is still a fallback box;
 (3) an edit to the recipe is a fallback box until the table is rewritten. The end state is the editor hosting the app's own component group (ROADMAP.md,
 priority 15), which cannot drift; not in 0.5.0.
+
+### U74. A keystroke typed on the host while a guest `edit { }` (or `setTextAndPlaceCursorAtEnd`) is in flight can be lost — OPEN (older than the guest `TextRange`; found 2026-12-23, review of PR #570)
+A guest edit sets the whole text and selection of the host's `TextFieldState` (the wire's `SetTextAndPlaceCursorAtEnd` and `SelectCharsIn` commands), and the guest
+reads the result back at once. If the user types on the host after the guest read the text and before the command runs there, the command replaces the whole
+text: the last writer wins and the keystroke is gone, and the host's next report overwrites the guest's read-back. The race was already there for
+`setTextAndPlaceCursorAtEnd`, `setTextAndSelectAll` and `clearText`; `edit { }` and `TextFieldState.selection` did not add it, but they make it easier to reach (a
+change computed from the text the guest last saw). Compose's own `edit` runs on the one thread that owns the state and cannot lose a keystroke this way.
+A fix would send the edit as a change against the text the guest read (a version or a diff) and let the host refuse or rebase one that raced; not designed.
+
+### U75. One guest `edit { }` is two undo entries on the host where Compose's is one — OPEN (found 2026-12-23, review of PR #570)
+`TextFieldState.edit { }` in the guest sends the new text (`SetTextAndPlaceCursorAtEnd`) and then, when the selection is not at the end, `SelectCharsIn`: two commands,
+so the host's undo history holds two entries, and one undo step restores the selection or the text but not both. Compose's `edit` commits text and selection as one
+change, one undo entry. Sending them as one command (a new member appended to the `TextFieldState` remote object's tags) would fix it; not done in 0.5.0 unless asked.
+
+### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — OPEN (found 2026-12-23, review of PR #570, item 6)
+Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
+holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
+core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".

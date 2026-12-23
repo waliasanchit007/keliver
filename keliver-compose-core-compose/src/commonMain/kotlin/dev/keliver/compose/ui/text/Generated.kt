@@ -32,14 +32,6 @@ public fun ParagraphIntrinsics(text: Any?, style: Any?, spanStyles: Any? = null,
 @dev.keliver.compose.KeliverErrorStub
 public fun ParagraphIntrinsics(text: Any?, style: Any?, annotations: Any?, density: Any?, fontFamilyResolver: Any?, placeholders: Any?, softWrap: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `TextRange` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TextRange(start: Any?, end: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `TextRange` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TextRange(index: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: 'builder': `androidx.compose.ui.text.AnnotatedString.Builder.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun buildAnnotatedString(builder: Any?): Nothing = throw UnsupportedOperationException()
@@ -151,10 +143,6 @@ public class TextMeasurer private constructor()
 @Deprecated("Keliver: `TextPainter` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object TextPainter
-
-@Deprecated("Keliver: `TextRange` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class TextRange private constructor()
 
 @Deprecated("Keliver: `TtsAnnotation` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

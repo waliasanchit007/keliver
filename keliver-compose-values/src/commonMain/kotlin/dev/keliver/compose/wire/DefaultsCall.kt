@@ -32,6 +32,8 @@ import kotlinx.serialization.json.put
  *
  * Wire: `{"f":3,"a":{"1":4279983648}}`. Factory 0 is reserved: an explicit `null` for a nullable
  * parameter whose default is not null (`Button(elevation = null)`, design §5).
+ *
+ * @form defaults-call v1
  */
 @Immutable
 public class DefaultsCall(public val factory: Int, public val args: Map<Int, JsonElement> = emptyMap()) {

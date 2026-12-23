@@ -91,7 +91,7 @@ public interface KeliverNavFrame {
  * - A hidden entry is not idle: it still recomposes, and sends the host its changes, when state it
  *   reads changes (a shared reload, a ticking clock). Stop such work with [LaunchedWhileVisible].
  * - Back composes nothing only while the content lambda given to [KeliverNavHost] or
- *   [KeliverRetainedStack] keeps its identity. If the caller recomposes on navigation and that
+ *   [KeliverNavRetainedStack] keeps its identity. If the caller recomposes on navigation and that
  *   lambda captures a value that changed, Compose re-runs every retained entry's content.
  * - Switching between retention and none, or changing [depth] or [frame], at run time recreates
  *   every entry's composition (their `rememberSaveable` state survives under [KeliverNavHost]).
@@ -296,16 +296,16 @@ internal fun CountShows(lifecycle: EntryLifecycle) {
  */
 @ExperimentalKeliverNavApi
 @Composable
-public fun <K : Any> KeliverRetainedStack(
+public fun <K : Any> KeliverNavRetainedStack(
   keys: List<K>,
   retention: KeliverNavRetention?,
   content: @Composable (K) -> Unit,
 ) {
-  KeliverRetainedStack(keys, retention, onHostBack = null, content)
+  KeliverNavRetainedStack(keys, retention, onHostBack = null, content)
 }
 
 /**
- * [KeliverRetainedStack] that lets a host go back on its own when [retention]'s frame is a
+ * [KeliverNavRetainedStack] that lets a host go back on its own when [retention]'s frame is a
  * [KeliverNavHostFrame]: on a system back press the host shows the entry below the top in the frame
  * of the press, and then [onHostBack] is called, in the guest, with that entry's key; it must make
  * that key the top (drop the keys above it), as the app's own back would. The host keeps showing the
@@ -315,7 +315,7 @@ public fun <K : Any> KeliverRetainedStack(
  */
 @ExperimentalKeliverNavApi
 @Composable
-public fun <K : Any> KeliverRetainedStack(
+public fun <K : Any> KeliverNavRetainedStack(
   keys: List<K>,
   retention: KeliverNavRetention?,
   onHostBack: ((K) -> Unit)?,

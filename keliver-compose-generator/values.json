@@ -76,6 +76,7 @@
     "androidx.compose.ui.text.input.PasswordVisualTransformation",
     "androidx.compose.ui.text.input.VisualTransformation"
   ],
+  "widgetAliasSkip": [],
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
   ],
