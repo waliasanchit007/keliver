@@ -64,9 +64,22 @@ A bench module, `keliver-compose-bench`. (Until MS4-40 S2 it was `keliver-compos
 prototype's gate A group; it now composes the product's core group through the generated root's protocol, so a
 number measured before the move, on the prototype's 29 widgets, does not compare with one after it. Where
 this document names a command or a path of an older run, read the module's new name.) It is in the build only with
-`-Pkeliver.guestProfile`, never published, and not in CI's graph. It is one Kotlin/JS executable
+`-Pkeliver.guestProfile` and never published; CI's Linux build runs its `jvmTest` (NF5 B1's host tests), not the
+profile. It is one Kotlin/JS executable
 that composes the three-way benchmark's screens headlessly. The screens (`ThreewayScreens.kt`) and
 data are copied in unchanged from `sample/threeway-guest`.
+
+**The core group measured slower at the move (MS4-40 S2): cause under investigation.**
+`:keliver-compose-bench:profileQuickJs`, 30 iterations after 3 warm-up pairs, 3 launches each, QuickJS 2026-06-04,
+on the Mac; step time in ms. "Before" is the prototype's group at `d5c7bb757`, "after" the core group.
+
+| | open | back | first |
+|---|---|---|---|
+| before (gatea) | 9.68 / 9.93 / 9.93 | 40.3 / 40.7 / 41.4 | 46.4 / 45.2 / 46.0 |
+| after (core) | 14.3 / 14.5 / 14.5 | 55.8 / 57.2 / 57.0 | 64.2 / 64.5 / 65.4 |
+
+"Open" is about 48% slower, "back" and "first" about 40%. The output has the same shape, but the batch hashes differ, so
+the wire differs too. Do not compare a number from before the move with one after it.
 
 | Part | Real, copied or stubbed |
 |---|---|
