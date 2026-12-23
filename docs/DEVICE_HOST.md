@@ -256,11 +256,29 @@ name that does not resolve, or after any answer, an HTTP error included. With a 
 rollback bundle kept, nothing is asked again: that release is what a failed lookup shows, so it does
 not wait. A screen the app draws itself for "no bundle" gets no Try again button: it calls
 `host.start()` to look again, and an `onUnavailable` fallback is called again on each return to a
-screen still showing "no bundle". iOS has the same gap and is a follow-up (it needs a device or
-simulator run, `ios-host.yml`): about half a day, because `askAgain` is already in the shared
-StartPolicy.kt (pure Kotlin); iOS supplies its own classification of a stalled NSURLSession error
-(timed out, connection lost, cannot connect to host; not a TLS or ATS refusal) and the reachability
-check, and its own screen's retry.
+screen still showing "no bundle".
+
+**iOS does the same** (the same `askAgain`, StartPolicy.kt, whose `call` and `sleep` may suspend):
+the index request of a start with nothing cached and no kept rollback bundle gets 5 s to connect
+(10 s otherwise) and is asked again after a second, at most twice, while one more fits in the 10 s,
+when it failed with NSURLErrorDomain **timed out** (-1001), **cannot connect to host** (-1004) or
+**network connection lost** (-1005) (`urlErrorStalled`, LookupStall.kt; the request's error keeps its
+code in `UrlSessionError`). **Not connected to the internet** (-1009; also roaming off, a call in
+progress, data not allowed) is shown at once, nothing asked again. A name that does not resolve, TLS
+(-1200 to -1206), App Transport Security (-1022), a key refusal and every HTTP answer are shown at
+once too. The default screen says "Check your connection and try again." with a **Try again** button
+(a developer-text build shows the host's own text and the same button); the host looks up again when
+a Keliver screen starts showing again and when the app returns to the front (UIKit's
+`UIApplicationWillEnterForegroundNotification`, the first return after "No bundle"). With a cached or
+a kept rollback bundle nothing waits. A screen the app draws itself gets no button: it calls
+`Keliver.start()`.
+
+**The background on iOS.** The 0.5 line's reveal summary line (`KeliverReveal: reveal: …`) and the
+host signals' "app in front" (what makes a guest drop prepared screens in the background) also
+listen to UIKit's `UIApplicationDidEnterBackgroundNotification` and
+`UIApplicationWillEnterForegroundNotification` (`AppBackgroundWatch`, once per transition), not only
+to the lifecycle of the hosted view controller (`ON_STOP`); the summary line is written once per
+change, whichever signal comes first.
 
 The cache is used only on that second row because of how Zipline 1.22 loads:
 it reads its cache *before* the network and only if the `FreshnessChecker`

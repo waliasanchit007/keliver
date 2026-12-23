@@ -71,7 +71,7 @@ class LookupStallTest {
   }
 
   @Test
-  fun `a connect that stalls 5 s, then answers, shows the app: one more ask, a second later`() {
+  fun `a connect that stalls 5 s, then answers, is asked once more a second later`() {
     val clock = Clock()
     val calls = mutableListOf<Long>()
     val answered = ask(clock, calls, listOf(-1001, null))
@@ -91,7 +91,7 @@ class LookupStallTest {
   }
 
   @Test
-  fun `stalls of 5 s use the budget: a second ask, no third`() {
+  fun `stalls of 5 s use the budget, so a second ask and no third`() {
     val clock = Clock()
     val calls = mutableListOf<Long>()
     assertFailsWith<Failed> { ask(clock, calls, listOf(-1001, -1001, -1001)) }
