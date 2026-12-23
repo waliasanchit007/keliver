@@ -36,13 +36,13 @@ import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
 import dev.keliver.compose.core.compose.ExtraPlatformCommandsImpl
-import dev.keliver.compose.ui.platform.PlatformCommandsProxy
-import dev.keliver.compose.ui.platform.PlatformHolder
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.ui.focus.FocusManagerHolder
 import dev.keliver.compose.ui.focus.FocusManagerProxy
+import dev.keliver.compose.ui.platform.PlatformCommandsProxy
+import dev.keliver.compose.ui.platform.PlatformHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

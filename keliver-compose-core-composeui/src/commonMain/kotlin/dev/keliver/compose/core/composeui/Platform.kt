@@ -113,6 +113,7 @@ private fun hapticType(code: Int): HapticFeedbackType? = when (code) {
 internal fun Modifier.applyExtraPlatformCommands(e: ExtraPlatformCommands, owner: GeneratedWidget?): Modifier {
   val keyboard = LocalSoftwareKeyboardController.current
   val uriHandler = LocalUriHandler.current
+
   @Suppress("DEPRECATION")
   val clipboard = LocalClipboardManager.current
   val haptics = LocalHapticFeedback.current
