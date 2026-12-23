@@ -48,10 +48,14 @@ class TextFieldValueMirrorTest {
   private val compositions = listOf<Pair<Int, Int>?>(null, 0 to 1, 2 to 5)
 
   private fun forEachCase(block: (String, Pair<Int, Int>, Pair<Int, Int>?, ComposeValue, TextFieldValue) -> Unit) {
-    for (text in texts) for (sel in selections) for (comp in compositions) {
-      val real = ComposeValue(text, ComposeTextRange(sel.first, sel.second), comp?.let { ComposeTextRange(it.first, it.second) })
-      val guest = TextFieldValue(text, TextRange(sel.first, sel.second), comp?.let { TextRange(it.first, it.second) })
-      block(text, sel, comp, real, guest)
+    for (text in texts) {
+      for (sel in selections) {
+        for (comp in compositions) {
+          val real = ComposeValue(text, ComposeTextRange(sel.first, sel.second), comp?.let { ComposeTextRange(it.first, it.second) })
+          val guest = TextFieldValue(text, TextRange(sel.first, sel.second), comp?.let { TextRange(it.first, it.second) })
+          block(text, sel, comp, real, guest)
+        }
+      }
     }
   }
 
@@ -87,14 +91,20 @@ class TextFieldValueMirrorTest {
     forEachCase { text, sel, comp, real, guest ->
       val at = "'$text' selection $sel composition $comp"
       // copy keeps the field it does not name, and takes the new selection inside the new text.
-      assertEquals(real.copy(text = "xy").let { Triple(it.text, it.selection.pair(), it.composition?.pair()) },
-        guest.copy(text = "xy").let { Triple(it.text, it.selection.pair(), it.composition?.pair()) }, "$at: copy(text)")
+      assertEquals(
+        real.copy(text = "xy").let { Triple(it.text, it.selection.pair(), it.composition?.pair()) },
+        guest.copy(text = "xy").let { Triple(it.text, it.selection.pair(), it.composition?.pair()) },
+        "$at: copy(text)",
+      )
       assertEquals(real.copy(selection = ComposeTextRange(1)).selection.pair(), guest.copy(selection = TextRange(1)).selection.pair(), "$at: copy(selection)")
       assertEquals<Any?>(real.copy(composition = null).composition, guest.copy(composition = null).composition, "$at: copy(composition = null)")
       assertEquals(real.copy(annotatedString = androidx.compose.ui.text.AnnotatedString("q")).text, guest.copy(annotatedString = AnnotatedString("q")).text, at)
       // equality: the same fields are equal, one field apart is not, the same on both sides.
-      assertEquals(real == ComposeValue(text, ComposeTextRange(sel.first, sel.second), comp?.let { ComposeTextRange(it.first, it.second) }),
-        guest == TextFieldValue(text, TextRange(sel.first, sel.second), comp?.let { TextRange(it.first, it.second) }), "$at: equals itself")
+      assertEquals(
+        real == ComposeValue(text, ComposeTextRange(sel.first, sel.second), comp?.let { ComposeTextRange(it.first, it.second) }),
+        guest == TextFieldValue(text, TextRange(sel.first, sel.second), comp?.let { TextRange(it.first, it.second) }),
+        "$at: equals itself",
+      )
       assertEquals(real == real.copy(text = real.text + "!"), guest == guest.copy(text = guest.text + "!"), "$at: equals another text")
       assertEquals(real.hashCode() == real.copy().hashCode(), guest.hashCode() == guest.copy().hashCode(), "$at: hashCode of a copy")
     }
