@@ -2662,7 +2662,7 @@ public final class dev/keliver/compose/ui/text/input/TextFieldValueKt {
 	public static final fun getTextAfterSelection (Ldev/keliver/compose/ui/text/input/TextFieldValue;I)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun getTextBeforeSelection (Ldev/keliver/compose/ui/text/input/TextFieldValue;I)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun textFieldValue (Ldev/keliver/compose/wire/TextFieldValueWire;)Ldev/keliver/compose/ui/text/input/TextFieldValue;
-	public static final fun textFieldValueToWire (Ldev/keliver/compose/ui/text/input/TextFieldValue;)Ldev/keliver/compose/wire/TextFieldValueWire;
+	public static final fun textFieldValueToWire (Ldev/keliver/compose/ui/text/input/TextFieldValue;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/wire/TextFieldValueWire;
 	public static final fun textFieldValueWire (Ldev/keliver/compose/ui/text/input/TextFieldValue;)Lkotlinx/serialization/json/JsonElement;
 }
 
