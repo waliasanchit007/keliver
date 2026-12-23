@@ -723,13 +723,13 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genBorder3-knN5DQg (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun genClickable1-Xzb90_I (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZI)Ldev/keliver/Modifier;
 	public static synthetic fun genClickable1-Xzb90_I$default (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
-	public static final fun genClickable2-Xzb90_I (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZI)Ldev/keliver/Modifier;
-	public static synthetic fun genClickable2-Xzb90_I$default (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genClickable2-5Nmrv3g (Ldev/keliver/Modifier;Ljava/lang/String;ZLjava/lang/String;ZIZI)Ldev/keliver/Modifier;
+	public static synthetic fun genClickable2-5Nmrv3g$default (Ldev/keliver/Modifier;Ljava/lang/String;ZLjava/lang/String;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genClip1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun genCombinedClickable1-pa4noHA (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZLjava/lang/String;ZIZIZZI)Ldev/keliver/Modifier;
 	public static synthetic fun genCombinedClickable1-pa4noHA$default (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZLjava/lang/String;ZIZIZZIILjava/lang/Object;)Ldev/keliver/Modifier;
-	public static final fun genCombinedClickable2-pa4noHA (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZLjava/lang/String;ZIZIZZI)Ldev/keliver/Modifier;
-	public static synthetic fun genCombinedClickable2-pa4noHA$default (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZLjava/lang/String;ZIZIZZIILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genCombinedClickable2-OhKNcyw (Ldev/keliver/Modifier;Ljava/lang/String;ZLjava/lang/String;ZIZLjava/lang/String;ZIZIZZI)Ldev/keliver/Modifier;
+	public static synthetic fun genCombinedClickable2-OhKNcyw$default (Ldev/keliver/Modifier;Ljava/lang/String;ZLjava/lang/String;ZIZLjava/lang/String;ZIZIZZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genDefaultMinSize1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genFillMaxHeight1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genFillMaxSize1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -768,8 +768,8 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genScale2 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genSelectable1-qEEsQGM (Ldev/keliver/Modifier;ZZIZI)Ldev/keliver/Modifier;
 	public static synthetic fun genSelectable1-qEEsQGM$default (Ldev/keliver/Modifier;ZZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
-	public static final fun genSelectable2-qEEsQGM (Ldev/keliver/Modifier;ZZIZI)Ldev/keliver/Modifier;
-	public static synthetic fun genSelectable2-qEEsQGM$default (Ldev/keliver/Modifier;ZZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genSelectable2-Xzb90_I (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZI)Ldev/keliver/Modifier;
+	public static synthetic fun genSelectable2-Xzb90_I$default (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genSelectableGroup1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genShadow1-22330M8 (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Shape;ZZJZJZ)Ldev/keliver/Modifier;
 	public static final fun genSize1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -777,12 +777,12 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genSizeIn1-7ZStQlM (Ldev/keliver/Modifier;FFFF)Ldev/keliver/Modifier;
 	public static final fun genToggleable1-qEEsQGM (Ldev/keliver/Modifier;ZZIZI)Ldev/keliver/Modifier;
 	public static synthetic fun genToggleable1-qEEsQGM$default (Ldev/keliver/Modifier;ZZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
-	public static final fun genToggleable2-qEEsQGM (Ldev/keliver/Modifier;ZZIZI)Ldev/keliver/Modifier;
-	public static synthetic fun genToggleable2-qEEsQGM$default (Ldev/keliver/Modifier;ZZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genToggleable2-Xzb90_I (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZI)Ldev/keliver/Modifier;
+	public static synthetic fun genToggleable2-Xzb90_I$default (Ldev/keliver/Modifier;ZLjava/lang/String;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genTriStateToggleable1-qEEsQGM (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZIZI)Ldev/keliver/Modifier;
 	public static synthetic fun genTriStateToggleable1-qEEsQGM$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
-	public static final fun genTriStateToggleable2-qEEsQGM (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZIZI)Ldev/keliver/Modifier;
-	public static synthetic fun genTriStateToggleable2-qEEsQGM$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genTriStateToggleable2-Xzb90_I (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;Ljava/lang/String;ZIZI)Ldev/keliver/Modifier;
+	public static synthetic fun genTriStateToggleable2-Xzb90_I$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;Ljava/lang/String;ZIZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genVerticalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZ)Ldev/keliver/Modifier;
 	public static synthetic fun genVerticalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genWidth1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -1604,6 +1604,7 @@ public final class dev/keliver/compose/internal/ModifierEventPairElement : dev/k
 
 public final class dev/keliver/compose/internal/ModifierEventsKt {
 	public static final fun imageModel (Ljava/lang/Object;)Ljava/lang/String;
+	public static final fun pressReport (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Z)Ldev/keliver/Modifier;
 	public static final fun rememberModifierEvents (Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/internal/SplitModifier;
 	public static final fun rememberRecordedBlock (ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/RecordedBlock;
 	public static final fun splitModifierEvents (Ldev/keliver/Modifier;)Ldev/keliver/compose/internal/SplitModifier;
@@ -1630,6 +1631,14 @@ public final class dev/keliver/compose/internal/ModifierGuestConnectionElement :
 public abstract interface class dev/keliver/compose/internal/ModifierNeedsFeature {
 	public abstract fun getFeature ()Ljava/lang/String;
 	public abstract fun getWhat ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/internal/ModifierPressElement : dev/keliver/Modifier$UnscopedElement {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSource ()Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;
+	public fun hashCode ()I
 }
 
 public final class dev/keliver/compose/internal/ModifierRecordedElement : dev/keliver/Modifier$UnscopedElement {
@@ -1971,6 +1980,11 @@ public final class dev/keliver/compose/material3/RangeSliderState {
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun setActiveRangeEnd (F)V
 	public final fun setActiveRangeStart (F)V
+}
+
+public final class dev/keliver/compose/material3/RippleKt {
+	public static final fun ripple-vn_kHDA (ZFJ)Ldev/keliver/compose/foundation/Indication;
+	public static synthetic fun ripple-vn_kHDA$default (ZFJILjava/lang/Object;)Ldev/keliver/compose/foundation/Indication;
 }
 
 public abstract interface class dev/keliver/compose/material3/SingleChoiceSegmentedButtonRowScope : dev/keliver/compose/foundation/layout/RowScope {

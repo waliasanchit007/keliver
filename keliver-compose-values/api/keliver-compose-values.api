@@ -609,6 +609,12 @@ public abstract interface annotation class dev/keliver/compose/foundation/Experi
 public abstract interface class dev/keliver/compose/foundation/Indication {
 }
 
+public final class dev/keliver/compose/foundation/IndicationKt {
+	public static final fun getLocalIndication ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun indicationFromCall (Ljava/lang/String;)Ldev/keliver/compose/foundation/Indication;
+	public static final fun indicationWire (Ldev/keliver/compose/foundation/Indication;)Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/foundation/ScrollState {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/ScrollState$Companion;
@@ -695,10 +701,10 @@ public abstract interface class dev/keliver/compose/foundation/interaction/Mutab
 
 public final class dev/keliver/compose/foundation/interaction/MutableInteractionSourceKt {
 	public static final fun MutableInteractionSource ()Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;
-	public static final fun collectIsDraggedAsState (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Ljava/lang/Void;
-	public static final fun collectIsFocusedAsState (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Ljava/lang/Void;
-	public static final fun collectIsHoveredAsState (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Ljava/lang/Void;
-	public static final fun collectIsPressedAsState (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Ljava/lang/Void;
+	public static final fun collectIsPressedAsState (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun isObserved (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)Z
+	public static final fun press (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ljava/lang/Object;)V
+	public static final fun release (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ljava/lang/Object;)V
 }
 
 public final class dev/keliver/compose/foundation/layout/Arrangement {

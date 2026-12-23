@@ -1719,6 +1719,7 @@
   </modifier>
   <modifier tag="76" type="dev.keliver.compose.core.GenSelectable2">
     <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
     <property name="onClick" type="kotlin.Int" />
     <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
     <property name="roleIsDefault" type="kotlin.Boolean" />
@@ -1726,6 +1727,7 @@
   </modifier>
   <modifier tag="77" type="dev.keliver.compose.core.GenToggleable2">
     <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
     <property name="onValueChange" type="kotlin.Int" />
     <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
     <property name="roleIsDefault" type="kotlin.Boolean" />
@@ -1733,6 +1735,7 @@
   </modifier>
   <modifier tag="78" type="dev.keliver.compose.core.GenTriStateToggleable2">
     <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
     <property name="onClick" type="kotlin.Int" />
     <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
     <property name="roleIsDefault" type="kotlin.Boolean" />
@@ -1740,6 +1743,7 @@
   </modifier>
   <modifier tag="79" type="dev.keliver.compose.core.GenClickable2">
     <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
     <property name="onClick" type="kotlin.Int" />
     <property name="onClickLabel" type="kotlin.String" />
     <property name="onClickLabelIsDefault" type="kotlin.Boolean" />
@@ -1764,6 +1768,7 @@
   <modifier tag="81" type="dev.keliver.compose.core.GenCombinedClickable2">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="hapticFeedbackEnabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
     <property name="onClick" type="kotlin.Int" />
     <property name="onClickLabel" type="kotlin.String" />
     <property name="onClickLabelIsDefault" type="kotlin.Boolean" />

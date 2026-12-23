@@ -221,6 +221,7 @@ public abstract interface class dev/keliver/compose/core/modifier/GenClickable1 
 
 public abstract interface class dev/keliver/compose/core/modifier/GenClickable2 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
 	public abstract fun getOnClick ()I
 	public abstract fun getOnClickLabel ()Ljava/lang/String;
 	public abstract fun getOnClickLabelIsDefault ()Z
@@ -260,6 +261,7 @@ public abstract interface class dev/keliver/compose/core/modifier/GenCombinedCli
 public abstract interface class dev/keliver/compose/core/modifier/GenCombinedClickable2 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getHapticFeedbackEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
 	public abstract fun getOnClick ()I
 	public abstract fun getOnClickLabel ()Ljava/lang/String;
 	public abstract fun getOnClickLabelIsDefault ()Z
@@ -485,6 +487,7 @@ public abstract interface class dev/keliver/compose/core/modifier/GenSelectable1
 
 public abstract interface class dev/keliver/compose/core/modifier/GenSelectable2 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
 	public abstract fun getOnClick ()I
 	public abstract fun getRole-46242-M ()I
 	public abstract fun getRoleIsDefault ()Z
@@ -531,6 +534,7 @@ public abstract interface class dev/keliver/compose/core/modifier/GenToggleable1
 
 public abstract interface class dev/keliver/compose/core/modifier/GenToggleable2 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
 	public abstract fun getOnValueChange ()I
 	public abstract fun getRole-46242-M ()I
 	public abstract fun getRoleIsDefault ()Z
@@ -547,6 +551,7 @@ public abstract interface class dev/keliver/compose/core/modifier/GenTriStateTog
 
 public abstract interface class dev/keliver/compose/core/modifier/GenTriStateToggleable2 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
+	public abstract fun getIndication ()Ljava/lang/String;
 	public abstract fun getOnClick ()I
 	public abstract fun getRole-46242-M ()I
 	public abstract fun getRoleIsDefault ()Z
