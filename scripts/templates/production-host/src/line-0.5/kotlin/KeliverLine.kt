@@ -383,6 +383,20 @@ internal class CachedFrameWiring(
   /** The clock of the hand-off's limits (monotonic milliseconds); a test injects its own. */
   val nowMillis: () -> Long = frameMonotonicMillis(),
 ) {
+  /**
+   * The session counter: raised by [KeliverCachedFrames.session] BEFORE anything else it does (the store's deletion, the mode's clearing) whenever
+   * the account is first told or changes. A recorder captures it when it is made; it records and writes only while it is unchanged
+   * (the ready edge, the frame's capture, the writer, the store's own write), and a frame read under one value is not drawn under another.
+   * Any thread.
+   */
+  @Volatile var sessionEpoch: Long = 0
+    private set
+
+  /** The account is about to be told or changed: everything captured under the old value is another user's from here on. */
+  fun sessionChanging() {
+    sessionEpoch += 1
+  }
+
   /** This start's mode and what its lookup said; set by the host as they happen (main thread). */
   var startMode: FrameStartMode? by mutableStateOf(null)
   var lookup: FrameLookup by mutableStateOf(FrameLookup.Pending)
@@ -430,6 +444,7 @@ internal class CachedFrameWiring(
   fun storedFor(route: String?): StoredFrame? {
     val name = route ?: ""
     if (storedFrames.containsKey(name)) return storedFrames[name]
+    val epoch = sessionEpoch
     val frame = guarded("read", null) {
       val release = cachedRelease() ?: return@guarded null.also { report("miss:NoRelease") }
       val key = keyFor(release).let { if (route == null) it else it.copy(route = route) }
@@ -439,6 +454,8 @@ internal class CachedFrameWiring(
         null -> null
       }
     }
+    // The account changed while the store was read: that frame is the previous user's, and it is neither kept nor drawn.
+    if (sessionEpoch != epoch) return null
     storedFrames = storedFrames + (name to frame)
     return frame
   }
@@ -562,9 +579,11 @@ internal object KeliverCachedFrames {
   fun session(id: String?, store: FrameStore? = null, follow: (FrameStore, String?) -> Unit = { target, account -> target.session(account) }): Boolean {
     val seen = sessionSeen
     val changed = seen && sessionId != id
+    val wiring = installed
+    // The counter first, before the store is asked to follow or anything is cleared: whatever was captured under the old value is refused from here on.
+    if (!seen || changed) wiring?.sessionChanging()
     sessionSeen = true
     sessionId = id
-    val wiring = installed
     try {
       (wiring?.store ?: store)?.let { follow(it, id) }
       if (changed) wiring?.userChanged()
@@ -758,9 +777,10 @@ internal fun LoadingFrameOf(
   val lookup = wiring.lookup
   val stopped = wiring.stopped
   val ended = wiring.endedWhileLoading
+  val epoch = remember(wiring, mode) { wiring.sessionEpoch }
   val cached = remember(wiring, mode) { if (mode == null) null else wiring.cachedReleaseOrNull() }
   val stored = remember(wiring, mode, route) { if (mode == null || cached == null) null else wiring.storedFor(route) }
-  if (mode == null || cached == null || stored == null || stopped || ended || !frameMayShow(mode, lookup, cached, cached)) return fallback()
+  if (mode == null || cached == null || stored == null || stopped || ended || wiring.sessionEpoch != epoch || !frameMayShow(mode, lookup, cached, cached)) return fallback()
   val state = remember(wiring) {
     FrameHandOff(
       nowMillis = wiring.nowMillis,
@@ -810,8 +830,11 @@ internal fun CachedFirstFrame(
 ) {
   // The recorder follows the route (a re-delivered deep link changes it): a frame is filed under the route of the screen that drew it.
   val late = remember(wiring, route) { LateHostedWidgets() }
+  // The account this screen's recorder and frame belong to: captured with them, before anything is read or recorded.
+  val epoch = remember(wiring, route) { wiring.sessionEpoch }
   val recorder = remember(wiring, route) {
     FrameRecorder(
+      sessionCurrent = { wiring.sessionEpoch == epoch },
       rules = wiring.rules,
       store = wiring.store,
       cacheName = wiring.cacheName,
@@ -884,7 +907,7 @@ internal fun CachedFirstFrame(
   FrameHandOff(
     state = state,
     frame = {
-      if (mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
+      if (wiring.sessionEpoch == epoch && mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
         SideEffect { wiring.frameShown() }
         FrameLoadingAnnouncement(wiring)
         CachedFrameContent(

@@ -151,13 +151,13 @@ class TemplateCachedFrameHostTest {
     return FrameStore(FileSystem.SYSTEM, dir, "build-1", clock, randomBytes = { random.nextBytes(it) })
   }
 
-  private fun newWiring(store: FrameStore) = CachedFrameWiring(
+  private fun newWiring(store: FrameStore, writer: FrameWriteExecutor = FrameWriteExecutor.Inline) = CachedFrameWiring(
     store = store,
     cacheName = "app",
     keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
     cachedRelease = { release },
     report = { event += it },
-    writer = FrameWriteExecutor.Inline,
+    writer = writer,
     nowMillis = { nowMs },
   )
 
@@ -585,6 +585,97 @@ class TemplateCachedFrameHostTest {
     assertNotNull(readStored(store), "a frame for user-1")
     KeliverCachedFrames.session("user-2")
     assertNull(readStored(store), "user-2 never sees user-1's frame")
+  }
+
+  /**
+   * One start whose live content of user "a" reaches its `ready` edge after [change] ran (the session moved on to another account while it
+   * loaded, or at the frame's capture). Returns the store: nothing of "a" may be in it under whoever is signed in now.
+   */
+  private fun recordAcross(change: (SkikoComposeUiTest, CachedFrameWiring) -> Unit, writer: FrameWriteExecutor = FrameWriteExecutor.Inline, after: () -> Unit = {}): FrameStore {
+    val store = newStore()
+    val wiring = newWiring(store, writer)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.session("a")
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
+      change(this, wiring)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      after()
+      runOnUiThread { feed.close() }
+    }
+    return store
+  }
+
+  @Test fun aSlowFetchUnderAThatBecomesReadyAfterSessionBRecordsNothing() {
+    val store = recordAcross({ _, _ -> KeliverCachedFrames.session("b") })
+    assertNull(readStored(store), "nothing of a, under b")
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+    assertTrue("skipped:sessionChanged" in event, "$event")
+  }
+
+  @Test fun aSignOutWhileLoadingRecordsNothingForTheNextSignedOutStart() {
+    val store = recordAcross({ _, _ -> KeliverCachedFrames.session(null) })
+    assertNull(readStored(store), "nothing of a, signed out")
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+  }
+
+  @Test fun aWriteQueuedBeforeSessionBAndRunAfterItWritesNothing() {
+    val queued = mutableListOf<() -> Unit>()
+    var store: FrameStore? = null
+    store = recordAcross({ _, _ -> }, FrameWriteExecutor { queued += it }, after = {
+      assertEquals(1, queued.size, "the write waits in the queue")
+      KeliverCachedFrames.session("b")
+      queued.single()()
+    })
+    assertNull(readStored(store), "the queued write of a did not run under b")
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+  }
+
+  @Test fun sessionFromAnotherThreadDuringTheCompositionRecordsNothingAndDrawsNoFrame() {
+    val store = recordAcross({ _, _ -> Thread { KeliverCachedFrames.session("b") }.also { it.start() }.join() })
+    assertNull(readStored(store))
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+  }
+
+  @Test fun theSameUserAgainChangesNothingAndTheFrameIsStillRecorded() {
+    val store = recordAcross({ _, _ -> KeliverCachedFrames.session("a") })
+    assertNotNull(readStored(store), "the same user again: recorded as before")
+    assertTrue(event.any { it.startsWith("written:") }, "$event")
+  }
+
+  @Test fun aFrameReadUnderAIsNotDrawnWhenSessionBArrivesFromAnotherThread() {
+    val store = newStore()
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.session("a")
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val first = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
+      feed(feed, batches)
+      runOnUiThread { first.laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    assertNotNull(readStored(store), "a's frame is stored")
+    event.clear()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      wiring.beginStart()
+      val second = wiring.primed(FrameStartMode.CacheFirst)
+      startHost(second, feed)
+      assertTrue("hit" in event, "$event")
+      Thread { KeliverCachedFrames.session("b") }.also { it.start() }.join()
+      settle()
+      assertTrue("handOff:Discarded" in event, "a's frame is gone at once: $event")
+      assertNull(wiring.storedFor(null), "and not read again for b")
+      runOnUiThread { feed.close() }
+    }
   }
 
   @Test fun sessionDropsThePrefetchedResponsesOnItsFirstCallAndOnEveryChange() {

@@ -207,6 +207,31 @@ class FrameStoreTest {
     assertThat(store.get().miss()).isEqualTo(FrameMiss.Absent)
   }
 
+  @Test fun aWriteWhoseSessionMovedOnBeforeTheRenameWritesNothing() {
+    val store = opened()
+    val result = store.write(CACHE, baseKey, snapshotOf(), FrameFoldContent.Whole, 60_000L) { false }
+    assertThat((result as FrameWrite.Rejected).reason).isEqualTo(FrameReject.SessionChanged)
+    assertThat(framesOnDisk()).hasSize(0)
+  }
+
+  @Test fun aWriteWhoseSessionMovesOnBetweenTheCheckAndTheRenameLeavesNoFrame() {
+    val store = opened()
+    var asked = 0
+    // The counter moves right after the pre-write check (the second ask, just before the rename, sees it).
+    val result = store.write(CACHE, baseKey, snapshotOf(), FrameFoldContent.Whole, 60_000L) { ++asked < 2 }
+    assertThat((result as FrameWrite.Rejected).reason).isEqualTo(FrameReject.SessionChanged)
+    assertThat(framesOnDisk()).hasSize(0)
+    assertThat(filesOnDisk().filter { it.name.endsWith(".tmp") }).hasSize(0)
+  }
+
+  @Test fun aWriteWhoseSessionMovesOnAfterTheRenameIsDeleted() {
+    val store = opened()
+    var asked = 0
+    val result = store.write(CACHE, baseKey, snapshotOf(), FrameFoldContent.Whole, 60_000L) { ++asked < 3 }
+    assertThat((result as FrameWrite.Rejected).reason).isEqualTo(FrameReject.SessionChanged)
+    assertThat(framesOnDisk()).hasSize(0)
+  }
+
   @Test fun frameOfAnotherSessionIsNotReadEvenIfTheFileIsPlacedThere() {
     val store = opened()
     store.put()

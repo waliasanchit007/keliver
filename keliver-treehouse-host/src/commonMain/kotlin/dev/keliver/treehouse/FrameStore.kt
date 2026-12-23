@@ -234,8 +234,14 @@ public class FrameStore(
     snapshot: SnapshotChangeList,
     content: FrameFoldContent,
     maxAgeMillis: Long,
+    /**
+     * Asked right before the file is renamed into place and again right after: false (the app's session moved on since the frame was
+     * taken) writes nothing, or deletes what was just renamed, so a frame queued under one user never stays for another.
+     */
+    sessionCurrent: () -> Boolean = { true },
   ): FrameWrite {
     val before = state
+    if (!sessionCurrent()) return FrameWrite.Rejected(FrameReject.SessionChanged)
     val session = openSession(cacheName) ?: return FrameWrite.Rejected(FrameReject.Closed)
     val path = framePath(cacheName, key.route, key.configuration, key.variant, session)
     var temporary: Path? = null
@@ -262,11 +268,13 @@ public class FrameStore(
       temporary = tmp
       fileSystem.write(tmp) { write(bytes) }
       fileSystem.openReadWrite(tmp).use { it.flush() }
+      if (!sessionCurrent()) return FrameWrite.Rejected(FrameReject.SessionChanged)
       fileSystem.atomicMove(tmp, path)
       temporary = null
-      // A session change while this was in flight: the frame belongs to a session that is gone (2.9).
+      // A session change while this was in flight: the frame belongs to a session that is gone (2.9). The host raises its session
+      // counter before it asks this store to follow, so a counter still unchanged here means the store's deletion comes after the rename.
       val after = state
-      if (after.generation != before.generation || after.session != session || readText(sessionPath) != session) {
+      if (!sessionCurrent() || after.generation != before.generation || after.session != session || readText(sessionPath) != session) {
         delete(path)
         return FrameWrite.Rejected(FrameReject.SessionChanged)
       }
