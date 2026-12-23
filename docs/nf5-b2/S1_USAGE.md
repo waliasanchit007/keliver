@@ -237,7 +237,9 @@ entry; it is not parked afterwards).
   input's idle, outside the frame) is the right reading on API 34 and later, and how a real fling and a real memory warning
   interleave with a preparation.**
   Turn nothing on in the reference app until B5. A dropped kind is prepared again at the next quiet period while a screen that asked for it is
-  `Visible` and no entry of the kind is on the stack. Not prepared again: a `tooSlow` kind, a kind the app `discard`ed
+  `Visible` and no entry of the kind is on the stack. Not prepared again: a kind marked too slow (two preparations in a row had a call over twice the limit, 200 ms by default; one
+  slow moment only drops an unfinished entry, keeps a finished one, and the kind is prepared again; a preparation with no slow
+  call starts the count over; `prepareTooSlow` is reported for each slow call, with `marked` true once for the mark; the retry waits for the next quiet period), a kind the app `discard`ed
   (until the screen that asked for it is entered again), a kind past its bound. Only **leaked parks** count for the bound
   (`maxReprepares`, 3 in a row, a clean park starts over); taps that drop the entry have a cap of their own (10, a
   successful bind starts over); memory, background, `discard` and the host leaving never count. Without the idle gate nothing

@@ -72,6 +72,15 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 3
       grep 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" > "$EV/nf5-kind-reveal-counts.txt" 2>&1
       NF5_LINE="$(grep -o 'reveal: live=.*' "$EV/nf5-kind-reveal-counts.txt" | tail -1)"
+      # The Debug host also writes one timing mark per report, at the report itself (KeliverRevealMarks.kt): the proof when the
+      # summary line is missing (2026-12-23, run 51110986935: four live marks, and the app was never sent to the background).
+      if [ -z "$NF5_LINE" ]; then
+        nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
+        NF5_LIVE="$(nf5_marks revealLive_item_)"
+        NF5_LINE="reveal: live=$NF5_LIVE (from the marks) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout)"
+        [ "$(nf5_marks 'revealDeclined.*otherKind')" = 0 ] || NF5_LINE="$NF5_LINE declined[item:otherKind]"
+        echo "$NF5_LINE" >> "$EV/nf5-kind-reveal-counts.txt"
+      fi
       if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
         ok "NF5-K7: the host's counts: $NF5_LINE"
       else

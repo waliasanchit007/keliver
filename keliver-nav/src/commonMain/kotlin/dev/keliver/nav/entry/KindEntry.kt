@@ -113,6 +113,9 @@ internal class KindEntry<R : Any>(
       else -> KindController.PLAN_CALLS
     }
 
+  /** True once a call of this preparation took over twice the limit: the preparation is one strike (Q6), however many calls were slow. */
+  var slowCall: Boolean = false
+
   val pendingCalls: Int get() = KindController.PLAN_CALLS - callIndex
 
   val complete: Boolean get() = phase == KindPhase.Prepared || phase == KindPhase.Bound || phase == KindPhase.Parked

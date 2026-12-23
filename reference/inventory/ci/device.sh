@@ -321,14 +321,23 @@ relay_server_log "$EV/relay-A-1.log"
 # every Android image since 6): an HTTP request to /devstate, answered by the relay with
 # an HTTP status line; no `-z`, whose toybox support varies.
 if [ "$DEVICE_KIND" = emulator ] && [ "$IS_EMU" = 1 ]; then
-  reach_start=$SECONDS; reached=0
+  # Also: the boot is over (sys.boot_completed, set once BOOT_COMPLETED is sent) and the probe
+  # answers THREE times in a row, so a route that is still coming up (a DHCP exchange, the link
+  # set up again) is not mistaken for a ready one by a single lucky answer.
+  reach_start=$SECONDS; reached=0; in_a_row=0
   while [ $((SECONDS - reach_start)) -lt 60 ]; do
-    if adb -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 $HOST_ADDR $RELAY_PORT" 2>/dev/null \
-         | tr -d '\r' | grep -q '^HTTP/'; then reached=1; break; fi
+    if [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] \
+       && adb -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 $HOST_ADDR $RELAY_PORT" 2>/dev/null \
+         | tr -d '\r' | grep -q '^HTTP/'; then
+      in_a_row=$((in_a_row + 1))
+    else
+      in_a_row=0
+    fi
+    [ "$in_a_row" -ge 3 ] && { reached=1; break; }
     sleep 2
   done
   if [ "$reached" = 1 ]; then
-    echo "    emulator reaches $HOST_ADDR:$RELAY_PORT after $((SECONDS - reach_start)) s"
+    echo "    emulator booted and reaches $HOST_ADDR:$RELAY_PORT (3 probes in a row) after $((SECONDS - reach_start)) s"
   else
     echo "    NOTE: the emulator did not reach $HOST_ADDR:$RELAY_PORT within 60 s; launching anyway, P2 reports the outcome"
   fi
@@ -351,6 +360,13 @@ else
     && ! grep -q "asking bundles/latest" "$EV/logcat-prod-v1.txt" \
     && ok "P2: the relay serves bundles/index.json; the host looked v1 up through it" \
     || bad "P2: the relay serves an index, but the host did not look up through it"
+fi
+# The first start asks the bundle server again after a stalled connection (at most twice more): when
+# the log says it did, it must also say at which attempt the server answered, or P2 fails.
+if grep -q "$HOST_TAG: bundle lookup: no answer from .*asking again" "$EV/logcat-prod-v1.txt"; then
+  grep -q "$HOST_TAG: bundle lookup: the bundle server answered at attempt [2-9]" "$EV/logcat-prod-v1.txt" \
+    && ok "P2: the lookup stalled, was asked again and answered ($(grep -o 'answered at attempt [2-9]' "$EV/logcat-prod-v1.txt" | head -1))" \
+    || bad "P2: the lookup was asked again but the server never answered at a later attempt"
 fi
 grep -q "$HOST_TAG: codeLoadFailed: Expected URL scheme" "$EV/logcat-prod-v1.txt" \
   && bad "P2: an empty-URL load was attempted (U28)" || ok "P2: no empty-URL load attempt (U28 absent)"
