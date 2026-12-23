@@ -95,7 +95,10 @@ internal class SemanticsActionRecording(val scope: SemanticsPropertyReceiver) {
     entries += entry
   }
 
-  /** The entries' wire: `[{"k":kind,"l":label,"n":true,"t":text}]`; an entry's position is its action number. */
+  /** The entries' wire: `[{"k":kind,"l":label,"n":true,"t":text}]`; an entry's position is its action number.
+   *
+   * @form semantics-actions v1
+   */
   fun toJson(): String = buildString {
     append('[')
     entries.forEachIndexed { i, e ->

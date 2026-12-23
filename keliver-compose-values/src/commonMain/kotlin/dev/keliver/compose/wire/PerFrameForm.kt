@@ -84,6 +84,8 @@ import kotlinx.serialization.json.intOrNull
  * ```
  * A component follows at most TWO of the three inputs (a setter of a block that reads three); one that follows all three is refused
  * by the guest. New component kinds after 0.5.0 need a new wire version (`"v":3`) and a lock record (design §37.4).
+ *
+ * @form per-frame v2
  */
 @Immutable
 @Serializable(with = PerFrameForm.Codec::class)

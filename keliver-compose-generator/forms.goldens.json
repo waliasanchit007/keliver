@@ -1,0 +1,15 @@
+{
+  "animated-ref": {"1": "{\"id\":2,\"tr\":5,\"seg\":3}"},
+  "animation-spec": {"1": "{\"tween\":[400,0,\"linear\"]}"},
+  "annotated-string": {"1": "[\"Hi there\",[[\"s\",0,2,{\"fontSize\":\"14sp\"}],[\"u\",3,8,\"https://example.com\",null,-1],[\"c\",3,8,\"tag\",null,4],[\"a\",0,2,\"t\",\"a\"]]]"},
+  "call-record": {"1": "{\"call\":40,\"on\":{\"call\":530,\"args\":{\"1\":3}},\"args\":{\"1\":\"a\\\"b\",\"2\":true}}"},
+  "defaults-call": {"1": "{\"f\":3,\"a\":{\"1\":4279983648,\"2\":2}}"},
+  "enter-exit-transition": {"1": "{\"enter\":[{\"fadeIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"alpha\":0}}],\"exit\":[{\"fadeOut\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"alpha\":0}}],\"z\":0,\"size\":null}"},
+  "keyboard-actions": {"1": "[3,1,2]"},
+  "per-frame": {"2": "{\"v\":1,\"out\":[{\"k\":0.5}],\"fb\":[0.5]}\n{\"v\":2,\"in\":{\"anim\":{\"id\":1},\"t\":\"f\",\"to\":0.5},\"in2\":{\"anim\":{\"id\":2},\"t\":\"dp\",\"to\":2},\"out\":[{\"pass\":true}],\"fb\":[0.5]}"},
+  "per-frame-layer": {"2": "Layer:alpha,scaleX"},
+  "reveal-ack": {"1": "{\"t\":4,\"e\":{\"12\":3,\"13\":2}}"},
+  "reveal-answers": {"1": "[{\"t\":1,\"o\":\"bind\",\"k\":\"12\"},{\"t\":2,\"o\":\"noNavigation\"}]"},
+  "semantics-actions": {"1": "[{\"k\":\"onClick\",\"l\":\"Open\"},{\"k\":\"customActions\",\"l\":\"Share \\\"it\\\"\",\"n\":true},{\"k\":\"fillableData\",\"t\":\"a\\u000ab\"}]"},
+  "style-wire": {"1": "{\"fontSize\":\"14sp\",\"fontWeight\":700}\n{\"textAlign\":3}"}
+}

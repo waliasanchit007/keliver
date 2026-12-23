@@ -46,6 +46,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * A host skips (and reports once) an annotation kind it does not know, so a newer guest's string draws without it.
  * New kinds append; no existing kind's array changes (a field may be appended to one: readers ignore elements past those
  * they know).
+ *
+ * @form annotated-string v1
  */
 @Immutable
 @Serializable(with = AnnotatedStringWire.Codec::class)

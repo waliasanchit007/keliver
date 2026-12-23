@@ -46,7 +46,7 @@ redwoodSchema {
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude("src/**/Generated.kt", "src/**/GeneratedRemote.kt")
+      targetExclude("src/**/Generated.kt", "src/**/GeneratedRemote.kt", "src/**/GeneratedFormGoldens.kt")
     }
   }
 }

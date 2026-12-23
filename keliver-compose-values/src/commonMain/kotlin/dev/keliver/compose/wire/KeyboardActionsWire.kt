@@ -36,6 +36,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * field can be appended after the freeze: keep this three-argument constructor then as a secondary one (it is in the
  * API dumps), and let a newer host read the new element with `getOrNull(3)` so it accepts an older guest. An older
  * host reads the first three and ignores the rest.
+ *
+ * @form keyboard-actions v1
  */
 @Immutable
 @Serializable(with = KeyboardActionsWire.Codec::class)

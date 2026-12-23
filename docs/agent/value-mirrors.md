@@ -51,7 +51,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `AnimationVector2D` — class
 - `AnimationVector4D` — class
 - `CubicBezierEasing` — class
-- `DecodedSpec` — interface
 - `DurationBasedAnimationSpec` — interface
 - `FastOutLinearInEasing` — property
 - `FastOutSlowInEasing` — property
