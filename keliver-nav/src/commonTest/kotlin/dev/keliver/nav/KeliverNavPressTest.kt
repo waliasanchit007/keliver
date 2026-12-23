@@ -288,7 +288,7 @@ class KeliverNavPressTest {
     val preparation = KeliverNavPreparation<String>()
     var keys by mutableStateOf(listOf("home"))
     harness.setContent {
-      KeliverPreparedStack(keys, preparation, HostFrame, depth = 0) { key ->
+      KeliverNavPreparedStack(keys, preparation, HostFrame, depth = 0) { key ->
         ComposeNode<Node, TestApplier>(factory = { Node(key) }, update = {})
       }
     }
@@ -470,7 +470,7 @@ class KeliverNavPressTest {
     val preparation = KeliverNavPreparation<String>()
     var keys by mutableStateOf(listOf("home"))
     harness.setContent {
-      KeliverPreparedStack(keys, preparation, PlainFrame, depth = 1) { key ->
+      KeliverNavPreparedStack(keys, preparation, PlainFrame, depth = 1) { key ->
         // Fresh compositions only (the stack's own recomposition re-runs this lambda).
         androidx.compose.runtime.remember(key) { counts.compositions[key] = (counts.compositions[key] ?: 0) + 1 }
         DisposableEffect(key) { onDispose { counts.disposed += key } }

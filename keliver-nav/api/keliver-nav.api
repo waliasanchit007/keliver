@@ -200,7 +200,7 @@ public abstract interface class dev/keliver/nav/KeliverNavPreparationGate {
 }
 
 public final class dev/keliver/nav/KeliverNavPreparationKt {
-	public static final fun KeliverPreparedStack (Ljava/util/List;Ldev/keliver/nav/KeliverNavPreparation;Ldev/keliver/nav/KeliverNavFrame;ILkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun KeliverNavPreparedStack (Ljava/util/List;Ldev/keliver/nav/KeliverNavPreparation;Ldev/keliver/nav/KeliverNavFrame;ILkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class dev/keliver/nav/KeliverNavPress {
@@ -245,8 +245,8 @@ public final class dev/keliver/nav/KeliverNavRetention$Companion {
 }
 
 public final class dev/keliver/nav/KeliverNavRetentionKt {
-	public static final fun KeliverRetainedStack (Ljava/util/List;Ldev/keliver/nav/KeliverNavRetention;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
-	public static final fun KeliverRetainedStack (Ljava/util/List;Ldev/keliver/nav/KeliverNavRetention;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun KeliverNavRetainedStack (Ljava/util/List;Ldev/keliver/nav/KeliverNavRetention;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public static final fun KeliverNavRetainedStack (Ljava/util/List;Ldev/keliver/nav/KeliverNavRetention;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun LaunchedOnReturn ([Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun LaunchedOnceShown ([Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun LaunchedWhileVisible ([Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V

@@ -287,7 +287,7 @@ New:
   Debug-only dependency (iOS). Wiring and the release-build self-test:
   `docs/DEBUG_HTTP_REPLAY.md` (#232).
 - keliver-nav: an experimental retained back stack (opt in with `@ExperimentalKeliverNavApi`).
-  `KeliverNavHost(controller, retention, content)` and `KeliverRetainedStack(keys, retention, content)`
+  `KeliverNavHost(controller, retention, content)` and `KeliverNavRetainedStack(keys, retention, content)`
   keep up to `KeliverNavRetention.depth` (default 2) entries below the top composed and hidden by a
   `KeliverNavFrame`, so going back composes nothing in the guest and creates nothing on the host.
   Hidden entries see `KeliverNavEntryLifecycle.Hidden` (`keliverNavEntryLifecycle()`), their
@@ -298,9 +298,9 @@ New:
 - keliver-nav: experimental host back for retained stacks (`@ExperimentalKeliverNavApi`).
   A `KeliverNavHostFrame` puts the stack in a host container that, on a system back press, shows the
   entry below in the frame of the press; the guest then pops to it (`KeliverNavHost` pops its
-  controller; `KeliverRetainedStack(keys, retention, onHostBack, content)` calls `onHostBack`).
+  controller; `KeliverNavRetainedStack(keys, retention, onHostBack, content)` calls `onHostBack`).
   A `BackHandler` enabled in the top entry still takes the press (#262).
-- keliver-nav: `KeliverNavPreparation` and `KeliverPreparedStack` (experimental, `ExperimentalKeliverNavApi`):
+- keliver-nav: `KeliverNavPreparation` and `KeliverNavPreparedStack` (experimental, `ExperimentalKeliverNavApi`):
   compose a screen while the finger is down and show it at the tap without composing it again (NF3). A prepared
   screen's effects run on press; on a host container the prepared entry is placed under the shown entries.
   keliver-nav exposes `keliver-runtime` as an `api` dependency (#265, #278).
