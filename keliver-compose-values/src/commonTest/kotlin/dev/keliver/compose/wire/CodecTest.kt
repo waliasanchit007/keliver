@@ -88,6 +88,19 @@ class CodecTest {
     roundTrip(TextStyle.serializer(), Typography.titleMedium.copy(fontWeight = FontWeight.Bold), "{\"ref\":\"typography.titleMedium\",\"set\":{\"fontWeight\":700}}")
   }
 
+  /** Review of #576, blocking 2: `copy` is Compose's (`copy(width, brush)`); `stroke.copy(width = 4.dp)` keeps a gradient. */
+  @Test fun borderStrokeCopyIsComposesAndKeepsTheBrush() {
+    val gradient = dev.keliver.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFFFF0000), Color(0xFF0000FF)))
+    val gradientBorder = BorderStroke(2.dp, gradient)
+    val widened = gradientBorder.copy(width = 4.dp)
+    assertEquals(gradient, widened.brush, "the gradient survives a copy of the width")
+    assertEquals(BorderStroke(4.dp, gradient), widened)
+    val solid = BorderStroke(1.dp, Color(0xFF00FF00))
+    assertEquals(BorderStroke(3.dp, Color(0xFF00FF00)), solid.copy(width = 3.dp))
+    assertEquals(BorderStroke(1.dp, gradient), solid.copy(brush = gradient))
+    assertEquals(BorderStroke(2.dp, Color(0xFF00FF00)), gradientBorder.copy(brush = dev.keliver.compose.ui.graphics.SolidColor(Color(0xFF00FF00))))
+  }
+
   @Test fun gateBValues() {
     roundTrip(BorderStroke.serializer(), BorderStroke(1.dp, Color(0xFFD0D0D0)), "{\"w\":1,\"c\":4291875024}")
     roundTrip(BorderStroke.serializer(), BorderStroke.ofCall(DefaultsCall(7, mapOf(1 to defaultsArg(true)))), "{\"f\":7,\"a\":{\"1\":true}}")
