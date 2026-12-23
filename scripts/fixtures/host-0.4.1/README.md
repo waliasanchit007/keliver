@@ -126,3 +126,9 @@ Changes since:
   that used to show "No bundle" after one 5 s connect now tries for the rest of the 10 s it already had.
   The iOS manifests move for `StartPolicy.kt` and `StartPolicyTest.kt` only (iOS does not call it yet).
   Hashes taken from the selftests' own FAIL lines (old and new, file by file); nothing else moved.
+- All four, deliberately (iOS first start and background): the shared `StartPolicy.kt`'s `askAgain` is `inline` (so
+  iOS's suspending request and `delay` fit it; both copies identical), which moves the Android manifests too. The iOS
+  manifests also gain `LookupStall.kt`, `LookupStallTest.kt`, `UrlSessionErrorTest.kt` and `AppBackgroundWatchTest.kt`,
+  and move for `IosHttp.kt` (the lookup request keeps NSURLError's code), `MainViewController.kt` (asks again with
+  nothing cached; "No bundle" has Try again and looks again on return) and `UiStart.kt` (`AppBackgroundWatch`). A 0.4.x
+  app's iOS first start therefore behaves as the Android one does. Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
