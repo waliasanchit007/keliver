@@ -11,32 +11,40 @@ public typealias Path = dev.keliver.calls.compose.ui.graphics.Path
 
 /** `androidx.compose.ui.graphics.Path#addSvg(pathData:String)`, recorded (lock tag 807) and replayed on the host's real scope. */
 public fun dev.keliver.calls.compose.ui.graphics.Path.addSvg(pathData: kotlin.String) {
-  recordCommand(807, kotlinx.serialization.json.buildJsonObject {
+  recordConverted(807, { kotlinx.serialization.json.buildJsonObject {
     put("pathData", kotlinx.serialization.json.JsonPrimitive(pathData))
-  }, null)
+  } }, null)
 }
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.addOutline` is not recorded: a parameter's type does not cross (Outline).", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.addOutline(outline: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.computeDirection` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.computeDirection(): kotlin.Nothing = kotlin.error("not recorded")
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.divide` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.divide(contours: kotlin.Any? = null): kotlin.Nothing = kotlin.error("not recorded")
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.reverse` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.reverse(destination: kotlin.Any? = null): kotlin.Nothing = kotlin.error("not recorded")
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.copy` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.copy(): kotlin.Nothing = kotlin.error("not recorded")
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.toSvg` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.toSvg(asDocument: kotlin.Any? = null): kotlin.Nothing = kotlin.error("not recorded")
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.asSkiaPath` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.asSkiaPath(): kotlin.Nothing = kotlin.error("not recorded")
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `Path.materializeSkiaPath` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.Path.materializeSkiaPath(): kotlin.Nothing = kotlin.error("not recorded")
 

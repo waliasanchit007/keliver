@@ -96,6 +96,10 @@ public fun TransformOrigin(pivotFractionX: Any?, pivotFractionY: Any?): Nothing 
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.ColorFilter.asSkiaColorFilter(): Nothing = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `asSkiaPathEffect` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.graphics.PathEffect.asSkiaPathEffect(): Nothing = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `compositeOver` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.Color.compositeOver(background: Any?): Nothing = throw UnsupportedOperationException()
@@ -274,10 +278,6 @@ public class Outline private constructor()
 @Deprecated("Keliver: `Paint` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface Paint
-
-@Deprecated("Keliver: `PathEffect` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface PathEffect
 
 @Deprecated("Keliver: `PathHitTester` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

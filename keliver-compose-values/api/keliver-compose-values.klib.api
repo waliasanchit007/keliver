@@ -1704,7 +1704,7 @@ final class dev.keliver.compose.remote/RemoteRestore { // dev.keliver.compose.re
 }
 
 final class dev.keliver.compose.ui.graphics.drawscope/Stroke : dev.keliver.compose.ui.graphics.drawscope/DrawStyle { // dev.keliver.compose.ui.graphics.drawscope/Stroke|null[0]
-    constructor <init>(kotlin/Float = ..., kotlin/Float = ..., dev.keliver.compose.ui.graphics/StrokeCap = ..., dev.keliver.compose.ui.graphics/StrokeJoin = ...) // dev.keliver.compose.ui.graphics.drawscope/Stroke.<init>|<init>(kotlin.Float;kotlin.Float;dev.keliver.compose.ui.graphics.StrokeCap;dev.keliver.compose.ui.graphics.StrokeJoin){}[0]
+    constructor <init>(kotlin/Float = ..., kotlin/Float = ..., dev.keliver.compose.ui.graphics/StrokeCap = ..., dev.keliver.compose.ui.graphics/StrokeJoin = ..., dev.keliver.compose.ui.graphics/PathEffect? = ...) // dev.keliver.compose.ui.graphics.drawscope/Stroke.<init>|<init>(kotlin.Float;kotlin.Float;dev.keliver.compose.ui.graphics.StrokeCap;dev.keliver.compose.ui.graphics.StrokeJoin;dev.keliver.compose.ui.graphics.PathEffect?){}[0]
 
     final val cap // dev.keliver.compose.ui.graphics.drawscope/Stroke.cap|{}cap[0]
         final fun <get-cap>(): dev.keliver.compose.ui.graphics/StrokeCap // dev.keliver.compose.ui.graphics.drawscope/Stroke.cap.<get-cap>|<get-cap>(){}[0]
@@ -1712,6 +1712,8 @@ final class dev.keliver.compose.ui.graphics.drawscope/Stroke : dev.keliver.compo
         final fun <get-join>(): dev.keliver.compose.ui.graphics/StrokeJoin // dev.keliver.compose.ui.graphics.drawscope/Stroke.join.<get-join>|<get-join>(){}[0]
     final val miter // dev.keliver.compose.ui.graphics.drawscope/Stroke.miter|{}miter[0]
         final fun <get-miter>(): kotlin/Float // dev.keliver.compose.ui.graphics.drawscope/Stroke.miter.<get-miter>|<get-miter>(){}[0]
+    final val pathEffect // dev.keliver.compose.ui.graphics.drawscope/Stroke.pathEffect|{}pathEffect[0]
+        final fun <get-pathEffect>(): dev.keliver.compose.ui.graphics/PathEffect? // dev.keliver.compose.ui.graphics.drawscope/Stroke.pathEffect.<get-pathEffect>|<get-pathEffect>(){}[0]
     final val width // dev.keliver.compose.ui.graphics.drawscope/Stroke.width|{}width[0]
         final fun <get-width>(): kotlin/Float // dev.keliver.compose.ui.graphics.drawscope/Stroke.width.<get-width>|<get-width>(){}[0]
 
@@ -1794,6 +1796,18 @@ final class dev.keliver.compose.ui.graphics/ColorFilter { // dev.keliver.compose
     }
 }
 
+final class dev.keliver.compose.ui.graphics/PathEffect { // dev.keliver.compose.ui.graphics/PathEffect|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics/PathEffect.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics/PathEffect.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics/PathEffect.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.graphics/PathEffect.Companion|null[0]
+        final fun chainPathEffect(dev.keliver.compose.ui.graphics/PathEffect, dev.keliver.compose.ui.graphics/PathEffect): dev.keliver.compose.ui.graphics/PathEffect // dev.keliver.compose.ui.graphics/PathEffect.Companion.chainPathEffect|chainPathEffect(dev.keliver.compose.ui.graphics.PathEffect;dev.keliver.compose.ui.graphics.PathEffect){}[0]
+        final fun cornerPathEffect(kotlin/Float): dev.keliver.compose.ui.graphics/PathEffect // dev.keliver.compose.ui.graphics/PathEffect.Companion.cornerPathEffect|cornerPathEffect(kotlin.Float){}[0]
+        final fun dashPathEffect(kotlin/FloatArray, kotlin/Float = ...): dev.keliver.compose.ui.graphics/PathEffect // dev.keliver.compose.ui.graphics/PathEffect.Companion.dashPathEffect|dashPathEffect(kotlin.FloatArray;kotlin.Float){}[0]
+    }
+}
+
 final class dev.keliver.compose.ui.graphics/Shadow { // dev.keliver.compose.ui.graphics/Shadow|null[0]
     constructor <init>(dev.keliver.compose.ui.graphics/Color = ..., androidx.compose.ui.geometry/Offset = ..., kotlin/Float = ...) // dev.keliver.compose.ui.graphics/Shadow.<init>|<init>(dev.keliver.compose.ui.graphics.Color;androidx.compose.ui.geometry.Offset;kotlin.Float){}[0]
 
@@ -1829,6 +1843,7 @@ final class dev.keliver.compose.ui.graphics/ShapeReference : dev.keliver.compose
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics/ShapeReference.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics/ShapeReference.hashCode|hashCode(){}[0]
+    final fun themeCorners(): dev.keliver.ui/ShapeSnapshot? // dev.keliver.compose.ui.graphics/ShapeReference.themeCorners|themeCorners(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics/ShapeReference.toString|toString(){}[0]
 
     final object Companion { // dev.keliver.compose.ui.graphics/ShapeReference.Companion|null[0]
@@ -4614,6 +4629,27 @@ final object dev.keliver.compose.ui.graphics/FilterQualityCodec : dev.keliver.co
     final fun toJson(dev.keliver.compose.ui.graphics/FilterQuality): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.graphics/FilterQualityCodec.toJson|toJson(dev.keliver.compose.ui.graphics.FilterQuality){}[0]
 }
 
+final object dev.keliver.compose.ui.graphics/PathEffectCodec { // dev.keliver.compose.ui.graphics/PathEffectCodec|null[0]
+    final fun parts(dev.keliver.compose.ui.graphics/PathEffect): dev.keliver.compose.ui.graphics/PathEffectCodec.Parts // dev.keliver.compose.ui.graphics/PathEffectCodec.parts|parts(dev.keliver.compose.ui.graphics.PathEffect){}[0]
+
+    final class Parts { // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts|null[0]
+        constructor <init>(kotlin/String, kotlin/Float, kotlin.collections/List<kotlin/Float>, kotlin/Float, dev.keliver.compose.ui.graphics/PathEffect?, dev.keliver.compose.ui.graphics/PathEffect?) // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.<init>|<init>(kotlin.String;kotlin.Float;kotlin.collections.List<kotlin.Float>;kotlin.Float;dev.keliver.compose.ui.graphics.PathEffect?;dev.keliver.compose.ui.graphics.PathEffect?){}[0]
+
+        final val inner // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.inner|{}inner[0]
+            final fun <get-inner>(): dev.keliver.compose.ui.graphics/PathEffect? // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.inner.<get-inner>|<get-inner>(){}[0]
+        final val intervals // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.intervals|{}intervals[0]
+            final fun <get-intervals>(): kotlin.collections/List<kotlin/Float> // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.intervals.<get-intervals>|<get-intervals>(){}[0]
+        final val kind // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.kind|{}kind[0]
+            final fun <get-kind>(): kotlin/String // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.kind.<get-kind>|<get-kind>(){}[0]
+        final val outer // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.outer|{}outer[0]
+            final fun <get-outer>(): dev.keliver.compose.ui.graphics/PathEffect? // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.outer.<get-outer>|<get-outer>(){}[0]
+        final val phase // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.phase|{}phase[0]
+            final fun <get-phase>(): kotlin/Float // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.phase.<get-phase>|<get-phase>(){}[0]
+        final val radius // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.radius|{}radius[0]
+            final fun <get-radius>(): kotlin/Float // dev.keliver.compose.ui.graphics/PathEffectCodec.Parts.radius.<get-radius>|<get-radius>(){}[0]
+    }
+}
+
 final object dev.keliver.compose.ui.graphics/ShadowCodec { // dev.keliver.compose.ui.graphics/ShadowCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.graphics/Shadow // dev.keliver.compose.ui.graphics/ShadowCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.graphics/Shadow): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.graphics/ShadowCodec.toJson|toJson(dev.keliver.compose.ui.graphics.Shadow){}[0]
@@ -5110,6 +5146,9 @@ final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorF
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorFilterCodec$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorFilterCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_ColorFilterCodec$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorRefs$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorRefs$stableprop|#static{}dev_keliver_compose_ui_graphics_ColorRefs$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_FilterQualityCodec$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_FilterQualityCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_FilterQualityCodec$stableprop[0]
+final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffect$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffect$stableprop|#static{}dev_keliver_compose_ui_graphics_PathEffect$stableprop[0]
+final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_PathEffectCodec$stableprop[0]
+final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec_Parts$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec_Parts$stableprop|#static{}dev_keliver_compose_ui_graphics_PathEffectCodec_Parts$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shadow$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shadow$stableprop|#static{}dev_keliver_compose_ui_graphics_Shadow$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShadowCodec$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShadowCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_ShadowCodec$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shape$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shape$stableprop|#static{}dev_keliver_compose_ui_graphics_Shape$stableprop[0]
@@ -5575,6 +5614,9 @@ final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorF
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorFilterCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorFilterCodec$stableprop_getter|dev_keliver_compose_ui_graphics_ColorFilterCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorRefs$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ColorRefs$stableprop_getter|dev_keliver_compose_ui_graphics_ColorRefs$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_FilterQualityCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_FilterQualityCodec$stableprop_getter|dev_keliver_compose_ui_graphics_FilterQualityCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffect$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffect$stableprop_getter|dev_keliver_compose_ui_graphics_PathEffect$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec$stableprop_getter|dev_keliver_compose_ui_graphics_PathEffectCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec_Parts$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_PathEffectCodec_Parts$stableprop_getter|dev_keliver_compose_ui_graphics_PathEffectCodec_Parts$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shadow$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shadow$stableprop_getter|dev_keliver_compose_ui_graphics_Shadow$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShadowCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShadowCodec$stableprop_getter|dev_keliver_compose_ui_graphics_ShadowCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shape$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_Shape$stableprop_getter|dev_keliver_compose_ui_graphics_Shape$stableprop_getter(){}[0]

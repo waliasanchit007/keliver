@@ -13,17 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(InternalCallApi::class)
+@file:OptIn(InternalCallApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.calls.runtime
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.calls.compose.foundation.shape.CornerSize as CornerSizeRecord
 import dev.keliver.calls.compose.foundation.shape.CutCornerShape as CutCornerShapeRecord
 import dev.keliver.calls.compose.foundation.shape.RoundedCornerShape as RoundedCornerShapeRecord
+import dev.keliver.calls.compose.ui.geometry.CornerRadius as CornerRadiusRecord
 import dev.keliver.calls.compose.ui.graphics.BlendMode as BlendModeRecord
 import dev.keliver.calls.compose.ui.graphics.Brush as BrushRecord
 import dev.keliver.calls.compose.ui.graphics.ColorFilter as ColorFilterRecord
+import dev.keliver.calls.compose.ui.graphics.PathEffect as PathEffectRecord
 import dev.keliver.calls.compose.ui.graphics.RectangleShape as RectangleShapeRecord
 import dev.keliver.calls.compose.ui.graphics.Shape as ShapeRecord
 import dev.keliver.calls.compose.ui.graphics.SolidColor as SolidColorRecord
@@ -37,13 +40,17 @@ import dev.keliver.calls.compose.ui.text.font.FontWeight as FontWeightRecord
 import dev.keliver.calls.compose.ui.text.style.TextAlign as TextAlignRecord
 import dev.keliver.calls.compose.ui.text.style.TextDecoration as TextDecorationRecord
 import dev.keliver.calls.compose.ui.text.style.TextOverflow as TextOverflowRecord
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.BrushCodec
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorFilter
+import dev.keliver.compose.ui.graphics.PathEffect
+import dev.keliver.compose.ui.graphics.PathEffectCodec
 import dev.keliver.compose.ui.graphics.Shape
 import dev.keliver.compose.ui.graphics.ShapeCodec
+import dev.keliver.compose.ui.graphics.ShapeReference
 import dev.keliver.compose.ui.graphics.StrokeCap
 import dev.keliver.compose.ui.graphics.StrokeJoin
 import dev.keliver.compose.ui.graphics.TileMode
@@ -134,20 +141,52 @@ private fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
   else -> refuse("a TileMode of value ${v.value}", "it is not one of Compose's four")
 }
 
-internal fun blendModeWire(v: BlendMode): JsonElement = blendModeRecord(v).call.toJson()
+/** Compose's `CornerRadius(x, y)` as the record's `CornerRadius(packedValue)`: the two floats' bits, x high, as Compose packs them. */
+internal fun cornerRadiusWire(v: CornerRadius): JsonElement =
+  CornerRadiusRecord((v.x.toRawBits().toLong() shl 32) or (v.y.toRawBits().toLong() and 0xFFFFFFFFL)).call.toJson()
 
-internal fun strokeCapWire(v: StrokeCap): JsonElement = strokeCapRecord(v).call.toJson()
+// The JSON of a blend mode, cap or join is the same for every use of that value: made once (a `graphicsLayer` probe and a chart that is
+// recorded again each frame would otherwise rebuild it per command).
+private val blendModeJson = arrayOfNulls<JsonElement>(29)
+private val strokeCapJson = arrayOfNulls<JsonElement>(3)
+private val strokeJoinJson = arrayOfNulls<JsonElement>(3)
 
-internal fun strokeJoinWire(v: StrokeJoin): JsonElement = strokeJoinRecord(v).call.toJson()
+private inline fun once(cache: Array<JsonElement?>, index: Int, make: () -> JsonElement): JsonElement {
+  if (index !in cache.indices) return make()
+  return cache[index] ?: make().also { cache[index] = it }
+}
+
+internal fun blendModeWire(v: BlendMode): JsonElement = once(blendModeJson, v.value) { blendModeRecord(v).call.toJson() }
+
+internal fun strokeCapWire(v: StrokeCap): JsonElement = once(strokeCapJson, v.value) { strokeCapRecord(v).call.toJson() }
+
+internal fun strokeJoinWire(v: StrokeJoin): JsonElement = once(strokeJoinJson, v.value) { strokeJoinRecord(v).call.toJson() }
+
+// The last brush and the last stroke, kept by identity: a drawing that passes the same `Brush`/`Stroke` object to many commands (a chart's
+// gradient, its line style) converts it once. One immutable pair each, so a read never sees a brush with another's JSON.
+private var lastBrush: Pair<Brush, JsonElement>? = null
+private var lastStroke: Pair<Stroke, JsonElement>? = null
 
 internal fun colorFilterWire(v: ColorFilter): JsonElement = ColorFilterRecord.tint(v.color, blendModeRecord(v.blendMode)).call.toJson()
 
 internal fun drawStyleWire(v: DrawStyle): JsonElement = when (v) {
   Fill -> refuse("the draw style Fill", "it is Compose's default: leave `style` out") // never sent: see below
-  is Stroke -> StrokeRecord(v.width, v.miter, strokeCapRecord(v.cap), strokeJoinRecord(v.join)).call.toJson()
+  is Stroke -> lastStroke?.takeIf { it.first === v }?.second
+    ?: StrokeRecord(v.width, v.miter, strokeCapRecord(v.cap), strokeJoinRecord(v.join), v.pathEffect?.let(::pathEffectRecord)).call.toJson().also { lastStroke = v to it }
 }
 
-internal fun brushWire(v: Brush): JsonElement = brushRecord(v).call.toJson()
+internal fun pathEffectWire(v: PathEffect): JsonElement = pathEffectRecord(v).call.toJson()
+
+private fun pathEffectRecord(v: PathEffect): PathEffectRecord {
+  val p = PathEffectCodec.parts(v)
+  return when (p.kind) {
+    "corner" -> PathEffectRecord.cornerPathEffect(p.radius)
+    "chain" -> PathEffectRecord.chainPathEffect(pathEffectRecord(p.outer!!), pathEffectRecord(p.inner!!))
+    else -> refuse("a dashPathEffect (${p.intervals}, phase ${p.phase})", "the recorded calls have no form for a dash yet (its FloatArray does not cross); cornerPathEffect and chainPathEffect do")
+  }
+}
+
+internal fun brushWire(v: Brush): JsonElement = lastBrush?.takeIf { it.first === v }?.second ?: brushRecord(v).call.toJson().also { lastBrush = v to it }
 
 private fun brushRecord(v: Brush): BrushRecord {
   val p = BrushCodec.parts(v)
@@ -179,15 +218,20 @@ private fun corner(e: JsonElement): CornerSizeRecord {
 internal fun shapeWire(v: Shape): JsonElement = shapeRecord(v).call.toJson()
 
 private fun shapeRecord(v: Shape): ShapeRecord {
+  // A theme shape (`MaterialTheme.shapes.medium`) is the rounded shape with the host's corner sizes from the theme snapshot. The read is a
+  // state read, so a recording that converts it (a draw or layer block) is made again when the theme changes. A host without the snapshot
+  // (or a theme shape of another kind than rounded, which the snapshot has no entry for) is refused, never drawn as a rectangle.
+  if (v is ShapeReference) {
+    val s = v.themeCorners()
+      ?: refuse(
+        "a theme shape (`MaterialTheme.${v.name}`)",
+        "this host sent no theme snapshot with it (an older host, or a shape that is not rounded); use RoundedCornerShape(...) with the dp the theme has",
+      )
+    return RoundedCornerShapeRecord(CornerSizeRecord(Dp(s.topStart)), CornerSizeRecord(Dp(s.topEnd)), CornerSizeRecord(Dp(s.bottomEnd)), CornerSizeRecord(Dp(s.bottomStart)))
+  }
   val j = ShapeCodec.toJson(v)
   if (j is JsonPrimitive) return RectangleShapeRecord
   val o = j.jsonObject
-  if ("ref" in o) {
-    refuse(
-      "a theme shape (`MaterialTheme.shapes.${o.getValue("ref").jsonPrimitive.content.removePrefix("shapes.")}`)",
-      "it is the host's, resolved where it renders, and the recorded call has no form for it; use RoundedCornerShape(...) with the dp the theme has",
-    )
-  }
   fun corners(a: JsonArray) = a.map(::corner)
   o["rr"]?.let {
     val c = corners(it.jsonArray)
@@ -279,4 +323,19 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
       lineHeight = textUnit(v.lineHeight),
     )
   }
+}
+
+/**
+ * The policy of a recorded draw or layer block for a conversion that throws ([recordConverted]), the per-frame probe's rule: a debug
+ * host (one that declares `keliver.animationAudit@1`, [debug]) throws it where the value was passed; any other reports it once and
+ * leaves out that command only, so the rest of the block is drawn. An exception of the app's own is not in the conversion and is not
+ * touched.
+ */
+@InternalCallApi
+public fun CommandStack.leaveOutFailedCommands(debug: Boolean): CommandStack {
+  conversionFailure = { e ->
+    if (debug) throw e
+    AnimationMismatches.report("Keliver: a draw or layer command was left out of the drawing: ${e.message}")
+  }
+  return this
 }

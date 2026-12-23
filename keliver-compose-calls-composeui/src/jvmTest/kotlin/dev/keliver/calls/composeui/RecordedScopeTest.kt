@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, InternalCallApi::class)
+@file:OptIn(ExperimentalTestApi::class, InternalCallApi::class, KeliverExperimentalApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.calls.composeui
 
@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Offset as HostOffset
 import androidx.compose.ui.geometry.Rect
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
 import androidx.compose.ui.graphics.ColorFilter as HostColorFilter
 import androidx.compose.ui.graphics.Path as HostPath
+import androidx.compose.ui.graphics.PathEffect as HostPathEffect
 import androidx.compose.ui.graphics.PathFillType as HostPathFillType
 import androidx.compose.ui.graphics.SolidColor as HostSolidColor
 import androidx.compose.ui.graphics.StrokeCap as HostStrokeCap
@@ -77,11 +79,15 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
+import dev.keliver.calls.runtime.leaveOutFailedCommands
+import dev.keliver.compose.KeliverExperimentalApi
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.foundation.shape.CircleShape
 import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorFilter
+import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.Shadow
 import dev.keliver.compose.ui.graphics.ShapeReference
 import dev.keliver.compose.ui.graphics.SolidColor
@@ -103,6 +109,7 @@ import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.style.TextDecoration
 import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.sp
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -647,5 +654,130 @@ class RecordedScopeTest {
     assertTrue("b" in nested && "block" in (nested["b"] as kotlinx.serialization.json.JsonObject))
     // The unpassed defaults are left out of the wire: a Compose default is the host's to evaluate.
     assertEquals(setOf("color"), (rect["a"] as kotlinx.serialization.json.JsonObject).keys)
+  }
+
+  /** Review B1: a screen's `CornerRadius(8f)` is Compose's own class; all four forms of `drawRoundRect` take it, the pixels equal Compose's. */
+  @Test fun drawRoundRectTakesComposesCornerRadius() {
+    val commands = record {
+      drawRoundRect(Color.Red, topLeft = Offset(5f, 5f), size = Size(40f, 30f), cornerRadius = CornerRadius(12f))
+      drawRoundRect(Color.Blue, topLeft = Offset(55f, 5f), size = Size(40f, 30f), cornerRadius = CornerRadius(20f, 6f), style = Stroke(3f))
+      drawRoundRect(Brush.verticalGradient(listOf(Color.Green, Color.Yellow)), topLeft = Offset(5f, 50f), size = Size(40f, 40f), cornerRadius = CornerRadius(8f))
+      drawRoundRect(Brush.horizontalGradient(listOf(Color.Cyan, Color.Magenta)), topLeft = Offset(55f, 50f), size = Size(40f, 40f), cornerRadius = CornerRadius(4f, 16f), style = Stroke(2f))
+    }
+    assertEquals(4, commands.size)
+    val native: HostDrawScope.() -> Unit = {
+      drawRoundRect(HostColor.Red, topLeft = HostOffset(5f, 5f), size = HostSize(40f, 30f), cornerRadius = CornerRadius(12f))
+      drawRoundRect(HostColor.Blue, topLeft = HostOffset(55f, 5f), size = HostSize(40f, 30f), cornerRadius = CornerRadius(20f, 6f), style = HostStroke(3f))
+      drawRoundRect(HostBrush.verticalGradient(listOf(HostColor.Green, HostColor.Yellow)), topLeft = HostOffset(5f, 50f), size = HostSize(40f, 40f), cornerRadius = CornerRadius(8f))
+      drawRoundRect(HostBrush.horizontalGradient(listOf(HostColor.Cyan, HostColor.Magenta)), topLeft = HostOffset(55f, 50f), size = HostSize(40f, 40f), cornerRadius = CornerRadius(4f, 16f), style = HostStroke(2f))
+    }
+    assertEquals(0, differing(commands, native), "differing pixels")
+  }
+
+  /** Review B2: one `PathEffect` class with Compose's API; `Stroke(pathEffect = …)` and the draw members' `pathEffect` take it (corner and chain cross). */
+  @Test fun pathEffectsOfComposesApi() {
+    val commands = record {
+      drawRect(Color.Red, topLeft = Offset(8f, 8f), size = Size(40f, 40f), style = Stroke(width = 3f, pathEffect = PathEffect.cornerPathEffect(12f)))
+      drawLine(Color.Blue, Offset(10f, 70f), Offset(60f, 90f), strokeWidth = 4f, pathEffect = PathEffect.chainPathEffect(PathEffect.cornerPathEffect(6f), PathEffect.cornerPathEffect(3f)))
+      drawPath(
+        Path().also {
+          it.moveTo(60f, 10f)
+          it.lineTo(90f, 20f)
+          it.lineTo(60f, 40f)
+        },
+        Color.Black,
+        style = Stroke(width = 3f, pathEffect = PathEffect.cornerPathEffect(10f)),
+      )
+    }
+    val native: HostDrawScope.() -> Unit = {
+      drawRect(HostColor.Red, topLeft = HostOffset(8f, 8f), size = HostSize(40f, 40f), style = HostStroke(width = 3f, pathEffect = HostPathEffect.cornerPathEffect(12f)))
+      drawLine(HostColor.Blue, HostOffset(10f, 70f), HostOffset(60f, 90f), strokeWidth = 4f, pathEffect = HostPathEffect.chainPathEffect(HostPathEffect.cornerPathEffect(6f), HostPathEffect.cornerPathEffect(3f)))
+      drawPath(
+        HostPath().also {
+          it.moveTo(60f, 10f)
+          it.lineTo(90f, 20f)
+          it.lineTo(60f, 40f)
+        },
+        HostColor.Black,
+        style = HostStroke(width = 3f, pathEffect = HostPathEffect.cornerPathEffect(10f)),
+      )
+    }
+    assertEquals(0, differing(commands, native), "differing pixels")
+  }
+
+  /** A dash effect has no call yet (its `FloatArray` does not cross): refused at the call, with the reason, never drawn without the dashes. */
+  @Test fun aDashPathEffectIsRefusedAndStampedDoesNotCompile() {
+    val styled = assertFailsWith<IllegalArgumentException> {
+      record { drawRect(Color.Red, size = Size(10f, 10f), style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f)))) }
+    }
+    assertTrue("dash" in styled.message.orEmpty(), styled.message)
+    val member = assertFailsWith<IllegalArgumentException> {
+      record { drawLine(Color.Red, Offset(0f, 0f), Offset(10f, 10f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f), 1f)) }
+    }
+    assertTrue("dash" in member.message.orEmpty(), member.message)
+    assertEquals(PathEffect.dashPathEffect(floatArrayOf(2f, 3f), 1f), PathEffect.dashPathEffect(floatArrayOf(2f, 3f), 1f))
+    assertFailsWith<IllegalArgumentException> { PathEffect.dashPathEffect(floatArrayOf(1f)) } // Compose's rule: an even count, at least two
+  }
+
+  /**
+   * Review A: an exception that a CONVERSION throws in a draw block. A debug recording throws it where the value was passed; a release
+   * recording reports it once and leaves out that command only; the rest of the block is recorded. An exception of the app's own is not
+   * touched either way. The sink is injected, and no time is read.
+   */
+  @Test fun aFailedConversionIsThrownInDebugAndLeftOutInRelease() {
+    val reports = mutableListOf<String>()
+    val savedSink = AnimationMismatches.sink
+    AnimationMismatches.sink = { reports += it }
+    AnimationMismatches.reset()
+    try {
+      fun scope(debug: Boolean) = RecordingDrawScope(CommandStack(Size(100f, 100f)).leaveOutFailedCommands(debug))
+      assertFailsWith<IllegalArgumentException> { scope(debug = true).drawText("x", overflow = TextOverflow.Visible) }
+      assertTrue(reports.isEmpty(), "a debug recording throws, it does not report")
+
+      val release = scope(debug = false)
+      release.drawRect(Color.Red, size = Size(10f, 10f))
+      release.drawText("x", overflow = TextOverflow.Visible)
+      release.drawText("y", overflow = TextOverflow.Visible)
+      release.drawRect(Color.Blue, size = Size(10f, 10f))
+      assertEquals(2, release.recorded.size, "only the failed commands are left out")
+      assertEquals(1, reports.size, "the same failure is reported once")
+      assertTrue("TextOverflow" in reports.single(), reports.single())
+
+      // A failure inside a nested block leaves out its command; the block's other commands and the block stay.
+      val nested = scope(debug = false)
+      nested.translate(left = 1f) {
+        drawRect(Color.Red, size = Size(5f, 5f))
+        drawText("z", style = TextStyle(shadow = Shadow(Color.Red)))
+        drawRect(Color.Green, size = Size(5f, 5f))
+      }
+      val inner = nested.recorded.single().jsonObject.getValue("b").jsonObject.getValue("block").jsonArray
+      assertEquals(2, inner.size)
+
+      // The app's own exception is not a conversion: it passes in both builds.
+      for (debug in listOf(true, false)) {
+        assertFailsWith<IllegalStateException> { scope(debug).run { check(false) { "the app's own" } } }
+      }
+    } finally {
+      AnimationMismatches.sink = savedSink
+      AnimationMismatches.reset()
+    }
+  }
+
+  /** Review optional: the JSON of a cap, join and blend mode is made once, and the last brush and stroke are kept by identity. */
+  @Test fun theSameValueIsConvertedOnce() {
+    val recorder = RecordingDrawScope(CommandStack(Size(100f, 100f)))
+    val brush = Brush.verticalGradient(listOf(Color.Red, Color.Blue))
+    val stroke = Stroke(width = 3f, cap = StrokeCap.Round, join = StrokeJoin.Bevel)
+    recorder.drawRect(brush, size = Size(10f, 10f), style = stroke, blendMode = BlendMode.Plus)
+    recorder.drawRect(brush, size = Size(20f, 20f), style = stroke, blendMode = BlendMode.Plus)
+    val (a, b) = recorder.recorded.map { it.jsonObject.getValue("a").jsonObject }
+    assertTrue(a.getValue("brush") === b.getValue("brush"), "the same Brush object was converted twice")
+    assertTrue(a.getValue("style") === b.getValue("style"), "the same Stroke object was converted twice")
+    assertTrue(a.getValue("blendMode") === b.getValue("blendMode"), "a blend mode's JSON is made once")
+    // A Stroke that is equal but another object converts to an equal result (the cache is by identity, never by a stale value).
+    recorder.drawRect(Brush.verticalGradient(listOf(Color.Green, Color.Yellow)), size = Size(5f, 5f), style = Stroke(width = 9f))
+    val c = recorder.recorded.last().jsonObject.getValue("a").jsonObject
+    assertTrue(c.getValue("brush") != a.getValue("brush"), "another brush must not take the last one's JSON")
+    assertTrue(c.getValue("style") != a.getValue("style"), "another stroke must not take the last one's JSON")
   }
 }

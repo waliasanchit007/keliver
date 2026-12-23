@@ -100,6 +100,10 @@ val SCOPE_VALUE_TYPES: Map<String, ScopeValueType> = mapOf(
   "androidx.compose.ui.graphics.ColorFilter" to ScopeValueType("dev.keliver.compose.ui.graphics.ColorFilter", "colorFilterWire"),
   "androidx.compose.ui.graphics.BlendMode" to ScopeValueType("dev.keliver.compose.ui.graphics.BlendMode", "blendModeWire"),
   "androidx.compose.ui.graphics.Shape" to ScopeValueType("dev.keliver.compose.ui.graphics.Shape", "shapeWire"),
+  // A screen's `CornerRadius(8f)` is Compose's own (ui-geometry stays Compose's in the guest, as `Offset` and `Size` do).
+  "androidx.compose.ui.geometry.CornerRadius" to ScopeValueType("androidx.compose.ui.geometry.CornerRadius", "cornerRadiusWire"),
+  // One class in keliver-compose-values (design §45.6): corner and chain cross as calls 419 and 418; a dash has no call yet and is refused.
+  "androidx.compose.ui.graphics.PathEffect" to ScopeValueType("dev.keliver.compose.ui.graphics.PathEffect", "pathEffectWire"),
   "androidx.compose.ui.graphics.StrokeCap" to ScopeValueType("dev.keliver.compose.ui.graphics.StrokeCap", "strokeCapWire"),
   "androidx.compose.ui.graphics.StrokeJoin" to ScopeValueType("dev.keliver.compose.ui.graphics.StrokeJoin", "strokeJoinWire"),
   "androidx.compose.ui.graphics.drawscope.DrawStyle" to
@@ -371,7 +375,7 @@ class RecordedScopeEmitter(
       appendLine("${indent}val blk_${p.name} = this.stack.endBlock()")
     }
     if (plan.blocks.isNotEmpty()) appendLine("${indent}this.stack.size = cur")
-    appendLine("${indent}recordCommand($tag, kotlinx.serialization.json.buildJsonObject {")
+    appendLine("${indent}recordConverted($tag, { kotlinx.serialization.json.buildJsonObject {")
     for (p in plan.carried) {
       val t = p.valueType
       if (p.declaresDefaultValue) {
@@ -384,9 +388,9 @@ class RecordedScopeEmitter(
       }
     }
     if (plan.blocks.isEmpty()) {
-      appendLine("$indent}, null)")
+      appendLine("$indent} }, null)")
     } else {
-      appendLine("$indent}, kotlinx.serialization.json.buildJsonObject {")
+      appendLine("$indent} }, kotlinx.serialization.json.buildJsonObject {")
       for ((p, _) in plan.blocks) appendLine("$indent  put(\"${p.name}\", blk_${p.name})")
       appendLine("$indent})")
     }
@@ -485,9 +489,9 @@ class RecordedScopeEmitter(
         val ret = if (fqOf(f.returnType) == "kotlin.Unit") "kotlin.Unit" else "kotlin.Nothing"
         val recv = if (isExt) "${guestFq(s.type)}." else ""
         if (isExt) {
-          stubs.ext += pkg to "${deprecated(stubMessage(s, name, why))}\npublic fun $recv$name($ps): $ret = kotlin.error(\"not recorded\")"
+          stubs.ext += pkg to "@dev.keliver.compose.KeliverErrorStub\n${deprecated(stubMessage(s, name, why))}\npublic fun $recv$name($ps): $ret = kotlin.error(\"not recorded\")"
         } else {
-          stubs.member += "  ${deprecated(stubMessage(s, name, why))}\n  public fun $name($ps): $ret = error(\"not recorded\")"
+          stubs.member += "  @dev.keliver.compose.KeliverErrorStub\n  ${deprecated(stubMessage(s, name, why))}\n  public fun $name($ps): $ret = error(\"not recorded\")"
         }
         stubCount++
       }
@@ -523,9 +527,13 @@ class RecordedScopeEmitter(
     if (split > 2) return stub("more than two defaults need a presence split")
     recordedCount++
     val body = recordBody(tag, usedPlan, if (isExt) "  " else "    ", s, name, f.valueParameters)
-    val ifaceDecl = "  /** `$key`, recorded (lock tag $tag) and replayed on the host's real scope. */\n  public fun $name(${gp.joinToString()})\n"
-    val implDecl = "  override fun $name(${gpNoDefaults.joinToString()}) {\n$body  }\n"
-    val extDecl = "/** `$key`, recorded (lock tag $tag) and replayed on the host's real scope. */\npublic fun ${guestFq(s.type)}.$name(${gp.joinToString()}) {\n$body}\n"
+    // A function whose Compose form takes a host-supplied parameter (`drawText(textMeasurer, text, …)`) is written WITHOUT it: Compose has no such
+    // function, so it is Keliver's own and opt-in (design §45.6): `drawText("x")` needs `@OptIn(KeliverExperimentalApi::class)`.
+    val own = if (usedPlan.context.isNotEmpty()) "@dev.keliver.compose.KeliverExperimentalApi\n" else ""
+    val ownDoc = if (usedPlan.context.isNotEmpty()) " Compose has no overload without its TextMeasurer: this one is Keliver's own (opt-in), the host supplies the measurer." else ""
+    val ifaceDecl = "  /** `$key`, recorded (lock tag $tag) and replayed on the host's real scope.$ownDoc */\n  ${own.replace("\n", "\n  ")}public fun $name(${gp.joinToString()})\n"
+    val implDecl = "  ${own.replace("\n", "\n  ")}override fun $name(${gpNoDefaults.joinToString()}) {\n$body  }\n"
+    val extDecl = "/** `$key`, recorded (lock tag $tag) and replayed on the host's real scope.$ownDoc */\n${own}public fun ${guestFq(s.type)}.$name(${gp.joinToString()}) {\n$body}\n"
     val target = if (isExt) name else name
     if (isExt) hostImports += "$pkg.$name"
     val hostBranch = "      $tag -> " + hostCall(target, id, f.valueParameters, usedPlan, defaults, imports, pkg, ownerFq ?: s.type, "      ") + " // $key"
@@ -543,7 +551,7 @@ class RecordedScopeEmitter(
     val msg = "Keliver: `${simpleOf(s.type)}.${p.name}` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.${hint(s, p.name)}"
     val iface = "  ${deprecated(msg).replace("@Deprecated", "@get:Deprecated")}\n  public var ${p.name}: $gt\n"
     val encoded = if (t.isNullable) "value?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull" else enc(t, "value")
-    val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      recordCommand($tag, kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) }, null)\n    }\n"
+    val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      recordConverted($tag, { kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) } }, null)\n    }\n"
     val host = "      $tag -> ${p.name} = ${dec(t, "a.getValue(\"${p.name}\")")} // $key"
     return Command(key, iface, impl, "", host, "")
   }
@@ -637,7 +645,7 @@ class RecordedScopeEmitter(
         exts.appendLine("public var $recv.${p.name}: $gt")
         exts.appendLine("  ${deprecated(msg)} get() = kotlin.error(\"not readable\")")
         exts.appendLine("  set(value) {")
-        exts.appendLine("    recordCommand($tag, kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) }, null)")
+        exts.appendLine("    recordConverted($tag, { kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) } }, null)")
         exts.appendLine("  }")
         exts.appendLine()
         hostImports += "$pkg.${p.name}"
@@ -685,7 +693,7 @@ class RecordedScopeEmitter(
     for ((k, msg) in s.errors.filter { '.' in it.key }) {
       val epkg = packageOf(k)
       val en = k.substringAfterLast('.')
-      val body = "${deprecated("Keliver: `$en` is not recorded: $msg")}\npublic fun ${guestFq(fq)}.$en(vararg args: kotlin.Any?): kotlin.Nothing = kotlin.error(\"not recorded\")\n"
+      val body = "@dev.keliver.compose.KeliverErrorStub\n${deprecated("Keliver: `$en` is not recorded: $msg")}\npublic fun ${guestFq(fq)}.$en(vararg args: kotlin.Any?): kotlin.Nothing = kotlin.error(\"not recorded\")\n"
       guest.getOrPut(extPkg(s, epkg)) { StringBuilder() }.appendLine(body)
       stubCount++
     }

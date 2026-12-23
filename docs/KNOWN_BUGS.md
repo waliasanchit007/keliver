@@ -922,7 +922,7 @@ differs from Compose, each a compile error or a documented difference, not a sil
     the ingest") and the MS4-49b row. Unknown keys inside a text style's `set` are reported by the host as an annotated
     string's are. Compose's public field-wise `TextStyle.merge(color = …, fontSize = …, …)` overload is not mirrored (a
     compile error in the guest, not a silent difference).
-  - **`Stroke` has no `pathEffect`** (a `PathEffect` does not cross); the other four parameters are Compose's.
+  - **`Stroke(pathEffect = …)`** is Compose's since design §45.6 (review of #573): `PathEffect` is one class; corner and chain cross, a dash is refused at the draw call.
   - **A gradient `Brush` is its description, not a `ShaderBrush`.** `SolidColor` and the factories `linearGradient`,
     `horizontalGradient`, `verticalGradient`, `radialGradient`, `sweepGradient` (each with its `colorStops` and `colors`
     overloads) are mirrored; `Brush.intrinsicSize`, `ShaderBrush` and `ImageShaderBrush` are not. A coordinate that is
@@ -4022,8 +4022,10 @@ core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), t
 
 ### U77. A recorded draw or layer block takes the call-record types, not the classes a screen imports; the scope's extension functions are in `dev.keliver.calls.…` — FIXED in `feat/drawing-compose-types` (design §45.6; found 2026-12-23, the sweep of design §45.5)
 **Fixed (§45.6):** `DrawScope` is one type, the scope's extension functions resolve from Compose's imports, and the draw, layer and semantics members take the screen's `Brush`, `ColorFilter`, `BlendMode`, `Shape`, `StrokeCap`, `StrokeJoin`, `Stroke`/`Fill`, `TextStyle` and `TextOverflow`
-(a value no call can carry is refused with an exception that says why). Still a record type, by decision, because no values class exists and the later alias of the ERROR stub does not change the type: `renderEffect` and `PathEffect`. What follows is the finding as made.
 **Follow-up (§45.7, `feat/brush-modifiers`):** `Modifier.background(brush)`, `border(width, brush)`, `BorderStroke(width, brush)`, `Modifier.scale(x, y)` and `Path()` with Compose's import now compile and match Compose (0 pixels; core level 32); the remaining ERROR-stub overloads of the everyday modifiers (`clickable` with `role`/`onClickLabel`/`indication`, `combinedClickable`) are tabled there.
+=======
+(a value no call can carry is refused with an exception that says why). Review of #573 (design §45.6): `drawRoundRect` takes Compose's `CornerRadius`; `PathEffect` is one values class with Compose's API (`Stroke(pathEffect = …)`; corner and chain cross, a dash is refused at the call, `stampedPathEffect` is an error stub); the measurer-less `drawText` is `@KeliverExperimentalApi` (Compose has no such function); a theme shape is built from the theme snapshot (a theme text style stays refused); a conversion that throws in a draw or layer block throws in a debug build and, in a release build, is reported once and leaves out that command only. Still a record type, by decision, because no values class exists and the later alias of the ERROR stub does not change the type: `renderEffect`. What follows is the finding as made.
+>>>>>>> origin/feat/drawing-compose-types
 `Canvas {}`, `drawBehind {}`, `graphicsLayer {}` and `semantics { shape }` hand the screen a recorded scope whose members take `dev.keliver.calls.…` classes (`Brush`, `ColorFilter`, `BlendMode`, `DrawStyle`,
 `StrokeCap`, `Shape`, `TextStyle`, `TextOverflow`), where a screen written with Compose's imports has the keliver-compose-values classes: `drawRect(brush = Brush.verticalGradient(…))`,
 `style = Stroke(2f)` and `shape = RoundedCornerShape(8.dp)` do not compile (a type mismatch, loud; `drawRect(color)`, `drawCircle(color)` and the rest with plain parameters do). `fun DrawScope.helper()` names an empty

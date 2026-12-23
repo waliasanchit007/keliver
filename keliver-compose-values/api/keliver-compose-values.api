@@ -2912,6 +2912,38 @@ public final class dev/keliver/compose/ui/graphics/GraphicsKt {
 	public static final field DefaultAlpha F
 }
 
+public final class dev/keliver/compose/ui/graphics/PathEffect {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/graphics/PathEffect$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/graphics/PathEffect$Companion {
+	public final fun chainPathEffect (Ldev/keliver/compose/ui/graphics/PathEffect;Ldev/keliver/compose/ui/graphics/PathEffect;)Ldev/keliver/compose/ui/graphics/PathEffect;
+	public final fun cornerPathEffect (F)Ldev/keliver/compose/ui/graphics/PathEffect;
+	public final fun dashPathEffect ([FF)Ldev/keliver/compose/ui/graphics/PathEffect;
+	public static synthetic fun dashPathEffect$default (Ldev/keliver/compose/ui/graphics/PathEffect$Companion;[FFILjava/lang/Object;)Ldev/keliver/compose/ui/graphics/PathEffect;
+}
+
+public final class dev/keliver/compose/ui/graphics/PathEffectCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/PathEffectCodec;
+	public final fun parts (Ldev/keliver/compose/ui/graphics/PathEffect;)Ldev/keliver/compose/ui/graphics/PathEffectCodec$Parts;
+}
+
+public final class dev/keliver/compose/ui/graphics/PathEffectCodec$Parts {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;FLjava/util/List;FLdev/keliver/compose/ui/graphics/PathEffect;Ldev/keliver/compose/ui/graphics/PathEffect;)V
+	public final fun getInner ()Ldev/keliver/compose/ui/graphics/PathEffect;
+	public final fun getIntervals ()Ljava/util/List;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getOuter ()Ldev/keliver/compose/ui/graphics/PathEffect;
+	public final fun getPhase ()F
+	public final fun getRadius ()F
+}
+
 public final class dev/keliver/compose/ui/graphics/Shadow {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/graphics/Shadow$Companion;
@@ -2971,6 +3003,7 @@ public final class dev/keliver/compose/ui/graphics/ShapeReference : dev/keliver/
 	public fun getTopEnd ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public fun getTopStart ()Ldev/keliver/compose/foundation/shape/CornerSize;
 	public fun hashCode ()I
+	public final fun themeCorners ()Ldev/keliver/ui/ShapeSnapshot;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -3070,12 +3103,13 @@ public final class dev/keliver/compose/ui/graphics/drawscope/Stroke : dev/kelive
 	public static final field Companion Ldev/keliver/compose/ui/graphics/drawscope/Stroke$Companion;
 	public static final field DefaultMiter F
 	public fun <init> ()V
-	public synthetic fun <init> (FFIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (FFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFIILdev/keliver/compose/ui/graphics/PathEffect;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFIILdev/keliver/compose/ui/graphics/PathEffect;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCap-Rd76yog ()I
 	public final fun getJoin-7O3hK-8 ()I
 	public final fun getMiter ()F
+	public final fun getPathEffect ()Ldev/keliver/compose/ui/graphics/PathEffect;
 	public final fun getWidth ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

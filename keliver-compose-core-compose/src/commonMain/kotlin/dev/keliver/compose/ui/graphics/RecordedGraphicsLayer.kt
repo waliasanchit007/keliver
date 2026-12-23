@@ -25,6 +25,7 @@ import dev.keliver.calls.compose.ui.graphics.GraphicsLayerScope
 import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
+import dev.keliver.calls.runtime.leaveOutFailedCommands
 import dev.keliver.compose.core.compose.ExtraGraphicsLayerImpl
 import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
@@ -67,7 +68,7 @@ public fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifie
   ): Pair<RecordingGraphicsLayerScope, PerFrameForm?> {
     var atRest: RecordingGraphicsLayerScope? = null
     val form = probe { values ->
-      val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)))
+      val scope = RecordingGraphicsLayerScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
       if (atRest == null) atRest = scope
       ProbingLayerScope(scope, values).block()
     }
