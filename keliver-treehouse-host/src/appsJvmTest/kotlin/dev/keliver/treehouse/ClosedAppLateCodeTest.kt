@@ -168,6 +168,26 @@ class ClosedAppLateCodeTest {
     assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
   }
 
+  @Test
+  fun aSecondCloseDuringALoadKeepsTheZiplineThread() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    val download = CompletableDeferred<Unit>()
+    tester.beforeDownload = { download.await() }
+    val app = tester.loadApp()
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    app.close()
+    app.close()
+    // The load has not ended yet, so the Zipline thread must still be there for it.
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(1)
+    testScheduler.advanceUntilIdle()
+
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
   /** A crashed screen's restart button, or a host's crash restart, can come after the close. */
   @Test
   fun restartAndStartAroundCloseDoNothing() = runTest {

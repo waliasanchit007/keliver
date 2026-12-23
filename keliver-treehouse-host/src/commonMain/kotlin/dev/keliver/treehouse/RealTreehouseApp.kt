@@ -202,6 +202,8 @@ internal class RealTreehouseApp<A : AppService> private constructor(
 
   override fun close() {
     dispatchers.checkUi()
+    // Already closed: the first call releases the Zipline thread, when its loads have ended.
+    if (spec == null) return
 
     spec = null
     codeHost.close()
