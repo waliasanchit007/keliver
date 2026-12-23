@@ -34,6 +34,8 @@ class GeneratedCorpusIngestTest {
     // mutate local state), every row a known limit of the grammar: see the PR body.
     "M3HiddenField.kt" to listOf("M3HiddenField"),
     "M3InputsMore.kt" to listOf("M3StringFields", "M3NoopField"),
+    // U76: the text fields that hold a TextFieldValue (stateful, like M3InputsMore: every row a known limit of the grammar).
+    "M3ValueFields.kt" to listOf("M3ValueFields", "M3PhoneField", "M3MentionField", "M3SelectAllOnFocus"),
     "M3InputsPanel.kt" to listOf("M3InputsPanel"),
     "SampleCard.kt" to listOf("SampleCard"),
     "SampleOrders.kt" to listOf("SampleOrders"),

@@ -1265,10 +1265,11 @@ object Recognizer {
       }
       if (t in itemScope) {
         val actualType = itemValueTypes[t]
-        return if (actualType == null || actualType == p.type) {
+        // U76: as a binding, an item of a type not known to be a TextFieldValue is not one.
+        return if (if (p.kind == "textFieldValue") actualType == p.type else (actualType == null || actualType == p.type)) {
           PropValue.Bind(t)
         } else {
-          no("`$t` is a ${actualType.substringAfterLast('.')} binding, not a ${p.type?.substringAfterLast('.')}")
+          no("`$t` is a ${actualType?.substringAfterLast('.') ?: "binding of an unknown type"} binding, not a ${p.type?.substringAfterLast('.')}")
         }
       }
       when (val v = parseValue(ve, ctx, itemScope, componentNames)) {
@@ -1276,7 +1277,12 @@ object Recognizer {
           // MS4-30: a `Color`/`Dp`/`TextUnit`/`Shape` component parameter feeds only an argument of that type.
           val declared = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.let(::composeParamType)
           val plain = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.takeIf { declared == null }
-          return if (plain != null && p.type in setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)) {
+          // U76: a binding of a type the recognizer cannot read is a `String` (the common field); it fits a `TextFieldValue` parameter only
+          // as a component parameter declared with that type, so `TextField(value = b.name, …)` stays the `String` overload.
+          if (p.kind == "textFieldValue" && declared != p.type) {
+            return no("`${v.field}` is not known to be a TextFieldValue (a binding fits one only as a component parameter of that type)")
+          }
+          return if (plain != null &&p.type in setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)) {
             no("`${v.field}` is a ${plain.trim()} parameter, not a ${p.type?.substringAfterLast('.')}")
           } else if (declared == null || declared == p.type) {
             v
