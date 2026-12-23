@@ -681,8 +681,10 @@ public data class GenBorder3(
 @Modifier(20)
 public data class GenClickable1(
   val enabled: kotlin.Boolean = true,
-  val onClickLabel: kotlin.String? = null,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -691,8 +693,10 @@ public data class GenClickable1(
 @Modifier(26)
 public data class GenClickable2(
   val enabled: kotlin.Boolean = true,
-  val onClickLabel: kotlin.String? = null,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 

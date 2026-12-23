@@ -2346,7 +2346,8 @@ public data class GenAspectRatio1(
 public data class GenSelectable1(
   val selected: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -2361,7 +2362,8 @@ public object GenSelectableGroup1
 public data class GenToggleable1(
   val value: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onValueChange: kotlin.Int,
 )
 
@@ -2371,7 +2373,8 @@ public data class GenToggleable1(
 public data class GenTriStateToggleable1(
   val state: dev.keliver.compose.ui.state.ToggleableState,
   val enabled: kotlin.Boolean = true,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -2381,7 +2384,8 @@ public data class GenTriStateToggleable1(
 public data class GenSelectable2(
   val selected: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -2391,7 +2395,8 @@ public data class GenSelectable2(
 public data class GenToggleable2(
   val value: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onValueChange: kotlin.Int,
 )
 
@@ -2401,7 +2406,8 @@ public data class GenToggleable2(
 public data class GenTriStateToggleable2(
   val state: dev.keliver.compose.ui.state.ToggleableState,
   val enabled: kotlin.Boolean = true,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -2584,8 +2590,10 @@ public data class GenBorder3(
 @Modifier(21)
 public data class GenClickable1(
   val enabled: kotlin.Boolean = true,
-  val onClickLabel: kotlin.String? = null,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -2594,8 +2602,10 @@ public data class GenClickable1(
 @Modifier(79)
 public data class GenClickable2(
   val enabled: kotlin.Boolean = true,
-  val onClickLabel: kotlin.String? = null,
-  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
+  val onClickLabel: kotlin.String = "",
+  @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
+  @NotData val roleIsDefault: kotlin.Boolean = true,
   @NotData val onClick: kotlin.Int,
 )
 

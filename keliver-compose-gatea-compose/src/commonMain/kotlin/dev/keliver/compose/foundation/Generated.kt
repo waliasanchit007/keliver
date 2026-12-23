@@ -71,7 +71,7 @@ public fun dev.keliver.compose.ui.Modifier.clickable(
   role: dev.keliver.compose.ui.semantics.Role? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = handle) })
+  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
 }
 @Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.clickable(

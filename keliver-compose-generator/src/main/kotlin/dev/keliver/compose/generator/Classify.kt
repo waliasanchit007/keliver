@@ -311,7 +311,14 @@ object TypeMap {
 
   private val nullableModifierTypes = setOf("kotlin.String", "androidx.compose.ui.semantics.Role")
 
-  /** Design §46: a modifier's `String?` or `Role?` parameter whose Compose default is `null` (`onClickLabel`, `role`) crosses as a nullable property with `= null`. */
+  /** The wire value a [modifierNullableNull] parameter sends while `…IsDefault` is true (never read: Compose's `null` applies). */
+  fun nullableModifierDefault(t: TypeRef): String = if (t.fq == "kotlin.String") "\"\"" else "dev.keliver.compose.ui.semantics.Role.Button"
+
+  /**
+   * Design §46: a modifier's `String?` or `Role?` parameter whose Compose default is `null` (`onClickLabel`, `role`). Redwood's modifier
+   * serializers cannot take a nullable property, so it crosses as a non-null value (with a default, for a bundle built before it) and
+   * `<name>IsDefault` (true: Compose's `null`), as an expression default does.
+   */
   fun modifierNullableNull(decl: DeclInfo, p: ParamInfo): Boolean =
     decl.kind != DeclKind.WIDGET && p.type.nullable && p.hasDefault && p.defaultText == "null" && p.type.fq in nullableModifierTypes && p.type.args.isEmpty()
 

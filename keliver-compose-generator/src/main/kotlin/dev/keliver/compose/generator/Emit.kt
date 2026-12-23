@@ -732,6 +732,11 @@ class Emitter(
             add("$n = ${perFrameSend(c, site, composable = false)}")
             generatedApiPkgs += d.mirrorPkg
           }
+          // Design §46: a nullable `String?`/`Role?` whose default is null: the value, and a flag that says "Compose's null".
+          ParamKind.VALUE if TypeMap.modifierNullableNull(d, c.param) -> {
+            add("$n = $n ?: ${TypeMap.nullableModifierDefault(c.param.type)}")
+            add("${n}IsDefault = $n == null")
+          }
           ParamKind.VALUE -> if (c.defaultCase == DefaultCase.EXPRESSION) {
             // MS4-20c (§36.2): `spring(...)` has no type argument to infer from a Float's default, so the local is typed.
             val local = if (TypeMap.modifierExplicitNull(d, c.param)) ": ${guestType(c.param.type)}" else ""
@@ -1551,12 +1556,15 @@ class Emitter(
           args += "$n"
         }
         ParamKind.VALUE -> {
-          val conv = if (TypeMap.isPrimitive(t)) "" else (if (t.nullable) "?." else ".") + hostConversion(t)
+          val conv = if (TypeMap.isPrimitive(t)) "" else "." + hostConversion(t)
           // The guest's animated reference (`animate*AsState`) runs here, as the real one (Gate B-e).
           val anim = if (c in animated) ".animated(pending, \"$n\")" else ""
           if (t.fq in TypeMap.callRecord) {
             // MS4-17h (§40): a record this host cannot make (a newer guest's) leaves the modifier off, reported once (`replayAs`).
             locals += "val $n = e.$n.replayAs<${t.fq}>() ?: return@run $receiver"
+          } else if (TypeMap.modifierNullableNull(d, c.param)) {
+            // Design §46: the flag says Compose's null.
+            locals += "val $n = if (e.${n}IsDefault) null else e.$n$conv"
           } else if (c.defaultCase == DefaultCase.EXPRESSION) {
             imports += expressionImports(c.param.defaultText!!, d, mirror = false)
             locals += if (TypeMap.modifierExplicitNull(d, c.param)) {

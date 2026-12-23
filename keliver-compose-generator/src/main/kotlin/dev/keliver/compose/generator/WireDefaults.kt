@@ -77,6 +77,13 @@ internal fun modifierProps(m: Plan.Generated): List<Triple<String, String, Strin
     val p = c.param
     when (c.kind) {
       ParamKind.VALUE -> {
+        // Design §46: a `String?` or `Role?` whose Compose default is `null` crosses as a non-null value and `…IsDefault` (true: Compose's null):
+        // Redwood's modifier serializers cannot take a nullable property. An older bundle omits both: the flag's `= true` is the null.
+        if (TypeMap.modifierNullableNull(m.decl, p)) {
+          add(Triple(p.name, TypeMap.wireType(p.type, false), TypeMap.nullableModifierDefault(p.type)))
+          add(Triple("${p.name}IsDefault", "kotlin.Boolean", "true"))
+          continue
+        }
         // A `true`/`false` literal, or `null` of a nullable parameter whose Compose default is `null` (an older bundle's omission is then `null`, as Compose has it).
         val literal = when {
           c.defaultCase != DefaultCase.LITERAL -> null

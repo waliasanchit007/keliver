@@ -88,7 +88,7 @@ public fun dev.keliver.compose.ui.Modifier.clickable(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = handle) })
+  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
 }
 /** Configure component to receive clicks via input or accessibility "click" event. */
 @androidx.compose.runtime.Stable
@@ -100,7 +100,7 @@ public fun dev.keliver.compose.ui.Modifier.clickable(
   role: dev.keliver.compose.ui.semantics.Role? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable2Impl(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = handle) })
+  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable2Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
 }
 /** Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @androidx.compose.runtime.Stable
