@@ -784,6 +784,21 @@ KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
   && grep -q "implementation 'org.jetbrains.compose.material3:material3:" "$HF" \
   && ok "MS4-14b: an app on 0.5.0 gets the Material 3 theme in its iOS host (system appearance), its iOS platform file and material3" \
   || bad "MS4-14b: the iOS host's Material 3 theme, KeliverPlatformTheme.kt or the material3 dependency of an app on 0.5.0"
+# NF5 A5: the 0.5 line's edits to the iOS host's MainViewController.kt (src/line-0.5/patches/*.edits, keliver-line-edits.py): the cached
+# first frame's calls in the start (mode, lookup, loaded release, stop), session() beside a deprecated discardPrefetched(), the loading
+# screen's frame and the route; every one a no-op while HostFeatures.cachedFrames is off. The 0.4 line's file is byte for byte (below).
+MV="${KF%/*}/MainViewController.kt"
+[ -n "$PH" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$MV" \
+  && grep -q 'KeliverCachedFrames.startChosen(choice.mode.wireName, crashRollback = rollbackWhy != null)' "$MV" \
+  && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$MV" \
+  && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$MV" \
+  && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$MV" \
+  && grep -q 'KeliverCachedFrames.loadFailed()' "$MV" && grep -q '^  public fun session(id: String?) {$' "$MV" \
+  && grep -B6 '^  public fun discardPrefetched() {$' "$MV" | grep -q 'ReplaceWith("session(id)")' \
+  && grep -q 'KeliverLoadingFrame(frameWidgets, route?.encode())' "$MV" && grep -q 'route = route?.encode(),' "$MV" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformFrames.kt" | cmp -s - "${KF%/*}/KeliverPlatformFrames.kt" \
+  && ok "NF5 A5: an app on 0.5.0 gets the cached first frame's calls in its iOS start, session() with a deprecated discardPrefetched(), the loading screen's frame, the route's key and its iOS platform file (off as shipped)" \
+  || bad "NF5 A5: the iOS host's MainViewController.kt edits or KeliverPlatformFrames.kt of an app on 0.5.0"
 # MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
 # reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
 # renderers in iosMain; pickers and overlays are the "no-" files without the flags.

@@ -408,9 +408,21 @@ else
     subst "$TEMPLATES/$f" "$STAGE/$f"
   done
 fi
+# NF5 A5: a line may edit a shared file (src/line-<line>/patches/<File>.kt.edits, applied by keliver-line-edits.py before the
+# placeholders are substituted): the 0.5 line's cached first frame calls into MainViewController.kt. The 0.4 line has no patches/
+# directory, so its files stay byte for byte (scripts/fixtures/host-0.4.1/*.sha256).
+EDIT_TMP="$STAGE/.line-edits"; mkdir -p "$EDIT_TMP"
 for f in "$TEMPLATES"/src/iosMain/kotlin/*.kt; do
-  subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
+  src="$f"
+  if [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+    [ -f "$HERE/keliver-line-edits.py" ] || fail "keliver-line-edits.py is missing beside this script ($HERE)."
+    python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+      || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+    src="$EDIT_TMP/$(basename "$f")"
+  fi
+  subst "$src" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
 done
+rm -rf "$EDIT_TMP"
 # NF5 H0: the app's line's KeliverLine.kt, and the release identity (checked above).
 subst "$LINE_SRC/KeliverLine.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverLine.kt"
 # NF5 B4f: the 0.5 line's reveal (counts and the screen reader's change; HostFeatures.kt declares keliver.nav.reveal@1 for it).
