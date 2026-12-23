@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +73,6 @@ import dev.keliver.treehouse.StoredFrame
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.CachedFrameContent
-import dev.keliver.treehouse.composeui.FRAME_LIMIT_MILLIS
 import dev.keliver.treehouse.composeui.FrameHandOff
 import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
@@ -387,8 +387,26 @@ internal class CachedFrameWiring(
   /** The frame left the loading screen by its own limit or a mismatch: the screen of the running app draws no frame either (one frame per start). */
   var endedWhileLoading: Boolean by mutableStateOf(false)
 
-  /** How long the frame was on the loading screen, so its limit (2.7) runs once across both screens. */
-  var frameUpMillis: Long = 0
+  /**
+   * When the frame was first drawn in this start (monotonic milliseconds; null: not yet), so its limit (2.7) runs once from there across
+   * the loading screen and the running screen, never twice. Main thread.
+   */
+  var frameShownMillis: Long? = null
+    private set
+
+  /** The frame is drawn (the loading screen's or the running screen's): the first call of a start stamps the time and reports `shown`. */
+  fun frameShown() = guarded("shown", Unit) {
+    if (frameShownMillis == null) {
+      frameShownMillis = nowMillis()
+      report("shown")
+    }
+  }
+
+  /** What is left of the one frame limit, from the frame's first draw (all of it before any frame was drawn). */
+  fun frameLimitLeftMillis(): Long {
+    val shown = frameShownMillis ?: return LINE_FRAME_LIMIT_MILLIS
+    return (LINE_FRAME_LIMIT_MILLIS - (nowMillis() - shown)).coerceAtLeast(0)
+  }
 
   // Replaced, never changed in place: the host's start (any thread) clears it while a composition (main) fills it.
   @Volatile private var storedFrames: Map<String, StoredFrame?> = emptyMap()
@@ -426,7 +444,7 @@ internal class CachedFrameWiring(
     loadedRelease = null
     stopped = false
     endedWhileLoading = false
-    frameUpMillis = 0
+    frameShownMillis = null
     storedFrames = emptyMap()
   }
 
@@ -597,6 +615,9 @@ internal fun installCachedFrames(
   }
 }
 
+/** The frame's one limit after its first draw (2.7); equal to the hand-off's own default, which the library keeps internal (a test pins the two together). */
+internal const val LINE_FRAME_LIMIT_MILLIS: Long = 5_000
+
 /** The key's widget version: the line's widget system. */
 internal const val LINE_WIDGET_VERSION = "0.5.0"
 
@@ -654,20 +675,17 @@ internal fun LoadingFrameOf(
   val state = remember(wiring) {
     FrameHandOff(
       nowMillis = wiring.nowMillis,
-      frameLimitMillis = FRAME_LIMIT_MILLIS,
+      frameLimitMillis = wiring.frameLimitLeftMillis(),
       onHandOff = {
         wiring.report("loadingHandOff:${it.name}")
         wiring.endedWhileLoading = true
       },
     )
   }
-  DisposableEffect(state) {
-    val shown = wiring.nowMillis()
-    onDispose { wiring.frameUpMillis += wiring.nowMillis() - shown }
-  }
   FrameHandOff(
     state = state,
     frame = {
+      SideEffect { wiring.frameShown() }
       CachedFrameContent(
         frame = stored,
         widgetSystem = widgetSystem,
@@ -739,7 +757,7 @@ internal fun CachedFirstFrame(
   val state = remember(wiring) {
     FrameHandOff(
       nowMillis = wiring.nowMillis,
-      frameLimitMillis = (FRAME_LIMIT_MILLIS - wiring.frameUpMillis).coerceAtLeast(0),
+      frameLimitMillis = wiring.frameLimitLeftMillis(),
       onHandOff = { wiring.report("handOff:${it.name}") },
     )
   }
@@ -766,6 +784,7 @@ internal fun CachedFirstFrame(
     state = state,
     frame = {
       if (mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
+        SideEffect { wiring.frameShown() }
         CachedFrameContent(
           frame = stored,
           widgetSystem = widgetSystem,

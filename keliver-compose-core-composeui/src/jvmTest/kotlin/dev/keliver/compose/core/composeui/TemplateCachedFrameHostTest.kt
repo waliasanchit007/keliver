@@ -684,11 +684,54 @@ class TemplateCachedFrameHostTest {
     onNodeWithTag("fallback").assertExists()
   }
 
-  @Test fun theLoadingScreensTimeCountsTowardTheOneFrameLimit() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+  @Test fun theFramesFirstDrawIsStampedOnceAndTheLimitCountsFromIt() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+    assertEquals(0L, wiring.frameShownMillis, "the loading screen drew the frame at 0 ms")
+    assertEquals(5_000L, wiring.frameLimitLeftMillis())
+    assertEquals(dev.keliver.treehouse.composeui.FrameHandOff({ 0L }).frameLimitMillis, hosttemplate.LINE_FRAME_LIMIT_MILLIS, "the template's limit is the library's")
     nowMs = 2_000
-    runOnUiThread { wiring.lookupNamed("another-manifest-sha") }
-    settle()
-    assertEquals(2_000, wiring.frameUpMillis, "the frame was up 2 s on the loading screen")
+    assertEquals(3_000L, wiring.frameLimitLeftMillis(), "2 s of the one limit are gone")
+    runOnUiThread { wiring.frameShown() }
+    assertEquals(0L, wiring.frameShownMillis, "a later draw does not move the first one")
+    nowMs = 9_000
+    assertEquals(0L, wiring.frameLimitLeftMillis())
+  }
+
+  @Test fun theOneLimitRunsFromTheFirstDrawAcrossTheLoadingAndTheRunningScreen() {
+    val store = newStore()
+    recordStart(store, batchesOf { ItemScreen(itemBindings) })
+    event.clear()
+    nowMs = 0
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val wiring = wiringOver(store, FrameStartMode.Parallel, loaded = release)
+      val system = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      var running by mutableStateOf(false)
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            // The host's own switch: one pass flips Loading to Running (the loading screen leaves, the running screen composes).
+            if (!running) {
+              LoadingFrameOf(wiring, system, null) { Box(Modifier.fillMaxSize().background(Color.Red)) }
+            } else {
+              CachedFirstFrame(wiring, system, Modifier.fillMaxSize()) { _, _, _ -> Box(Modifier.fillMaxSize().testTag("live")) }
+            }
+          }
+        }
+      }
+      settle()
+      assertEquals(0L, wiring.frameShownMillis)
+      nowMs = 3_000
+      runOnUiThread { running = true }
+      settle()
+      assertFalse(event.any { it.startsWith("loadingHandOff:") || it.startsWith("handOff:") }, "the frame is still up after the switch: $event")
+      nowMs = 4_900
+      mainClock.advanceTimeBy(6_000)
+      assertFalse(event.any { it.startsWith("handOff:") }, "4.9 s after the first draw: still up: $event")
+      nowMs = 5_000
+      mainClock.advanceTimeBy(6_000)
+      assertTrue("handOff:FrameTimeout" in event, "5 s after the FIRST draw (not 5 s after the switch): $event")
+      assertEquals(1, event.count { it == "shown" }, "one shown event for the start: $event")
+    }
   }
 
   @Test fun noLoadingFrameWithoutAModeUnderNetworkFirstWithAStopOrAfterCrashRollback() {
