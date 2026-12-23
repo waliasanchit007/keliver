@@ -412,39 +412,43 @@ private fun <T> readPart(part: JsonElement, none: T, read: (Part) -> T): T = try
 }
 
 internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): EnterTransition = parts.fold(EnterTransition.None) { acc, json ->
-  acc + readPart(json, EnterTransition.None) { p -> when (p.name) {
-    "fadeIn" -> fadeIn(p.spec.toCompose(), p.float("alpha"))
-    "scaleIn" -> scaleIn(p.spec.toCompose(), p.float("scale"))
-    "expandIn" -> expandIn(p.spec.toCompose(), p.alignment("from"), p.bool("clip"))
-    "expandVertically" -> expandVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("from")), p.bool("clip"))
-    "expandHorizontally" -> expandHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("from")), p.bool("clip"))
-    "slideInVertically" -> slideInVertically(p.spec.toCompose())
-    "slideIntoContainer" -> p.slideDirection().let { direction ->
-      if (scope != null && direction != null) {
-        scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
-      } else {
-        EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+  acc + readPart(json, EnterTransition.None) { p ->
+    when (p.name) {
+      "fadeIn" -> fadeIn(p.spec.toCompose(), p.float("alpha"))
+      "scaleIn" -> scaleIn(p.spec.toCompose(), p.float("scale"))
+      "expandIn" -> expandIn(p.spec.toCompose(), p.alignment("from"), p.bool("clip"))
+      "expandVertically" -> expandVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("from")), p.bool("clip"))
+      "expandHorizontally" -> expandHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("from")), p.bool("clip"))
+      "slideInVertically" -> slideInVertically(p.spec.toCompose())
+      "slideIntoContainer" -> p.slideDirection().let { direction ->
+        if (scope != null && direction != null) {
+          scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
+        } else {
+          EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+        }
       }
+      else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
     }
-    else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
-  } }
+  }
 }
 
 internal fun K_ExitTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): ExitTransition = parts.fold(ExitTransition.None) { acc, json ->
-  acc + readPart(json, ExitTransition.None) { p -> when (p.name) {
-    "fadeOut" -> fadeOut(p.spec.toCompose(), p.float("alpha"))
-    "scaleOut" -> scaleOut(p.spec.toCompose(), p.float("scale"))
-    "shrinkOut" -> shrinkOut(p.spec.toCompose(), p.alignment("to"), p.bool("clip"))
-    "shrinkVertically" -> shrinkVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("to")), p.bool("clip"))
-    "shrinkHorizontally" -> shrinkHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("to")), p.bool("clip"))
-    "slideOutVertically" -> slideOutVertically(p.spec.toCompose())
-    "slideOutOfContainer" -> p.slideDirection().let { direction ->
-      if (scope != null && direction != null) {
-        scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
-      } else {
-        ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+  acc + readPart(json, ExitTransition.None) { p ->
+    when (p.name) {
+      "fadeOut" -> fadeOut(p.spec.toCompose(), p.float("alpha"))
+      "scaleOut" -> scaleOut(p.spec.toCompose(), p.float("scale"))
+      "shrinkOut" -> shrinkOut(p.spec.toCompose(), p.alignment("to"), p.bool("clip"))
+      "shrinkVertically" -> shrinkVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("to")), p.bool("clip"))
+      "shrinkHorizontally" -> shrinkHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("to")), p.bool("clip"))
+      "slideOutVertically" -> slideOutVertically(p.spec.toCompose())
+      "slideOutOfContainer" -> p.slideDirection().let { direction ->
+        if (scope != null && direction != null) {
+          scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
+        } else {
+          ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+        }
       }
+      else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
     }
-    else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
-  } }
+  }
 }
