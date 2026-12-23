@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,7 +58,11 @@ import dev.keliver.treehouse.TreehouseContentSource
  * screen, with the route you were showing): finish or pop it, don't stack the
  * fallback over it, or going back to it calls [onUnavailable] again. After
  * "no bundle" a screen composed later looks up again (the state is Loading
- * meanwhile). [unavailable] is drawn until the app navigates, or instead
+ * meanwhile), and so does this one when it comes back to the front (so an
+ * [onUnavailable] fallback is called again on each return to a screen still
+ * showing "no bundle"), or on the default [unavailable]'s Try again. An app
+ * that draws its own [unavailable] screen calls [KeliverHost.start] from its own
+ * button to look again. [unavailable] is drawn until the app navigates, or instead
  * when there is no [onUnavailable].
  *
  * The default [loading] and [unavailable] show the host's own text only when
@@ -336,12 +341,16 @@ fun DefaultLoading(host: KeliverHost) {
  */
 @Composable
 fun DefaultUnavailable(host: KeliverHost, state: KeliverHostState.Unavailable) {
-  if (host.showsDeveloperText) MessageScreen(state.title, state.message)
+  // "No bundle" (the lookup failed and nothing is cached) is the one state a tap can change: the
+  // host looks up again (Loading meanwhile), as a screen opened later or brought back to the front does.
+  val tryAgain = if (state.outcome == "no-bundle") ({ host.start() }) else null
+  if (host.showsDeveloperText) MessageScreen(state.title, state.message, tryAgain)
+  else if (tryAgain != null) MessageScreen("Not available", "Check your connection and try again.", tryAgain)
   else MessageScreen("Not available", "This screen can't be shown right now. Please try again later.")
 }
 
 @Composable
-private fun MessageScreen(title: String, message: String?) {
+private fun MessageScreen(title: String, message: String?, tryAgain: (() -> Unit)? = null) {
   Column(
     modifier = Modifier.fillMaxSize().padding(24.dp),
     verticalArrangement = Arrangement.Center,
@@ -350,6 +359,10 @@ private fun MessageScreen(title: String, message: String?) {
     if (message != null) {
       Spacer(Modifier.height(12.dp))
       Text(text = message)
+    }
+    if (tryAgain != null) {
+      Spacer(Modifier.height(12.dp))
+      TextButton(onClick = tryAgain) { Text(text = "Try again") }
     }
   }
 }
