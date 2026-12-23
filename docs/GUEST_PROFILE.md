@@ -1151,7 +1151,7 @@ no touch-down event. Now it has one in the gate-A prototype:
 - **keliver-nav:** `Modifier.prepareOnPress(controller, route)` (or `(preparation, key)`) adds the
   schema's press modifier through the app's `LocalKeliverNavPress`. `KeliverNavController.prepare`
   and `cancelPreparation` compose the route under `KeliverNavHost` (retention depth 1 or more), and
-  `navigate` to it pushes the prepared entry. `KeliverPreparedStack` now runs on the retained stack's
+  `navigate` to it pushes the prepared entry. `KeliverNavPreparedStack` now runs on the retained stack's
   own path; on a host container (`ExtraRetained`, which shows its last entry) the prepared entry goes
   first, so the host never shows it or goes back to it, and the click moves it to the top (a move,
   nothing created).
@@ -1192,7 +1192,7 @@ The press step is the host's press event now, not a direct call.
 - **Against #265's direct call** (table above): press 14.7 → 16.0, click 6.9 → 9.0 (depth 1); click
   only 15.9 → 17.0 (depth 1), 31.0 → 34.0 (depth 0). Each row is one run, so part of it is noise; the
   rest is what the signal adds: every row's chain carries `ExtraPress` and its two handles, `prepareOnPress`
-  runs per row, and `KeliverPreparedStack` now goes through the retained stack's path. Not split
+  runs per row, and `KeliverNavPreparedStack` now goes through the retained stack's path. Not split
   further.
 - A cancelled press costs its composition (16.5–17 ms) and 2 ms to drop it, as before.
 - **On a phone** (scaling as in "NF3: the open path" above, 12–15×, not measured): at depth 1 the
@@ -1486,7 +1486,7 @@ The 10-row window, the viewport-sized first window and press were not part of th
 # NF3 ("NF3: the open path, measured"): add to profileArgs (QuickJS; Node takes the same)
 #   viewport=10              the host's viewport report (rows 0-9) after each new list, its own step
 #   sized=0                  the fixed first window (before NF3); the viewport-sized one is the default
-#   prepared=0|1             the three-way app on keliver-nav's KeliverPreparedStack at that depth
+#   prepared=0|1             the three-way app on keliver-nav's KeliverNavPreparedStack at that depth
 #   press=1                  (with prepared) a touch-down step before each open, and 10 cancelled presses;
 #                            since the host's press signal, the step sends the row's ExtraPress event
 #                            (handle 1; cancel 2) on a guest that sees the feature keliver.press@1
