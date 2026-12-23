@@ -106,7 +106,7 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
         defaults.stringForKey(lastGoodModuleDigestKey(trust)),
       )
     },
-    { Keliver.anyScreenShown() }, { if (kotlin.native.Platform.isDebugBinary) log("cachedFrame: $it") },
+    { Keliver.anyScreenShown() }, { if (Keliver.showsDeveloperText) log("cachedFrame: $it") },
   )
   // Read when each manifest arrives, not once here: a restart after a crash must
   // see a floor raised since the host started.
