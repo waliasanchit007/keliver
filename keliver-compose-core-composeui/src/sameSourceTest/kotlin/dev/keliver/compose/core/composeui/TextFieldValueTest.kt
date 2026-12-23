@@ -330,10 +330,37 @@ class TextFieldValueTest {
     assertText("Blur: 2-2")
   }
 
-  @Test fun aValueWithAnnotationsIsRefusedLoudly() {
-    val annotated = dev.keliver.compose.ui.text.AnnotatedString("x", dev.keliver.compose.ui.text.SpanStyle())
-    val failure = runCatching { dev.keliver.compose.ui.text.input.textFieldValueToWire(TextFieldValue(annotated)) }.exceptionOrNull()
+  @Suppress("ktlint:compose:modifier-missing-check", "ktlint:standard:function-naming")
+  @Composable
+  private fun AnnotatedField() {
+    val annotated = dev.keliver.compose.ui.text.AnnotatedString("hi @sam", dev.keliver.compose.ui.text.SpanStyle())
+    dev.keliver.compose.foundation.text.BasicTextField(value = TextFieldValue(annotated), onValueChange = {})
+  }
+
+  @Test fun aValueWithAnnotationsThrowsOnADebugHost() {
+    val failure = runCatching {
+      guestOnHost {
+        androidx.compose.runtime.CompositionLocalProvider(
+          dev.keliver.compose.LocalHostFeatures provides setOf(dev.keliver.compose.KeliverHostFeatures.ANIMATION_AUDIT_1),
+        ) { AnnotatedField() }
+      }.close()
+    }.exceptionOrNull()
     assertTrue(failure is IllegalArgumentException && "annotations" in failure.message.orEmpty(), "refused with a message that says why: $failure")
+  }
+
+  @Test fun aValueWithAnnotationsIsSentAsPlainTextAndReportedOnceInRelease() = runComposeUiTest {
+    val reports = mutableListOf<String>()
+    val before = dev.keliver.compose.animation.core.AnimationMismatches.sink
+    dev.keliver.compose.animation.core.AnimationMismatches.sink = { reports += it }
+    dev.keliver.compose.animation.core.AnimationMismatches.reset()
+    try {
+      val (host, _) = open { AnnotatedField() }
+      pump(host, 4)
+      field(0).assertTextContains("hi @sam")
+    } finally {
+      dev.keliver.compose.animation.core.AnimationMismatches.sink = before
+    }
+    assertEquals(1, reports.count { "annotations" in it }, "$reports")
   }
 
   @Composable

@@ -15,10 +15,15 @@
  */
 package dev.keliver.compose.ui.text.input
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import dev.keliver.calls.runtime.CallRecord
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.ui.text.AnnotatedString
 import dev.keliver.compose.ui.text.TextRange
 import dev.keliver.compose.ui.text.coerceIn
@@ -150,14 +155,21 @@ private const val TEXT_RANGE_INDEX_CALL = 530
 private const val TEXT_RANGE_CALL = 531
 private const val TEXT_FIELD_VALUE_TEXT_CALL = 647
 
+private const val ANNOTATED_VALUE =
+  "Keliver: a TextFieldValue with annotations (spans, links) cannot cross to the host yet: a text field's value is plain text"
+
 /**
- * The wire of [value] as a text field's `value` property (U76): the text and the two ranges. A value with annotations (spans, links)
- * is refused, loudly: they cannot cross (see [textFieldValueWire]).
+ * The wire of [value] as a text field's `value` property (U76): the text and the two ranges. Annotations (spans, links) cannot
+ * cross: a debug host (one that declares `keliver.animationAudit@1`) throws, any other reports it once (the guest's
+ * console, which the host's schema-mismatch listener reads) and sends the plain text.
  */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
 @KeliverGeneratedApi
+@Composable
 public fun textFieldValueToWire(value: TextFieldValue): dev.keliver.compose.wire.TextFieldValueWire {
-  require(!value.annotatedString.hasAnnotations()) {
-    "Keliver: a TextFieldValue with annotations (spans, links) cannot cross to the host yet: it carries plain text only"
+  if (value.annotatedString.hasAnnotations()) {
+    require(KeliverHostFeatures.ANIMATION_AUDIT_1 !in LocalHostFeatures.current) { ANNOTATED_VALUE }
+    AnimationMismatches.report("$ANNOTATED_VALUE; it is sent without them")
   }
   val c = value.composition
   return dev.keliver.compose.wire.TextFieldValueWire(
