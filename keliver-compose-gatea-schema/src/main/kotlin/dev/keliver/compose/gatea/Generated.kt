@@ -75,8 +75,10 @@ import dev.keliver.schema.Url
     GenBoxScopeAlign1::class,
     GenBoxScopeMatchParentSize1::class,
     GenBackground1::class,
+    GenBackground2::class,
     GenBorder1::class,
     GenBorder2::class,
+    GenBorder3::class,
     GenClickable1::class,
     GenClickable2::class,
     GenHorizontalScroll1::class,
@@ -639,6 +641,14 @@ public data class GenBackground1(
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
+/** `androidx.compose.foundation.background`: Draws [shape] with [brush] behind the content. */
+@Modifier(37)
+public data class GenBackground2(
+  val brush: dev.keliver.compose.ui.graphics.Brush,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @NotData val alpha: kotlin.Float,
+)
+
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [color] and a [shape] and clip it. */
 @Replayable
 @Modifier(19)
@@ -653,6 +663,14 @@ public data class GenBorder1(
 @Modifier(27)
 public data class GenBorder2(
   @StyleToken val border: dev.keliver.compose.foundation.BorderStroke,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+)
+
+/** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [brush] and a [shape] and clip it. */
+@Modifier(38)
+public data class GenBorder3(
+  @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  val brush: dev.keliver.compose.ui.graphics.Brush,
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 

@@ -120,6 +120,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onFirstVisible
@@ -165,8 +166,10 @@ import dev.keliver.compose.core.modifier.GenAnimateContentSize1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize2
 import dev.keliver.compose.core.modifier.GenAspectRatio1
 import dev.keliver.compose.core.modifier.GenBackground1
+import dev.keliver.compose.core.modifier.GenBackground2
 import dev.keliver.compose.core.modifier.GenBorder1
 import dev.keliver.compose.core.modifier.GenBorder2
+import dev.keliver.compose.core.modifier.GenBorder3
 import dev.keliver.compose.core.modifier.GenBoxScopeAlign1
 import dev.keliver.compose.core.modifier.GenBoxScopeMatchParentSize1
 import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskBorder1
@@ -216,6 +219,7 @@ import dev.keliver.compose.core.modifier.GenRotate1
 import dev.keliver.compose.core.modifier.GenRowScopeAlign1
 import dev.keliver.compose.core.modifier.GenRowScopeWeight1
 import dev.keliver.compose.core.modifier.GenScale1
+import dev.keliver.compose.core.modifier.GenScale2
 import dev.keliver.compose.core.modifier.GenSelectable1
 import dev.keliver.compose.core.modifier.GenSelectableGroup1
 import dev.keliver.compose.core.modifier.GenShadow1
@@ -4367,6 +4371,8 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
   override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
   private var p_visualTransformation: Any? = null
   override fun visualTransformation(visualTransformation: dev.keliver.compose.wire.CallRecordWire?) { if (p_visualTransformation != visualTransformation) { p_visualTransformation = visualTransformation; version++ } }
+  private var p_cursorBrush: Any? = null
+  override fun cursorBrush(cursorBrush: dev.keliver.compose.ui.graphics.Brush?) { if (p_cursorBrush != cursorBrush) { p_cursorBrush = cursorBrush; version++ } }
   override val decorationBox: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -4383,6 +4389,7 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
+      val cursorBrush = (p_cursorBrush as dev.keliver.compose.ui.graphics.Brush?)?.toCompose() ?: SolidColor(Color.Black)
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
       androidx.compose.foundation.text.BasicTextField(
         value = reconciled.value,
@@ -4397,6 +4404,7 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
+        cursorBrush = cursorBrush,
         decorationBox = { inner -> ProvideSlotPlaceholder("decorationBox", inner) { this@ComposeUiGenBasicTextField1.decorationBox.Render(null) } },
       )
     }
@@ -6246,8 +6254,10 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenFillMaxHeight1(value: @Composable (Modifier) -> Unit, modifier: GenFillMaxHeight1) {}
   override fun GenFillMaxSize1(value: @Composable (Modifier) -> Unit, modifier: GenFillMaxSize1) {}
   override fun GenBackground1(value: @Composable (Modifier) -> Unit, modifier: GenBackground1) {}
+  override fun GenBackground2(value: @Composable (Modifier) -> Unit, modifier: GenBackground2) {}
   override fun GenBorder1(value: @Composable (Modifier) -> Unit, modifier: GenBorder1) {}
   override fun GenBorder2(value: @Composable (Modifier) -> Unit, modifier: GenBorder2) {}
+  override fun GenBorder3(value: @Composable (Modifier) -> Unit, modifier: GenBorder3) {}
   override fun GenClickable1(value: @Composable (Modifier) -> Unit, modifier: GenClickable1) {}
   override fun GenHorizontalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenHorizontalScroll1) {}
   override fun GenVerticalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenVerticalScroll1) {}
@@ -6259,6 +6269,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenAbsoluteOffset1(value: @Composable (Modifier) -> Unit, modifier: GenAbsoluteOffset1) {}
   override fun GenRotate1(value: @Composable (Modifier) -> Unit, modifier: GenRotate1) {}
   override fun GenScale1(value: @Composable (Modifier) -> Unit, modifier: GenScale1) {}
+  override fun GenScale2(value: @Composable (Modifier) -> Unit, modifier: GenScale2) {}
   override fun GenAnimateContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize1) {}
   override fun GenAnimateContentSize2(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize2) {}
   override fun GenFocusTarget1(value: @Composable (Modifier) -> Unit, modifier: GenFocusTarget1) {}
@@ -6351,8 +6362,10 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenFillMaxHeight1 -> run { val fraction = e.fraction; m.fillMaxHeight(fraction = fraction) }
         is GenFillMaxSize1 -> run { val fraction = e.fraction; m.fillMaxSize(fraction = fraction) }
         is GenBackground1 -> run { val color = e.color.toCompose().animated(pending, "color"); val shape = e.shape.toCompose(); m.background(color = color, shape = shape) }
+        is GenBackground2 -> run { val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); val alpha = e.alpha; m.background(brush = brush, shape = shape, alpha = alpha) }
         is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, color = color, shape = shape) }
         is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.border(border = border, shape = shape) }
+        is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, brush = brush, shape = shape) }
         is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
@@ -6364,6 +6377,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenAbsoluteOffset1 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.absoluteOffset(offset) }
         is GenRotate1 -> run { val degrees = e.degrees.animated(pending, "degrees"); m.rotate(degrees = degrees) }
         is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); m.scale(scale = scale) }
+        is GenScale2 -> run { val scaleX = e.scaleX; val scaleY = e.scaleY; m.scale(scaleX = scaleX, scaleY = scaleY) }
         is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
         is GenAnimateContentSize2 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); val alignment = e.alignment.toCompose(); m.animateContentSize(animationSpec = animationSpec, alignment = alignment) }
         is GenFocusTarget1 -> m.focusTarget()

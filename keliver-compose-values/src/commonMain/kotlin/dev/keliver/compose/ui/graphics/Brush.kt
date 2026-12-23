@@ -18,7 +18,9 @@ package dev.keliver.compose.ui.graphics
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
+import dev.keliver.compose.wire.JsonCodec
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -106,6 +108,7 @@ public class Shadow(
  * overloads). The host makes Compose's brush of the same description.
  */
 @Immutable
+@Serializable(with = BrushCodec::class)
 public sealed class Brush {
   internal abstract fun toJson(): JsonElement
 
@@ -219,8 +222,8 @@ public class SolidColor(public val value: Color) : Brush() {
  * `["r",colors,stops|null,[cx,cy]|null,radius|null,tileMode]`, `["w",colors,stops|null,[cx,cy]|null]` (a coordinate that is
  * infinite or unspecified is null; a null centre is the shape's centre).
  */
-public object BrushCodec {
-  public fun toJson(value: Brush): JsonElement = value.toJson()
+public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
+  override fun toJson(value: Brush): JsonElement = value.toJson()
 
   /** A brush as the host reads it: the kind and its parts, read from the wire (a gradient is not rebuilt as a guest object). */
   public class Parts(
@@ -234,7 +237,7 @@ public object BrushCodec {
   )
 
   /** The brush a wire describes (a gradient keeps its description; [parts] reads it). */
-  public fun fromJson(json: JsonElement): Brush {
+  override fun fromJson(json: JsonElement): Brush {
     val p = parts(json)
     return if (p.kind == "s") SolidColor(p.colors.single()) else Brush.Gradient.of(json)
   }

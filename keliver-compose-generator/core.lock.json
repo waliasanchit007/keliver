@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 31,
+  "level": 32,
   "nextWidgetTag": 127,
-  "nextModifierTag": 73,
+  "nextModifierTag": 76,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -610,7 +610,8 @@
         "keyboardOptions": 18,
         "keyboardActions": 18,
         "visualTransformation": 18,
-        "keyboardActions.event": 18
+        "keyboardActions.event": 18,
+        "cursorBrush": 32
       }
     },
     "androidx.compose.foundation/Image(imageVector:androidx.compose.ui.graphics.vector.ImageVector,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?)": {
@@ -4009,6 +4010,21 @@
         "onClick": 4
       }
     },
+    "androidx.compose.foundation/background(brush:androidx.compose.ui.graphics.Brush,shape:androidx.compose.ui.graphics.Shape,alpha:kotlin.Float)": {
+      "tag": 73,
+      "name": "GenBackground2",
+      "params": {
+        "brush": 1,
+        "shape": 2,
+        "alpha": 3
+      },
+      "since": 32,
+      "wire": {
+        "brush": 32,
+        "shape": 32,
+        "alpha": 32
+      }
+    },
     "androidx.compose.foundation/background(color:androidx.compose.ui.graphics.Color,shape:androidx.compose.ui.graphics.Shape)": {
       "tag": 18,
       "name": "GenBackground1",
@@ -4034,6 +4050,21 @@
       "wire": {
         "border": 1,
         "shape": 1
+      }
+    },
+    "androidx.compose.foundation/border(width:androidx.compose.ui.unit.Dp,brush:androidx.compose.ui.graphics.Brush,shape:androidx.compose.ui.graphics.Shape)": {
+      "tag": 74,
+      "name": "GenBorder3",
+      "params": {
+        "width": 1,
+        "brush": 2,
+        "shape": 3
+      },
+      "since": 32,
+      "wire": {
+        "width": 32,
+        "brush": 32,
+        "shape": 32
       }
     },
     "androidx.compose.foundation/border(width:androidx.compose.ui.unit.Dp,color:androidx.compose.ui.graphics.Color,shape:androidx.compose.ui.graphics.Shape)": {
@@ -4188,6 +4219,19 @@
         "scale": 1
       },
       "animated": true
+    },
+    "androidx.compose.ui.draw/scale(scaleX:kotlin.Float,scaleY:kotlin.Float)": {
+      "tag": 75,
+      "name": "GenScale2",
+      "params": {
+        "scaleX": 1,
+        "scaleY": 2
+      },
+      "since": 32,
+      "wire": {
+        "scaleX": 32,
+        "scaleY": 32
+      }
     },
     "androidx.compose.ui.draw/shadow(elevation:androidx.compose.ui.unit.Dp,shape:androidx.compose.ui.graphics.Shape,clip:kotlin.Boolean,ambientColor:androidx.compose.ui.graphics.Color,spotColor:androidx.compose.ui.graphics.Color)": {
       "tag": 26,

@@ -5,8 +5,10 @@
 package dev.keliver.compose.foundation
 
 import dev.keliver.compose.gatea.compose.GenBackground1Impl
+import dev.keliver.compose.gatea.compose.GenBackground2Impl
 import dev.keliver.compose.gatea.compose.GenBorder1Impl
 import dev.keliver.compose.gatea.compose.GenBorder2Impl
+import dev.keliver.compose.gatea.compose.GenBorder3Impl
 import dev.keliver.compose.gatea.compose.GenClickable1Impl
 import dev.keliver.compose.gatea.compose.GenHorizontalScroll1Impl
 import dev.keliver.compose.gatea.compose.GenImage1
@@ -26,13 +28,15 @@ public fun dev.keliver.compose.ui.Modifier.background(
   val animated_color = dev.keliver.compose.internal.animated("color", color)
   return then(animated_color).then(GenBackground1Impl(color = color, shape = shape))
 }
-@Deprecated("Keliver: 'brush': brushes are Gate B. Use a solid Color.", level = DeprecationLevel.ERROR)
+/** Draws [shape] with [brush] behind the content. */
+@androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.background(
   brush: dev.keliver.compose.ui.graphics.Brush,
   shape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
   alpha: kotlin.Float = 1.0f,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'brush': brushes are Gate B. Use a solid Color.")
-
+): dev.keliver.compose.ui.Modifier {
+  return then(GenBackground2Impl(brush = brush, shape = shape, alpha = alpha))
+}
 /** Modify element to add border with appearance specified with a [width], a [color] and a [shape] and clip it. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.border(
@@ -50,13 +54,15 @@ public fun dev.keliver.compose.ui.Modifier.border(
 ): dev.keliver.compose.ui.Modifier {
   return then(GenBorder2Impl(border = border, shape = shape))
 }
-@Deprecated("Keliver: 'brush': brushes are Gate B. Use a solid Color.", level = DeprecationLevel.ERROR)
+/** Modify element to add border with appearance specified with a [width], a [brush] and a [shape] and clip it. */
+@androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.border(
   width: dev.keliver.compose.ui.unit.Dp,
   brush: dev.keliver.compose.ui.graphics.Brush,
   shape: dev.keliver.compose.ui.graphics.Shape,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'brush': brushes are Gate B. Use a solid Color.")
-
+): dev.keliver.compose.ui.Modifier {
+  return then(GenBorder3Impl(width = width, brush = brush, shape = shape))
+}
 /** Configure component to receive clicks via input or accessibility "click" event. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.clickable(
