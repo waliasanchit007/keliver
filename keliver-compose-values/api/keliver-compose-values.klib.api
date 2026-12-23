@@ -424,6 +424,7 @@ abstract class <#A: kotlin/Any?> dev.keliver.compose.wire/JsonCodec : kotlinx.se
         open fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.compose.wire/JsonCodec.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
 
     abstract fun fromJson(kotlinx.serialization.json/JsonElement): #A // dev.keliver.compose.wire/JsonCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    abstract fun harmless(): #A // dev.keliver.compose.wire/JsonCodec.harmless|harmless(){}[0]
     abstract fun toJson(#A): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/JsonCodec.toJson|toJson(1:0){}[0]
     open fun deserialize(kotlinx.serialization.encoding/Decoder): #A // dev.keliver.compose.wire/JsonCodec.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
     open fun serialize(kotlinx.serialization.encoding/Encoder, #A) // dev.keliver.compose.wire/JsonCodec.serialize|serialize(kotlinx.serialization.encoding.Encoder;1:0){}[0]
@@ -3374,6 +3375,7 @@ open class <#A: dev.keliver.compose.wire/DefaultsValue> dev.keliver.compose.wire
     constructor <init>(kotlin/String, kotlin/Function1<dev.keliver.compose.wire/DefaultsCall, #A>) // dev.keliver.compose.wire/DefaultsValueCodec.<init>|<init>(kotlin.String;kotlin.Function1<dev.keliver.compose.wire.DefaultsCall,1:0>){}[0]
 
     open fun fromJson(kotlinx.serialization.json/JsonElement): #A // dev.keliver.compose.wire/DefaultsValueCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    open fun harmless(): #A // dev.keliver.compose.wire/DefaultsValueCodec.harmless|harmless(){}[0]
     open fun toJson(#A): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/DefaultsValueCodec.toJson|toJson(1:0){}[0]
 }
 

@@ -108,6 +108,7 @@ public final class dev/keliver/compose/animation/EnterTransitionCodec : dev/keli
 	public static final field INSTANCE Ldev/keliver/compose/animation/EnterTransitionCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/animation/EnterTransition;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/animation/EnterTransition;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -132,6 +133,7 @@ public final class dev/keliver/compose/animation/ExitTransitionCodec : dev/keliv
 	public static final field INSTANCE Ldev/keliver/compose/animation/ExitTransitionCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/animation/ExitTransition;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/animation/ExitTransition;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -202,6 +204,7 @@ public final class dev/keliver/compose/animation/core/AnimatedRefCodec : dev/kel
 	public static final field INSTANCE Ldev/keliver/compose/animation/core/AnimatedRefCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/animation/core/AnimatedRef;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/animation/core/AnimatedRef;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -293,6 +296,7 @@ public final class dev/keliver/compose/animation/core/AnimationSpecWireCodec : d
 	public static final field INSTANCE Ldev/keliver/compose/animation/core/AnimationSpecWireCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/animation/core/AnimationSpecWire;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/animation/core/AnimationSpecWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -599,6 +603,7 @@ public final class dev/keliver/compose/foundation/BorderStrokeCodec : dev/kelive
 	public static final field INSTANCE Ldev/keliver/compose/foundation/BorderStrokeCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/BorderStroke;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/BorderStroke;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -636,6 +641,7 @@ public final class dev/keliver/compose/foundation/ScrollStateCodec : dev/keliver
 	public static final field INSTANCE Ldev/keliver/compose/foundation/ScrollStateCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/ScrollState;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/ScrollState;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -677,6 +683,7 @@ public final class dev/keliver/compose/foundation/ScrollStateWireCodec : dev/kel
 	public static final field INSTANCE Ldev/keliver/compose/foundation/ScrollStateWireCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/ScrollStateWire;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/ScrollStateWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -742,6 +749,7 @@ public final class dev/keliver/compose/foundation/layout/HorizontalArrangementCo
 	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/HorizontalArrangementCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -898,6 +906,7 @@ public final class dev/keliver/compose/foundation/layout/IntrinsicSizeCodec : de
 	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/IntrinsicSizeCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/layout/IntrinsicSize;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -928,6 +937,7 @@ public final class dev/keliver/compose/foundation/layout/PaddingValuesCodec : de
 	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/PaddingValuesCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/layout/PaddingValues;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -945,6 +955,7 @@ public final class dev/keliver/compose/foundation/layout/VerticalArrangementCode
 	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/VerticalArrangementCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -967,6 +978,7 @@ public final class dev/keliver/compose/foundation/layout/WindowInsetsCodec : dev
 	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/WindowInsetsCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/layout/WindowInsets;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/layout/WindowInsets;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -1073,6 +1085,7 @@ public final class dev/keliver/compose/foundation/lazy/LazyListStateWireCodec : 
 	public static final field INSTANCE Ldev/keliver/compose/foundation/lazy/LazyListStateWireCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/lazy/LazyListStateWire;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -1129,6 +1142,7 @@ public final class dev/keliver/compose/foundation/lazy/grid/GridCellsCodec : dev
 	public static final field INSTANCE Ldev/keliver/compose/foundation/lazy/grid/GridCellsCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/lazy/grid/GridCells;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/lazy/grid/GridCells;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -1173,6 +1187,7 @@ public final class dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGr
 	public static final field INSTANCE Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCellsCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -1205,6 +1220,7 @@ public final class dev/keliver/compose/foundation/pager/PageSizeCodec : dev/keli
 	public static final field INSTANCE Ldev/keliver/compose/foundation/pager/PageSizeCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/pager/PageSize;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/pager/PageSize;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -1351,6 +1367,7 @@ public final class dev/keliver/compose/foundation/text/input/TextFieldLineLimits
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/TextFieldLineLimitsCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -2795,6 +2812,7 @@ public final class dev/keliver/compose/ui/AlignmentCodec : dev/keliver/compose/w
 	public static final field INSTANCE Ldev/keliver/compose/ui/AlignmentCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/Alignment;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/Alignment;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -2842,6 +2860,7 @@ public final class dev/keliver/compose/ui/HorizontalAlignmentCodec : dev/keliver
 	public static final field INSTANCE Ldev/keliver/compose/ui/HorizontalAlignmentCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/Alignment$Horizontal;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/Alignment$Horizontal;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -2851,6 +2870,7 @@ public final class dev/keliver/compose/ui/VerticalAlignmentCodec : dev/keliver/c
 	public static final field INSTANCE Ldev/keliver/compose/ui/VerticalAlignmentCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/Alignment$Vertical;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/Alignment$Vertical;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -2949,6 +2969,7 @@ public final class dev/keliver/compose/ui/graphics/BrushCodec : dev/keliver/comp
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/BrushCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/Brush;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public final fun parts (Ldev/keliver/compose/ui/graphics/Brush;)Ldev/keliver/compose/ui/graphics/BrushCodec$Parts;
 	public final fun parts (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/BrushCodec$Parts;
 	public fun toJson (Ldev/keliver/compose/ui/graphics/Brush;)Lkotlinx/serialization/json/JsonElement;
@@ -3015,6 +3036,7 @@ public final class dev/keliver/compose/ui/graphics/ColorCodec : dev/keliver/comp
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/ColorCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-Z72et8o (Lkotlinx/serialization/json/JsonElement;)J
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-s8iZJM4 (J)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3040,6 +3062,7 @@ public final class dev/keliver/compose/ui/graphics/ColorFilterCodec : dev/kelive
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/ColorFilterCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/ColorFilter;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/graphics/ColorFilter;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3091,6 +3114,7 @@ public final class dev/keliver/compose/ui/graphics/FilterQualityCodec : dev/keli
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/FilterQualityCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-nEKDDpY (Lkotlinx/serialization/json/JsonElement;)I
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-srFGezg (I)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3172,6 +3196,7 @@ public final class dev/keliver/compose/ui/graphics/ShapeCodec : dev/keliver/comp
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/ShapeCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/Shape;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/graphics/Shape;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3338,6 +3363,7 @@ public final class dev/keliver/compose/ui/graphics/painter/PainterCodec : dev/ke
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/painter/PainterCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/painter/Painter;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/graphics/painter/Painter;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3378,6 +3404,7 @@ public final class dev/keliver/compose/ui/graphics/vector/ImageVectorCodec : dev
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/vector/ImageVectorCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/graphics/vector/ImageVector;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3412,6 +3439,7 @@ public final class dev/keliver/compose/ui/layout/ContentScaleCodec : dev/keliver
 	public static final field INSTANCE Ldev/keliver/compose/ui/layout/ContentScaleCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/layout/ContentScale;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/layout/ContentScale;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3448,6 +3476,7 @@ public final class dev/keliver/compose/ui/semantics/RoleCodec : dev/keliver/comp
 	public static final field INSTANCE Ldev/keliver/compose/ui/semantics/RoleCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-BYAHwGA (Lkotlinx/serialization/json/JsonElement;)I
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-JsRbcdI (I)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3471,6 +3500,7 @@ public final class dev/keliver/compose/ui/state/ToggleableStateCodec : dev/keliv
 	public static final field INSTANCE Ldev/keliver/compose/ui/state/ToggleableStateCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/state/ToggleableState;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/state/ToggleableState;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3852,6 +3882,7 @@ public final class dev/keliver/compose/ui/text/TextStyleCodec : dev/keliver/comp
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/TextStyle;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public final fun getKEYS ()Ljava/util/Set;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/text/TextStyle;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3881,6 +3912,7 @@ public final class dev/keliver/compose/ui/text/font/FontFamilyCodec : dev/kelive
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/font/FontFamilyCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/font/FontFamily;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/text/font/FontFamily;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3911,6 +3943,7 @@ public final class dev/keliver/compose/ui/text/font/FontStyleCodec : dev/keliver
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/font/FontStyleCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-wYyqaz0 (Lkotlinx/serialization/json/JsonElement;)I
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-fr4Yuiw (I)Lkotlinx/serialization/json/JsonElement;
 }
@@ -3982,6 +4015,7 @@ public final class dev/keliver/compose/ui/text/font/FontWeightCodec : dev/kelive
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/font/FontWeightCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/font/FontWeight;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/text/font/FontWeight;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4237,6 +4271,7 @@ public final class dev/keliver/compose/ui/text/style/TextAlignCodec : dev/kelive
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/style/TextAlignCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-GCdV1b0 (Lkotlinx/serialization/json/JsonElement;)I
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-jjxR9xQ (I)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4264,6 +4299,7 @@ public final class dev/keliver/compose/ui/text/style/TextDecorationCodec : dev/k
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/style/TextDecorationCodec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/style/TextDecoration;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/text/style/TextDecoration;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4393,6 +4429,7 @@ public final class dev/keliver/compose/ui/text/style/TextOverflowCodec : dev/kel
 	public static final field INSTANCE Ldev/keliver/compose/ui/text/style/TextOverflowCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-KhG7C3U (Lkotlinx/serialization/json/JsonElement;)I
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-Q4kaCsI (I)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4448,6 +4485,7 @@ public final class dev/keliver/compose/ui/unit/DpCodec : dev/keliver/compose/wir
 	public static final field INSTANCE Ldev/keliver/compose/ui/unit/DpCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-WKBSDYA (Lkotlinx/serialization/json/JsonElement;)F
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-Gh-9aM4 (F)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4562,6 +4600,7 @@ public final class dev/keliver/compose/ui/unit/TextUnitCodec : dev/keliver/compo
 	public static final field INSTANCE Ldev/keliver/compose/ui/unit/TextUnitCodec;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun fromJson-o2pWBT4 (Lkotlinx/serialization/json/JsonElement;)J
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-P9ZER6I (J)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4634,6 +4673,7 @@ public final class dev/keliver/compose/wire/AnnotatedStringWire$Codec : dev/keli
 	public static final field INSTANCE Ldev/keliver/compose/wire/AnnotatedStringWire$Codec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/AnnotatedStringWire;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/wire/AnnotatedStringWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4661,6 +4701,7 @@ public final class dev/keliver/compose/wire/CallRecordWire$Codec : dev/keliver/c
 	public static final field INSTANCE Ldev/keliver/compose/wire/CallRecordWire$Codec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/CallRecordWire;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/wire/CallRecordWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4732,6 +4773,8 @@ public class dev/keliver/compose/wire/DefaultsValueCodec : dev/keliver/compose/w
 	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/DefaultsValue;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	protected fun harmless ()Ldev/keliver/compose/wire/DefaultsValue;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/wire/DefaultsValue;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4753,6 +4796,7 @@ public final class dev/keliver/compose/wire/FloatRangeWire$Codec : dev/keliver/c
 	public static final field INSTANCE Ldev/keliver/compose/wire/FloatRangeWire$Codec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/FloatRangeWire;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/wire/FloatRangeWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4785,6 +4829,7 @@ public abstract class dev/keliver/compose/wire/JsonCodec : kotlinx/serialization
 	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public abstract fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	protected abstract fun harmless ()Ljava/lang/Object;
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 	public abstract fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4811,6 +4856,7 @@ public final class dev/keliver/compose/wire/KeyboardActionsWire$Codec : dev/keli
 	public static final field INSTANCE Ldev/keliver/compose/wire/KeyboardActionsWire$Codec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/KeyboardActionsWire;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/wire/KeyboardActionsWire;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
@@ -4955,6 +5001,7 @@ public final class dev/keliver/compose/wire/PerFrameForm$Codec : dev/keliver/com
 	public static final field INSTANCE Ldev/keliver/compose/wire/PerFrameForm$Codec;
 	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/PerFrameForm;
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/wire/PerFrameForm;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
