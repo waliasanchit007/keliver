@@ -48,6 +48,7 @@ import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.KeepRootUriHandler
 import dev.keliver.widget.compose.LocalHostInput
 import dev.keliver.widget.compose.ProvideRootObjects
 import dev.keliver.widget.compose.keliverVisualModifierApplier
@@ -510,7 +511,8 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   public fun Render(scope: Any?, window: Boolean) {
     // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections, and (MS4-51b
     // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
-    ProvideRootObjects { RenderScoped(scope, window = window) }
+    // A window resets `LocalUriHandler`: the root's is put back in every slot (RootUriHandler.kt).
+    ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = window) } }
   }
 
   @Composable
@@ -533,7 +535,9 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
    * `AnimatedContent`'s real scope of that target) goes down the scope chain as a live slot's does.
    */
   @Composable
-  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderScoped(scope, widgets)
+  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) {
+    KeepRootUriHandler { RenderScoped(scope, widgets) }
+  }
 
   @OptIn(KeliverWidgetDecoratorApi::class)
   @Composable
