@@ -56,6 +56,9 @@ public class TextFieldBuffer internal constructor(
   /** Whether the selection is a range (not a cursor). */
   public val hasSelection: Boolean get() = cursorStart != cursorEnd
 
+  /** The character at [index]. */
+  public fun charAt(index: Int): Char = text[index]
+
   /** The text now, as a read-only view. */
   public fun asCharSequence(): CharSequence = text
 

@@ -437,9 +437,9 @@ material3/DragHandleSamples.kt/VerticalDragHandleSample	android-only	unresolved 
 material3/DrawerSamples.kt/DismissibleNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
 material3/DrawerSamples.kt/ModalNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
 material3/DrawerSamples.kt/PermanentNavigationDrawerSample	ms4	MS4-19 [Bookmarks, CalendarMonth, Dashboard, Group, Headphones, Image, JoinFull, Keyboard, Laptop, Map, Navigation, Outbox, PushPin, QrCode, Radio]
-material3/ExposedDropdownMenuSamples.kt/EditableExposedDropdownMenuSample	ms4	G1 [substring]
+material3/ExposedDropdownMenuSamples.kt/EditableExposedDropdownMenuSample	compiles
 material3/ExposedDropdownMenuSamples.kt/ExposedDropdownMenuSample	compiles
-material3/ExposedDropdownMenuSamples.kt/MultiAutocompleteExposedDropdownMenuSample	ms4	MS4-15 [insert, replace]; G1 [substring]; stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]; stub: TextFieldState.selection is a TextRange, which the wire does not carry [TextFieldState.selection]
+material3/ExposedDropdownMenuSamples.kt/MultiAutocompleteExposedDropdownMenuSample	compiles
 material3/FloatingActionButtonSamples.kt/AnimatedExtendedFloatingActionButtonSample	compiles
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonSample	compiles
 material3/FloatingActionButtonSamples.kt/ExtendedFloatingActionButtonTextSample	compiles
@@ -522,14 +522,14 @@ material3/TextFieldSamples.kt/CustomOutlinedTextFieldUsingDecorator	ms4	stub: 'i
 material3/TextFieldSamples.kt/CustomTextFieldBasedOnDecorationBox	never	custom layout (measure in guest) ['onTextLayout']
 material3/TextFieldSamples.kt/CustomTextFieldUsingDecorator	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']; stub: `SolidColor` (class in `androidx.compose.ui.graphics`) is not in the g [SolidColor]
 material3/TextFieldSamples.kt/DenseTextFieldContentPadding	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
-material3/TextFieldSamples.kt/OutlinedTextFieldWithInitialValueAndSelection	ms4	stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
+material3/TextFieldSamples.kt/OutlinedTextFieldWithInitialValueAndSelection	compiles
 material3/TextFieldSamples.kt/PasswordTextField	ms4	G1 [TextObfuscationMode]; stub: `SecureTextField` (composable function in `androidx.compose.material3` [SecureTextField]
 material3/TextFieldSamples.kt/SimpleOutlinedTextFieldSample	compiles
 material3/TextFieldSamples.kt/SimpleTextFieldSample	compiles
 material3/TextFieldSamples.kt/TextFieldWithErrorState	compiles
 material3/TextFieldSamples.kt/TextFieldWithHideKeyboardOnImeAction	ms4	stub: `LocalSoftwareKeyboardController` (property in `androidx.compose.ui.pl [LocalSoftwareKeyboardController]
 material3/TextFieldSamples.kt/TextFieldWithIcons	compiles
-material3/TextFieldSamples.kt/TextFieldWithInitialValueAndSelection	ms4	stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
+material3/TextFieldSamples.kt/TextFieldWithInitialValueAndSelection	compiles
 material3/TextFieldSamples.kt/TextFieldWithPlaceholder	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
 material3/TextFieldSamples.kt/TextFieldWithPrefixAndSuffix	ms4	stub: 'labelPosition': the generated API leaves it to the host's own default ['labelPosition']
 material3/TextFieldSamples.kt/TextFieldWithSupportingText	compiles
