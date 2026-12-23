@@ -156,7 +156,31 @@ public class RecordingRules(
    * the host reporting a measurement and is not input. Empty counts every modifier event as input.
    */
   public val reportModifierHandles: Map<Int, Set<String>>,
+  /**
+   * Per widget the recorder refuses (the generated `notReplayableWidgetNames`), the name its author knows it by: words for a debug
+   * log ([describeSkip]); nothing decides on them. Empty: a skip line carries the tag only.
+   */
+  public val notReplayableWidgetNames: Map<Int, String> = emptyMap(),
+  /** The same for modifiers (the generated `notReplayableModifierNames`). */
+  public val notReplayableModifierNames: Map<Int, String> = emptyMap(),
 ) {
+  /**
+   * A skip [reason] (`FrameRecorderListener.writeSkipped`'s) for a person reading a DEBUG log: `notReplayable:widget:100000001` becomes
+   * `notReplayable:widget:100000001 (StyledText, not @Replayable)`; the first word is unchanged (what a log reader matches on). A reason that
+   * names no widget or modifier, or one whose name is not known, comes back as it is. Never content: names are the schema's.
+   */
+  public fun describeSkip(reason: String): String {
+    val parts = reason.split(':')
+    if (parts.size != 3 || parts[0] != "notReplayable") return reason
+    val tag = parts[2].toIntOrNull() ?: return reason
+    val name = when (parts[1]) {
+      "widget" -> notReplayableWidgetNames[tag]
+      "modifier" -> notReplayableModifierNames[tag]
+      else -> null
+    } ?: return reason
+    return "$reason ($name, not @Replayable)"
+  }
+
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
     replayableWidgets = replayableWidgets,

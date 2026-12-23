@@ -355,6 +355,8 @@ internal fun lineRecordingRules(): RecordingRules = RecordingRules(
   textPathModifierProperties = Rules.textPathModifierProperties,
   reportEvents = Rules.reportEvents,
   reportModifierHandles = Rules.reportModifierHandles,
+  notReplayableWidgetNames = Rules.notReplayableWidgetNames,
+  notReplayableModifierNames = Rules.notReplayableModifierNames,
 )
 
 /**
@@ -824,7 +826,8 @@ internal fun CachedFirstFrame(
       listener = object : FrameRecorderListener {
         override fun written(bytes: Int) = wiring.report("written:$bytes")
 
-        override fun writeSkipped(reason: String) = wiring.report("skipped:$reason")
+        // The skip line is a Debug host's log line (the host's `report` is `Log.d` under `BuildConfig.DEBUG`): the widget in words, after the fixed word.
+        override fun writeSkipped(reason: String) = wiring.report("skipped:${wiring.rules.describeSkip(reason)}")
       },
     )
   }
