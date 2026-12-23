@@ -137,11 +137,11 @@ class KindGateTest {
       r.h.settle(8)
       assertEquals(listOf("call profile 0 0"), r.recorded.events, "C0 ran, C1 was refused")
       assertEquals(1, r.nav.pendingCalls)
-      assertEquals("root[stack[entry[P1],entry[S1][epoch(1)[home]]]]", r.dump, "the entry's node, no content")
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1]]]", r.dump, "the entry's node, no content")
       g.openUntilIndex = 2
       r.h.settle(4)
       assertEquals(0, r.nav.pendingCalls)
-      assertEquals("root[stack[entry[P1][epoch(1)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump)
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1][epoch(1)[profile:null]]]]", r.dump)
       assertFalse(g.askedDuringACall)
     } finally {
       r.close()

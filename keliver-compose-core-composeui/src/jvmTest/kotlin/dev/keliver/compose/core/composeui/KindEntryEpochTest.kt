@@ -183,7 +183,8 @@ class KindEntryEpochTest {
       assertEquals(1, list.contentEpoch)
       r.nav.navigate(Route.List)
       r.sync(this)
-      assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+      // The stack first, then what is prepared (the container shows the entry declared Shown, wherever it is).
+      assertEquals(listOf(ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN, ENTRY_STATE_PREPARED), r.entries().map { it.state })
       assertEquals(listOf(1, 1, 1), r.entries().map { it.contentEpoch })
     } finally {
       r.host.close()
@@ -352,7 +353,7 @@ class KindEntryEpochTest {
       r.nav.navigate(Route.Detail(7)) // the detail entry is BOUND; the second kind's is still PREPARED
       r.sync(this)
       assertDrawn("detail 7")
-      assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+      assertEquals(listOf(ENTRY_STATE_RETAINED, ENTRY_STATE_SHOWN, ENTRY_STATE_PREPARED), r.entries().map { it.state })
       disposed.clear()
       r.host.close() // the guest is closed (a code swap's first half)
       assertTrue(r.host.uncaught.isEmpty(), "nothing was reported: ${r.host.uncaught}")
@@ -366,7 +367,7 @@ class KindEntryEpochTest {
       val r = Rig(twoKinds = true, disposed = disposed)
       try {
         r.start(this)
-        assertEquals(listOf(ENTRY_STATE_PREPARED, ENTRY_STATE_PREPARED, ENTRY_STATE_SHOWN), r.entries().map { it.state })
+        assertEquals(listOf(ENTRY_STATE_SHOWN, ENTRY_STATE_PREPARED, ENTRY_STATE_PREPARED), r.entries().map { it.state })
         r.nav.navigate(Route.Detail(7))
         r.sync(this)
         assertDrawn("detail 7")

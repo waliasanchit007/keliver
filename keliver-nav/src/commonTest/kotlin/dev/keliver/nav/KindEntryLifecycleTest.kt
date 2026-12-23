@@ -58,7 +58,7 @@ class KindEntryLifecycleTest {
       assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump)
       r.prepare()
       // Frame 1 ran C0 (the entry's start), frame 2 C1 (its content), and nothing after.
-      assertEquals("root[stack[entry[P1][epoch(1)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump)
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1][epoch(1)[profile:null]]]]", r.dump)
     } finally {
       r.close()
     }
@@ -72,9 +72,9 @@ class KindEntryLifecycleTest {
       r.h.runTasks()
       assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump, "nothing is composed before a frame")
       r.h.frame()
-      assertEquals("root[stack[entry[P1],entry[S1][epoch(1)[home]]]]", r.dump, "C0: the entry's node, no content")
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1]]]", r.dump, "C0: the entry's node, no content")
       r.h.frame()
-      assertEquals("root[stack[entry[P1][epoch(1)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump, "C1: its content")
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P1][epoch(1)[profile:null]]]]", r.dump, "C1: its content")
     } finally {
       r.close()
     }
@@ -109,7 +109,7 @@ class KindEntryLifecycleTest {
       r.h.settle()
       assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S2][epoch(2)[profile:7]]]]", r.dump)
       val shown = r.h.root.all("entry").last()
-      assertSame(node, shown, "the same host node: moved to the top, not recreated (I4b)")
+      assertSame(node, shown, "the same host node: already after the stack, so not moved and not recreated (I4b)")
       assertSame(profileLeaf, shown.all("profile:7").single(), "the content's nodes are the prepared ones, updated: no insert, no remove")
     } finally {
       r.close()
@@ -126,7 +126,7 @@ class KindEntryLifecycleTest {
       r.h.settle()
       assertTrue(r.nav.pop())
       r.h.settle()
-      assertEquals("root[stack[entry[P3][epoch(3)[profile:null]],entry[S1][epoch(1)[home]]]]", r.dump)
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P3][epoch(3)[profile:null]]]]", r.dump)
       assertEquals(1, r.nav.kindController.parks)
       assertEquals(0, r.nav.kindController.leakedParks)
       assertEquals(id, r.nav.kindController.prepared.single().nav.id, "the entry's id survives the park")
