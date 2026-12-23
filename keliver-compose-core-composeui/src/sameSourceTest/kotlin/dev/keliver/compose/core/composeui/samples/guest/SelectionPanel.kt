@@ -23,7 +23,9 @@ import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.text.input.TextFieldState
 import dev.keliver.compose.foundation.text.input.delete
 import dev.keliver.compose.foundation.text.input.insert
+import dev.keliver.compose.foundation.text.input.placeCursorAtEnd
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState
+import dev.keliver.compose.foundation.text.input.selectAll
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
 import dev.keliver.compose.ui.Modifier
@@ -55,6 +57,21 @@ fun SelectionPanel() {
     }
     state
   }
+  // The rest of the buffer's public selection API, so that native Compose says which names are members.
+  val probed = remember {
+    val state = TextFieldState("probe")
+    var seen = ""
+    state.edit {
+      selection = TextRange(1, 2)
+      placeCursorAfterCharAt(0)
+      placeCursorBeforeCharAt(1)
+      seen = "" + hasSelection + charAt(0) + originalText + originalSelection + asCharSequence() + length
+      append('x')
+      append("y")
+      revertAllChanges()
+    }
+    seen + state.selection
+  }
   LaunchedEffect(Unit) {
     moved.edit { selection = TextRange(6, 13) }
     ended.edit {
@@ -70,6 +87,7 @@ fun SelectionPanel() {
     Text("ended collapsed: " + ended.selection.collapsed + " at " + ended.selection.end)
     Text("all: " + all.text.substring(all.selection) + " " + (all.selection == TextRange(0, all.text.length)))
     Text("edited: " + edited.text + " " + edited.text.substring(edited.selection))
+    Text("probed: $probed")
     Text("zero: " + TextRange.Zero.collapsed + " " + (TextRange(2, 5) in TextRange(1, 6)) + " " + TextRange(5, 2).reversed)
   }
 }

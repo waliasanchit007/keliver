@@ -19,6 +19,8 @@ import dev.keliver.compose.foundation.text.input.TextFieldBuffer
 import dev.keliver.compose.foundation.text.input.TextFieldState
 import dev.keliver.compose.foundation.text.input.delete
 import dev.keliver.compose.foundation.text.input.insert
+import dev.keliver.compose.foundation.text.input.placeCursorAtEnd
+import dev.keliver.compose.foundation.text.input.selectAll
 import dev.keliver.compose.ui.text.TextRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +47,7 @@ class TextFieldBufferTest {
     assertEquals(TextRange(2), b.selection)
     b.selectAll()
     assertEquals(TextRange(0, 5), b.selection)
-    b.selectCharsIn(TextRange(4, 1))
+    b.selection = TextRange(4, 1)
     assertEquals(TextRange(4, 1), b.selection, "the direction is kept")
     assertFailsWith<IndexOutOfBoundsException> { b.placeCursorBeforeCharAt(5) }
   }

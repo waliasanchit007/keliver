@@ -22,8 +22,8 @@ import dev.keliver.compose.ui.text.coerceIn
  * The guest's `androidx.compose.foundation.text.input.TextFieldBuffer`, the receiver of `TextFieldState.edit { }`
  * (docs/COMPOSE_GENERATOR_DESIGN.md §45.2): the text and the selection, edited in the guest and sent to the host as one change
  * when the block returns. It has what a screen uses to move or set the selection (`selection`, `hasSelection`, `selectAll`,
- * `selectCharsIn`, `placeCursorAtEnd`, `placeCursorBeforeCharAt`, `placeCursorAfterCharAt`) and the plain text edits
- * (`replace`, `append`, the extensions `insert` and `delete`, `revertAllChanges`, `length`, `asCharSequence`, `originalText`, `originalSelection`).
+ * `placeCursorBeforeCharAt`, `placeCursorAfterCharAt`, and the extensions `placeCursorAtEnd` and `selectAll`; Compose's `selectCharsIn` is internal, so a screen sets `selection`)
+ * and the plain text edits (`replace`, `append`, the extensions `insert` and `delete`, `revertAllChanges`, `charAt`, `length`, `asCharSequence`, `originalText`, `originalSelection`).
  *
  * Not mirrored (they are MS4-15's): `changes` and the tracked ranges, `selectCodepointsIn`, `placeCursorBeforeCodepointAt`.
  * **A difference from Compose:** a text edit moves the selection by one rule (an end at or after the replaced range's end shifts by
@@ -87,12 +87,6 @@ public class TextFieldBuffer internal constructor(
     replaceRange(length, length, (text ?: "null").subSequence(start, end).toString())
   }
 
-  /** Puts the cursor after the last character. */
-  public fun placeCursorAtEnd() {
-    cursorStart = length
-    cursorEnd = length
-  }
-
   /** Puts the cursor before the character at [index]. */
   public fun placeCursorBeforeCharAt(index: Int) {
     checkIndex(index)
@@ -105,17 +99,6 @@ public class TextFieldBuffer internal constructor(
     checkIndex(index)
     cursorStart = index + 1
     cursorEnd = index + 1
-  }
-
-  /** Selects the whole text. */
-  public fun selectAll() {
-    cursorStart = 0
-    cursorEnd = length
-  }
-
-  /** Selects [range] (clamped to the text). */
-  public fun selectCharsIn(range: TextRange) {
-    selection = range
   }
 
   /** Brings back the text and the selection this edit started from. */
@@ -151,6 +134,16 @@ public class TextFieldBuffer internal constructor(
     offset <= start -> offset
     else -> start + replacementLength
   }
+}
+
+/** Puts the cursor after the last character (an extension, as Compose's: `import androidx.compose.foundation.text.input.placeCursorAtEnd`). */
+public fun TextFieldBuffer.placeCursorAtEnd() {
+  selection = TextRange(length)
+}
+
+/** Selects the whole text (an extension, as Compose's). */
+public fun TextFieldBuffer.selectAll() {
+  selection = TextRange(0, length)
 }
 
 /** Inserts [text] at [index] (an extension, as Compose's: `import androidx.compose.foundation.text.input.insert`). */

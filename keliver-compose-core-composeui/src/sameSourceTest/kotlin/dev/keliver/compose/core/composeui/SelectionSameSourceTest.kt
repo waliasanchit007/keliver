@@ -17,10 +17,14 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -48,6 +52,11 @@ class SelectionSameSourceTest {
     hosts.clear()
   }
 
+  @Composable
+  private fun Theme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)
+  }
+
   @Test fun theSelectionPanelDrawsTheSamePixelsAsNativeCompose() = runComposeUiTest {
     val host = guestOnHost { GuestSelectionPanel() }.also { hosts += it }
     var showGuest by mutableStateOf(false)
@@ -64,7 +73,7 @@ class SelectionSameSourceTest {
     }
     repeat(5) { waitForIdle() }
     val native = onNodeWithTag("slot").captureToImage()
-    onNodeWithText("edited: goodbye, Compose Compose").assertExists()
+    onNodeWithText("edited: goodbye, worldCompose worldCo").assertExists()
     onNodeWithText("initial: Initial 7").assertExists()
     onNodeWithText("moved: Compose 6..13").assertExists()
     onNodeWithText("ended collapsed: true at 16").assertExists()
@@ -80,7 +89,7 @@ class SelectionSameSourceTest {
     saveImage("textrange/selection-native.png", native)
     saveImage("textrange/selection-guest.png", guest)
     // The guest shows the same reads as native Compose did.
-    onNodeWithText("edited: goodbye, Compose Compose").assertExists()
+    onNodeWithText("edited: goodbye, worldCompose worldCo").assertExists()
     onNodeWithText("initial: Initial 7").assertExists()
     onNodeWithText("moved: Compose 6..13").assertExists()
     onNodeWithText("ended collapsed: true at 16").assertExists()
