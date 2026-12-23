@@ -57,7 +57,7 @@ No published API changes. Everything is in test or prototype source sets.
   and the entries'), so a test can force either order. The scripted app has a list whose rows reveal
   the detail kind, a detail whose loading state is its shell (M7, one call site), a login, a
   non-navigating row, a disabled row and a row with a trailing button.
-- **The slice measurement** (`keliver-compose-gatea-profile`, `B1Slices.kt`, `b1Runs` in
+- **The slice measurement** (`keliver-compose-bench`, `B1Slices.kt`, `b1Runs` in
   `QuickJsProfile.kt`): the three-way app's detail (simple and heavy), composed hidden in an
   `EntryComposition` in Zipline's QuickJS (the 2026-06-04 fork). The harness runs one slice per
   step and times each step with the JVM's clock.
@@ -659,7 +659,7 @@ spike (`feat/nf5-b1-speed`) changes the shells. The four items need more than th
 ./gradlew :keliver-compose-gatea-composeui:jvmTest --tests 'dev.keliver.compose.gatea.composeui.b1.*'
 # the slices on QuickJS (prints "QJS B1 …" lines; JSON in <out>/b1shells.jsonl); shells= picks
 # the cases (full = the detail with its data, for each heavy=)
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=b1=1,heavy=0+1,shells=simple+heavy+list+full,budgets=4+16+64+1000000,warmup=3,iterations=20,label=b1shells" -PprofileOut=<dir>
 ```
 
@@ -849,8 +849,8 @@ timed command), then `bindframes` (every bound composition's frame and the guest
 time; and the host's own frame (the guest's clock asked for one when the main composition's recomposer began to wait)
 may recompose the main composition during the wait, outside the timed `emit` (it is one key change).
 
-**The test** (`keliver-compose-gatea-profile`, `B1KitCommandsTest`, run with
-`./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:jsNodeTest --tests 'dev.keliver.compose.gatea.profile.B1KitCommandsTest'`;
+**The test** (`keliver-compose-bench`, `B1KitCommandsTest`, run with
+`./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jsNodeTest --tests 'dev.keliver.compose.bench.B1KitCommandsTest'`;
 no device, about 20 s). It runs EVERY command of the new arms once, in the host's sequences (`prep`, `ready`, `start`,
 `call`, `emit`, `now`, `nowframe`, `bindwrite`, `bindready`, `bindstep`, `bindframes`, `reset`, `gone`), and asserts no
 error answer plus:
@@ -900,7 +900,7 @@ bench drives `B1Kit` over the Zipline bridge from a host thread, which is a larg
 harness than the Mac's. The profile module already holds the exact B1 commands the Mac harness drives
 (`b1prep`, `b1slice`, `b1emit`, `b1call`, `b1reset`), and `B1Kit` is the same `src/b1Guest` code
 behind a service. So the new arm is a Kotlin/Native command-line executable
-(`keliver-compose-gatea-profile-ios`, only with `-Pkeliver.guestProfile`, never published) that ports
+(`keliver-compose-bench-ios`, only with `-Pkeliver.guestProfile`, never published) that ports
 the Mac harness's `b1Runs` and `b1SectionRuns` loops line for line and writes the same JSON lines.
 What it does not exercise: the Zipline bridge's service call (the A12's `nop` was 1.2-1.7 ms),
 `ThreewayB1`, the host's thread hop. The A12 kit's `now` is the Mac's "one go" column plus the
@@ -959,10 +959,10 @@ passes `shells=` as in the Mac `b1` command above).
 (`simple`, `heavy`, `list` one go; heavy-s2/s4/s6 largest call), not an iOS-versus-Android ratio.
 - **A stock iPhone cannot run a bare command-line executable** (`devicectl` launches apps only), so
   the simulator's executable does not run there. **The wrapper does not exist; it costs about
-  1.5 agent-days**: (1) an `iosArm64` target in `keliver-compose-gatea-profile-ios`, linked as a
+  1.5 agent-days**: (1) an `iosArm64` target in `keliver-compose-bench-ios`, linked as a
   framework exporting `main`'s body (`runB1(bundleDir, outFile, args)`); (2) a minimal app (one
   `UIApplicationDelegate`, no UI) that calls it on a background thread at launch and has the guest
-  bundle (`keliver-compose-gatea-profile/build/zipline/.../production`) in its app bundle as a
+  bundle (`keliver-compose-bench/build/zipline/.../production`) in its app bundle as a
   resource, writing `ios-r<k>.jsonl` to its Documents directory; (3) a script step that builds,
   signs and installs it, and a test that it runs on the simulator first. Closest model: the sample's
   iOS app (`keliver-compose-gatea-sample-ios`, built into `GateB.app`) and

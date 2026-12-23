@@ -546,7 +546,7 @@ Reproduce:
 
 ```
 ./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*B1*'
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=b1sec=1,shells=list11+list-r2+list-r3+list-r4+list-r3-lazy+heavy+heavy-s4+heavy-s4-lazy+heavy-s6+heavy-s6-lazy,warmup=3,iterations=20,label=lst" -PprofileOut=<dir>
 ```
 
@@ -686,10 +686,10 @@ Next steps BEFORE B2, in this order:
 # the host tests (all orders; about 2 s)
 ./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*B1SectionsTest*'
 # the cost (one go, 2, 4 and 6 sections; run it three times with the shells in another order)
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=b1sec=1,shells=heavy+heavy-s2+heavy-s4+heavy-s6,warmup=3,iterations=20,label=sec" -PprofileOut=<dir>
 # the bind's cost (bound shells and in place; three runs, the shells in another order)
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=b1bind=1,shells=bheavy+bheavy-s2+bheavy-s4+bheavy-s6+pheavy+pheavy-s2+pheavy-s4+pheavy-s6,warmup=3,iterations=20,label=bind" -PprofileOut=<dir>
 ```
 
