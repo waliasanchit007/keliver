@@ -98,10 +98,18 @@ fun runValues(args: List<String>): ValuesRun {
   }
   // Design §45: the form grammar the sources name (`--forms-source`, with `--forms-root` the repository), else the old lock's forms as they were.
   val formProblems = mutableListOf<String>()
+  val formGoldenFiles = linkedMapOf<File, String>()
   val lockWithForms = if ("--forms-source" in args) {
     val (found, problems) = readForms(arg("--forms-source").split(File.pathSeparator).map(::File), File(arg("--forms-root")))
     formProblems += problems
-    withForms(oldLock, joined.lock, found)
+    val goldens = readFormGoldens(File(arg("--forms-goldens")))
+    withForms(oldLock, joined.lock, found, goldens).also {
+      formProblems += formGoldenProblems(it, goldens)
+      // The goldens as constants in the modules' tests (`--out-form-goldens`, a path list): one file each, compared byte for byte.
+      if ("--out-form-goldens" in args) {
+        for (dir in arg("--out-form-goldens").split(File.pathSeparator)) formGoldenFiles[File(dir, "dev/keliver/compose/formgoldens/GeneratedFormGoldens.kt")] = formGoldensKotlin(it, goldens)
+      }
+    }
   } else {
     joined.lock.copy(forms = oldLock.forms)
   }
@@ -122,6 +130,7 @@ fun runValues(args: List<String>): ValuesRun {
     put(editorFile, out.editor)
     put(editorValuesFile, out.editorValues)
     put(File(arg("--out-report")), out.report.text())
+    putAll(formGoldenFiles)
     put(lockFile, lockJson.encodeToString(ValuesLock.serializer(), out.lock) + "\n")
   }
   // One of the values' own files the generator no longer writes is stale; nothing else is looked at.

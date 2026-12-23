@@ -1,0 +1,114 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(KeliverGeneratedApi::class)
+
+package dev.keliver.compose.formgoldens
+
+import dev.keliver.compose.animation.fadeIn
+import dev.keliver.compose.animation.fadeOut
+import dev.keliver.compose.animation.togetherWith
+import dev.keliver.compose.animation.core.AnimatedRef
+import dev.keliver.compose.animation.core.AnimatedRefCodec
+import dev.keliver.compose.animation.core.LinearEasing
+import dev.keliver.compose.animation.core.tween
+import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.ui.text.ParagraphStyle
+import dev.keliver.compose.ui.text.ParagraphStyleCodec
+import dev.keliver.compose.ui.text.SpanStyle
+import dev.keliver.compose.ui.text.SpanStyleCodec
+import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.text.style.TextAlign
+import dev.keliver.compose.ui.unit.sp
+import dev.keliver.compose.wire.AnnotatedStringWire
+import dev.keliver.compose.wire.DefaultsCall
+import dev.keliver.compose.wire.ImeActionCode
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.KeyboardActionsWire
+import dev.keliver.compose.wire.PerFrameComponent
+import dev.keliver.compose.wire.PerFrameForm
+import dev.keliver.compose.wire.PerFrameInput
+import dev.keliver.compose.wire.PerFrameLayerForm
+import dev.keliver.compose.wire.perFrameFormJson
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * Design §45.3: one checked-in golden per text form, at the version `values.lock.json` records. Each golden is a constant the
+ * generator writes from `forms.goldens.json` (its hash is in the lock), so a grammar changed WITHOUT a new `@form` version
+ * fails here, and editing the golden to match is refused by the generator. A new version needs its own golden.
+ */
+class FormGoldensTest {
+  @Test fun animationSpec() {
+    assertEquals(FormGoldens.ANIMATION_SPEC, tween<Float>(400, easing = LinearEasing).wire.toString())
+  }
+
+  @Test fun enterExitTransition() {
+    val t = (fadeIn(tween(100, easing = LinearEasing)) togetherWith fadeOut(tween(50, easing = LinearEasing))).using(null)
+    assertEquals(FormGoldens.ENTER_EXIT_TRANSITION, t.toWire().toString())
+  }
+
+  @Test fun animatedRef() {
+    assertEquals(FormGoldens.ANIMATED_REF, Json.encodeToString(AnimatedRefCodec, AnimatedRef(2, null, transition = 5, segment = 3)))
+  }
+
+  @Test fun perFrame() {
+    val constant = perFrameFormJson(null, listOf(PerFrameComponent.Constant(0.5f)), null, floatArrayOf(0.5f))
+    val two = perFrameFormJson(
+      PerFrameInput(AnimatedRef(1, null), PerFrameForm.INPUT_FLOAT, 0.5f),
+      null,
+      PerFrameInput(AnimatedRef(2, null), PerFrameForm.INPUT_DP, 2f),
+      null,
+      listOf(PerFrameComponent.PassThrough),
+      null,
+      floatArrayOf(0.5f),
+    )
+    assertEquals(FormGoldens.PER_FRAME, Json.encodeToString(PerFrameForm.Codec, constant) + "\n" + Json.encodeToString(PerFrameForm.Codec, two))
+  }
+
+  @Test fun perFrameLayer() {
+    assertEquals(FormGoldens.PER_FRAME_LAYER, PerFrameLayerForm.ctor(listOf("alpha", "scaleX")))
+  }
+
+  @Test fun styleWire() {
+    val span = SpanStyleCodec.toJson(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold)).toString()
+    val paragraph = ParagraphStyleCodec.toJson(ParagraphStyle(textAlign = TextAlign.Center)).toString()
+    assertEquals(FormGoldens.STYLE_WIRE, span + "\n" + paragraph)
+  }
+
+  @Test fun annotatedString() {
+    val span = SpanStyleCodec.toJson(SpanStyle(fontSize = 14.sp))
+    val wire = AnnotatedStringWire.of(
+      "Hi there",
+      listOf(
+        AnnotatedStringWire.styled(AnnotatedStringWire.SPAN, 0, 2, span),
+        AnnotatedStringWire.link(AnnotatedStringWire.URL, 3, 8, "https://example.com", null, -1),
+        AnnotatedStringWire.link(AnnotatedStringWire.CLICKABLE, 3, 8, "tag", null, 4),
+        AnnotatedStringWire.string(0, 2, "t", "a"),
+      ),
+    )
+    assertEquals(FormGoldens.ANNOTATED_STRING, wire.json.toString())
+  }
+
+  @Test fun keyboardActions() {
+    assertEquals(FormGoldens.KEYBOARD_ACTIONS, KeyboardActionsWire.Codec.toJson(KeyboardActionsWire(3, 1, ImeActionCode.NEXT)).toString())
+  }
+
+  @Test fun defaultsCall() {
+    assertEquals(FormGoldens.DEFAULTS_CALL, DefaultsCall(3, mapOf(1 to JsonPrimitive(4279983648L), 2 to JsonPrimitive(2))).toJson().toString())
+  }
+}
