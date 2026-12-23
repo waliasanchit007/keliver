@@ -796,6 +796,7 @@ MV="${KF%/*}/MainViewController.kt"
   && grep -q 'KeliverCachedFrames.loadFailed()' "$MV" && grep -q '^  public fun session(id: String?) {$' "$MV" \
   && grep -B6 '^  public fun discardPrefetched() {$' "$MV" | grep -q 'ReplaceWith("session(id)")' \
   && grep -q 'KeliverLoadingFrame(frameWidgets, route?.encode())' "$MV" && grep -q 'route = route?.encode(),' "$MV" \
+  && grep -q 'Keliver.shared.session(id: userId)' "$APPF/host-ios/iosApp/iOSApp.swift" && ! grep -q 'Keliver.shared.discardPrefetched()' "$APPF/host-ios/iosApp/iOSApp.swift" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformFrames.kt" | cmp -s - "${KF%/*}/KeliverPlatformFrames.kt" \
   && ok "NF5 A5: an app on 0.5.0 gets the cached first frame's calls in its iOS start, session() with a deprecated discardPrefetched(), the loading screen's frame, the route's key and its iOS platform file (off as shipped)" \
   || bad "NF5 A5: the iOS host's MainViewController.kt edits or KeliverPlatformFrames.kt of an app on 0.5.0"

@@ -1,9 +1,9 @@
 The 0.5 line's edits to KeliverScreen.kt (NF5 A5): the cached first frame on the loading screen, and the screen's route for its key.
 See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/kotlin/KeliverScreen.kt, or the scaffolder refuses.
 
-<<<<<<< FIND
+@@@FIND
         KeliverHostState.Loading -> loading()
-=======
+@@@WITH
         KeliverHostState.Loading -> if (HostFeatures.cachedFrames) {
           // NF5 A5: under `parallel` the cached first frame is drawn here, before the host is Running (KeliverLine.kt); else [loading].
           val frameWidgets = remember(host) { lineWidgetSystem(host.imageLoader) }
@@ -11,13 +11,13 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
         } else {
           loading()
         }
->>>>>>> END
+@@@END
 
-<<<<<<< FIND
+@@@FIND
       backEnabled = !hidden,
     )
-=======
+@@@WITH
       backEnabled = !hidden,
       route = route?.encode(), // NF5 A5: the screen's first frame is its own
     )
->>>>>>> END
+@@@END

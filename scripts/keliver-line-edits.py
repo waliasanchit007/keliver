@@ -10,11 +10,11 @@ output does not change).
 
 An edits file is a list of blocks:
 
-    <<<<<<< FIND
+    @@@FIND
     text that occurs exactly once in the file
-    =======
+    @@@WITH
     the text that replaces it
-    >>>>>>> END
+    @@@END
 
 A block whose FIND text is not in the file exactly once is an ERROR (exit 1, named on stderr): a change to the shared file that moved an anchor
 fails the scaffolders' self-tests, not a user's build. Text outside the blocks is ignored (comments).
@@ -30,7 +30,7 @@ def main(argv):
     edits_path, src, dst = argv[1:]
     edits = open(edits_path, encoding="utf-8").read()
     text = open(src, encoding="utf-8").read()
-    blocks = re.findall(r"(?ms)^<<<<<<< FIND\n(.*?)\n=======\n(.*?)\n>>>>>>> END$", edits)
+    blocks = re.findall(r"(?ms)^@@@FIND\n(.*?)\n@@@WITH\n(.*?)\n@@@END$", edits)
     if not blocks:
         sys.stderr.write("%s: no edit blocks\n" % edits_path)
         return 1

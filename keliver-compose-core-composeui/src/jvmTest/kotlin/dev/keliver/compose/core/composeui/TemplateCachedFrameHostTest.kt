@@ -83,8 +83,8 @@ import hosttemplate.LINE_HOST_PROTOCOL_FACTORY
 import hosttemplate.LoadingFrameOf
 import hosttemplate.frameMayShow
 import hosttemplate.installCachedFrames
-import hosttemplate.recordedFrameRelease
 import hosttemplate.lineWidgetSystem
+import hosttemplate.recordedFrameRelease
 import inventory.screens.InventoryScreen
 import inventory.screens.InventoryScreenBindings
 import inventory.screens.ItemScreen

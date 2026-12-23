@@ -405,7 +405,15 @@ else
   for f in settings.gradle gradle.properties build.gradle iosApp/iOSApp.swift iosApp/ContentView.swift \
            iosApp/Info.plist iosApp/Info-Debug.plist iosApp.xcodeproj/project.pbxproj Configuration/Config.xcconfig \
            src/nativeInterop/cinterop/sqlite3.def; do
-    subst "$TEMPLATES/$f" "$STAGE/$f"
+    src="$TEMPLATES/$f"
+    # NF5 A5: the app's Swift comment names session(id:) on the 0.5 line (patches/iOSApp.swift.edits); the 0.4 line has none.
+    if [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      mkdir -p "$STAGE/.line-edits"
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$src" "$STAGE/.line-edits/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (update patches/$(basename "$f").edits)."
+      src="$STAGE/.line-edits/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/$f"
   done
 fi
 # NF5 A5: a line may edit a shared file (src/line-<line>/patches/<File>.kt.edits, applied by keliver-line-edits.py before the

@@ -1,13 +1,13 @@
 The 0.5 line's edit to HostApp.kt (NF5 A5): the comment names session(id), which replaces discardPrefetched().
 See scripts/keliver-line-edits.py; the FIND text occurs exactly once in main/kotlin/HostApp.kt, or the scaffolder refuses.
 
-<<<<<<< FIND
+@@@FIND
   // restore your session BEFORE keliver.start() below, and call keliver.discardPrefetched() when
   // the user signs in, signs out or changes. If your first activity establishes the session (a PIN,
   // biometric or login screen), don't declare a prefetch.
-=======
+@@@WITH
   // restore your session BEFORE keliver.start() below, and call keliver.session(userId) at every start
   // and when the user signs in, signs out (null) or changes: it drops the prefetched responses (and
   // the cached first frames) of another session. If your first activity establishes the session (a
   // PIN, biometric or login screen), don't declare a prefetch.
->>>>>>> END
+@@@END
