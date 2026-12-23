@@ -94,9 +94,7 @@ class StubRecompositionPinTest {
 
     /** What ran, and the wire: every batch as JSON, hashed (String.hashCode is specified, so the value is stable). */
     fun report(): String {
-      // A list state's name for its host reports is random ("ll<n>", §45.8): pinned as "ll".
       val text = host.batches.joinToString("\n") { Json.encodeToString(ListSerializer(Change.serializer()), it) }
-        .replace(Regex("ll-?\\d+"), "ll")
       return "$counts ${host.batches.size} batches, ${text.length} chars, hash ${text.hashCode()}"
     }
 

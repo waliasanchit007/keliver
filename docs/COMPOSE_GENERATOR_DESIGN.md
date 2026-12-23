@@ -4882,7 +4882,7 @@ changed. `derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisible
 stayed off while the list scrolled inside its first item, and stayed on when it came back to the top inside it. Nothing said so.
 
 **The design (the host reports what the guest READS, at the rate the pattern needs; no scroll waits for the guest).**
-1. A list's state has a remote object for its fields (`LazyListState.remote`, class 1006, a hand-written `RemoteObject` named `ll<stateId>`: no id from the counter).
+1. A list's state has a remote object for its fields (`LazyListState.remote`, class 1006, a hand-written `RemoteObject` named `ll`: no id from the counter, and the same wire in every run).
 2. A field is observed from its first read, by the same mechanism as the grids' and pagers' (`RemoteObject.read`, recorded by the binding's effect one frame later). The guest
    reads it as `remote.read(tag)` and falls back to what it had before the first report (the viewport's offset; `false`; an empty layout).
 3. The list's `state` wire gains `"r"`, the object's `RemoteObjectWire` (the `observed` tags, and the fields as `restore`), for every list a widget binds.
@@ -4945,6 +4945,13 @@ guest's offset, `canScrollBackward`, `canScrollForward`, `isScrollInProgress`, `
 **What an app author must write that Compose does not have: nothing.** The code is Compose's with its imports changed. Each `LazyListState` member that is not mirrored (`interactionSource`,
 `requestScrollToItem`, `dispatchRawDelta`, `lastScrolledForward`, `lastScrolledBackward`, `scrollIndicatorState`) is a compile error that says so.
 
-**Left, and each needs the host before the 0.5.0 freeze.** `ScrollState.value`/`maxValue`/`canScroll*` (still compile errors naming the reason): a scroll modifier's event carries no payload, so its
-report needs a new report channel on `verticalScroll`/`horizontalScroll` (about 1.5 agent-days). The grids', staggered grid's and pager's `layoutInfo` (a generated field of a JSON type; about 1 day).
-`scrollBy` on grids, pagers and `ScrollState` (about 0.5 day). Un-observing needs no host change.
+**Grids.** `LazyGridState.layoutInfo` and `LazyStaggeredGridState.layoutInfo` are remote fields of a JSON type (the config key `jsonFields`: the guest type and decoder are hand
+written in the guest package, the encoder in the host): items with index, key, offset, size and row and column (or lane), the total, viewport, paddings, spacing and `maxSpan`. They
+are also restorable, so the host sends them settled from the first frame (a first read in a handler has them), and, as a list's, per frame only what is read. Their keys are the guest's
+own (the lazy window tells the state how to find one). `GridLayoutInfoTest` compares every value with Compose's own grids after each scripted scroll; "load more" on a grid of 3 columns
+reports 10 times in 60 frames. The lock: two more remote members at the same level 33.
+
+**Left, and each needs the host before the 0.5.0 freeze.** `ScrollState.value`/`maxValue`/`canScroll*`/`viewportSize`/`isScrollInProgress` (still compile errors naming the reason): a
+scroll modifier's event carries no payload, so its report needs a new report channel on `verticalScroll`/`horizontalScroll`, and every other widget that takes a `ScrollState` has to
+report too, or a read of a state bound only there is silently old (about 1.5 agent-days). The pager's `layoutInfo` (the same `jsonFields` route, about 0.3 day). `scrollBy` on grids,
+pagers and `ScrollState` (about 0.5 day). Un-observing needs no host change.

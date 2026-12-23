@@ -100,11 +100,12 @@ public class LazyListState(
   /**
    * The host's real state's field reports (§45.8). The host always reports the values once the list has been still (the restorable
    * fields, the first time too); a field a composition reads is observed from its first read, for the state's life, and reported each
-   * frame it changes. Named by [id] from [stateId], so no id from the counter is used.
+   * frame it changes. Every list is named "ll": nothing on the host looks a list up by name (it has no per-frame members), and
+   * the wire of a list stays the same from one run to the next (the editor canvas compares it with the compiled screen's).
    */
   @KeliverGeneratedApi
   public val remote: RemoteObject = RemoteObject(
-    "ll$stateId",
+    "ll",
     HandWrittenRemoteTypes.LazyListState,
     "LazyListState",
     restore = listOf(
