@@ -332,6 +332,48 @@ class TextFieldValueTest {
 
   @Suppress("ktlint:compose:modifier-missing-check", "ktlint:standard:function-naming")
   @Composable
+  private fun StringChat() {
+    var v by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    dev.keliver.compose.foundation.text.BasicTextField(
+      value = v,
+      onValueChange = { v = it },
+      keyboardOptions = dev.keliver.compose.foundation.text.KeyboardOptions(imeAction = dev.keliver.compose.ui.text.input.ImeAction.Send),
+      keyboardActions = dev.keliver.compose.foundation.text.KeyboardActions(
+        onSend = {
+          sends += v
+          v = ""
+        },
+      ),
+    )
+  }
+
+  @Test fun typeSendAndTypeOnAtOnceWithAValueField() = typeSendAndTypeOn(values = true)
+
+  @Test fun typeSendAndTypeOnAtOnceWithAStringField() = typeSendAndTypeOn(values = false)
+
+  // The guest is slow: its events are queued and reach it one at a time, with a frame after each.
+  private fun typeSendAndTypeOn(values: Boolean) = runComposeUiTest {
+    val tap = EventTap()
+    val (host, _) = open(tap) { if (values) SendField() else StringChat() }
+    tap.hold = true
+    for (c in "hello") field(0).performTextInput(c.toString())
+    field(0).performImeAction()
+    for (c in "you") field(0).performTextInput(c.toString())
+    waitForIdle()
+    var steps = 0
+    while (tap.queued > 0) {
+      tap.releaseOne()
+      pump(host, 2)
+      check(steps++ < 100)
+    }
+    tap.release()
+    pump(host, 6)
+    field(0).assertTextEquals("you")
+    assertEquals(listOf(if (values) "hello|5" else "hello"), sends)
+  }
+
+  @Suppress("ktlint:compose:modifier-missing-check", "ktlint:standard:function-naming")
+  @Composable
   private fun AnnotatedField() {
     val annotated = dev.keliver.compose.ui.text.AnnotatedString("hi @sam", dev.keliver.compose.ui.text.SpanStyle())
     dev.keliver.compose.foundation.text.BasicTextField(value = TextFieldValue(annotated), onValueChange = {})

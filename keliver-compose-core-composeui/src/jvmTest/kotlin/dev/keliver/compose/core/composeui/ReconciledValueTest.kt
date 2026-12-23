@@ -211,7 +211,7 @@ class ReconciledValueTest {
     f.type("hell", caret = 4)
     f.type("hellfoobar", caret = 10)
     assertEquals(listOf("hell", "hellfoobar"), sent.map { it.text })
-    assertEquals("hellfoobar", f.show(v("hello"), 1).text)
+    assertEquals("hellfoobar", f.show(v("hell"), 1).text)
     assertEquals("hellfoobar", f.show(v("hellfoobar"), 2).text)
   }
 
