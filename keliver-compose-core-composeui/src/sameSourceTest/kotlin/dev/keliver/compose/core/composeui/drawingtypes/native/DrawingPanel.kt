@@ -26,12 +26,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -62,6 +64,8 @@ fun DrawingPanel() {
       drawRect(brush = Brush.linearGradient(listOf(Color.Red, Color.Blue)), topLeft = Offset(60f, 45f), size = Size(50f, 30f))
       drawRect(Color.Green, topLeft = Offset(5f, 60f), size = Size(40f, 30f), style = Stroke(width = 3f, join = StrokeJoin.Bevel))
       drawRect(Color.Cyan, topLeft = Offset(90f, 5f), size = Size(20f, 20f), colorFilter = ColorFilter.tint(Color.Red, BlendMode.SrcIn))
+      drawRoundRect(Color.Gray, topLeft = Offset(62f, 5f), size = Size(24f, 20f), cornerRadius = CornerRadius(6f))
+      drawRect(Color.Black, topLeft = Offset(5f, 95f), size = Size(30f, 20f), style = Stroke(width = 2f, pathEffect = PathEffect.cornerPathEffect(8f)))
       inset(4f) { dot(Color.Magenta, Offset(8f, 8f)) }
       translate(left = 60f, top = 80f) { rotate(degrees = 20f) { drawRect(Color.Black, size = Size(20f, 8f), blendMode = BlendMode.SrcOver) } }
       withTransform({ translate(left = 90f, top = 80f) }) { dot(Color.Yellow, Offset.Zero) }

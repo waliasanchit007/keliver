@@ -44,6 +44,7 @@ internal val drawnTextSecrets = listOf("SECRETDRAWN", "SECRETDESC", "SECRETTAG",
  * one carries a content description, a test tag and a click action. Not in `samples/guest`: that directory holds exactly the files
  * the portal's ingest test checks.
  */
+@OptIn(dev.keliver.compose.KeliverExperimentalApi::class) // `drawText` without a TextMeasurer is Keliver's own (design §45.6)
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun DrawnAndDescribedBoxes(withText: Boolean = true) {
