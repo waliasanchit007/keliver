@@ -469,7 +469,7 @@ public data class GenTopAppBar1(
   @Children(3) val navigationIcon: () -> Unit,
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
-  @Property(6) @NotData val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
