@@ -293,6 +293,14 @@ esac
   && ok "P1: keliver-new-production-host.sh ($PROD_WHICH) scaffolded host-android/" \
   || { bad "P1: the production host was not scaffolded"; cat "$EV/host-scaffold.log"; exit 1; }
 sed 's/^/    /' "$EV/host-scaffold.log"
+# The 0.5 line's host is edge to edge. The port's screens are portal-migrate's output for the legacy app (PortOverlayTest),
+# which handle no window insets, so they take the documented switch back to the padded root (docs/DEVICE_HOST.md, "Edge to edge").
+if [ "$LIBRARIES" = local-maven ]; then
+  sed -i.bak 's/^keliver\.padRoot=$/keliver.padRoot=true/' "$APP/host-android/gradle.properties" \
+    && rm "$APP/host-android/gradle.properties.bak" && grep -qx 'keliver.padRoot=true' "$APP/host-android/gradle.properties" \
+    && ok "local-maven: host-android keeps the padded root (keliver.padRoot=true) for the ported screens" \
+    || { bad "local-maven: keliver.padRoot could not be set"; exit 1; }
+fi
 # MS4-53: on the 0.5 line the scaffolder writes the editor's groups into keliver.portal.json's composeGroups. An
 # adopter commits that with the host, as the publish wiring above, so D2's edit still changes only the screen.
 if ! ( cd "$APP" && git diff --quiet -- keliver.portal.json ); then
