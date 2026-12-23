@@ -35,7 +35,6 @@ import kotlinx.coroutines.launch
  * are: the lambdas are the guest's own, the wire element carries only the gesture's settings.
  */
 
-
 /**
  * Compose's `DraggableState`: where a drag's deltas go. The guest's has only [dispatchRawDelta]: Compose's `drag { }`
  * (a suspend block with a `DragScope`) is the host's own business and is not in the guest (KNOWN_BUGS U64).
