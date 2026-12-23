@@ -789,12 +789,13 @@ KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
 # screen's frame and the route; every one a no-op while HostFeatures.cachedFrames is off. The 0.4 line's file is byte for byte (below).
 MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$MV" \
-  && grep -q 'KeliverCachedFrames.startChosen(choice.mode.wireName, crashRollback = rollbackWhy != null)' "$MV" \
+  && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = cachedBelowFloor($' "$MV" \
   && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$MV" \
   && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$MV" \
   && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$MV" \
   && grep -q 'KeliverCachedFrames.loadFailed()' "$MV" && grep -q '^  public fun session(id: String?) {$' "$MV" \
-  && grep -B6 '^  public fun discardPrefetched() {$' "$MV" | grep -q 'ReplaceWith("session(id)")' \
+  && grep -q 'KeliverCachedFrames.session(id, frameStore)' "$MV" && ! grep -q 'ReplaceWith' "$MV" \
+  && grep -B8 '^  public fun discardPrefetched() {$' "$MV" | grep -q '^  @Deprecated($' \
   && grep -q 'KeliverLoadingFrame(frameWidgets, route?.encode())' "$MV" && grep -q 'route = route?.encode(),' "$MV" \
   && grep -q 'Keliver.shared.session(id: userId)' "$APPF/host-ios/iosApp/iOSApp.swift" && ! grep -q 'Keliver.shared.discardPrefetched()' "$APPF/host-ios/iosApp/iOSApp.swift" \
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformFrames.kt" | cmp -s - "${KF%/*}/KeliverPlatformFrames.kt" \

@@ -822,12 +822,13 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   # (L2, below).
   KH="${KF%/*}/KeliverHost.kt"; KS="${KF%/*}/KeliverScreen.kt"
   [ -n "$PHL" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$KH" \
-    && grep -q 'KeliverCachedFrames.startChosen(choice.mode.wireName, crashRollback = rollbackWhy != null)' "$KH" \
+    && grep -q 'KeliverCachedFrames.startChosen($' "$KH" && grep -q 'belowFloor = cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),' "$KH" \
     && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$KH" \
     && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$KH" \
     && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$KH" \
     && grep -q 'KeliverCachedFrames.loadFailed()' "$KH" && grep -q '^  fun session(id: String?) {$' "$KH" \
-    && grep -B6 '^  fun discardPrefetched() {$' "$KH" | grep -q 'ReplaceWith("session(id)")' \
+    && grep -q 'KeliverCachedFrames.session(id, frameStore)' "$KH" && ! grep -q 'ReplaceWith' "$KH" \
+    && grep -B8 '^  fun discardPrefetched() {$' "$KH" | grep -q '^  @Deprecated($' \
     && grep -q 'KeliverLoadingFrame(frameWidgets, route?.encode(), loading)' "$KS" && grep -q 'route = route?.encode(),' "$KS" \
     && grep -q 'keliver.session(userId)' "${KF%/*}/HostApp.kt" && ! grep -q 'keliver.discardPrefetched()' "${KF%/*}/HostApp.kt" \
     && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \

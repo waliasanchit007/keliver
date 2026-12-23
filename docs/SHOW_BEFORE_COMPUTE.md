@@ -799,9 +799,18 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   screen's time against the one 5 s limit. `codeLoaded(sequence, sha256, moduleDigest)` from the `onLoaded` that records the last-good bundle
   (a network load), `codeLoadedFromCache(sequence, moduleDigest)` from `codeLoadSuccess` for a cache load, which reports no URL: the record's
   sha256 with the manifest's own sequence and digest. `loadFailed()` from `codeLoadFailed` and `uncaughtException`.
-- *`session()`.* `KeliverHost.session(id)` / `Keliver.shared.session(id:)`: a change of account drops the prefetched responses and (while the switch
-  is on) the frames of another session; `discardPrefetched()` stays, `@Deprecated(ReplaceWith("session(id)"))`, and never opens the store.
-  The scaffolded `HostApp.kt` and `iOSApp.swift` comments name `session`.
+- *`session()`.* `KeliverHost.session(id)` / `Keliver.shared.session(id:)`, through `KeliverCachedFrames.session` (one place, tested): the FIRST call
+  of a process and every change of account drop the prefetched responses (a response fetched before the host knew who was signed in may be
+  another user's), and (while the switch is on) the frames of another session are deleted; a CHANGE of account also clears the frames already
+  read into memory and this start's mode, and a frame on screen goes at once (`handOff:Discarded`). A failing store does the same and is
+  reported (`failed:session`), never thrown. `discardPrefetched()` stays, `@Deprecated` with a message and no `ReplaceWith` (`id` does not exist
+  at its call sites), and never opens the store. The scaffolded `HostApp.kt` and `iOSApp.swift` comments name `session`.
+- *One limit, one frame, one start.* The 5 s limit runs once from the frame's FIRST DRAW (`CachedFrameWiring.frameShownMillis`, stamped by the
+  loading screen or the running screen, whichever draws first; the debug log's `shown` event), across `Loading` and `Running`. Only the start's
+  first screen gets a frame (`startMode` is cleared when its hand-off ends, or when that screen has none: a screen opened later in the process
+  records but draws no frame). A cached release below the rollback floor (`cachedBelowFloor`) never shows its frame. The recorder follows the
+  screen's route. While the frame is up, screen readers hear "Loading…" once (a one-point polite live region; the frame itself is silent). The
+  key's locale carries the configuration's whole locale list and the process default (AppCompat's per-app language before Android 13).
 - *Failure is today's start.* Every hook is guarded (`failed:<step>` in the debug log, the start's mode cleared); tests: `TemplateCachedFrameHostTest`
   (an unreadable cached release, a store that cannot read the frame, a code failure, crash rollback, an unknown mode, a failed lookup, no record).
 - *Still the switch.* `HostFeatures.cachedFrames` stays `false`: A-3, A-4, A-7 and A-8 are not met. Turning it on is the owner's reading of A-1 to A-8.

@@ -1313,7 +1313,8 @@ as shipped; an app with no accounts changes it to `NONE`, one line, and then cal
 write until your code calls `keliver.session(id)`** (Android `KeliverHost.session`, iOS `Keliver.shared.session(id:)`; null: signed out) at
 every start and on every sign-in, sign-out and change of user: an app that never calls it gets no frames (fail closed). It **replaces
 `discardPrefetched()`**, which stays (it was in 0.4.1) but is deprecated: a change of account drops the prefetched responses as that call did
-and deletes every frame of another session before it returns; the first call of a process only says who is signed in, and
+and deletes every frame of another session before it returns (a change of account also clears the frames already read into memory, and a
+frame on screen goes at once); the first call of a process drops the prefetched responses too, and
 `discardPrefetched()` never opens the frame store. `GUEST` (the guest's own login) opens from the session recorded at the last start, but this
 host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST` or `NONE`.
 
