@@ -2081,6 +2081,8 @@ class Emitter(
             args += "$n = $n"
           }
           ParamKind.EVENT -> args += "$n = a.action${c.param.type.functionParams.size}(\"$n\")"
+          // Design §46: the no-ripple overload requires its `interactionSource` (the canvas has none).
+          ParamKind.CONST if mod.params.any { it.param.type.fq == TypeMap.INDICATION } -> args += "$n = null"
           else -> {}
         }
       }

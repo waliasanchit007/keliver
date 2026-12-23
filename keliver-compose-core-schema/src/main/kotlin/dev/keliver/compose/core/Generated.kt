@@ -2381,10 +2381,11 @@ public data class GenTriStateToggleable1(
 )
 
 /** `androidx.compose.foundation.selection.selectable`: Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
+@Replayable
 @Modifier(76)
 public data class GenSelectable2(
   val selected: kotlin.Boolean,
-  val indication: kotlin.String = "",
+  @StyleToken val indication: kotlin.String = "",
   val enabled: kotlin.Boolean = true,
   @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
   @NotData val roleIsDefault: kotlin.Boolean = true,
@@ -2392,10 +2393,11 @@ public data class GenSelectable2(
 )
 
 /** `androidx.compose.foundation.selection.toggleable`: Configure component to make it toggleable via input and accessibility events. */
+@Replayable
 @Modifier(77)
 public data class GenToggleable2(
   val value: kotlin.Boolean,
-  val indication: kotlin.String = "",
+  @StyleToken val indication: kotlin.String = "",
   val enabled: kotlin.Boolean = true,
   @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
   @NotData val roleIsDefault: kotlin.Boolean = true,
@@ -2403,10 +2405,11 @@ public data class GenToggleable2(
 )
 
 /** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
+@Replayable
 @Modifier(78)
 public data class GenTriStateToggleable2(
   val state: dev.keliver.compose.ui.state.ToggleableState,
-  val indication: kotlin.String = "",
+  @StyleToken val indication: kotlin.String = "",
   val enabled: kotlin.Boolean = true,
   @NotData val role: dev.keliver.compose.ui.semantics.Role = dev.keliver.compose.ui.semantics.Role.Button,
   @NotData val roleIsDefault: kotlin.Boolean = true,
@@ -2600,9 +2603,10 @@ public data class GenClickable1(
 )
 
 /** `androidx.compose.foundation.clickable`: Configure component to receive clicks via input or accessibility "click" event. */
+@Replayable
 @Modifier(79)
 public data class GenClickable2(
-  val indication: kotlin.String = "",
+  @StyleToken val indication: kotlin.String = "",
   val enabled: kotlin.Boolean = true,
   val onClickLabel: kotlin.String = "",
   @NotData val onClickLabelIsDefault: kotlin.Boolean = true,
@@ -2631,9 +2635,10 @@ public data class GenCombinedClickable1(
 )
 
 /** `androidx.compose.foundation.combinedClickable`: Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
+@Replayable
 @Modifier(81)
 public data class GenCombinedClickable2(
-  val indication: kotlin.String = "",
+  @StyleToken val indication: kotlin.String = "",
   val enabled: kotlin.Boolean = true,
   val onClickLabel: kotlin.String = "",
   @NotData val onClickLabelIsDefault: kotlin.Boolean = true,

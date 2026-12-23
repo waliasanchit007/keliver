@@ -916,13 +916,37 @@ M aspectRatio#54 .aspectRatio
 M selectable#55 .selectable
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
+  role: Code (Role)
+  interactionSource: Code (Any)
 M selectableGroup#56 .selectableGroup
 M toggleable#57 .toggleable
   value: Bool (Boolean)
   enabled: Bool (Boolean)
+  role: Code (Role)
+  interactionSource: Code (Any)
 M triStateToggleable#59 .triStateToggleable
   state: Code (ToggleableState)
   enabled: Bool (Boolean)
+  role: Code (Role)
+  interactionSource: Code (Any)
+M selectable#76 .selectable
+  selected: Bool (Boolean)
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  role: Code (Role)
+M toggleable#77 .toggleable
+  value: Bool (Boolean)
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  role: Code (Role)
+M triStateToggleable#78 .triStateToggleable
+  state: Code (ToggleableState)
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  role: Code (Role)
 M focusable#58 .focusable
   enabled: Bool (Boolean)
 M padding#1 .padding
@@ -985,6 +1009,30 @@ M border#74 .border
   shape: Shape (Shape)
 M clickable#21 .clickable
   enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+  interactionSource: Code (Any)
+M clickable#79 .clickable
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+M combinedClickable#80 .combinedClickable
+  enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+  onLongClickLabel: Text (String)
+  hapticFeedbackEnabled: Bool (Boolean)
+  interactionSource: Code (Any)
+M combinedClickable#81 .combinedClickable
+  interactionSource: Code (Any)
+  indication: Code (Indication)
+  enabled: Bool (Boolean)
+  onClickLabel: Text (String)
+  role: Code (Role)
+  onLongClickLabel: Text (String)
+  hapticFeedbackEnabled: Bool (Boolean)
 M horizontalScroll#22 .horizontalScroll
   state: Code (ScrollState)
   enabled: Bool (Boolean)
