@@ -523,7 +523,7 @@ material3/TextFieldSamples.kt/CustomTextFieldBasedOnDecorationBox	never	custom l
 material3/TextFieldSamples.kt/CustomTextFieldUsingDecorator	ms4	stub: 'inputTransformation': an InputTransformation runs synchronously on ev ['inputTransformation']
 material3/TextFieldSamples.kt/DenseTextFieldContentPadding	compiles
 material3/TextFieldSamples.kt/OutlinedTextFieldWithInitialValueAndSelection	compiles
-material3/TextFieldSamples.kt/PasswordTextField	ms4	G1 [TextObfuscationMode]; stub: `SecureTextField` (composable function in `androidx.compose.material3` [SecureTextField]
+material3/TextFieldSamples.kt/PasswordTextField	compiles
 material3/TextFieldSamples.kt/SimpleOutlinedTextFieldSample	compiles
 material3/TextFieldSamples.kt/SimpleTextFieldSample	compiles
 material3/TextFieldSamples.kt/TextFieldWithErrorState	compiles
