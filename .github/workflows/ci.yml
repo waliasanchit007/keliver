@@ -398,7 +398,18 @@ jobs:
       # which writes into every module) after classifying the values it names.
       # spotlessCheck (format and license header) and the Gradle plugin's validatePlugins
       # are on `check` as well, for the same reason. Fix the first with spotlessApply.
+      #
+      # :keliver-gradle-plugin:test starts Gradle builds with an empty TestKit home, which would
+      # download the Kotlin, Compose and Android plugins again and meet Maven Central's 429 on
+      # GitHub's shared addresses. They read what the steps above resolved from a read-only copy of
+      # this job's dependency cache (GRADLE_RO_DEP_CACHE, inherited by the test JVM). It is made
+      # here, between two Gradle runs, so nothing is writing to the cache while it is copied.
+      - name: Dependency cache for the nested test builds
+        run: bash scripts/keliver-seed-ro-dep-cache.sh "${GRADLE_USER_HOME:-$HOME/.gradle}" "$RUNNER_TEMP/ro-dep-cache"
+
       - name: Test + API check
+        env:
+          GRADLE_RO_DEP_CACHE: ${{ runner.temp }}/ro-dep-cache
         run: |
           "$RUNNER_TEMP/monitor.sh" &
           mon=$!
