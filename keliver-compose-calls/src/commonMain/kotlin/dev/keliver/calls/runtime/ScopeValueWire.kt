@@ -170,13 +170,18 @@ private var lastStroke: Pair<Stroke, JsonElement>? = null
 
 /**
  * A colour in a recorded draw, layer or semantics call, as the host can replay it. The host decodes a literal colour only (the draw runs
- * in its draw phase, where a theme is not read), so a theme colour (`MaterialTheme.colorScheme.primary`, `LocalContentColor.current`) is
- * resolved here from the theme snapshot the host sent: a state read, so a block that converts one is recorded again when the theme
+ * in its draw phase, where a theme is not read), so a theme colour (`MaterialTheme.colorScheme.primary`) is
+ * resolved here from the theme snapshot the host sent (`LocalContentColor.current` is the exception: it is the colour where the widget
+ * is, so it stays a reference and the host resolves it from the content colour in composition): a state read, so a block that converts one is recorded again when the theme
  * changes. A reference's alpha replaces the theme colour's own when it is not 1 (as the host's `Color.toCompose` does for a modifier). A
  * name the snapshot lacks (a `*Defaults` colour, which only the host can evaluate) is refused, never drawn as transparent.
  */
 internal fun resolved(c: Color): Color {
   val name = c.referenceName ?: return c
+  // `LocalContentColor.current` is the colour where the widget is (a Button's onPrimary, a Surface's onSurface, a provided one), which the
+  // snapshot, taken at the root, does not know. It crosses as the reference and the host resolves it from the content colour its draw,
+  // layer or semantics modifier reads in composition (`ReplayContentColor`), as Compose reads it there.
+  if (name == "LocalContentColor") return c
   val argb = c.themeArgbOrNull()
     ?: refuse("the theme colour `$name`", "the host's theme snapshot has no value for it (a `*Defaults` colour, or a host older than the name); use a literal colour or a colorScheme colour")
   val a = if (c.alpha == 1f) ((argb ushr 24) and 0xFF) / 255f else c.alpha

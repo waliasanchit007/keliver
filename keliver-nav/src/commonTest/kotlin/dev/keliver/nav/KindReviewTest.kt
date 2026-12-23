@@ -248,7 +248,7 @@ class KindReviewTest {
     val r = kindRig(this) { route ->
       seenInKind = LocalKeliverNavEntryVisit.current
       Leaf("profile:${route?.id}")
-      KeliverRetainedStack(listOf("tab"), KeliverNavRetention(KFrame, 1)) { _ ->
+      KeliverNavRetainedStack(listOf("tab"), KeliverNavRetention(KFrame, 1)) { _ ->
         seenInside = LocalKeliverNavEntryVisit.current
         Leaf("inner")
       }

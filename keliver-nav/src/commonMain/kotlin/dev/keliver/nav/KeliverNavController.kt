@@ -164,7 +164,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * from the host's press signal): a [KeliverNavHost] with a retention composes it now, hidden, and
    * a [navigate] to an equal route then shows that composition instead of composing it. One at a
    * time: a second call with another route replaces the first. Without a retention it is composed
-   * at the [navigate], as before. Its effects run now: see [KeliverPreparedStack].
+   * at the [navigate], as before. Its effects run now: see [KeliverNavPreparedStack].
    */
   @ExperimentalKeliverNavApi
   public fun prepare(route: R) {

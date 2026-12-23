@@ -43,6 +43,7 @@ import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
@@ -99,6 +100,13 @@ class CodecTest {
     assertEquals(BorderStroke(3.dp, Color(0xFF00FF00)), solid.copy(width = 3.dp))
     assertEquals(BorderStroke(1.dp, gradient), solid.copy(brush = gradient))
     assertEquals(BorderStroke(2.dp, Color(0xFF00FF00)), gradientBorder.copy(brush = dev.keliver.compose.ui.graphics.SolidColor(Color(0xFF00FF00))))
+  }
+
+  /** Review of #576 (item 5): a copy of a border a `*Defaults` factory made would be an invisible one (no width, no colour): refused. */
+  @Test fun aCopyOfADefaultsBorderIsRefused() {
+    val made = BorderStroke.ofCall(DefaultsCall(7, mapOf(1 to defaultsArg(true))))
+    assertFailsWith<UnsupportedOperationException> { made.copy(width = 4.dp) }
+    assertFailsWith<UnsupportedOperationException> { BorderStroke.ExplicitNull.copy(brush = dev.keliver.compose.ui.graphics.SolidColor(Color(0xFF00FF00))) }
   }
 
   @Test fun gateBValues() {
