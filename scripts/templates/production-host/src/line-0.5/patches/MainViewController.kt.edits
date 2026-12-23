@@ -21,26 +21,24 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
   internal val frameStore by lazy { if (HostFeatures.cachedFrames) platformFrameStore() else null }
 
   private val sessionLock = NSLock()
-  private var sessionSeen = false
-  private var sessionId: String? = null
 
   /**
    * The signed-in account ([id]; null: signed out): call it at every start, and on every sign-in, sign-out and change of user (Swift:
    * `Keliver.shared.session(id:)`). It replaces `discardPrefetched()` (NF5's decision 3): a change of account drops every prefetched
    * response not taken yet ([prefetch]; HostPrefetch.kt), so a screen never gets an answer fetched for another session (a request
    * other than a GET through HostHttp does the same by itself), and, while the cached first frame is on (HostFeatures.cachedFrames),
-   * deletes the frames of any other session before it returns. The first call of a process only tells the host who is signed in. Until
+   * deletes the frames of any other session before it returns. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until
    * the cached first frame has been told, it draws and records nothing (fail closed). From any thread.
    */
   public fun session(id: String?) {
     sessionLock.lock()
-    val changed = try {
-      (sessionSeen && sessionId != id).also { sessionSeen = true; sessionId = id }
+    // KeliverCachedFrames.session (KeliverLine.kt) never throws; it says whether the prefetched responses go: on the first call too.
+    val drop = try {
+      KeliverCachedFrames.session(id, frameStore)
     } finally {
       sessionLock.unlock()
     }
-    if (changed) processHttp.discard("the session changed")
-    runCatching { frameStore?.session(id) }.onFailure { log("the cached first frame's session: ${it.message}") }
+    if (drop) processHttp.discard("the session changed")
   }
 
   /**

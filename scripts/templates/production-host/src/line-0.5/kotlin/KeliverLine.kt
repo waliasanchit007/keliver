@@ -437,6 +437,16 @@ internal class CachedFrameWiring(
   /** [cachedRelease], where the app's lookup of it failing is no frame (and today's start), never a crash in a composition. */
   fun cachedReleaseOrNull(): FrameRelease? = guarded("release", null) { cachedRelease() }
 
+  /**
+   * The signed-in account changed (or the store failed to follow it): the frames already read into memory are another user's, this start's
+   * mode is cleared (no frame is drawn for the rest of it) and a frame on screen goes at once (its screen sees the mode go).
+   */
+  fun userChanged() = guarded("user", Unit) {
+    startMode = null
+    storedFrames = emptyMap()
+    report("userChanged")
+  }
+
   /** A start begins (`KeliverHost.start`): nothing of an earlier start's mode, lookup, release or frame carries over. */
   fun beginStart() = guarded("begin", Unit) {
     startMode = null
@@ -516,11 +526,35 @@ internal object KeliverCachedFrames {
   /** Forgets the installed wiring: for tests that install one per case (a host installs once per process). */
   fun uninstall() {
     installed = null
+    sessionSeen = false
+    sessionId = null
   }
 
-  /** The signed-in account (null: signed out). Frames of any other session are deleted before this returns. */
-  fun session(id: String?) {
-    installed?.store?.session(id)
+  // The account the host was last told of (hosts call [session] under their own lock).
+  @Volatile private var sessionSeen = false
+  @Volatile private var sessionId: String? = null
+
+  /**
+   * The host's `session(id)` (the signed-in account; null: signed out; [store]: the host's store when no wiring is installed yet, null while
+   * the switch is off, when nothing is touched). Frames of any other session are deleted before this returns; a CHANGE of account also
+   * clears the frames already read into memory and this start's mode, and a frame on screen goes at once. A failure of the store
+   * does the same (fail closed) and is reported, never thrown. Returns whether the host must drop its prefetched responses: on the
+   * first call of the process too (a response fetched before the host knew who was signed in may be another user's), and on every change.
+   */
+  fun session(id: String?, store: FrameStore? = null): Boolean {
+    val seen = sessionSeen
+    val changed = seen && sessionId != id
+    sessionSeen = true
+    sessionId = id
+    val wiring = installed
+    try {
+      (wiring?.store ?: store)?.session(id)
+      if (changed) wiring?.userChanged()
+    } catch (failure: Throwable) {
+      runCatching { wiring?.userChanged() }
+      runCatching { wiring?.report("failed:session") }
+    }
+    return !seen || changed
   }
 
   /** The app changed data on a native screen (D12): the frames of [route] go. */
@@ -769,6 +803,10 @@ internal fun CachedFirstFrame(
   // Option (c): a lookup that names another release drops the frame in the frame it arrives (nothing of that release is drawn while it is up).
   LaunchedEffect(lookup, mode) {
     if (mode == FrameStartMode.Parallel && lookup is FrameLookup.Named) state.releaseMismatch()
+  }
+  // The mode went (the account changed, or a step failed): no frame may stay up, a frame on screen goes at once.
+  LaunchedEffect(mode) {
+    if (mode == null) state.discarded()
   }
   // codeLoadSuccess: the loaded release is not the frame's (a lost record, a pinned manifest): the frame goes (2.8).
   val loaded = wiring.loadedRelease

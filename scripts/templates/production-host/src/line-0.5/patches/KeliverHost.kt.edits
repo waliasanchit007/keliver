@@ -94,21 +94,19 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
   fun discardPrefetched() {
 @@@WITH
   private val sessionLock = Any()
-  private var sessionSeen = false
-  private var sessionId: String? = null
 
   /**
    * The signed-in account ([id]; null: signed out): call it at every start, and on every sign-in, sign-out and change of user. It
    * replaces `discardPrefetched()` (NF5's decision 3): a change of account drops every prefetched response not taken yet
    * (KeliverConfig.prefetch; HostPrefetch.kt), so a screen never gets an answer fetched for another session (a request other than a
    * GET through HostHttp does the same by itself), and, while the cached first frame is on (HostFeatures.cachedFrames), deletes the
-   * frames of any other session before it returns. The first call of a process only tells the host who is signed in. Until the
+   * frames of any other session before it returns. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until the
    * cached first frame has been told, it draws and records nothing (fail closed). From any thread.
    */
   fun session(id: String?) {
-    val changed = synchronized(sessionLock) { (sessionSeen && sessionId != id).also { sessionSeen = true; sessionId = id } }
-    if (changed) prefetched?.discard("the session changed")
-    runCatching { frameStore?.session(id) }.onFailure { Log.w(TAG, "the cached first frame's session: ${it.message}") }
+    // KeliverCachedFrames.session (KeliverLine.kt) never throws; it says whether the prefetched responses go: on the first call too.
+    val drop = synchronized(sessionLock) { KeliverCachedFrames.session(id, frameStore) }
+    if (drop) prefetched?.discard("the session changed")
   }
 
   /**

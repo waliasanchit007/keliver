@@ -93,6 +93,7 @@ import inventory.screens.StockRow
 import java.nio.file.Files
 import kotlin.random.Random
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -124,6 +125,9 @@ import okio.Path.Companion.toOkioPath
 class TemplateCachedFrameHostTest {
   private val hosts = mutableListOf<GuestOnHost>()
   private val directories = mutableListOf<java.nio.file.Path>()
+
+  /** Nothing installed and nobody signed in: each case starts a fresh process (the object keeps the last account it was told of). */
+  @BeforeTest fun freshProcess() = KeliverCachedFrames.uninstall()
 
   @AfterTest fun cleanUp() {
     hosts.forEach { it.close() }
@@ -519,6 +523,41 @@ class TemplateCachedFrameHostTest {
     assertNotNull(readStored(store), "a frame for user-1")
     KeliverCachedFrames.session("user-2")
     assertNull(readStored(store), "user-2 never sees user-1's frame")
+  }
+
+  @Test fun sessionDropsThePrefetchedResponsesOnItsFirstCallAndOnEveryChange() {
+    KeliverCachedFrames.uninstall()
+    // No wiring, no store (the switch is off): nothing is touched, and the answer is still right.
+    assertTrue(KeliverCachedFrames.session("a"), "the first call of a process: a response fetched before it may be another user's")
+    assertFalse(KeliverCachedFrames.session("a"), "the same user again drops nothing")
+    assertTrue(KeliverCachedFrames.session("b"), "a change of user")
+    assertTrue(KeliverCachedFrames.session(null), "a sign-out")
+    assertFalse(KeliverCachedFrames.session(null))
+    KeliverCachedFrames.uninstall()
+    assertTrue(KeliverCachedFrames.session("b"), "a new process starts again")
+  }
+
+  @Test fun aChangeOfUserClearsTheFramesInMemoryAndTheModeAndAFrameOnScreenGoesAtOnce() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/user-before.png"), "the frame is up")
+    assertNotNull(wiring.storedFor(null), "the frame was read into memory")
+    runOnUiThread { KeliverCachedFrames.session("user-1") }
+    settle()
+    assertEquals(FrameStartMode.Parallel, wiring.startMode, "the first call only says who is signed in")
+    runOnUiThread { KeliverCachedFrames.session("user-2") }
+    settle()
+    assertNull(wiring.startMode, "no frame for the rest of this start")
+    assertTrue("userChanged" in event, "$event")
+    onNodeWithTag("fallback").assertExists()
+    // A screen created later in the process (rotation, opening it again) finds no frame of the other user in memory: it reads the store, which is empty.
+    assertNull(wiring.storedFor(null), "the in-memory frames went with the change")
+  }
+
+  @Test fun aChangeOfUserTakesTheRunningScreensFrameDownAtOnce() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/user-run-before.png"))
+    runOnUiThread { KeliverCachedFrames.session("user-1") }
+    runOnUiThread { KeliverCachedFrames.session("user-2") }
+    settle()
+    assertTrue("handOff:Discarded" in event, "the frame went at once: $event")
   }
 
   // ---- The host's hooks (A5's remainder): the start table's inputs, the loading screen's frame, and a failure at any step ----
