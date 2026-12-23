@@ -81,7 +81,8 @@ internal class GuestTree(val root: List<GuestNode>) {
     val container = root.singleOrNull() ?: return emptyList()
     val entries = container.allChildren
     if (entries.isEmpty()) return emptyList()
-    val entry = if (bound) entries.last() else entries.first()
+    // spike/bind-gap (`o`): the kind's entry is the last one, prepared or bound.
+    val entry = entries.last()
     return entry.allChildren.flatMap { it.allChildren }
   }
 

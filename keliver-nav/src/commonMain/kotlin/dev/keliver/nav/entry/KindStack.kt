@@ -182,6 +182,18 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
       }
     }
   }
+  if (NavSpike.contentFirst) {
+    LaunchedEffect(controller) {
+      snapshotFlow { controller.heldStack != null }.collect {
+        if (it) {
+          // The tap's own frame first (the content composes in it), then the release: the main composition is the next frame's.
+          withFrameNanos { }
+          withFrameNanos { controller.releaseStack() }
+          controller.settleOwnWrites()
+        }
+      }
+    }
+  }
   if (NavSpike.latePark) {
     LaunchedEffect(controller) {
       snapshotFlow { controller.lateParks.isNotEmpty() }.collect {

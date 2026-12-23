@@ -36,6 +36,7 @@ def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
     filter { line ->
       line.replace('  val nav = remember { mutableStateOf(0) }', '  val nav = remember { mutableStateOf(0) }\n  val openNav = remember { mutableStateOf(0) }')
         .replace('Env(marks, api, mode.fetch, nav, back)', "Env(marks, api, mode.fetch, if ('k' in dev.keliver.nav.entry.NavSpike.flags) openNav else nav, back)")
+        .replace('      KeliverNavHost(controller, kinds = KeliverNavKinds(kind), content = content)', "      val kept = remember { KeliverNavKinds(kind) }\n      KeliverNavHost(controller, kinds = if ('m' in dev.keliver.nav.entry.NavSpike.flags) kept else KeliverNavKinds(kind), content = content)")
         .replace('    controller.navigate(BenchRoute.Detail(item))', '    openNav.value = nav.value\n    controller.navigate(BenchRoute.Detail(item))')
     }
   }

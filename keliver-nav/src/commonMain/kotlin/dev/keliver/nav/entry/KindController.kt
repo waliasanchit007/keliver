@@ -444,6 +444,16 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   /** spike/bind-gap (`p`): entries popped whose content has not been told; written in the back's frame, composed in the next. */
   val lateParks: SnapshotStateList<KindEntry<R>> = mutableStateListOf()
 
+  /** spike/bind-gap (`s`): the stack and the prepared entries the MAIN composition still shows while a revealed bind's content goes first. */
+  data class HeldStack<R : Any>(val entries: List<NavEntry<R>>, val prepared: List<KindEntry<R>>)
+
+  var heldStack: HeldStack<R>? by mutableStateOf(null)
+
+  fun releaseStack() {
+    ownWrites = true
+    heldStack = null
+  }
+
   fun writeLateParks() {
     if (lateParks.isEmpty()) return
     ownWrites = true
@@ -491,6 +501,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     // A revealed bind counts its first show at revealLive (3.2); any other bind, now.
     val revealed = reveal?.isRevealing(entry.nav.id) == true
     Snapshot.withMutableSnapshot {
+      if (revealed && NavSpike.contentFirst) heldStack = HeldStack(controller.entries.toList(), prepared.toList())
       prepared.remove(entry)
       entry.route = kind.match(route)
       entry.epoch++

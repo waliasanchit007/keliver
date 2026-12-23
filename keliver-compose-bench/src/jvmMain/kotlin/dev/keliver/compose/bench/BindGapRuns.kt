@@ -67,8 +67,9 @@ internal fun gapRuns(
           bytes["$arm|$flags|$step"] = state
           cmd("p:live")
           val t = System.nanoTime()
-          cmd("settle")
+          val end = cmd("settle")
           if (i >= warmup) ms.getOrPut("$step after") { ArrayList() } += (System.nanoTime() - t) / 1e6
+          bytes["$arm|$flags|$step"] = "$state then $end"
         }
       }
       cmd("close")
@@ -102,7 +103,8 @@ internal fun a12Medians(dir: File) {
       if ("composed" !in o || "i" !in o || o["i"]!!.jsonPrimitive.int <= 3) continue
       val step = o["bench"]!!.jsonPrimitive.content
       if (step.startsWith("open")) tap = o["n_atTap"]?.jsonPrimitive?.content ?: "-"
-      rows.getOrPut("$arm $step atTap=$tap") { ArrayList() } += fields.map { o[it]?.jsonPrimitive?.int }
+      val spike = if ("spike" in (o["x"]?.jsonPrimitive?.content ?: "")) " SPIKE" else ""
+      rows.getOrPut("$arm$spike $step atTap=$tap") { ArrayList() } += fields.map { o[it]?.jsonPrimitive?.int }
     }
     for ((k, v) in rows.toSortedMap()) {
       println("A12 %-11s %-28s n=%-3d %s".format(f.name, k, v.size, fields.indices.joinToString(" ") { i -> "${fields[i]} ${med(v.mapNotNull { it[i]?.toDouble() }).toInt()}" } + " gap ${med(v.mapNotNull { r -> r[2]?.minus(r[1] ?: 0)?.toDouble() }).toInt()}"))

@@ -239,6 +239,14 @@ stage() {
       rounds browse browse 1 "rev:s rev:h"
       N=$keepn
       ;;
+    # spike/bind-gap: each kind arm without and with keliver-nav's throwaway patches (`spike`), in one APK.
+    gap)
+      begin gap
+      keepn=$N
+      N=12
+      rounds gap sysback "${R_GAP:-2}" "ret:s prep:s prep:s:spike rev:s rev:s:spike ret:h prep:h prep:h:spike rev:h rev:h:spike"
+      N=$keepn
+      ;;
     frame) begin frame; rounds frame nav 1 "rev:s:mainlog rev:h:mainlog ret:s:mainlog ret:h:mainlog" ;;
     nodefn) nodefn ;;
     *) echo "unknown stage $1" >> $LOG ;;

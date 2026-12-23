@@ -76,6 +76,11 @@ internal sealed interface BenchRoute {
  * heavy detail. `-reveal` alone changes nothing on the guest without `prepkind`.
  */
 internal class CoreMode(experiments: Set<String>) {
+  init {
+    // spike/bind-gap: the throwaway patches of keliver-nav, on in the launches that say so (one APK carries both).
+    if ("spike" in experiments) dev.keliver.nav.entry.NavSpike.flags = "opr"
+  }
+
   val kinds: Boolean = "prepkind" in experiments
   val retained: Boolean = kinds || "retainhost" in experiments
   val reveal: Boolean = kinds && "reveal" in experiments

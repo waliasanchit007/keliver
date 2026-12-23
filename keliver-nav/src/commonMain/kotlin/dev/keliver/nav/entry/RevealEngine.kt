@@ -176,6 +176,8 @@ internal class RevealEngine<R : Any>(
   }
 
   override fun pendingAnswer(): RevealAnswer? {
+    // spike/bind-gap (`s`): the answer leaves with the declared state, a frame after the content.
+    if (kinds.heldStack != null) return null
     val rec = record ?: return null
     if (rec.answered) return null
     return answerFor(rec)
@@ -278,6 +280,11 @@ internal class RevealEngine<R : Any>(
 @Composable
 internal fun <R : Any> RevealAnswers(controller: KindController<R>) {
   val engine = controller.reveal ?: return
+  if (NavSpike.quietAnswers) {
+    val waiting = engine.pendingAnswer()
+    SideEffect { if (waiting != null) engine.commit(waiting) }
+    return
+  }
   // Read in THIS composition: the wire (answers incl. the pending one) travels with the entry state declared by it. The
   // effect only marks the token answered, so a later composition does not say it twice.
   engine.wire

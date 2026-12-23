@@ -269,10 +269,11 @@ private fun <R : Any> KeliverNavHostImpl(
       val engine = controller.attachRevealChannel(NoRevealChannel)
       // The wire starts with the first marked row of any kind (Modifier.revealsPrepared): an app with kinds that marks nothing
       // sends what it sent without the reveal (a reveal can only come from a marked row, so the first mark subsumes the first reveal).
+      val derived = androidx.compose.runtime.derivedStateOf { RevealWireCodec.text(engine.wire) }
       RevealStackHook(
         revealFrame,
         KeliverNavRevealEvents(engine),
-        wire = { RevealWireCodec.text(engine.wire) },
+        wire = { if (dev.keliver.nav.entry.NavSpike.quietAnswers) derived.value else RevealWireCodec.text(engine.wire) },
         started = { latestKinds?.kinds?.any { it.revealMarked } == true },
       )
     }
@@ -283,7 +284,14 @@ private fun <R : Any> KeliverNavHostImpl(
 
   // Discard: a covered entry's saved state goes too. Runs after the composition that removed the
   // entry's composition (which saved its state on the way out), so that state is dropped.
-  val entries = controller.entries.toList()
+  // `s`: one derived view of the stack and the prepared entries, so what a held bind wrote does not recompose this.
+  val view = remember(kindController) {
+    androidx.compose.runtime.derivedStateOf {
+      kindController.heldStack ?: dev.keliver.nav.entry.KindController.HeldStack(controller.entries.toList(), kindController.prepared.toList())
+    }
+  }
+  val held = if (dev.keliver.nav.entry.NavSpike.contentFirst) view.value else null
+  val entries = held?.entries ?: controller.entries.toList()
   SideEffect {
     for (i in 0 until entries.lastIndex) {
       if (currentEntryRetention(entries[i].route) == KeliverNavEntryRetention.Discard) {
@@ -300,7 +308,7 @@ private fun <R : Any> KeliverNavHostImpl(
   // an id leaves the stack (popped / replaced), reclaim its slot. A prepared entry has a slot too,
   // reclaimed when its press is cancelled.
   val seenIds = remember { mutableSetOf<Long>() }
-  val currentIds = entries.map { it.id }.toSet() + listOfNotNull(prepared?.id) + kindController.preparedIds()
+  val currentIds = entries.map { it.id }.toSet() + listOfNotNull(prepared?.id) + (held?.prepared?.map { it.nav.id } ?: kindController.preparedIds())
   DisposableEffect(currentIds) {
     (seenIds - currentIds).forEach { stateHolder.removeState(it) }
     seenIds.clear()
@@ -343,7 +351,7 @@ private fun <R : Any> KeliverNavHostImpl(
         liveItems = { controller.entries.toList() },
         retainable = { currentEntryRetention(it.route) == KeliverNavEntryRetention.Retain },
         prepared = prepared,
-        kindAhead = if (kindsActive) kindController.prepared.map { it.nav } else emptyList(),
+        kindAhead = if (kindsActive) (held?.prepared ?: kindController.prepared).map { it.nav } else emptyList(),
         kindEmit = if (kindsActive && kindFrame != null) {
           { item, id, state, hostBack, entryContent -> KindEntryEmit(kindFrame, item, id, state, hostBack, revealHook?.started?.invoke() == true, entryContent) }
         } else {
