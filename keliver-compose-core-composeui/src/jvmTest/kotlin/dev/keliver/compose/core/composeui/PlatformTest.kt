@@ -46,6 +46,8 @@ import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.hapticfeedback.HapticFeedbackType as GuestHapticType
+import dev.keliver.compose.ui.platform.HapticCodes
+import dev.keliver.compose.ui.platform.PlatformRemoteMembers
 import dev.keliver.compose.ui.platform.ClipEntry as GuestClipEntry
 import dev.keliver.compose.ui.platform.LocalClipboard as GuestLocalClipboard
 import dev.keliver.compose.ui.platform.LocalClipboardManager as GuestLocalClipboardManager
@@ -176,6 +178,36 @@ class PlatformTest {
       log,
     )
     host.close()
+  }
+
+  /** The lock's text for tag 522 is written by hand: each number it names is the constant both sides compile against. */
+  @Test fun theLockedWireNumbersAreTheConstants() {
+    val line = java.io.File("../keliver-compose-generator/core-extras.lock.json").readText().lines()
+      .single { "modifier:522:property:commands" in it }
+    val commands = listOf(
+      PlatformRemoteMembers.OpenUri to "openUri",
+      PlatformRemoteMembers.SetClipboardText to "setClipboardText",
+      PlatformRemoteMembers.ShowKeyboard to "showKeyboard",
+      PlatformRemoteMembers.HideKeyboard to "hideKeyboard",
+      PlatformRemoteMembers.PerformHapticFeedback to "performHapticFeedback",
+    )
+    assertEquals(commands.map { "${it.first}:${it.second}" }, Regex("""\\"(\d+:\w+)\\"""").findAll(line).map { it.groupValues[1] }.toList())
+    val haptics = listOf(
+      HapticCodes.LongPress to "LongPress",
+      HapticCodes.TextHandleMove to "TextHandleMove",
+      HapticCodes.Confirm to "Confirm",
+      HapticCodes.ContextClick to "ContextClick",
+      HapticCodes.GestureEnd to "GestureEnd",
+      HapticCodes.GestureThresholdActivate to "GestureThresholdActivate",
+      HapticCodes.Reject to "Reject",
+      HapticCodes.SegmentFrequentTick to "SegmentFrequentTick",
+      HapticCodes.SegmentTick to "SegmentTick",
+      HapticCodes.ToggleOff to "ToggleOff",
+      HapticCodes.ToggleOn to "ToggleOn",
+      HapticCodes.VirtualKey to "VirtualKey",
+      HapticCodes.KeyboardTap to "KeyboardTap",
+    )
+    assertEquals(haptics.joinToString(",") { "${it.first}:${it.second}" }, line.substringAfter("haptic ").substringBefore('"'))
   }
 
   /** The guest has the entries Compose has (a Compose bump that adds one fails here). */

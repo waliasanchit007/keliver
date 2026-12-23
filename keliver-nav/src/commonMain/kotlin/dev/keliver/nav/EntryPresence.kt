@@ -26,13 +26,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.KeliverScreenPresence
+import dev.keliver.compose.LocalKeliverScreenPresence
 
-/** A retained entry's presence: seen while its lifecycle is Visible (which already counts an enclosing hidden entry). */
-internal class EntryPresence(private val lifecycle: State<KeliverNavEntryLifecycle>) : KeliverScreenPresence {
+/**
+ * A retained entry's presence: seen while its lifecycle is Visible and, when the stack is nested in another screen's entry
+ * ([enclosing], a kind's included), while that one is seen; its visit and its end are the enclosing screen's too.
+ */
+internal class EntryPresence(
+  private val lifecycle: State<KeliverNavEntryLifecycle>,
+  private val enclosing: KeliverScreenPresence? = null,
+) : KeliverScreenPresence {
   private var gone by mutableStateOf(false)
-  override val isSeen: Boolean get() = lifecycle.value == KeliverNavEntryLifecycle.Visible
-  override val visit: Int get() = 0
-  override val isGone: Boolean get() = gone
+  override val isSeen: Boolean get() = lifecycle.value == KeliverNavEntryLifecycle.Visible && enclosing?.isSeen != false
+  override val visit: Int get() = enclosing?.visit ?: 0
+  override val isGone: Boolean get() = gone || enclosing?.isGone == true
 
   fun leave() {
     gone = true
@@ -41,7 +48,8 @@ internal class EntryPresence(private val lifecycle: State<KeliverNavEntryLifecyc
 
 @Composable
 internal fun rememberEntryPresence(lifecycle: State<KeliverNavEntryLifecycle>): EntryPresence {
-  val presence = remember(lifecycle) { EntryPresence(lifecycle) }
+  val enclosing = LocalKeliverScreenPresence.current
+  val presence = remember(lifecycle, enclosing) { EntryPresence(lifecycle, enclosing) }
   DisposableEffect(presence) { onDispose { presence.leave() } }
   return presence
 }
