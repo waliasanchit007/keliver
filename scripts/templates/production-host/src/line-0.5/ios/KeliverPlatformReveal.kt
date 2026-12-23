@@ -9,6 +9,9 @@
 package @@PACKAGE@@
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import platform.UIKit.UIAccessibilityPostNotification
 import platform.UIKit.UIAccessibilityScreenChangedNotification
 
@@ -16,6 +19,21 @@ import platform.UIKit.UIAccessibilityScreenChangedNotification
 @Composable
 @Suppress("UNUSED_PARAMETER")
 internal fun PlatformRevealBack(enabled: Boolean, content: @Composable () -> Unit) = content()
+
+/**
+ * [onBackground] when the app enters the background and [onForeground] when it comes back, from UIKit's own notifications
+ * ([AppBackgroundWatch], once per transition), for what must not depend on the lifecycle a hosted view controller reports.
+ */
+@Composable
+internal fun PlatformAppBackground(onBackground: () -> Unit, onForeground: () -> Unit = {}) {
+  val background by rememberUpdatedState(onBackground)
+  val foreground by rememberUpdatedState(onForeground)
+  DisposableEffect(Unit) {
+    val watch = AppBackgroundWatch(onBackground = { background() }, onForeground = { foreground() })
+    watch.start()
+    onDispose { watch.stop() }
+  }
+}
 
 /** Posts `.screenChanged` with no argument: VoiceOver moves to the first element of the new screen. */
 internal fun platformScreenChanged() = UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, null)

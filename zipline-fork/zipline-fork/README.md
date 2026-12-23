@@ -233,7 +233,7 @@ of Zipline's root module, which the rule follows). An `iosX64` (Intel simulator)
 build when `zipline-iosx64` resolves with the fork in use:
 
 ```
-./gradlew -I keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+./gradlew -I zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<repo> --no-daemon :keliver-compose-gatea-profile:profileQuickJs [-PprofileBigInt]
 ```
 
@@ -334,7 +334,7 @@ fork's modules, or in a configuration the fork's Gradle plugin fills (`ziplineCl
 compiler plugin classpaths). Substitution alone would hide such a leak:
 
 ```
-./gradlew -I keliver-compose-gatea-profile/engine/zipline-fork/use-release.init.gradle \
+./gradlew -I zipline-fork/zipline-fork/use-release.init.gradle \
   -PziplineReleaseRepo=<repo dir> -PziplineReleaseVerify --no-daemon :keliver-bridge-fixture:jvmTest
 ```
 
@@ -345,7 +345,7 @@ the JVM and the iOS simulator, the same again with the test JavaScript linked wi
 directory (kept as the run's artifact), `check-capabilities` and `check-upload-gate`, and
 `jvm-test-dist`. Before all of that, in seconds, `checks_test.py`: unit tests of
 `publish-checks.py` (`natives` and `sha1`) and of `check-release.py`'s licence-path rule, on
-synthetic repositories (`python3 -I keliver-compose-gatea-profile/engine/zipline-fork/checks_test.py`). The
+synthetic repositories (`python3 -I zipline-fork/zipline-fork/checks_test.py`). The
 `jvm-matrix` job runs that distribution on the six runners upstream's `build.yaml` uses
 (`macos-15-intel`, `macos-15`, `ubuntu-24.04`, `ubuntu-24.04-arm`, `windows-2025`,
 `windows-11-arm`), so each JNI library in `zipline-jvm` is loaded and tested on its own host

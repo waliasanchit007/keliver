@@ -345,7 +345,7 @@ which limits drift between engines. A phone benchmark session ran on the same ma
 
 **How.** Bellard's QuickJS 2021-03-27 (the version Zipline vendors) and 2026-06-04 (the newest
 release) are built from source as the command-line `qjs`
-(`keliver-compose-gatea-profile/engine/build-engines.sh`, which pins both tarballs' SHA-256). They
+(`zipline-fork/build-engines.sh`, which pins both tarballs' SHA-256). They
 run the Kotlin/JS production executable (the same 46 modules Node runs) through a small CommonJS
 loader (`engine/run.js`), with the JVM harness's steps, warm-up, item rotation and median rule.
 Differences from Zipline:
@@ -548,7 +548,7 @@ What the phone adds to the Mac's result:
 The owner decided on 2026-11-17 to fork Zipline for NF2 (`docs/PLAN_2026-11.md` section 10). Step 1,
 done on the Mac without a device: Zipline 1.28.0 on QuickJS 2026-06-04, with the JVM engine, its
 tests and the bytecode compiler working, kept in this repository as a patch set
-(`keliver-compose-gatea-profile/engine/zipline-fork/`, its README, `scripts/zipline-fork.sh`). No
+(`zipline-fork/zipline-fork/`, its README, `scripts/zipline-fork.sh`). No
 repository was created and nothing was published.
 
 **What the fork changes** (two patches on the tag, applied by `apply.sh engine` after it checks the
@@ -752,7 +752,7 @@ trace from a real Kotlin crash in the three-way guest on a device; whether any g
 ## NF2 step 2 (Android)
 
 2026-11-18, on the Mac and the arm64 emulator (`keliver_a12_api35`, API 35); no phone. The same
-patch set as steps 1 and 1b, extended (`keliver-compose-gatea-profile/engine/zipline-fork/`, its
+patch set as steps 1 and 1b, extended (`zipline-fork/zipline-fork/`, its
 README): `apply.sh android`, `qjs-android`, `check-bigint-device`, Android in `publish`, Android in
 `use-fork.init.gradle`, and the device tests' JavaScript in `zipline-build.init.gradle`. Every result
 below is from one fresh `apply.sh all` of the combined patch set (1b's and this step's). Nothing
@@ -852,7 +852,7 @@ patch carries 1b's version.)
 
 2026-11-18, on the Mac and the iOS simulator (the one the Kotlin plugin's simulator test tasks start
 in their standalone mode; no `simctl` command was run by hand); no iPhone. The same patch set,
-extended (`keliver-compose-gatea-profile/engine/zipline-fork/`, its README): `apply.sh ios`,
+extended (`zipline-fork/zipline-fork/`, its README): `apply.sh ios`,
 `check-bigint-zipline` and `results`, iOS in `publish` and `use-fork.init.gradle`, and two fixes in
 `zipline-build.init.gradle`. Every result below is from one fresh `apply.sh all` of the regenerated
 patch set. Nothing was published outside a scratch Maven repository.
@@ -1037,7 +1037,7 @@ sources identical to the tested ones):
 **The bundle sizes, with their command.** `apply.sh test <work> -PVERSION_NAME=1.28.0-q20260604
 -Dmaven.repo.local=<repo> -PRELEASE_SIGNING_ENABLED=false :zipline:publishJvmPublicationToMavenLocal
 :zipline-bytecode:publishMavenPublicationToMavenLocal` (the compiler's two modules); then
-`./gradlew -I keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle
+`./gradlew -I zipline-fork/zipline-fork/use-fork.init.gradle
 -PziplineForkRepo=<none | repo> [-PziplineForkLongAsBigInt] --no-daemon -Pkeliver.guestProfile
 :keliver-compose-gatea-profile:compileProductionExecutableKotlinJsZipline` and `wc -c
 keliver-compose-gatea-profile/build/zipline/Production/*` (47 modules and the manifest, source maps
@@ -1518,27 +1518,27 @@ bash scripts/zipline-fork.sh test <work> :zipline:iosSimulatorArm64Test :zipline
 bash scripts/zipline-fork.sh results <work> iosSimulatorArm64Test iosSimulatorArm64ReleaseTest   # the JUnit XML, summed
 bash scripts/zipline-fork.sh check-bigint-zipline <work>    # bigint-ops.js through Zipline on the JVM and the simulator
 # the iOS host prototype (Gate B) against the fork (after publish, which adds the iOS klibs on a Mac)
-./gradlew --no-daemon -I keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+./gradlew --no-daemon -I zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<work>/m2 -Pkeliver.gatebIos :keliver-compose-gatea-sample-ios:linkGateBDebugExecutableIosSimulatorArm64
 # the threeway sample on the fork (from sample/, after the prototype publish in docs/THREE_WAY_BENCHMARK.md)
-./gradlew --no-daemon -I ../keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+./gradlew --no-daemon -I ../zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<work>/m2 -PziplineForkLongAsBigInt -Dmaven.repo.local=<prototype m2> \
   -PkeliverComposePrototype :host-android:assembleBenchmark       # -PziplineForkRepo=none: the baseline
 # the baseline (-PziplineForkRepo=none: 1.28.0), then the fork; [-PprofileBigInt] on the fork. Source maps
 # are on since step 1b (-PziplineForkNoSourceMaps turns them off, as step 1 measured)
-./gradlew --no-daemon -I keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+./gradlew --no-daemon -I zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<work>/m2 -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
   "-PprofileArgs=modes=kotlinx+none,iterations=30,warmup=3,label=fork" -PprofileOut=<scratch>/out [-PprofileBigInt]
 # (c) other QuickJS builds ("The engine, measured"): build the engines, then run the bundle's JS in each
-keliver-compose-gatea-profile/engine/build-engines.sh <scratch>/engines        # downloads, patches, builds
+zipline-fork/build-engines.sh <scratch>/engines        # downloads, patches, builds
 ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:compileProductionExecutableKotlinJs
 #   (add -PprofileBigInt for the BigInt bundle) and copy
 #   keliver-compose-gatea-profile/build/compileSync/js/main/productionExecutable/kotlin/*.js to <bundle dir>
-<scratch>/engines/build/q26fix-O2/qjs --std keliver-compose-gatea-profile/engine/run.js \
+<scratch>/engines/build/q26fix-O2/qjs --std zipline-fork/run.js \
   <bundle dir> kotlinx 3 30 <label>                                            # modes: kotlinx, direct, modcache, none
-<scratch>/engines/build/q26fix-O2/qjs keliver-compose-gatea-profile/engine/bigint-ops.js   # compare with: node bigint-ops.js
-<scratch>/engines/build/q26-O2/qjs --std keliver-compose-gatea-profile/engine/probe.js <BigInt bundle dir>  # hangs at "first"
-python3 -I keliver-compose-gatea-profile/engine/api-compare.py <zipline/native at 1.28.0> \
+<scratch>/engines/build/q26fix-O2/qjs zipline-fork/bigint-ops.js   # compare with: node bigint-ops.js
+<scratch>/engines/build/q26-O2/qjs --std zipline-fork/probe.js <BigInt bundle dir>  # hangs at "first"
+python3 -I zipline-fork/api-compare.py <zipline/native at 1.28.0> \
   <2021 quickjs.h> <2026 quickjs.h> <out.txt>                                  # the QuickJS names Zipline uses
 ```
 

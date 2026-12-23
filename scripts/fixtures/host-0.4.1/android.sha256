@@ -28,7 +28,7 @@ d04b9d73aae507a0bf68037edb7b75793d63cb396f63b7df7b12b45e339f7382  ./src/main/kot
 d7fec0296700677e1d5c1f44f024e8f4c7f48915d2be7d091e645660a3592bdc  ./src/main/kotlin/com/example/demo/host/ProductionTrust.kt
 ece8cc69f913789b15dd5e214dc7abb321ee4f5c473effb9640e6077f0268aed  ./src/main/kotlin/com/example/demo/host/ReleaseIdentity.kt
 d7c2641e3b739458774749e07bb8f4e08d3b9eba98f498c9f7dc047b2555877d  ./src/main/kotlin/com/example/demo/host/RequestPolicy.kt
-34561ef2140398cb778703f89c5a54ce859fff62c4a04a4b98284a03d5297780  ./src/main/kotlin/com/example/demo/host/StartPolicy.kt
+ef83a052add7c3ffdb2320ca8ba8ebc4c6cae029553578bc09fd6e6528c9c914  ./src/main/kotlin/com/example/demo/host/StartPolicy.kt
 f2dd303f3047ef2a6510c5f0addc9dba65ccd21565003f315e93dcbd20626a17  ./src/notiming/kotlin/com/example/demo/host/KeliverTiming.kt
 b8ff9dc39cf5cb2c929e430f162b2f7e93dcbc7ddff6ac5ca5748b8c151bebdd  ./src/test/kotlin/com/example/demo/host/AppClientHostHttpTest.kt
 3126126a525c60e98c6a515ad364b514f55b0ea49a845314d58110e960285361  ./src/test/kotlin/com/example/demo/host/CallGatesTest.kt
