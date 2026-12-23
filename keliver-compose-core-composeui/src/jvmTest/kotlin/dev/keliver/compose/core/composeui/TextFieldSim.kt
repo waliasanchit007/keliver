@@ -25,6 +25,9 @@ internal sealed interface Act {
 
   /** An input method's composing text, replacing the region it has (or put at the caret); null commits. */
   data class Compose(val text: String?) : Act
+
+  /** An input method takes up to three characters before the caret as its composing region (a tap into a word). */
+  data object Region : Act
   data object Backspace : Act
   data object Left : Act
   data object Home : Act
@@ -65,6 +68,10 @@ internal fun edited(v: TextFieldValue, a: Act): TextFieldValue? {
         c != null -> replace(c.min, c.max, a.text, TextRange(c.min, c.min + a.text.length))
         else -> replace(s.min, s.max, a.text, TextRange(s.min, s.min + a.text.length))
       }
+    }
+    Act.Region -> {
+      val from = v.text.before(v.text.before(v.text.before(s.max)))
+      TextFieldValue(v.text, TextRange(s.max), if (from < s.max) TextRange(from, s.max) else null)
     }
     Act.Backspace -> when {
       !s.collapsed -> replace(s.min, s.max, "")
@@ -142,13 +149,13 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
   override val messages = mutableListOf<String>()
   override val guest get() = state.text
 
-  private val field = if (values) ReconciledText(TextFieldValue(""), 0) { frames += it } else ReconciledText("", 0) { frames += it }
+  private val host = if (values) ReconciledText(TextFieldValue(""), 0) { frames += it } else ReconciledText("", 0) { frames += it }
 
   override val shown: TextFieldValue
     get() = if (values) {
-      field.currentValue(last.value, last.answered) { put(it) }
+      host.currentValue(last.value, last.answered) { put(it) }
     } else {
-      field.current(last.value.text, last.answered) { put(TextFieldValue(it, TextRange(it.length))) }
+      host.current(last.value.text, last.answered) { put(TextFieldValue(it, TextRange(it.length))) }
     }
 
   private fun put(v: TextFieldValue) {
@@ -160,9 +167,9 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
     val before = shown
     val new = edited(before, a)
     if (new != null) {
-      if (new != before) field.onValueChange(new)
+      if (new != before) host.onValueChange(new)
     } else {
-      if (a is Act.Send && a.keyboard) field.flushHeld()
+      if (a is Act.Send && a.keyboard) host.flushHeld()
       uplink += a
     }
     shown
@@ -186,6 +193,15 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
       }
     }
     if (draw || late || ownUndrawn || uplink.isEmpty()) draw()
+  }
+
+  /** The guest handles everything queued in one go and then draws once: what it changed in between is never seen (a stalled app). */
+  fun guestStall() {
+    while (uplink.isNotEmpty()) {
+      ownUndrawn = false
+      guestStep(draw = false)
+      if (uplink.isNotEmpty() && downlink.isNotEmpty()) downlink.removeLast()
+    }
   }
 
   private fun own(text: String) {

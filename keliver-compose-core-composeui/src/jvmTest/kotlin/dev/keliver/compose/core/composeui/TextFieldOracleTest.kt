@@ -55,41 +55,42 @@ class TextFieldOracleTest {
 
   @Test fun aTapIntoTheWordBeforeTheClearArrivesIsNoCrash() = both(echo) {
     type("hello")
-    turn()
+    drain()
     act(Act.Send(keyboard = true))
     act(Act.Left)
     act(Act.Left)
-    act(Act.Compose("l"))
+    act(Act.Region)
     act(Act.Left)
     drain()
-    assertEquals(guest, shown.text)
-    assertEquals(listOf("hello"), messages)
+    check("", "hello", about = it)
   }
 
   @Test fun aFormatterAndSendDoNotBringTheTextBack() {
     for (keyboard in listOf(true, false)) {
-      both(capitalise) {
-        type("hello")
-        repeat(4) { turn() }
-        act(Act.Send(keyboard))
-        drain()
-        check("", "Hello", about = it)
-      }
-      both(capitalise) {
-        type("hello")
-        repeat(4) { turn() }
-        act(Act.Send(keyboard))
-        type("you")
-        drain()
-        check("You", "Hello", about = it)
-      }
-      both(digits) {
-        type("12a3")
-        repeat(3) { turn() }
-        act(Act.Send(keyboard))
-        type("4")
-        drain()
-        check("4", "123", about = it)
+      for (turns in 0..5) {
+        both(capitalise) {
+          type("hello")
+          repeat(turns) { turn() }
+          act(Act.Send(keyboard))
+          drain()
+          check("", "Hello", about = "$it after $turns turns")
+        }
+        both(capitalise) {
+          type("hello")
+          repeat(turns) { turn() }
+          act(Act.Send(keyboard))
+          type("you")
+          drain()
+          check("You", "Hello", about = "$it after $turns turns")
+        }
+        both(digits) {
+          type("12a3")
+          repeat(turns) { turn() }
+          act(Act.Send(keyboard))
+          type("4")
+          drain()
+          check("4", "123", about = "$it after $turns turns")
+        }
       }
     }
   }
@@ -207,7 +208,7 @@ class TextFieldOracleTest {
       val acts: List<Act> = when (r.nextInt(12)) {
         0, 1, 2, 3 -> listOf(Act.Type(pieces.random(r)))
         4 -> if (set || (own && composed)) emptyList() else listOf(Act.Compose(composing.random(r)))
-        5 -> listOf(Act.Compose(null))
+        5 -> listOf(if (r.nextBoolean()) Act.Region else Act.Compose(null))
         6 -> if (set) emptyList() else listOf(Act.Backspace)
         7 -> if (own) listOf(Act.End) else listOf(Act.Left)
         8 -> if (set) emptyList() else listOf(Act.Home)
@@ -277,7 +278,7 @@ class TextFieldOracleTest {
       val a = when (r.nextInt(12)) {
         0, 1, 2, 3 -> Act.Type(pieces.random(r))
         4 -> Act.Compose(composing.random(r))
-        5 -> Act.Compose(null)
+        5 -> if (r.nextBoolean()) Act.Region else Act.Compose(null)
         6 -> Act.Backspace
         7 -> Act.Left
         8 -> Act.Home
