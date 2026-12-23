@@ -149,3 +149,30 @@ private fun rangeWire(range: TextRange): JsonElement =
 private const val TEXT_RANGE_INDEX_CALL = 530
 private const val TEXT_RANGE_CALL = 531
 private const val TEXT_FIELD_VALUE_TEXT_CALL = 647
+
+/**
+ * The wire of [value] as a text field's `value` property (U76): the text and the two ranges. A value with annotations (spans, links)
+ * is refused, loudly: they cannot cross (see [textFieldValueWire]).
+ */
+@KeliverGeneratedApi
+public fun textFieldValueToWire(value: TextFieldValue): dev.keliver.compose.wire.TextFieldValueWire {
+  require(!value.annotatedString.hasAnnotations()) {
+    "Keliver: a TextFieldValue with annotations (spans, links) cannot cross to the host yet: it carries plain text only"
+  }
+  val c = value.composition
+  return dev.keliver.compose.wire.TextFieldValueWire(
+    value.text,
+    value.selection.start,
+    value.selection.end,
+    c?.start ?: dev.keliver.compose.wire.TextFieldValueWire.NO_COMPOSITION,
+    c?.end ?: dev.keliver.compose.wire.TextFieldValueWire.NO_COMPOSITION,
+  )
+}
+
+/** The guest's [TextFieldValue] for a value the host reported (a text field's `onValueChange` argument). */
+@KeliverGeneratedApi
+public fun textFieldValue(wire: dev.keliver.compose.wire.TextFieldValueWire): TextFieldValue = TextFieldValue(
+  wire.text,
+  TextRange(wire.selectionStart, wire.selectionEnd),
+  if (wire.hasComposition) TextRange(wire.compositionStart, wire.compositionEnd) else null,
+)
