@@ -579,8 +579,6 @@ public final class dev/keliver/compose/foundation/BorderStroke {
 	public synthetic fun <init> (FLdev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun copy-6IOWxtk (FLdev/keliver/compose/ui/graphics/Brush;)Ldev/keliver/compose/foundation/BorderStroke;
 	public static synthetic fun copy-6IOWxtk$default (Ldev/keliver/compose/foundation/BorderStroke;FLdev/keliver/compose/ui/graphics/Brush;ILjava/lang/Object;)Ldev/keliver/compose/foundation/BorderStroke;
-	public final fun copy-As9ht8Q (FJ)Ldev/keliver/compose/foundation/BorderStroke;
-	public static synthetic fun copy-As9ht8Q$default (Ldev/keliver/compose/foundation/BorderStroke;FJILjava/lang/Object;)Ldev/keliver/compose/foundation/BorderStroke;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
 	public final fun getCall ()Ldev/keliver/compose/wire/DefaultsCall;
@@ -2799,6 +2797,7 @@ public final class dev/keliver/compose/ui/graphics/Color {
 	public fun hashCode ()I
 	public static fun hashCode-impl (J)I
 	public static final fun isReference-impl (J)Z
+	public static final fun themeArgbOrNull-impl (J)Ljava/lang/Integer;
 	public fun toString ()Ljava/lang/String;
 	public static fun toString-impl (J)Ljava/lang/String;
 	public final synthetic fun unbox-impl ()J

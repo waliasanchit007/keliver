@@ -1017,8 +1017,7 @@ final class dev.keliver.compose.foundation/BorderStroke { // dev.keliver.compose
     final val width // dev.keliver.compose.foundation/BorderStroke.width|{}width[0]
         final fun <get-width>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation/BorderStroke.width.<get-width>|<get-width>(){}[0]
 
-    final fun copy(dev.keliver.compose.ui.unit/Dp = ..., dev.keliver.compose.ui.graphics/Brush): dev.keliver.compose.foundation/BorderStroke // dev.keliver.compose.foundation/BorderStroke.copy|copy(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.graphics.Brush){}[0]
-    final fun copy(dev.keliver.compose.ui.unit/Dp = ..., dev.keliver.compose.ui.graphics/Color = ...): dev.keliver.compose.foundation/BorderStroke // dev.keliver.compose.foundation/BorderStroke.copy|copy(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.graphics.Color){}[0]
+    final fun copy(dev.keliver.compose.ui.unit/Dp = ..., dev.keliver.compose.ui.graphics/Brush = ...): dev.keliver.compose.foundation/BorderStroke // dev.keliver.compose.foundation/BorderStroke.copy|copy(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.graphics.Brush){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation/BorderStroke.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation/BorderStroke.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.foundation/BorderStroke.toString|toString(){}[0]
@@ -2937,6 +2936,7 @@ final value class dev.keliver.compose.ui.graphics/Color { // dev.keliver.compose
     final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.ui.graphics/Color.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics/Color.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics/Color.hashCode|hashCode(){}[0]
+    final fun themeArgbOrNull(): kotlin/Int? // dev.keliver.compose.ui.graphics/Color.themeArgbOrNull|themeArgbOrNull(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics/Color.toString|toString(){}[0]
 
     final object Companion { // dev.keliver.compose.ui.graphics/Color.Companion|null[0]
