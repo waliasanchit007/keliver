@@ -28,11 +28,11 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The generated `gatea` lists through the fold itself (review of A1f, L4): an image's model, a lazy
- * item's keys (also after a middle row is dropped), with no hand-written list.
+ * The generated lists of the product groups (the root's union) through the fold itself (review of A1f, L4): an
+ * image's model, a lazy item's keys (also after a middle row is dropped), with no hand-written list.
  */
-class GateaFoldTest {
-  private val rules = gateaRecordingRules()
+class ProductFoldTest {
+  private val rules = productRecordingRules()
   private val fold = rules.foldRules()
 
   private val image = rules.urlWidgetProperties.keys.first()
