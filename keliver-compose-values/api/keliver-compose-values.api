@@ -1100,6 +1100,7 @@ public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTy
 	public static final field FocusManager I
 	public static final field FocusRequester I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes;
+	public static final field PlatformCommands I
 	public static final field TextFieldState I
 	public static final field TopAppBarScrollBehavior I
 }
@@ -3226,6 +3227,33 @@ public final class dev/keliver/compose/ui/layout/ContentScaleCodec : dev/keliver
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/layout/ContentScale;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/platform/HapticCodes {
+	public static final field $stable I
+	public static final field Confirm I
+	public static final field ContextClick I
+	public static final field GestureEnd I
+	public static final field GestureThresholdActivate I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/HapticCodes;
+	public static final field LongPress I
+	public static final field Reject I
+	public static final field SegmentFrequentTick I
+	public static final field SegmentTick I
+	public static final field TextHandleMove I
+	public static final field ToggleOff I
+	public static final field ToggleOn I
+	public static final field VirtualKey I
+}
+
+public final class dev/keliver/compose/ui/platform/PlatformRemoteMembers {
+	public static final field $stable I
+	public static final field HideKeyboard I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/PlatformRemoteMembers;
+	public static final field OpenUri I
+	public static final field PerformHapticFeedback I
+	public static final field SetClipboardText I
+	public static final field ShowKeyboard I
 }
 
 public final class dev/keliver/compose/ui/semantics/Role {

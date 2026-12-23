@@ -699,6 +699,7 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraNestedScroll (Ldev/keliver/Modifier;Ljava/lang/String;)Ldev/keliver/Modifier;
 	public static final fun extraOnFocusChanged (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
 	public static final fun extraOnFocusEvent (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
+	public static final fun extraPlatformCommands (Ldev/keliver/Modifier;Ldev/keliver/compose/remote/RemoteObjectWire;I)Ldev/keliver/Modifier;
 	public static final fun extraPress (Ldev/keliver/Modifier;II)Ldev/keliver/Modifier;
 	public static final fun extraProgressSemantics (Ldev/keliver/Modifier;FFFIZ)Ldev/keliver/Modifier;
 	public static final fun extraRevealBack (Ldev/keliver/Modifier;Z)Ldev/keliver/Modifier;
@@ -782,6 +783,7 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static synthetic fun genWrapContentSize1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment;ZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genWrapContentWidth1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Horizontal;Z)Ldev/keliver/Modifier;
 	public static synthetic fun genWrapContentWidth1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Horizontal;ZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genZIndex1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/extras/PressKt {
@@ -1998,6 +2000,15 @@ public final class dev/keliver/compose/material3/SnackbarData {
 	public static final field $stable I
 }
 
+public final class dev/keliver/compose/material3/SnackbarDuration : java/lang/Enum {
+	public static final field Indefinite Ldev/keliver/compose/material3/SnackbarDuration;
+	public static final field Long Ldev/keliver/compose/material3/SnackbarDuration;
+	public static final field Short Ldev/keliver/compose/material3/SnackbarDuration;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/SnackbarDuration;
+	public static fun values ()[Ldev/keliver/compose/material3/SnackbarDuration;
+}
+
 public final class dev/keliver/compose/material3/SnackbarHostState {
 	public static final field $stable I
 	public fun <init> ()V
@@ -2006,9 +2017,9 @@ public final class dev/keliver/compose/material3/SnackbarHostState {
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun showSnackbar (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun showSnackbar (Ljava/lang/String;Ljava/lang/String;ZLdev/keliver/compose/material3/SnackbarDuration;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun showSnackbar ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun showSnackbar$default (Ldev/keliver/compose/material3/SnackbarHostState;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun showSnackbar$default (Ldev/keliver/compose/material3/SnackbarHostState;Ljava/lang/String;Ljava/lang/String;ZLdev/keliver/compose/material3/SnackbarDuration;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun showSnackbar$default (Ldev/keliver/compose/material3/SnackbarHostState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
 }
 
@@ -2264,6 +2275,10 @@ public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshStat
 	public final fun snapTo (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/compose/ui/GeneratedKt {
+	public static final fun zIndex (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
+}
+
 public final class dev/keliver/compose/ui/autofill/ContentTypeModifierKt {
 	public static final fun contentType (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/ui/autofill/ContentType;)Ldev/keliver/Modifier;
 }
@@ -2417,6 +2432,38 @@ public final class dev/keliver/compose/ui/graphics/RecordedGraphicsLayerKt {
 	public static final fun graphicsLayer-9O4LS8M (Ldev/keliver/Modifier;FFFFFFFFFFLdev/keliver/calls/compose/ui/graphics/TransformOrigin;Ldev/keliver/compose/ui/graphics/Shape;ZJJLdev/keliver/calls/compose/ui/graphics/CompositingStrategy;ILdev/keliver/compose/ui/graphics/ColorFilter;Landroidx/compose/runtime/Composer;III)Ldev/keliver/Modifier;
 }
 
+public abstract interface class dev/keliver/compose/ui/hapticfeedback/HapticFeedback {
+	public abstract fun performHapticFeedback-LNxGmBM (I)V
+}
+
+public final class dev/keliver/compose/ui/hapticfeedback/HapticFeedbackType {
+	public static final field Companion Ldev/keliver/compose/ui/hapticfeedback/HapticFeedbackType$Companion;
+	public static final synthetic fun box-impl (I)Ldev/keliver/compose/ui/hapticfeedback/HapticFeedbackType;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class dev/keliver/compose/ui/hapticfeedback/HapticFeedbackType$Companion {
+	public final fun getConfirm-Ja6B15c ()I
+	public final fun getContextClick-Ja6B15c ()I
+	public final fun getGestureEnd-Ja6B15c ()I
+	public final fun getGestureThresholdActivate-Ja6B15c ()I
+	public final fun getLongPress-Ja6B15c ()I
+	public final fun getReject-Ja6B15c ()I
+	public final fun getSegmentFrequentTick-Ja6B15c ()I
+	public final fun getSegmentTick-Ja6B15c ()I
+	public final fun getTextHandleMove-Ja6B15c ()I
+	public final fun getToggleOff-Ja6B15c ()I
+	public final fun getToggleOn-Ja6B15c ()I
+	public final fun getVirtualKey-Ja6B15c ()I
+}
+
 public final class dev/keliver/compose/ui/input/nestedscroll/HostNestedScrollConnection : dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;)V
@@ -2515,14 +2562,76 @@ public final class dev/keliver/compose/ui/layout/MeasurePolicy {
 	public static final field $stable I
 }
 
+public final class dev/keliver/compose/ui/platform/ClipEntry {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/platform/ClipEntry$Companion;
+}
+
+public final class dev/keliver/compose/ui/platform/ClipEntry$Companion {
+}
+
+public abstract interface class dev/keliver/compose/ui/platform/Clipboard {
+	public fun getClipEntry (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun setClipEntry (Ldev/keliver/compose/ui/platform/ClipEntry;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/keliver/compose/ui/platform/ClipboardManager {
+	public fun getText ()Ljava/lang/Void;
+	public fun hasText ()Ljava/lang/Void;
+	public abstract fun setText (Ldev/keliver/compose/ui/text/AnnotatedString;)V
+}
+
+public final class dev/keliver/compose/ui/platform/LocalClipboard {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalClipboard;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/platform/Clipboard;
+}
+
+public final class dev/keliver/compose/ui/platform/LocalClipboardManager {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalClipboardManager;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/platform/ClipboardManager;
+}
+
 public final class dev/keliver/compose/ui/platform/LocalFocusManager {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalFocusManager;
 	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/focus/FocusManager;
 }
 
+public final class dev/keliver/compose/ui/platform/LocalHapticFeedback {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalHapticFeedback;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/hapticfeedback/HapticFeedback;
+}
+
+public final class dev/keliver/compose/ui/platform/LocalSoftwareKeyboardController {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalSoftwareKeyboardController;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/platform/SoftwareKeyboardController;
+}
+
+public final class dev/keliver/compose/ui/platform/LocalUriHandler {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalUriHandler;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/platform/UriHandler;
+}
+
+public final class dev/keliver/compose/ui/platform/PlatformLocalsKt {
+	public static final fun withPlainText (Ldev/keliver/compose/ui/platform/ClipEntry$Companion;Ljava/lang/String;)Ldev/keliver/compose/ui/platform/ClipEntry;
+}
+
+public abstract interface class dev/keliver/compose/ui/platform/SoftwareKeyboardController {
+	public abstract fun hide ()V
+	public abstract fun show ()V
+}
+
 public final class dev/keliver/compose/ui/platform/TestTagKt {
 	public static final fun testTag (Ldev/keliver/Modifier;Ljava/lang/String;)Ldev/keliver/Modifier;
+}
+
+public abstract interface class dev/keliver/compose/ui/platform/UriHandler {
+	public abstract fun openUri (Ljava/lang/String;)V
 }
 
 public final class dev/keliver/compose/ui/semantics/CustomAccessibilityAction {

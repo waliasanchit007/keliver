@@ -39,6 +39,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraOnFocusChanged (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraOnFocusChanged;)V
 	public synthetic fun ExtraOnFocusEvent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
 	public fun ExtraOnFocusEvent (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
+	public synthetic fun ExtraPlatformCommands (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPlatformCommands;)V
+	public fun ExtraPlatformCommands (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraPlatformCommands;)V
 	public synthetic fun ExtraPress (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public fun ExtraPress (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public synthetic fun ExtraProgressSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
@@ -307,6 +309,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenWrapContentSize1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenWrapContentSize1;)V
 	public synthetic fun GenWrapContentWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWrapContentWidth1;)V
 	public fun GenWrapContentWidth1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenWrapContentWidth1;)V
+	public synthetic fun GenZIndex1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenZIndex1;)V
+	public fun GenZIndex1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenZIndex1;)V
 }
 
 public final class dev/keliver/compose/core/composeui/ConvertersKt {

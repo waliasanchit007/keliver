@@ -128,6 +128,13 @@ abstract interface dev.keliver.compose.core.modifier/ExtraOnFocusEvent : dev.kel
         abstract fun <get-onFocusEvent>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraOnFocusEvent.onFocusEvent.<get-onFocusEvent>|<get-onFocusEvent>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraPlatformCommands : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraPlatformCommands|null[0]
+    abstract val commands // dev.keliver.compose.core.modifier/ExtraPlatformCommands.commands|{}commands[0]
+        abstract fun <get-commands>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.core.modifier/ExtraPlatformCommands.commands.<get-commands>|<get-commands>(){}[0]
+    abstract val onReport // dev.keliver.compose.core.modifier/ExtraPlatformCommands.onReport|{}onReport[0]
+        abstract fun <get-onReport>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraPlatformCommands.onReport.<get-onReport>|<get-onReport>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraPress : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraPress|null[0]
     abstract val onCancel // dev.keliver.compose.core.modifier/ExtraPress.onCancel|{}onCancel[0]
         abstract fun <get-onCancel>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraPress.onCancel.<get-onCancel>|<get-onCancel>(){}[0]
@@ -737,4 +744,9 @@ abstract interface dev.keliver.compose.core.modifier/GenWrapContentWidth1 : dev.
         abstract fun <get-align>(): dev.keliver.compose.ui/Alignment.Horizontal // dev.keliver.compose.core.modifier/GenWrapContentWidth1.align.<get-align>|<get-align>(){}[0]
     abstract val unbounded // dev.keliver.compose.core.modifier/GenWrapContentWidth1.unbounded|{}unbounded[0]
         abstract fun <get-unbounded>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenWrapContentWidth1.unbounded.<get-unbounded>|<get-unbounded>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenZIndex1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenZIndex1|null[0]
+    abstract val zIndex // dev.keliver.compose.core.modifier/GenZIndex1.zIndex|{}zIndex[0]
+        abstract fun <get-zIndex>(): kotlin/Float // dev.keliver.compose.core.modifier/GenZIndex1.zIndex.<get-zIndex>|<get-zIndex>(){}[0]
 }

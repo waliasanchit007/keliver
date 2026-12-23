@@ -52,6 +52,18 @@ final enum class dev.keliver.compose.material3/DrawerValue : kotlin/Enum<dev.kel
     final fun values(): kotlin/Array<dev.keliver.compose.material3/DrawerValue> // dev.keliver.compose.material3/DrawerValue.values|values#static(){}[0]
 }
 
+final enum class dev.keliver.compose.material3/SnackbarDuration : kotlin/Enum<dev.keliver.compose.material3/SnackbarDuration> { // dev.keliver.compose.material3/SnackbarDuration|null[0]
+    enum entry Indefinite // dev.keliver.compose.material3/SnackbarDuration.Indefinite|null[0]
+    enum entry Long // dev.keliver.compose.material3/SnackbarDuration.Long|null[0]
+    enum entry Short // dev.keliver.compose.material3/SnackbarDuration.Short|null[0]
+
+    final val entries // dev.keliver.compose.material3/SnackbarDuration.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.compose.material3/SnackbarDuration> // dev.keliver.compose.material3/SnackbarDuration.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.compose.material3/SnackbarDuration // dev.keliver.compose.material3/SnackbarDuration.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.compose.material3/SnackbarDuration> // dev.keliver.compose.material3/SnackbarDuration.values|values#static(){}[0]
+}
+
 final enum class dev.keliver.compose.material3/SnackbarResult : kotlin/Enum<dev.keliver.compose.material3/SnackbarResult> { // dev.keliver.compose.material3/SnackbarResult|null[0]
     enum entry ActionPerformed // dev.keliver.compose.material3/SnackbarResult.ActionPerformed|null[0]
     enum entry Dismissed // dev.keliver.compose.material3/SnackbarResult.Dismissed|null[0]
@@ -323,9 +335,33 @@ abstract interface dev.keliver.compose.ui.focus/FocusState { // dev.keliver.comp
         abstract fun <get-isFocused>(): kotlin/Boolean // dev.keliver.compose.ui.focus/FocusState.isFocused.<get-isFocused>|<get-isFocused>(){}[0]
 }
 
+abstract interface dev.keliver.compose.ui.hapticfeedback/HapticFeedback { // dev.keliver.compose.ui.hapticfeedback/HapticFeedback|null[0]
+    abstract fun performHapticFeedback(dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType) // dev.keliver.compose.ui.hapticfeedback/HapticFeedback.performHapticFeedback|performHapticFeedback(dev.keliver.compose.ui.hapticfeedback.HapticFeedbackType){}[0]
+}
+
 abstract interface dev.keliver.compose.ui.input.nestedscroll/NestedScrollConnection { // dev.keliver.compose.ui.input.nestedscroll/NestedScrollConnection|null[0]
     open fun onPostScroll(androidx.compose.ui.geometry/Offset, androidx.compose.ui.geometry/Offset, dev.keliver.compose.ui.input.nestedscroll/NestedScrollSource): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.input.nestedscroll/NestedScrollConnection.onPostScroll|onPostScroll(androidx.compose.ui.geometry.Offset;androidx.compose.ui.geometry.Offset;dev.keliver.compose.ui.input.nestedscroll.NestedScrollSource){}[0]
     open fun onPreScroll(androidx.compose.ui.geometry/Offset, dev.keliver.compose.ui.input.nestedscroll/NestedScrollSource): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.input.nestedscroll/NestedScrollConnection.onPreScroll|onPreScroll(androidx.compose.ui.geometry.Offset;dev.keliver.compose.ui.input.nestedscroll.NestedScrollSource){}[0]
+}
+
+abstract interface dev.keliver.compose.ui.platform/Clipboard { // dev.keliver.compose.ui.platform/Clipboard|null[0]
+    abstract suspend fun setClipEntry(dev.keliver.compose.ui.platform/ClipEntry?) // dev.keliver.compose.ui.platform/Clipboard.setClipEntry|setClipEntry(dev.keliver.compose.ui.platform.ClipEntry?){}[0]
+    open suspend fun getClipEntry(): kotlin/Nothing // dev.keliver.compose.ui.platform/Clipboard.getClipEntry|getClipEntry(){}[0]
+}
+
+abstract interface dev.keliver.compose.ui.platform/ClipboardManager { // dev.keliver.compose.ui.platform/ClipboardManager|null[0]
+    abstract fun setText(dev.keliver.compose.ui.text/AnnotatedString) // dev.keliver.compose.ui.platform/ClipboardManager.setText|setText(dev.keliver.compose.ui.text.AnnotatedString){}[0]
+    open fun getText(): kotlin/Nothing // dev.keliver.compose.ui.platform/ClipboardManager.getText|getText(){}[0]
+    open fun hasText(): kotlin/Nothing // dev.keliver.compose.ui.platform/ClipboardManager.hasText|hasText(){}[0]
+}
+
+abstract interface dev.keliver.compose.ui.platform/SoftwareKeyboardController { // dev.keliver.compose.ui.platform/SoftwareKeyboardController|null[0]
+    abstract fun hide() // dev.keliver.compose.ui.platform/SoftwareKeyboardController.hide|hide(){}[0]
+    abstract fun show() // dev.keliver.compose.ui.platform/SoftwareKeyboardController.show|show(){}[0]
+}
+
+abstract interface dev.keliver.compose.ui.platform/UriHandler { // dev.keliver.compose.ui.platform/UriHandler|null[0]
+    abstract fun openUri(kotlin/String) // dev.keliver.compose.ui.platform/UriHandler.openUri|openUri(kotlin.String){}[0]
 }
 
 final class <#A: kotlin/Any?> dev.keliver.compose.foundation.gestures/AnchoredDraggableState { // dev.keliver.compose.foundation.gestures/AnchoredDraggableState|null[0]
@@ -892,7 +928,7 @@ final class dev.keliver.compose.material3/SnackbarHostState { // dev.keliver.com
 
     final fun onHostReport(dev.keliver.compose.remote/RemoteReport) // dev.keliver.compose.material3/SnackbarHostState.onHostReport|onHostReport(dev.keliver.compose.remote.RemoteReport){}[0]
     final fun showSnackbar(kotlin/Array<out kotlin/Any?>..., kotlin/Any? = ...): kotlin/Nothing // dev.keliver.compose.material3/SnackbarHostState.showSnackbar|showSnackbar(kotlin.Array<out|kotlin.Any?>...;kotlin.Any?){}[0]
-    final suspend fun showSnackbar(kotlin/String, kotlin/String? = ..., kotlin/Boolean = ...): dev.keliver.compose.material3/SnackbarResult // dev.keliver.compose.material3/SnackbarHostState.showSnackbar|showSnackbar(kotlin.String;kotlin.String?;kotlin.Boolean){}[0]
+    final suspend fun showSnackbar(kotlin/String, kotlin/String? = ..., kotlin/Boolean = ..., dev.keliver.compose.material3/SnackbarDuration = ...): dev.keliver.compose.material3/SnackbarResult // dev.keliver.compose.material3/SnackbarHostState.showSnackbar|showSnackbar(kotlin.String;kotlin.String?;kotlin.Boolean;dev.keliver.compose.material3.SnackbarDuration){}[0]
 }
 
 final class dev.keliver.compose.material3/SwipeToDismissBoxState { // dev.keliver.compose.material3/SwipeToDismissBoxState|null[0]
@@ -1113,6 +1149,10 @@ final class dev.keliver.compose.ui.layout/LayoutCoordinates { // dev.keliver.com
 
 final class dev.keliver.compose.ui.layout/MeasurePolicy // dev.keliver.compose.ui.layout/MeasurePolicy|null[0]
 
+final class dev.keliver.compose.ui.platform/ClipEntry { // dev.keliver.compose.ui.platform/ClipEntry|null[0]
+    final object Companion // dev.keliver.compose.ui.platform/ClipEntry.Companion|null[0]
+}
+
 final class dev.keliver.compose.ui.semantics/CustomAccessibilityAction { // dev.keliver.compose.ui.semantics/CustomAccessibilityAction|null[0]
     constructor <init>(kotlin/String, kotlin/Function0<kotlin/Boolean>) // dev.keliver.compose.ui.semantics/CustomAccessibilityAction.<init>|<init>(kotlin.String;kotlin.Function0<kotlin.Boolean>){}[0]
 
@@ -1159,6 +1199,39 @@ final class dev.keliver.compose.ui.text.input/TextFieldValue { // dev.keliver.co
 }
 
 final class dev.keliver.compose.ui.text/TextLayoutResult // dev.keliver.compose.ui.text/TextLayoutResult|null[0]
+
+final value class dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType { // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion|null[0]
+        final val Confirm // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.Confirm|{}Confirm[0]
+            final fun <get-Confirm>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.Confirm.<get-Confirm>|<get-Confirm>(){}[0]
+        final val ContextClick // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.ContextClick|{}ContextClick[0]
+            final fun <get-ContextClick>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.ContextClick.<get-ContextClick>|<get-ContextClick>(){}[0]
+        final val GestureEnd // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.GestureEnd|{}GestureEnd[0]
+            final fun <get-GestureEnd>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.GestureEnd.<get-GestureEnd>|<get-GestureEnd>(){}[0]
+        final val GestureThresholdActivate // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.GestureThresholdActivate|{}GestureThresholdActivate[0]
+            final fun <get-GestureThresholdActivate>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.GestureThresholdActivate.<get-GestureThresholdActivate>|<get-GestureThresholdActivate>(){}[0]
+        final val LongPress // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.LongPress|{}LongPress[0]
+            final fun <get-LongPress>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.LongPress.<get-LongPress>|<get-LongPress>(){}[0]
+        final val Reject // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.Reject|{}Reject[0]
+            final fun <get-Reject>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.Reject.<get-Reject>|<get-Reject>(){}[0]
+        final val SegmentFrequentTick // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.SegmentFrequentTick|{}SegmentFrequentTick[0]
+            final fun <get-SegmentFrequentTick>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.SegmentFrequentTick.<get-SegmentFrequentTick>|<get-SegmentFrequentTick>(){}[0]
+        final val SegmentTick // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.SegmentTick|{}SegmentTick[0]
+            final fun <get-SegmentTick>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.SegmentTick.<get-SegmentTick>|<get-SegmentTick>(){}[0]
+        final val TextHandleMove // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.TextHandleMove|{}TextHandleMove[0]
+            final fun <get-TextHandleMove>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.TextHandleMove.<get-TextHandleMove>|<get-TextHandleMove>(){}[0]
+        final val ToggleOff // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.ToggleOff|{}ToggleOff[0]
+            final fun <get-ToggleOff>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.ToggleOff.<get-ToggleOff>|<get-ToggleOff>(){}[0]
+        final val ToggleOn // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.ToggleOn|{}ToggleOn[0]
+            final fun <get-ToggleOn>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.ToggleOn.<get-ToggleOn>|<get-ToggleOn>(){}[0]
+        final val VirtualKey // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.VirtualKey|{}VirtualKey[0]
+            final fun <get-VirtualKey>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.VirtualKey.<get-VirtualKey>|<get-VirtualKey>(){}[0]
+    }
+}
 
 final value class dev.keliver.compose.ui.input.nestedscroll/NestedScrollSource { // dev.keliver.compose.ui.input.nestedscroll/NestedScrollSource|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.input.nestedscroll/NestedScrollSource.equals|equals(kotlin.Any?){}[0]
@@ -1349,9 +1422,34 @@ final object dev.keliver.compose.ui.focus/FocusRequesterFactory { // dev.keliver
     final fun component9(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component9|component9(){}[0]
 }
 
+final object dev.keliver.compose.ui.platform/LocalClipboard { // dev.keliver.compose.ui.platform/LocalClipboard|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalClipboard.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.platform/Clipboard // dev.keliver.compose.ui.platform/LocalClipboard.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object dev.keliver.compose.ui.platform/LocalClipboardManager { // dev.keliver.compose.ui.platform/LocalClipboardManager|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalClipboardManager.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.platform/ClipboardManager // dev.keliver.compose.ui.platform/LocalClipboardManager.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
 final object dev.keliver.compose.ui.platform/LocalFocusManager { // dev.keliver.compose.ui.platform/LocalFocusManager|null[0]
     final val current // dev.keliver.compose.ui.platform/LocalFocusManager.current|{}current[0]
         final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.focus/FocusManager // dev.keliver.compose.ui.platform/LocalFocusManager.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object dev.keliver.compose.ui.platform/LocalHapticFeedback { // dev.keliver.compose.ui.platform/LocalHapticFeedback|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalHapticFeedback.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.hapticfeedback/HapticFeedback // dev.keliver.compose.ui.platform/LocalHapticFeedback.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object dev.keliver.compose.ui.platform/LocalSoftwareKeyboardController { // dev.keliver.compose.ui.platform/LocalSoftwareKeyboardController|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalSoftwareKeyboardController.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.platform/SoftwareKeyboardController? // dev.keliver.compose.ui.platform/LocalSoftwareKeyboardController.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object dev.keliver.compose.ui.platform/LocalUriHandler { // dev.keliver.compose.ui.platform/LocalUriHandler|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalUriHandler.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.platform/UriHandler // dev.keliver.compose.ui.platform/LocalUriHandler.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 final const val dev.keliver.compose.extras/PRESS_HOST_FEATURE // dev.keliver.compose.extras/PRESS_HOST_FEATURE|{}PRESS_HOST_FEATURE[0]
@@ -1501,7 +1599,6 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_ShortNavig
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SliderPositions$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderPositions$stableprop|#static{}dev_keliver_compose_material3_SliderPositions$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SliderState$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderState$stableprop|#static{}dev_keliver_compose_material3_SliderState$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarData$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarData$stableprop|#static{}dev_keliver_compose_material3_SnackbarData$stableprop[0]
-final val dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDuration$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDuration$stableprop|#static{}dev_keliver_compose_material3_SnackbarDuration$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarHostState$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarHostState$stableprop|#static{}dev_keliver_compose_material3_SnackbarHostState$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxDefaults$stableprop|#static{}dev_keliver_compose_material3_SwipeToDismissBoxDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxState$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxState$stableprop|#static{}dev_keliver_compose_material3_SwipeToDismissBoxState$stableprop[0]
@@ -1596,7 +1693,13 @@ final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_FrameR
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop|#static{}dev_keliver_compose_ui_platform_InspectableModifier$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop|#static{}dev_keliver_compose_ui_platform_InspectorInfo$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop|#static{}dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboard$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboard$stableprop|#static{}dev_keliver_compose_ui_platform_LocalClipboard$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboardManager$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboardManager$stableprop|#static{}dev_keliver_compose_ui_platform_LocalClipboardManager$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop|#static{}dev_keliver_compose_ui_platform_LocalFocusManager$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalHapticFeedback$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalHapticFeedback$stableprop|#static{}dev_keliver_compose_ui_platform_LocalHapticFeedback$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalSoftwareKeyboardController$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalSoftwareKeyboardController$stableprop|#static{}dev_keliver_compose_ui_platform_LocalSoftwareKeyboardController$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalUriHandler$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalUriHandler$stableprop|#static{}dev_keliver_compose_ui_platform_LocalUriHandler$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformHolder_Claim$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformHolder_Claim$stableprop|#static{}dev_keliver_compose_ui_platform_PlatformHolder_Claim$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop|#static{}dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop|#static{}dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop|#static{}dev_keliver_compose_ui_platform_ValueElement$stableprop[0]
@@ -1700,6 +1803,7 @@ final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.
 final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.ui.layout/positionInParent(): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.layout/positionInParent|positionInParent@dev.keliver.compose.ui.layout.LayoutCoordinates(){}[0]
 final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.ui.layout/positionInRoot(): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.layout/positionInRoot|positionInRoot@dev.keliver.compose.ui.layout.LayoutCoordinates(){}[0]
 final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.ui.layout/positionInWindow(): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.layout/positionInWindow|positionInWindow@dev.keliver.compose.ui.layout.LayoutCoordinates(){}[0]
+final fun (dev.keliver.compose.ui.platform/ClipEntry.Companion).dev.keliver.compose.ui.platform/withPlainText(kotlin/String): dev.keliver.compose.ui.platform/ClipEntry // dev.keliver.compose.ui.platform/withPlainText|withPlainText@dev.keliver.compose.ui.platform.ClipEntry.Companion(kotlin.String){}[0]
 final fun (dev.keliver.compose.ui.text.input/TextFieldValue).dev.keliver.compose.ui.text.input/getSelectedText(): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text.input/getSelectedText|getSelectedText@dev.keliver.compose.ui.text.input.TextFieldValue(){}[0]
 final fun (dev.keliver.compose.ui.text.input/TextFieldValue).dev.keliver.compose.ui.text.input/getTextAfterSelection(kotlin/Int): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text.input/getTextAfterSelection|getTextAfterSelection@dev.keliver.compose.ui.text.input.TextFieldValue(kotlin.Int){}[0]
 final fun (dev.keliver.compose.ui.text.input/TextFieldValue).dev.keliver.compose.ui.text.input/getTextBeforeSelection(kotlin/Int): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text.input/getTextBeforeSelection|getTextBeforeSelection@dev.keliver.compose.ui.text.input.TextFieldValue(kotlin.Int){}[0]
@@ -1722,6 +1826,7 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraGraphicsL
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraNestedScroll(kotlin/String): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraNestedScroll|extraNestedScroll@dev.keliver.Modifier(kotlin.String){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraOnFocusChanged(kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraOnFocusChanged|extraOnFocusChanged@dev.keliver.Modifier(kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraOnFocusEvent(kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraOnFocusEvent|extraOnFocusEvent@dev.keliver.Modifier(kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraPlatformCommands(dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraPlatformCommands|extraPlatformCommands@dev.keliver.Modifier(dev.keliver.compose.remote.RemoteObjectWire;kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraPress(kotlin/Int, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraPress|extraPress@dev.keliver.Modifier(kotlin.Int;kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraProgressSemantics(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraProgressSemantics|extraProgressSemantics@dev.keliver.Modifier(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraRevealBack(kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraRevealBack|extraRevealBack@dev.keliver.Modifier(kotlin.Boolean){}[0]
@@ -1791,6 +1896,7 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genWidthIn1(de
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genWrapContentHeight1(dev.keliver.compose.ui/Alignment.Vertical, kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/genWrapContentHeight1|genWrapContentHeight1@dev.keliver.Modifier(dev.keliver.compose.ui.Alignment.Vertical;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genWrapContentSize1(dev.keliver.compose.ui/Alignment, kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/genWrapContentSize1|genWrapContentSize1@dev.keliver.Modifier(dev.keliver.compose.ui.Alignment;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genWrapContentWidth1(dev.keliver.compose.ui/Alignment.Horizontal, kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/genWrapContentWidth1|genWrapContentWidth1@dev.keliver.Modifier(dev.keliver.compose.ui.Alignment.Horizontal;kotlin.Boolean){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genZIndex1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/genZIndex1|genZIndex1@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.extras/pressSignal(kotlin/Function0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.extras/pressSignal|pressSignal@dev.keliver.Modifier(kotlin.Function0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation.gestures/draggable(dev.keliver.compose.foundation.gestures/DraggableState, dev.keliver.compose.foundation.gestures/Orientation, kotlin/Boolean = ..., dev.keliver.compose.foundation.interaction/MutableInteractionSource? = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction2<kotlinx.coroutines/CoroutineScope, androidx.compose.ui.geometry/Offset, kotlin/Unit> = ..., kotlin.coroutines/SuspendFunction2<kotlinx.coroutines/CoroutineScope, kotlin/Float, kotlin/Unit> = ..., kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.gestures/draggable|draggable@dev.keliver.Modifier(dev.keliver.compose.foundation.gestures.DraggableState;dev.keliver.compose.foundation.gestures.Orientation;kotlin.Boolean;dev.keliver.compose.foundation.interaction.MutableInteractionSource?;kotlin.Boolean;kotlin.coroutines.SuspendFunction2<kotlinx.coroutines.CoroutineScope,androidx.compose.ui.geometry.Offset,kotlin.Unit>;kotlin.coroutines.SuspendFunction2<kotlinx.coroutines.CoroutineScope,kotlin.Float,kotlin.Unit>;kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation.gestures/scrollable(dev.keliver.compose.foundation/ScrollState, dev.keliver.compose.foundation.gestures/Orientation, dev.keliver.compose.foundation/OverscrollEffect?, kotlin/Boolean = ..., kotlin/Boolean = ..., dev.keliver.compose.foundation.gestures/FlingBehavior? = ..., dev.keliver.compose.foundation.interaction/MutableInteractionSource? = ..., kotlin/Any? = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.gestures/scrollable|scrollable@dev.keliver.Modifier(dev.keliver.compose.foundation.ScrollState;dev.keliver.compose.foundation.gestures.Orientation;dev.keliver.compose.foundation.OverscrollEffect?;kotlin.Boolean;kotlin.Boolean;dev.keliver.compose.foundation.gestures.FlingBehavior?;dev.keliver.compose.foundation.interaction.MutableInteractionSource?;kotlin.Any?){}[0]
@@ -1891,6 +1997,7 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.ui.layout/onVisibilityChang
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.platform/testTag(kotlin/String): dev.keliver/Modifier // dev.keliver.compose.ui.platform/testTag|testTag@dev.keliver.Modifier(kotlin.String){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.semantics/clearAndSetSemantics(kotlin/Function1<dev.keliver.calls.compose.ui.semantics/SemanticsPropertyReceiver, kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.ui.semantics/clearAndSetSemantics|clearAndSetSemantics@dev.keliver.Modifier(kotlin.Function1<dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver,kotlin.Unit>){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.semantics/semantics(kotlin/Boolean = ..., kotlin/Function1<dev.keliver.calls.compose.ui.semantics/SemanticsPropertyReceiver, kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.ui.semantics/semantics|semantics@dev.keliver.Modifier(kotlin.Boolean;kotlin.Function1<dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver,kotlin.Unit>){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.ui/zIndex(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.ui/zIndex|zIndex@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun <#A: kotlin/Any> dev.keliver.compose.foundation.gestures/DraggableAnchors(kotlin/Function1<dev.keliver.compose.foundation.gestures/DraggableAnchorsConfig<#A>, kotlin/Unit>): dev.keliver.compose.foundation.gestures/DraggableAnchors<#A> // dev.keliver.compose.foundation.gestures/DraggableAnchors|DraggableAnchors(kotlin.Function1<dev.keliver.compose.foundation.gestures.DraggableAnchorsConfig<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any?> (dev.keliver/Modifier).dev.keliver.compose.foundation.gestures/anchoredDraggable(dev.keliver.compose.foundation.gestures/AnchoredDraggableState<#A>, dev.keliver.compose.foundation.gestures/Orientation, kotlin/Boolean = ..., dev.keliver.compose.foundation.interaction/MutableInteractionSource? = ..., dev.keliver.compose.foundation/OverscrollEffect? = ..., dev.keliver.compose.foundation.gestures/AnchoredFlingBehavior<#A>): dev.keliver/Modifier // dev.keliver.compose.foundation.gestures/anchoredDraggable|anchoredDraggable@dev.keliver.Modifier(dev.keliver.compose.foundation.gestures.AnchoredDraggableState<0:0>;dev.keliver.compose.foundation.gestures.Orientation;kotlin.Boolean;dev.keliver.compose.foundation.interaction.MutableInteractionSource?;dev.keliver.compose.foundation.OverscrollEffect?;dev.keliver.compose.foundation.gestures.AnchoredFlingBehavior<0:0>){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> (dev.keliver/Modifier).dev.keliver.compose.foundation.gestures/anchoredDraggable(dev.keliver.compose.foundation.gestures/AnchoredDraggableState<#A>, dev.keliver.compose.foundation.gestures/Orientation, kotlin/Boolean = ..., dev.keliver.compose.foundation.interaction/MutableInteractionSource? = ..., dev.keliver.compose.foundation/OverscrollEffect? = ..., dev.keliver.compose.foundation.gestures/FlingBehavior? = ...): dev.keliver/Modifier // dev.keliver.compose.foundation.gestures/anchoredDraggable|anchoredDraggable@dev.keliver.Modifier(dev.keliver.compose.foundation.gestures.AnchoredDraggableState<0:0>;dev.keliver.compose.foundation.gestures.Orientation;kotlin.Boolean;dev.keliver.compose.foundation.interaction.MutableInteractionSource?;dev.keliver.compose.foundation.OverscrollEffect?;dev.keliver.compose.foundation.gestures.FlingBehavior?){0§<kotlin.Any?>}[0]
@@ -2431,7 +2538,6 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ShortNavig
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SliderPositions$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderPositions$stableprop_getter|dev_keliver_compose_material3_SliderPositions$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SliderState$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SliderState$stableprop_getter|dev_keliver_compose_material3_SliderState$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarData$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarData$stableprop_getter|dev_keliver_compose_material3_SnackbarData$stableprop_getter(){}[0]
-final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDuration$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarDuration$stableprop_getter|dev_keliver_compose_material3_SnackbarDuration$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarHostState$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SnackbarHostState$stableprop_getter|dev_keliver_compose_material3_SnackbarHostState$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxDefaults$stableprop_getter|dev_keliver_compose_material3_SwipeToDismissBoxDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxState$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_SwipeToDismissBoxState$stableprop_getter|dev_keliver_compose_material3_SwipeToDismissBoxState$stableprop_getter(){}[0]
@@ -2534,7 +2640,13 @@ final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_FrameR
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop_getter|dev_keliver_compose_ui_platform_InspectableModifier$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop_getter|dev_keliver_compose_ui_platform_InspectorInfo$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter|dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboard$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboard$stableprop_getter|dev_keliver_compose_ui_platform_LocalClipboard$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboardManager$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalClipboardManager$stableprop_getter|dev_keliver_compose_ui_platform_LocalClipboardManager$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter|dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalHapticFeedback$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalHapticFeedback$stableprop_getter|dev_keliver_compose_ui_platform_LocalHapticFeedback$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalSoftwareKeyboardController$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalSoftwareKeyboardController$stableprop_getter|dev_keliver_compose_ui_platform_LocalSoftwareKeyboardController$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalUriHandler$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalUriHandler$stableprop_getter|dev_keliver_compose_ui_platform_LocalUriHandler$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformHolder_Claim$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformHolder_Claim$stableprop_getter|dev_keliver_compose_ui_platform_PlatformHolder_Claim$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter|dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter|dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop_getter|dev_keliver_compose_ui_platform_ValueElement$stableprop_getter(){}[0]

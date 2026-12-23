@@ -206,6 +206,21 @@ class ExtrasLockTest {
     assertEquals(7, checkedIn.modifiers.getValue("520").since)
   }
 
+  /**
+   * The platform locals (design §45.8): one new modifier (522) at extras level 9, whose two members have no default (a new entry is
+   * not a late field: no older bundle's modifier of this tag exists), so nothing level 8 locked moved.
+   */
+  @Test fun thePlatformCommandsAreLockedAtLevelNine() {
+    historyUpTo(9)
+    assertTrue(checkedIn.level >= 9)
+    val m = checkedIn.modifiers.getValue("522")
+    assertEquals("ExtraPlatformCommands", m.name)
+    assertEquals(9, m.since)
+    assertEquals("dev.keliver.compose.remote.RemoteObjectWire", m.members.getValue("property:commands").type)
+    assertEquals("kotlin.Int", m.members.getValue("property:onReport").type)
+    assertEquals(8, checkedIn.modifiers.getValue("521").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)
