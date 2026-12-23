@@ -31,6 +31,19 @@ zipline {
   }
 }
 
+// NF5 B1's guest code lives in keliver-compose-bench/src/b1Guest since MS4-40 S2, on the core group; this build still
+// links the prototype's gate A artifacts until S3 repoints it, so the same text is copied with the group's names.
+val b1GuestOnGatea = tasks.register<Sync>("b1GuestOnGatea") {
+  from(rootDir.resolve("../keliver-compose-bench/src/b1Guest/kotlin"))
+  filter {
+    it.replace("dev.keliver.compose.core.widget.", "dev.keliver.compose.gatea.widget.")
+      .replace("dev.keliver.compose.core.compose.", "dev.keliver.compose.gatea.compose.")
+      .replace("KeliverComposeCoreWidgetFactoryOwner", "KeliverComposeGateAWidgetFactoryOwner")
+      .replace("KeliverComposeCore.", "KeliverComposeGateA.")
+  }
+  into(layout.buildDirectory.dir("b1Guest/kotlin"))
+}
+
 kotlin {
   jvm()
   js {
@@ -55,7 +68,7 @@ kotlin {
     }
     val jsMain by getting {
       // NF5 B1's spike guest code (EntryComposition), for the A12 kit (B1Kit.kt; docs/nf5-b1/README.md).
-      kotlin.srcDir(rootDir.resolve("../keliver-compose-gatea-composeui/src/b1Guest/kotlin"))
+      kotlin.srcDir(b1GuestOnGatea)
       dependencies {
         implementation(libs.keliver.compose)
         implementation(libs.keliver.treehouse.guest)

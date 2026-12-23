@@ -8,9 +8,9 @@
 #   bash scripts/keliver-nf5-b1-ios-sim.sh --analyse-only --out DIR     (re-runs only the table on DIR)
 #
 # What it does, from this checkout, prototype modules only (nothing is published):
-#   1. builds the guest profile's production bundle (keliver-compose-gatea-profile, B1's shells and
+#   1. builds the guest profile's production bundle (keliver-compose-bench, B1's shells and
 #      sections, Zipline QuickJS 2026 fork, Long as BigInt) and the Kotlin/Native executable
-#      keliver-compose-gatea-profile-ios (-Pkeliver.guestProfile), release;
+#      keliver-compose-bench-ios (-Pkeliver.guestProfile), release;
 #   2. CREATES a simulator (the newest iOS runtime, an iPhone), boots it;
 #   3. N times (default 3), one after the other (odd rounds Mac first, even rounds simulator first):
 #        mac-rK     the Mac's JVM harness (`profileQuickJs b1=1`, then `b1sec=1`): the cases of
@@ -150,14 +150,14 @@ if [ "$BUILD" = 1 ]; then
   echo "$NAME: building the guest bundle and the native executable (Gradle; log in $OUT/logs/gradle.log)"
   # shellcheck disable=SC2086
   ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS -Pkotlin.native.jvmArgs=-Xmx6g \
-      :keliver-compose-gatea-profile:compileProductionExecutableKotlinJsZipline \
-      :keliver-compose-gatea-profile-ios:linkB1RatioReleaseExecutableIosSimulatorArm64 ) > "$OUT/logs/gradle.log" 2>&1 \
+      :keliver-compose-bench:compileProductionExecutableKotlinJsZipline \
+      :keliver-compose-bench-ios:linkB1RatioReleaseExecutableIosSimulatorArm64 ) > "$OUT/logs/gradle.log" 2>&1 \
     || { grep -E '^e: |What went wrong' -A4 "$OUT/logs/gradle.log" | head -30 >&2; fail "the build failed; see $OUT/logs/gradle.log"; }
 fi
-BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gatea-profile/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
-[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gatea-profile/build/zipline"
-KEXE="$(find "$ROOT/keliver-compose-gatea-profile-ios/build/bin/iosSimulatorArm64" -type f -name '*.kexe' -path '*elease*' -not -path '*.dSYM*' | head -1)"
-[ -x "$KEXE" ] || fail "no release executable under keliver-compose-gatea-profile-ios/build/bin/iosSimulatorArm64"
+BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-bench/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
+[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-bench/build/zipline"
+KEXE="$(find "$ROOT/keliver-compose-bench-ios/build/bin/iosSimulatorArm64" -type f -name '*.kexe' -path '*elease*' -not -path '*.dSYM*' | head -1)"
+[ -x "$KEXE" ] || fail "no release executable under keliver-compose-bench-ios/build/bin/iosSimulatorArm64"
 BIN="$OUT/B1Ratio"
 cp "$KEXE" "$BIN"
 codesign --force --sign - "$BIN" >/dev/null 2>&1 || fail "ad-hoc signing $BIN failed"
@@ -184,11 +184,11 @@ SECTIONS="heavy+heavy-s2+heavy-s4+heavy-s6"
 run_mac() {
   echo "$NAME: round $1: the Mac's JVM harness (b1, then b1sec)"
   # shellcheck disable=SC2086
-  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-gatea-profile:profileQuickJs -PprofileOut="$OUT" \
+  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-bench:profileQuickJs -PprofileOut="$OUT" \
       "-PprofileArgs=b1=1,heavy=0,shells=$SHELLS,warmup=$WARMUP,iterations=$ITER,label=mac-r$1" ) > "$OUT/logs/mac-r$1.log" 2>&1 \
     || fail "Mac run $1 failed; see $OUT/logs/mac-r$1.log"
   # shellcheck disable=SC2086
-  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-gatea-profile:profileQuickJs -PprofileOut="$OUT" \
+  ( cd "$ROOT" && $GRADLE $GRADLE_FLAGS :keliver-compose-bench:profileQuickJs -PprofileOut="$OUT" \
       "-PprofileArgs=b1sec=1,shells=$SECTIONS,warmup=$WARMUP,iterations=$ITER,label=mac-sec-r$1" ) > "$OUT/logs/mac-sec-r$1.log" 2>&1 \
     || fail "Mac sections run $1 failed; see $OUT/logs/mac-sec-r$1.log"
 }
