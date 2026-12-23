@@ -468,15 +468,14 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.text.input.SetComposingRegionCommand" to "androidx.compose.ui.text.input.SetComposingRegionCommand",
     "dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand" to "androidx.compose.ui.text.input.SetComposingTextCommand",
     "dev.keliver.calls.compose.ui.text.input.SetSelectionCommand" to "androidx.compose.ui.text.input.SetSelectionCommand",
-    "dev.keliver.calls.compose.ui.text.input.TextFieldValue" to "androidx.compose.ui.text.input.TextFieldValue",
     "dev.keliver.calls.compose.ui.text.input.TransformedText" to "androidx.compose.ui.text.input.TransformedText",
     "dev.keliver.calls.compose.ui.text.input.VisualTransformation" to "androidx.compose.ui.text.input.VisualTransformation",
     "dev.keliver.calls.compose.ui.text.style.BaselineShift" to "androidx.compose.ui.text.style.BaselineShift",
     "dev.keliver.calls.compose.ui.text.style.Hyphens" to "androidx.compose.ui.text.style.Hyphens",
     "dev.keliver.calls.compose.ui.text.style.LineBreak" to "androidx.compose.ui.text.style.LineBreak",
+    "dev.keliver.calls.compose.ui.text.style.LineHeightStyle" to "androidx.compose.ui.text.style.LineHeightStyle",
   )
   private fun aliases18(): Map<String, String> = mapOf(
-    "dev.keliver.calls.compose.ui.text.style.LineHeightStyle" to "androidx.compose.ui.text.style.LineHeightStyle",
     "dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection" to "androidx.compose.ui.text.style.ResolvedTextDirection",
     "dev.keliver.calls.compose.ui.text.style.TextAlign" to "androidx.compose.ui.text.style.TextAlign",
     "dev.keliver.calls.compose.ui.text.style.TextDecoration" to "androidx.compose.ui.text.style.TextDecoration",
@@ -500,9 +499,9 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.material3.ExposedDropdownMenuAnchorType" to "androidx.compose.material3.ExposedDropdownMenuAnchorType",
     "dev.keliver.compose.material3.FabPosition" to "androidx.compose.material3.FabPosition",
     "dev.keliver.compose.material3.NavigationItemIconPosition" to "androidx.compose.material3.NavigationItemIconPosition",
+    "dev.keliver.compose.material3.TooltipAnchorPosition" to "androidx.compose.material3.TooltipAnchorPosition",
   )
   private fun aliases19(): Map<String, String> = mapOf(
-    "dev.keliver.compose.material3.TooltipAnchorPosition" to "androidx.compose.material3.TooltipAnchorPosition",
     "dev.keliver.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
     "dev.keliver.compose.ui.text.TextRange" to "androidx.compose.ui.text.TextRange",
     "dev.keliver.compose.ui.text.input.ImeAction" to "androidx.compose.ui.text.input.ImeAction",

@@ -4655,6 +4655,11 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    still replay it; no wire change). `TextRange.Zero` crosses as call 530 `{index:0}`, which the host builds as `TextRange(0)`, equal to `Zero`. `edit` is `inline` and publishes
    `startEdit`/`commitEdit`/`finishEditing` (`@PublishedApi`, Compose's names), so the freeze fixes their names and signatures, not their bodies. A text edit moves the selection
    with Compose's own `adjustTextRange` (ported line by line; a reversed selection included), checked against Compose by `TextFieldBufferMirrorTest`.
+   **`TextFieldValue` (item 6, first step):** ONE hand-written class in keliver-compose-core-compose (beside the guest's `AnnotatedString`, which values cannot see), Compose's
+   public API: `text`, `annotatedString`, `selection` and `composition` (both kept inside the text), two `copy`s, `equals`, `toString`, `getSelectedText`,
+   `getTextBeforeSelection`, `getTextAfterSelection`, `Saver` (text and selection only). It crosses as calls 647 with 530/531 (`textFieldValueWire`); the generator adopts the
+   type (`ADOPTED_GUEST_TYPES`), the call-record class and its widget alias are gone, and the lock and the host's replay are unchanged. `TextFieldValueMirrorTest` compares it
+   with Compose's over 63 cases. A value with annotations is readable but refused on the wire (loud); the widget overloads that take it are KNOWN_BUGS U76 and a ROADMAP row.
    **Still different from Compose:** (a) a `replace` range outside the text: Compose 1.12.2 does not validate it (it clamps or garbles: `replace(-1, 2, "X")` on ten characters
    edits `[0, 2)` and moves the cursor to 4; `replace(5, 11, …)` and `replace(11, 11, …)` clamp), so there is no exception type to mirror; the guest throws
    `IndexOutOfBoundsException`, loudly, and a test pins that. (b) `ExperimentalFoundationApi` is the marker only: no guest declaration carries it, so a missing `@OptIn` is

@@ -663,6 +663,9 @@ class CallRecordEmitter(
    * by the producers' shapes), and the "not passed" sentinel, a fresh instance compared by identity.
    */
   private fun adoptedGuestSupport(fq: String, order: List<Cand>, entries: Map<Cand, ValuesEntry>): String {
+    // TextFieldValue (design §45.2, item 6): the class and its encoder (`textFieldValueWire`, calls 647 with 530/531) are written by hand
+    // in keliver-compose-core-compose, beside the hand AnnotatedString it holds, which this module cannot see; nothing is generated.
+    if (fq == "androidx.compose.ui.text.input.TextFieldValue") return ""
     require(fq == "androidx.compose.ui.text.TextRange") { "adopted type $fq has no guest support written" }
     val guest = ADOPTED_GUEST_TYPES.getValue(fq)
     val producers = order.filter { it.returns == fq }
@@ -1173,4 +1176,6 @@ class CallRecordEmitter(
  */
 val ADOPTED_GUEST_TYPES: Map<String, String> = mapOf(
   "androidx.compose.ui.text.TextRange" to "dev.keliver.compose.ui.text.TextRange",
+  // Hand-written in keliver-compose-core-compose (it holds the guest's AnnotatedString); crosses as calls 646/647 (design §45.2).
+  "androidx.compose.ui.text.input.TextFieldValue" to "dev.keliver.compose.ui.text.input.TextFieldValue",
 )

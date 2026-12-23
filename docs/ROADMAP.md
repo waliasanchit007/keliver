@@ -748,3 +748,13 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
   Profile ported to Style B with 0 RawCode; hot reload verified ~15–25s (S1–S6).
 - Application-scale architecture review: presenter/bindings seam holds; missing
   scopes (flow, transparent components, capability breadth) identified → P3 above.
+
+## TextFieldValue overloads of the text fields (added 2026-12-23; not scheduled)
+
+`BasicTextField`, `TextField` and `OutlinedTextField` with `value: TextFieldValue` and `onValueChange: (TextFieldValue) -> Unit` (KNOWN_BUGS U76). The guest's
+`TextFieldValue` class exists (PR #570); the rest is, from the PR #570 review (item 6): a decoder for the `onValueChange` event argument on the host; three new
+widget lock entries, each carrying `valueAnswered` like the `String` fields; the host reconciler (`ReconciledText`) generalised: it keeps selection and composition
+locally while `answered < sent`, adopts a guest's selection when the guest's text equals the local text, and drops the composition when it adopts the text; and
+event volume, as these overloads report every caret move and every composing change, so selection-only events must be coalesced. Additive after the freeze (new
+widget tags; a bundle that uses them needs a newer host). **Cost about 5 to 6 agent-days:** value class and decoder 1 (the class is done), generator, events and three
+widgets 1 to 1.5, reconciler and its tests 1.5 to 2, samples, an A12 and an iOS device run and docs 1 to 1.5.
