@@ -94,9 +94,10 @@ internal abstract class CodeHost<A : AppService>(
     eventListenerFactory: EventListener.Factory,
   ): Flow<CodeSession<A>>
 
+  /** Does nothing once closed. */
   fun start() {
-    val eventListenerFactory = this.eventListenerFactory ?: error("closed")
     dispatchers.checkUi()
+    val eventListenerFactory = this.eventListenerFactory ?: return
 
     val previous = state
 
@@ -123,9 +124,10 @@ internal abstract class CodeHost<A : AppService>(
     mutableZipline.value = null
   }
 
+  /** Does nothing once closed: a crashed screen's restart button can outlive its app. */
   fun restart() {
-    val eventListenerFactory = this.eventListenerFactory ?: error("closed")
     dispatchers.checkUi()
+    val eventListenerFactory = this.eventListenerFactory ?: return
 
     val previous = state
     if (previous is State.Starting) return // Nothing to restart.
@@ -154,8 +156,21 @@ internal abstract class CodeHost<A : AppService>(
     eventListenerFactory = null // Break a reference cycle.
   }
 
-  private fun newCodeUpdatesScope() =
-    CoroutineScope(SupervisorJob(appScope.coroutineContext.job))
+  /**
+   * Runs [block] on the UI dispatcher once every code load of this closed host has ended, after
+   * what those loads queued there. Ends the loads that [stop] did not.
+   */
+  fun whenLoadsEnd(block: () -> Unit) {
+    loadsJob.invokeOnCompletion {
+      CoroutineScope(dispatchers.ui).launch { block() }
+    }
+    loadsJob.cancel()
+  }
+
+  /** The parent of every code updates scope. */
+  private val loadsJob = SupervisorJob(appScope.coroutineContext.job)
+
+  private fun newCodeUpdatesScope() = CoroutineScope(SupervisorJob(loadsJob))
 
   private fun CoroutineScope.collectCodeUpdates(eventListenerFactory: EventListener.Factory) {
     launch(dispatchers.zipline) {

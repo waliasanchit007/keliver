@@ -190,7 +190,11 @@ public abstract class TreehouseApp<A : AppService> : AutoCloseable {
    */
   public abstract fun restart()
 
-  /** Permanently stop the app and release any resources necessary to start it again. */
+  /**
+   * Permanently stop the app and release any resources necessary to start it again. After this,
+   * [start] and [restart] do nothing, and code that was still loading is dropped without being
+   * reported as a failure.
+   */
   public abstract override fun close()
 
   /**

@@ -60,11 +60,15 @@ internal class TreehouseTester(
 
   private val returnedTreehouseDispatchers = mutableListOf<FakeDispatchers>()
 
+  /** Run before each download: a test holds a load here. */
+  var beforeDownload: suspend () -> Unit = {}
+
   private val httpClient = object : ZiplineHttpClient() {
     override suspend fun download(
       url: String,
       requestHeaders: List<Pair<String, String>>,
     ): ByteString {
+      beforeDownload()
       val regex = Regex("http://example[.]com(.*)")
       val match = regex.matchEntire(url) ?: throw IOException("unexpected URL: $url")
       val file = match.groupValues[1].toPath(normalize = true)

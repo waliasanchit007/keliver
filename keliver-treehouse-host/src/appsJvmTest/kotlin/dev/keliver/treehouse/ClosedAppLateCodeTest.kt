@@ -1,0 +1,195 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.treehouse
+
+import app.cash.zipline.Zipline
+import app.cash.zipline.ZiplineManifest
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
+import com.example.redwood.testapp.treehouse.TestAppPresenter
+import kotlin.coroutines.CoroutineContext
+import kotlin.test.Test
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.test.runTest
+
+/**
+ * A code load that finishes after its app was closed (CI run 51302504796: under the start policy
+ * `parallel` the cached release loaded 3 ms before the lookup named a newer one, the host closed
+ * the cached app, and `createCodeSession` threw `IllegalStateException: closed`, uncaught).
+ *
+ * The late result is dropped quietly: its Zipline is closed, on the Zipline dispatcher while that
+ * still runs, and nothing is reported as a failure of the code.
+ */
+class ClosedAppLateCodeTest {
+  /** The UI dispatcher, holding what is dispatched to it while [holding]. */
+  private class Gate(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
+    var holding = false
+    private val held = ArrayDeque<Runnable>()
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+      if (holding) held.addLast(block) else delegate.dispatch(context, block)
+    }
+
+    fun open() {
+      holding = false
+      while (held.isNotEmpty()) held.removeFirst().run()
+    }
+  }
+
+  private class Recorder : EventListener.Factory {
+    val events = mutableListOf<String>()
+    var zipline: Zipline? = null
+    var onLoadSuccess: () -> Unit = {}
+
+    override fun create(app: TreehouseApp<*>, manifestUrl: String?) = object : EventListener() {
+      override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
+        this@Recorder.zipline = zipline
+        events += "loaded"
+        onLoadSuccess()
+      }
+
+      override fun codeLoadFailed(exception: Exception, startValue: Any?) {
+        events += "failed $exception"
+      }
+
+      override fun uncaughtException(exception: Throwable) {
+        events += "uncaught $exception"
+      }
+
+      override fun codeUnloaded() {
+        events += "unloaded"
+      }
+    }
+
+    override fun close() {
+      events += "factory closed"
+    }
+  }
+
+  /** The loaded code's QuickJS instance was closed, and nothing else was reported. */
+  private fun Recorder.assertDroppedQuietly() {
+    assertThat(events).containsExactly("loaded", "factory closed", "unloaded")
+  }
+
+  @Test
+  fun closedBetweenTheLoadAndTheSession() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    val app = tester.loadApp() as RealTreehouseApp<TestAppPresenter>
+    app.start()
+    recorder.onLoadSuccess = { app.close() }
+    testScheduler.advanceUntilIdle()
+
+    // What the collector does next with a result it already holds: the crash was here.
+    assertThat(app.createCodeSession(recorder.zipline!!)).isNull()
+    testScheduler.advanceUntilIdle()
+
+    recorder.assertDroppedQuietly()
+    assertThat(app.zipline.value).isNull()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  @Test
+  fun closedBeforeTheLoadEnds() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    val download = CompletableDeferred<Unit>()
+    tester.beforeDownload = { download.await() }
+    val app = tester.loadApp()
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    app.close()
+    download.complete(Unit)
+    testScheduler.advanceUntilIdle()
+
+    assertThat(recorder.events).containsExactly("factory closed")
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  @Test
+  fun closedWhileTheSessionWaitsToBeInstalled() = runTest {
+    val recorder = Recorder()
+    val gate = Gate(dispatcher())
+    val tester = TreehouseTester(this, uiDispatcher = gate)
+    tester.eventListenerFactory = recorder
+    val app = tester.loadApp()
+    app.start()
+    gate.holding = true
+    testScheduler.advanceUntilIdle()
+
+    app.close()
+    testScheduler.advanceUntilIdle()
+    // The queued install has not run yet, so the Zipline thread must still be there for it.
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(1)
+    gate.open()
+    testScheduler.advanceUntilIdle()
+
+    recorder.assertDroppedQuietly()
+    assertThat(app.zipline.value).isNull()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  @Test
+  fun closedAfterTheSessionIsRunningThenClosedAgain() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    val app = tester.loadApp()
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    app.close()
+    app.close()
+    testScheduler.advanceUntilIdle()
+
+    recorder.assertDroppedQuietly()
+    assertThat(app.zipline.value).isNull()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  /** A crashed screen's restart button, or a host's crash restart, can come after the close. */
+  @Test
+  fun restartAndStartAroundCloseDoNothing() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    val app = tester.loadApp()
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    app.restart()
+    app.close()
+    app.restart()
+    app.start()
+    app.stop()
+    testScheduler.advanceUntilIdle()
+
+    assertThat(recorder.events.filter { it.startsWith("failed") || it.startsWith("uncaught") })
+      .isEmpty()
+    assertThat(recorder.events.count { it == "loaded" })
+      .isEqualTo(recorder.events.count { it == "unloaded" })
+    assertThat(app.zipline.value).isNull()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+}
