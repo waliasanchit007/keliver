@@ -49,6 +49,27 @@ class BrushSourceTest {
     assertEquals(Brush.sweepGradient(listOf(red, blue)), BrushSource.read("Brush.sweepGradient(listOf(Color(0xFFCC0000), Color(0xFF0000CC)))"))
   }
 
+  @Test fun namedArgumentsAreReadByNameNotByPlace() {
+    val colors = "listOf(Color(0xFFCC0000), Color(0xFF0000CC))"
+    assertEquals(
+      Brush.linearGradient(listOf(red, blue), Offset(1f, 2f), Offset(3f, 4f), TileMode.Mirror),
+      BrushSource.read("Brush.linearGradient(tileMode = TileMode.Mirror, end = Offset(y = 4f, x = 3f), start = Offset(y = 2f, x = 1f), colors = $colors)"),
+    )
+    assertEquals(
+      Brush.radialGradient(listOf(red, blue), center = Offset(1f, 2f), radius = 30f),
+      BrushSource.read("Brush.radialGradient(colors = $colors, Offset(1f, y = 2f), radius = 30f)"),
+    )
+    assertEquals(
+      Brush.horizontalGradient(listOf(red, blue), startX = 1f, endX = 9f),
+      BrushSource.read("Brush.horizontalGradient(endX = 9f, startX = 1f, colors = $colors)"),
+    )
+    assertFailsWith<IllegalArgumentException> { BrushSource.read("Brush.linearGradient($colors, Offset(x = 1f, x = 2f))") }
+  }
+
+  @Test fun anIntColourReadsNegativeToo() {
+    assertEquals(SolidColor(Color(0xFFFF0000)), BrushSource.read("SolidColor(Color(-65536))"))
+  }
+
   @Test fun themeColoursAndSolidBrushesRead() {
     assertEquals(
       Brush.horizontalGradient(listOf(Color.reference("colorScheme.primary"), Color.reference("colorScheme.tertiary", 0.5f))),

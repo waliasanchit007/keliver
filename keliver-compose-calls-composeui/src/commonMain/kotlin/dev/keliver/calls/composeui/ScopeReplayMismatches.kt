@@ -50,9 +50,11 @@ public object ScopeReplayMismatches {
    * `IllegalStateException`, so it would otherwise be caught; a draw pass never suspends, so it does not arise there, but a replay run inside
    * a coroutine must not swallow it), and an out-of-memory is an `Error`, never caught.
    *
-   * A command that fails is remembered by identity (the last [REMEMBERED] ones): the block's parsed commands are the same objects on every
-   * frame, so a drawing that animates does not decode, throw and format a report again for each frame. A block recorded again has new
-   * objects, so a changed block is tried afresh.
+   * A command that fails to **decode** ([decoding], which the generated replay puts round every read of the recorded text) is remembered
+   * by identity (the last [REMEMBERED] ones): the block's parsed commands are the same objects on every frame, so a drawing that animates
+   * does not decode, throw and format a report again for each frame. A block recorded again has new objects, so a changed block is tried
+   * afresh. Any other failure can depend on the frame (an inset too large for this size, an exception inside `drawContent()`), so that
+   * command is tried again on the next frame; it is still reported once.
    */
   public inline fun guarded(scope: String, command: JsonElement, step: (JsonElement) -> Unit) {
     if (failedBefore(command)) return
@@ -76,11 +78,15 @@ public object ScopeReplayMismatches {
     return false
   }
 
-  /** Reports a command [guarded] left out, and remembers it; public only because [guarded] is inline. */
+  /** Reports a command [guarded] left out, and remembers one that failed to decode; public only because [guarded] is inline. */
   public fun undecodable(scope: String, command: JsonElement, e: Exception) {
-    failed[failedNext] = command
-    failedNext = (failedNext + 1) % REMEMBERED
-    if (failedCount < REMEMBERED) failedCount++
+    if (e is DecodeFailure) {
+      failed[failedNext] = command
+      failedNext = (failedNext + 1) % REMEMBERED
+      if (failedCount < REMEMBERED) failedCount++
+    }
+    @Suppress("NAME_SHADOWING")
+    val e = (e as? DecodeFailure)?.cause ?: e
     val tag = (command as? kotlinx.serialization.json.JsonObject)?.get("c")?.toString() ?: "?"
     if (seen.add("$scope:$tag:${e::class.simpleName}")) {
       sink("a recorded $scope command $tag could not be decoded (${e::class.simpleName}: ${e.message?.take(120)}); left out, the rest is drawn")
@@ -91,4 +97,16 @@ public object ScopeReplayMismatches {
   public fun unknownCommand(scope: String, tag: Int) {
     if (seen.add("$scope:$tag")) sink("unknown $scope command $tag in a recorded drawing; skipped (the guest is newer than this host)")
   }
+}
+
+/** A command's recorded text could not be read: the same text fails the same way on every frame. */
+internal class DecodeFailure(override val cause: Exception) : Exception(cause.message)
+
+/** Runs [read], a read of recorded text and nothing that draws: what it throws is a [DecodeFailure]. A cancellation is rethrown as it is. */
+internal inline fun <T> decoding(read: () -> T): T = try {
+  read()
+} catch (e: kotlin.coroutines.cancellation.CancellationException) {
+  throw e
+} catch (e: Exception) {
+  throw DecodeFailure(e)
 }
