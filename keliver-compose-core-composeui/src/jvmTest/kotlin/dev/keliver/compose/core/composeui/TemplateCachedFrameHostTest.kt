@@ -15,7 +15,9 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,7 +31,12 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -73,6 +80,7 @@ import hosttemplate.FrameStartMode
 import hosttemplate.HostFeatures
 import hosttemplate.KeliverCachedFrames
 import hosttemplate.LINE_HOST_PROTOCOL_FACTORY
+import hosttemplate.LoadingFrameOf
 import hosttemplate.frameMayShow
 import hosttemplate.lineWidgetSystem
 import inventory.screens.InventoryScreen
@@ -142,7 +150,11 @@ class TemplateCachedFrameHostTest {
     cachedRelease = { release },
     report = { event += it },
     writer = FrameWriteExecutor.Inline,
+    nowMillis = { nowMs },
   )
+
+  /** The test's clock for the hand-off's limits: the template reads none (`CachedFrameWiring.nowMillis`). */
+  private var nowMs = 0L
 
   /** This start's state, as the host sets it: the mode, the lookup's step and (when [loaded] is not null) what `codeLoadSuccess` loaded. */
   private fun CachedFrameWiring.primed(mode: FrameStartMode?, lookup: FrameLookup = FrameLookup.Pending, loaded: FrameRelease? = release) = also {
@@ -505,6 +517,218 @@ class TemplateCachedFrameHostTest {
     assertNotNull(readStored(store), "a frame for user-1")
     KeliverCachedFrames.session("user-2")
     assertNull(readStored(store), "user-2 never sees user-1's frame")
+  }
+
+  // ---- The host's hooks (A5's remainder): the start table's inputs, the loading screen's frame, and a failure at any step ----
+
+  @Test fun theStartTableIsFedByTheStartsChoiceAndCrashRollbackNeverShowsAFrame() {
+    val wiring = newWiring(newStore())
+    wiring.startChosen("parallel", crashRollback = false)
+    assertEquals(FrameStartMode.Parallel, wiring.startMode)
+    wiring.startChosen("cache-first", crashRollback = false)
+    assertEquals(FrameStartMode.CacheFirst, wiring.startMode)
+    wiring.startChosen("network-first", crashRollback = false)
+    assertEquals(FrameStartMode.NetworkFirst, wiring.startMode)
+    // Crash rollback has a say in this start (whatever mode it chose): never a frame.
+    for (wire in listOf("parallel", "cache-first", "network-first")) {
+      wiring.startChosen(wire, crashRollback = true)
+      assertNull(wiring.startMode, "rollback, $wire")
+    }
+    // A name the table does not know is no frame, never a guess.
+    wiring.startChosen("sideways", crashRollback = false)
+    assertNull(wiring.startMode)
+    // A new start forgets the last one's mode, lookup, release and stop.
+    wiring.startChosen("parallel", crashRollback = false)
+    wiring.lookupNamed("m2")
+    wiring.codeLoaded(7, "manifest-sha", "module-digest")
+    wiring.loadFailed()
+    wiring.beginStart()
+    assertNull(wiring.startMode)
+    assertEquals(FrameLookup.Pending, wiring.lookup)
+    assertNull(wiring.loadedRelease)
+    assertFalse(wiring.stopped)
+  }
+
+  @Test fun theLookupAndTheLoadedReleaseAreRecordedAsTheHostSawThem() {
+    val wiring = newWiring(newStore())
+    wiring.lookupConfirmed()
+    assertEquals(FrameLookup.Confirmed, wiring.lookup)
+    wiring.lookupFailed()
+    assertEquals(FrameLookup.Failed, wiring.lookup)
+    wiring.lookupNamed("m2")
+    assertEquals(FrameLookup.Named("m2"), wiring.lookup)
+    // The index named no sha256: it names a release that can match no frame.
+    wiring.lookupNamed(null)
+    assertEquals(FrameLookup.Named(""), wiring.lookup)
+    assertFalse(frameMayShow(FrameStartMode.NetworkFirst, wiring.lookup, release, release))
+    wiring.codeLoaded(7, "manifest-sha", "module-digest")
+    assertEquals(release, wiring.loadedRelease)
+    wiring.codeLoaded(null, "manifest-sha", "module-digest")
+    assertEquals(FrameRelease(0, "manifest-sha", "module-digest"), wiring.loadedRelease, "a manifest with no sequence is 0, as the cached release's record says")
+    // No sha256 of the manifest Zipline served: no identity, so nothing is recorded or compared.
+    wiring.codeLoaded(7, null, "module-digest")
+    assertNull(wiring.loadedRelease)
+  }
+
+  /** The loading screen of a start: the template's [LoadingFrameOf] over a red fallback (today's loading screen), in its own composition. */
+  private fun SkikoComposeUiTest.startLoading(wiring: CachedFrameWiring?) {
+    val system = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+    setContent {
+      CorpusTheme {
+        Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp).testTag("slot")) {
+          LoadingFrameOf(wiring, system, null) { Box(Modifier.fillMaxSize().background(Color.Red).testTag("fallback")) }
+        }
+      }
+    }
+    settle()
+  }
+
+  /** Start 1 stored the item screen's frame; [body] runs on start 2's loading screen under [mode] and [lookup] (start 1's live pixels as the argument). */
+  private fun loadingStart(
+    mode: FrameStartMode?,
+    lookup: FrameLookup = FrameLookup.Pending,
+    prepare: (CachedFrameWiring) -> Unit = {},
+    body: SkikoComposeUiTest.(CachedFrameWiring, androidx.compose.ui.graphics.ImageBitmap) -> Unit,
+  ) {
+    val store = newStore()
+    val live1 = recordStart(store, batchesOf { ItemScreen(itemBindings) })!!
+    event.clear()
+    nowMs = 0
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val wiring = wiringOver(store, mode, lookup, loaded = null).also(prepare)
+      startLoading(wiring)
+      body(wiring, live1)
+    }
+  }
+
+  @Test fun underParallelTheLoadingScreenDrawsTheFrameBeforeTheHostRunsAndNoInputReachesIt() =
+    loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+      assertTrue("hit" in event, "the loading screen read the stored frame: $event")
+      assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/loading-frame.png"), "the frame is start 1's live screen, drawn with no running app")
+      // A dead frame: its buttons are not in the semantics tree, the fallback beneath it is not reachable, and a touch changes nothing.
+      onAllNodes(hasClickAction()).assertCountEquals(0)
+      onNodeWithTag("fallback").assertDoesNotExist()
+      onNodeWithTag("slot").performTouchInput { click(center) }
+      // (A touch advances the test clock, and the frame's progress indicator animates with time: pixels after it are not compared; the
+      // overlay's own consumption of pointer events is FrameHandOffInputTest's and CachedFrameContentTest's.)
+      onAllNodes(hasClickAction()).assertCountEquals(0)
+      onNodeWithTag("fallback").assertDoesNotExist()
+      assertFalse(event.any { it.startsWith("loadingHandOff:") }, "the frame is still up: $event")
+      // The lookup confirms the cached release: the frame stays (the host then shows the running app, drawing it in CachedFirstFrame).
+      runOnUiThread { wiring.lookupConfirmed() }
+      settle()
+      onNodeWithTag("fallback").assertDoesNotExist()
+      assertFalse(event.any { it.startsWith("loadingHandOff:") }, "a confirmed lookup keeps the frame: $event")
+    }
+
+  @Test fun theLoadingFrameGoesWhenTheLookupNamesAnotherRelease() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    runOnUiThread { wiring.lookupNamed("another-manifest-sha") }
+    settle()
+    assertTrue(differingPixels(live1, captureToImage(), "template-a5/loading-named.png") != 0, "the frame is gone")
+    onNodeWithTag("fallback").assertExists()
+  }
+
+  @Test fun theLoadingFrameLeavesAtItsLimit() = loadingStart(FrameStartMode.Parallel) { wiring, live1 ->
+    nowMs = 5_000
+    mainClock.advanceTimeBy(6_000)
+    settle()
+    assertTrue("loadingHandOff:FrameTimeout" in event, "the frame's limit ran out while the lookup waited: $event")
+    assertTrue(wiring.endedWhileLoading, "the running screen draws no second frame")
+    assertTrue(differingPixels(live1, captureToImage(), "template-a5/loading-timeout.png") != 0, "today's loading screen shows")
+    onNodeWithTag("fallback").assertExists()
+  }
+
+  @Test fun theLoadingScreensTimeCountsTowardTheOneFrameLimit() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+    nowMs = 2_000
+    runOnUiThread { wiring.lookupNamed("another-manifest-sha") }
+    settle()
+    assertEquals(2_000, wiring.frameUpMillis, "the frame was up 2 s on the loading screen")
+  }
+
+  @Test fun noLoadingFrameWithoutAModeUnderNetworkFirstWithAStopOrAfterCrashRollback() {
+    // No mode (the start table has not decided, or a step failed): today's loading screen only.
+    loadingStart(null) { _, live1 ->
+      onNodeWithTag("fallback").assertExists()
+      assertTrue(differingPixels(live1, captureToImage(), "template-a5/loading-nomode.png") != 0)
+    }
+    // network-first has no frame until the lookup names the frame's own manifest (the host is Running by then).
+    loadingStart(FrameStartMode.NetworkFirst) { _, _ -> onNodeWithTag("fallback").assertExists() }
+    // The code stopped: the frame goes.
+    loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+      runOnUiThread { wiring.loadFailed() }
+      settle()
+      onNodeWithTag("fallback").assertExists()
+    }
+    // Crash rollback decided this start: no frame whatever mode the table chose.
+    loadingStart(FrameStartMode.Parallel, prepare = { it.startChosen("parallel", crashRollback = true) }) { _, _ ->
+      onNodeWithTag("fallback").assertExists()
+    }
+  }
+
+  @Test fun aCachedReleaseTheAppCannotReadIsTodaysStartNotACrash() {
+    val store = newStore()
+    recordStart(store, batchesOf { ItemScreen(itemBindings) })
+    event.clear()
+    val broken = CachedFrameWiring(
+      store = store,
+      cacheName = "app",
+      keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+      cachedRelease = { error("the record is unreadable") },
+      report = { event += it },
+      writer = FrameWriteExecutor.Inline,
+      nowMillis = { nowMs },
+    ).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }.primed(FrameStartMode.Parallel)
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      startLoading(broken)
+      onNodeWithTag("fallback").assertExists()
+    }
+    assertTrue("failed:release" in event, "$event")
+    assertNull(broken.startMode, "the step failed: no frame for the rest of this start")
+  }
+
+  @Test fun aFrameTheStoreCannotReadIsNoFrameAndTheLiveContentStillShowsAndRecords() {
+    val store = newStore()
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    val live1 = recordStart(store, batches)!!
+    event.clear()
+    val unreadable = CachedFrameWiring(
+      store = store,
+      cacheName = "app",
+      keyFor = { error("no key") },
+      cachedRelease = { release },
+      report = { event += it },
+      writer = FrameWriteExecutor.Inline,
+      nowMillis = { nowMs },
+    )
+    assertNull(unreadable.storedFor(null), "a read that fails is no frame")
+    assertTrue("failed:read" in event, "$event")
+    assertNull(unreadable.startMode, "the step failed: no frame for the rest of this start")
+    // The live content composes alone, with no hand-off to hide it.
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      startHost(wiringOver(store, null), feed)
+      feed(feed, batches)
+      assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/unreadable-live.png"), "today's screen")
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  @Test fun aCodeLoadFailureTakesTheFrameDown() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/stop-frame.png"))
+    runOnUiThread { wiring.loadFailed() }
+    mainClock.advanceTimeByFrame()
+    mainClock.advanceTimeByFrame()
+    assertTrue("handOff:GuestStopped" in event, "the code failed: $event")
+  }
+
+  @Test fun underParallelAFailedLookupKeepsTheFrameAsTheCachedReleaseShows() = secondStart(FrameStartMode.Parallel, FrameLookup.Pending) { wiring, live1 ->
+    runOnUiThread { wiring.lookupFailed() }
+    settle()
+    assertFalse(event.any { it.startsWith("handOff:") }, "a failed lookup shows the cached release, so its frame: $event")
+    assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/parallel-failed.png"))
   }
 
   private companion object {
