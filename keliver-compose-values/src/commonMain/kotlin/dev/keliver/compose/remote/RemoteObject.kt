@@ -345,7 +345,7 @@ public class RemoteObject(
   private val gates = HashMap<Int, CommandGate>()
 
   /** Takes a held command whose screen is gone off [pending] (a state write: never from [wire]). */
-  private fun purgeDead() {
+  public fun purgeDead() {
     if (gates.isEmpty()) return
     val dead = gates.filterValues { Snapshot.withoutReadObservation { it.isDead } }.keys.toList()
     for (s in dead) {
@@ -365,8 +365,15 @@ public class RemoteObject(
 
   private fun enqueue(member: Int, args: JsonObject, gate: CommandGate?): Int {
     purgeDead()
-    if (queueLimit > 0 && Snapshot.withoutReadObservation { pending.size } >= queueLimit) {
-      throw RemoteCommandException("$name: $queueLimit commands are already waiting for a widget or a shown screen; this one is dropped")
+    // Commands held for a screen that is not seen have a bound of their own, so a hidden screen cannot fill the visible one's.
+    val held = gate != null && !Snapshot.withoutReadObservation { gate.isOpen }
+    if (queueLimit > 0) {
+      val waitingForGate = Snapshot.withoutReadObservation { gates.values.count { !it.isOpen } }
+      val count = if (held) waitingForGate else Snapshot.withoutReadObservation { pending.size } - waitingForGate
+      if (count >= queueLimit) {
+        val why = if (held) "screens not on show" else "a widget"
+        throw RemoteCommandException("$name: $queueLimit commands are already waiting for $why; this one is dropped")
+      }
     }
     if (bound == 0 && queueLimit == 0) {
       throw RemoteCommandException(
@@ -376,7 +383,7 @@ public class RemoteObject(
       )
     }
     val s = ++seq
-    if (gate != null && !Snapshot.withoutReadObservation { gate.isOpen }) gates[s] = gate
+    if (held) gates[s] = gate!!
     pending += RemoteCommand(s, member, args)
     return s
   }
