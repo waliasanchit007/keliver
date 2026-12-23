@@ -20,6 +20,9 @@ package dev.keliver.compose.bench
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.bench.b1.coreRootSystem
 import dev.keliver.compose.core.composeui.ScopedChildren
@@ -39,6 +42,10 @@ import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.io.File
+import javax.imageio.ImageIO
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -114,6 +121,50 @@ internal class EventTap {
     held.clear()
     queued.forEach(deliver)
   }
+}
+
+/** Counts the pixels that differ between [a] and [b] (and writes a diff image under [diffPath] when there are any). */
+internal fun differingPixels(a: ImageBitmap, b: ImageBitmap, diffPath: String = "nf5/diff.png"): Int {
+  val pa = a.toPixelMap()
+  val pb = b.toPixelMap()
+  var n = 0
+  val diff = IntArray(a.width * a.height) { WHITE }
+  for (y in 0 until a.height) {
+    for (x in 0 until a.width) {
+      if (pa[x, y] != pb[x, y]) {
+        n++
+        diff[y * a.width + x] = RED
+        if (n < 4) println("differs at $x,$y: ${pa[x, y]} vs ${pb[x, y]}")
+      }
+    }
+  }
+  if (n > 0) writePng(diffPath, a.width, a.height, diff)
+  return n
+}
+
+private const val WHITE = 0xFFFFFFFF.toInt()
+private const val RED = 0xFFFF0000.toInt()
+
+/** Writes [image] as a PNG under `build/`. */
+internal fun saveImage(path: String, image: ImageBitmap) {
+  val pixels = image.toPixelMap()
+  val w = image.width
+  writePng(path, w, image.height, IntArray(w * image.height) { pixels[it % w, it / w].toArgb() })
+}
+
+/** Writes [bytes] to [path] under `build/` (the test's working directory is the module). Evidence only. */
+internal fun writeArtifact(path: String, bytes: ByteArray) {
+  val file = File("build", path)
+  file.parentFile.mkdirs()
+  file.writeBytes(bytes)
+}
+
+private fun writePng(path: String, width: Int, height: Int, pixels: IntArray) {
+  val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+  image.setRGB(0, 0, width, height, pixels, 0, width)
+  val out = ByteArrayOutputStream()
+  ImageIO.write(image, "png", out)
+  writeArtifact(path, out.toByteArray())
 }
 
 @OptIn(KeliverGeneratedApi::class)

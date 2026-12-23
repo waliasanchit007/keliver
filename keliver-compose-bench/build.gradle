@@ -108,9 +108,20 @@ kotlin {
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose
         implementation projects.keliverLeakDetector
+        // RetainedBackFrameBenchmark: keliver-nav's retained stack on the host container.
+        implementation projects.keliverNav
       }
     }
   }
+}
+
+// The benchmarks' knobs reach the test JVM (-Dkeliver.retainedBack.measured=<n>, -Dkeliver.nf5.wire=<file>, ...),
+// read through providers so a changed value reruns the task.
+def retainedBackProperties = providers.systemPropertiesPrefixedBy('keliver.retainedBack.')
+def nf5Properties = providers.systemPropertiesPrefixedBy('keliver.nf5.')
+tasks.named('jvmTest', Test).configure {
+  retainedBackProperties.get().each { key, value -> systemProperty(key, value) }
+  nf5Properties.get().each { key, value -> systemProperty(key, value) }
 }
 
 // B1SubcompositionTest and B1Host use core-composeui's internal renderers and its `applyScoped` (the container's own

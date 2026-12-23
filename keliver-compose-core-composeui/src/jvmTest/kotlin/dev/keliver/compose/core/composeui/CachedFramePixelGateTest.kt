@@ -131,8 +131,10 @@ class CachedFramePixelGateTest {
   // The guest's reports of its list window are events, not input (2.3, condition 4). Gate A's lazy
   // widgets (tags 14, 15) report through event 13, which the generated FrameRules lists (`@Report`).
   @Test fun generatedRulesListTheLazyListsViewportReports() {
-    assertEquals(setOf(13), Rules.reportEvents[14])
-    assertEquals(setOf(13), Rules.reportEvents[15])
+    // GenLazyColumn1 and GenLazyRow1 (core's tags 11 and 12 in the generated root: the group's wire offset plus the lock's tag),
+    // whose `contentViewport` is property 13. (The prototype's lock had them at 14 and 15.)
+    assertEquals(setOf(13), Rules.reportEvents[CORE_WIRE_OFFSET + 11])
+    assertEquals(setOf(13), Rules.reportEvents[CORE_WIRE_OFFSET + 12])
   }
 
   private val rules = RecordingRules(
