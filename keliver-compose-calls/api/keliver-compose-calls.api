@@ -3703,6 +3703,21 @@ public final class dev/keliver/compose/foundation/text/GeneratedCallAliasesKt {
 	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
 }
 
+public final class dev/keliver/compose/ui/graphics/GeneratedCallAliasesKt {
+	public static final fun LayerOutsets-2VcQAlI (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
+	public static synthetic fun LayerOutsets-2VcQAlI$default (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
+	public static final fun LayerOutsets-Gh-9aM4 (F)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
+	public static final fun LayerOutsets-RrD7v-g (FF)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
+	public static final fun TransformOrigin (FF)Ldev/keliver/calls/compose/ui/graphics/TransformOrigin;
+}
+
+public final class dev/keliver/compose/ui/semantics/GeneratedCallAliasesKt {
+	public static final fun CollectionInfo (II)Ldev/keliver/calls/compose/ui/semantics/CollectionInfo;
+	public static final fun CollectionItemInfo (IIII)Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;
+	public static final fun InputTextSuggestionState (Ljava/lang/Boolean;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
+	public static synthetic fun InputTextSuggestionState$default (Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
+}
+
 public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun dialog (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun disabled (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V

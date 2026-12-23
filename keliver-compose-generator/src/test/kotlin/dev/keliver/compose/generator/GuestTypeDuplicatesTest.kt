@@ -21,34 +21,41 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Design §45.5: one guest class per Compose type. The guest declares a Compose type in `dev.keliver.compose.…` (a hand-written
- * mirror, a generated `*Defaults` value, an error stub) and, for the call records of keliver-compose-calls, again in
- * `dev.keliver.calls.compose.…`. A screen written with Compose's imports meets the first; a signature that takes the second does not
- * accept it. This test reads every guest module's sources, keys each top-level class by its Compose name and FAILS on a Compose
- * type that is declared in two places and is not in [allowed]: the table of §45.5, which names today's duplicates so that a new
- * one is a deliberate entry, not an accident.
+ * Design §45.5: one guest class per Compose type. The guest declares a Compose type in `dev.keliver.compose.…` (a hand-written class, a
+ * generated `*Defaults` value, an error stub) and, for the call records of keliver-compose-calls, again in `dev.keliver.calls.compose.…`.
+ * A screen written with Compose's imports meets the first; a signature that takes the second does not accept it.
+ *
+ * This reads every guest module's sources, keys each top-level declaration by its Compose name (the package without `dev.keliver.` or
+ * `dev.keliver.calls.`) and FAILS on a Compose type declared as a class in two places that is not in `guest-type-duplicates.txt`, the
+ * checked-in list of today's duplicates with the family each is in (`stub`: the other class is an ERROR stub; a module name: a real class
+ * there). A new duplicate is a deliberate line in that file and a row in the table of §45.5, not an accident; a line whose type stopped
+ * being a duplicate must leave the file too.
+ *
+ * A call-record type that a guest names with a typealias (`widgetAliases` of values.json: `LiveRegionMode`, `TextObfuscationMode`, …) is
+ * ONE class: the alias is the way a screen reaches it, and the stub that stood beside it is gone.
  */
 class GuestTypeDuplicatesTest {
   private val repo = File("..").canonicalFile
 
   /** One declaration of a Compose type: where it is written and what kind it is. */
-  private data class Decl(val module: String, val pkg: String, val kind: String, val stub: Boolean)
+  private data class Decl(val module: String, val pkg: String, val kind: String, val stub: Boolean) {
+    val isCallRecord: Boolean get() = pkg.startsWith("dev.keliver.calls.")
+  }
 
   private val declaration = Regex(
-    """^((?:@[\w.]+(?:\([^)]*\))?\s+)*)(?:(?:public|internal|data|sealed|enum|value|annotation|abstract|open|expect|actual|fun)\s+)*(class|interface|object|typealias)\s+(\w+)""",
+    """^((?:@[\w.]+(?:\([^)]*\))?\s+)*)(?:(?:public|internal|data|sealed|enum|value|annotation|abstract|open|expect|actual)\s+)*(class|interface|object|typealias)\s+(\w+)""",
     RegexOption.MULTILINE,
   )
   private val packageLine = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
 
-  /** Every guest module's sources: keliver-compose-* modules that are not schema, widget, modifiers, composeui or protocol, and keliver-nav. */
-  private fun guestModules(): List<File> = repo.listFiles { f ->
-    f.isDirectory && (f.name == "keliver-nav" || (f.name.startsWith("keliver-compose-") && f.name.let { n ->
-      listOf("-schema", "-widget", "-modifiers", "-composeui", "-protocol-guest", "-protocol-host", "-size-", "-annotations", "-generator", "-google-samples", "-gatea-", "-root-").none { it in n } &&
-        n != "keliver-compose-core-modifiers"
-    }))
-  }.orEmpty().sortedBy { it.name }
+  /** The guest modules: `keliver-compose-*` that hold guest sources (not schema, widget, modifiers, host or protocol code), and keliver-nav. */
+  private fun guestModules(): List<File> {
+    val notGuest = listOf("-schema", "-widget", "-modifiers", "-composeui", "-protocol-", "-size-", "-annotations", "-generator", "-google-samples", "-gatea", "-root-")
+    return repo.listFiles { f -> f.isDirectory && (f.name == "keliver-nav" || (f.name.startsWith("keliver-compose-") && notGuest.none { it in f.name })) }
+      .orEmpty().sortedBy { it.name }
+  }
 
-  /** Compose name (`compose.ui.text.AnnotatedString`) to the declarations, from the module sources (generated and hand-written). */
+  /** Compose name (`compose.ui.text.AnnotatedString`) to the declarations in the guest modules' main sources (generated and hand-written). */
   private fun scan(): Map<String, List<Decl>> {
     val out = mutableMapOf<String, MutableList<Decl>>()
     for (module in guestModules()) {
@@ -58,14 +65,13 @@ class GuestTypeDuplicatesTest {
         val text = f.readText()
         val pkg = packageLine.find(text)?.groupValues?.get(1) ?: continue
         val compose = when {
-          pkg.startsWith("dev.keliver.calls.compose.") || pkg == "dev.keliver.calls.compose" -> pkg.removePrefix("dev.keliver.calls.")
-          pkg.startsWith("dev.keliver.compose.") || pkg == "dev.keliver.compose" -> pkg.removePrefix("dev.keliver.")
+          pkg == "dev.keliver.calls.compose" || pkg.startsWith("dev.keliver.calls.compose.") -> pkg.removePrefix("dev.keliver.calls.")
+          pkg == "dev.keliver.compose" || pkg.startsWith("dev.keliver.compose.") -> pkg.removePrefix("dev.keliver.")
           else -> continue
         }
         for (m in declaration.findAll(text)) {
-          val name = m.groupValues[3]
-          out.getOrPut("$compose.$name") { mutableListOf() } += Decl(
-            module = module.name,
+          out.getOrPut("$compose.${m.groupValues[3]}") { mutableListOf() } += Decl(
+            module = module.name.removePrefix("keliver-compose-").removePrefix("keliver-"),
             pkg = pkg,
             kind = m.groupValues[2],
             stub = "KeliverErrorStub" in m.groupValues[1] || "DeprecationLevel.ERROR" in m.groupValues[1],
@@ -77,40 +83,66 @@ class GuestTypeDuplicatesTest {
   }
 
   /**
-   * A Compose type the guest declares more than once: a class (or alias) in `dev.keliver.compose` and another in
-   * `dev.keliver.calls.compose`, or two modules of one package. Collapsed to its "shape" (`values+calls`) so the table can name families.
+   * The Compose types the guest declares as a class (or interface, or object) in two places, to the family of the OTHER place: `stub`
+   * (an ERROR stub), or the module that holds the real class. A call record and a typealias of it, or a hand-written class and the
+   * generator's adoption of it, are one class and not listed.
    */
   private fun duplicates(): Map<String, String> {
     val result = sortedMapOf<String, String>()
     for ((key, decls) in scan()) {
-      val places = decls.map { "${it.module.removePrefix("keliver-compose-").removePrefix("keliver-")}${if (it.stub) "(stub)" else ""}:${it.pkg.startsWith("dev.keliver.calls.").let { c -> if (c) "calls" else "guest" }}:${it.kind}" }
-      if (decls.distinctBy { it.pkg to it.module }.size < 2) continue
-      // A typealias of the one class (the call-alias route, MS4-17d) is not a second class: it is the way a screen reaches the one.
       val classes = decls.filter { it.kind != "typealias" }
-      val aliases = decls.filter { it.kind == "typealias" }
-      if (classes.size < 2 && (aliases.isEmpty() || classes.isEmpty() || classes.single().pkg.startsWith("dev.keliver.calls."))) continue
-      result[key] = places.sorted().joinToString(" | ")
+      val records = classes.filter { it.isCallRecord }
+      val guest = classes.filter { !it.isCallRecord }
+      // Two classes: one call record and one class (real or stub) of the guest's own package, or two modules writing one name.
+      val pairs = (records.isNotEmpty() && guest.isNotEmpty()) || guest.map { it.module }.distinct().size > 1 || records.map { it.module }.distinct().size > 1
+      if (!pairs) continue
+      val other = guest.firstOrNull() ?: records.first()
+      result[key] = if (other.stub) "stub" else other.module
     }
     return result
   }
 
-  @Test fun everyCrossModuleDuplicateOfAComposeTypeIsNamedInTheTable() {
+  private fun allowed(): Map<String, String> = File("guest-type-duplicates.txt").readLines()
+    .filter { it.isNotBlank() && !it.startsWith("#") }
+    .associate { line -> line.trim().split(Regex("\\s+")).let { it[0] to it[1] } }
+
+  @Test fun everyDuplicateOfAComposeTypeIsNamedInTheCheckedInList() {
     val found = duplicates()
     File("build").mkdirs()
-    File("build/guest-duplicates.txt").writeText(found.entries.joinToString("\n") { "${it.key} = ${it.value}" })
-    val unknown = found.keys - allowed
+    File("build/guest-type-duplicates.txt").writeText(found.entries.joinToString("\n", postfix = "\n") { "${it.key} ${it.value}" })
+    val allowed = allowed()
     assertEquals(
-      emptySet(),
-      unknown,
+      emptyMap(),
+      found.filterKeys { it !in allowed },
       "a Compose type with two guest classes that design §45.5 does not name: a screen written with Compose's imports meets one of them. " +
-        "Make it ONE class (a typealias of the call record, or the hand-written class adopted by the generator, as TextFieldValue), " +
-        "or add it to `allowed` here and to the table of §45.5 with what it costs.",
+        "Make it ONE class (a typealias of the call record through values.json's widgetAliases, or the hand-written class adopted by the generator, " +
+        "as TextFieldValue and AnnotatedString are), or add it to keliver-compose-generator/guest-type-duplicates.txt (build/guest-type-duplicates.txt " +
+        "has the new list) and to the table of §45.5 with what it costs.",
     )
-    // A name in the table that is no longer a duplicate must leave it: the table is the list of what is left.
-    val stale = allowed - found.keys
-    assertEquals(emptySet(), stale, "these are no longer duplicates: remove them from `allowed` and from the table of §45.5")
-    assertTrue(found.isNotEmpty())
+    assertEquals(
+      emptyMap(),
+      allowed.filterKeys { it !in found },
+      "these are no longer duplicates: remove them from guest-type-duplicates.txt and from the table of §45.5",
+    )
+    assertEquals(emptyMap(), allowed.filter { (k, v) -> found.getValue(k) != v }, "the family of these changed (stub, or the module of the real class): update the list and the table")
   }
 
-  private val allowed: Set<String> = setOf<String>()
+  @Test fun theFamiliesAreTheOnesTheTableNames() {
+    val families = allowed().values.toSet()
+    assertEquals(setOf("core-compose", "material3-overlays-compose", "stub", "values"), families, "a new family needs a row in the table of §45.5")
+    assertTrue(allowed().size > 100)
+  }
+
+  @Test fun theTypesOfTheOneClassPassAreNotDuplicates() {
+    // AnnotatedString and TextRange and TextFieldValue: one hand-written class (the generator adopts it); the aliased call records and the
+    // semantics and graphics-layer types are the call record behind a typealias, the stub gone.
+    val found = duplicates()
+    for (one in listOf(
+      "compose.ui.text.AnnotatedString", "compose.ui.text.TextRange", "compose.ui.text.input.TextFieldValue",
+      "compose.ui.semantics.LiveRegionMode", "compose.ui.semantics.CollectionInfo", "compose.ui.semantics.CollectionItemInfo",
+      "compose.ui.semantics.ProgressBarRangeInfo", "compose.ui.semantics.InputTextSuggestionState", "compose.ui.autofill.ContentType",
+      "compose.ui.graphics.TransformOrigin", "compose.ui.graphics.CompositingStrategy", "compose.ui.graphics.LayerOutsets",
+      "compose.foundation.text.KeyboardOptions", "compose.ui.text.input.ImeAction",
+    )) assertTrue(one !in found, "$one is one class and must not be listed as a duplicate")
+  }
 }

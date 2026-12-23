@@ -4019,3 +4019,12 @@ change, one undo entry. Sending them as one command (a new member appended to th
 Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
+
+### U77. A recorded draw or layer block takes the call-record types, not the classes a screen imports; the scope's extension functions are in `dev.keliver.calls.…` — OPEN (found 2026-12-23, the sweep of design §45.5)
+`Canvas {}`, `drawBehind {}`, `graphicsLayer {}` and `semantics { shape }` hand the screen a recorded scope whose members take `dev.keliver.calls.…` classes (`Brush`, `ColorFilter`, `BlendMode`, `DrawStyle`,
+`StrokeCap`, `Shape`, `TextStyle`, `TextOverflow`), where a screen written with Compose's imports has the keliver-compose-values classes: `drawRect(brush = Brush.verticalGradient(…))`,
+`style = Stroke(2f)` and `shape = RoundedCornerShape(8.dp)` do not compile (a type mismatch, loud; `drawRect(color)`, `drawCircle(color)` and the rest with plain parameters do). `fun DrawScope.helper()` names an empty
+placeholder interface of values, not the recorded scope. The scope's extension functions (`inset`, `translate`, `rotate`, `scale`, `clipRect`, `clipPath`, `withTransform`, `drawText`; `DrawTransform.*`; `Path.*`)
+are declared under `dev.keliver.calls.compose.…`, so Compose's own imports (rewritten to `dev.keliver.compose.…`) do not find them: a screen imports them from the calls package today (`DrawnShellSample`).
+Annotated text (spans, links) set on a semantics text or drawn with `drawText` is refused with an exception (§45.5; `AnnotatedString` itself is one class now). Plan and cost: design §45.5 (about 5 to 6 agent-days
+in all; the `DrawScope` placeholder's removal must precede the freeze).

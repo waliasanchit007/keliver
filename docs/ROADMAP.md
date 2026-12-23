@@ -749,6 +749,14 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
 - Application-scale architecture review: presenter/bindings seam holds; missing
   scopes (flow, transparent components, capability breadth) identified → P3 above.
 
+## One guest class per Compose type: the recorded draw and layer scopes (added 2026-12-23; BEFORE the 0.5.0 freeze, in part)
+
+Design §45.5 and KNOWN_BUGS U77. `AnnotatedString` is one class and 15 call-record types have Compose's name; 176 Compose types still have two guest classes (`guest-type-duplicates.txt`).
+What a screen meets: the recorded `DrawScope`/`DrawTransform`/`GraphicsLayerScope`/`Path` members take the call records, and their extension functions are in `dev.keliver.calls.…`. In order: (1) remove values'
+placeholder `DrawScope`, give the scope interface its companion constants, write the scope types in the API package (`apiPackage`): 0.5 to 1 day, **before the freeze**; (2) mark the call-record classes
+with an opt-in marker, typealias'd ones exempt: 0.25 day, **before the freeze, recommended**; (3) the extension functions of the scopes in `dev.keliver.compose.…`: 0.5 day; (4) the values classes as the
+draw members' parameter types, by added overloads: 3 to 4 days, additive; (5) aliases for the 81 stubs: minutes each, additive.
+
 ## TextFieldValue overloads of the text fields (added 2026-12-23; not scheduled)
 
 `BasicTextField`, `TextField` and `OutlinedTextField` with `value: TextFieldValue` and `onValueChange: (TextFieldValue) -> Unit` (KNOWN_BUGS U76). The guest's
