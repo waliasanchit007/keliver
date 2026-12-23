@@ -232,6 +232,24 @@ class FrameStoreTest {
     assertThat(framesOnDisk()).hasSize(0)
   }
 
+  @Test fun theFirstSessionOfAProcessDeletesTheFilesOfOtherSessions() {
+    val store = opened()
+    store.put()
+    val file = framesOnDisk().single()
+    val bytes = FileSystem.SYSTEM.read(file) { readByteArray() }
+    store.session("user-2")
+    store.put(text = "mine")
+    val mine = framesOnDisk().single()
+    // A process killed between the rename of user-1's write and its deletion: the file is left, though user-2 is the recorded session.
+    FileSystem.SYSTEM.write(file) { write(bytes) }
+    assertThat(framesOnDisk()).hasSize(2)
+
+    val nextProcess = store()
+    nextProcess.session("user-2")
+    assertThat(framesOnDisk()).isEqualTo(listOf(mine))
+    assertThat(textOf(nextProcess.get().hit())).isEqualTo("mine")
+  }
+
   @Test fun frameOfAnotherSessionIsNotReadEvenIfTheFileIsPlacedThere() {
     val store = opened()
     store.put()

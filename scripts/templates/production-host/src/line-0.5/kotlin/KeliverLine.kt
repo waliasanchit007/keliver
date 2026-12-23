@@ -402,6 +402,13 @@ internal class CachedFrameWiring(
     sessionEpoch += 1
   }
 
+  /**
+   * The one question the recorder, the store's write and the read of a frame ask: may something captured when the counter was [epoch]
+   * still be saved or shown? No once the user changed under a running guest ([KeliverCachedFrames.savedFramesOff]: until the guest starts
+   * again), and, as a second line, not if the counter moved since. Any thread.
+   */
+  fun frameAllowed(epoch: Long): Boolean = !KeliverCachedFrames.savedFramesOff && sessionEpoch == epoch
+
   /** This start's mode and what its lookup said; set by the host as they happen (main thread). */
   var startMode: FrameStartMode? by mutableStateOf(null)
   var lookup: FrameLookup by mutableStateOf(FrameLookup.Pending)
@@ -451,8 +458,9 @@ internal class CachedFrameWiring(
    */
   fun storedFor(route: String?): StoredFrame? {
     val name = route ?: ""
-    if (storedFrames.containsKey(name)) return storedFrames[name]
     val epoch = sessionEpoch
+    if (!frameAllowed(epoch)) return null
+    if (storedFrames.containsKey(name)) return storedFrames[name]
     val frame = guarded("read", null) {
       val release = cachedRelease() ?: return@guarded null.also { report("miss:NoRelease") }
       val key = keyFor(release).let { if (route == null) it else it.copy(route = route) }
@@ -463,7 +471,7 @@ internal class CachedFrameWiring(
       }
     }
     // The account changed while the store was read: that frame is the previous user's, and it is neither kept nor drawn.
-    if (sessionEpoch != epoch) return null
+    if (!frameAllowed(epoch)) return null
     storedFrames = storedFrames + (name to frame)
     return frame
   }
@@ -482,6 +490,8 @@ internal class CachedFrameWiring(
    * mode is cleared (no frame is drawn for the rest of it) and a frame on screen goes at once (its screen sees the mode go).
    */
   fun userChanged() = guarded("user", Unit) {
+    // Again, after the store followed: what was made while it did (under the counter [sessionChanging] left) is the old account's too.
+    sessionChanging()
     startMode = null
     storedFrames = emptyMap()
     report("userChanged")
@@ -571,11 +581,22 @@ internal object KeliverCachedFrames {
     installed = null
     sessionSeen = false
     sessionId = null
+    guestStarted = false
+    savedFramesOff = false
   }
 
   // The account the host was last told of (hosts call [session] under their own lock).
   @Volatile private var sessionSeen = false
   @Volatile private var sessionId: String? = null
+
+  // THE RULE: once the user changes under a guest this process started, nothing is recorded or shown from a saved frame until the guest
+  // starts again ([beginStart]: the next process start, or a start() that makes a new guest). The guest's memory may hold the old user's
+  // data, and no window is small enough to close one by one.
+  @Volatile private var guestStarted = false
+
+  /** True from such a change until the next [beginStart] ([CachedFrameWiring.frameAllowed]). */
+  @Volatile var savedFramesOff = false
+    private set
 
   /**
    * The host's `session(id)` (the signed-in account; null: signed out; [store]: the host's store when no wiring is installed yet, null while
@@ -588,13 +609,16 @@ internal object KeliverCachedFrames {
     val seen = sessionSeen
     val changed = seen && sessionId != id
     val wiring = installed
-    // The counter first, before the store is asked to follow or anything is cleared: whatever was captured under the old value is refused from here on.
+    // A change under a running guest, and also a first call after the guest started (whose it was is not known): the flag first,
+    // before the store is asked to follow or does any file work, then the counter. A first call before the guest starts changes nothing.
+    val underGuest = guestStarted && (changed || !seen)
+    if (underGuest) savedFramesOff = true
     if (!seen || changed) wiring?.sessionChanging()
     sessionSeen = true
     sessionId = id
     try {
       (wiring?.store ?: store)?.let { follow(it, id) }
-      if (changed) wiring?.userChanged()
+      if (changed || underGuest) wiring?.userChanged()
     } catch (failure: Throwable) {
       runCatching { wiring?.userChanged() }
       runCatching { wiring?.report("failed:session") }
@@ -608,8 +632,10 @@ internal object KeliverCachedFrames {
     wiring.store.clearRoute(wiring.cacheName, route)
   }
 
-  /** `KeliverHost.start()` begins a start. */
+  /** `KeliverHost.start()` begins a start: a new guest, so what the last one's user change switched off is on again. */
   fun beginStart() {
+    guestStarted = true
+    savedFramesOff = false
     installed?.beginStart()
   }
 
@@ -788,7 +814,7 @@ internal fun LoadingFrameOf(
   val epoch = remember(wiring, mode) { wiring.sessionEpoch }
   val cached = remember(wiring, mode) { if (mode == null) null else wiring.cachedReleaseOrNull() }
   val stored = remember(wiring, mode, route) { if (mode == null || cached == null) null else wiring.storedFor(route) }
-  if (mode == null || cached == null || stored == null || stopped || ended || wiring.sessionEpoch != epoch || !frameMayShow(mode, lookup, cached, cached)) return fallback()
+  if (mode == null || cached == null || stored == null || stopped || ended || !wiring.frameAllowed(epoch) || !frameMayShow(mode, lookup, cached, cached)) return fallback()
   val state = remember(wiring) {
     FrameHandOff(
       nowMillis = wiring.nowMillis,
@@ -842,7 +868,7 @@ internal fun CachedFirstFrame(
   val epoch = remember(wiring, route) { wiring.sessionEpoch }
   val recorder = remember(wiring, route) {
     FrameRecorder(
-      sessionCurrent = { wiring.sessionEpoch == epoch },
+      sessionCurrent = { wiring.frameAllowed(epoch) },
       rules = wiring.rules,
       store = wiring.store,
       cacheName = wiring.cacheName,
@@ -915,7 +941,7 @@ internal fun CachedFirstFrame(
   FrameHandOff(
     state = state,
     frame = {
-      if (wiring.sessionEpoch == epoch && mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
+      if (wiring.frameAllowed(epoch) && mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
         SideEffect { wiring.frameShown() }
         FrameLoadingAnnouncement(wiring)
         CachedFrameContent(

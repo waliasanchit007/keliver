@@ -678,6 +678,145 @@ class TemplateCachedFrameHostTest {
     }
   }
 
+  // ---- The rule: the user changed under a running guest, so nothing is saved or shown from a saved frame until the guest starts again ----
+
+  /** A guest started signed in as "a" (the order a host makes: the app's `session`, then `start`'s `beginStart`). */
+  private fun startedAsA(store: FrameStore): CachedFrameWiring {
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.session("a")
+    KeliverCachedFrames.beginStart()
+    return wiring.primed(FrameStartMode.CacheFirst)
+  }
+
+  /** A screen composed now (a new composition, as after a rotation) that reaches its `ready` edge. */
+  private fun screenToReady(wiring: CachedFrameWiring, batches: List<List<Change>>) {
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring, feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  private fun assertNothingWritten(store: FrameStore) {
+    assertNull(readStored(store), "nothing stored")
+    assertTrue(event.none { it.startsWith("written:") }, "nothing written: $event")
+  }
+
+  @Test fun aScreenComposedWhileTheStoreFollowsAChangeRecordsNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      lateinit var observer: FrameObserver
+      // The main thread composes a screen of a's while the session call is still doing the store's file work.
+      KeliverCachedFrames.session("b", follow = { target, account ->
+        observer = startHost(wiring, feed)
+        target.session(account)
+      })
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    assertNothingWritten(store)
+    assertTrue("skipped:sessionChanged" in event, "$event")
+  }
+
+  @Test fun aRotationAndANewRouteAfterAChangeRecordNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    KeliverCachedFrames.session("b")
+    screenToReady(wiring, batches)
+    assertNothingWritten(store)
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      var route by mutableStateOf<String?>("r1")
+      var observer: FrameObserver? = null
+      var tap: FrameTap? = null
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp), route = route) { _, o, t ->
+              observer = o
+              tap = t
+              val listening = FrameListening { !o.finished }
+              CompositionLocalProvider(LocalFrameListening provides listening) { feed.children.Render() }
+            }
+          }
+        }
+      }
+      settle()
+      runOnUiThread { route = "r2" }
+      settle()
+      runOnUiThread { feed.attach(checkNotNull(tap)) }
+      feed(feed, batches)
+      runOnUiThread { checkNotNull(observer).laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    for (route in listOf("r1", "r2")) {
+      assertNull((store.read("app", FrameKey(release, "engine", "1", "schema", route, "configuration", "variant")) as? FrameRead.Hit)?.frame, route)
+    }
+    assertNothingWritten(store)
+  }
+
+  @Test fun aStoreThatFailsToFollowAChangeGivesNoFrameAndRecordsNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    screenToReady(wiring, batches)
+    assertNotNull(readStored(store), "a's frame")
+    event.clear()
+    // The store stays on a's session: the flag alone keeps a's frame off b's screens, and b's screens out of a's files.
+    KeliverCachedFrames.session("b", follow = { _, _ -> error("the store cannot follow") })
+    assertNull(wiring.storedFor(null), "a's frame is not read for b")
+    assertNull(wiring.storedFor("another"))
+    screenToReady(wiring, batches)
+    assertTrue(event.none { it.startsWith("written:") }, "$event")
+    assertTrue("skipped:sessionChanged" in event, "$event")
+  }
+
+  @Test fun aNewGuestRecordsAgainUnderTheNewUserOnly() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    KeliverCachedFrames.session("b")
+    screenToReady(wiring, batches)
+    assertNothingWritten(store)
+    event.clear()
+    KeliverCachedFrames.beginStart()
+    screenToReady(wiring.primed(FrameStartMode.CacheFirst), batches)
+    assertNotNull(readStored(store), "the new guest's screen is saved: $event")
+    KeliverCachedFrames.session("a")
+    assertNull(readStored(store), "it was b's")
+  }
+
+  @Test fun theSameUserAgainAfterTheGuestStartedChangesNothing() {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    KeliverCachedFrames.session("a")
+    screenToReady(wiring, batchesOf { ItemScreen(itemBindings) })
+    assertNotNull(readStored(store), "$event")
+  }
+
+  @Test fun aFirstSessionCallAfterTheGuestStartedIsAChange() {
+    val store = newStore()
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.beginStart()
+    // Nothing said whose the running guest is: its screens are saved for nobody.
+    KeliverCachedFrames.session("a")
+    screenToReady(wiring.primed(FrameStartMode.CacheFirst), batchesOf { ItemScreen(itemBindings) })
+    assertNothingWritten(store)
+  }
+
   @Test fun sessionDropsThePrefetchedResponsesOnItsFirstCallAndOnEveryChange() {
     KeliverCachedFrames.uninstall()
     // No wiring, no store (the switch is off): nothing is touched, and the answer is still right.
