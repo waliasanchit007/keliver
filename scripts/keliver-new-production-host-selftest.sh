@@ -816,6 +816,23 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '^internal abstract class KeliverEventListener : EventListener() {$' "$KF" \
     && ok "MS4-04: an app on $v declares schema-mismatch reports, with the 0.5 line's own test of them" \
     || bad "MS4-04: the schema-mismatch declaration or its test, for an app on $v"
+  # NF5 A5: the 0.5 line's edits to the shared host files (src/line-0.5/patches/*.edits, keliver-line-edits.py): the cached first
+  # frame's calls in the start (mode, lookup, loaded release, stop), session() beside a deprecated discardPrefetched(), the loading
+  # screen's frame and the route; every one a no-op while HostFeatures.cachedFrames is off. The 0.4 line's files are byte for byte
+  # (L2, below).
+  KH="${KF%/*}/KeliverHost.kt"; KS="${KF%/*}/KeliverScreen.kt"
+  [ -n "$PHL" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$KH" \
+    && grep -q 'KeliverCachedFrames.startChosen(choice.mode.wireName, crashRollback = rollbackWhy != null)' "$KH" \
+    && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$KH" \
+    && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$KH" \
+    && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$KH" \
+    && grep -q 'KeliverCachedFrames.loadFailed()' "$KH" && grep -q '^  fun session(id: String?) {$' "$KH" \
+    && grep -B6 '^  fun discardPrefetched() {$' "$KH" | grep -q 'ReplaceWith("session(id)")' \
+    && grep -q 'KeliverLoadingFrame(frameWidgets, route?.encode(), loading)' "$KS" && grep -q 'route = route?.encode(),' "$KS" \
+    && grep -q 'keliver.session(userId)' "${KF%/*}/HostApp.kt" && ! grep -q 'keliver.discardPrefetched()' "${KF%/*}/HostApp.kt" \
+    && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
+    && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
+    || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
   # MS4-32 slice 2 (D1, D4): the 0.5 host is the generated root, generated-only: the generated libraries at the app's
   # version and no keliver-material; pickers and overlays are the line's "no-" files (no dependency, no level).
   KD="${KF%/*}"

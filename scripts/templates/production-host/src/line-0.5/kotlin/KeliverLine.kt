@@ -390,7 +390,8 @@ internal class CachedFrameWiring(
   /** How long the frame was on the loading screen, so its limit (2.7) runs once across both screens. */
   var frameUpMillis: Long = 0
 
-  private val storedFrames = HashMap<String, StoredFrame?>()
+  // Replaced, never changed in place: the host's start (any thread) clears it while a composition (main) fills it.
+  @Volatile private var storedFrames: Map<String, StoredFrame?> = emptyMap()
 
   /**
    * The stored frame of [route] for the cached release, read once per start (the loading screen and the running app's screen share it).
@@ -408,7 +409,7 @@ internal class CachedFrameWiring(
         null -> null
       }
     }
-    storedFrames[name] = frame
+    storedFrames = storedFrames + (name to frame)
     return frame
   }
 
@@ -426,7 +427,7 @@ internal class CachedFrameWiring(
     stopped = false
     endedWhileLoading = false
     frameUpMillis = 0
-    storedFrames.clear()
+    storedFrames = emptyMap()
   }
 
   /**
@@ -449,6 +450,15 @@ internal class CachedFrameWiring(
   /** `codeLoadSuccess`, for the app that shows: what it loaded, from the manifest it verified; null sha256 (none served): no identity, no frame. */
   fun codeLoaded(sequence: Long?, manifestSha256: String?, moduleDigest: String) = guarded("loaded", Unit) {
     loadedRelease = if (manifestSha256.isNullOrEmpty()) null else FrameRelease(sequence ?: 0, manifestSha256, moduleDigest)
+  }
+
+  /**
+   * `codeLoadSuccess` of a load from Zipline's cache, which reports no manifest URL and so records no sha256: the identity is the record's
+   * sha256 (what the cached bundle was filed under) with this manifest's own [sequence] and [moduleDigest]. A record that does not match what
+   * the cache really loaded therefore differs from the cached release, and the frame goes (2.8); no record is no identity.
+   */
+  fun codeLoadedFromCache(sequence: Long?, moduleDigest: String) = guarded("loaded", Unit) {
+    loadedRelease = cachedRelease()?.let { FrameRelease(sequence ?: 0, it.manifestSha256, moduleDigest) }
   }
 
   /** `codeLoadFailed` or a crash: the frame goes at once. */
@@ -483,6 +493,11 @@ internal object KeliverCachedFrames {
   fun install(wiring: CachedFrameWiring, accounts: FrameAccounts) {
     wiring.store.open(accounts)
     installed = wiring
+  }
+
+  /** Forgets the installed wiring: for tests that install one per case (a host installs once per process). */
+  fun uninstall() {
+    installed = null
   }
 
   /** The signed-in account (null: signed out). Frames of any other session are deleted before this returns. */
@@ -523,9 +538,62 @@ internal object KeliverCachedFrames {
     installed?.codeLoaded(sequence, manifestSha256, moduleDigest)
   }
 
+  fun codeLoadedFromCache(sequence: Long?, moduleDigest: String) {
+    installed?.codeLoadedFromCache(sequence, moduleDigest)
+  }
+
   /** The code failed to load, or crashed. */
   fun loadFailed() {
     installed?.loadFailed()
+  }
+}
+
+/**
+ * Who knows the signed-in account (`FrameAccounts`): `HOST`, the safe default. The store refuses every read and write until the app's code
+ * calls `KeliverHost.session(id)` (Android) or `Keliver.shared.session(id:)` (iOS), so an app that never does gets no frames. An app with no
+ * accounts changes this to `FrameAccounts.NONE` (one line, here); then nothing is called.
+ */
+internal val LINE_FRAME_ACCOUNTS: FrameAccounts = FrameAccounts.HOST
+
+/**
+ * The cached release's identity as the host's last-good record names it (written at a network load, H0): null when it records no manifest
+ * sha256 or module digest (no identity, no frame); a manifest with no sequence is 0, as [CachedFrameWiring.codeLoaded] files it.
+ */
+internal fun recordedFrameRelease(manifestSha256: String?, sequence: Long?, moduleDigest: String?): FrameRelease? =
+  if (manifestSha256.isNullOrEmpty() || moduleDigest.isNullOrEmpty()) null else FrameRelease(sequence ?: 0, manifestSha256, moduleDigest)
+
+/**
+ * The host's one call to install the cached first frame (once per process; Android: `KeliverHost.run`, iOS: the start's setup). A no-op
+ * when [HostFeatures.cachedFrames] is off, when no [store] could be made, or when one is already installed; a failure inside is no
+ * frame (reported as `failed:install`), never a failed start. The key's route part is the screen's ([CachedFirstFrame]); its
+ * variant is empty (an app with a guest-held theme or language names it in the guest, 5.1: not wired here).
+ */
+internal fun installCachedFrames(
+  store: FrameStore?,
+  cacheName: String,
+  engine: String,
+  configuration: () -> String,
+  cachedRelease: () -> FrameRelease?,
+  contentVisible: () -> Boolean,
+  report: (String) -> Unit,
+  /** The off switch ([HostFeatures.cachedFrames]); a test passes its own. */
+  enabled: Boolean = HostFeatures.cachedFrames,
+) {
+  if (!enabled || store == null || KeliverCachedFrames.installed != null) return
+  try {
+    KeliverCachedFrames.install(
+      CachedFrameWiring(
+        store = store,
+        cacheName = cacheName,
+        keyFor = { FrameKey(it, engine, LINE_WIDGET_VERSION, LINE_SCHEMA_HASH, "", configuration(), "") },
+        cachedRelease = cachedRelease,
+        contentVisible = contentVisible,
+        report = report,
+      ),
+      LINE_FRAME_ACCOUNTS,
+    )
+  } catch (failure: Throwable) {
+    runCatching { report("failed:install") }
   }
 }
 

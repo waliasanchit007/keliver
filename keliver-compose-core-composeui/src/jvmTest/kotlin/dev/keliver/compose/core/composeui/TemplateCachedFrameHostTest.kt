@@ -82,6 +82,8 @@ import hosttemplate.KeliverCachedFrames
 import hosttemplate.LINE_HOST_PROTOCOL_FACTORY
 import hosttemplate.LoadingFrameOf
 import hosttemplate.frameMayShow
+import hosttemplate.installCachedFrames
+import hosttemplate.recordedFrameRelease
 import hosttemplate.lineWidgetSystem
 import inventory.screens.InventoryScreen
 import inventory.screens.InventoryScreenBindings
@@ -568,6 +570,49 @@ class TemplateCachedFrameHostTest {
     // No sha256 of the manifest Zipline served: no identity, so nothing is recorded or compared.
     wiring.codeLoaded(7, null, "module-digest")
     assertNull(wiring.loadedRelease)
+  }
+
+  @Test fun aLoadFromTheCacheIsFiledUnderTheRecordsShaWithTheManifestsOwnSequenceAndDigest() {
+    val wiring = newWiring(newStore()) // its cachedRelease is `release` (7, manifest-sha, module-digest)
+    wiring.codeLoadedFromCache(7, "module-digest")
+    assertEquals(release, wiring.loadedRelease, "the cache loaded what the record says: the frame stays")
+    // The record says one release and the cache really held another: the identities differ, so the frame goes (2.8).
+    wiring.codeLoadedFromCache(8, "other-digest")
+    assertEquals(FrameRelease(8, "manifest-sha", "other-digest"), wiring.loadedRelease)
+    assertTrue(wiring.loadedRelease != release)
+    // No record, no identity.
+    val noRecord = CachedFrameWiring(newStore(), "app", { FrameKey(it, "e", "1", "s", "r", "c", "v") }, { null }, writer = FrameWriteExecutor.Inline)
+    noRecord.codeLoadedFromCache(7, "module-digest")
+    assertNull(noRecord.loadedRelease)
+  }
+
+  @Test fun theRecordedReleaseNeedsAShaAndADigest() {
+    assertEquals(FrameRelease(7, "sha", "digest"), recordedFrameRelease("sha", 7, "digest"))
+    assertEquals(FrameRelease(0, "sha", "digest"), recordedFrameRelease("sha", null, "digest"))
+    assertNull(recordedFrameRelease(null, 7, "digest"))
+    assertNull(recordedFrameRelease("sha", 7, null))
+    assertNull(recordedFrameRelease("", 7, "digest"))
+  }
+
+  @Test fun theHostInstallsTheWiringOnceAndOnlyWhenTheSwitchIsOn() {
+    val store = newStore()
+    KeliverCachedFrames.uninstall()
+    val before = KeliverCachedFrames.installed
+    installCachedFrames(store, "app", "engine", { "config" }, { release }, { true }, { event += it }, enabled = false)
+    assertEquals(before, KeliverCachedFrames.installed, "switched off: nothing installed")
+    installCachedFrames(null, "app", "engine", { "config" }, { release }, { true }, { event += it }, enabled = true)
+    assertEquals(before, KeliverCachedFrames.installed, "no store could be made: nothing installed")
+    // The store stays shut until the app says who is signed in (HOST, the default): fail closed.
+    installCachedFrames(store, "app", "engine", { "config" }, { release }, { true }, { event += it }, enabled = true)
+    val installed = assertNotNull(KeliverCachedFrames.installed)
+    assertNull(installed.store.read("app", installed.keyFor(release)).let { (it as? FrameRead.Hit)?.frame })
+    // The key carries the engine, the line's widget version, the schema hash and the device's configuration (dark mode among it).
+    val key = installed.keyFor(release)
+    assertEquals(listOf("engine", "0.5.0", hosttemplate.LINE_SCHEMA_HASH, "config"), listOf(key.engine, key.widgetVersion, key.schemaHash, key.configuration))
+    assertTrue(key.schemaHash.length == 64, key.schemaHash)
+    // A second call changes nothing (one wiring per process).
+    installCachedFrames(newStore(), "other", "engine", { "config" }, { release }, { true }, { event += it }, enabled = true)
+    assertTrue(KeliverCachedFrames.installed === installed)
   }
 
   /** The loading screen of a start: the template's [LoadingFrameOf] over a red fallback (today's loading screen), in its own composition. */
