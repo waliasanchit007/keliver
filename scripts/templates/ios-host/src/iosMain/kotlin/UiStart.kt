@@ -178,6 +178,55 @@ internal class ForegroundReturns(
 }
 
 /**
+ * The app going to the background and coming back, from UIKit's own notifications, for what must not depend on which
+ * lifecycle a hosted Compose view controller reports (the 0.5 line's reveal summary line and host signals, KeliverReveal.kt and
+ * KeliverLine.kt, read `LocalLifecycleOwner`: on an iOS run (ios-host 51110986935) the app was sent behind Settings and the
+ * reveal's summary line, written at `ON_STOP`, did not come). [onBackground] runs on `UIApplicationDidEnterBackgroundNotification`,
+ * [onForeground] on `UIApplicationWillEnterForegroundNotification`: each once per transition, however many times UIKit posts it.
+ * Main thread only: UIKit posts these notifications on it. [stop] ends the watch (a composable's dispose).
+ */
+internal class AppBackgroundWatch(
+  private val center: NSNotificationCenter = NSNotificationCenter.defaultCenter,
+  private val onBackground: () -> Unit,
+  private val onForeground: () -> Unit = {},
+  /** The app's real state when the watch starts (a test injects it): no scene of the app in the foreground is the background. */
+  private val isInBackground: () -> Boolean = { !sceneInForeground() },
+) {
+  private var inBackground = false
+  private var observers: List<NSObjectProtocol>? = null
+
+  /**
+   * Starts watching, from the application's real state (a watch made while the app is in the background hears its first
+   * return); a second call adds nothing.
+   */
+  fun start() {
+    if (observers != null) return
+    inBackground = isInBackground()
+    observers = listOf(
+      // A null queue: the block runs where the notification is posted (UIKit: the main thread).
+      center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, null) { _ ->
+        if (!inBackground) {
+          inBackground = true
+          onBackground()
+        }
+      },
+      center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, null) { _ ->
+        if (inBackground) {
+          inBackground = false
+          onForeground()
+        }
+      },
+    )
+  }
+
+  /** Stops watching; nothing more is called. */
+  fun stop() {
+    observers?.forEach { center.removeObserver(it) }
+    observers = null
+  }
+}
+
+/**
  * NF4: the host's start, held in a launch that is not toward a screen. `Keliver.start()` is
  * called as early as the App's init() (the template does), which iOS runs for a launch in the
  * background too (a silent push, a background fetch or refresh, a location event). There the

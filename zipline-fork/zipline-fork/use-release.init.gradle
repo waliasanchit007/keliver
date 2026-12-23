@@ -6,7 +6,7 @@
 // Kotlin compiler plugin and CLI itself (by its own group), and keeps the id `app.cash.zipline`, so
 // `apply plugin: 'app.cash.zipline'` needs no change.
 //
-//   ./gradlew -I keliver-compose-gatea-profile/engine/zipline-fork/use-release.init.gradle \
+//   ./gradlew -I zipline-fork/zipline-fork/use-release.init.gradle \
 //     -PziplineReleaseRepo=<the directory release wrote> [-PziplineReleaseVerify] <tasks>
 //
 // Every app.cash.zipline module the build resolves (the runtime, the loader, the Gradle plugin on
