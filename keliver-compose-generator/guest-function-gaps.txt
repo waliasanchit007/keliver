@@ -1,0 +1,42 @@
+# Design §45.5, U77: lower-case top-level and extension functions declared in dev.keliver.calls.compose.… that the guest's own package
+# dev.keliver.compose.… has no working function of the same name for (none, or only an ERROR stub). A screen written with Compose's imports does
+# not find these; it imports them from the calls package. GuestTypeDuplicatesTest fails on a name not listed, and on a listed name that now resolves.
+# The `*Wire`, `asSkiaPath`, `materializeSkiaPath` and `computeDirection` ones are generated plumbing no screen calls.
+compose.animation.slideInHorizontally
+compose.animation.slideOutHorizontally
+compose.animation.unveilIn
+compose.animation.veilOut
+compose.material3.ripple
+compose.ui.geometry.lerp
+compose.ui.geometry.offsetWire
+compose.ui.geometry.rectWire
+compose.ui.geometry.sizeWire
+compose.ui.graphics.addOutline
+compose.ui.graphics.addSvg
+compose.ui.graphics.asSkiaPath
+compose.ui.graphics.computeDirection
+compose.ui.graphics.copy
+compose.ui.graphics.divide
+compose.ui.graphics.drawscope.clipPath
+compose.ui.graphics.drawscope.clipRect
+compose.ui.graphics.drawscope.draw
+compose.ui.graphics.drawscope.drawIntoCanvas
+compose.ui.graphics.drawscope.inset
+compose.ui.graphics.drawscope.rotate
+compose.ui.graphics.drawscope.rotateRad
+compose.ui.graphics.drawscope.scale
+compose.ui.graphics.drawscope.translate
+compose.ui.graphics.drawscope.withTransform
+compose.ui.graphics.lerp
+compose.ui.graphics.materializeSkiaPath
+compose.ui.graphics.reverse
+compose.ui.graphics.toSvg
+compose.ui.layout.lerp
+compose.ui.text.annotatedStringWire
+compose.ui.text.drawText
+compose.ui.text.font.lerp
+compose.ui.text.lerp
+compose.ui.text.resolveDefaults
+compose.ui.text.style.lerp
+compose.ui.text.textRangeWire
+compose.ui.unit.lerp

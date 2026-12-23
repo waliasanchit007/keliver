@@ -43,7 +43,7 @@ class GuestTypeDuplicatesTest {
   }
 
   private val declaration = Regex(
-    """^((?:@[\w.]+(?:\([^)]*\))?\s+)*)(?:(?:public|internal|data|sealed|enum|value|annotation|abstract|open|expect|actual)\s+)*(class|interface|object|typealias)\s+(\w+)""",
+    """^((?:@[\w.]+(?:\([^)]*\))?\s+)*)(?:(?:public|internal|data|sealed|enum|value|annotation|abstract|open|expect|actual|fun)\s+)*(class|interface|object|typealias)\s+(\w+)""",
     RegexOption.MULTILINE,
   )
   private val packageLine = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
@@ -125,6 +125,64 @@ class GuestTypeDuplicatesTest {
       "these are no longer duplicates: remove them from guest-type-duplicates.txt and from the table of §45.5",
     )
     assertEquals(emptyMap(), allowed.filter { (k, v) -> found.getValue(k) != v }, "the family of these changed (stub, or the module of the real class): update the list and the table")
+  }
+
+  private val functionDecl = Regex(
+    """^((?:@[\w.]+(?:\((?:[^)"]|"[^"]*")*\))?\s+)*)(?:(?:public|internal|inline|infix|operator|suspend|tailrec|expect|actual)\s+)*fun\s+(?:<[^>]*>\s*)?(?:([\w.<>?, *]+?)\.)?(\w+)\s*\(""",
+    RegexOption.MULTILINE,
+  )
+
+  /**
+   * Top-level and extension functions (`drawText`, `inset`) a screen reaches by import: Compose name (`compose.ui.text.drawText`) to
+   * the guest packages that declare a function of that name. Overloads collapse to one name.
+   */
+  private fun functions(): Map<String, Set<String>> {
+    val out = mutableMapOf<String, MutableSet<String>>()
+    for (module in guestModules()) {
+      val root = File(module, "src/commonMain/kotlin")
+      if (!root.exists()) continue
+      for (f in root.walk().filter { it.isFile && it.extension == "kt" }) {
+        val text = f.readText()
+        val pkg = packageLine.find(text)?.groupValues?.get(1) ?: continue
+        val isCalls = pkg == "dev.keliver.calls.compose" || pkg.startsWith("dev.keliver.calls.compose.")
+        val isGuest = pkg == "dev.keliver.compose" || pkg.startsWith("dev.keliver.compose.")
+        if (!isCalls && !isGuest) continue
+        val compose = pkg.removePrefix("dev.keliver.").removePrefix("calls.")
+        for (m in functionDecl.findAll(text)) {
+          // A member of a class has leading indentation, so `^fun` is top-level only. An ERROR stub of the guest package is no function a screen can call.
+          val stub = "KeliverErrorStub" in m.groupValues[1] || "DeprecationLevel.ERROR" in m.groupValues[1]
+          out.getOrPut("$compose.${m.groupValues[3]}") { mutableSetOf() } += if (isCalls) {
+            "calls"
+          } else if (stub) {
+            "stub"
+          } else {
+            "guest"
+          }
+        }
+      }
+    }
+    return out
+  }
+
+  /** Functions a screen with Compose's imports does not find: declared in `dev.keliver.calls.compose.…` only. */
+  private fun callsOnlyFunctions(): List<String> = functions()
+    // A capitalised name is a constructor-like factory: the type sweep above covers it.
+    .filter { (k, v) -> "guest" !in v && "calls" in v && k.substringAfterLast('.').first().isLowerCase() }
+    .keys.sorted()
+
+  @Test fun theFunctionsOnlyTheCallsPackageHasAreTheCheckedInList() {
+    val found = callsOnlyFunctions()
+    File("build").mkdirs()
+    File("build/guest-function-gaps.txt").writeText(found.joinToString("\n", postfix = "\n"))
+    val allowed = File("guest-function-gaps.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.trim() }
+    assertEquals(
+      emptyList(),
+      found.filter { it !in allowed },
+      "a top-level or extension function declared only in dev.keliver.calls.compose.…: a screen with Compose's imports does not find it " +
+        "(design §45.5, U77). Write it in dev.keliver.compose.… too, or add it to keliver-compose-generator/guest-function-gaps.txt " +
+        "(build/guest-function-gaps.txt has the new list).",
+    )
+    assertEquals(emptyList(), allowed.filter { it !in found }, "these now resolve from Compose's package (or are gone): remove them from guest-function-gaps.txt")
   }
 
   @Test fun theFamiliesAreTheOnesTheTableNames() {

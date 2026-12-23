@@ -33,6 +33,10 @@ class GraphicsLayerTypeNamesTest {
     scope.transformOrigin = TransformOrigin(0.5f, 0f)
     scope.compositingStrategy = CompositingStrategy.Offscreen
     scope.outsets = LayerOutsets(1.dp, 2.dp, 3.dp, 4.dp)
-    assertTrue(scope.stack.toString().isNotEmpty())
+    // The setters' commands (860, 866, 867) carry the constructors' calls (451, 396, 407), the ones the host replays.
+    val written = scope.stack.root.toString()
+    for (tag in listOf(860, 866, 867, 451, 396, 407)) {
+      assertTrue("\"c\":$tag" in written || "\"call\":$tag" in written, "tag $tag is not in $written")
+    }
   }
 }

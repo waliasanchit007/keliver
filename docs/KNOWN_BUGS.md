@@ -4027,4 +4027,9 @@ core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), t
 placeholder interface of values, not the recorded scope. The scope's extension functions (`inset`, `translate`, `rotate`, `scale`, `clipRect`, `clipPath`, `withTransform`, `drawText`; `DrawTransform.*`; `Path.*`)
 are declared under `dev.keliver.calls.compose.…`, so Compose's own imports (rewritten to `dev.keliver.compose.…`) do not find them: a screen imports them from the calls package today (`DrawnShellSample`).
 Annotated text (spans, links) set on a semantics text or drawn with `drawText` is refused with an exception (§45.5; `AnnotatedString` itself is one class now). Plan and cost: design §45.5 (about 5 to 6 agent-days
-in all; the `DrawScope` placeholder's removal must precede the freeze).
+in all; the `DrawScope` placeholder's removal must precede the freeze). DECIDED 2026-12-23: the draw, layer and semantics members take the values classes and `DrawScope` becomes one type, both before the freeze
+(branch `feat/drawing-compose-types`, stacked on `feat/one-class-per-type`).
+**Five properties that MUST be decided before the freeze** (a property cannot be overloaded: changing its type later breaks source, changes the JVM getter and links-then-fails on a klib):
+`GraphicsLayerScope.shape`, `.blendMode`, `.colorFilter`, `.renderEffect` and `SemanticsPropertyReceiver.shape`. Nothing that compiles today with Compose's imports sets them (they take record types); the fix is the values type.
+Adding values-typed OVERLOADS of the functions is no way out either: the defaulted record parameters make `drawCircle(Color.Red)` ambiguous (design §45.5, "Why added overloads are wrong").
+A styled `VisualTransformation.filter` result (syntax highlighting) is refused at RUNTIME, where `TransformedText` is returned, not at compile time.
