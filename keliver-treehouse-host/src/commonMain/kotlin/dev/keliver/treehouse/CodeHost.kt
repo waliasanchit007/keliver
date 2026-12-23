@@ -17,8 +17,10 @@ package dev.keliver.treehouse
 
 import app.cash.zipline.Zipline
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -161,16 +163,28 @@ internal abstract class CodeHost<A : AppService>(
    * what those loads queued there. Ends the loads that [stop] did not.
    */
   fun whenLoadsEnd(block: () -> Unit) {
-    loadsJob.invokeOnCompletion {
-      CoroutineScope(dispatchers.ui).launch { block() }
+    val jobs = loadJobs.toList()
+    loadJobs.clear()
+    if (jobs.isEmpty()) return block() // Never started: nothing to wait for.
+    // Not a child of appScope, which may be cancelled by now.
+    CoroutineScope(dispatchers.ui).launch {
+      for (job in jobs) job.cancelAndJoin()
+      block()
     }
-    loadsJob.cancel()
   }
 
-  /** The parent of every code updates scope. */
-  private val loadsJob = SupervisorJob(appScope.coroutineContext.job)
+  /**
+   * The jobs of the code updates scopes that may still be loading. Confined to the UI dispatcher.
+   * Not one parent job: that would keep appScope waiting for an app that is stopped, not closed.
+   */
+  private val loadJobs = mutableListOf<Job>()
 
-  private fun newCodeUpdatesScope() = CoroutineScope(SupervisorJob(loadsJob))
+  private fun newCodeUpdatesScope(): CoroutineScope {
+    val job = SupervisorJob(appScope.coroutineContext.job)
+    loadJobs.removeAll { it.isCompleted }
+    loadJobs += job
+    return CoroutineScope(job)
+  }
 
   private fun CoroutineScope.collectCodeUpdates(eventListenerFactory: EventListener.Factory) {
     launch(dispatchers.zipline) {
