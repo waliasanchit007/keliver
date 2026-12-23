@@ -1747,7 +1747,7 @@ private suspend fun lookupBundle(
   /**
    * A start with nothing cached (and no kept rollback bundle): a request that STALLED or BROKE (timed out, cannot connect, connection
    * lost: [lookupStalled]) is asked again after a second, at most twice, inside the same budget ([askAgain], StartPolicy.kt), because
-   * giving up shows "No bundle". Not asked again: no network at all ([lookupOffline]), TLS and App Transport Security refusals, a
+   * giving up shows "No bundle". Not asked again: no network at all (-1009 is not a stall), TLS and App Transport Security refusals, a
    * name that does not resolve, any HTTP answer. With something cached nothing is asked again: that release is what a failed lookup shows.
    */
   nothingCached: Boolean = false,
@@ -1755,7 +1755,9 @@ private suspend fun lookupBundle(
   // Short: offline, this decides how long the app waits before it starts from the cache.
   val started = TimeSource.Monotonic.markNow()
   val deadline = started + LOOKUP_BUDGET_MILLIS.milliseconds
-  // A first start's connect gets 5 s (as Android's), so that a stall leaves room to ask again inside the 10 s; otherwise 10 s idle.
+  // A first start's request gets 5 s with NO BYTE (NSURLRequest's timeoutInterval is an idle timeout: a connect, or a slow server's
+  // first byte, counts), so that a stall leaves room to ask again inside the 10 s; otherwise 10 s idle. Android's 5 s is the
+  // connect only: its answer may take the whole budget. A server that needs 5-10 s to answer is therefore asked again here.
   val requestSeconds = if (nothingCached) 5.0 else 10.0
   val asked = askAgain(
     nothingCached, LOOKUP_BUDGET_MILLIS, { started.elapsedNow().inWholeMilliseconds }, { delay(it) }, { false }, { lookupStalled(it) },

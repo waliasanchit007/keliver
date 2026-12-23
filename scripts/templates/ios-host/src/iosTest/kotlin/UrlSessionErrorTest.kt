@@ -22,13 +22,13 @@ class UrlSessionErrorTest {
     assertEquals(NS_URL_ERROR_DOMAIN, e.domain)
     assertEquals(URL_ERROR_CANNOT_CONNECT_TO_HOST, e.code, e.message)
     assertTrue(lookupStalled(e))
-    assertFalse(lookupOffline(e))
   }
 
   @Test
   fun otherFailuresAreNotStalls() {
     assertFalse(lookupStalled(okio.IOException("not a URL")))
     assertFalse(lookupStalled(UrlSessionError(NS_URL_ERROR_DOMAIN, -1200, "TLS")))
-    assertTrue(lookupOffline(UrlSessionError(NS_URL_ERROR_DOMAIN, URL_ERROR_NOT_CONNECTED_TO_INTERNET, "offline")))
+    // No network at all (-1009) is not a stall: it is shown at once, never asked again.
+    assertFalse(lookupStalled(UrlSessionError(NS_URL_ERROR_DOMAIN, URL_ERROR_NOT_CONNECTED_TO_INTERNET, "offline")))
   }
 }

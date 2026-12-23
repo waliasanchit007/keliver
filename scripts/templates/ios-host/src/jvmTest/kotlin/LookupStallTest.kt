@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /**
  * The first start's lookup on iOS (docs/DEVICE_HOST.md, "Start policy"): which NSURLSession errors are asked again
- * ([urlErrorStalled]), which say the device is offline at once ([urlErrorOffline]), and the shared [askAgain] driven by
+ * ([urlErrorStalled]; offline, -1009 and its kin, is not one: it is shown at once), and the shared [askAgain] driven by
  * that table with an injected clock and sleep (no test reads the real one).
  */
 class LookupStallTest {
@@ -31,18 +31,6 @@ class LookupStallTest {
     assertFalse(urlErrorStalled(domain, -999)) // cancelled
     assertFalse(urlErrorStalled("NSPOSIXErrorDomain", -1001))
     assertFalse(urlErrorStalled(null, -1001))
-  }
-
-  @Test
-  fun `the system's no-network answers are offline`() {
-    assertTrue(urlErrorOffline(domain, -1009))
-    assertTrue(urlErrorOffline(domain, -1018))
-    assertTrue(urlErrorOffline(domain, -1019))
-    assertTrue(urlErrorOffline(domain, -1020))
-    assertFalse(urlErrorOffline(domain, -1001))
-    assertFalse(urlErrorOffline("NSPOSIXErrorDomain", -1009))
-    // The two answers never overlap: an offline device is told at once, a stalled one is asked again.
-    for (code in -1210L..-990L) assertFalse(urlErrorStalled(domain, code) && urlErrorOffline(domain, code), "code $code")
   }
 
   /** What a request throws, as an iOS lookup sees it (the real class is IosHttp.kt's UrlSessionError). */

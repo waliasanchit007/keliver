@@ -112,15 +112,12 @@ internal suspend fun sendBounded(request: NSURLRequest, maxBytes: Long, timeout:
 
 /**
  * A request NSURLSession failed, with the error's [domain] and [code]: the first start's lookup asks again after some
- * (LookupStall.kt's [urlErrorStalled]) and tells the user the device is offline at once for another ([urlErrorOffline]).
+ * (LookupStall.kt's [urlErrorStalled]); any other code (no network, TLS, a name that does not resolve) is shown at once.
  */
 internal class UrlSessionError(val domain: String?, val code: Long, message: String) : IOException(message)
 
 /** [askAgain]'s "stalled": the lookup request timed out, could not connect, or lost its connection. */
 internal fun lookupStalled(e: Throwable): Boolean = e is UrlSessionError && urlErrorStalled(e.domain, e.code)
-
-/** The lookup request failed because the system has no network: shown at once, never asked again. */
-internal fun lookupOffline(e: Throwable): Boolean = e is UrlSessionError && urlErrorOffline(e.domain, e.code)
 
 /** Collects one task's body up to [maxBytes]; [done] is called once, when the task completes. */
 private class BoundedFetch(
