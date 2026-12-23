@@ -619,6 +619,33 @@ W dev.keliver.compose.material3.SecondaryTabRow#91 [core] children
   containerColor: Color (Color)
   contentColor: Color (Color)
   sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.PrimaryScrollableTabRow#127 [core] children
+  selectedTabIndex: Int (Int)
+  scrollState: Code (ScrollState)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  edgePadding: Dp (Dp)
+  minTabWidth: Dp (Dp)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.SecondaryScrollableTabRow#128 [core] children
+  selectedTabIndex: Int (Int)
+  scrollState: Code (ScrollState)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  edgePadding: Dp (Dp)
+  minTabWidth: Dp (Dp)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.ScrollableTabRow#129 [core] children
+  selectedTabIndex: Int (Int)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  edgePadding: Dp (Dp)
+  sample {selectedTabIndex=0}
+W dev.keliver.compose.material3.TabRow#130 [core] children
+  selectedTabIndex: Int (Int)
+  containerColor: Color (Color)
+  contentColor: Color (Color)
+  sample {selectedTabIndex=0}
 W dev.keliver.compose.material3.Tab#92 [core] children events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
@@ -997,6 +1024,8 @@ M clip#24 .clip
   shape: Shape (Shape)
 M alpha#25 .alpha
   alpha: Double (Float)
+M zIndex#76 .zIndex
+  zIndex: Double (Float)
 M shadow#26 .shadow
   elevation: Dp (Dp)
   shape: Shape (Shape)

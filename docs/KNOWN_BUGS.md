@@ -943,9 +943,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
   host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire. Remedy, guest
   only and no wire change (the host treats ids as opaque): give each string version its own id range and drop a tap that
   carries an old id.
-- **A `Url` listener cannot open the URL from the guest.** Compose's usual pattern (a listener that logs, then calls
-  `LocalUriHandler.current.openUri`) does not compile in the guest: `LocalUriHandler` is an error stub there. A `Url` with no
-  listener is opened by the host.
+- **A `Url` listener opens the URL through the host (fixed by the platform locals, design §45.8).** Compose's usual pattern (a
+  listener that logs, then calls `LocalUriHandler.current.openUri`) compiles in the guest now: `openUri` is a command to the
+  host's own `LocalUriHandler`, so it runs a message after the tap (as the listener does) and an app's link allow-list applies.
+  A `Url` with no listener is opened by the host as before.
 - **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
   `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
   `onTextLayout`: error stubs (or missing) with the usual message.
