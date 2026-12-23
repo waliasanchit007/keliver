@@ -16,13 +16,13 @@
 package dev.keliver.compose.foundation.interaction
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.KeliverErrorStub
 import dev.keliver.compose.wire.KeliverGeneratedApi
 
@@ -78,7 +78,8 @@ public fun MutableInteractionSource.release(on: Any) {
 @Composable
 public fun MutableInteractionSource.collectIsPressedAsState(): State<Boolean> {
   val source = this as PressSource
-  SideEffect { source.observed = true }
+  // Set here, in composition, not after it: the widget stubs composed next see it and report from their first composition.
+  if (!Snapshot.withoutReadObservation { source.observed }) source.observed = true
   return remember(source) { derivedStateOf { source.pressedOn.isNotEmpty() } }
 }
 

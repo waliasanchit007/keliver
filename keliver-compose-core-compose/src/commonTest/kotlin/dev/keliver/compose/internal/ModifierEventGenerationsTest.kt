@@ -24,6 +24,7 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.core.compose.ExtraDraggableImpl
@@ -44,6 +45,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -65,7 +67,7 @@ class ModifierEventGenerationsTest {
     override fun onClear() = Unit
   }
 
-  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize, Remote, Combined, Press }
+  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize, Remote, Combined, Press, RememberedPress }
 
   /** What a remote element's factory sends: only its handle matters here. */
   private data class RemoteProbe(val handle: Int) : dev.keliver.Modifier.UnscopedElement
@@ -127,6 +129,7 @@ class ModifierEventGenerationsTest {
           Chain.DragAndSize -> drag.onSizeChanged(onSize)
           Chain.Combined -> Modifier.combinedClickable(onLongClick = if (longClickPresent) onLongClick else null, onClick = onClick)
           Chain.Press -> pressReport(pressSource, pressEnabled)
+          Chain.RememberedPress -> remember { pressReport(pressSource, true) }
           Chain.Remote -> {
             tick // read, so a bump recomposes
             ModifierRemoteElement(
@@ -139,7 +142,7 @@ class ModifierEventGenerationsTest {
           }
         }
         split = rememberModifierEvents(modifier)
-        if (chain == Chain.Press) {
+        if (chain == Chain.Press || chain == Chain.RememberedPress) {
           val pressed = pressSource.collectIsPressedAsState().value
           SideEffect { pressedNow = pressed }
         }
@@ -398,8 +401,14 @@ class ModifierEventGenerationsTest {
   @Test fun thePressIsReportedOnlyOnceTheStateIsReadAndAnElementThatLeavesWhilePressedLetsGo() = runTest {
     val h = Harness(this)
     try {
-      // A source nothing reads adds nothing to the chain (`pressReport` is empty).
-      assertEquals(Modifier, pressReport(MutableInteractionSource(), enabled = true))
+      // A source nothing reads sends nothing.
+      var sent = false
+      splitModifierEvents(pressReport(MutableInteractionSource(), enabled = true)).modifier.forEach { if (it is ExtraPressImpl) sent = true }
+      assertEquals(false, sent)
+      // A modifier remembered before anyone read the state (`remember { Modifier.clickable(source, …) }`) still reports.
+      h.chain = Chain.RememberedPress
+      h.settle()
+      assertNotNull(h.pressHandles())
       h.chain = Chain.Press
       h.settle() // the first composition reads the state, the next one reports
       val (press, _) = h.pressHandles()!!

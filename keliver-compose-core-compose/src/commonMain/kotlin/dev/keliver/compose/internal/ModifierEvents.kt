@@ -135,11 +135,12 @@ public class ModifierPressElement(public val source: MutableInteractionSource) :
 }
 
 /**
- * The element a click stub adds for its `interactionSource`: nothing, unless a guest reads the source's pressed state and the
- * click is [enabled] (a disabled Compose click emits no press).
+ * The element a click stub adds for its `interactionSource`, for an [enabled] click (a disabled Compose click emits no press).
+ * Whether anyone reads the pressed state is asked later, by the widget stub's split: a modifier built before the reader
+ * (`remember { Modifier.clickable(source, …) }`) still reports.
  */
 public fun pressReport(source: MutableInteractionSource?, enabled: Boolean): Modifier =
-  if (source != null && enabled && source.isObserved) ModifierPressElement(source) else Modifier
+  if (source != null && enabled) ModifierPressElement(source) else Modifier
 
 /** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
 public class BlockRecording(public val json: String, public val readSize: Boolean)
@@ -724,7 +725,7 @@ private fun split(
         if (!handles.contentEquals(provisional)) element = e.factory(handles)
         element
       }
-      is ModifierPressElement -> {
+      is ModifierPressElement -> if (!e.source.isObserved) Modifier else {
         val source = e.source
         // The widget's generations stand for the widget: one source may be on several.
         val press: () -> Unit = { source.press(gens) }
