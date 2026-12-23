@@ -75,15 +75,11 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       for _ in $(seq 1 30); do grep -q 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" && break; sleep 1; done
       grep 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" > "$EV/nf5-kind-reveal-counts.txt" 2>&1
       NF5_LINE="$(grep -o 'reveal: live=.*' "$EV/nf5-kind-reveal-counts.txt" | tail -1)"
-      # The Debug host also writes one timing mark per report, at the report itself (KeliverRevealMarks.kt): the proof when the
-      # summary line is missing (2026-12-23, run 51110986935: four live marks, no summary line after `simctl launch` of Settings and a fixed 3 s wait).
-      if [ -z "$NF5_LINE" ]; then
-        nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
-        NF5_LIVE="$(nf5_marks revealLive_item_)"
-        NF5_LINE="reveal: live=$NF5_LIVE (from the marks) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout)"
-        [ "$(nf5_marks 'revealDeclined.*otherKind')" = 0 ] || NF5_LINE="$NF5_LINE declined[item:otherKind]"
-        echo "$NF5_LINE" >> "$EV/nf5-kind-reveal-counts.txt"
-      fi
+      # The Debug host also writes one timing mark per report, at the report itself (KeliverRevealMarks.kt). They go to the evidence
+      # as INFORMATION ONLY: a missing summary line is a failure (2026-12-23, run 51110986935: four live marks, no summary line
+      # after the app went to the background), and the marks must not turn it green.
+      nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
+      echo "marks (information only): live=$(nf5_marks revealLive_item_) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout)" > "$EV/nf5-kind-reveal-marks.txt"
       if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
         ok "NF5-K7: the host's counts: $NF5_LINE"
       else
