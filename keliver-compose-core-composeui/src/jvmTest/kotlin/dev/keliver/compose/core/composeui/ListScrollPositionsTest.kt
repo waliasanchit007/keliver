@@ -38,9 +38,11 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.foundation.lazy.LazyListStateWire
+import dev.keliver.compose.foundation.text.input.LazyListStateMembers
 import dev.keliver.compose.remote.RemoteReport
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 
@@ -246,13 +248,45 @@ class ListScrollPositionsTest {
     println("MESSAGES offset reader: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
   }
 
-  @Test fun aReaderOfTheLayoutGetsAtMostOneReportPerFrameToo() = runComposeUiTest {
+  @Test fun aReaderOfTheLayoutsItemsGetsAReportOnlyWhenTheyChange() = runComposeUiTest {
+    // "Load more": the visible indices and the total, no offsets.
     val guest = GuestLazyListState()
-    val run = host(guest) { it.layoutInfo }
+    var last = -1
+    val run = host(guest) { last = it.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
     val before = run.reports()
     scroll(run, frames = 60, delta = 7f)
     val during = run.reports() - before
-    assertTrue(during in 1..60, "at most one report per frame: $during in 60 frames")
-    println("MESSAGES layout reader: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
+    assertTrue(during in 1..24, "a report per change of rows (12 new rows in 420 px), not per frame: $during in 60 frames")
+    assertEquals(run.real().layoutInfo.visibleItemsInfo.last().index, last)
+    println("MESSAGES load more: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
+    // The same list object until the next report.
+    assertSame(guest.layoutInfo, guest.layoutInfo)
+  }
+
+  @Test fun aReaderOfAnItemsOffsetGetsEveryFrame() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    var offset = 0
+    val run = host(guest) { offset = it.layoutInfo.visibleItemsInfo.firstOrNull()?.offset ?: 0 }
+    val before = run.reports()
+    scroll(run, frames = 60, delta = 7f)
+    val during = run.reports() - before
+    assertTrue(during > 40, "the header moves every frame: $during in 60 frames")
+    assertEquals(run.real().layoutInfo.visibleItemsInfo.first().offset, offset)
+    println("MESSAGES parallax: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
+  }
+
+  @Test fun aThresholdReportsTheCrossingOnly() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    // A top bar's shadow that asked for the offset's crossing of 0.
+    guest.remote.threshold(LazyListStateMembers.FirstVisibleItemScrollOffset, listOf(0f))
+    var shadow = false
+    val run = host(guest) { shadow = it.firstVisibleItemScrollOffset > 0 }
+    val before = run.reports()
+    // 6 frames of 7 px stay inside the first item (50 dp).
+    scroll(run, frames = 6, delta = 7f)
+    assertEquals(before + 1, run.reports(), "one report when it left 0, none while it moved")
+    assertTrue(shadow)
+    scroll(run, frames = 6, delta = -7f)
+    assertEquals(false, shadow)
   }
 }

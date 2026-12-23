@@ -30,8 +30,10 @@ import dev.keliver.compose.perframe.PerFrameProbes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -65,7 +67,9 @@ public data class RemoteCommand(val seq: Int, val member: Int, val args: JsonObj
  * - [restore]: the tags of the fields the guest saves for process death. The host reports these once
  *   the state has been still ([RemoteReport.settled]), not on every frame.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonIgnoreUnknownKeys
 public data class RemoteObjectWire(
   val id: String,
   val type: Int,
@@ -73,6 +77,12 @@ public data class RemoteObjectWire(
   val observed: List<Int>,
   val commands: List<RemoteCommand>,
   val restore: List<Int> = emptyList(),
+  /**
+   * For an observed numeric field: report it only when it crosses one of these values (the side of each, `<`, `=` or `>`,
+   * changes), not every frame it moves. A field with none is reported on every change. The settled report is not filtered.
+   * A host that does not know this key, and a guest with no use for it, leave it out. No guest sets it yet.
+   */
+  val thresholds: Map<Int, List<Float>> = emptyMap(),
 )
 
 /**
@@ -173,6 +183,13 @@ public class RemoteObject(
   private val queued = LinkedHashSet<Int>()
   private val signal = Channel<Unit>(Channel.CONFLATED)
   private val observed = mutableStateListOf<Int>().apply { addAll(observeAtStart.distinct()) }
+
+  private val thresholds = mutableStateMapOf<Int, List<Float>>()
+
+  /** [RemoteObjectWire.thresholds] of [member]: empty removes them. Nothing calls this automatically. */
+  public fun threshold(member: Int, values: List<Float>) {
+    if (values.isEmpty()) thresholds.remove(member) else thresholds[member] = values
+  }
 
   private val pending = mutableStateListOf<RemoteCommand>()
   private val waiting = HashMap<Int, CompletableDeferred<JsonElement>>()
@@ -413,7 +430,7 @@ public class RemoteObject(
 
   /** The property the guest sends. */
   public val wire: RemoteObjectWire
-    get() = RemoteObjectWire(id, type, init(), observed.toList(), pending.toList(), restore)
+    get() = RemoteObjectWire(id, type, init(), observed.toList(), pending.toList(), restore, thresholds.toMap())
 
   /** The host's report, from the widget's event. */
   public fun onHostReport(report: RemoteReport) {

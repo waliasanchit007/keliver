@@ -64,11 +64,21 @@ public sealed interface LazyListLayoutInfo {
 
 private class ItemInfo(
   override val index: Int,
-  override val key: Any,
-  override val offset: Int,
+  private val keyOf: (Int) -> Any,
+  private val at: Int,
   override val size: Int,
+  private val onOffsetRead: () -> Unit,
 ) : LazyListItemInfo {
-  override fun toString(): String = "LazyListItemInfo(index=$index, key=$key, offset=$offset, size=$size)"
+  // The guest's own key, looked up when read: a list re-ordered without a new report gives the new key.
+  override val key: Any get() = keyOf(index)
+
+  override val offset: Int
+    get() {
+      onOffsetRead()
+      return at
+    }
+
+  override fun toString(): String = "LazyListItemInfo(index=$index, key=$key, offset=$at, size=$size)"
 }
 
 private class LayoutInfo(
@@ -94,13 +104,13 @@ internal val EmptyLayoutInfo: LazyListLayoutInfo = LayoutInfo(emptyList(), 0, 0,
  * `w`/`h` viewport size, `v` vertical, `r` reverse layout, `b`/`a` content paddings, `g` spacing, and `i` the visible
  * items as `[index, offset, size]` triples (keys are the guest's own: [keyOf] gives them back).
  */
-internal fun layoutInfoFromJson(json: JsonElement?, keyOf: (Int) -> Any): LazyListLayoutInfo {
+internal fun layoutInfoFromJson(json: JsonElement?, keyOf: (Int) -> Any, onOffsetRead: () -> Unit = {}): LazyListLayoutInfo {
   val o = (json as? JsonObject) ?: return EmptyLayoutInfo
   fun int(k: String): Int = o[k]?.jsonPrimitive?.intOrNull ?: 0
   val items = (o["i"] as? JsonArray)?.map {
     val t = it.jsonArray
     val index = t[0].jsonPrimitive.intOrNull ?: 0
-    ItemInfo(index, keyOf(index), t[1].jsonPrimitive.intOrNull ?: 0, t[2].jsonPrimitive.intOrNull ?: 0)
+    ItemInfo(index, keyOf, t[1].jsonPrimitive.intOrNull ?: 0, t[2].jsonPrimitive.intOrNull ?: 0, onOffsetRead)
   } ?: emptyList()
   return LayoutInfo(
     items,

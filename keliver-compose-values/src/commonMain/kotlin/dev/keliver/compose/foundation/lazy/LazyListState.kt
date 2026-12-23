@@ -172,8 +172,16 @@ public class LazyListState(
   public val layoutInfo: LazyListLayoutInfo
     get() {
       val json = remote.read(LazyListStateMembers.LayoutInfo)
-      return layoutInfoFromJson(json, itemKeyOf)
+      // Parsed once per report: every read of one report is the same object (`LaunchedEffect(state.layoutInfo)` keys on it).
+      if (json !== parsedFrom || parsed == null) {
+        parsedFrom = json
+        parsed = layoutInfoFromJson(json, { itemKeyOf(it) }) { remote.observe(LazyListStateMembers.LayoutOffsets) }
+      }
+      return parsed!!
     }
+
+  private var parsedFrom: JsonElement? = null
+  private var parsed: LazyListLayoutInfo? = null
 
   private var command: ScrollCommand? by mutableStateOf(null)
 

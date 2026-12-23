@@ -36,6 +36,7 @@ import dev.keliver.widget.compose.RootObjects
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonElement
@@ -171,6 +172,8 @@ internal fun <S> RemoteHostReporting(
   dispatcher: RemoteDispatcher<S>,
   reportStart: Boolean,
   report: (RemoteReport) -> Unit,
+  /** Members whose JSON is compared by this instead of its whole value: a change the key does not see is not reported. */
+  compareBy: (member: Int, value: JsonElement, observed: List<Int>) -> Any = { _, v, _ -> v },
 ) {
   val currentReport by rememberUpdatedState(report)
   SideEffect { remoteStateProbe?.invoke(wire.id, state) }
@@ -210,8 +213,14 @@ internal fun <S> RemoteHostReporting(
     }
   }
   val observed = wire.observed
-  LaunchedEffect(observed) {
+  val thresholds = wire.thresholds
+  val currentCompare by rememberUpdatedState(compareBy)
+  LaunchedEffect(observed, thresholds) {
     snapshotFlow { readFields(state, dispatcher, observed) }
+      // Only a change a reader can tell: a thresholded field by which side of each threshold it is on.
+      .distinctUntilChangedBy { fields ->
+        fields.mapValues { (tag, v) -> thresholds[tag]?.let { sides(v, it) } ?: currentCompare(tag, v, observed) }
+      }
       .collect { if (it.isNotEmpty()) currentReport(RemoteReport(fields = it)) }
   }
   val restore = wire.restore
@@ -230,6 +239,12 @@ internal fun <S> RemoteHostReporting(
       }
     }
   }
+}
+
+/** Which side of each threshold [value] is on; a value that is not a number is compared whole. */
+private fun sides(value: JsonElement, thresholds: List<Float>): Any {
+  val v = (value as? JsonPrimitive)?.floatOrNull ?: return value
+  return thresholds.map { if (v < it) -1 else if (v > it) 1 else 0 }
 }
 
 private fun <S> readFields(state: S, dispatcher: RemoteDispatcher<S>, tags: List<Int>): Map<Int, JsonElement> {

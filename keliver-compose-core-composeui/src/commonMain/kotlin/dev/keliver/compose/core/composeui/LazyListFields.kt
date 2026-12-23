@@ -24,6 +24,7 @@ import dev.keliver.compose.foundation.lazy.layoutInfoToJson
 import dev.keliver.compose.foundation.text.input.LazyListStateMembers
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -75,6 +76,16 @@ internal fun ReportListFields(wire: RemoteObjectWire?, state: LazyListState, hos
   host.marksPredicted = wire != null
   if (wire != null && report != null && (wire.observed.isNotEmpty() || wire.restore.isNotEmpty())) {
     // The first settled report is sent too: an unscrolled list's `canScrollForward` and `layoutInfo` are not known to the guest.
-    RemoteHostReporting(wire, state, LazyListStateRemote, reportStart = true, report = report)
+    RemoteHostReporting(wire, state, LazyListStateRemote, reportStart = true, report = report, compareBy = ::compareLayout)
   }
+}
+
+/**
+ * The layout is reported when what a screen reads of it changes: the items' indices and sizes, the total and the viewport. Items'
+ * offsets move every frame, so they alone are a change only once the guest has read one ([LazyListStateMembers.LayoutOffsets]).
+ * The report itself always carries them.
+ */
+internal fun compareLayout(member: Int, value: JsonElement, observed: List<Int>): Any {
+  if (member != LazyListStateMembers.LayoutInfo || LazyListStateMembers.LayoutOffsets in observed || value !is JsonObject) return value
+  return value.mapValues { (key, v) -> if (key == "i" && v is JsonArray) v.map { item -> (item as JsonArray).filterIndexed { i, _ -> i != 1 } } else v }
 }

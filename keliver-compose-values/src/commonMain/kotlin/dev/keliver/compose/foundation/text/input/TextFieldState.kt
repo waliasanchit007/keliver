@@ -76,6 +76,9 @@ public object LazyListStateMembers {
   public const val LayoutInfo: Int = 5
 
   public const val FirstVisibleItemIndex: Int = 6
+
+  /** Not a field: the guest has read an item's offset in [LayoutInfo], so the host reports it when offsets alone change. */
+  public const val LayoutOffsets: Int = 7
 }
 
 /** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */
