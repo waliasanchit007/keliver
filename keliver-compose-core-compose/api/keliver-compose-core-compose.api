@@ -381,7 +381,7 @@ public final class dev/keliver/compose/core/compose/GenLargeTopAppBar1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenLazyColumn1Kt {
-	public static final fun GenLazyColumn1 (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/ui/Alignment$Horizontal;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenLazyColumn1 (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/ui/Alignment$Horizontal;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public abstract interface class dev/keliver/compose/core/compose/GenLazyGridItemScope {
@@ -404,7 +404,7 @@ public abstract interface class dev/keliver/compose/core/compose/GenLazyItemScop
 }
 
 public final class dev/keliver/compose/core/compose/GenLazyRow1Kt {
-	public static final fun GenLazyRow1 (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/ui/Alignment$Vertical;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenLazyRow1 (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/ui/Alignment$Vertical;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public abstract interface class dev/keliver/compose/core/compose/GenLazyStaggeredGridItemScope {
@@ -948,14 +948,6 @@ public final class dev/keliver/compose/foundation/gestures/FlingBehavior {
 	public static final field $stable I
 }
 
-public final class dev/keliver/compose/foundation/gestures/Orientation : java/lang/Enum {
-	public static final field Horizontal Ldev/keliver/compose/foundation/gestures/Orientation;
-	public static final field Vertical Ldev/keliver/compose/foundation/gestures/Orientation;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/foundation/gestures/Orientation;
-	public static fun values ()[Ldev/keliver/compose/foundation/gestures/Orientation;
-}
-
 public final class dev/keliver/compose/foundation/gestures/ScrollableKt {
 	public static final fun ScrollableState (Lkotlin/jvm/functions/Function1;)Ljava/lang/Void;
 	public static final fun rememberScrollableState (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ljava/lang/Void;
@@ -1197,6 +1189,7 @@ public final class dev/keliver/compose/foundation/lazy/LazyWindow {
 	public final fun getAfter ()I
 	public final fun getBefore ()I
 	public final fun getItems ()Lkotlin/jvm/functions/Function2;
+	public final fun onScroll (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun onViewport (III)V
 }
 

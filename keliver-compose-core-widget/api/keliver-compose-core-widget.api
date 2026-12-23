@@ -670,6 +670,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyColumn1 :
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentScroll (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalAlignment (Ldev/keliver/compose/ui/Alignment$Horizontal;)V
@@ -716,6 +717,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyRow1 : de
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
 	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentScroll (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
