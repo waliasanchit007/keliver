@@ -217,6 +217,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenPadding4 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenPadding4;)V
 	public fun GenPermanentDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenPermanentDrawerSheet1;
 	public fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
+	public fun GenPrimaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryScrollableTabRow1;
 	public fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
 	public fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
 	public fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
@@ -250,6 +251,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenScale1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public synthetic fun GenScale2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale2;)V
 	public fun GenScale2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale2;)V
+	public fun GenScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenScrollableTabRow1;
+	public fun GenSecondaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryScrollableTabRow1;
 	public fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
 	public synthetic fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
@@ -280,6 +283,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenSwitch1 ()Ldev/keliver/compose/core/widget/GenSwitch1;
 	public fun GenTab1 ()Ldev/keliver/compose/core/widget/GenTab1;
 	public fun GenTab2 ()Ldev/keliver/compose/core/widget/GenTab2;
+	public fun GenTabRow1 ()Ldev/keliver/compose/core/widget/GenTabRow1;
 	public fun GenText1 ()Ldev/keliver/compose/core/widget/GenText1;
 	public fun GenText2 ()Ldev/keliver/compose/core/widget/GenText2;
 	public fun GenTextButton1 ()Ldev/keliver/compose/core/widget/GenTextButton1;

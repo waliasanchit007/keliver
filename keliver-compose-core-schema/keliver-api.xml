@@ -1359,6 +1359,45 @@
     <children tag="11" name="suffix" />
     <children tag="12" name="supportingText" />
   </widget>
+  <widget tag="127" type="dev.keliver.compose.core.GenPrimaryScrollableTabRow1">
+    <property tag="1" name="selectedTabIndex" type="kotlin.Int" />
+    <property tag="3" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
+    <property tag="4" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="edgePadding" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="minTabWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="divider" />
+    <children tag="10" name="tabs" />
+  </widget>
+  <widget tag="128" type="dev.keliver.compose.core.GenSecondaryScrollableTabRow1">
+    <property tag="1" name="selectedTabIndex" type="kotlin.Int" />
+    <property tag="3" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
+    <property tag="4" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="edgePadding" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="minTabWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="divider" />
+    <children tag="10" name="tabs" />
+  </widget>
+  <widget tag="129" type="dev.keliver.compose.core.GenScrollableTabRow1">
+    <property tag="1" name="selectedTabIndex" type="kotlin.Int" />
+    <property tag="3" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="5" name="edgePadding" type="dev.keliver.compose.ui.unit.Dp?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="7" name="divider" />
+    <children tag="8" name="tabs" />
+  </widget>
+  <widget tag="130" type="dev.keliver.compose.core.GenTabRow1">
+    <property tag="1" name="selectedTabIndex" type="kotlin.Int" />
+    <property tag="3" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="4" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="6" name="divider" />
+    <children tag="7" name="tabs" />
+  </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />

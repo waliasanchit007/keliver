@@ -128,6 +128,10 @@ import dev.keliver.schema.StyleToken
     GenHorizontalCenteredHeroCarousel1::class,
     GenPrimaryTabRow1::class,
     GenSecondaryTabRow1::class,
+    GenPrimaryScrollableTabRow1::class,
+    GenSecondaryScrollableTabRow1::class,
+    GenScrollableTabRow1::class,
+    GenTabRow1::class,
     GenTab1::class,
     GenTab2::class,
     GenLeadingIconTab1::class,
@@ -1878,6 +1882,61 @@ public data class GenPrimaryTabRow1(
 @Replayable
 @Widget(91)
 public data class GenSecondaryTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val divider: () -> Unit,
+  @Children(7) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PrimaryScrollableTabRow`: [Material Design scrollable primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
+@Replayable
+@Widget(127)
+public data class GenPrimaryScrollableTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val edgePadding: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val divider: () -> Unit,
+  @Property(9) @NotData val minTabWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Children(10) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SecondaryScrollableTabRow`: [Material Design scrollable secondary tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
+@Replayable
+@Widget(128)
+public data class GenSecondaryScrollableTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(4) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) @NotData val edgePadding: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val divider: () -> Unit,
+  @Property(9) @NotData val minTabWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Children(10) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ScrollableTabRow`: [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design scrollable tabs. */
+@Replayable
+@Widget(129)
+public data class GenScrollableTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) @NotData val edgePadding: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val divider: () -> Unit,
+  @Children(8) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TabRow`: [Material Design tabs](https://m3.material.io/components/tabs/overview) Material Design fixed tabs. */
+@Replayable
+@Widget(130)
+public data class GenTabRow1(
   @Property(1) val selectedTabIndex: kotlin.Int,
   @Property(3) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,

@@ -1065,6 +1065,18 @@ public abstract interface class dev/keliver/compose/core/widget/GenPermanentNavi
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenPrimaryScrollableTabRow1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun edgePadding-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun getDivider ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTabs ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun minTabWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
+	public abstract fun selectedTabIndex (I)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenPrimaryTabRow1 : dev/keliver/widget/Widget {
 	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
@@ -1154,6 +1166,28 @@ public abstract interface class dev/keliver/compose/core/widget/GenScaffold1 : d
 	public abstract fun getSnackbarHost ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTopBar ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenScrollableTabRow1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun edgePadding-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun getDivider ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTabs ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun selectedTabIndex (I)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenSecondaryScrollableTabRow1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun edgePadding-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun getDivider ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTabs ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun minTabWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
+	public abstract fun selectedTabIndex (I)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSecondaryTabRow1 : dev/keliver/widget/Widget {
@@ -1366,6 +1400,15 @@ public abstract interface class dev/keliver/compose/core/widget/GenTab2 : dev/ke
 	public abstract fun selected (Z)V
 	public abstract fun selectedContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun unselectedContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenTabRow1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun getDivider ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTabs ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun selectedTabIndex (I)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenText1 : dev/keliver/widget/Widget {
@@ -1707,6 +1750,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenPadding4 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding4;)V
 	public abstract fun GenPermanentDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenPermanentDrawerSheet1;
 	public abstract fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
+	public abstract fun GenPrimaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryScrollableTabRow1;
 	public abstract fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
 	public abstract fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
 	public abstract fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
@@ -1728,6 +1772,8 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public abstract fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public abstract fun GenScale2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale2;)V
+	public abstract fun GenScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenScrollableTabRow1;
+	public abstract fun GenSecondaryScrollableTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryScrollableTabRow1;
 	public abstract fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public abstract fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
 	public abstract fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
@@ -1752,6 +1798,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenSwitch1 ()Ldev/keliver/compose/core/widget/GenSwitch1;
 	public abstract fun GenTab1 ()Ldev/keliver/compose/core/widget/GenTab1;
 	public abstract fun GenTab2 ()Ldev/keliver/compose/core/widget/GenTab2;
+	public abstract fun GenTabRow1 ()Ldev/keliver/compose/core/widget/GenTabRow1;
 	public abstract fun GenText1 ()Ldev/keliver/compose/core/widget/GenText1;
 	public abstract fun GenText2 ()Ldev/keliver/compose/core/widget/GenText2;
 	public abstract fun GenTextButton1 ()Ldev/keliver/compose/core/widget/GenTextButton1;
