@@ -88,8 +88,9 @@ together, and keep 0.4 hosts for the channels that still hold 0.4 bundles. The s
 5. **Change `device/Main.kt`** to the generated root's protocol factory and drop `StyledText`.
 6. **Re-run the host scaffolders** for the new version, publish to a new channel, and move users over host by host.
 7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
-   is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()` or a `Scaffold`'s
-   `innerPadding` (with `imePadding()` for a keyboard), or keep the padded root with `keliver.padRoot=true`
+   is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
+   `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen
+   with a keyboard), or keep the padded root with `keliver.padRoot=true`
    (`host-android/gradle.properties`) and `PAD_ROOT` (the iOS host's `HostConfig.kt`). The migration tool says so
    when it rewrites a file (docs/DEVICE_HOST.md, "Edge to edge").
 
