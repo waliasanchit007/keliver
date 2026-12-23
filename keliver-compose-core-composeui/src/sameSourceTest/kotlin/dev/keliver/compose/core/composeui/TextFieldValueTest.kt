@@ -30,7 +30,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
@@ -52,7 +52,7 @@ import kotlin.test.assertTrue
  * generated wrappers, the generated renderers and [ReconciledText]). Nothing here reads a clock: a slow guest is an [EventTap] that holds
  * the field's events until released, and a frame is a `waitForIdle`.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverHostFeaturesApi::class)
 class TextFieldValueTest {
   private val hosts = mutableListOf<GuestOnHost>()
 
@@ -175,17 +175,23 @@ class TextFieldValueTest {
     val (host, tap) = open { GuestM3ValueFields { it } }
     field(0).performTextInput("hello world")
     pump(host, 6)
-    val before = tap.sent.size
-    var frames = 0
-    for (i in 0..10) {
-      field(0).performTextInputSelection(TextRange(i))
-      frames++
-    }
+    // Frames each their own: every move is its own frame, so each is one event (never more than one per frame).
+    var before = tap.sent.size
+    for (i in 0..10) field(0).performTextInputSelection(TextRange(i))
     pump(host, 6)
-    val moves = tap.sent.size - before
-    assertTrue(moves in 1..frames, "a caret drag of $frames moves sent $moves events (at most one per frame)")
+    val separate = tap.sent.size - before
+    assertTrue(separate in 1..11, "11 moves, one per frame, sent $separate events")
     assertText("Sel: 10-10")
-    println("U76 caret drag: $frames moves in separate steps, $moves events")
+    // A drag inside ONE frame (the clock held): 40 moves, one event, the last position.
+    before = tap.sent.size
+    mainClock.autoAdvance = false
+    for (i in 0 until 40) field(0).performTextInputSelection(TextRange(i % 11))
+    mainClock.autoAdvance = true
+    pump(host, 6)
+    val coalesced = tap.sent.size - before
+    println("U76 caret drag: 11 moves in 11 frames sent $separate events; 40 moves inside one frame sent $coalesced")
+    assertTrue(coalesced <= 2, "40 moves in one frame sent $coalesced events")
+    assertText("Sel: ${39 % 11}-${39 % 11}")
   }
 
   @Test fun aPhoneNumberIsFormattedWhileTyping() = runComposeUiTest {
@@ -227,10 +233,20 @@ class TextFieldValueTest {
   }
 
   @Test fun aFieldThatSelectsAllOnFocus() = runComposeUiTest {
-    val (host, _) = open { GuestM3SelectAllOnFocus() }
-    field(0).performClick()
+    // The focus modifiers need the host to declare focus@1 (a host's own setting; the harness's default declares none).
+    val (host, _) = open {
+      androidx.compose.runtime.CompositionLocalProvider(
+        dev.keliver.compose.LocalHostFeatures provides setOf(dev.keliver.compose.KeliverHostFeatures.FOCUS_1),
+      ) { GuestM3SelectAllOnFocus() }
+    }
+    // A semantic focus request, not a tap: a tap also places the caret, which (in Compose too) lands after the select-all.
+    field(0).requestFocus()
     pump(host, 8)
     assertText("Selected: hello")
+    // The user then moves the caret: the guest's selection is replaced by the user's, not restored.
+    field(0).performTextInputSelection(TextRange(2))
+    pump(host, 8)
+    assertText("Selected: ")
   }
 
   @Test fun aGuestRuleOnTheWholeValueIsAdopted() = runComposeUiTest {

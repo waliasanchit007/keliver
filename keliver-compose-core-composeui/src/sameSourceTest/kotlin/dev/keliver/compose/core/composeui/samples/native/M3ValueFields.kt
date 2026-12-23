@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui.samples.native
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.OutlinedTextField
@@ -88,11 +89,9 @@ fun M3MentionField() {
 fun M3SelectAllOnFocus() {
   var v by remember { mutableStateOf(TextFieldValue("hello")) }
   Column {
-    BasicTextField(
-      value = v,
-      onValueChange = { v = it },
-      modifier = Modifier.onFocusChanged { if (it.isFocused) v = v.copy(selection = TextRange(0, v.text.length)) },
-    )
+    Box(Modifier.onFocusChanged { if (it.hasFocus) v = v.copy(selection = TextRange(0, v.text.length)) }) {
+      BasicTextField(value = v, onValueChange = { v = it })
+    }
     Text("Selected: ${v.text.substring(v.selection.min, v.selection.max)}")
   }
 }

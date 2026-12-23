@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.text.BasicTextField
 import dev.keliver.compose.material3.OutlinedTextField
@@ -88,11 +89,9 @@ fun M3MentionField() {
 fun M3SelectAllOnFocus() {
   var v by remember { mutableStateOf(TextFieldValue("hello")) }
   Column {
-    BasicTextField(
-      value = v,
-      onValueChange = { v = it },
-      modifier = Modifier.onFocusChanged { if (it.isFocused) v = v.copy(selection = TextRange(0, v.text.length)) },
-    )
+    Box(Modifier.onFocusChanged { if (it.hasFocus) v = v.copy(selection = TextRange(0, v.text.length)) }) {
+      BasicTextField(value = v, onValueChange = { v = it })
+    }
     Text("Selected: ${v.text.substring(v.selection.min, v.selection.max)}")
   }
 }
