@@ -171,6 +171,12 @@ public abstract interface class dev/keliver/compose/core/modifier/GenBackground1
 	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenBackground2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAlpha ()F
+	public abstract fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenBorder1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getColor-G4xQfSE ()J
 	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
@@ -180,6 +186,12 @@ public abstract interface class dev/keliver/compose/core/modifier/GenBorder1 : d
 public abstract interface class dev/keliver/compose/core/modifier/GenBorder2 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getBorder ()Ldev/keliver/compose/foundation/BorderStroke;
 	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenBorder3 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+	public abstract fun getWidth-2cwfqtY ()F
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeAlign1 : dev/keliver/Modifier$ScopedElement {
@@ -411,6 +423,11 @@ public abstract interface class dev/keliver/compose/core/modifier/GenRowScopeWei
 
 public abstract interface class dev/keliver/compose/core/modifier/GenScale1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getScale ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenScale2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getScaleX ()F
+	public abstract fun getScaleY ()F
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenSelectable1 : dev/keliver/Modifier$UnscopedElement {

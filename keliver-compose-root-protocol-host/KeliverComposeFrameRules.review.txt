@@ -217,8 +217,8 @@ KeliverComposeCore: modifier AnimateContentSize x2
 KeliverComposeCore: modifier AspectRatio
 KeliverComposeCore: modifier AspectRatio.matchHeightConstraintsFirst: kotlin.Boolean
 KeliverComposeCore: modifier AspectRatio.ratio: kotlin.Float
-KeliverComposeCore: modifier Background
-KeliverComposeCore: modifier Border x2
+KeliverComposeCore: modifier Background x2
+KeliverComposeCore: modifier Border x3
 KeliverComposeCore: modifier BoxScopeAlign
 KeliverComposeCore: modifier BoxScopeMatchParentSize
 KeliverComposeCore: modifier CarouselItemScopeMaskBorder
@@ -272,7 +272,7 @@ KeliverComposeCore: modifier RequiredWidthIn
 KeliverComposeCore: modifier Rotate
 KeliverComposeCore: modifier RowScopeAlign
 KeliverComposeCore: modifier RowScopeWeight
-KeliverComposeCore: modifier Scale
+KeliverComposeCore: modifier Scale x2
 KeliverComposeCore: modifier Selectable
 KeliverComposeCore: modifier Selectable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier Selectable.selected: kotlin.Boolean

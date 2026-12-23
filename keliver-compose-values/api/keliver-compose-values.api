@@ -575,11 +575,14 @@ public abstract interface class dev/keliver/compose/animation/core/TwoWayConvert
 public final class dev/keliver/compose/foundation/BorderStroke {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/BorderStroke$Companion;
-	public synthetic fun <init> (FJLdev/keliver/compose/wire/DefaultsCall;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (FJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FLdev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-6IOWxtk (FLdev/keliver/compose/ui/graphics/Brush;)Ldev/keliver/compose/foundation/BorderStroke;
+	public static synthetic fun copy-6IOWxtk$default (Ldev/keliver/compose/foundation/BorderStroke;FLdev/keliver/compose/ui/graphics/Brush;ILjava/lang/Object;)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun copy-As9ht8Q (FJ)Ldev/keliver/compose/foundation/BorderStroke;
 	public static synthetic fun copy-As9ht8Q$default (Ldev/keliver/compose/foundation/BorderStroke;FJILjava/lang/Object;)Ldev/keliver/compose/foundation/BorderStroke;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
 	public final fun getCall ()Ldev/keliver/compose/wire/DefaultsCall;
 	public final fun getColor-G4xQfSE ()J
 	public final fun getWidth-2cwfqtY ()F
@@ -2744,6 +2747,7 @@ public final class dev/keliver/compose/ui/graphics/Brush$Companion {
 	public final fun radialGradient-rgu6Wmw ([Lkotlin/Pair;JFI)Ldev/keliver/compose/ui/graphics/Brush;
 	public static synthetic fun radialGradient-rgu6Wmw$default (Ldev/keliver/compose/ui/graphics/Brush$Companion;Ljava/util/List;JFIILjava/lang/Object;)Ldev/keliver/compose/ui/graphics/Brush;
 	public static synthetic fun radialGradient-rgu6Wmw$default (Ldev/keliver/compose/ui/graphics/Brush$Companion;[Lkotlin/Pair;JFIILjava/lang/Object;)Ldev/keliver/compose/ui/graphics/Brush;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 	public final fun sweepGradient-Uv8p0NA (Ljava/util/List;J)Ldev/keliver/compose/ui/graphics/Brush;
 	public final fun sweepGradient-Uv8p0NA ([Lkotlin/Pair;J)Ldev/keliver/compose/ui/graphics/Brush;
 	public static synthetic fun sweepGradient-Uv8p0NA$default (Ldev/keliver/compose/ui/graphics/Brush$Companion;Ljava/util/List;JILjava/lang/Object;)Ldev/keliver/compose/ui/graphics/Brush;
@@ -2754,13 +2758,15 @@ public final class dev/keliver/compose/ui/graphics/Brush$Companion {
 	public static synthetic fun verticalGradient-ZnzBeyg$default (Ldev/keliver/compose/ui/graphics/Brush$Companion;[Lkotlin/Pair;FFIILjava/lang/Object;)Ldev/keliver/compose/ui/graphics/Brush;
 }
 
-public final class dev/keliver/compose/ui/graphics/BrushCodec {
+public final class dev/keliver/compose/ui/graphics/BrushCodec : dev/keliver/compose/wire/JsonCodec {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/graphics/BrushCodec;
-	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/Brush;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/Brush;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public final fun parts (Ldev/keliver/compose/ui/graphics/Brush;)Ldev/keliver/compose/ui/graphics/BrushCodec$Parts;
 	public final fun parts (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/graphics/BrushCodec$Parts;
-	public final fun toJson (Ldev/keliver/compose/ui/graphics/Brush;)Lkotlinx/serialization/json/JsonElement;
+	public fun toJson (Ldev/keliver/compose/ui/graphics/Brush;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/ui/graphics/BrushCodec$Parts {

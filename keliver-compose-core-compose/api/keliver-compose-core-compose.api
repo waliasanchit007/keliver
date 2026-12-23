@@ -155,7 +155,7 @@ public final class dev/keliver/compose/core/compose/GenBasicText2Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenBasicTextField1Kt {
-	public static final fun GenBasicTextField1 (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenBasicTextField1 (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenBasicTextField2Kt {
@@ -717,8 +717,10 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genAspectRatio1 (Ldev/keliver/Modifier;FZ)Ldev/keliver/Modifier;
 	public static synthetic fun genAspectRatio1$default (Ldev/keliver/Modifier;FZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genBackground1-QuFs9y8 (Ldev/keliver/Modifier;JLdev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public static final fun genBackground2 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/ui/graphics/Shape;F)Ldev/keliver/Modifier;
 	public static final fun genBorder1-d8MENVA (Ldev/keliver/Modifier;FJLdev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun genBorder2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public static final fun genBorder3-knN5DQg (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun genClickable1 (Ldev/keliver/Modifier;ZI)Ldev/keliver/Modifier;
 	public static synthetic fun genClickable1$default (Ldev/keliver/Modifier;ZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genClip1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
@@ -757,6 +759,7 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genRequiredWidthIn1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genRotate1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genScale1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
+	public static final fun genScale2 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genSelectable1 (Ldev/keliver/Modifier;ZZI)Ldev/keliver/Modifier;
 	public static synthetic fun genSelectable1$default (Ldev/keliver/Modifier;ZZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genSelectableGroup1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
@@ -1442,8 +1445,8 @@ public final class dev/keliver/compose/foundation/text/ComposableSingletons$Gene
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/ComposableSingletons$GeneratedKt;
 	public fun <init> ()V
 	public final fun getLambda$-301955454$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1044762906$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$225530128$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1403177580$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1938358657$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/keliver/compose/foundation/text/GeneratedKt {
@@ -1453,8 +1456,8 @@ public final class dev/keliver/compose/foundation/text/GeneratedKt {
 	public static final fun BasicText-swMLvw8 (Ljava/lang/String;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILdev/keliver/compose/ui/graphics/ColorProducer;Ldev/keliver/compose/foundation/text/TextAutoSize;Landroidx/compose/runtime/Composer;II)V
 	public static final fun BasicTextField (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ldev/keliver/Modifier;ZZLdev/keliver/compose/foundation/text/input/InputTransformation;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/input/KeyboardActionHandler;Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/foundation/text/input/OutputTransformation;Ldev/keliver/compose/foundation/text/input/TextFieldDecorator;Ldev/keliver/compose/foundation/ScrollState;Landroidx/compose/runtime/Composer;III)V
 	public static final fun BasicTextField (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/input/KeyboardActionHandler;Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;Ldev/keliver/compose/foundation/ScrollState;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/calls/compose/ui/text/input/VisualTransformation;Ldev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun BasicTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/calls/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
-	public static final fun BasicTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/calls/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/foundation/text/InlineTextContent {
@@ -2286,6 +2289,7 @@ public final class dev/keliver/compose/ui/draw/GeneratedKt {
 	public static final fun clip (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun rotate (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun scale (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
+	public static final fun scale (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun shadow-dlDt3K4 (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Shape;ZJJ)Ldev/keliver/Modifier;
 	public static synthetic fun shadow-dlDt3K4$default (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Shape;ZJJILjava/lang/Object;)Ldev/keliver/Modifier;
 }

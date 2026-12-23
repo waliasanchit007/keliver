@@ -1720,19 +1720,6 @@ public final class dev/keliver/calls/compose/ui/graphics/GeneratedCallsKt {
 
 public final class dev/keliver/calls/compose/ui/graphics/GeneratedRecordingKt {
 	public static final fun Path ()Ldev/keliver/calls/compose/ui/graphics/Path;
-	public static final fun addOutline (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)V
-	public static synthetic fun addOutline$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun addSvg (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/String;)V
-	public static final fun asSkiaPath (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
-	public static final fun computeDirection (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
-	public static final fun copy (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
-	public static final fun divide (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun divide$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
-	public static final fun materializeSkiaPath (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
-	public static final fun reverse (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun reverse$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
-	public static final fun toSvg (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun toSvg$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/graphics/GraphicsLayerScope : dev/keliver/calls/runtime/ScopeRecording {
@@ -3483,6 +3470,23 @@ public final class dev/keliver/compose/ui/graphics/GeneratedCallAliasesKt {
 	public static final fun LayerOutsets-Gh-9aM4 (F)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
 	public static final fun LayerOutsets-RrD7v-g (FF)Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
 	public static final fun TransformOrigin (FF)Ldev/keliver/calls/compose/ui/graphics/TransformOrigin;
+}
+
+public final class dev/keliver/compose/ui/graphics/GeneratedRecordingKt {
+	public static final fun Path ()Ldev/keliver/calls/compose/ui/graphics/Path;
+	public static final fun addOutline (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)V
+	public static synthetic fun addOutline$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)V
+	public static final fun addSvg (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/String;)V
+	public static final fun asSkiaPath (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
+	public static final fun computeDirection (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
+	public static final fun copy (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
+	public static final fun divide (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun divide$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public static final fun materializeSkiaPath (Ldev/keliver/calls/compose/ui/graphics/Path;)Ljava/lang/Void;
+	public static final fun reverse (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun reverse$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public static final fun toSvg (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun toSvg$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/ui/graphics/drawscope/GeneratedRecordingKt {
