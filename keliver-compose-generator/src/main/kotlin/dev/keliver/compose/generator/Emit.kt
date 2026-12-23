@@ -1146,6 +1146,8 @@ class Emitter(
     val handler = "${config.schemaName}ScopedModifiers"
     if (needed.isNotEmpty() || ownScoped.isNotEmpty()) {
       body.append("  init {\n")
+      // The values library's mismatch reports go to the core host's channel (design §46).
+      if (config.schemaName == "KeliverComposeCore") body.append("    connectWireMismatches()\n")
       if (needed.isNotEmpty()) body.append("    ScopeChain.need(${needed.joinToString(", ") { "$it::class" }})\n")
       if (ownScoped.isNotEmpty()) body.append("    ScopedModifiers.register($handler)\n")
       body.append("  }\n\n")

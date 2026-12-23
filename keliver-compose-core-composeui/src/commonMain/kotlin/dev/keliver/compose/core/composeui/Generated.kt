@@ -6177,6 +6177,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
   init {
+    connectWireMismatches()
     ScopeChain.need(androidx.compose.animation.AnimatedVisibilityScope::class, androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)
   }
 

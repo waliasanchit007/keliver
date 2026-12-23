@@ -417,6 +417,15 @@ internal object GeneratedMismatches {
   fun reset() = seen.clear()
 }
 
+/**
+ * The values library's reports (a name or form inside a value that this host does not know, [dev.keliver.compose.wire.WireMismatches])
+ * go to this host's channel. The core widget factory calls it when the host is built, before any value is decoded.
+ */
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+internal fun connectWireMismatches() {
+  dev.keliver.compose.wire.WireMismatches.sink = { reportMismatchOnce(it) }
+}
+
 @PublishedApi // MS4-17h: the public inline `replayAs` reports through it
 internal fun reportMismatchOnce(message: String): Unit = GeneratedMismatches.report(message)
 
