@@ -11,6 +11,13 @@ import androidx.compose.runtime.NonRestartableComposable
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.RedwoodComposeNode
 import dev.keliver.compose.WidgetNode
+import dev.keliver.compose.core.widget.GenBox1 as GenBox1Widget
+import dev.keliver.compose.core.widget.GenBox2 as GenBox2Widget
+import dev.keliver.compose.core.widget.GenColumn1 as GenColumn1Widget
+import dev.keliver.compose.core.widget.GenRow1 as GenRow1Widget
+import dev.keliver.compose.core.widget.GenSpacer1 as GenSpacer1Widget
+import dev.keliver.compose.core.widget.GenText1 as GenText1Widget
+import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Arrangement
@@ -27,13 +34,6 @@ import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
-import dev.keliver.compose.core.widget.GenBox1 as GenBox1Widget
-import dev.keliver.compose.core.widget.GenBox2 as GenBox2Widget
-import dev.keliver.compose.core.widget.GenColumn1 as GenColumn1Widget
-import dev.keliver.compose.core.widget.GenRow1 as GenRow1Widget
-import dev.keliver.compose.core.widget.GenSpacer1 as GenSpacer1Widget
-import dev.keliver.compose.core.widget.GenText1 as GenText1Widget
-import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
 import dev.keliver.compose.internal.splitModifierEvents
 import dev.keliver.compose.material3.LocalTextStyle
 import dev.keliver.compose.material3.Text
