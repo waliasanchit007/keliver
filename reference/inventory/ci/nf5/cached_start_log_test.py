@@ -21,6 +21,12 @@ SECOND = """12-23 10:01:00.100 I KeliverHost: start policy: network-first (defau
 12-23 10:01:02.100 D KeliverHost: cachedFrame: written:18234
 """
 
+REFUSED = """12-23 10:02:00.100 I KeliverHost: start policy: network-first (default); this start: network-first, nothing is cached
+12-23 10:02:00.300 D KeliverHost: cachedFrame: miss:NoRelease
+12-23 10:02:01.500 D KeliverHost: codeLoadSuccess modules=3 sequence=5 source=network
+12-23 10:02:02.000 D KeliverHost: cachedFrame: skipped:notReplayable:widget:100000001 (StyledText, your own component: not saved)
+"""
+
 failures = []
 
 
@@ -54,8 +60,13 @@ case("a step failed", "second", SECOND + "12-23 D KeliverHost: cachedFrame: fail
 case("the frame left the loading screen early", "second", SECOND + "12-23 D KeliverHost: cachedFrame: loadingHandOff:FrameTimeout\n", False, "early")
 case("no code load in the second log", "second", "12-23 D KeliverHost: cachedFrame: hit\n12-23 D KeliverHost: cachedFrame: shown\n12-23 D KeliverHost: cachedFrame: handOff:Ready\n", False, "no `codeLoadSuccess`")
 case("unknown start", "third", SECOND, False, "unknown start")
+case("a start that cannot be saved and says so", "refused", REFUSED, True)
+case("refused: the skip line names no widget in words", "refused", REFUSED.replace(" (StyledText, your own component: not saved)", ""), False, "does not name the widget")
+case("refused: the screen was saved after all", "refused", FIRST, False, "no `skipped:notReplayable")
+case("refused: written as well", "refused", REFUSED + "12-23 D KeliverHost: cachedFrame: written:100\n", False, "`written:`")
+case("refused: a frame was already stored", "refused", REFUSED.replace("miss:NoRelease", "hit"), False, "no `miss:`")
 
 if failures:
     print("cached_start_log_test: FAILED\n" + "\n".join(failures))
     sys.exit(1)
-print("cached_start_log_test: 15 cases pass")
+print("cached_start_log_test: 20 cases pass")

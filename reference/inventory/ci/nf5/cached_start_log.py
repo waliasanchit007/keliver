@@ -2,6 +2,7 @@
 
     python3 -I cached_start_log.py first  <logcat-or-console-file>     # C1: the first start records a frame
     python3 -I cached_start_log.py second <logcat-or-console-file>     # C2: the second start draws it before the code runs
+    python3 -I cached_start_log.py refused <logcat-or-console-file>    # C3: a start whose screen cannot be saved says so, in words
 
 The template's host logs one line per cached-frame event in a debug build, `cachedFrame: <event>` (Android: tag KeliverHost; iOS: the
 console line), with a fixed word per event and never content: `hit`, `shown`, `miss:<reason>`, `handOff:<reason>`, `written:<bytes>`,
@@ -46,7 +47,7 @@ def check(text, which):
     for word in words:
         if word.startswith("failed:"):
             problems.append(f"a step failed ({word}): that is today's start, not a cached one")
-        if word.startswith("skipped:"):
+        if word.startswith("skipped:") and which != "refused":
             problems.append(f"the recorder skipped the frame ({word})")
     if which == "first":
         if not any(word.startswith("miss:") for word in words):
@@ -73,8 +74,20 @@ def check(text, which):
             problems.append(f"C2: `handOff:Ready` (line {ready_at}) came before `codeLoadSuccess` (line {code_at})")
         if any(word.startswith("loadingHandOff:") for word in words):
             problems.append("C2: the frame left the loading screen early (`loadingHandOff:`)")
+    elif which == "refused":
+        # C3: the start's screen can never be saved (the stock list: a search field and the app's own `StyledText`). The host says so
+        # with the fixed word the recorder gave and, after a space, the widget in words (the first token is all `events` reads).
+        skipped = [line for line in text.splitlines() if re.search(r"cachedFrame: skipped:notReplayable:widget:\d+", line)]
+        if not skipped:
+            problems.append("C3: no `skipped:notReplayable:widget:<tag>` line: the list was saved, or it was refused for another reason")
+        elif not re.search(r"skipped:notReplayable:widget:\d+ \(\S", skipped[0]):
+            problems.append("C3: the skip line does not name the widget in words: " + skipped[0].strip()[-120:])
+        if not any(word.startswith("miss:") for word in words):
+            problems.append("C3: no `miss:` line (a frame was already stored: the host must start with none)")
+        if any(word.startswith("written:") for word in words):
+            problems.append("C3: a `written:` line: a screen that cannot be saved wrote a frame")
     else:
-        problems.append(f"unknown start '{which}' (first or second)")
+        problems.append(f"unknown start '{which}' (first, second or refused)")
     return problems
 
 

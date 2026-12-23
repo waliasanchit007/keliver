@@ -420,6 +420,15 @@ class TemplateCachedFrameHostTest {
     assertNotNull(readStored(store), "the inventory list's frame was stored")
   }
 
+  /** The screen the CI row `nf5_cached` starts the reference app at (logic/StockSummary.kt, compiled here as written): Text, Column, Spacer only. */
+  @Test fun theStockSummaryTheCiRowStartsAtIsRecorded() {
+    val store = newStore()
+    recordStart(store, batchesOf { inventory.logic.StockSummary(total = 2, low = 1, names = listOf("Hex bolt M8", "Washer M8")) })
+    assertFalse(event.any { it.startsWith("skipped:") }, "the stock summary: $event")
+    assertTrue(event.any { it.startsWith("written:") }, "the stock summary wrote its frame: $event")
+    assertNotNull(readStored(store), "the stock summary's frame was stored")
+  }
+
   @Test fun aScreenTheRecorderRefusesRecordsNothingAndDrawsLive() {
     val store = newStore()
     // A host that animates content gets the real Crossfade widget, which the recorder never replays (frame-gate.expected.txt).
