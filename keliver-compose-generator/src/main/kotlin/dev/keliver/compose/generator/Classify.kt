@@ -298,12 +298,16 @@ object TypeMap {
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
 
   /** The value a stub sends for a parameter of this type: `.wire` for a handle or a generic type. */
-  fun sendExpr(t: TypeRef, name: String): String = if (isInsetsLambda(t)) "$name()" else when (t.fq) {
-    in wireValue, in generic -> "$name.wire"
-    // MS4-17d: a call record travels as the record the guest's mirror holds.
-    in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
-    FLOAT_RANGE -> "dev.keliver.compose.wire.floatRangeWire($name)"
-    else -> name
+  fun sendExpr(t: TypeRef, name: String): String = if (isInsetsLambda(t)) {
+    "$name()"
+  } else {
+    when (t.fq) {
+      in wireValue, in generic -> "$name.wire"
+      // MS4-17d: a call record travels as the record the guest's mirror holds.
+      in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
+      FLOAT_RANGE -> "dev.keliver.compose.wire.floatRangeWire($name)"
+      else -> name
+    }
   }
 
   /**

@@ -22,6 +22,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
@@ -30,15 +31,14 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.runSkikoComposeUiTest
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsSheet as GuestInsetsSheet
-import dev.keliver.compose.core.composeui.windowinsets.native.InsetsSheet as NativeInsetsSheet
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsPanel as GuestInsetsPanel
 import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsScaffold as GuestInsetsScaffold
+import dev.keliver.compose.core.composeui.windowinsets.guest.InsetsSheet as GuestInsetsSheet
 import dev.keliver.compose.core.composeui.windowinsets.native.InsetsPanel as NativeInsetsPanel
 import dev.keliver.compose.core.composeui.windowinsets.native.InsetsScaffold as NativeInsetsScaffold
+import dev.keliver.compose.core.composeui.windowinsets.native.InsetsSheet as NativeInsetsSheet
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

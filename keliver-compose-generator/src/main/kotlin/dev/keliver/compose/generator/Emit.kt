@@ -1503,13 +1503,17 @@ class Emitter(
   }
 
   /** The host's conversion of a sent value: `toCompose()`, typed for a generic wire type (`toCompose<IntSize>()`). */
-  private fun hostConversion(t: TypeRef): String = if (TypeMap.isInsetsLambda(t)) "toInsetsLambda()" else when (t.fq) {
-    in TypeMap.generic -> "toCompose<${t.args.joinToString(", ") { it.fq }}>()"
-    // MS4-17d (§30): the generated replay makes the guest's recorded call; null (Compose's default) when this host cannot.
-    in TypeMap.callRecord -> "replayAs<${t.fq}>()"
-    // MS4-17c (§30): a closed float range, rebuilt from its bounds.
-    TypeMap.FLOAT_RANGE -> "toRange()"
-    else -> "toCompose()"
+  private fun hostConversion(t: TypeRef): String = if (TypeMap.isInsetsLambda(t)) {
+    "toInsetsLambda()"
+  } else {
+    when (t.fq) {
+      in TypeMap.generic -> "toCompose<${t.args.joinToString(", ") { it.fq }}>()"
+      // MS4-17d (§30): the generated replay makes the guest's recorded call; null (Compose's default) when this host cannot.
+      in TypeMap.callRecord -> "replayAs<${t.fq}>()"
+      // MS4-17c (§30): a closed float range, rebuilt from its bounds.
+      TypeMap.FLOAT_RANGE -> "toRange()"
+      else -> "toCompose()"
+    }
   }
 
   /**

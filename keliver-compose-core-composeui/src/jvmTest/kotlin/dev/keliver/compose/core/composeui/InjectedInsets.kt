@@ -29,10 +29,13 @@ internal class InjectedInsets(val top: Int, val bottom: Int, val left: Int, val 
 @OptIn(InternalComposeUiApi::class)
 @Composable
 internal fun WithInjectedInsets(insets: InjectedInsets, content: @Composable () -> Unit) {
-  CompositionLocalProvider(LocalPlatformWindowInsets provides object : PlatformWindowInsets {
-    override val statusBars: PlatformInsets get() = PlatformInsets(top = insets.top)
-    override val navigationBars: PlatformInsets get() = PlatformInsets(bottom = insets.bottom)
-    override val ime: PlatformInsets get() = PlatformInsets(bottom = insets.ime)
-    override val displayCutout: PlatformInsets get() = PlatformInsets(left = insets.left, right = insets.right)
-  }, content)
+  CompositionLocalProvider(
+    LocalPlatformWindowInsets provides object : PlatformWindowInsets {
+      override val statusBars: PlatformInsets get() = PlatformInsets(top = insets.top)
+      override val navigationBars: PlatformInsets get() = PlatformInsets(bottom = insets.bottom)
+      override val ime: PlatformInsets get() = PlatformInsets(bottom = insets.ime)
+      override val displayCutout: PlatformInsets get() = PlatformInsets(left = insets.left, right = insets.right)
+    },
+    content,
+  )
 }

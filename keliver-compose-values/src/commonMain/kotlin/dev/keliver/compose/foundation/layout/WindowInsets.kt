@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 @file:OptIn(KeliverGeneratedApi::class)
+@file:Suppress("ktlint:standard:property-naming")
 
 package dev.keliver.compose.foundation.layout
 
@@ -123,6 +124,7 @@ public object HostDefaultWindowInsets : WindowInsets() {
 
 /** The default of a sheet's `contentWindowInsets` lambda: it answers [HostDefaultWindowInsets], and the stub sends null for it. */
 @KeliverGeneratedApi
+@Suppress("ktlint")
 public val HostDefaultWindowInsetsLambda: @Composable () -> WindowInsets = { HostDefaultWindowInsets }
 
 /** The guest mirror of `WindowInsetsSides`: which edges of an inset `only` keeps. Bits as Compose's. */
