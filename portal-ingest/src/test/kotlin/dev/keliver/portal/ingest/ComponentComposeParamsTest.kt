@@ -422,6 +422,47 @@ class ComponentComposeParamsTest {
     assertFalse(shape.spec.transparent)
   }
 
+  /** U76: a `TextFieldValue` component parameter or Bindings field takes the value overload, never the `String` one. */
+  @Test fun aTextFieldValueNeverTakesTheStringOverload() {
+    val tfvImports = "$imports\nimport dev.keliver.compose.foundation.text.BasicTextField\nimport dev.keliver.compose.ui.text.input.TextFieldValue"
+
+    // The core group's own widgets (ed0's Gate A group has no text field).
+    val core = ComposeCatalog.loadGroups(java.io.File(System.getProperty("dev.keliver.portal.ms410.schemaRoot")))
+    fun read(signature: String, body: String): RecognizedComponent = ComposeIngest.with(core) {
+      Recognizer.recognizeComponent("Field.kt", "$tfvImports\n@Composable\nfun Field($signature) {\n$body\n}\n")!!
+    }
+
+    val value = read("note: TextFieldValue, onNote: (TextFieldValue) -> Unit", "BasicTextField(value = note, onValueChange = onNote)")
+    assertTrue(value.spec.transparent, value.spec.diagnostic)
+    assertEquals(listOf("dev.keliver.compose.foundation.text.BasicTextField#129"), widgets(value.root!!).map { it.type })
+
+    val string = read("name: String, onName: (String) -> Unit", "BasicTextField(value = name, onValueChange = onName)")
+    assertEquals(listOf("dev.keliver.compose.foundation.text.BasicTextField#34"), widgets(string.root!!).map { it.type })
+
+    val asText = read("note: TextFieldValue", "Text(text = note)")
+    assertFalse(asText.spec.transparent)
+    assertTrue("TextFieldValue" in asText.spec.diagnostic.orEmpty(), asText.spec.diagnostic)
+
+    val screen = ComposeIngest.with(core) {
+      Recognizer.recognize(
+        "app/screens/HomeScreen.kt",
+        "package app.screens\nimport androidx.compose.runtime.Composable\nimport dev.keliver.compose.foundation.layout.Column\n" +
+          "import dev.keliver.compose.foundation.text.BasicTextField\nimport dev.keliver.compose.ui.text.input.TextFieldValue\n" +
+          "@Composable\nfun HomeScreen(b: HomeScreenBindings) {\n  Column {\n" +
+          "    BasicTextField(value = b.note, onValueChange = b::noteChanged)\n" +
+          "    BasicTextField(value = b.name, onValueChange = b::nameChanged)\n  }\n}\n\n" +
+          "interface HomeScreenBindings {\n  val note: TextFieldValue\n  val name: String\n" +
+          "  fun noteChanged(v: TextFieldValue)\n  fun nameChanged(v: String)\n}\n",
+        dev.keliver.portal.MapComponentRegistry(emptyList()),
+      )!!
+    }
+    assertEquals(emptyList(), screen.rawReasons)
+    assertEquals(
+      listOf("dev.keliver.compose.foundation.text.BasicTextField#129", "dev.keliver.compose.foundation.text.BasicTextField#34"),
+      widgets(screen.root).map { it.type }.filter { "TextField" in it },
+    )
+  }
+
   @Test fun aColorParameterFeedsOnlyAColorArgument() {
     val c = component("label: String, color: Color", "Card { Text(text = color) }")
     assertFalse(c.spec.transparent)

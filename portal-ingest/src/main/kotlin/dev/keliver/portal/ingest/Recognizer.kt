@@ -1275,12 +1275,14 @@ object Recognizer {
       when (val v = parseValue(ve, ctx, itemScope, componentNames)) {
         is PropValue.Bind -> {
           // MS4-30: a `Color`/`Dp`/`TextUnit`/`Shape` component parameter feeds only an argument of that type.
+          // U76: a screen's Bindings field declared `TextFieldValue` is one too.
           val declared = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.let(::composeParamType)
+            ?: (ctx as? NameCtx.Screen)?.fieldTypes?.get(v.field)?.let(::composeParamType)?.takeIf { it == AppComponentEntry.TEXT_FIELD_VALUE }
           val plain = (ctx as? NameCtx.Component)?.paramTypes?.get(v.field)?.takeIf { declared == null }
           // U76: a binding of a type the recognizer cannot read is a `String` (the common field); it fits a `TextFieldValue` parameter only
           // as a component parameter declared with that type, so `TextField(value = b.name, …)` stays the `String` overload.
           if (p.kind == "textFieldValue" && declared != p.type) {
-            return no("`${v.field}` is not known to be a TextFieldValue (a binding fits one only as a component parameter of that type)")
+            return no("`${v.field}` is not known to be a TextFieldValue (a binding fits one as a component parameter or a Bindings field of that type)")
           }
           return if (plain != null && p.type in setOf(ComposeValues.COLOR, ComposeValues.DP, ComposeValues.TEXT_UNIT, ComposeValues.SHAPE)) {
             no("`${v.field}` is a ${plain.trim()} parameter, not a ${p.type?.substringAfterLast('.')}")
