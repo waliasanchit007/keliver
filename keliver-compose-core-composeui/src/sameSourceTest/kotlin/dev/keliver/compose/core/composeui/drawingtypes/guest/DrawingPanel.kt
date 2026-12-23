@@ -66,8 +66,18 @@ fun DrawingPanel() {
       translate(left = 60f, top = 80f) { rotate(degrees = 20f) { drawRect(Color.Black, size = Size(20f, 8f), blendMode = BlendMode.SrcOver) } }
       withTransform({ translate(left = 90f, top = 80f) }) { dot(Color.Yellow, Offset.Zero) }
     }
-    Box(Modifier.size(60.dp).graphicsLayer { shape = CircleShape; clip = true }.background(Color.Blue))
-    Box(Modifier.size(60.dp).graphicsLayer { shape = RoundedCornerShape(12.dp); clip = true }.background(Color.Green))
+    Box(
+      Modifier.size(60.dp).graphicsLayer {
+        shape = CircleShape
+        clip = true
+      }.background(Color.Blue),
+    )
+    Box(
+      Modifier.size(60.dp).graphicsLayer {
+        shape = RoundedCornerShape(12.dp)
+        clip = true
+      }.background(Color.Green),
+    )
     Box(Modifier.size(60.dp).graphicsLayer(alpha = 0.5f, rotationZ = 15f, shape = CircleShape, clip = true).background(Color.Magenta))
     Box(
       Modifier.size(60.dp).background(Color.Red).drawWithContent {

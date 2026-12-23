@@ -4020,7 +4020,9 @@ Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit`
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
 
-### U77. A recorded draw or layer block takes the call-record types, not the classes a screen imports; the scope's extension functions are in `dev.keliver.calls.…` — OPEN (found 2026-12-23, the sweep of design §45.5)
+### U77. A recorded draw or layer block takes the call-record types, not the classes a screen imports; the scope's extension functions are in `dev.keliver.calls.…` — FIXED in `feat/drawing-compose-types` (design §45.6; found 2026-12-23, the sweep of design §45.5)
+**Fixed (§45.6):** `DrawScope` is one type, the scope's extension functions resolve from Compose's imports, and the draw, layer and semantics members take the screen's `Brush`, `ColorFilter`, `BlendMode`, `Shape`, `StrokeCap`, `StrokeJoin`, `Stroke`/`Fill`, `TextStyle` and `TextOverflow`
+(a value no call can carry is refused with an exception that says why). Still a record type, by decision, because no values class exists and the later alias of the ERROR stub does not change the type: `renderEffect` and `PathEffect`. What follows is the finding as made.
 `Canvas {}`, `drawBehind {}`, `graphicsLayer {}` and `semantics { shape }` hand the screen a recorded scope whose members take `dev.keliver.calls.…` classes (`Brush`, `ColorFilter`, `BlendMode`, `DrawStyle`,
 `StrokeCap`, `Shape`, `TextStyle`, `TextOverflow`), where a screen written with Compose's imports has the keliver-compose-values classes: `drawRect(brush = Brush.verticalGradient(…))`,
 `style = Stroke(2f)` and `shape = RoundedCornerShape(8.dp)` do not compile (a type mismatch, loud; `drawRect(color)`, `drawCircle(color)` and the rest with plain parameters do). `fun DrawScope.helper()` names an empty

@@ -48,6 +48,7 @@ class RecordedScopeEmitTest {
   }
 
   private val guestDrawScope: String get() = first.guest.getValue("dev/keliver/calls/compose/ui/graphics/drawscope/GeneratedRecording.kt")
+
   /** The scope's extension functions: in the widget API's package (`apiPackage`), where a screen's Compose imports look (MS4-51c). */
   private val guestDrawScopeApi: String get() = first.guest.getValue("dev/keliver/compose/ui/graphics/drawscope/GeneratedRecording.kt")
   private val guestPath: String get() = first.guest.getValue("dev/keliver/calls/compose/ui/graphics/GeneratedRecording.kt")

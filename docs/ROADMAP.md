@@ -757,7 +757,8 @@ placeholder `DrawScope`, give the scope interface its companion constants, write
 that appear in no signature a screen can reach with an opt-in marker (NOT those in recorded-scope members, semantics properties or alias targets: a marked parameter type would make `drawCircle(Color.Red)` need an opt-in), with a test that
 `Canvas { drawCircle(Color.Red) }` and `drawText("x")` compile without it: 0.5 day, **before the freeze, recommended**; (3) the extension functions of the scopes in `dev.keliver.compose.…`: 0.5 day; (4) the draw, layer and semantics
 members take the values classes through `ADOPTED_GUEST_TYPES` (NOT as added overloads: defaulted record parameters make `drawCircle(Color.Red)` ambiguous, and properties cannot be overloaded): 1.5 to 2 days with gradients and `TextStyle`
-refused loudly, 3 to 4 with the complete encoders, **before the freeze, DECIDED**; (1) and (4) are built on `feat/drawing-compose-types`, stacked on `feat/one-class-per-type`. A member left on a record type later takes the
+refused loudly, 3 to 4 with the complete encoders, **before the freeze, DECIDED**; (1), (3) and (4) are BUILT on `feat/drawing-compose-types` (design §45.6: gradients and the commonest `TextStyle` fields cross, the rest is refused at the call;
+`graphicsLayer`'s parameter form is written too), stacked on `feat/one-class-per-type`; (2), the marker, is NOT built (a throwaway compile confirmed the caveat; about 0.5 day). A member left on a record type later takes the
 `@Deprecated(HIDDEN)` route (add the values-typed member, hide the record one). (5) aliases for the 81 stubs: minutes each, additive.
 
 ## TextFieldValue overloads of the text fields (added 2026-12-23; not scheduled)

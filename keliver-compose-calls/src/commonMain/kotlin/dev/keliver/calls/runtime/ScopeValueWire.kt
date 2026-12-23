@@ -59,7 +59,6 @@ import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.TextUnit
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -190,8 +189,14 @@ private fun shapeRecord(v: Shape): ShapeRecord {
     )
   }
   fun corners(a: JsonArray) = a.map(::corner)
-  o["rr"]?.let { val c = corners(it.jsonArray); return RoundedCornerShapeRecord(c[0], c[1], c[2], c[3]) }
-  o["cut"]?.let { val c = corners(it.jsonArray); return CutCornerShapeRecord(c[0], c[1], c[2], c[3]) }
+  o["rr"]?.let {
+    val c = corners(it.jsonArray)
+    return RoundedCornerShapeRecord(c[0], c[1], c[2], c[3])
+  }
+  o["cut"]?.let {
+    val c = corners(it.jsonArray)
+    return CutCornerShapeRecord(c[0], c[1], c[2], c[3])
+  }
   refuse("a shape of this kind (${v::class.simpleName})", "only RectangleShape, RoundedCornerShape and CutCornerShape cross")
 }
 
