@@ -290,7 +290,7 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       t.fq == "kotlin.Char" -> "StyleToken"
       // §45.8: a list's state wire also carries the fields the screen reads (a remote object's wire: the guest's generated id, the tags
       // read, never text), so it holds strings and is `@StyleToken`, kept by `Shell`, as the grids' `state` is.
-      t.fq == LAZY_LIST_STATE && config.listFields -> "StyleToken"
+      t.fq == LAZY_LIST_STATE -> "StyleToken"
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
       // MS4-36: a call record names a Compose call by its class and arguments (a position, an anchor type):
       // style, kept by Shell. A per-frame binding (a `() -> Float` the host evaluates) travels as one JSON form

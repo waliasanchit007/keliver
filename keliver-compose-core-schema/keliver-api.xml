@@ -84,6 +84,7 @@
     <property tag="11" name="contentBefore" type="kotlin.Int" />
     <property tag="12" name="contentAfter" type="kotlin.Int" />
     <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="14" name="contentScroll" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="10" name="content" />
   </widget>
@@ -97,6 +98,7 @@
     <property tag="11" name="contentBefore" type="kotlin.Int" />
     <property tag="12" name="contentAfter" type="kotlin.Int" />
     <event tag="13" name="contentViewport" params="kotlin.Int,kotlin.Int,kotlin.Int" nullable="true" />
+    <event tag="14" name="contentScroll" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="10" name="content" />
   </widget>
