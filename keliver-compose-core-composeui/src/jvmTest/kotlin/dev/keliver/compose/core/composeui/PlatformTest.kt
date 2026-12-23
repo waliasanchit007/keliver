@@ -178,6 +178,11 @@ class PlatformTest {
     host.close()
   }
 
+  /** The guest has the entries Compose has (a Compose bump that adds one fails here). */
+  @Test fun theGuestsHapticEntriesAreComposes() {
+    assertEquals(HapticFeedbackType.values().size, GuestHapticType.values().size)
+  }
+
   @Test fun aLinkTheHostRefusesIsReportedOnceAndNeverReachesTheHost() = runComposeUiTest {
     val host = start { Panel() }
     val said = capture {

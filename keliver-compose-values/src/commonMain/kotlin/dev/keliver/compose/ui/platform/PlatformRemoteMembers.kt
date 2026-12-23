@@ -53,4 +53,5 @@ public object HapticCodes {
   public const val ToggleOff: Int = 9
   public const val ToggleOn: Int = 10
   public const val VirtualKey: Int = 11
+  public const val KeyboardTap: Int = 12
 }

@@ -221,7 +221,7 @@ class ExtrasLockTest {
     assertEquals(8, checkedIn.modifiers.getValue("521").since)
     // What the commands carry, with the haptic codes, is wire of ours and is locked as text (design §45.8).
     val shape = checkedIn.jsonShapes.getValue("modifier:522:property:commands")
-    for (part in listOf("1:openUri", "2:setClipboardText", "3:showKeyboard", "4:hideKeyboard", "5:performHapticFeedback", "11:VirtualKey")) {
+    for (part in listOf("1:openUri", "2:setClipboardText", "3:showKeyboard", "4:hideKeyboard", "5:performHapticFeedback", "11:VirtualKey", "12:KeyboardTap")) {
       assertTrue(part in shape, "$part: $shape")
     }
   }

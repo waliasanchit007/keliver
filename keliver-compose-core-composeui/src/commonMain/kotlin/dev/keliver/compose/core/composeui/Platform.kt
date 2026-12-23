@@ -106,6 +106,7 @@ private fun hapticType(code: Int): HapticFeedbackType? = when (code) {
   HapticCodes.ToggleOff -> HapticFeedbackType.ToggleOff
   HapticCodes.ToggleOn -> HapticFeedbackType.ToggleOn
   HapticCodes.VirtualKey -> HapticFeedbackType.VirtualKey
+  HapticCodes.KeyboardTap -> HapticFeedbackType.KeyboardTap
   else -> null
 }
 

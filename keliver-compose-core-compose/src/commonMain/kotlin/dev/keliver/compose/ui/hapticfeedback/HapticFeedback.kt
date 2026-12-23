@@ -44,5 +44,12 @@ public value class HapticFeedbackType internal constructor(internal val code: In
     public val ToggleOff: HapticFeedbackType = HapticFeedbackType(HapticCodes.ToggleOff)
     public val ToggleOn: HapticFeedbackType = HapticFeedbackType(HapticCodes.ToggleOn)
     public val VirtualKey: HapticFeedbackType = HapticFeedbackType(HapticCodes.VirtualKey)
+    public val KeyboardTap: HapticFeedbackType = HapticFeedbackType(HapticCodes.KeyboardTap)
+
+    /** Every entry, as Compose's. */
+    public fun values(): List<HapticFeedbackType> = listOf(
+      Confirm, ContextClick, GestureEnd, GestureThresholdActivate, KeyboardTap, LongPress, Reject, SegmentFrequentTick,
+      SegmentTick, TextHandleMove, ToggleOff, ToggleOn, VirtualKey,
+    )
   }
 }

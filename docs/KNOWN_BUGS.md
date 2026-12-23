@@ -1457,7 +1457,9 @@ as a request counter on the field's `keyboardActions`/`onKeyboardAction` wire an
 returns (docs/COMPOSE_GENERATOR_DESIGN.md §30). A `LocalFocusManager` command (`moveFocus`, `clearFocus`, MS4-44) in
 the same handler travels on another wire, so the host applies the two in tree order, not call order: a late default
 can run before or after the focus-manager command whatever order the handler wrote them in. The tree may also have
-changed by then (a removed field's default is lost, harmless since its focus clears). Workaround: do not mix a
+changed by then (a removed field's default is lost, harmless since its focus clears). The same holds between any two
+channels (design §45.8): `requestFocus()` and `keyboard?.hide()` in one handler are two objects, so the hide may run
+first; the platform commands keep their order among themselves only. Workaround: do not mix a
 default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
 defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
 

@@ -645,7 +645,7 @@ public data class ExtraPlatformCommands(
    * The wire is the remote object's, and what its commands carry is ours, so it is locked as text (`core-extras.lock.json`'s
    * `jsonShapes`): a new command, argument or haptic code is a new member, not an edit of this line (design §45.8).
    *
-   * @jsonShape {"1:openUri":{"uri":String},"2:setClipboardText":{"text":String|null},"3:showKeyboard":{},"4:hideKeyboard":{},"5:performHapticFeedback":{"type":Int}} haptic 0:LongPress,1:TextHandleMove,2:Confirm,3:ContextClick,4:GestureEnd,5:GestureThresholdActivate,6:Reject,7:SegmentFrequentTick,8:SegmentTick,9:ToggleOff,10:ToggleOn,11:VirtualKey
+   * @jsonShape {"1:openUri":{"uri":String},"2:setClipboardText":{"text":String|null},"3:showKeyboard":{},"4:hideKeyboard":{},"5:performHapticFeedback":{"type":Int}} haptic 0:LongPress,1:TextHandleMove,2:Confirm,3:ContextClick,4:GestureEnd,5:GestureThresholdActivate,6:Reject,7:SegmentFrequentTick,8:SegmentTick,9:ToggleOff,10:ToggleOn,11:VirtualKey,12:KeyboardTap
    */
   val commands: dev.keliver.compose.remote.RemoteObjectWire,
   val onReport: Int,
