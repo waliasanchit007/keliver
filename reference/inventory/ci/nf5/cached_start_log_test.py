@@ -24,7 +24,7 @@ SECOND = """12-23 10:01:00.100 I KeliverHost: start policy: network-first (defau
 REFUSED = """12-23 10:02:00.100 I KeliverHost: start policy: network-first (default); this start: network-first, nothing is cached
 12-23 10:02:00.300 D KeliverHost: cachedFrame: miss:NoRelease
 12-23 10:02:01.500 D KeliverHost: codeLoadSuccess modules=3 sequence=5 source=network
-12-23 10:02:02.000 D KeliverHost: cachedFrame: skipped:notReplayable:widget:100000001 (StyledText, your own component: not saved)
+12-23 10:02:02.000 D KeliverHost: cachedFrame: skipped:notReplayable:widget:100000001 (StyledText, not @Replayable)
 """
 
 failures = []
@@ -61,7 +61,11 @@ case("the frame left the loading screen early", "second", SECOND + "12-23 D Keli
 case("no code load in the second log", "second", "12-23 D KeliverHost: cachedFrame: hit\n12-23 D KeliverHost: cachedFrame: shown\n12-23 D KeliverHost: cachedFrame: handOff:Ready\n", False, "no `codeLoadSuccess`")
 case("unknown start", "third", SECOND, False, "unknown start")
 case("a start that cannot be saved and says so", "refused", REFUSED, True)
-case("refused: the skip line names no widget in words", "refused", REFUSED.replace(" (StyledText, your own component: not saved)", ""), False, "does not name the widget")
+case("refused: the skip line names no widget in words", "refused", REFUSED.replace(" (StyledText, not @Replayable)", ""), False, "does not name the app's component")
+case("refused: another widget's name", "refused", REFUSED.replace("StyledText", "Text"), False, "does not name the app's component")
+case("refused: the lookup came after the skip", "refused", REFUSED.replace("12-23 10:02:00.300 D KeliverHost: cachedFrame: miss:NoRelease\n", "") + "12-23 10:02:03.000 D KeliverHost: cachedFrame: miss:NoRelease\n", False, "came after `skipped:`")
+case("second start whose hit came after the code", "second", SECOND.replace("12-23 10:01:00.400 D KeliverHost: cachedFrame: hit\n", "").replace(
+    "12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready", "12-23 10:01:01.900 D KeliverHost: cachedFrame: hit\n12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready"), False, "`hit`")
 case("refused: the screen was saved after all", "refused", FIRST, False, "no `skipped:notReplayable")
 case("refused: written as well", "refused", REFUSED + "12-23 D KeliverHost: cachedFrame: written:100\n", False, "`written:`")
 case("refused: a frame was already stored", "refused", REFUSED.replace("miss:NoRelease", "hit"), False, "no `miss:`")

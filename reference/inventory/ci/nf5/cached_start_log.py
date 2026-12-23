@@ -62,6 +62,10 @@ def check(text, which):
             problems.append("C2: no `hit`: the stored frame was not read")
         if shown_at is None:
             problems.append("C2: no `shown`: the frame was read but never drawn (the start table may have forbidden it)")
+        if hit_at is not None and shown_at is not None and hit_at > shown_at:
+            problems.append(f"C2: `hit` (line {hit_at}) came after `shown` (line {shown_at}): a frame is read before it is drawn")
+        if hit_at is not None and code_at is not None and hit_at > code_at:
+            problems.append(f"C2: `hit` (line {hit_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not read while the code loaded")
         if code_at is None:
             problems.append("C2: no `codeLoadSuccess` in the log: the guest's code never loaded")
         elif shown_at is not None and shown_at > code_at:
@@ -80,10 +84,14 @@ def check(text, which):
         skipped = [line for line in text.splitlines() if re.search(r"cachedFrame: skipped:notReplayable:widget:\d+", line)]
         if not skipped:
             problems.append("C3: no `skipped:notReplayable:widget:<tag>` line: the list was saved, or it was refused for another reason")
-        elif not re.search(r"skipped:notReplayable:widget:\d+ \(\S", skipped[0]):
-            problems.append("C3: the skip line does not name the widget in words: " + skipped[0].strip()[-120:])
-        if not any(word.startswith("miss:") for word in words):
+        elif not re.search(r"skipped:notReplayable:widget:\d+ \(StyledText[,)]", skipped[0]):
+            problems.append("C3: the skip line does not name the app's component `StyledText` in words: " + skipped[0].strip()[-120:])
+        miss_at = next((n for n, word in found if word.startswith("miss:")), None)
+        skip_at = next((n for n, word in found if word.startswith("skipped:")), None)
+        if miss_at is None:
             problems.append("C3: no `miss:` line (a frame was already stored: the host must start with none)")
+        elif skip_at is not None and miss_at > skip_at:
+            problems.append(f"C3: `miss:` (line {miss_at}) came after `skipped:` (line {skip_at}): the frame is looked up before the screen is judged")
         if any(word.startswith("written:") for word in words):
             problems.append("C3: a `written:` line: a screen that cannot be saved wrote a frame")
     else:
