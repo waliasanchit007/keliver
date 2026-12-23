@@ -52,8 +52,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * #380's review on the gatea host (the same hand-written `animated` and generated element group as
- * core's, whose AnimationAuditTest holds the full set): H1 (a child that recomposes alone keeps its
+ * #380's review, made on the prototype's host (it had the same hand-written `animated` and generated
+ * element group as core; core's AnimationAuditTest holds the full set): H1 (a child that recomposes alone keeps its
  * animation), H2 (a reference that changes id on the same parameter keeps it) and N1 (a default
  * spec on one call site, an explicit one on the other), frame by frame with the host's clock stopped.
  */

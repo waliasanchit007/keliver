@@ -94,10 +94,83 @@ What each step takes out of CI:
 | Step | Takes out of CI |
 |---|---|
 | S1 (fork out of the profile) | Nothing; the fork's workflow paths change (a `zipline-fork.yml` path-filter edit) |
-| S2 (bench and B1 move) | Nothing yet. The jvmTest count in `gatea-composeui` drops by what moves; `core-composeui:jvmTest` grows by the same. The bench is property-gated |
+| S2 (bench and B1 move) | Nothing. The jvmTest count in `gatea-composeui` drops by what moves; `core-composeui:jvmTest` grows by the same, except `OneStatePerWidgetTest` and `PressHostTest`, deleted because core's same-source tests already had them. The bench is property-gated, so a step of its own (`-Pkeliver.guestProfile :keliver-compose-bench:jvmTest`) keeps the 58 `b1` tests and the two benchmarks in the Linux build (about 2–3 minutes, an estimate). `RetainedRevealTest` (10) stays in gatea and goes with it in S5: it tests the prototype's `revealOnClick`/`measurePrepared` policy, which core does not have |
 | S3 (samples, scripts, `sample/`) | **The iOS simulator test of `gatea-composeui` (`ci.yml:717`) and its K/N link in `kn-cache.yml:144`**: `core-composeui`'s iOS test already runs the product's same-source corpus. This is the largest saving and it comes before the deletion |
 | S4 (fixtures) | Nothing; unblocks the deletion and MS4-08 |
 | S5 (delete) | The 7 modules from the full graph on every target; `gatea-compose:jvmTest`, `gatea-composeui:jvmTest` (`ci.yml:301-302`); the generator's gatea group in `checkComposeApi` and its tests; wasm/JS/Android compile of the group; the `-PkeliverComposePrototype` publish switch; a `gatea` line in `settings.gradle` (`:83-89`, `:135-136`, `:141`) |
+
+### The 58 spike tests and their ports (2026-12-23)
+
+The bench step stays until `keliver-nav`'s tests replace these. "Port" is a product test of the same rule, matched by
+name, not a line-by-line comparison; "none" means no product test was found. B2's sections (S2 of B2) are not in
+`keliver-nav`, so most of the guest half of the section tests has none. In the port column, `Host:` is a
+`core-composeui` test and the others are `keliver-nav`'s.
+
+| Spike test | Port |
+|---|---|
+| **`B1EntryLifecycleTest` (7)** | |
+| `aKeyedEffectStartsAtTheBindAndStopsAtThePark` | `KindEntryLifecycleTest.aPreparedSimpleKindRunsNoEffectBeforeTheBind`, `aParkedSimpleKindRunsNothingUntilTheNextBind` |
+| `anEffectThatOutlivesTheVisitIsCaughtByTheParkCheck` | `ParkCheckTest.anUndispatchedFlowCollectorFromTheVisitDisposesTheEntry` |
+| `preparedEntriesRecomposeOnlyWhenTheyReadWhatChanges` | none |
+| `aCancelForAnUnknownTokenOnlyAcks` | `RevealEngineTest.aCancelForATokenThisGuestNeverSawChangesNothingAndStillAcks` |
+| `aCancelAfterTheGuestWentBackItselfOnlyAcks` | `RevealEngineTest.aCancelAfterAGuestSideBackAlreadyPoppedTheDetailChangesNothingAndAcks` |
+| `aCancelAfterAnOtherKindPushPopsIt` | `RevealEngineTest.aCancelAfterAnOtherKindPushPopsItAndAcksOnlyTheRevealedEntry` |
+| `aCancelAfterTheBindParksTheEntry` | `RevealEngineTest.aCancelAfterABindRestoresTheRecordedStackAndAcksOnceWithTheParkedEpoch` |
+| **`B1EpochRuleTest` (6)** | |
+| `theMainPathOnOneClockRevealsInTheTapsFrameAndGoesLiveWithTheBind` | Host: `KindEntryEpochTest.onOneFrameOfBothTheBindShowsAtOnce`, `RevealClickTest.aTapShowsTheShellInItsOwnFrameThenTheBoundDetailThenGoesLive` |
+| `stateFirstTheShellStaysInertUntilTheContentsFrame` | Host: `RevealDrawTest.stateFirstTheShellStaysInertUntilTheContentLandsThenTheDetailIsLiveInThatFrame` |
+| `contentFirstTheBoundContentIsInertUntilTheStatesFrame` | Host: `KindEntryEpochTest.contentFirstTheBoundContentIsInertUntilTheStatesFrame` |
+| `theParkCoalescedWhileATapComesTakesTheNonRevealingPathAndNeverShowsTheLastItem` | Host: `RetainedEntryStatesTest.aStateIsNeverShownWithAnEarlierContent_theCoalescedParkNeverDrawsTheLastItem` |
+| `withoutTheComposedParkRuleACoalescedRebindShowsTheLastItemsData` | `KindEntryLifecycleTest.withoutTheComposedParkRuleACoalescedRebindShowsTheLastVisit` |
+| `theNonRevealingPathStateBeforeContentKeepsTheListUntilTheContent` | Host: `RetainedEntryStatesTest.stateFirstThenContent_theEntryIsPendingUntilItsContentArrives` |
+| **`B1RevealProtocolTest` (23)** | |
+| `aGuestThatNeverAnswersShowsTheIndicatorAt700AndTheListAt1000` | Host: `RevealStateMachineTest.aGuestThatNeverAnswersShowsTheIndicatorAt700TheListAt1000AndCancelsAtOnce` |
+| `aBindWhoseContentNeverArrivesEndsAtTheLimitInCancelled` | Host: same name, `RevealStateMachineTest` |
+| `anAnswerInsideTheIndicatorsWindowIsHandled` | Host: same name, `RevealStateMachineTest` |
+| `stoppedAt200AndStarted10sLaterTheRevealResumes` | Host: `RevealDrawTest.stopAndStartPauseBothLimitsThroughTheHostsLifecycleOwner` |
+| `aGuestStalled2sWithBackAt20And300` | Host: `RevealStateMachineTest.aStalledGuestWithBackAt20And300HoldsOneBackAndReleasesItAtCancelLimit` |
+| `aGuestThatNeverAcksKeepsTheListAndLaterBacksReachIt` | Host: `RevealBackTest.aBackAfterTheLimitReachesTheGuestAtOnceAndIsNotHeld`, `RevealStateMachineTest.aGuestThatNeverAcksLeavesCancelledForever` |
+| `aClickThatDoesNotNavigateDeclinesWithTheListInTheDeclinesFrame` | Host: `RevealDrawTest.aDeclineOfNoNavigationShowsTheListInTheFrameItIsApplied` |
+| `aClickThatOpensALoginShowsItInTheFrameAfterTheDeclineWithNoListBetween` | Host: `RevealClickTest.aRowWhoseClickOpensAnotherScreenIsDeclinedAndTheListNeverShowsBetween` |
+| `otherKindThenBackBeforeTheLoginIsEffective` | `RevealEngineTest.aCancelAfterAnOtherKindPushPopsItAndAcksOnlyTheRevealedEntry` (guest half) |
+| `backAt0And20And80And200Ms` | Host: `RevealBackTest.backAt0_20_80And200MsShowsTheListInTheNextFrameAndSendsOneCancel` |
+| `theAckFirstWithTheParkedContentABatchLater` | Host: `RevealStateMachineTest.cancelledEndsOnlyWhenTheAckAndEveryListedEntryHasReachedItsEAck` |
+| `twoBacksWithin100MsWithTheGuestBusy` | Host: `RevealBackProtocolTest.twoBacksWithin100MsTheSecondIsHeldAndGoesOnceToTheGuestsCallbackAfterTheAck` |
+| `backThenARetapWithin50MsTakesTheNonRevealingPath` | Host: `RevealStateMachineTest.backThenARetapIsSkippedAsOutstandingUntilCancelledHasEnded`; `RevealEngineTest.backThenARetapWithNoFrameBetweenComposesItem8FreshAndDisposesTheRevealedEntry` |
+| `aTwoFingerTapRevealsOnce` | Host: `RevealClickTest.twoFingersOnTwoRowsOfOneKindRevealOneAndTheOthersClickNeverReachesTheGuest` |
+| `nonClicksDoNotReveal` | Host: `RevealClickTest.aSwipeOnARowOfALazyColumnScrollsAndRevealsNothing`, `aPressThatLeavesTheRowAndLiftsOutsideIsNotAClick`, `aDisabledRowSendsNothing` |
+| `tapsOnTheShellReachNothingAndShowTheIndicator` | Host: `RevealDrawTest.tapsScrollsAndLongPressesOnTheShellReachNoHandlerAndTheLiveEntryTakesInputAgain`, `aPressOnTheShellShowsTheIndicatorAtOnce` |
+| `aBindRefreshesAClickLambdaWhoseOnlyChangeIsWhatItCaptured` | Host: `RevealClickTest.aClickInsideTheDetailAfterTheBindRunsTheLambdaThatCapturedTheBoundRoute` |
+| `anUnrelatedBatchBetweenTheClickAndTheAnswerChangesNothing` | Host: same name, `RevealStateMachineTest` |
+| `theRevealedEntryRemovedThenABindOfAnotherEntryOfTheKind` | Host: `RevealStateMachineTest.theRevealedEntryRemovedKeepsTheTokenOutstandingUntilAnAnswerOrBack`, `aBindOfAnotherEntryOfTheKindIsTreatedExactlyAsOtherKind` (the two halves, separately) |
+| `aTapDuringASliceComposesFresh` | `KindEntryLifecycleTest.aTapDuringThePreparationDropsItAndComposesTheRouteInline` |
+| `theGuestKilledAt50Ms` | Host: `RevealBackProtocolTest.theGuestKilledAt50MsLeavesNoShellNoHeldBackAndNoCallback` |
+| `theCodeSwappedAt50MsAndBetweenTheClickAndTheNextComposition` | Host: `RevealBackProtocolTest.aCodeSwapBetweenTheClickAndTheFirstCompositionLeavesNoCallbackAndTheNextBackIsOrdinary`, `RevealStateMachineTest.aCodeSwapResetsTheStateAndRemovesTheBackCallbackInThatCall` |
+| `activityRecreationInEachStateKeepsBackTheHosts` | Host: `RevealBackTest.aRecreationInEachStateLeavesTheOldContainerNothingAndTheNewOneNoReveal` |
+| **`B1SectionsTest` (15, run for 5 shapes)** | |
+| `preparedInCallsTheChromeThenEachSectionAndNothingStartsOrShows` | none |
+| `eachFrameClockDrivesOnlyItsOwnComposition` | none |
+| `i4bBindingFillsEverySectionInPlaceInEveryOrderAndTheFixedLabelsKeepTheirNodes` | none |
+| `i14TheEntrysStateTakesEffectOnlyWhenAllRecomposersHaveSentAndALaggardKeepsItPending` | Host: `RetainedEntrySectionsTest.aBindIsEffectiveOnlyWhenTheMainDeclarationTheChromeAndEverySectionAgreeInEveryOrder` (host half) |
+| `i14ASectionLaggingAnEpochKeepsTheEntryPendingThroughManyHostFramesAndOtherBatches` | Host: `RetainedEntrySectionsTest.aSectionLaggingAnEpochKeepsTheEntryPendingThroughManyFramesAndOtherBatches` |
+| `i14TheNonRevealingPathKeepsTheListUntilAllHaveSent` | Host: `RetainedEntrySectionsTest.theNonRevealingPathKeepsTheListDrawnUntilAllFourHaveSent` |
+| `i13ATapBetweenTheSectionsDropsTheEntryAndTheLastSectionIsNeverComposed` | none |
+| `i12ACancelBetweenTheSectionsDiscardsTheEntryAndTheLaterSectionsAreNeverComposed` | none |
+| `i12ThePreparationContinuesAfterAnUnrelatedCancelAndThenIsRevealable` | none |
+| `i12ACancelWhileASectionLagsTheBoundEpochKeepsTheListAndHoldsCancelledUntilEverySectionCaughtUp` | none |
+| `i6EffectsAreHeldPerSectionUntilTheRevealAndReleasedTogetherInEveryOrder` | none |
+| `findingAKeyedEffectRelaunchedHeldAtThePark` | `ParkCheckTest.aRouteKeyedEffectRelaunchedAtTheParkDoesNotCount` (one composition only) |
+| `aLateSectionNeverComposesAndTheBoundEntryStaysPendingUnderTheList` | Host: `RetainedEntrySectionsTest.aSectionNotYetComposedHoldsTheEntryPendingAndASectionAtEpochZeroNeverMatches` (host half) |
+| `aSectionLambdaCapturingTheChromesIdClaimsTheNewEpochWithOldData` | none |
+| `i6AnEffectThatOutlivesTheVisitInOneSectionDisposesTheEntryOnlyOnceEveryCompositionComposedThePark` | none |
+| **`B1SubcompositionTest` (7)** | |
+| `pausableCompositionIsPublicApiAndPausesAtEveryRestartableCall` | none (`keliver-nav` does not use `PausableComposition`) |
+| `nothingIsAppliedUntilTheLastSlice` | none (same) |
+| `heldEffectsDoNotStartUntilReleasedAndSynchronousEffectsDo` | `HeldDispatcherTest.aNewDispatcherHoldsEveryTask`, `KindEffectsTest.produceStateCollectAsStateSnapshotFlowAndARememberedScopeLaunchWaitForTheBind` (the synchronous half: none) |
+| `aGuestLazyListInAHeldEntryNeedsNoEffect` | none |
+| `compositionLocalsReachTheSubCompositionAndFollowTheMain` | none |
+| `oneApplierTwoRecomposersEachOrderForced` | none |
+| `onOneClockTheSubCompositionsFrameAndTheMainsShareABatch` | none |
 
 ## 4. Slices and costs
 
