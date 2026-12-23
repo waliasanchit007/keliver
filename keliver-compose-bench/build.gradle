@@ -43,7 +43,8 @@ def benchOnGatea = tasks.register('benchOnGatea', Sync) {
   from('src/jsMain/kotlin')
   from('src/b1Guest/kotlin')
   filter { line ->
-    line.replace('dev.keliver.compose.core.widget.', 'dev.keliver.compose.gatea.widget.')
+    line.replace('dev.keliver.compose.internal.ModifierEventsVariant.v = ', 'val unused = ')
+      .replace('dev.keliver.compose.core.widget.', 'dev.keliver.compose.gatea.widget.')
       .replace('dev.keliver.compose.core.compose.', 'dev.keliver.compose.gatea.compose.')
       .replace('dev.keliver.compose.core.modifier.', 'dev.keliver.compose.gatea.modifier.')
       .replace('KeliverComposeCoreWidgetFactoryOwner', 'KeliverComposeGateAWidgetFactoryOwner')
@@ -205,6 +206,7 @@ tasks.register('profileQuickJs', JavaExec) {
 // Saved bundles against each other, interleaved (CompareBundles.kt): -PcompareDir=<dir> -PcompareBundles=<a>+<b>
 // [-PcompareRounds=3] [-PcompareIterations=30] [-PcompareModes=kotlinx].
 tasks.register('compareBundles', JavaExec) {
+  mustRunAfter('saveBundle')
   classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
   mainClass = 'dev.keliver.compose.bench.CompareBundlesKt'
   args(providers.gradleProperty('compareDir').getOrElse(''), providers.gradleProperty('compareBundles').getOrElse(''),
@@ -214,6 +216,7 @@ tasks.register('compareBundles', JavaExec) {
 
 // The difference between two counts directories (CountDiff.kt): -PcompareDir=<dir> -PdiffFrom=<a> -PdiffTo=<b>+<c>.
 tasks.register('diffCounts', JavaExec) {
+  mustRunAfter('jsNodeProductionRun')
   classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
   mainClass = 'dev.keliver.compose.bench.CountDiffKt'
   args(providers.gradleProperty('compareDir').getOrElse(''), providers.gradleProperty('diffFrom').getOrElse(''), providers.gradleProperty('diffTo').getOrElse(''))

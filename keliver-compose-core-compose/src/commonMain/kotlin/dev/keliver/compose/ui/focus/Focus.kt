@@ -323,21 +323,64 @@ internal object FocusManagerHolder {
   /** The scopes whose manager is published (set once composed): the stubs of that composition read this. */
   val published = mutableStateMapOf<Any, FocusScope>()
 
+  /** spike/core-cost: [published] without a snapshot read (it misses a manager published after a stub composed). */
+  private val plainPublished = HashMap<Any, FocusScope>()
+  fun plain(key: Any): FocusScope? = if (plainPublished.isEmpty()) null else plainPublished[key]
+
+  /**
+   * spike/core-cost: the one widget of each composition that subscribes to [published] (by its [ChainGenerations]), so the
+   * others need not. The first stub that composes takes it: parents compose first, so it is normally the outermost widget and
+   * leaves last. When it left and no other stub composed before a screen asks for the manager, or the carrier leaves: [nobodyReads].
+   */
+  private val readers = HashMap<Any, Any>()
+
+  /** Whether the stub [me] reads the snapshot state: it is the reader, there is none, or a manager is published. */
+  fun reads(key: Any, me: Any): Boolean {
+    val reader = readers[key]
+    if (reader == null) readers[key] = me
+    return reader == null || reader === me || plain(key) != null
+  }
+
+  class Reader(private val key: Any, private val me: Any) : RememberObserver {
+    override fun onRemembered() {}
+    override fun onForgotten() = leave()
+    override fun onAbandoned() = leave()
+    private fun leave() {
+      if (readers[key] === me) readers.remove(key)
+    }
+  }
+
   fun scope(key: Any): FocusScope = scopes.getOrPut(key) { FocusScope(key) }
 
   fun publish(scope: FocusScope) {
     scopes[scope.key] = scope
     published[scope.key] = scope
+    plainPublished[scope.key] = scope
+    count = published.size
+    if (dev.keliver.compose.internal.ModifierEventsVariant.v in 6..7 && readers[scope.key] == null) nobodyReads()
   }
+
+  /** The fallback of [reads]: no widget is subscribed, so every component runs once more and one takes the manager. */
+  @OptIn(dev.keliver.RedwoodCodegenApi::class)
+  private fun nobodyReads() {
+    dev.keliver.compose.StubEpoch.epoch++
+  }
+
+  /** spike/core-cost: how many managers are published, as one Int state. */
+  var count by mutableIntStateOf(0)
 
   fun drop(scope: FocusScope) {
     scopes.remove(scope.key)
     published.remove(scope.key)
+    plainPublished.remove(scope.key)
+    count = published.size
   }
 
   fun reset() {
     scopes.clear()
     published.clear()
+    plainPublished.clear()
+    readers.clear()
   }
 
   /** A widget's claim to carry its composition's manager. */
@@ -349,6 +392,7 @@ internal object FocusManagerHolder {
       if (scope.carrier === this) {
         scope.carrier = null
         scope.epoch++
+        if (dev.keliver.compose.internal.ModifierEventsVariant.v in 6..7 && scope.users > 0) nobodyReads()
       }
     }
   }

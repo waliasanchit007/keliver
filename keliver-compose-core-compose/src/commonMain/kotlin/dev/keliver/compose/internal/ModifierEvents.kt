@@ -297,6 +297,9 @@ public class SplitModifier(public val modifier: Modifier, public val events: ((I
  * generation 0, so a chain that never changes has the handles 0, 1, 2… as before.
  */
 internal class ChainGenerations {
+  /** spike/core-cost, `sticky`: this widget's split has a group of its own. */
+  var composed = false
+
   // Allocated on the first claim: a widget whose chain never had an event element costs only this object.
   private var kinds: ArrayList<Any?>? = null
   private var gens: ArrayList<Int>? = null
@@ -372,8 +375,110 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   (`FocusManagerHolder.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
  */
 @Composable
-public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier =
-  rememberResolvedModifierEvents(resolveSharedElements(modifier))
+@androidx.compose.runtime.ExplicitGroupsComposable
+public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier = when (ModifierEventsVariant.v) {
+  0 -> asShipped(modifier) // as shipped
+  1 -> split(modifier, features = null, append = null) // the prototype's behaviour: no composition at all
+  2 -> asShipped(modifier) // as shipped, `published` read without a snapshot read
+  3 -> flat(modifier) // one walk and one group on the plain path; the snapshot read kept
+  4 -> flat(modifier) // 3 and 2
+  5 -> noGroups(modifier) // 4 without its one group (a bound: a change of path would replace the widget)
+  6 -> oneReader(modifier) // a candidate fix: 3, and one widget per composition makes the snapshot read
+  8 -> flat(modifier) // 3 with one Int state read in place of the state map's
+  else -> sticky(modifier) // a candidate fix: 6 without a group on the plain path; a widget that needed one keeps it
+}
+
+private fun needsComposition(kind: Int, composer: Any, generations: ChainGenerations): Boolean =
+  kind == 2 || FocusManagerHolder.reads(composer, generations) || dev.keliver.compose.perframe.perFrameRefusalsPending()
+
+@Composable
+private fun composed(modifier: Modifier = Modifier, generations: ChainGenerations): SplitModifier {
+  val composer = currentComposer
+  remember { FocusManagerHolder.Reader(composer, generations) }
+  return rememberResolvedModifierEvents(resolveSharedElements(modifier), generations)
+}
+
+@Composable
+private fun oneReader(modifier: Modifier = Modifier): SplitModifier {
+  val generations = remember { ChainGenerations() }
+  val kind = chainKind(modifier)
+  return if (needsComposition(kind, currentComposer, generations)) composed(modifier, generations) else splitPlain(modifier, kind, generations)
+}
+
+@OptIn(androidx.compose.runtime.InternalComposeApi::class, androidx.compose.runtime.ComposeCompilerApi::class)
+@Composable
+@androidx.compose.runtime.ExplicitGroupsComposable
+private fun sticky(modifier: Modifier = Modifier): SplitModifier {
+  val generations = remember { ChainGenerations() }
+  val kind = chainKind(modifier)
+  val composer = currentComposer
+  if (!generations.composed && !needsComposition(kind, composer, generations)) return splitPlain(modifier, kind, generations)
+  // Never back to the plain path: without this group the runtime would replace the widget that follows it. The replaceable
+  // group (not a replace group) is what may be INSERTED before that widget and keep it.
+  generations.composed = true
+  composer.startReplaceableGroup(0x4b454c49)
+  val split = composed(modifier, generations)
+  composer.endReplaceableGroup()
+  return split
+}
+
+/** Throwaway switch of spike/core-cost: which way [rememberModifierEvents] works. */
+public object ModifierEventsVariant {
+  public var v: Int = 0
+
+  /** For ModifierEventsPathTest: every published manager has a widget that carries it. */
+  public fun carried(): Boolean = FocusManagerHolder.published.isNotEmpty() && FocusManagerHolder.published.values.all { it.carrier != null }
+}
+
+private fun published(composer: Any) =
+  if (ModifierEventsVariant.v == 8) {
+    if (FocusManagerHolder.count == 0) null else FocusManagerHolder.published[composer]
+  } else if (ModifierEventsVariant.v !in 1..5 || ModifierEventsVariant.v == 3) FocusManagerHolder.published[composer] else FocusManagerHolder.plain(composer)
+
+@Composable
+private fun asShipped(modifier: Modifier = Modifier): SplitModifier =
+  rememberResolvedModifierEvents(resolveSharedElements(modifier), remember { ChainGenerations() })
+
+/** 0: nothing to split; 1: only events that need no composition; 2: the rest. */
+private fun chainKind(modifier: Modifier): Int {
+  var kind = 0
+  modifier.forEach {
+    if (it is ModifierEventElement || it is ModifierEventPairElement || it is ModifierRecordedElement) {
+      if (kind == 0) kind = 1
+    } else if (it is ModifierSharedElement || it is ModifierGuestConnectionElement || it is ModifierNeedsFeature) {
+      kind = 2
+    }
+  }
+  return kind
+}
+
+private fun splitPlain(modifier: Modifier, kind: Int, generations: ChainGenerations): SplitModifier =
+  if (kind == 0) {
+    generations.finish(0)
+    SplitModifier(modifier, null)
+  } else {
+    split(modifier, features = null, append = null, generations = generations)
+  }
+
+@Composable
+private fun flat(modifier: Modifier = Modifier): SplitModifier {
+  val generations = remember { ChainGenerations() }
+  val kind = chainKind(modifier)
+  return if (kind == 2 || published(currentComposer) != null || dev.keliver.compose.perframe.perFrameRefusalsPending()) {
+    rememberResolvedModifierEvents(resolveSharedElements(modifier), generations)
+  } else {
+    splitPlain(modifier, kind, generations)
+  }
+}
+
+@Composable
+@androidx.compose.runtime.ExplicitGroupsComposable
+private fun noGroups(modifier: Modifier = Modifier): SplitModifier {
+  val generations = remember { ChainGenerations() }
+  val kind = chainKind(modifier)
+  check(kind != 2 && published(currentComposer) == null)
+  return splitPlain(modifier, kind, generations)
+}
 
 /**
  * A shared-element modifier before it reaches the protocol (MS4-48, design §42.2): it names the guest scopes it needs as OBJECTS
@@ -431,7 +536,7 @@ private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
 }
 
 @Composable
-private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): SplitModifier {
+private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier, generations: ChainGenerations): SplitModifier {
   // MS4-51b: a per-frame modifier's refusal (`Modifier.offset { … }`, made outside a composable call) waits for this, the
   // widget stub it is passed to: a debug host throws it here, a release host reports it (verify review of #422).
   if (dev.keliver.compose.perframe.perFrameRefusalsPending()) {
@@ -440,7 +545,6 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   // U64 (6): the generations of this widget's event slots, kept while the widget is composed (only a chain with events has one).
   // Taken by every stub, a chain with no events included: the removal of the last event element must reach it (one small
   // object per widget that takes a modifier; its tables are allocated on the first claim).
-  val generations = remember { ChainGenerations() }
   var needsFeature = false
   // MS4-47 slice 3: a remote element that needs no feature (`anchoredDraggable`) still has its object bound here.
   var hasRemote = false
@@ -464,7 +568,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   // The one state read every stub makes: null until a screen asks for LocalFocusManager.
   // The scope is this composition's (its composer is the key), so two compositions of one guest each
   // carry their own manager.
-  val scope = FocusManagerHolder.published[currentComposer]
+  val scope = published(currentComposer)
   var manager: FocusManagerProxy? = null
   if (scope != null) {
     scope.epoch // a carrier left: whoever composes next may take over

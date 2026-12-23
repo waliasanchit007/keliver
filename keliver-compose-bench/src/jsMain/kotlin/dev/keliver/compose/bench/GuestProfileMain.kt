@@ -789,6 +789,7 @@ private fun command(c: String): String {
   return when (name) {
     "init" -> {
       val a = parseArgs(arg)
+      dev.keliver.compose.internal.ModifierEventsVariant.v = (a["variant"] ?: "0").toInt()
       current?.close()
       val nf3 = Nf3.of(a)
       nf3.applySizing()
@@ -893,7 +894,15 @@ fun main() {
     command("close")
     return
   }
-  a["counts"]?.let { return countCalls(it, modes.first(), iterations, ::command) }
+  a["counts"]?.let { out ->
+    // `variants=0+4`: each into <out>v<n>-counts.
+    val variants = a["variants"]?.split('+') ?: return countCalls(out, modes.first(), iterations, ::command)
+    for (v in variants) {
+      println("COUNTS variant $v")
+      countCalls("${out}v$v-counts", "${modes.first()},variant=$v", iterations, ::command)
+    }
+    return
+  }
   for (mode in modes) {
     println("GUEST_PROFILE" + runMode(mode, items, warmup, iterations, a["timeCalls"] == "1", a["reload"] == "1", a["retain"] == "1", Nf3.of(a)))
   }

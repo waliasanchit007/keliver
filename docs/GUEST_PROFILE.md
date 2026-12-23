@@ -1468,6 +1468,86 @@ The 10-row window, the viewport-sized first window and press were not part of th
 `./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs
 "-PprofileArgs=serial=plain+0+1,warmup=8,iterations=40,replays=500,label=run" -PprofileOut=<dir>`.
 
+## The core group's cost (2026-12-23)
+
+The profile moved from the prototype's group to the product's core group (MS4-40 S2), and its times rose by 40–50%. This
+section says why. It is measured on the Mac, on the branch `spike/core-cost`. No product change is made here: the branch
+holds a throwaway switch (`ModifierEventsVariant`).
+
+**The increase is real.** The same bench source was built on both groups (`-PbenchGroup=gatea`). Both send the same work:
+
+| Step | Widgets | Properties | Modifiers (elements) | Structural | Characters, prototype → core |
+|---|---|---|---|---|---|
+| first | 147 | 1,261 | 147 (144) | 148 | 93,018 → 103,821 |
+| open | 22 | 235 | 22 (21) | 26 | 16,987 → 18,942 |
+| back | 145 | 1,242 | 145 (141) | 147 | 92,999 → 103,635 |
+
+Only the characters differ, because a core tag has 8 digits (`10000007`, not `7`). At this document's bridge cost
+(about 15 µs per KB) that is about 0.2 ms per back. With recording off the difference is the same (16.0 ms of "back"),
+so the encoders are not the cause.
+
+**The cause is one function: `rememberModifierEvents`.** Every generated component calls it once. The prototype calls the
+plain function `splitModifierEvents` instead. Calls per "back" (V8's precise coverage): 681,633 on the prototype, 1,009,187 on
+core, 695,648 on core with the plain function. So 96% of the extra calls are in it. For each widget it adds:
+
+- 6 groups in the slot table (533 → 1,328 replace groups), one for each `if` that could compose something;
+- 1 snapshot read, of `FocusManagerHolder.published`. The read gives the scope an anchor, a restart lambda and a
+  hash map of its own, and an entry in the composition's map (recorded reads 21 → 152);
+- 5 more walks over the modifier chain (402 → 1,070 walks), and 1 remembered object.
+
+**Where the time goes.** Medians of 5 interleaved rounds, a fresh engine each, thread CPU time, in ms:
+
+| Build | open | back | first | heavy open |
+|---|---|---|---|---|
+| prototype | 9.96 | 40.56 | 44.63 | 33.27 |
+| core as it is | 14.77 | 57.54 | 66.64 | 48.02 |
+| 0: core as it is, through the switch | 14.34 | 55.84 | 63.45 | 46.74 |
+| 3: one walk and one group on the plain path | 12.18 | 49.09 | 57.43 | 40.58 |
+| 8: 3, with one Int state read, not the state map's | 12.23 | 49.61 | 58.86 | 40.48 |
+| 6: 3, and one widget per composition makes the read | 10.92 | 44.69 | 50.85 | 36.34 |
+| 7: 6, with no group on the plain path | 10.50 | 43.17 | 49.53 | 34.82 |
+| the plain function (a bound; it loses features) | 10.17 | 42.02 | 49.08 | 34.22 |
+
+Every core build sent the same batches (hash and bytes).
+
+| Rank | Cause | open | back | first | heavy open |
+|---|---|---|---|---|---|
+| 1 | Five of the six groups, and the walks (0 → 3) | 2.16 | 6.75 | 6.02 | 6.16 |
+| 2 | The snapshot read in every widget (3 → 6) | 1.26 | 4.40 | 6.58 | 4.24 |
+| 3 | The last group (6 → 7) | 0.42 | 1.52 | 1.32 | 1.52 |
+| 4 | Outside the function: interface checks, longer tags; in "first" about 3 ms of one-time module start | 0.21 | 1.46 | 4.45 | 0.95 |
+| 5 | The remembered object and the one walk (7 → the plain function) | 0.33 | 1.15 | 0.45 | 0.60 |
+| | Not explained: core as it is against the switch at 0 | 0.43 | 1.70 | 3.19 | 1.28 |
+| | **Sum = core − prototype** | **4.81** | **16.98** | **22.01** | **14.75** |
+
+**The fixes.** None changes the wire or a public signature, so none must come before the freeze.
+
+- **3** is a change inside `ModifierEvents.kt`. All of core-compose's and core-composeui's JVM tests pass with it.
+- **6** passes the same tests. It needs a fallback, which the branch has: when the subscribed widget has left, a static local at the composition's root
+  (`StubEpoch`, in keliver-compose) runs every component once. `ModifierEventsPathTest` has the cases. It needs a review of its
+  design, with entry compositions in mind.
+- **7** inserts a replaceable group by hand (`startReplaceableGroup`, a compiler API), so it depends on the runtime's rules. A
+  selection of the tests ran with it (219 in core-composeui, and all of core-compose's); all passed.
+- **8** saves nothing: the cost is the subscription, not the map.
+
+Not measured: a phone, and a pass that only recomposes. The A12 figures one may derive (× 12) are estimates.
+
+```
+# <cc> is a scratch directory. Each bundle once, then the comparison; gatea is the prototype's group.
+./gradlew -q -Pkeliver.guestProfile -PbenchGroup=gatea :keliver-compose-bench:saveBundle -PsaveTo=<cc>/gatea
+./gradlew -q -Pkeliver.guestProfile :keliver-compose-bench:saveBundle -PsaveTo=<cc>/sw3
+./gradlew -q -Pkeliver.guestProfile :keliver-compose-bench:compareBundles -PcompareDir=<cc> \
+  -PcompareBundles=gatea+sw3@0+sw3@3+sw3@6+sw3@7+sw3@1 -PcompareRounds=5 "-PcompareModes=kotlinx+kotlinx,heavy=1"
+# calls, allocated bytes and V8 times per function and step, then the differences by function and by module
+./gradlew -q -Pkeliver.guestProfile -PbenchGroup=gatea -PbenchNames :keliver-compose-bench:jsNodeProductionRun -PprofileJitless \
+  "-PprofileArgs=counts=<cc>/gatea-counts,iterations=10"
+./gradlew -q -Pkeliver.guestProfile -PbenchNames :keliver-compose-bench:jsNodeProductionRun :keliver-compose-bench:diffCounts \
+  -PprofileJitless "-PprofileArgs=counts=<cc>/,variants=0+3+6+7,iterations=10" \
+  -PcompareDir=<cc> -PdiffFrom=gatea -PdiffTo=v0+v3+v6+v7
+```
+
+`ModifierEventsVariant` exists only on `spike/core-cost`. `core` as it is, is the commit before the switch.
+
 ## How to rerun it
 
 ```

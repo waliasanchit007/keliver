@@ -36,7 +36,8 @@ fun main(args: Array<String>) {
       for (round in 0 until rounds) {
         for (mode in modes) {
           for (name in if (round % 2 == 0) names else names.reversed()) {
-            val bundle = File(parent, name)
+            // `bundle@3`: the bundle with the throwaway switch ModifierEventsVariant at 3.
+            val bundle = File(parent, name.substringBefore('@'))
             val manifest = ZiplineManifest.decodeJson(File(bundle, "manifest.zipline.json").readText())
             val zipline = Zipline.create(dispatcher)
             try {
@@ -51,7 +52,7 @@ fun main(args: Array<String>) {
                 last = js.evaluate("globalThis.guestProfile('$c')", "x.kt") as String
                 return (cpu.currentThreadCpuTime - t) / 1e6
               }
-              timed("init:mode=$mode,items=20")
+              timed("init:mode=$mode,items=20,variant=${name.substringAfter('@', "0")}")
               val first = timed("first")
               val shape = StringBuilder("first $last")
               val open = ArrayList<Double>()
@@ -67,10 +68,14 @@ fun main(args: Array<String>) {
                 }
               }
               timed("close")
-              val row = doubleArrayOf(open.sorted()[open.size / 2], back.sorted()[back.size / 2], first)
+              // The first composition again in the same engine: without the one-time initialisation of the modules' values.
+              timed("init:mode=$mode,items=20,variant=${name.substringAfter('@', "0")}")
+              val again = timed("first")
+              timed("close")
+              val row = doubleArrayOf(open.sorted()[open.size / 2], back.sorted()[back.size / 2], first, again)
               all.getOrPut("$name $mode") { ArrayList() } += row
               shapes["$name $mode"] = shape.toString()
-              println("COMPARE round=$round $name $mode open=%.2f back=%.2f first=%.2f".format(row[0], row[1], row[2]))
+              println("COMPARE round=$round $name $mode open=%.2f back=%.2f first=%.2f again=%.2f".format(row[0], row[1], row[2], row[3]))
             } finally {
               zipline.close()
             }
@@ -84,7 +89,7 @@ fun main(args: Array<String>) {
   }
   shapes.forEach { (k, v) -> println("SHAPE $k\n  $v") }
   all.forEach { (k, rows) ->
-    val m = (0..2).map { i -> rows.map { it[i] }.sorted()[rows.size / 2] }
-    println("MEDIAN %-40s open=%.2f back=%.2f first=%.2f".format(k, m[0], m[1], m[2]))
+    val m = (0..3).map { i -> rows.map { it[i] }.sorted()[rows.size / 2] }
+    println("MEDIAN %-40s open=%.2f back=%.2f first=%.2f again=%.2f".format(k, m[0], m[1], m[2], m[3]))
   }
 }
