@@ -1198,8 +1198,9 @@ visit runs from a bind to the next park.
 presenter that collects a flow keyed on `Unit` fails the park check, so its entry is disposed at
 every pop and (B) gives that kind nothing. The host sees both outcomes, because a parked entry
 changes state in the container and a disposed one is removed. It reports them through `KeliverHost`'s
-listener as `nav.parked(kind)` and `nav.disposed(kind, leaked)`, where `leaked` comes from the
-entry's last batch before removal (`disposeReason = leak`). A kind whose pops are mostly `leaked`
+listener as `nav.parked(kind)` and `nav.disposed(kind, leaked)`, where `leaked` was designed to come from the
+entry's last batch before removal (`disposeReason = leak`; built without it, 2026-12-23: the host's detail is `removedShown`, what
+it saw, and B-9 reads the guest listener's exact `leaked`). A kind whose pops are mostly `leaked`
 disposals is a kind (B) does not help, and the app's dashboard shows it. B5 measures the ratio on
 the reference app's Style B screen, not only on the three-way app.
 

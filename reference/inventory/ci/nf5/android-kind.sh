@@ -71,7 +71,7 @@ if grep -qx "$NF5_ON" "$NF5_MAIN" && grep -qx "$NF5_REVEAL_ON" "$NF5_LOGIC"; the
         # measured by a Debug or benchmark host only (a host without marks writes no `shift=`), and the parks against disposals of every
         # kept entry. The move is bounded (at most 1 dp); a line with no `shift=` is "not measured", never a failure.
         SHIFT_MAXDP="$(echo "$NF5_LINE" | grep -o 'maxdp=[0-9.]*' | tail -1 | cut -d= -f2)"
-        PARKS="$(echo "$NF5_LINE" | grep -o 'parked=[0-9]* disposed=[0-9]* leaked=[0-9]*' | tail -1)"
+        PARKS="$(echo "$NF5_LINE" | grep -o 'parked=[0-9]* disposed=[0-9]* removedShown=[0-9]*' | tail -1)"
         if [ -z "$SHIFT_MAXDP" ]; then
           ok "NF5-K8: layout shift not measured by this host build (no shift= in the line); ${PARKS:-no parks counted}"
         elif awk -v d="$SHIFT_MAXDP" 'BEGIN { exit !(d <= 1.0) }'; then

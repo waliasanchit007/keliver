@@ -88,13 +88,13 @@ class EntryLifeReportsTest {
   }
 
   @Test
-  fun aKindsEntryRemovedWhileShownIsLeakedAndWhilePreparedIsDropped() = runComposeUiTest {
+  fun aKindsEntryRemovedWhileShownIsRemovedShownAndWhilePreparedIsDropped() = runComposeUiTest {
     val host = begin()
     batch { host.declare("detail", ENTRY_STATE_SHOWN, 2) }
     frame(2)
     batch { host.removeEntry("detail") } // the park check failed: the guest disposed it at the pop
     frame(2)
-    assertEquals(listOf(r("nav.disposed", "detail", "leaked")), heard)
+    assertEquals(listOf(r("nav.disposed", "detail", "removedShown")), heard)
 
     heard.clear()
     batch {

@@ -25,10 +25,11 @@ import androidx.compose.runtime.snapshotFlow
  * - `nav.parked` (`kind`, no detail): a kind's entry went from `Shown` or `Retained` back to `Prepared`: the guest popped it and
  *   kept it, so the next open composes nothing.
  * - `nav.disposed` (`kind`, `detail`): an entry left the container. `detail` says how it was last seen:
- *   - `leaked`: a kind's entry removed while it was `Shown` or `Retained`: the guest disposed it instead of parking it (the park
- *     check found a coroutine of the visit still alive, so the next open composes inline). **Inferred**: the wire carries no
- *     dispose reason (no schema or lock change was made for this), so a `replaceAll` or a pop-to that disposes a kind's entry reads
- *     the same. The guest's `KeliverNavListener.disposed(kind, leaked)` is exact; this is the count a release build has.
+ *   - `removedShown`: a kind's entry removed while it was `Shown` or `Retained`: what the host SAW. Usually the guest disposed it
+ *     instead of parking it (the park check found a coroutine of the visit still alive, so the next open composes inline), but the
+ *     wire carries no dispose reason (no schema or lock change was made for this), so a `replaceAll` or a pop-to that disposes a
+ *     shown kind's entry reads the same: the host cannot say "leaked". The guest's `KeliverNavListener.disposed(kind, leaked)` is
+ *     the exact flag, and B-9 reads that one; this is the count a release build has.
  *   - `dropped`: a kind's entry removed while it was `Prepared` (prepared or parked, then dropped: memory, background, `discard`).
  *   - `popped`: an entry of no kind. Such an entry is never parked, so every pop of an ordinary screen is one of these; the count
  *     is what a screen without a kind costs, and the ratio against `nav.parked` is the dashboard's.
@@ -63,7 +64,7 @@ internal suspend fun ComposeUiExtraRetained.watchEntryLife(report: (name: String
 private fun disposalDetail(last: SeenEntry): String = when {
   last.kind.isEmpty() -> "popped"
   last.state == ENTRY_STATE_PREPARED -> "dropped"
-  else -> "leaked"
+  else -> "removedShown"
 }
 
 /** An entry as one snapshot saw it: equal only to itself with the same state and kind, so a change is an emission. */

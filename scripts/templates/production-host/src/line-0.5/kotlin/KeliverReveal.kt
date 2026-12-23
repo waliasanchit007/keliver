@@ -29,9 +29,10 @@ import dev.keliver.compose.core.composeui.ProvideRevealReports
  * `reveal: live=2 (ms 38 52) declined[profile:noNavigation]=1 skipped[profile:notPrepared]=3 timeout=0 cancelTimeout=0`.
  *
  * It also counts what became of every entry the container keeps (NF5 B2, gate B-9), kind or none: `nav.parked` and `nav.disposed`
- * (`detail` `leaked`, `dropped` or `popped`; an entry of no kind is `-`), appended once one was reported:
- * ` parked=3 disposed=2 leaked=1 parked[item]=3 disposed[item:leaked]=1 disposed[-:popped]=1`. `leaked` is inferred by the container
- * (the wire carries no dispose reason): see `EntryLifeReports.kt` in keliver-compose-core-composeui.
+ * (`detail` `removedShown`, `dropped` or `popped`; an entry of no kind is `-`), appended once one was reported:
+ * ` parked=3 disposed=2 removedShown=1 parked[item]=3 disposed[item:removedShown]=1 disposed[-:popped]=1`. `removedShown` is what the
+ * container saw (the wire carries no dispose reason, so it cannot say the park check failed): see `EntryLifeReports.kt` in
+ * keliver-compose-core-composeui. The exact `leaked` is the guest listener's.
  *
  * In a Debug or benchmark build (where [PLATFORM_REVEAL_MARKS] is true) the container also measures the layout shift of each reveal
  * that went live (NF5 B2, I4b, gate B-8: the largest move, in dp, of a node of the shell between the reveal's frame and the data's),
@@ -92,7 +93,9 @@ internal object KeliverRevealCounts {
     val parked = count("nav.parked")
     val disposed = count("nav.disposed")
     if (parked + disposed > 0) {
-      append(" parked=").append(parked).append(" disposed=").append(disposed).append(" leaked=").append(countDetail("nav.disposed", "leaked"))
+      // `removedShown`: what the host SAW (a kind's entry removed while shown). Not "leaked": the wire has no dispose reason, and a
+      // replaceAll reads the same. B-9 reads the guest listener's exact `leaked` (n_leaked), never this.
+      append(" parked=").append(parked).append(" disposed=").append(disposed).append(" removedShown=").append(countDetail("nav.disposed", "removedShown"))
     }
     for ((key, n) in counts) {
       if (key.startsWith("nav.revealDeclined") || key.startsWith("nav.revealSkipped")) append(' ').append(key.removePrefix("nav.reveal").replaceFirstChar { it.lowercase() }).append('=').append(n)

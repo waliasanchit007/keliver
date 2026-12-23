@@ -89,7 +89,7 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       # NF5 B2 (I4b, gate B-8; park and dispose counts, B-9): as the Android row's K8. The Debug host measures the shell's largest move
       # in dp; a line with no `shift=` is "not measured", never a failure.
       SHIFT_MAXDP="$(echo "$NF5_LINE" | grep -o 'maxdp=[0-9.]*' | tail -1 | cut -d= -f2)"
-      PARKS="$(echo "$NF5_LINE" | grep -o 'parked=[0-9]* disposed=[0-9]* leaked=[0-9]*' | tail -1)"
+      PARKS="$(echo "$NF5_LINE" | grep -o 'parked=[0-9]* disposed=[0-9]* removedShown=[0-9]*' | tail -1)"
       if [ -z "$SHIFT_MAXDP" ]; then
         ok "NF5-K8: layout shift not measured by this host build (no shift= in the line); ${PARKS:-no parks counted}"
       elif awk -v d="$SHIFT_MAXDP" 'BEGIN { exit !(d <= 1.0) }'; then

@@ -80,17 +80,17 @@ class RevealFeatureTest {
   fun parksAndDisposalsAreCountedForEveryKeptEntryAScreenOfNoKindIncluded() {
     KeliverRevealCounts.record("nav.parked", "item", null)
     KeliverRevealCounts.record("nav.parked", "item", null)
-    KeliverRevealCounts.record("nav.disposed", "item", "leaked")
+    KeliverRevealCounts.record("nav.disposed", "item", "removedShown")
     KeliverRevealCounts.record("nav.disposed", "item", "dropped")
     KeliverRevealCounts.record("nav.disposed", "", "popped")
     KeliverRevealCounts.record("nav.disposed", "", "popped")
     assertTrue(KeliverRevealCounts.anyReported())
     assertEquals(2, KeliverRevealCounts.count("nav.parked"))
     assertEquals(4, KeliverRevealCounts.count("nav.disposed"))
-    assertEquals(1, KeliverRevealCounts.countDetail("nav.disposed", "leaked"))
+    assertEquals(1, KeliverRevealCounts.countDetail("nav.disposed", "removedShown"))
     assertEquals(
-      "reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=2 disposed=4 leaked=1 " +
-        "parked[item]=2 disposed[item:leaked]=1 disposed[item:dropped]=1 disposed[-:popped]=2",
+      "reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=2 disposed=4 removedShown=1 " +
+        "parked[item]=2 disposed[item:removedShown]=1 disposed[item:dropped]=1 disposed[-:popped]=2",
       KeliverRevealCounts.line(),
     )
   }

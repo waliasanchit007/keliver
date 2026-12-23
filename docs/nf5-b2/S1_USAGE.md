@@ -325,17 +325,18 @@ after); the fix for both is not to mark that row.
 - **The reveal's phone checks** (B4g): the iOS simulator's reveal, back and VoiceOver, and what TalkBack and VoiceOver say.
 - **Sections, `Slot`, a presenter and events, the list kind** (S2, S8): the heavy and list kinds.
 - **An exact `leaked` at the host** (SHOW_BEFORE_COMPUTE 3.5): the host's park and dispose counts exist (below), but the wire
-  carries no dispose reason, so the host's `leaked` is inferred (a kind's entry removed while `Shown` or `Retained`; a `replaceAll`
-  that disposes a kind's entry reads the same). Exact needs a dispose reason on `ExtraRetainedEntry` (a schema change and a lock
+  carries no dispose reason, so the host does not say `leaked`: it says what it saw, `removedShown` (a kind's entry removed while
+  `Shown` or `Retained`; a `replaceAll` that disposes a kind's entry reads the same). B-9 reads the guest listener's exact `leaked`
+  (`n_leaked`), not the host's `removedShown`. Exact at the host needs a dispose reason on `ExtraRetainedEntry` (a schema change and a lock
   reset, about 0.5 day). The guest's listener has the exact flag.
 
 **Park and dispose counts of every kept entry, a screen of no kind included** (2026-12-23, NF5 B2): the retained container
 watches its entries (only when the host provides `LocalRevealReports`; the 0.5 templates do) and reports `nav.parked(kind)` when a
-kind's entry goes back to `Prepared`, and `nav.disposed(kind, detail)` when an entry leaves: `leaked` (a kind's entry removed
-while shown, so the park check failed), `dropped` (a kind's entry removed while prepared or parked) or `popped` (an entry of no
+kind's entry goes back to `Prepared`, and `nav.disposed(kind, detail)` when an entry leaves: `removedShown` (a kind's entry removed
+while shown: usually the park check failed, but the host cannot know, so it does not say `leaked`), `dropped` (a kind's entry removed while prepared or parked) or `popped` (an entry of no
 kind: such a screen is never parked, so every pop is one, and the ratio against `nav.parked` is B-9's). The template's one
-summary line at the background carries them: `reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=3 disposed=2 leaked=1
-parked[item]=3 disposed[item:leaked]=1 disposed[-:popped]=1` (`-`: no kind). Nothing for an app author to write.
+summary line at the background carries them: `reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=3 disposed=2 removedShown=1
+parked[item]=3 disposed[item:removedShown]=1 disposed[-:popped]=1` (`-`: no kind). Nothing for an app author to write.
 
 **I4b at the host: the shell's moves** (2026-12-23, NF5 B2; gate B-8): in a **Debug or benchmark** host build only (the template's
 `PLATFORM_REVEAL_MARKS`; a release build measures nothing and pays one null check per drawn widget), the container records each

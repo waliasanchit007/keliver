@@ -43,7 +43,7 @@ import androidx.compose.runtime.withFrameNanos
  * - `nav.layoutShift` (NF5 B2, I4b; only where the host asked, [ProvideRevealReports]): `detail` is the largest move of a shell node
  *   in dp, after a reveal that went live;
  * - `nav.parked` and `nav.disposed` (NF5 B2, [watchEntryLife]): what became of each entry the container keeps; `detail` of a
- *   disposal is `leaked`, `dropped` or `popped`. Reported for entries of no kind too (`kind` is "" then).
+ *   disposal is `removedShown`, `dropped` or `popped`. Reported for entries of no kind too (`kind` is "" then).
  *
  * [kind] is the id of the kind on the row. The report is made on the main thread, in the frame that decided it, and costs one
  * call: a host that counts does one increment (a release build adds nothing else to a frame).
