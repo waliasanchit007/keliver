@@ -9,7 +9,6 @@ package dev.keliver.sample.threeway.core
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -59,7 +58,8 @@ private const val NAV_BASE = 100_000
 internal sealed interface BenchRoute {
   data object List : BenchRoute
 
-  data class Detail(val item: Item) : BenchRoute
+  /** [nav]: the number of the open (the marks' sequence); the detail takes it from here and reads no counter of the app's. */
+  data class Detail(val item: Item, val nav: Int = 0) : BenchRoute
 }
 
 /**
@@ -96,7 +96,6 @@ private class Env(
   val marks: ThreewayMarks,
   val api: ThreewayApi,
   val fetch: Boolean,
-  val nav: MutableState<Int>,
   val back: () -> Unit,
 )
 
@@ -108,7 +107,8 @@ private val ShellItem = Item(id = 0, title = "", subtitle = "", amount = "", sta
 @Composable
 private fun DetailContent(route: BenchRoute.Detail?) {
   val env = LocalEnv.current
-  val nav = env.nav.value
+  // Not a read of the app's open counter: a back changes that, and would recompose the parked detail in its own frame.
+  val nav = route?.nav ?: 0
   // A shell (no route) reports nothing: its `composed` is the bind's, with the bound route and the tap's number.
   CompositionLocalProvider(LocalDetailHidden provides (route == null)) {
     // NF5 B5: the destination's root carries a test tag the bench host's decorator turns into its first-draw probe (README section 4).
@@ -183,7 +183,11 @@ internal class KindCounts {
   var tooSlow = 0L
   var tooSlowMs = 0L
 
+  /** [state] at the last open's click, which the back after it reports: whether that back has an entry to park. */
+  var atLastTap = NONE
+
   fun takeCallsInto(marks: ThreewayMarks, seq: Int) {
+    atLastTap = state
     marks.mark(seq, "n_atTap", state.toLong())
     marks.mark(seq, "n_tooSlow", tooSlow)
     marks.mark(seq, "n_tooSlowMs", tooSlowMs)
@@ -309,11 +313,12 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
     if (mode.kinds) counts.takeCallsInto(marks, seq)
     frameMark(seq)
     nav.value += 1
-    controller.navigate(BenchRoute.Detail(item))
+    controller.navigate(BenchRoute.Detail(item, nav.value))
   }
   val back: () -> Unit = {
     val seq = NAV_BASE + nav.value + 1
     marks.mark(seq, "click")
+    if (mode.kinds) marks.mark(seq, "n_atTapBack", counts.atLastTap.toLong())
     frameMark(seq)
     nav.value += 1
     controller.pop()
@@ -323,7 +328,7 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
       prepEpoch += 1
     }
   }
-  val env = remember(api, marks, mode) { Env(marks, api, mode.fetch, nav, back) }
+  val env = remember(api, marks, mode) { Env(marks, api, mode.fetch, back) }
   val rows = remember(mode) { MarkedRows(if (mode.reveal) kind else null) }
 
   BackHandler(enabled = controller.canPop) { back() }

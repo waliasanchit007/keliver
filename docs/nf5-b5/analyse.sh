@@ -221,6 +221,8 @@ BEGIN {
   if (step == "back") pops[k]++
   at = num(line, "n_atTap"); ts = num(line, "n_tooSlow"); live = num(line, "n_hLive"); lnd = num(line, "n_landed")
   how = (step == "open" || step == "open-prep") ? howof(arm, at, ts, live, lnd) : "plain"
+  # A back is of two kinds, by what the open before it was: one that bound the entry (it is parked now) or one that did not.
+  if (step == "back" && num(line, "n_atTapBack") != "-") how = "after-atTap" num(line, "n_atTapBack")
   # The sanity evidence (the KIT FAULT checks in END): every post-warm open of every arm, and any back or reload row that carries a
   # destination or a first draw (a back has none: "first draw" is any draw there).
   du = num(line, "drawnUs"); deu = num(line, "drawnEndUs"); su = num(line, "destUs"); seu = num(line, "destEndUs")
@@ -514,6 +516,13 @@ END {
       gstat(nmx(kb, "all", "dEnd"), 0.5); an = S_n; am_ = S_med; asd = S_sd; aop = S_opens; alm = lmlist(S_n)
       if (an == 0 || bn == 0) pna("B-4", what, "stage back was not run for both arms")
       else pgate("B-4", what, am_ - bm, noise, an, asd, bn, bsd, 0, 2, aop, alm)
+      # The same backs split by the open before them (n_atTap: 2 or 3 bound the kept entry, 0 or 1 left nothing to park).
+      byOpen = ""
+      for (v = 0; v <= 3; v++) {
+        gstat(nmx(kb, "after-atTap" v, "dEnd"), 0.5)
+        if (S_n > 0) byOpen = byOpen sprintf("%sn_atTap %d: %s ms (%d backs, %d launches)", (byOpen == "" ? "" : "; "), v, fmt(S_med), S_opens, S_n)
+      }
+      if (byOpen != "") printf "         %s %s backs by the open before: %s\n", sz, arm, byOpen
     }
   }
   pna("B-5", "the generated inertness tests, zero calls out", "a JVM test (keliver-nav-testing), not a phone measurement")
