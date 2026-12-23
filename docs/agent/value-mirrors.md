@@ -93,6 +93,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `BorderStroke` — class
 - `ExperimentalFoundationApi` — class
 - `Indication` — interface
+- `LocalIndication` — property
 - `ScrollState` — class
 - `ScrollStateCommand` — class
 - `ScrollStateWire` — class
@@ -106,10 +107,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.interaction.*`
 
 - `MutableInteractionSource` — function; interface
-- `collectIsDraggedAsState` — extension function on `MutableInteractionSource`
-- `collectIsFocusedAsState` — extension function on `MutableInteractionSource`
-- `collectIsHoveredAsState` — extension function on `MutableInteractionSource`
-- `collectIsPressedAsState` — extension function on `MutableInteractionSource`
 
 ### `import dev.keliver.compose.foundation.layout.*`
 

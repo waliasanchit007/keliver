@@ -15,6 +15,8 @@
  */
 package dev.keliver.compose.foundation.interaction
 
+import dev.keliver.compose.KeliverErrorStub
+
 /**
  * The guest's `androidx.compose.foundation.interaction.MutableInteractionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46).
  *
@@ -26,23 +28,29 @@ package dev.keliver.compose.foundation.interaction
  * away on every frame, so they are not members, and the helpers are `@Deprecated(level = ERROR)` with the reason. A source
  * handed to a widget's `interactionSource` parameter is a different, still refused, case (the widget's overload names it).
  */
-public interface MutableInteractionSource
+public sealed interface MutableInteractionSource
+
+private class InertInteractionSource : MutableInteractionSource
 
 /** Compose's `MutableInteractionSource()`: a new, inert source (see [MutableInteractionSource]). */
-public fun MutableInteractionSource(): MutableInteractionSource = object : MutableInteractionSource {}
+public fun MutableInteractionSource(): MutableInteractionSource = InertInteractionSource()
 
 private const val READ_MESSAGE: String =
   "Keliver: an interaction source cannot be read in the guest: the press state lives on the host, a message away. A source can be made " +
     "and handed to `Modifier.clickable`/`selectable`/`toggleable`; to react to a click, change a state in `onClick`."
 
+@KeliverErrorStub
 @Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
 public fun MutableInteractionSource.collectIsPressedAsState(): Nothing = error(READ_MESSAGE)
 
+@KeliverErrorStub
 @Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
 public fun MutableInteractionSource.collectIsFocusedAsState(): Nothing = error(READ_MESSAGE)
 
+@KeliverErrorStub
 @Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
 public fun MutableInteractionSource.collectIsHoveredAsState(): Nothing = error(READ_MESSAGE)
 
+@KeliverErrorStub
 @Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
 public fun MutableInteractionSource.collectIsDraggedAsState(): Nothing = error(READ_MESSAGE)
