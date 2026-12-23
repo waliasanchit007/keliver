@@ -124,13 +124,6 @@ abstract interface dev.keliver.compose.animation/SizeTransform { // dev.keliver.
     abstract fun createAnimationSpec(dev.keliver.compose.ui.unit/IntSize, dev.keliver.compose.ui.unit/IntSize): dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/IntSize> // dev.keliver.compose.animation/SizeTransform.createAnimationSpec|createAnimationSpec(dev.keliver.compose.ui.unit.IntSize;dev.keliver.compose.ui.unit.IntSize){}[0]
 }
 
-abstract interface dev.keliver.compose.ui.graphics.drawscope/DrawScope { // dev.keliver.compose.ui.graphics.drawscope/DrawScope|null[0]
-    final object Companion { // dev.keliver.compose.ui.graphics.drawscope/DrawScope.Companion|null[0]
-        final val DefaultFilterQuality // dev.keliver.compose.ui.graphics.drawscope/DrawScope.Companion.DefaultFilterQuality|{}DefaultFilterQuality[0]
-            final fun <get-DefaultFilterQuality>(): dev.keliver.compose.ui.graphics/FilterQuality // dev.keliver.compose.ui.graphics.drawscope/DrawScope.Companion.DefaultFilterQuality.<get-DefaultFilterQuality>|<get-DefaultFilterQuality>(){}[0]
-    }
-}
-
 abstract interface dev.keliver.compose.ui.unit/Density { // dev.keliver.compose.ui.unit/Density|null[0]
     abstract val density // dev.keliver.compose.ui.unit/Density.density|{}density[0]
         abstract fun <get-density>(): kotlin/Float // dev.keliver.compose.ui.unit/Density.density.<get-density>|<get-density>(){}[0]

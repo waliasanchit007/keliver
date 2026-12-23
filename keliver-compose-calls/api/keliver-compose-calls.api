@@ -1820,10 +1820,10 @@ public final class dev/keliver/calls/compose/ui/graphics/GeneratedRecordingKt {
 public abstract interface class dev/keliver/calls/compose/ui/graphics/GraphicsLayerScope : dev/keliver/calls/runtime/ScopeRecording {
 	public abstract fun getAlpha ()F
 	public abstract fun getAmbientShadowColor-G4xQfSE ()J
-	public abstract fun getBlendMode ()Ldev/keliver/calls/compose/ui/graphics/BlendMode;
+	public abstract fun getBlendMode-3jSK6wk ()I
 	public abstract fun getCameraDistance ()F
 	public abstract fun getClip ()Z
-	public abstract fun getColorFilter ()Ldev/keliver/calls/compose/ui/graphics/ColorFilter;
+	public abstract fun getColorFilter ()Ldev/keliver/compose/ui/graphics/ColorFilter;
 	public abstract fun getCompositingStrategy ()Ldev/keliver/calls/compose/ui/graphics/CompositingStrategy;
 	public fun getDensity ()Ljava/lang/Void;
 	public fun getFontScale ()Ljava/lang/Void;
@@ -1835,7 +1835,7 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/GraphicsLa
 	public abstract fun getScaleX ()F
 	public abstract fun getScaleY ()F
 	public abstract fun getShadowElevation ()F
-	public abstract fun getShape ()Ldev/keliver/calls/compose/ui/graphics/Shape;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public abstract fun getSize-NH-jbRc ()J
 	public abstract fun getSpotShadowColor-G4xQfSE ()J
 	public abstract fun getTransformOrigin ()Ldev/keliver/calls/compose/ui/graphics/TransformOrigin;
@@ -1845,10 +1845,10 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/GraphicsLa
 	public fun roundToPx-P9ZER6I (J)I
 	public abstract fun setAlpha (F)V
 	public abstract fun setAmbientShadowColor-s8iZJM4 (J)V
-	public abstract fun setBlendMode (Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
+	public abstract fun setBlendMode-bfj9u9I (I)V
 	public abstract fun setCameraDistance (F)V
 	public abstract fun setClip (Z)V
-	public abstract fun setColorFilter (Ldev/keliver/calls/compose/ui/graphics/ColorFilter;)V
+	public abstract fun setColorFilter (Ldev/keliver/compose/ui/graphics/ColorFilter;)V
 	public abstract fun setCompositingStrategy (Ldev/keliver/calls/compose/ui/graphics/CompositingStrategy;)V
 	public abstract fun setOutsets (Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;)V
 	public abstract fun setRenderEffect (Ldev/keliver/calls/compose/ui/graphics/RenderEffect;)V
@@ -1858,7 +1858,7 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/GraphicsLa
 	public abstract fun setScaleX (F)V
 	public abstract fun setScaleY (F)V
 	public abstract fun setShadowElevation (F)V
-	public abstract fun setShape (Ldev/keliver/calls/compose/ui/graphics/Shape;)V
+	public abstract fun setShape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun setSpotShadowColor-s8iZJM4 (J)V
 	public abstract fun setTransformOrigin (Ldev/keliver/calls/compose/ui/graphics/TransformOrigin;)V
 	public abstract fun setTranslationX (F)V
@@ -2052,10 +2052,10 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingGraphicsLayerS
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CommandStack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getAlpha ()F
 	public fun getAmbientShadowColor-G4xQfSE ()J
-	public fun getBlendMode ()Ldev/keliver/calls/compose/ui/graphics/BlendMode;
+	public fun getBlendMode-3jSK6wk ()I
 	public fun getCameraDistance ()F
 	public fun getClip ()Z
-	public fun getColorFilter ()Ldev/keliver/calls/compose/ui/graphics/ColorFilter;
+	public fun getColorFilter ()Ldev/keliver/compose/ui/graphics/ColorFilter;
 	public fun getCompositingStrategy ()Ldev/keliver/calls/compose/ui/graphics/CompositingStrategy;
 	public fun getOutsets ()Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;
 	public fun getRenderEffect ()Ldev/keliver/calls/compose/ui/graphics/RenderEffect;
@@ -2065,7 +2065,7 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingGraphicsLayerS
 	public fun getScaleX ()F
 	public fun getScaleY ()F
 	public fun getShadowElevation ()F
-	public fun getShape ()Ldev/keliver/calls/compose/ui/graphics/Shape;
+	public fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public fun getSize-NH-jbRc ()J
 	public fun getSpotShadowColor-G4xQfSE ()J
 	public fun getStack ()Ldev/keliver/calls/runtime/CommandStack;
@@ -2074,10 +2074,10 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingGraphicsLayerS
 	public fun getTranslationY ()F
 	public fun setAlpha (F)V
 	public fun setAmbientShadowColor-s8iZJM4 (J)V
-	public fun setBlendMode (Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
+	public fun setBlendMode-bfj9u9I (I)V
 	public fun setCameraDistance (F)V
 	public fun setClip (Z)V
-	public fun setColorFilter (Ldev/keliver/calls/compose/ui/graphics/ColorFilter;)V
+	public fun setColorFilter (Ldev/keliver/compose/ui/graphics/ColorFilter;)V
 	public fun setCompositingStrategy (Ldev/keliver/calls/compose/ui/graphics/CompositingStrategy;)V
 	public fun setOutsets (Ldev/keliver/calls/compose/ui/graphics/LayerOutsets;)V
 	public fun setRenderEffect (Ldev/keliver/calls/compose/ui/graphics/RenderEffect;)V
@@ -2087,7 +2087,7 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingGraphicsLayerS
 	public fun setScaleX (F)V
 	public fun setScaleY (F)V
 	public fun setShadowElevation (F)V
-	public fun setShape (Ldev/keliver/calls/compose/ui/graphics/Shape;)V
+	public fun setShape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public fun setSpotShadowColor-s8iZJM4 (J)V
 	public fun setTransformOrigin (Ldev/keliver/calls/compose/ui/graphics/TransformOrigin;)V
 	public fun setTranslationX (F)V
@@ -2259,42 +2259,43 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/drawscope/
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/graphics/drawscope/DrawScope : dev/keliver/calls/runtime/ScopeRecording {
-	public abstract fun drawArc-OK3peBc (Ldev/keliver/calls/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawArc-OK3peBc$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawArc-fbM3EsQ (JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawArc-fbM3EsQ$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawCircle-MNB-_7M (JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawCircle-MNB-_7M$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawCircle-cliRtBg (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawCircle-cliRtBg$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public static final field Companion Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope$Companion;
+	public abstract fun drawArc-oP93tvQ (Ldev/keliver/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawArc-oP93tvQ$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawArc-qQYFg6w (JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawArc-qQYFg6w$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawCircle-A_wS2d4 (JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawCircle-A_wS2d4$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawCircle-cQtUH9A (Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawCircle-cQtUH9A$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 	public fun drawImage (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
 	public fun drawImage (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
 	public static synthetic fun drawImage$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static synthetic fun drawImage$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public abstract fun drawLine-KVdEZ4o (JJJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawLine-KVdEZ4o$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JJJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawLine-THLA35o (Ldev/keliver/calls/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawLine-THLA35o$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawOval-Mz1iAmQ (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawOval-Mz1iAmQ$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawOval-TGc65-M (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawOval-TGc65-M$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawPath (Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawPath$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawPath-32paD5c (Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawPath-32paD5c$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawPoints (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawPoints$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawPoints-pL6F4GY (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawPoints-pL6F4GY$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawRect-Mz1iAmQ (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawRect-Mz1iAmQ$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawRect-TGc65-M (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawRect-TGc65-M$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawRoundRect-Aizo9S4 (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawRoundRect-Aizo9S4$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public abstract fun drawRoundRect-AqItlOI (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawRoundRect-AqItlOI$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawLine-EUeQNN0 (JJJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawLine-EUeQNN0$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JJJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawLine-UK8JvpA (Ldev/keliver/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawLine-UK8JvpA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawOval-5NOtSqY (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawOval-5NOtSqY$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawOval-hNuW0tA (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawOval-hNuW0tA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawPath-2zeiIzA (Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawPath-2zeiIzA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawPath-3JLCwEI (Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawPath-3JLCwEI$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawPoints-UkhgmeE (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawPoints-UkhgmeE$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawPoints-xZzBpvg (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawPoints-xZzBpvg$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawRect-5NOtSqY (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawRect-5NOtSqY$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawRect-hNuW0tA (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawRect-hNuW0tA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawRoundRect-FtCAar8 (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawRoundRect-FtCAar8$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public abstract fun drawRoundRect-z2bxuG0 (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawRoundRect-z2bxuG0$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 	public fun getCenter ()Ljava/lang/Void;
 	public fun getDensity ()Ljava/lang/Void;
 	public fun getDrawContext ()Ljava/lang/Void;
@@ -2313,6 +2314,11 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/drawscope/
 	public fun toSp-o2pWBT4 (F)J
 	public fun toSp-o2pWBT4 (I)J
 	public fun toSp-tyx5dsc (F)J
+}
+
+public final class dev/keliver/calls/compose/ui/graphics/drawscope/DrawScope$Companion {
+	public final fun getDefaultBlendMode-3jSK6wk ()I
+	public final fun getDefaultFilterQuality-SvW085g ()I
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle : dev/keliver/calls/runtime/CallRecorded {
@@ -2340,63 +2346,30 @@ public final class dev/keliver/calls/compose/ui/graphics/drawscope/GeneratedCall
 	public static synthetic fun Stroke$default (Ljava/lang/Float;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/StrokeJoin;Ldev/keliver/calls/compose/ui/graphics/PathEffect;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/drawscope/Stroke;
 }
 
-public final class dev/keliver/calls/compose/ui/graphics/drawscope/GeneratedRecordingKt {
-	public static final fun clipPath (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun clipPath$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun clipRect (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun clipRect$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun draw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun draw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun drawIntoCanvas (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;)V
-	public static synthetic fun drawIntoCanvas$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FFFFLkotlin/jvm/functions/Function1;)V
-	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLkotlin/jvm/functions/Function1;)V
-	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;)V
-	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;F)V
-	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;Ljava/lang/Float;Ljava/lang/Float;)V
-	public static synthetic fun inset$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun inset$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)V
-	public static final fun rotate-gnbCblk (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun rotate-gnbCblk$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun rotateRad-b0fnrdo (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;)V
-	public static synthetic fun rotateRad-b0fnrdo$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;ILjava/lang/Object;)V
-	public static final fun rotateRad-gnbCblk (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun rotateRad-gnbCblk$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun scale-6z9NhGw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FFLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun scale-6z9NhGw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FFLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun scale-b0fnrdo (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;)V
-	public static synthetic fun scale-b0fnrdo$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;ILjava/lang/Object;)V
-	public static final fun scale-gnbCblk (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun scale-gnbCblk$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun translate (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun translate$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun withTransform (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
-}
-
 public final class dev/keliver/calls/compose/ui/graphics/drawscope/RecordingContentDrawScope : dev/keliver/calls/compose/ui/graphics/drawscope/ContentDrawScope, dev/keliver/calls/compose/ui/graphics/drawscope/DrawScope {
 	public static final field $stable I
 	public fun <init> ()V
 	public fun <init> (Ldev/keliver/calls/runtime/CommandStack;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CommandStack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun drawArc-OK3peBc (Ldev/keliver/calls/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawArc-fbM3EsQ (JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawCircle-MNB-_7M (JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawCircle-cliRtBg (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
+	public fun drawArc-oP93tvQ (Ldev/keliver/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawArc-qQYFg6w (JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawCircle-A_wS2d4 (JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawCircle-cQtUH9A (Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
 	public fun drawContent ()V
 	public fun drawImage (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
 	public fun drawImage (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
-	public fun drawLine-KVdEZ4o (JJJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawLine-THLA35o (Ldev/keliver/calls/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawOval-Mz1iAmQ (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawOval-TGc65-M (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPath (Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPath-32paD5c (Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPoints (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPoints-pL6F4GY (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRect-Mz1iAmQ (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRect-TGc65-M (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRoundRect-Aizo9S4 (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRoundRect-AqItlOI (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
+	public fun drawLine-EUeQNN0 (JJJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawLine-UK8JvpA (Ldev/keliver/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawOval-5NOtSqY (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawOval-hNuW0tA (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPath-2zeiIzA (Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPath-3JLCwEI (Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPoints-UkhgmeE (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPoints-xZzBpvg (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRect-5NOtSqY (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRect-hNuW0tA (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRoundRect-FtCAar8 (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRoundRect-z2bxuG0 (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
 	public fun getCenter ()Ljava/lang/Void;
 	public fun getDensity ()Ljava/lang/Void;
 	public fun getDrawContext ()Ljava/lang/Void;
@@ -2424,22 +2397,22 @@ public final class dev/keliver/calls/compose/ui/graphics/drawscope/RecordingDraw
 	public fun <init> ()V
 	public fun <init> (Ldev/keliver/calls/runtime/CommandStack;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CommandStack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun drawArc-OK3peBc (Ldev/keliver/calls/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawArc-fbM3EsQ (JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawCircle-MNB-_7M (JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawCircle-cliRtBg (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawLine-KVdEZ4o (JJJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawLine-THLA35o (Ldev/keliver/calls/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawOval-Mz1iAmQ (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawOval-TGc65-M (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPath (Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPath-32paD5c (Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPoints (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawPoints-pL6F4GY (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRect-Mz1iAmQ (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRect-TGc65-M (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRoundRect-Aizo9S4 (Ldev/keliver/calls/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public fun drawRoundRect-AqItlOI (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ColorFilter;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
+	public fun drawArc-oP93tvQ (Ldev/keliver/compose/ui/graphics/Brush;FFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawArc-qQYFg6w (JFFZLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawCircle-A_wS2d4 (JLjava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawCircle-cQtUH9A (Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Landroidx/compose/ui/geometry/Offset;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawLine-EUeQNN0 (JJJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawLine-UK8JvpA (Ldev/keliver/compose/ui/graphics/Brush;JJLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawOval-5NOtSqY (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawOval-hNuW0tA (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPath-2zeiIzA (Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPath-3JLCwEI (Ldev/keliver/calls/compose/ui/graphics/Path;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPoints-UkhgmeE (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;Ldev/keliver/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawPoints-xZzBpvg (Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/PointMode;JLjava/lang/Float;Ldev/keliver/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRect-5NOtSqY (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRect-hNuW0tA (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRoundRect-FtCAar8 (JLandroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public fun drawRoundRect-z2bxuG0 (Ldev/keliver/compose/ui/graphics/Brush;Landroidx/compose/ui/geometry/Offset;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ljava/lang/Float;Ldev/keliver/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/compose/ui/graphics/ColorFilter;Ldev/keliver/compose/ui/graphics/BlendMode;)V
 	public fun getSize-NH-jbRc ()J
 	public fun getStack ()Ldev/keliver/calls/runtime/CommandStack;
 }
@@ -2679,15 +2652,6 @@ public final class dev/keliver/calls/compose/ui/text/GeneratedCallsKt {
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;F)Ldev/keliver/calls/compose/ui/text/SpanStyle;
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/TextStyle;F)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public static final fun resolveDefaults (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/unit/LayoutDirection;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-}
-
-public final class dev/keliver/calls/compose/ui/text/GeneratedRecordingKt {
-	public static final fun drawText (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun drawText$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun drawText-JwKljtw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static final fun drawText-JwKljtw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawText-JwKljtw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
-	public static synthetic fun drawText-JwKljtw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 }
 
 public final class dev/keliver/calls/compose/ui/text/ParagraphStyle : dev/keliver/calls/runtime/CallValue {
@@ -3711,6 +3675,39 @@ public final class dev/keliver/compose/ui/graphics/GeneratedCallAliasesKt {
 	public static final fun TransformOrigin (FF)Ldev/keliver/calls/compose/ui/graphics/TransformOrigin;
 }
 
+public final class dev/keliver/compose/ui/graphics/drawscope/GeneratedRecordingKt {
+	public static final fun clipPath (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun clipPath$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun clipRect (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun clipRect$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/ClipOp;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun draw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+	public static synthetic fun draw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
+	public static final fun drawIntoCanvas (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;)V
+	public static synthetic fun drawIntoCanvas$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;ILjava/lang/Object;)V
+	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FFFFLkotlin/jvm/functions/Function1;)V
+	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLkotlin/jvm/functions/Function1;)V
+	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;)V
+	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;F)V
+	public static final fun inset (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;Ljava/lang/Float;Ljava/lang/Float;)V
+	public static synthetic fun inset$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun inset$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)V
+	public static final fun rotate-gnbCblk (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun rotate-gnbCblk$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun rotateRad-b0fnrdo (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;)V
+	public static synthetic fun rotateRad-b0fnrdo$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;ILjava/lang/Object;)V
+	public static final fun rotateRad-gnbCblk (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun rotateRad-gnbCblk$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun scale-6z9NhGw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FFLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun scale-6z9NhGw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FFLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun scale-b0fnrdo (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;)V
+	public static synthetic fun scale-b0fnrdo$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawTransform;FLandroidx/compose/ui/geometry/Offset;ILjava/lang/Object;)V
+	public static final fun scale-gnbCblk (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun scale-gnbCblk$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;FLandroidx/compose/ui/geometry/Offset;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun translate (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun translate$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Float;Ljava/lang/Float;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun withTransform (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+}
+
 public final class dev/keliver/compose/ui/semantics/GeneratedCallAliasesKt {
 	public static final fun CollectionInfo (II)Ldev/keliver/calls/compose/ui/semantics/CollectionInfo;
 	public static final fun CollectionItemInfo (IIII)Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;
@@ -3740,7 +3737,7 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun getScrollViewportLength (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
 	public static synthetic fun getScrollViewportLength$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun getSelected (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
-	public static final fun getShape (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/graphics/Shape;
+	public static final fun getShape (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/graphics/Shape;
 	public static final fun getStateDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/String;
 	public static final fun getTestTag (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/String;
 	public static final fun getText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/text/AnnotatedString;
@@ -3788,7 +3785,7 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setRole-9zv7EOo (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;I)V
 	public static final fun setSelected (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setSensitiveData (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
-	public static final fun setShape (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/graphics/Shape;)V
+	public static final fun setShape (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/compose/ui/graphics/Shape;)V
 	public static final fun setShowingTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setStateDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
 	public static final fun setTestTag (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
@@ -3799,6 +3796,15 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setTraversalGroup (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setTraversalIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;F)V
 	public static final fun textEntryKey (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
+}
+
+public final class dev/keliver/compose/ui/text/GeneratedRecordingKt {
+	public static final fun drawText (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+	public static synthetic fun drawText$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
+	public static final fun drawText-_nx7jhA (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static final fun drawText-_nx7jhA (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;)V
+	public static synthetic fun drawText-_nx7jhA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public static synthetic fun drawText-_nx7jhA$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 }
 
 public final class dev/keliver/compose/ui/text/input/GeneratedCallAliasesKt {

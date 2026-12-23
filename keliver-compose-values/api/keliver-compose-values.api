@@ -3042,14 +3042,6 @@ public final class dev/keliver/compose/ui/graphics/TileMode$Companion {
 	public final fun getRepeated-k8dz2F0 ()I
 }
 
-public abstract interface class dev/keliver/compose/ui/graphics/drawscope/DrawScope {
-	public static final field Companion Ldev/keliver/compose/ui/graphics/drawscope/DrawScope$Companion;
-}
-
-public final class dev/keliver/compose/ui/graphics/drawscope/DrawScope$Companion {
-	public final fun getDefaultFilterQuality-SvW085g ()I
-}
-
 public abstract class dev/keliver/compose/ui/graphics/drawscope/DrawStyle {
 	public static final field $stable I
 }

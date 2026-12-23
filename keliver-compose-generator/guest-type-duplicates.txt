@@ -126,7 +126,6 @@ compose.ui.graphics.StrokeCap values
 compose.ui.graphics.StrokeJoin values
 compose.ui.graphics.TileMode values
 compose.ui.graphics.Vertices stub
-compose.ui.graphics.drawscope.DrawScope values
 compose.ui.graphics.drawscope.DrawStyle values
 compose.ui.graphics.drawscope.Stroke values
 compose.ui.layout.AlignmentLine stub

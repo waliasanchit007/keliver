@@ -48,6 +48,8 @@ class RecordedScopeEmitTest {
   }
 
   private val guestDrawScope: String get() = first.guest.getValue("dev/keliver/calls/compose/ui/graphics/drawscope/GeneratedRecording.kt")
+  /** The scope's extension functions: in the widget API's package (`apiPackage`), where a screen's Compose imports look (MS4-51c). */
+  private val guestDrawScopeApi: String get() = first.guest.getValue("dev/keliver/compose/ui/graphics/drawscope/GeneratedRecording.kt")
   private val guestPath: String get() = first.guest.getValue("dev/keliver/calls/compose/ui/graphics/GeneratedRecording.kt")
   private val host: String get() = first.host.values.single()
 
@@ -97,12 +99,12 @@ class RecordedScopeEmitTest {
 
   /** H1: a nested block is recorded on the one shared stack: it pushes a list and runs against `this`, never a recorder of its own. */
   @Test fun aNestedBlockSharesTheRecorder() {
-    val clip = function(guestDrawScope, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.clipRect(")
+    val clip = function(guestDrawScopeApi, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.clipRect(")
     assertTrue("this.stack.beginBlock()" in clip && "block(this)" in clip && "val blk_block = this.stack.endBlock()" in clip, clip)
     assertFalse("Recording" in clip, "a block's receiver is not a new recorder: $clip")
     // A block of another scope type is a view of the same stack.
-    val withTransform = function(guestDrawScope, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransform(")
-    assertTrue("transformBlock(RecordingDrawTransform(this.stack))" in withTransform, withTransform)
+    val withTransform = function(guestDrawScopeApi, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransform(")
+    assertTrue("transformBlock(dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawTransform(this.stack))" in withTransform, withTransform)
     assertTrue("drawBlock(this)" in withTransform, withTransform)
     // Every view reads and writes the stack.
     assertTrue("public class RecordingDrawScope(override val stack: dev.keliver.calls.runtime.CommandStack" in guestDrawScope)
@@ -113,15 +115,15 @@ class RecordedScopeEmitTest {
 
   /** H2: `inset` narrows the size while its blocks run, and a transform's `inset` narrows it for the draw block that follows. */
   @Test fun insetNarrowsTheSizeTheGuestReads() {
-    val inset = function(guestDrawScope, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(inset: kotlin.Float, block")
+    val inset = function(guestDrawScopeApi, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(inset: kotlin.Float, block")
     val narrow = inset.indexOf("this.stack.size = androidx.compose.ui.geometry.Size(cur.width - 2f * inset")
     val run = inset.indexOf("block(this)")
     val restore = inset.indexOf("this.stack.size = cur")
     assertTrue(narrow in 0 until run && run < restore, inset)
-    val transformInset = function(guestDrawScope, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(inset: kotlin.Float)")
+    val transformInset = function(guestDrawScopeApi, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(inset: kotlin.Float)")
     assertTrue("this.stack.size = androidx.compose.ui.geometry.Size(" in transformInset && "this.stack.size = cur" !in transformInset, transformInset)
     // The enclosing command restores what the transform narrowed, after both of its blocks.
-    val withTransform = function(guestDrawScope, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransform(")
+    val withTransform = function(guestDrawScopeApi, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransform(")
     assertTrue(withTransform.indexOf("transformBlock(") < withTransform.indexOf("drawBlock(") && withTransform.indexOf("drawBlock(") < withTransform.indexOf("this.stack.size = cur"), withTransform)
   }
 
