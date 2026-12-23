@@ -197,6 +197,9 @@ private fun KeliverHostSignals(signals: HostSignals) {
     lifecycle.addObserver(observer)
     onDispose { lifecycle.removeObserver(observer) }
   }
+  // iOS: UIKit's own enter-background and enter-foreground too (once per transition; appInFront sends only a change), so the guest
+  // learns of the background whichever lifecycle the hosted view controller reports. Nothing on Android.
+  PlatformAppBackground(onBackground = { signals.appInFront(false) }, onForeground = { signals.appInFront(true) })
   PlatformMemorySignals(signals)
 }
 
