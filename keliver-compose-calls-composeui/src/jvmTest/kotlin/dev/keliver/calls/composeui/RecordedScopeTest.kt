@@ -21,6 +21,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape as HostCircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +34,18 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Rect as HostRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Size as HostSize
+import androidx.compose.ui.graphics.BlendMode as HostBlendMode
 import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
+import androidx.compose.ui.graphics.ColorFilter as HostColorFilter
 import androidx.compose.ui.graphics.Path as HostPath
 import androidx.compose.ui.graphics.PathFillType as HostPathFillType
+import androidx.compose.ui.graphics.SolidColor as HostSolidColor
 import androidx.compose.ui.graphics.StrokeCap as HostStrokeCap
+import androidx.compose.ui.graphics.StrokeJoin as HostStrokeJoin
 import androidx.compose.ui.graphics.TileMode as HostTileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope as HostDrawScope
+import androidx.compose.ui.graphics.drawscope.Fill as HostFill
 import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
 import androidx.compose.ui.graphics.drawscope.clipPath as hostClipPath
 import androidx.compose.ui.graphics.drawscope.clipRect as hostClipRect
@@ -57,7 +63,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextStyle as HostTextStyle
 import androidx.compose.ui.text.drawText as hostDrawText
+import androidx.compose.ui.text.font.FontWeight as HostFontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration as HostTextDecoration
+import androidx.compose.ui.text.style.TextOverflow as HostTextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp as hostSp
@@ -68,11 +77,19 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
+import dev.keliver.compose.foundation.shape.CircleShape
+import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.ColorFilter
+import dev.keliver.compose.ui.graphics.Shadow
+import dev.keliver.compose.ui.graphics.ShapeReference
+import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.graphics.StrokeCap
+import dev.keliver.compose.ui.graphics.StrokeJoin
 import dev.keliver.compose.ui.graphics.TileMode
 import dev.keliver.compose.ui.graphics.drawscope.DrawScope
+import dev.keliver.compose.ui.graphics.drawscope.Fill
 import dev.keliver.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.compose.ui.graphics.drawscope.clipPath
 import dev.keliver.compose.ui.graphics.drawscope.clipRect
@@ -82,9 +99,13 @@ import dev.keliver.compose.ui.graphics.drawscope.translate
 import dev.keliver.compose.ui.graphics.drawscope.withTransform
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.drawText
+import dev.keliver.compose.ui.text.font.FontWeight
+import dev.keliver.compose.ui.text.style.TextDecoration
+import dev.keliver.compose.ui.text.style.TextOverflow
 import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -246,6 +267,84 @@ class RecordedScopeTest {
       hostDrawText(m, "Keliver", topLeft = HostOffset(4f, 40f))
     }
     assertEquals(0, differing(commands, {}, nativeText), "differing pixels")
+  }
+
+  /**
+   * MS4-51c: a screen written with Compose's names, with only its imports changed. The members take the classes the screen gets
+   * (`Stroke`, `Fill`, `StrokeCap`, `Brush`, `BlendMode`, `ColorFilter`), and the pixels equal Compose's. `style = Fill` is Compose's default,
+   * which no call carries: it is left out of the command, as when it is not passed.
+   */
+  @Test fun composesOwnTypes() {
+    val commands = record {
+      drawCircle(Color.Red, radius = 20f, center = Offset(30f, 30f), style = Stroke(4f))
+      drawCircle(Color.Blue, radius = 10f, center = Offset(70f, 30f), style = Fill)
+      drawLine(Color.Black, Offset(10f, 92f), Offset(90f, 92f), strokeWidth = 8f, cap = StrokeCap.Round)
+      drawRect(brush = Brush.verticalGradient(listOf(Color.Red, Color.Blue)), topLeft = Offset(5f, 55f), size = Size(40f, 30f))
+      drawRect(Color.Green, topLeft = Offset(55f, 55f), size = Size(30f, 30f), colorFilter = ColorFilter.tint(Color.Red, BlendMode.SrcIn), blendMode = BlendMode.Plus)
+      drawRect(Color.Magenta, topLeft = Offset(5f, 5f), size = Size(20f, 20f), style = Stroke(width = 3f, miter = 2f, cap = StrokeCap.Square, join = StrokeJoin.Bevel))
+    }
+    assertEquals(6, commands.size)
+    assertTrue("style" !in commands[1].jsonObject.getValue("a").jsonObject, "Fill is the default: it is not sent")
+    val native: HostDrawScope.() -> Unit = {
+      drawCircle(HostColor.Red, radius = 20f, center = HostOffset(30f, 30f), style = HostStroke(4f))
+      drawCircle(HostColor.Blue, radius = 10f, center = HostOffset(70f, 30f), style = HostFill)
+      drawLine(HostColor.Black, HostOffset(10f, 92f), HostOffset(90f, 92f), strokeWidth = 8f, cap = HostStrokeCap.Round)
+      drawRect(brush = HostBrush.verticalGradient(listOf(HostColor.Red, HostColor.Blue)), topLeft = HostOffset(5f, 55f), size = HostSize(40f, 30f))
+      drawRect(HostColor.Green, topLeft = HostOffset(55f, 55f), size = HostSize(30f, 30f), colorFilter = HostColorFilter.tint(HostColor.Red, HostBlendMode.SrcIn), blendMode = HostBlendMode.Plus)
+      drawRect(HostColor.Magenta, topLeft = HostOffset(5f, 5f), size = HostSize(20f, 20f), style = HostStroke(width = 3f, miter = 2f, cap = HostStrokeCap.Square, join = HostStrokeJoin.Bevel))
+    }
+    assertEquals(0, differing(commands, native), "differing pixels")
+  }
+
+  /** A gradient with stops and a radial one with the default radius, from the classes the screen gets. */
+  @Test fun gradientsWithStops() {
+    val commands = record {
+      drawRect(brush = Brush.horizontalGradient(0f to Color.Red, 0.3f to Color.Green, 1f to Color.Blue), size = Size(100f, 30f))
+      drawCircle(brush = Brush.radialGradient(listOf(Color.Yellow, Color.Black)), center = Offset(50f, 70f), radius = 25f)
+      drawRect(brush = SolidColor(Color.Cyan), topLeft = Offset(0f, 35f), size = Size(20f, 10f))
+    }
+    val native: HostDrawScope.() -> Unit = {
+      drawRect(brush = HostBrush.horizontalGradient(0f to HostColor.Red, 0.3f to HostColor.Green, 1f to HostColor.Blue), size = HostSize(100f, 30f))
+      drawCircle(brush = HostBrush.radialGradient(listOf(HostColor.Yellow, HostColor.Black)), center = HostOffset(50f, 70f), radius = 25f)
+      drawRect(brush = HostSolidColor(HostColor.Cyan), topLeft = HostOffset(0f, 35f), size = HostSize(20f, 10f))
+    }
+    assertEquals(0, differing(commands, native), "differing pixels")
+  }
+
+  /** The text's style and overflow are the screen's classes: the pixels equal Compose's. */
+  @Test fun textStyleAndOverflow() {
+    val commands = record {
+      drawText(
+        "Hello Keliver World",
+        topLeft = Offset(4f, 4f),
+        style = TextStyle(color = Color.Blue, fontSize = 16.sp, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline),
+        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        size = Size(90f, 30f),
+      )
+    }
+    val nativeText: HostDrawScope.(androidx.compose.ui.text.TextMeasurer) -> Unit = { m ->
+      hostDrawText(
+        m,
+        "Hello Keliver World",
+        topLeft = HostOffset(4f, 4f),
+        style = HostTextStyle(color = HostColor.Blue, fontSize = 16.hostSp, fontWeight = HostFontWeight.Bold, textDecoration = HostTextDecoration.Underline),
+        overflow = HostTextOverflow.Ellipsis,
+        softWrap = false,
+        size = HostSize(90f, 30f),
+      )
+    }
+    assertEquals(0, differing(commands, {}, nativeText), "differing pixels")
+  }
+
+  /** A value that no call can carry is refused, loudly and at the call; it is never dropped from the drawing. */
+  @Test fun aValueNoCallCanCarryIsRefused() {
+    val theme = assertFailsWith<IllegalArgumentException> { RecordingGraphicsLayerScope().shape = ShapeReference.of("shapes.medium") }
+    assertTrue("theme shape" in theme.message.orEmpty(), theme.message)
+    val overflow = assertFailsWith<IllegalArgumentException> { record { drawText("x", overflow = TextOverflow.Visible) } }
+    assertTrue("TextOverflow" in overflow.message.orEmpty(), overflow.message)
+    val shadow = assertFailsWith<IllegalArgumentException> { record { drawText("x", style = TextStyle(shadow = Shadow(Color.Red))) } }
+    assertTrue("shadow" in shadow.message.orEmpty(), shadow.message)
   }
 
   @Test fun nestedBlocks() {
@@ -473,6 +572,44 @@ class RecordedScopeTest {
       }
     }
     assertEquals(maps[1], maps[0], "differing pixels")
+  }
+
+  /** MS4-51c: `graphicsLayer { shape = CircleShape; clip = true; ... }` with Compose's names, the pixels equal Compose's. */
+  @Test fun graphicsLayerShapeBlendAndFilter() {
+    val recorder = RecordingGraphicsLayerScope(CommandStack(Size(100f, 100f)))
+    recorder.shape = CircleShape
+    recorder.clip = true
+    recorder.colorFilter = ColorFilter.tint(Color.Blue, BlendMode.SrcAtop)
+    recorder.blendMode = BlendMode.Plus
+    val commands = Json.parseToJsonElement(recorder.recorded.toString()).jsonArray
+    assertEquals(4, commands.size)
+    val maps = mutableListOf<List<HostColor>>()
+    for (replayed in listOf(true, false)) {
+      runComposeUiTest {
+        setContent {
+          CompositionLocalProvider(LocalDensity provides Density(1f)) {
+            val m = if (replayed) {
+              Modifier.graphicsLayer { replayGraphicsLayerScope(commands) }
+            } else {
+              Modifier.graphicsLayer {
+                shape = HostCircleShape
+                clip = true
+                colorFilter = HostColorFilter.tint(HostColor.Blue, HostBlendMode.SrcAtop)
+                blendMode = HostBlendMode.Plus
+              }
+            }
+            androidx.compose.foundation.layout.Box(Modifier.size(100.dp)) {
+              androidx.compose.foundation.layout.Box(m.size(60.dp).testTag("layer").background(HostColor.Red))
+            }
+          }
+        }
+        val map = onNodeWithTag("layer").captureToImage().toPixelMap()
+        maps += (0 until map.width).flatMap { x -> (0 until map.height).map { y -> map[x, y] } }
+      }
+    }
+    assertEquals(maps[1], maps[0], "differing pixels")
+    // The circle clips the corners: the layer is not one colour, so the comparison is not of two blank images.
+    assertTrue(maps[1].toSet().size > 1)
   }
 
   /**
