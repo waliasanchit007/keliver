@@ -29,9 +29,10 @@ import dev.keliver.compose.ui.unit.Density
  * Not a `ProvidableCompositionLocal`: a guest that provided its own density would change only what the guest reads, never what the host
  * lays out, which Compose's `provides` does. `provides` is a compile error that says so.
  */
+@OptIn(RedwoodCodegenApi::class)
 public object LocalDensity {
   public val current: Density
-    @Composable get() = HostReadDensity
+    @Composable get() = HostReadDensity(hostDensity, hostFontScale)
 
   @Deprecated(
     "Keliver: a guest cannot provide a density: the host lays the screen out at its own, so a provided one would change only what the guest reads. " +
@@ -41,9 +42,12 @@ public object LocalDensity {
   public infix fun provides(value: Any?): Nothing = throw UnsupportedOperationException()
 }
 
-/** The host's density and font scale, read as snapshot state ([hostDensity], [hostFontScale]) when asked. */
-@OptIn(RedwoodCodegenApi::class)
-private object HostReadDensity : Density {
-  override val density: Float get() = hostDensity
-  override val fontScale: Float get() = hostFontScale
-}
+/**
+ * The host's density and font scale as a VALUE, as Compose's `Density` is: a change of either gives a different instance (equality
+ * on the two numbers), so `remember(density) { with(density) { 8.dp.toPx() } }` computes again. Built from the two snapshot reads in
+ * [LocalDensity.current], so the composable that reads it composes again when they change.
+ */
+private data class HostReadDensity(
+  override val density: Float,
+  override val fontScale: Float,
+) : Density

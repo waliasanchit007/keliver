@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -76,6 +77,24 @@ class LocalDensityTest {
     settle(host)
     assertEquals("3.0", textOf("density"))
     assertEquals("2.0", textOf("fontScale"))
+    assertEquals("24.0", textOf("px"))
+  }
+
+  /** A conversion that the guest remembers keyed on the density is computed again when it changes, as in Compose. */
+  @Test fun aValueRememberedByDensityIsComputedAgainWhenItChanges() = runComposeUiTest {
+    val flow = MutableStateFlow(UiConfiguration(density = 2.0, fontScale = 1.0))
+    val host = guestOnHost(uiConfigurations = flow) {
+      Column {
+        val density = LocalDensity.current
+        val px = remember(density) { with(density) { 8.dp.toPx() } }
+        Text("$px", modifier = Modifier.guestTestTag("px"))
+      }
+    }.also { hosts += it }
+    setContent { host.root.Render(null) }
+    settle(host)
+    assertEquals("16.0", textOf("px"))
+    flow.value = UiConfiguration(density = 3.0, fontScale = 1.0)
+    settle(host)
     assertEquals("24.0", textOf("px"))
   }
 
