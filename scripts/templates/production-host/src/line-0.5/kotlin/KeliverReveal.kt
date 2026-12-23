@@ -32,19 +32,27 @@ import dev.keliver.compose.core.composeui.ProvideRevealReports
  * (`detail` `leaked`, `dropped` or `popped`; an entry of no kind is `-`), appended once one was reported:
  * ` parked=3 disposed=2 leaked=1 parked[item]=3 disposed[item:leaked]=1 disposed[-:popped]=1`. `leaked` is inferred by the container
  * (the wire carries no dispose reason): see `EntryLifeReports.kt` in keliver-compose-core-composeui.
+ *
+ * In a Debug or benchmark build (where [PLATFORM_REVEAL_MARKS] is true) the container also measures the layout shift of each reveal
+ * that went live (NF5 B2, I4b, gate B-8: the largest move, in dp, of a node of the shell between the reveal's frame and the data's),
+ * and the line carries it: ` shift=2 (dp 0.0 0.5) maxdp=0.5`. A release build measures nothing and the line has no `shift`.
  */
 internal object KeliverRevealCounts {
   private val counts = LinkedHashMap<String, Int>()
   private val liveMillis = ArrayList<Long>()
+  private val shiftDp = ArrayList<Double>()
 
-  /** The `nav.` counts from the container: `nav.revealDeclined`, `nav.revealSkipped`, `nav.revealTimeout`, `nav.cancelTimeout`, `nav.revealLive`. */
+  /** The `nav.` counts from the container: `nav.revealDeclined`, `nav.revealSkipped`, `nav.revealTimeout`, `nav.cancelTimeout`, `nav.revealLive`, `nav.layoutShift`, `nav.parked`, `nav.disposed`. */
   fun record(name: String, kind: String, detail: String?) {
     if (name == "nav.revealLive") {
       detail?.toLongOrNull()?.let { if (liveMillis.size < MAX_TIMES) liveMillis += it }
     }
+    if (name == "nav.layoutShift") {
+      detail?.toDoubleOrNull()?.let { if (shiftDp.size < MAX_TIMES) shiftDp += it }
+    }
     // An entry of no kind (a screen that declares none) is counted under "-".
     val shownKind = kind.ifEmpty { "-" }
-    val key = if (detail == null || name == "nav.revealLive") "$name[$shownKind]" else "$name[$shownKind:$detail]"
+    val key = if (detail == null || name == "nav.revealLive" || name == "nav.layoutShift") "$name[$shownKind]" else "$name[$shownKind:$detail]"
     counts[key] = (counts[key] ?: 0) + 1
     // The mark's text is built only where marks exist (a debug or benchmark build; null here in a release build).
     mark?.invoke(name, kind, detail)
@@ -73,6 +81,12 @@ internal object KeliverRevealCounts {
     append(')')
     append(" timeout=").append(count("nav.revealTimeout"))
     append(" cancelTimeout=").append(count("nav.cancelTimeout"))
+    // NF5 B2 (I4b, B-8): the layout shift of each reveal that went live, in dp, where the host measures (a Debug or benchmark build).
+    if (shiftDp.isNotEmpty()) {
+      append(" shift=").append(shiftDp.size).append(" (dp")
+      for (d in shiftDp) append(' ').append(d)
+      append(") maxdp=").append(shiftDp.max())
+    }
     // NF5 B2 (B-9): what became of the entries the container keeps, over every kind and the screens of none. Only once one was
     // reported, so a host that never navigates writes the line it always did.
     val parked = count("nav.parked")
@@ -96,6 +110,7 @@ internal object KeliverRevealCounts {
   fun reset() {
     counts.clear()
     liveMillis.clear()
+    shiftDp.clear()
   }
 
   private const val MAX_TIMES = 64
@@ -128,6 +143,8 @@ internal fun KeliverRevealHost(backEnabled: Boolean, content: @Composable () -> 
   ProvideRevealReports(
     onReport = KeliverRevealCounts::record,
     afterBindDraw = { platformScreenChanged() },
+    // I4b (B-8): a node-by-node check of the shell's moves puts a callback on every widget, so only where marks exist (Debug, benchmark).
+    measureLayoutShift = PLATFORM_REVEAL_MARKS,
   ) {
     PlatformRevealBack(backEnabled, content)
   }

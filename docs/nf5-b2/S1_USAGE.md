@@ -322,6 +322,16 @@ while shown, so the park check failed), `dropped` (a kind's entry removed while 
 kind: such a screen is never parked, so every pop is one, and the ratio against `nav.parked` is B-9's). The template's one
 summary line at the background carries them: `reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=3 disposed=2 leaked=1
 parked[item]=3 disposed[item:leaked]=1 disposed[-:popped]=1` (`-`: no kind). Nothing for an app author to write.
+
+**I4b at the host: the shell's moves** (2026-12-23, NF5 B2; gate B-8): in a **Debug or benchmark** host build only (the template's
+`PLATFORM_REVEAL_MARKS`; a release build measures nothing and pays one null check per drawn widget), the container records each
+widget's place in the reveal's frame, and for 1.5 s after the reveal goes live reports the largest move of a node that is in both
+and began inside the first viewport (the container's height), as `nav.layoutShift(kind, dp)`, once per live reveal. A finger on the
+container, or a reveal that does not go live, reports nothing (a scroll moves nodes for its own reason). The line carries
+` shift=2 (dp 0.0 0.5) maxdp=0.5`; the kit's `NF5-K8` row (`reference/inventory/ci/nf5`, Android and iOS) shows it and fails above 1 dp
+(B-8), and says "not measured" for a host build with no marks. What it does not see: a move after the window (data that arrives
+later than 1.5 s), and a node the guest replaces rather than keeps (a different widget is no "same node"). Nothing for an app author
+to write; the generated `assertShellLayoutStable` (S5) is the pre-device check of the same rule.
 - **Published tests**: `keliver-nav-testing` is not on Maven Central or the local-maven route, so an app's kind tests run only
   where the module is a project dependency.
 

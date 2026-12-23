@@ -96,6 +96,19 @@ class RevealFeatureTest {
   }
 
   @Test
+  fun theLayoutShiftOfEachLiveRevealIsInTheLineWithItsLargest() {
+    KeliverRevealCounts.record("nav.revealLive", "item", "38")
+    KeliverRevealCounts.record("nav.layoutShift", "item", "0.0")
+    KeliverRevealCounts.record("nav.layoutShift", "item", "0.5")
+    assertEquals(
+      "reveal: live=1 (ms 38) timeout=0 cancelTimeout=0 shift=2 (dp 0.0 0.5) maxdp=0.5",
+      KeliverRevealCounts.line(),
+    )
+    KeliverRevealCounts.reset()
+    assertEquals("reveal: live=0 (ms) timeout=0 cancelTimeout=0", KeliverRevealCounts.line(), "reset forgets the shifts")
+  }
+
+  @Test
   fun aLineWithRevealsAndNoParksIsUnchanged() {
     KeliverRevealCounts.record("nav.revealLive", "item", "38")
     assertEquals("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0", KeliverRevealCounts.line())

@@ -45,6 +45,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -235,6 +237,9 @@ internal class ComposeUiExtraRetained :
   /** B4f: the host's [LocalRevealReports] as this container's last composition saw it (a plain field, read where a report is made). */
   internal var revealReports: ((name: String, kind: String, detail: String?) -> Unit)? = null
 
+  /** NF5 B2, I4b: the layout-shift probe of a host that asked to measure (Debug and benchmark builds); null everywhere else. */
+  internal var shiftProbe: LayoutShiftProbe? = null
+
   /** A finger went down on an inert shell: the indicator shows at once (3.2). Cleared when the shell is no longer inert. */
   private var shellPressed by mutableStateOf(false)
 
@@ -330,6 +335,9 @@ internal class ComposeUiExtraRetained :
         else -> null
       }
       if (start != null) revealReports?.invoke("nav.revealLive", before.kind, (revealMachine.elapsed() - start).toString())
+      shiftProbe?.live()
+    } else if (before != null && revealMachine.state == null) {
+      shiftProbe?.abort()
     }
     // The guest's own callbacks are added asynchronously and the newest wins: the reveal's goes in again in a frame in which a guest
     // batch was applied (a batch is applied between two frames, and the callbacks its composition adds arrive before the next one),
@@ -454,7 +462,11 @@ internal class ComposeUiExtraRetained :
     // A guest without `reveal@1` has nothing to send: a reveal here would start a token no ack ever ends.
     if (sendReveal == null) return RevealTap.Skipped("unsupported", emptyList())
     val tap = revealMachine.tap(kind, preparedEntryKey, displayedKey())
-    if (tap is RevealTap.Reveal) fingers.noteTap()
+    if (tap is RevealTap.Reveal) {
+      fingers.noteTap()
+      // I4b: the shell is on screen from here, so the places its nodes take now are the reveal's frame.
+      shiftProbe?.armShell(kind)
+    }
     shellPressed = false
     applyRevealEffects(tap.effects)
     return tap
@@ -672,6 +684,22 @@ internal class ComposeUiExtraRetained :
     SideEffect { revealReports = reports }
     // NF5 B2: what becomes of each entry the container keeps (parked, disposed), reported to the same host seam. Not watched without one.
     if (reports != null) LaunchedEffect(reports) { watchEntryLife(reports) }
+    // NF5 B2, I4b: the layout-shift probe, only for a host that asked (a Debug or benchmark build) and reports. It reads its clock
+    // while a reveal that went live is inside its window, a frame at a time, and reports once.
+    val measureShift = LocalMeasureLayoutShift.current
+    val probe = remember(measureShift, reports) {
+      if (measureShift && reports != null) LayoutShiftProbe({ revealClock() }) { kind, dp -> reports("nav.layoutShift", kind, dp) } else null
+    }
+    if (probe != null) {
+      probe.density = LocalDensity.current.density
+      LaunchedEffect(probe.waiting) {
+        while (probe.waiting) {
+          withFrameNanos { }
+          probe.finishIfDue()
+        }
+      }
+    }
+    SideEffect { shiftProbe = probe }
     // B4d: the tap registers the reveal's callback on this dispatcher in its own call, and the container leaving the composition
     // (a code swap, the guest's death, a recreation, the view detached) takes the reveal and its callback with it.
     DisposableEffect(this) { onDispose { resetReveal() } }
@@ -725,6 +753,8 @@ internal class ComposeUiExtraRetained :
           while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             input.active = event.changes.any { it.pressed }
+            // I4b: a finger moves nodes for its own reasons (a scroll), so a measurement it overlaps is not one.
+            if (input.active) shiftProbe?.abort()
             // H4: from the click on, every pointer change is consumed before any entry sees it, including a finger that goes
             // down in the very frame of the click, on what the PREVIOUS layout drew (the hit path is chosen before this
             // container recomposes). Read here, at the event, and not from a modifier composed for it: that one would wait
@@ -749,7 +779,11 @@ internal class ComposeUiExtraRetained :
             val isInert = inert && index == shown
             RetainedSlot(hidden = index != shown, inert = isInert, revealing = revealing, keeper = keeper) {
               // NF5 B4c: a row marked `revealsPrepared` finds this container through the local (RevealClick.kt).
-              CompositionLocalProvider(LocalRevealHost provides this@ComposeUiExtraRetained, LocalRevealEntry provides widget) {
+              CompositionLocalProvider(
+                LocalRevealHost provides this@ComposeUiExtraRetained,
+                LocalRevealEntry provides widget,
+                LocalLayoutShiftProbe provides probe,
+              ) {
                 widget.value(Modifier.applyScoped(widget.modifier, null))
               }
             }
@@ -792,6 +826,8 @@ internal class ComposeUiExtraRetained :
       }
       // The layer over an inert shell (the last child, after the entries) takes the size the shell has: it asks nothing of it.
       val layer = measurables.getOrNull(widgets.size)?.measure(Constraints.fixed(placeable?.width ?: 0, placeable?.height ?: 0))
+      // The first viewport is the container's own height (an entry that fills it, as a screen does).
+      shiftProbe?.viewportHeightPx = if (constraints.hasBoundedHeight) constraints.maxHeight else placeable?.height ?: constraints.minHeight
       layout(placeable?.width ?: constraints.minWidth, placeable?.height ?: constraints.minHeight) {
         counts.placedIndex = if (placeable != null) shownNow else -1
         if (placeable != null) counts.placed++
