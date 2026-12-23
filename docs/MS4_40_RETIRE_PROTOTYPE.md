@@ -8,7 +8,12 @@ bench module). The maintainer takes this note's recommendations for Q2, Q3 and Q
 `zipline-fork/` (so the patch set is `zipline-fork/zipline-fork/`, the QuickJS engine tools and
 `bigint-ops.js` beside it); the release procedure is unchanged.
 
-No code. [`MS4_PLAN.md`](MS4_PLAN.md) holds the row (MS4-40, 3 agent-days, L2); this note says what is
+**S2 and S3 done** (PR "MS4-40 S2 and S3"). Left for S3's gate, none of it run: `sample/` is not compiled (its guest
+sources type-check against core through the bench; the Android host was edited by reading only), the emulator has not
+opened R1/A6's routes, and `keliver-nf5-a6-ios-sim.sh` and `keliver-gateb-ios-sim.sh` have not run (the two modules they
+build compile). `sample-guest` and `sample-ios` keep their `gatea` names for S5 to rename.
+
+No code in this note. [`MS4_PLAN.md`](MS4_PLAN.md) holds the row (MS4-40, 3 agent-days, L2); this note says what is
 in the prototype today, where each piece goes, in what order, what each step takes out of CI, the
 risks, and what the owner must decide. Numbers marked *(counted)* were counted in this checkout;
 nothing here was measured on CI.
