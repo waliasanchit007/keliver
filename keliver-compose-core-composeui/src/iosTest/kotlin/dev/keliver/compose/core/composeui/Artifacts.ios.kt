@@ -85,3 +85,6 @@ internal actual fun writePng(path: String, width: Int, height: Int, pixels: IntA
   val png = image.encodeToData(EncodedImageFormat.PNG)?.bytes ?: return println("could not encode $path")
   writeArtifact(path, png)
 }
+
+/** "ios", for HindiCorpusTest's artifact name. */
+internal actual fun platformName(): String = "ios"
