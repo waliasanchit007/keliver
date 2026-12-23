@@ -530,9 +530,12 @@ class Emitter(
   private fun paramDecl(c: Classified, imports: MutableSet<String>, errorOverload: Boolean): String {
     val p = c.param
     val untyped = untypedInBase(c)
-    val type = if (untyped) "Any?" else guestType(p.type)
+    // Design §46: a widget's `interactionSource` is nullable in the guest (the host makes its own when none is passed).
+    val passedOn = c.kind == ParamKind.CONST && p.type.fq == TypeMap.INTERACTION_SOURCE && currentDecl?.kind == DeclKind.WIDGET
+    val type = if (untyped) "Any?" else if (passedOn) guestType(p.type).removeSuffix("?") + "?" else guestType(p.type)
     val default = when {
       !p.hasDefault -> null
+      passedOn -> "null"
       c.kind == ParamKind.DROP -> if (p.type.nullable || untyped) "null" else "TODO(\"unreachable\")"
       p.name == "modifier" -> "dev.keliver.compose.ui.Modifier"
       else -> p.defaultText!!.also { imports += expressionImports(it, c.param.let { _ -> currentDecl!! }, mirror = true) }
@@ -563,7 +566,10 @@ class Emitter(
     // composition, which binds the remote objects a modifier carries (a FocusRequester) and the composition's
     // FocusManager; the prototype's own runtime has no focus and keeps the plain split.
     val split = if (config.sharedRuntime || config.base != null) "rememberModifierEvents" else "splitModifierEvents"
-    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier)\n")
+    // Design §46: the widget's own source travels in its chain.
+    val own = p.params.firstOrNull { it.kind == ParamKind.CONST && it.param.type.fq == TypeMap.INTERACTION_SOURCE }
+    val chain = if (own != null) "modifier.then(dev.keliver.compose.internal.widgetInteraction(${own.param.name}))" else "modifier"
+    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split($chain)\n")
     p.params.filter { it.defaultCase == DefaultCase.EXPRESSION }.forEach {
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }
@@ -768,14 +774,15 @@ class Emitter(
     val construct = if (args.isEmpty()) impl else "$impl(${args.joinToString(", ")})"
     val event = p.params.firstOrNull { it.kind == ParamKind.EVENT }
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
-    // Design §46: a click that takes the guest's interaction source reports its presses once the guest reads them.
+    // Design §46: a click that takes the guest's interaction source says so just before itself; the host then uses its own source
+    // and reports what the guest reads of it.
     val source = p.params.firstOrNull { it.kind == ParamKind.CONST && it.param.type.fq == TypeMap.INTERACTION_SOURCE }
-    val pressed = if (source != null && p.params.any { it.param.name == "enabled" }) {
-      "then(dev.keliver.compose.internal.pressReport(${source.param.name}, enabled))."
+    val reported = if (source != null && TypeMap.reportsInteraction) {
+      "then(dev.keliver.compose.internal.interactionReport(${source.param.name}))."
     } else {
       ""
     }
-    val before = pressed + animated.joinToString("") { "then(animated_${it.param.name})." }
+    val before = reported + animated.joinToString("") { "then(animated_${it.param.name})." }
     if (manyEvents) {
       // Design §46: `combinedClickable`'s click, long click and double click: one element holds every event, null where it is absent,
       // and each takes the handle at ITS index (an absent event sends none, and its flag says so), so a handle belongs to its event.
@@ -1140,6 +1147,12 @@ class Emitter(
             },
           )
           ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
+          // Design §46: the host's own source, which reports what the guest reads of it.
+          ParamKind.CONST -> {
+            val fallback = if (c.param.type.nullable) "" else " ?: remember { androidx.compose.foundation.interaction.MutableInteractionSource() }"
+            if (fallback.isNotEmpty()) imports += "androidx.compose.runtime.remember"
+            body.append("        $n = rememberWidgetInteraction(modifier, this@$cls)$fallback,\n")
+          }
           else -> {}
         }
       }
@@ -1308,18 +1321,31 @@ class Emitter(
       // Gate B-e: `ExtraAnimated` elements name parameters of the element that follows them.
       // Paired first, outside composition: a branch or `continue` around the composable part puts
       // each element in its own positional group, where its movable group cannot move.
-      body.append("  val paired = ArrayList<Pair<KeliverModifier.${if (!ordered) "UnscopedElement" else "Element"}, List<ExtraAnimated>>>()\n")
+      // Design §46: an `ExtraInteraction` names the click that follows it (a widget's own is read by its renderer instead).
+      val interactive = TypeMap.reportsInteraction
+      val entry = "KeliverModifier.${if (!ordered) "UnscopedElement" else "Element"}"
+      val paired = if (interactive) "Triple<$entry, List<ExtraAnimated>, ExtraInteraction?>" else "Pair<$entry, List<ExtraAnimated>>"
+      body.append("  val paired = ArrayList<$paired>()\n")
       body.append("  var animatedRefs: List<ExtraAnimated> = emptyList()\n")
+      if (interactive) body.append("  var clickSource: ExtraInteraction? = null\n")
       body.append("  for (e in elements) {\n")
-      body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n    } else {\n")
-      body.append("      paired += e to animatedRefs\n      animatedRefs = emptyList()\n    }\n  }\n")
-      body.append("  for ((e, pending) in paired) {\n")
+      body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n")
+      if (interactive) body.append("    } else if (e is ExtraInteraction) {\n      if (!e.widget) clickSource = e\n")
+      body.append("    } else {\n")
+      if (interactive) {
+        body.append("      paired += Triple(e, animatedRefs, clickSource)\n      animatedRefs = emptyList()\n      clickSource = null\n    }\n  }\n")
+      } else {
+        body.append("      paired += e to animatedRefs\n      animatedRefs = emptyList()\n    }\n  }\n")
+      }
+      body.append(if (interactive) "  for ((e, pending, source) in paired) {\n" else "  for ((e, pending) in paired) {\n")
       // A movable group per element, keyed by the element's kind: the host's animation state follows
       // the element, not its position, so a modifier inserted ahead of an animated one mid-animation
       // does not reset it (SameSourceTest.aModifierInsertedAheadOfAnAnimatedOne…). It is NOT keyed by
       // the references: one that changes id on the same parameter, or is absent for a pass (a child
       // recomposing alone), keeps the animation (#380's review, H1 and H2). Equal kinds match in order.
-      body.append("    m = androidx.compose.runtime.key(e::class) {\n      when (e) {\n")
+      body.append("    m = androidx.compose.runtime.key(e::class) {\n")
+      if (interactive) body.append("      val interaction = source?.let { rememberReportedSource(it, owner) }\n")
+      body.append("      when (e) {\n")
     } else {
       body.append("  for (e in elements) {\n    m = when (e) {\n")
     }
@@ -1337,10 +1363,11 @@ class Emitter(
     }
     // Hand-written modifiers other than `ExtraAnimated` (paired above) have hand-written renderers:
     // `Modifier.applyExtra<Name>(element, owner)`, next to the extras' widgets.
-    for (e in config.extraModifiers.filter { it != "Animated" }) {
+    for (e in config.extraModifiers.filter { it != "Animated" && it != "Interaction" }) {
       imports += "$schemaPkg.modifier.Extra$e"
       body.append("${caseIndent}is Extra$e -> m.applyExtra$e(e, owner)\n")
     }
+    if (TypeMap.reportsInteraction) imports += "$schemaPkg.modifier.ExtraInteraction"
     if (anyAnimated) body.append("${caseIndent}else -> m\n      }\n    }\n") else body.append("      else -> m\n    }\n")
     body.append("  }\n  return m\n}\n\n")
     body.append("/** Applies a child's scoped modifiers with its parent's real scope as receiver (§9). */\n")
@@ -1608,7 +1635,12 @@ class Emitter(
           args += "$n = $n"
         }
         // Design §46: Compose's parameter, which the guest accepted and the host answers with its own (`interactionSource`, no `indication`).
-        ParamKind.CONST -> args += "$n = ${TypeMap.hostConstants.getValue("${d.spec}#$n")}"
+        ParamKind.CONST -> args += if (t.fq == TypeMap.INTERACTION_SOURCE && TypeMap.reportsInteraction) {
+          // The host's own source when the guest passed one on (`interaction`, applyGenerated), else Compose's default.
+          "$n = interaction"
+        } else {
+          "$n = ${TypeMap.hostConstants.getValue("${d.spec}#$n")}"
+        }
         // Design §46: one of several events (`combinedClickable`): a handle each, and an optional one is null when its flag says so.
         ParamKind.EVENT if mod.params.count { it.kind == ParamKind.EVENT } > 1 -> {
           locals += "val handle_$n = e.$n"

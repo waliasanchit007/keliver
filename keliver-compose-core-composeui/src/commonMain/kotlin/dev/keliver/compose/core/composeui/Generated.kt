@@ -108,6 +108,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -150,6 +151,7 @@ import dev.keliver.compose.core.modifier.ExtraFocusProperties
 import dev.keliver.compose.core.modifier.ExtraFocusRequester
 import dev.keliver.compose.core.modifier.ExtraFocusRestorer
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.core.modifier.ExtraInteraction
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
@@ -1601,6 +1603,7 @@ internal class ComposeUiGenSurface2 : GenSurface2<@Composable (Modifier) -> Unit
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSurface2),
         content = { this@ComposeUiGenSurface2.content.Render(null) },
       )
     }
@@ -1681,6 +1684,7 @@ internal class ComposeUiGenCard2 : GenCard2<@Composable (Modifier) -> Unit>, Gen
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenCard2),
         content = { this@ComposeUiGenCard2.content.Render(this) },
       )
     }
@@ -1729,6 +1733,7 @@ internal class ComposeUiGenButton1 : GenButton1<@Composable (Modifier) -> Unit>,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenButton1),
         content = { this@ComposeUiGenButton1.content.Render(this) },
       )
     }
@@ -1777,6 +1782,7 @@ internal class ComposeUiGenTextButton1 : GenTextButton1<@Composable (Modifier) -
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTextButton1),
         content = { this@ComposeUiGenTextButton1.content.Render(this) },
       )
     }
@@ -1825,6 +1831,7 @@ internal class ComposeUiGenOutlinedButton1 : GenOutlinedButton1<@Composable (Mod
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedButton1),
         content = { this@ComposeUiGenOutlinedButton1.content.Render(this) },
       )
     }
@@ -1860,6 +1867,7 @@ internal class ComposeUiGenIconButton1 : GenIconButton1<@Composable (Modifier) -
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenIconButton1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenIconButton1),
         shape = shape,
         content = { this@ComposeUiGenIconButton1.content.Render(null) },
       )
@@ -2009,6 +2017,7 @@ internal class ComposeUiGenFloatingActionButton1 : GenFloatingActionButton1<@Com
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFloatingActionButton1),
         content = { this@ComposeUiGenFloatingActionButton1.content.Render(null) },
       )
     }
@@ -2113,6 +2122,7 @@ internal class ComposeUiGenSurface3 : GenSurface3<@Composable (Modifier) -> Unit
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSurface3),
         content = { this@ComposeUiGenSurface3.content.Render(null) },
       )
     }
@@ -2169,6 +2179,7 @@ internal class ComposeUiGenSurface4 : GenSurface4<@Composable (Modifier) -> Unit
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSurface4),
         content = { this@ComposeUiGenSurface4.content.Render(null) },
       )
     }
@@ -2241,6 +2252,7 @@ internal class ComposeUiGenElevatedCard2 : GenElevatedCard2<@Composable (Modifie
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedCard2),
         content = { this@ComposeUiGenElevatedCard2.content.Render(this) },
       )
     }
@@ -2321,6 +2333,7 @@ internal class ComposeUiGenOutlinedCard2 : GenOutlinedCard2<@Composable (Modifie
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedCard2),
         content = { this@ComposeUiGenOutlinedCard2.content.Render(this) },
       )
     }
@@ -2369,6 +2382,7 @@ internal class ComposeUiGenElevatedButton1 : GenElevatedButton1<@Composable (Mod
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedButton1),
         content = { this@ComposeUiGenElevatedButton1.content.Render(this) },
       )
     }
@@ -2417,6 +2431,7 @@ internal class ComposeUiGenFilledTonalButton1 : GenFilledTonalButton1<@Composabl
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledTonalButton1),
         content = { this@ComposeUiGenFilledTonalButton1.content.Render(this) },
       )
     }
@@ -2453,6 +2468,7 @@ internal class ComposeUiGenFilledIconButton1 : GenFilledIconButton1<@Composable 
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledIconButton1),
         content = { this@ComposeUiGenFilledIconButton1.content.Render(null) },
       )
     }
@@ -2489,6 +2505,7 @@ internal class ComposeUiGenFilledTonalIconButton1 : GenFilledTonalIconButton1<@C
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledTonalIconButton1),
         content = { this@ComposeUiGenFilledTonalIconButton1.content.Render(null) },
       )
     }
@@ -2529,6 +2546,7 @@ internal class ComposeUiGenOutlinedIconButton1 : GenOutlinedIconButton1<@Composa
         shape = shape,
         colors = colors,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedIconButton1),
         content = { this@ComposeUiGenOutlinedIconButton1.content.Render(null) },
       )
     }
@@ -2568,6 +2586,7 @@ internal class ComposeUiGenIconToggleButton1 : GenIconToggleButton1<@Composable 
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenIconToggleButton1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenIconToggleButton1),
         shape = shape,
         content = { this@ComposeUiGenIconToggleButton1.content.Render(null) },
       )
@@ -2609,6 +2628,7 @@ internal class ComposeUiGenFilledIconToggleButton1 : GenFilledIconToggleButton1<
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledIconToggleButton1),
         content = { this@ComposeUiGenFilledIconToggleButton1.content.Render(null) },
       )
     }
@@ -2649,6 +2669,7 @@ internal class ComposeUiGenFilledTonalIconToggleButton1 : GenFilledTonalIconTogg
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledTonalIconToggleButton1),
         content = { this@ComposeUiGenFilledTonalIconToggleButton1.content.Render(null) },
       )
     }
@@ -2689,6 +2710,7 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedIconToggleButton1),
         content = { this@ComposeUiGenOutlinedIconToggleButton1.content.Render(null) },
       )
     }
@@ -2738,6 +2760,7 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenAssistChip1),
       )
     }
   }
@@ -2790,6 +2813,7 @@ internal class ComposeUiGenElevatedAssistChip1 : GenElevatedAssistChip1<@Composa
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedAssistChip1),
       )
     }
   }
@@ -2842,6 +2866,7 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilterChip1),
       )
     }
   }
@@ -2898,6 +2923,7 @@ internal class ComposeUiGenElevatedFilterChip1 : GenElevatedFilterChip1<@Composa
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedFilterChip1),
       )
     }
   }
@@ -2954,6 +2980,7 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenInputChip1),
       )
     }
   }
@@ -2998,6 +3025,7 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSuggestionChip1),
       )
     }
   }
@@ -3046,6 +3074,7 @@ internal class ComposeUiGenElevatedSuggestionChip1 : GenElevatedSuggestionChip1<
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedSuggestionChip1),
       )
     }
   }
@@ -3294,6 +3323,7 @@ internal class ComposeUiGenCheckbox1 : GenCheckbox1<@Composable (Modifier) -> Un
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCheckbox1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenCheckbox1),
       )
     }
   }
@@ -3328,6 +3358,7 @@ internal class ComposeUiGenTriStateCheckbox1 : GenTriStateCheckbox1<@Composable 
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTriStateCheckbox1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTriStateCheckbox1),
       )
     }
   }
@@ -3366,6 +3397,7 @@ internal class ComposeUiGenSwitch1 : GenSwitch1<@Composable (Modifier) -> Unit>,
         thumbContent = if (p_thumbContentPresent == true) ({ this@ComposeUiGenSwitch1.thumbContent.Render(null) }) else null,
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSwitch1),
       )
     }
   }
@@ -3400,6 +3432,7 @@ internal class ComposeUiGenRadioButton1 : GenRadioButton1<@Composable (Modifier)
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRadioButton1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenRadioButton1),
       )
     }
   }
@@ -3446,6 +3479,7 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSlider1) ?: remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
       )
     }
   }
@@ -3590,6 +3624,7 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTextField1),
       )
     }
   }
@@ -3688,6 +3723,7 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedTextField1),
       )
     }
   }
@@ -3782,6 +3818,7 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSecureTextField1),
       )
     }
   }
@@ -3876,6 +3913,7 @@ internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedSecureTextField1),
       )
     }
   }
@@ -3981,6 +4019,7 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTextField2),
         shape = shape,
         colors = colors,
       )
@@ -4088,6 +4127,7 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedTextField2),
         shape = shape,
         colors = colors,
       )
@@ -4143,6 +4183,7 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenBasicTextField2),
         scrollState = scrollState,
       )
     }
@@ -4183,6 +4224,7 @@ internal class ComposeUiGenSmallFloatingActionButton1 : GenSmallFloatingActionBu
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSmallFloatingActionButton1),
         content = { this@ComposeUiGenSmallFloatingActionButton1.content.Render(null) },
       )
     }
@@ -4223,6 +4265,7 @@ internal class ComposeUiGenLargeFloatingActionButton1 : GenLargeFloatingActionBu
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenLargeFloatingActionButton1),
         content = { this@ComposeUiGenLargeFloatingActionButton1.content.Render(null) },
       )
     }
@@ -4263,6 +4306,7 @@ internal class ComposeUiGenExtendedFloatingActionButton1 : GenExtendedFloatingAc
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenExtendedFloatingActionButton1),
         content = { this@ComposeUiGenExtendedFloatingActionButton1.content.Render(this) },
       )
     }
@@ -4310,6 +4354,7 @@ internal class ComposeUiGenExtendedFloatingActionButton2 : GenExtendedFloatingAc
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenExtendedFloatingActionButton2),
       )
     }
   }
@@ -4411,6 +4456,7 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenBasicTextField1),
         cursorBrush = cursorBrush,
         decorationBox = { inner -> ProvideSlotPlaceholder("decorationBox", inner) { this@ComposeUiGenBasicTextField1.decorationBox.Render(null) } },
       )
@@ -4839,6 +4885,7 @@ internal class ComposeUiGenNavigationRailItem1 : GenNavigationRailItem1<@Composa
         label = if (p_labelPresent == true) ({ this@ComposeUiGenNavigationRailItem1.label.Render(null) }) else null,
         alwaysShowLabel = alwaysShowLabel,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenNavigationRailItem1),
       )
     }
   }
@@ -4930,6 +4977,7 @@ internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<
         enabled = enabled,
         iconPosition = iconPosition,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenWideNavigationRailItem1),
       )
     }
   }
@@ -5219,6 +5267,7 @@ internal class ComposeUiGenTab1 : GenTab1<@Composable (Modifier) -> Unit>, Gener
         icon = if (p_iconPresent == true) ({ this@ComposeUiGenTab1.icon.Render(null) }) else null,
         selectedContentColor = selectedContentColor,
         unselectedContentColor = unselectedContentColor,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTab1),
       )
     }
   }
@@ -5258,6 +5307,7 @@ internal class ComposeUiGenTab2 : GenTab2<@Composable (Modifier) -> Unit>, Gener
         enabled = enabled,
         selectedContentColor = selectedContentColor,
         unselectedContentColor = unselectedContentColor,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTab2),
         content = { this@ComposeUiGenTab2.content.Render(this) },
       )
     }
@@ -5301,6 +5351,7 @@ internal class ComposeUiGenLeadingIconTab1 : GenLeadingIconTab1<@Composable (Mod
         enabled = enabled,
         selectedContentColor = selectedContentColor,
         unselectedContentColor = unselectedContentColor,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenLeadingIconTab1),
       )
     }
   }
@@ -5647,6 +5698,7 @@ internal class ComposeUiGenNavigationDrawerItem1 : GenNavigationDrawerItem1<@Com
         badge = if (p_badgePresent == true) ({ this@ComposeUiGenNavigationDrawerItem1.badge.Render(null) }) else null,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenNavigationDrawerItem1),
       )
     }
   }
@@ -5983,6 +6035,7 @@ internal class ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 :
         enabled = enabled,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1),
         label = { this@ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.label.Render(null) },
       )
     }
@@ -6030,6 +6083,7 @@ internal class ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 : 
         enabled = enabled,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1),
         label = { this@ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.label.Render(null) },
       )
     }
@@ -6078,6 +6132,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
         label = if (p_labelPresent == true) ({ this@ComposeUiGenRowScopeNavigationBarItem1.label.Render(null) }) else null,
         alwaysShowLabel = alwaysShowLabel,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenRowScopeNavigationBarItem1),
       )
     }
   }
@@ -6314,6 +6369,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraRevealsPrepared(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealsPrepared) {}
   override fun ExtraEntryKind(value: @Composable (Modifier) -> Unit, modifier: ExtraEntryKind) {}
   override fun ExtraRevealBack(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealBack) {}
+  override fun ExtraInteraction(value: @Composable (Modifier) -> Unit, modifier: ExtraInteraction) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6326,18 +6382,23 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
   if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
   val reveal = revealOf(elements)
-  val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
+  val paired = ArrayList<Triple<KeliverModifier.Element, List<ExtraAnimated>, ExtraInteraction?>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()
+  var clickSource: ExtraInteraction? = null
   for (e in elements) {
     if (e is ExtraAnimated) {
       animatedRefs = animatedRefs + e
+    } else if (e is ExtraInteraction) {
+      if (!e.widget) clickSource = e
     } else {
-      paired += e to animatedRefs
+      paired += Triple(e, animatedRefs, clickSource)
       animatedRefs = emptyList()
+      clickSource = null
     }
   }
-  for ((e, pending) in paired) {
+  for ((e, pending, source) in paired) {
     m = androidx.compose.runtime.key(e::class) {
+      val interaction = source?.let { rememberReportedSource(it, owner) }
       when (e) {
         is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentSize(align = align, unbounded = unbounded) }
         is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentWidth(align = align, unbounded = unbounded) }
@@ -6358,13 +6419,13 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.width(intrinsicSize = intrinsicSize) }
         is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.height(intrinsicSize = intrinsicSize) }
         is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) }
-        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.selectable(selected = selected, enabled = enabled, role = role, interactionSource = null, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.selectable(selected = selected, enabled = enabled, role = role, interactionSource = interaction, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenSelectableGroup1 -> m.selectableGroup()
-        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; m.toggleable(value = value, enabled = enabled, role = role, interactionSource = null, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.triStateToggleable(state = state, enabled = enabled, role = role, interactionSource = null, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenSelectable2 -> run { val selected = e.selected; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.selectable(selected = selected, interactionSource = null, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenToggleable2 -> run { val value = e.value; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; m.toggleable(value = value, interactionSource = null, indication = indication, enabled = enabled, role = role, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenTriStateToggleable2 -> run { val state = e.state.toCompose(); val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.triStateToggleable(state = state, interactionSource = null, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; m.toggleable(value = value, enabled = enabled, role = role, interactionSource = interaction, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.triStateToggleable(state = state, enabled = enabled, role = role, interactionSource = interaction, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenSelectable2 -> run { val selected = e.selected; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.selectable(selected = selected, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenToggleable2 -> run { val value = e.value; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; m.toggleable(value = value, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenTriStateToggleable2 -> run { val state = e.state.toCompose(); val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.triStateToggleable(state = state, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenFocusable1 -> run { val enabled = e.enabled; m.focusable(enabled = enabled) }
         is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); m.padding(all = all) }
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); m.padding(horizontal = horizontal, vertical = vertical) }
@@ -6382,10 +6443,10 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, color = color, shape = shape) }
         is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.border(border = border, shape = shape) }
         is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, brush = brush, shape = shape) }
-        is GenClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, interactionSource = null, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
-        is GenClickable2 -> run { val indication = e.indication.toIndication(); val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(interactionSource = null, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
-        is GenCombinedClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; m.combinedClickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, interactionSource = null, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) }
-        is GenCombinedClickable2 -> run { val indication = e.indication.toIndication(); val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; m.combinedClickable(interactionSource = null, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) }
+        is GenClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, interactionSource = interaction, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
+        is GenClickable2 -> run { val indication = e.indication.toIndication(); val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(interactionSource = interaction, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
+        is GenCombinedClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; m.combinedClickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, interactionSource = interaction, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) }
+        is GenCombinedClickable2 -> run { val indication = e.indication.toIndication(); val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; m.combinedClickable(interactionSource = interaction, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); m.clip(shape = shape) }

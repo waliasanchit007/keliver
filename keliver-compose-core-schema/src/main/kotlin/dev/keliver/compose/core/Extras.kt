@@ -624,3 +624,22 @@ public data class ExtraEntryKind(
 public data class ExtraRevealBack(
   val enabled: Boolean = true,
 )
+
+/**
+ * The host's own interaction source for a guest `interactionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46), extras level 9.
+ * [widget] true: it is the source of the widget that carries it (`Button`); false: of the click modifier that FOLLOWS it in the
+ * chain. The host collects the source's interactions and, while [mask] names a bit (1 pressed, 2 focused, 4 hovered,
+ * 8 dragged), sends the bits as one payload word (`-1 - bits`) and then [onState], only when they changed. It sends the next
+ * report only after [ack] changed (the guest took the last one), so a guest that is behind gets the latest state, not a queue.
+ * Draws and lays out nothing. Structure only; screens never name it.
+ */
+@Replayable
+@Modifier(522)
+public data class ExtraInteraction(
+  /** An event handle: wire bookkeeping. */
+  @NotData val onState: Int,
+  @NotData val mask: Int,
+  /** How many reports the guest has taken: wire bookkeeping. */
+  @NotData val ack: Int,
+  @NotData val widget: Boolean,
+)

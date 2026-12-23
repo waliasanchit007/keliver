@@ -1903,4 +1903,10 @@
   <modifier tag="521" type="dev.keliver.compose.core.ExtraRevealBack">
     <property name="enabled" type="kotlin.Boolean" />
   </modifier>
+  <modifier tag="522" type="dev.keliver.compose.core.ExtraInteraction">
+    <property name="ack" type="kotlin.Int" />
+    <property name="mask" type="kotlin.Int" />
+    <property name="onState" type="kotlin.Int" />
+    <property name="widget" type="kotlin.Boolean" />
+  </modifier>
 </schema>

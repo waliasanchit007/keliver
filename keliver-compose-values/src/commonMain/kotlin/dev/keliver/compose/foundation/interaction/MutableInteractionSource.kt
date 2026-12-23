@@ -13,9 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
 package dev.keliver.compose.foundation.interaction
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -27,74 +30,122 @@ import dev.keliver.compose.KeliverErrorStub
 import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
- * The guest's `androidx.compose.foundation.interaction.MutableInteractionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46).
+ * The guest's `androidx.compose.foundation.interaction.InteractionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46).
  *
- * **What a guest can do with one:** make it (`remember { MutableInteractionSource() }`), hand it to a click
- * (`Modifier.clickable(interactionSource = …, indication = …) { }`, `selectable`, `toggleable`, `triStateToggleable`,
- * `combinedClickable`), and read the press with [collectIsPressedAsState]. The host owns the real source of every click (the
- * same press, the same ripple); once a guest reads the pressed state, each click that takes the source also tells the guest
- * when a finger goes down on it and when that press ends. **What a guest cannot do** is emit or collect interactions
- * (`interactions`, `emit`, `tryEmit` are not members), or read focus, hover or drag.
- *
- * A source handed to a widget's `interactionSource` parameter (`Button`) is a different, still refused, case (the widget's
- * overload names it).
+ * The host owns the real source of each widget and click that takes a guest source. A guest **reads** it
+ * ([collectIsPressedAsState], [collectIsFocusedAsState], [collectIsHoveredAsState], [collectIsDraggedAsState]): the host
+ * reports the state's bits, only for what is being read, and only the latest one once the guest has taken the last. A guest
+ * **cannot** emit or collect interactions (`interactions`, `emit`, `tryEmit` are compile errors).
  */
-public sealed interface MutableInteractionSource
+public sealed interface InteractionSource
 
-private class PressSource : MutableInteractionSource {
-  /** Set once a guest reads the pressed state: only then do the clicks report presses. */
-  var observed by mutableStateOf(false)
+/** Compose's `MutableInteractionSource`: one a widget or a click takes (see [InteractionSource]). */
+public sealed interface MutableInteractionSource : InteractionSource
 
-  /** The widgets this source is pressed on now. */
-  var pressedOn by mutableStateOf(emptySet<Any>())
+/** The bits of a reported state: the same numbers the host sends. */
+@KeliverGeneratedApi
+public object InteractionBits {
+  public const val PRESSED: Int = 1
+  public const val FOCUSED: Int = 2
+  public const val HOVERED: Int = 4
+  public const val DRAGGED: Int = 8
+}
+
+private class Report(val bits: Int, val count: Int)
+
+private class HostSource : MutableInteractionSource {
+  /** Readers per bit, so a bit nothing reads any more is no longer asked for. */
+  private val readers = IntArray(4)
+
+  /** The bits some composition reads now. Set while the reader composes, so the widgets composed after it send it at once. */
+  var mask by mutableStateOf(0)
+
+  /** Each widget's or click's last reported state, keyed by its slot. */
+  var reports by mutableStateOf(emptyMap<Any, Report>())
+
+  fun read(bit: Int, delta: Int) {
+    val i = bit.countTrailingZeroBits()
+    readers[i] += delta
+    val old = Snapshot.withoutReadObservation { mask }
+    val now = if (readers[i] > 0) old or bit else old and bit.inv()
+    if (now != old) mask = now
+  }
+}
+
+/** One composition reading one bit: counted from the moment it composes until it leaves (or is abandoned). */
+private class Reader(private val source: HostSource, private val bit: Int) : RememberObserver {
+  init {
+    source.read(bit, 1)
+  }
+
+  override fun onRemembered() = Unit
+  override fun onForgotten() = source.read(bit, -1)
+  override fun onAbandoned() = source.read(bit, -1)
 }
 
 /** Compose's `MutableInteractionSource()`: a new source (see [MutableInteractionSource]). */
-public fun MutableInteractionSource(): MutableInteractionSource = PressSource()
+public fun MutableInteractionSource(): MutableInteractionSource = HostSource()
 
-/** Whether a guest has read this source's pressed state: the click stubs then report presses. */
+/** The bits a guest reads now: 0 when nothing reads the source. */
 @KeliverGeneratedApi
-public val MutableInteractionSource.isObserved: Boolean get() = (this as PressSource).observed
+public val MutableInteractionSource.readMask: Int get() = (this as HostSource).mask
 
-/** A finger is down on the element [on] that takes this source. */
+/** The host's report for the widget or click [slot]: [bits] as [InteractionBits]. */
 @KeliverGeneratedApi
-public fun MutableInteractionSource.press(on: Any) {
-  val source = this as PressSource
-  source.pressedOn = source.pressedOn + on
+public fun MutableInteractionSource.report(slot: Any, bits: Int) {
+  val source = this as HostSource
+  source.reports = source.reports + (slot to Report(bits, (source.reports[slot]?.count ?: 0) + 1))
 }
 
-/** The press on [on] is over (released, cancelled, or the element left). */
+/** How many reports [slot] has taken: sent back to the host, which then sends the next one. */
 @KeliverGeneratedApi
-public fun MutableInteractionSource.release(on: Any) {
-  val source = this as PressSource
-  if (on in source.pressedOn) source.pressedOn = source.pressedOn - on
+public fun MutableInteractionSource.reportCount(slot: Any): Int = (this as HostSource).reports[slot]?.count ?: 0
+
+/** The widget or click [slot] left, or nobody reads its state: whatever it had reported is over. */
+@KeliverGeneratedApi
+public fun MutableInteractionSource.release(slot: Any) {
+  val source = this as HostSource
+  if (Snapshot.withoutReadObservation { slot in source.reports }) source.reports = source.reports - slot
+}
+
+@Composable
+private fun InteractionSource.collect(bit: Int): State<Boolean> {
+  val source = this as HostSource
+  remember(source, bit) { Reader(source, bit) }
+  return remember(source, bit) { derivedStateOf { source.reports.values.any { it.bits and bit != 0 } } }
 }
 
 /**
- * Compose's `collectIsPressedAsState()`: true while a finger is down on a click that takes this source. The host reports the
- * press, so the state follows it by one round trip (a frame or two); a tap shorter than that, and a tap too short for the
- * host's scroll delay inside a list or a scrolling column (about 50 ms), shows nothing.
+ * Compose's `collectIsPressedAsState()`: true while a widget or click that takes this source is pressed, as Compose itself
+ * sees it on the host. The state follows the host by one round trip (a frame or two), so a press shorter than that shows nothing.
  */
 @Composable
-public fun MutableInteractionSource.collectIsPressedAsState(): State<Boolean> {
-  val source = this as PressSource
-  // Set here, in composition, not after it: the widget stubs composed next see it and report from their first composition.
-  if (!Snapshot.withoutReadObservation { source.observed }) source.observed = true
-  return remember(source) { derivedStateOf { source.pressedOn.isNotEmpty() } }
-}
+public fun InteractionSource.collectIsPressedAsState(): State<Boolean> = collect(InteractionBits.PRESSED)
 
-private const val READ_MESSAGE: String =
-  "Keliver: only the pressed state of an interaction source can be read in the guest (collectIsPressedAsState): focus, hover and " +
-    "drag live on the host, which does not report them here. For focus, use Modifier.onFocusChanged."
+/** Compose's `collectIsFocusedAsState()`: as [collectIsPressedAsState], for focus. */
+@Composable
+public fun InteractionSource.collectIsFocusedAsState(): State<Boolean> = collect(InteractionBits.FOCUSED)
+
+/** Compose's `collectIsHoveredAsState()`: as [collectIsPressedAsState], for a pointer over the element. */
+@Composable
+public fun InteractionSource.collectIsHoveredAsState(): State<Boolean> = collect(InteractionBits.HOVERED)
+
+/** Compose's `collectIsDraggedAsState()`: as [collectIsPressedAsState], for a drag. */
+@Composable
+public fun InteractionSource.collectIsDraggedAsState(): State<Boolean> = collect(InteractionBits.DRAGGED)
+
+private const val FLOW_MESSAGE: String =
+  "Keliver: the guest cannot collect or emit interactions: the source lives on the host, which reports only its state " +
+    "(collectIsPressedAsState, collectIsFocusedAsState, collectIsHoveredAsState, collectIsDraggedAsState)."
 
 @KeliverErrorStub
-@Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
-public fun MutableInteractionSource.collectIsFocusedAsState(): Nothing = error(READ_MESSAGE)
+@Deprecated(FLOW_MESSAGE, level = DeprecationLevel.ERROR)
+public val InteractionSource.interactions: Nothing get() = error(FLOW_MESSAGE)
 
 @KeliverErrorStub
-@Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
-public fun MutableInteractionSource.collectIsHoveredAsState(): Nothing = error(READ_MESSAGE)
+@Deprecated(FLOW_MESSAGE, level = DeprecationLevel.ERROR)
+public fun MutableInteractionSource.emit(interaction: Any): Nothing = error(FLOW_MESSAGE)
 
 @KeliverErrorStub
-@Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
-public fun MutableInteractionSource.collectIsDraggedAsState(): Nothing = error(READ_MESSAGE)
+@Deprecated(FLOW_MESSAGE, level = DeprecationLevel.ERROR)
+public fun MutableInteractionSource.tryEmit(interaction: Any): Nothing = error(FLOW_MESSAGE)

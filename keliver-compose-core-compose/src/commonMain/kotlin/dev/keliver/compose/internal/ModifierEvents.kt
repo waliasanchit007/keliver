@@ -35,11 +35,12 @@ import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
-import dev.keliver.compose.core.compose.ExtraPressImpl
+import dev.keliver.compose.core.compose.ExtraInteractionImpl
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
-import dev.keliver.compose.foundation.interaction.isObserved
-import dev.keliver.compose.foundation.interaction.press
+import dev.keliver.compose.foundation.interaction.readMask
 import dev.keliver.compose.foundation.interaction.release
+import dev.keliver.compose.foundation.interaction.report
+import dev.keliver.compose.foundation.interaction.reportCount
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
@@ -126,21 +127,29 @@ public class ModifierEventListElement(
 }
 
 /**
- * The press report of a click that takes a source the guest reads (`collectIsPressedAsState`, design §46): the host's press signal
- * (`ExtraPress`) on the same element. Never sent: [splitModifierEvents] replaces it. Equal when it is the same source.
+ * A guest `interactionSource` on a click modifier or a widget (design §46): the host gives the element its own source and
+ * reports what the guest reads of it (`ExtraInteraction`). [widget] true: the widget's own `interactionSource` (`Button`);
+ * false: the click modifier that FOLLOWS this element in the chain. Never sent: [splitModifierEvents] replaces it. Equal
+ * when it is the same source in the same place.
  */
-public class ModifierPressElement(public val source: MutableInteractionSource) : Modifier.UnscopedElement {
-  override fun equals(other: Any?): Boolean = other is ModifierPressElement && other.source === source
+public class ModifierInteractionElement(
+  public val source: MutableInteractionSource,
+  public val widget: Boolean,
+) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean = other is ModifierInteractionElement && other.source === source && other.widget == widget
   override fun hashCode(): Int = source.hashCode()
 }
 
-/**
- * The element a click stub adds for its `interactionSource`, for an [enabled] click (a disabled Compose click emits no press).
- * Whether anyone reads the pressed state is asked later, by the widget stub's split: a modifier built before the reader
- * (`remember { Modifier.clickable(source, …) }`) still reports.
- */
-public fun pressReport(source: MutableInteractionSource?, enabled: Boolean): Modifier =
-  if (source != null && enabled) ModifierPressElement(source) else Modifier
+/** The element a click stub adds before itself for its `interactionSource`. */
+public fun interactionReport(source: MutableInteractionSource?): Modifier =
+  if (source == null) Modifier else ModifierInteractionElement(source, widget = false)
+
+/** The element a widget stub adds at the end of its chain for its `interactionSource`. */
+public fun widgetInteraction(source: MutableInteractionSource?): Modifier =
+  if (source == null) Modifier else ModifierInteractionElement(source, widget = true)
+
+/** One interaction element's place in a widget, stable while it is composed: what its reports are kept under. */
+private class InteractionSlot
 
 /** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
 public class BlockRecording(public val json: String, public val readSize: Boolean)
@@ -487,9 +496,12 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   var needsFeature = false
   // MS4-47 slice 3: a remote element that needs no feature (`anchoredDraggable`) still has its object bound here.
   var hasRemote = false
+  // Design §46: the chain's interaction elements (almost no chain has one, so the list is made only for those that do).
+  var interactions: ArrayList<ModifierInteractionElement>? = null
   modifier.forEach {
     if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true
     if (it is ModifierRemoteElement) hasRemote = true
+    if (it is ModifierInteractionElement) (interactions ?: ArrayList<ModifierInteractionElement>(1).also { l -> interactions = l }) += it
   }
   var guestConnection: ModifierGuestConnectionElement? = null
   modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
@@ -515,16 +527,22 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     if (scope.carrier == null) scope.carrier = claim
     if (scope.carrier === claim) manager = scope.proxy
   }
-  // Design §46: a press under way when its element leaves the chain (disabled, another source, the widget gone) is over: the
-  // host's cancel finds no slot, so the source is released here.
-  val pressSources = ArrayList<MutableInteractionSource>(0)
-  modifier.forEach { if (it is ModifierPressElement) pressSources += it.source }
-  for (source in pressSources) {
-    key(source) {
-      DisposableEffect(source) { onDispose { source.release(generations) } }
+  // Design §46: each interaction element's slot. What a slot reported is released when the element leaves the chain (another
+  // source, the widget gone) or nobody reads the source any more.
+  var slots: ArrayList<Any>? = null
+  interactions?.let { found ->
+    val made = ArrayList<Any>(found.size).also { slots = it }
+    for (e in found) {
+      key(e.source, e.widget) {
+        val slot = remember { InteractionSlot() }
+        made += slot
+        if (e.source.readMask != 0) DisposableEffect(slot) { onDispose { e.source.release(slot) } }
+      }
     }
   }
-  if (!needsFeature && !hasRemote && manager == null) return split(modifier, features = null, append = null, scope = gestureScope, generations = generations)
+  if (!needsFeature && !hasRemote && manager == null) {
+    return split(modifier, features = null, append = null, scope = gestureScope, generations = generations, slots = slots)
+  }
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   // The objects whose commands the focus feature carries (a host without it never acknowledges them).
@@ -566,7 +584,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   } else {
     null
   }
-  return split(modifier, features, append, gestureScope, generations)
+  return split(modifier, features, append, gestureScope, generations, slots)
 }
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
@@ -604,7 +622,7 @@ private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
     if (it is ModifierEventElement ||
       it is ModifierEventPairElement ||
       it is ModifierEventListElement ||
-      it is ModifierPressElement ||
+      it is ModifierInteractionElement ||
       it is ModifierRecordedElement ||
       it is ModifierNeedsFeature ||
       it is ModifierGuestConnectionElement
@@ -622,6 +640,8 @@ private fun split(
   scope: CoroutineScope? = null,
   // U64 (6): null outside composition (splitModifierEvents keeps nothing between calls: every slot is generation 0 then).
   generations: ChainGenerations? = null,
+  // Design §46: the slot of each interaction element, in chain order; null outside composition.
+  slots: List<Any>? = null,
 ): SplitModifier {
   if (!chainHasEvents(modifier, append != null)) {
     generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
@@ -632,6 +652,7 @@ private fun split(
   // The generation each slot of THIS table has (the sink compares a handle's against it).
   val tableGens = ArrayList<Int>()
   val payload = ArrayList<Int>(2)
+  var interactionIndex = 0
   var out: Modifier = Modifier
 
   /** The table's entry for an absent event: nothing is delivered. */
@@ -725,19 +746,25 @@ private fun split(
         if (!handles.contentEquals(provisional)) element = e.factory(handles)
         element
       }
-      is ModifierPressElement -> if (!e.source.isObserved) Modifier else {
+      is ModifierInteractionElement -> {
+        val ordinal = interactionIndex++
         val source = e.source
-        // The widget's generations stand for the widget: one source may be on several.
-        val press: () -> Unit = { source.press(gens) }
-        val release: () -> Unit = { source.release(gens) }
-        val index = lambdas.size
-        val provisionalPress = gens.handleAt(index)
-        val provisionalRelease = gens.handleAt(index + 1)
-        var element = ExtraPressImpl(onPress = provisionalPress, onCancel = provisionalRelease)
-        val first = slot(source to 0, press)
-        val second = slot(source to 1, release)
-        if (first != provisionalPress || second != provisionalRelease) element = ExtraPressImpl(onPress = first, onCancel = second)
-        element
+        // Read in the stub's composition, as `reportCount` is: a reader that comes or goes, and each report taken, recompose it.
+        val mask = source.readMask
+        if (mask == 0) {
+          Modifier
+        } else {
+          // Outside composition there is one slot: the chain's.
+          val slotKey = slots?.get(ordinal) ?: gens
+          val report = words { w -> source.report(slotKey, w.getOrElse(0) { 0 }) }
+          val index = lambdas.size
+          val provisional = gens.handleAt(index)
+          val ack = source.reportCount(slotKey)
+          var element = ExtraInteractionImpl(onState = provisional, mask = mask, ack = ack, widget = e.widget)
+          val handle = slot(source to "interaction", report)
+          if (handle != provisional) element = ExtraInteractionImpl(onState = handle, mask = mask, ack = ack, widget = e.widget)
+          element
+        }
       }
       is ModifierRecordedElement -> {
         val recorded: () -> Unit = {

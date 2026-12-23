@@ -28,13 +28,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.core.compose.ExtraDraggableImpl
-import dev.keliver.compose.core.compose.ExtraPressImpl
+import dev.keliver.compose.core.compose.ExtraInteractionImpl
 import dev.keliver.compose.core.compose.GenCombinedClickable1Impl
 import dev.keliver.compose.core.compose.GenOnSizeChanged1Impl
 import dev.keliver.compose.foundation.combinedClickable
 import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.draggable
 import dev.keliver.compose.foundation.gestures.rememberDraggableState
+import dev.keliver.compose.foundation.interaction.InteractionBits
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.foundation.interaction.collectIsPressedAsState
 import dev.keliver.compose.remote.RemoteObject
@@ -82,14 +83,20 @@ class ModifierEventGenerationsTest {
     var remote by mutableStateOf(newRemote())
     var longClickPresent by mutableStateOf(true)
     val pressSource = MutableInteractionSource()
-    var pressEnabled by mutableStateOf(true)
     var pressedNow = false
 
-    /** The press element's handles on the wire, if the chain has one. */
-    fun pressHandles(): Pair<Int, Int>? {
-      var out: Pair<Int, Int>? = null
-      split!!.modifier.forEach { if (it is ExtraPressImpl) out = it.onPress to it.onCancel }
+    /** The interaction element on the wire, if the chain has one. */
+    fun interaction(): ExtraInteractionImpl? {
+      var out: ExtraInteractionImpl? = null
+      split!!.modifier.forEach { if (it is ExtraInteractionImpl) out = it }
       return out
+    }
+
+    /** What the host sends for a state: the bits as one word, then the handle. */
+    fun hostSendsState(handle: Int, bits: Int) {
+      val events = split!!.events!!
+      events(-1 - bits)
+      events(handle)
     }
     val clicks = mutableListOf<String>()
     val longClicks = mutableListOf<String>()
@@ -128,8 +135,8 @@ class ModifierEventGenerationsTest {
           Chain.Nothing -> Modifier
           Chain.DragAndSize -> drag.onSizeChanged(onSize)
           Chain.Combined -> Modifier.combinedClickable(onLongClick = if (longClickPresent) onLongClick else null, onClick = onClick)
-          Chain.Press -> pressReport(pressSource, pressEnabled)
-          Chain.RememberedPress -> remember { pressReport(pressSource, true) }
+          Chain.Press -> interactionReport(pressSource)
+          Chain.RememberedPress -> remember { interactionReport(pressSource) }
           Chain.Remote -> {
             tick // read, so a bump recomposes
             ModifierRemoteElement(
@@ -398,34 +405,37 @@ class ModifierEventGenerationsTest {
     }
   }
 
-  @Test fun thePressIsReportedOnlyOnceTheStateIsReadAndAnElementThatLeavesWhilePressedLetsGo() = runTest {
+  @Test fun theSourceIsSentOnlyOnceTheStateIsReadAndEachReportIsAcknowledged() = runTest {
     val h = Harness(this)
     try {
       // A source nothing reads sends nothing.
       var sent = false
-      splitModifierEvents(pressReport(MutableInteractionSource(), enabled = true)).modifier.forEach { if (it is ExtraPressImpl) sent = true }
+      splitModifierEvents(interactionReport(MutableInteractionSource())).modifier.forEach { if (it is ExtraInteractionImpl) sent = true }
       assertEquals(false, sent)
       // A modifier remembered before anyone read the state (`remember { Modifier.clickable(source, …) }`) still reports.
       h.chain = Chain.RememberedPress
       h.settle()
-      assertNotNull(h.pressHandles())
+      assertNotNull(h.interaction())
       h.chain = Chain.Press
-      h.settle() // the first composition reads the state, the next one reports
-      val (press, _) = h.pressHandles()!!
-      h.split!!.events!!(press)
+      h.settle()
+      val first = h.interaction()!!
+      assertEquals(InteractionBits.PRESSED, first.mask)
+      assertEquals(false, first.widget)
+      h.hostSendsState(first.onState, InteractionBits.PRESSED)
       h.settle()
       assertEquals(true, h.pressedNow)
-      // Disabled while the finger is down: Compose's click would cancel the press, and the host's cancel finds no slot here.
-      h.pressEnabled = false
+      // The guest took one report: the host may send the next.
+      assertEquals(first.ack + 1, h.interaction()!!.ack)
+      h.hostSendsState(first.onState, 0)
       h.settle()
-      assertEquals(null, h.pressHandles())
       assertEquals(false, h.pressedNow)
-      h.pressEnabled = true
+      assertEquals(first.ack + 2, h.interaction()!!.ack)
+      // Pressed, and the element leaves the chain: the state is not left behind.
+      h.hostSendsState(first.onState, InteractionBits.PRESSED)
       h.settle()
-      val (again, cancel) = h.pressHandles()!!
-      assertNotEquals(press, again)
-      h.split!!.events!!(again)
-      h.split!!.events!!(cancel)
+      h.chain = Chain.Nothing
+      h.settle()
+      h.chain = Chain.Press
       h.settle()
       assertEquals(false, h.pressedNow)
     } finally {

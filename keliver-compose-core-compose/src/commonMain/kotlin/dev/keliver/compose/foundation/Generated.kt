@@ -91,7 +91,7 @@ public fun dev.keliver.compose.ui.Modifier.clickable(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.pressReport(interactionSource, enabled)).then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
 }
 /** Configure component to receive clicks via input or accessibility "click" event. */
 @androidx.compose.runtime.Stable
@@ -103,7 +103,7 @@ public fun dev.keliver.compose.ui.Modifier.clickable(
   role: dev.keliver.compose.ui.semantics.Role? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.pressReport(interactionSource, enabled)).then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable2Impl(indication = dev.keliver.compose.foundation.indicationWire(indication), enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable2Impl(indication = dev.keliver.compose.foundation.indicationWire(indication), enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
 }
 /** Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
 @androidx.compose.runtime.Stable
@@ -118,7 +118,7 @@ public fun dev.keliver.compose.ui.Modifier.combinedClickable(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.pressReport(interactionSource, enabled)).then(dev.keliver.compose.internal.ModifierEventListElement(listOf(onLongClick, onDoubleClick, onClick)) { handles -> val handle_onLongClick = if (onLongClick != null) handles[0] else 0; val handle_onDoubleClick = if (onDoubleClick != null) handles[1] else 0; val handle_onClick = handles[2]; GenCombinedClickable1Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onLongClickLabel = onLongClickLabel ?: "", onLongClickLabelIsDefault = onLongClickLabel == null, onLongClick = handle_onLongClick, onLongClickIsDefault = onLongClick == null, onDoubleClick = handle_onDoubleClick, onDoubleClickIsDefault = onDoubleClick == null, hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = handle_onClick) })
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.ModifierEventListElement(listOf(onLongClick, onDoubleClick, onClick)) { handles -> val handle_onLongClick = if (onLongClick != null) handles[0] else 0; val handle_onDoubleClick = if (onDoubleClick != null) handles[1] else 0; val handle_onClick = handles[2]; GenCombinedClickable1Impl(enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onLongClickLabel = onLongClickLabel ?: "", onLongClickLabelIsDefault = onLongClickLabel == null, onLongClick = handle_onLongClick, onLongClickIsDefault = onLongClick == null, onDoubleClick = handle_onDoubleClick, onDoubleClickIsDefault = onDoubleClick == null, hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = handle_onClick) })
 }
 /** Configure component to receive clicks, double clicks and long clicks via input or accessibility "click" event. */
 @androidx.compose.runtime.Stable
@@ -134,7 +134,7 @@ public fun dev.keliver.compose.ui.Modifier.combinedClickable(
   hapticFeedbackEnabled: kotlin.Boolean = true,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.pressReport(interactionSource, enabled)).then(dev.keliver.compose.internal.ModifierEventListElement(listOf(onLongClick, onDoubleClick, onClick)) { handles -> val handle_onLongClick = if (onLongClick != null) handles[0] else 0; val handle_onDoubleClick = if (onDoubleClick != null) handles[1] else 0; val handle_onClick = handles[2]; GenCombinedClickable2Impl(indication = dev.keliver.compose.foundation.indicationWire(indication), enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onLongClickLabel = onLongClickLabel ?: "", onLongClickLabelIsDefault = onLongClickLabel == null, onLongClick = handle_onLongClick, onLongClickIsDefault = onLongClick == null, onDoubleClick = handle_onDoubleClick, onDoubleClickIsDefault = onDoubleClick == null, hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = handle_onClick) })
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.ModifierEventListElement(listOf(onLongClick, onDoubleClick, onClick)) { handles -> val handle_onLongClick = if (onLongClick != null) handles[0] else 0; val handle_onDoubleClick = if (onDoubleClick != null) handles[1] else 0; val handle_onClick = handles[2]; GenCombinedClickable2Impl(indication = dev.keliver.compose.foundation.indicationWire(indication), enabled = enabled, onClickLabel = onClickLabel ?: "", onClickLabelIsDefault = onClickLabel == null, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onLongClickLabel = onLongClickLabel ?: "", onLongClickLabelIsDefault = onLongClickLabel == null, onLongClick = handle_onLongClick, onLongClickIsDefault = onLongClick == null, onDoubleClick = handle_onDoubleClick, onDoubleClickIsDefault = onDoubleClick == null, hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = handle_onClick) })
 }
 /** Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @androidx.compose.runtime.Stable

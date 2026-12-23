@@ -28,6 +28,7 @@ import dev.keliver.compose.ui.unit.DpCodec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -41,21 +42,28 @@ import kotlinx.serialization.json.jsonPrimitive
 internal fun String.toIndication(): Indication? {
   if (isEmpty()) return null
   if (this == "theme") return LocalIndication.current
-  val args = remember(this) { rippleArgs(this) } ?: return LocalIndication.current
-  val color = args["color"]?.let { ColorCodec.fromJson(it).toCompose() } ?: Color.Unspecified
+  val record = remember(this) { ripple(this) } ?: return LocalIndication.current
+  val color = record.color?.toCompose() ?: Color.Unspecified
   return remember(this, color) {
-    androidx.compose.material3.ripple(
-      bounded = args["bounded"]?.jsonPrimitive?.boolean ?: true,
-      radius = args["radius"]?.let { Dp(DpCodec.fromJson(it).value) } ?: Dp.Unspecified,
-      color = color,
-    )
+    androidx.compose.material3.ripple(bounded = record.bounded, radius = record.radius, color = color)
   }
 }
 
-/** The arguments of a recorded `ripple` call, or null when [wire] is not one. */
-private fun rippleArgs(wire: String): JsonObject? = try {
+private class Ripple(val bounded: Boolean, val radius: Dp, val color: dev.keliver.compose.ui.graphics.Color?)
+
+/** The values call tag of `ripple` (values.lock.json). */
+private const val RIPPLE_CALL = 305
+
+/** A recorded `ripple` call, or null when [wire] is not one this host can read (reported once). Every part is decoded here. */
+private fun ripple(wire: String): Ripple? = try {
   val call = Json.parseToJsonElement(wire).jsonObject
-  call["args"]?.jsonObject ?: JsonObject(emptyMap())
+  require(call["call"]?.jsonPrimitive?.int == RIPPLE_CALL) { "not a ripple call" }
+  val args = call["args"]?.jsonObject ?: JsonObject(emptyMap())
+  Ripple(
+    bounded = args["bounded"]?.jsonPrimitive?.boolean ?: true,
+    radius = args["radius"]?.let { Dp(DpCodec.fromJson(it).value) } ?: Dp.Unspecified,
+    color = args["color"]?.let { ColorCodec.fromJson(it) },
+  )
 } catch (e: IllegalArgumentException) {
   reportMismatchOnce("indication $wire: ${e.message}; the theme's indication instead")
   null

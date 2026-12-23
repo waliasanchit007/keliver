@@ -339,6 +339,7 @@ fun generate(
   TypeMap.droppedParams += config.dropParams
   TypeMap.hostConstants.clear()
   TypeMap.hostConstants += config.hostConstants
+  TypeMap.reportsInteraction = "Interaction" in config.extraModifiers
   TypeMap.reconciled.clear()
   TypeMap.reconciled += config.reconcileStringValue
   TypeMap.handWrittenRemote.clear()

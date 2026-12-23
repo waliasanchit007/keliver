@@ -318,6 +318,17 @@ object TypeMap {
    */
   val hostConstants: MutableMap<String, String> = sortedMapOf()
 
+  /**
+   * Design §46: the group renders `ExtraInteraction`, so a guest `interactionSource` is accepted: on a click modifier (its
+   * [hostConstants] entry) and on every widget that takes a `modifier` and defaults the parameter. Reset by every run.
+   */
+  var reportsInteraction: Boolean = false
+
+  /** A widget's `interactionSource` the guest passes on: not on the widget's wire, the chain carries it. */
+  fun isWidgetInteractionSource(decl: DeclInfo, p: ParamInfo): Boolean =
+    reportsInteraction && decl.kind == DeclKind.WIDGET && p.name == "interactionSource" && p.type.fq == INTERACTION_SOURCE &&
+      p.hasDefault && decl.params.any { it.name == "modifier" }
+
   private val nullableModifierTypes = setOf("kotlin.String", "androidx.compose.ui.semantics.Role")
 
   /** The wire value a [modifierNullableNull] parameter sends while `…IsDefault` is true (never read: Compose's `null` applies). */
@@ -502,6 +513,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
     // Design §46: in the guest's signature, never on the wire; the host passes the config's constant.
     "${decl.spec}#${p.name}" in TypeMap.hostConstants -> ParamKind.CONST
+    TypeMap.isWidgetInteractionSource(decl, p) -> ParamKind.CONST
     // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the
     // guest has not got, with values it cannot read), or one the config leaves out: Compose's default applies on the host. A
     // presence split (MS4-08) would let a guest pass its own.
