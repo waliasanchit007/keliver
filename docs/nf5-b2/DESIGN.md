@@ -375,8 +375,9 @@ an idle phone. A call is `slice` plus `emit` (that call's batch).
   a wall time is not. A kind that fails it "cannot be cut under 100 ms": its tests fail and in release it is not
   prepared.
 - *In release:* each call is timed on the guest's clock (millisecond resolution). A call over **2 × the limit**
-  marks the kind `tooSlow` for the session: no more preparation of it, it opens the ordinary way, counted
-  (`nav.prepareTooSlow`). Decided, 10.1 (Q6).
+  is a strike; **two preparations in a row with a strike** mark the kind `tooSlow` for the session: no more preparation of
+  it, it opens the ordinary way, counted (`nav.prepareTooSlow`; the mark: its `marked` argument). Decided, 10.1 (Q6; two
+  strikes since 2026-12-23).
 
 ### 3.2 One call per frame, and a tap during a preparation (gate B-3)
 
@@ -1042,12 +1043,19 @@ later wastes none of it (8.2).
   115 ms in place) applies to both and the in-place fill is the one lever that cuts it.
 - **Q6 (decided: debug error plus run-time fallback).** A skeleton that does not place a declared section makes
   the kind unpreparable (inline open), a late placeholder is counted and held Pending by the host, a `Slot` in a
-  lazy item is a debug error, and a call over 2 × the limit marks the kind `tooSlow` for the session, because each
-  applies the owner's "not prepared, opens the ordinary way" rule at run time and each is counted. As built
-  (S4): the time is the frame callback that runs the call, not the emit that applies its nodes; when the slow call
-  was the LAST one, the finished entry is kept for the next tap and only the kind's next preparation is refused.
-  **The first composition of a cold guest is the likeliest slow call, so B5 must count `prepareTooSlow` on the A12
-  before the one-strike rule is final.**
+  lazy item is a debug error, and two preparations in a row with a call over 2 × the limit mark the kind `tooSlow`
+  for the session, because each applies the owner's "not prepared, opens the ordinary way" rule at run time and each
+  is counted. As built (S4): the time is the frame callback that runs the call, not the emit that applies its nodes;
+  when the slow call was the LAST one, the finished entry is kept for the next tap (an unfinished one is dropped and
+  the kind prepared again under the usual policy).
+  **Amended 2026-12-23 (the maintainer; this text is ours, not the owner's): two strikes, not one.** On the second dry
+  run of the A12 kit one call took 296 ms because the machine was busy (usually 50 ms), and all 22 later opens of the
+  kind went the ordinary way; a phone has such moments (a cold start, a garbage collection, another app). A
+  preparation with a slow call is one strike; a preparation that finishes without one starts the count over;
+  the second strike in a row marks the kind. The second try waits for the NEXT quiet period (a slow call that drops the
+  entry closes the idle gate, as a guest change does): a retry one frame later would land in the same busy moment.
+  `prepareTooSlow` is reported for every slow call, with `marked` true once, at the mark. No new setting. **B5 still counts `prepareTooSlow` on
+  the A12 to confirm two is enough.**
 - **Q7 (decided: keep 2 kinds, measure in B5).** `maxPreparedKinds` stays 2 because memory per prepared entry is
   unmeasured and the owner's 2026-12-05 rule defers size measurement to one run before 0.5.0.
 - **Q8 (decided: the section's own composition writes the epoch it read, in the same batch).** The host does not
