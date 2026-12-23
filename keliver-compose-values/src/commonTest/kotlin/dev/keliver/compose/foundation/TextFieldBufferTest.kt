@@ -32,12 +32,12 @@ import kotlin.test.assertTrue
 class TextFieldBufferTest {
   private fun buffer(text: String, selection: TextRange = TextRange(text.length)) = TextFieldBuffer(text, selection)
 
-  @Test fun theSelectionStartsAsTheStatesAndIsClamped() {
+  @Test fun theSelectionStartsAsTheStatesAndAnOutOfRangeOneIsRefused() {
     val b = buffer("hello", TextRange(1, 3))
     assertEquals(TextRange(1, 3), b.selection)
     assertTrue(b.hasSelection)
-    b.selection = TextRange(2, 99)
-    assertEquals(TextRange(2, 5), b.selection)
+    assertFailsWith<IllegalArgumentException> { b.selection = TextRange(2, 99) }
+    assertEquals(TextRange(1, 3), b.selection, "a refused selection changes nothing")
     b.placeCursorAtEnd()
     assertEquals(TextRange(5), b.selection)
     assertFalse(b.hasSelection)
@@ -49,7 +49,28 @@ class TextFieldBufferTest {
     assertEquals(TextRange(0, 5), b.selection)
     b.selection = TextRange(4, 1)
     assertEquals(TextRange(4, 1), b.selection, "the direction is kept")
-    assertFailsWith<IndexOutOfBoundsException> { b.placeCursorBeforeCharAt(5) }
+    b.placeCursorBeforeCharAt(5)
+    assertEquals(TextRange(5), b.selection, "before the end is the end")
+    b.placeCursorAfterCharAt(-1)
+    assertEquals(TextRange(0), b.selection, "after -1 is the start")
+    b.placeCursorAfterCharAt(4)
+    assertEquals(TextRange(5), b.selection)
+    assertFailsWith<IllegalArgumentException> { b.placeCursorBeforeCharAt(6) }
+    assertFailsWith<IllegalArgumentException> { b.placeCursorBeforeCharAt(-1) }
+    assertFailsWith<IllegalArgumentException> { b.placeCursorAfterCharAt(5) }
+    assertFailsWith<IllegalArgumentException> { b.placeCursorAfterCharAt(-2) }
+  }
+
+  @Test fun appendTakesNullAsNothingAndChains() {
+    val b = buffer("ab")
+    b.append(null as CharSequence?)
+    b.append(null as CharSequence?, 0, 1)
+    assertEquals("ab", b.toString())
+    val chained: Appendable = b.append("c").append('d').append("xyz", 1, 2)
+    assertEquals("abcdy", b.toString())
+    assertEquals(b, chained)
+    chained.appendLine("!")
+    assertEquals("abcdy!\n", b.toString())
   }
 
   @Test fun textEditsMoveTheSelection() {
@@ -79,6 +100,23 @@ class TextFieldBufferTest {
     assertEquals(TextRange(1), b.selection)
     assertEquals("abc", b.originalText)
     assertEquals(TextRange(1), b.originalSelection)
+  }
+
+  private fun editWithEarlyReturn(state: TextFieldState): String {
+    state.edit {
+      append("!")
+      return "returned"
+    }
+    return "not reached"
+  }
+
+  @Test fun editIsInlineAndRefusesANestedEdit() {
+    val s = TextFieldState("hi", TextRange(1))
+    assertEquals("TextFieldState(selection=TextRange(1, 1), text=\"hi\")", s.toString())
+    assertEquals("returned", editWithEarlyReturn(s), "a non-local return compiles, as in Compose")
+    assertFailsWith<IllegalStateException> { s.edit { s.edit { append("x") } } }
+    s.edit { append("?") }
+    assertEquals("hi?", s.text, "the state is usable after a refused nested edit")
   }
 
   @Test fun theStatesSelectionIsATextRange() {
