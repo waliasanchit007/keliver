@@ -20,7 +20,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 /**
  * MS4-20d's "N animated values on the opening screen" rows for the A12 kit (B1Kit.kt, `anim-<kind>-<n>`
  * cases; docs/nf5-b1/README.md, "The A12 kit's sectioned heavy shell and the animated-values arm"). A copy
- * of the guest profile's `OpenValues` (keliver-compose-gatea-profile, ReadLogRows.kt), which is not
+ * of the guest profile's `OpenValues` (keliver-compose-bench, ReadLogRows.kt), which is not
  * compiled into this guest: [n] one-widget rows composed in the same pass as the detail. `animated`
  * rows each read one `animateFloatAsState` value for `Modifier.alpha`, as an opening screen's fade-in
  * does; `plain` rows are the control (the same widgets, a constant alpha). The profile's `bypass`

@@ -31,8 +31,6 @@ def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1KitSections.kt'))
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1AnimRows.kt'))
   from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
-  // sample/threeway-guest is built on the prototype's package until MS4-40 S3 repoints it; here it is the core group's.
-  filter { line -> line.replace('dev.keliver.compose.gatea.compose.', 'dev.keliver.compose.core.compose.') }
   into(layout.buildDirectory.dir('threeway/kotlin'))
 }
 
