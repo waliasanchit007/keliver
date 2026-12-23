@@ -58,13 +58,14 @@ import kotlinx.serialization.json.put
  * - **Guest to host:** [scrollToItem] and [animateScrollToItem] are commands carried in the list's
  *   `state` property ([wire]); the host runs them on the real state. Each suspends for one frame,
  *   not until the host has scrolled (Gate B, part b, decides whether completion is reported).
- * - **Host to guest:** [firstVisibleItemIndex] follows the host's viewport, which the list reports when its first or
- *   last visible item changes (the same event moves the guest's window of composed items). Every other field
- *   ([firstVisibleItemScrollOffset], [canScrollBackward], [canScrollForward], [isScrollInProgress], [layoutInfo]) is
- *   a remote field (§45.8): the host reports it only while a composition reads it, from its first read, each frame
- *   it changes (at most once a frame, never waited for by a scroll). A value is therefore at most one frame old
- *   during a scroll, and equal to Compose's once the scroll has settled. A field nobody reads costs nothing; the
- *   first read costs one frame (the value before the host's first report is the viewport's, or false/empty).
+ * - **Host to guest:** [firstVisibleItemIndex], [firstVisibleItemScrollOffset], [canScrollBackward], [canScrollForward],
+ *   [isScrollInProgress] and [layoutInfo] are remote fields (§45.8). Index and offset come in one message, a consistent pair.
+ *   The host always sends the values once the list has been still for 300 ms (after its first layout too), so a first read in an
+ *   event handler or an effect sees the last settled values. A field a composition (or `derivedStateOf`, `snapshotFlow`) reads is
+ *   observed from its first read **for the state's whole life** and reported each frame it changes (at most once a frame, never
+ *   waited for by a scroll): there is no un-observing yet. A value is therefore at most one frame old during a scroll (plus the
+ *   guest's queue), and equal to Compose's once the scroll has settled. The window of items the guest composes follows the
+ *   viewport event, which predicts a fling's end; no public field reads it.
  *
  * Not mirrored, each a compile error that says so: `interactionSource`, `requestScrollToItem`, `scrollBy`,
  * `dispatchRawDelta`, `animateScrollBy` (a scroll by pixels is not a command of this state yet), `lastScrolledForward`,
@@ -78,29 +79,65 @@ public class LazyListState(
   private val initialIndex = firstVisibleItemIndex
   private val initialOffset = firstVisibleItemScrollOffset
 
-  /** The index of the first visible item, as the host last reported it. */
-  public var firstVisibleItemIndex: Int by mutableIntStateOf(firstVisibleItemIndex)
+  /**
+   * The first item of the window the list composes, as the viewport event says: during a fling, where it will come to rest (the
+   * lazy runtime's own business, never what [firstVisibleItemIndex] says).
+   */
+  @KeliverGeneratedApi
+  public var windowIndex: Int by mutableIntStateOf(firstVisibleItemIndex)
     private set
 
-  private var viewportOffset: Int by mutableIntStateOf(firstVisibleItemScrollOffset)
+  // The position of the last viewport event that was not a fling's prediction: what the public fields fall back to.
+  private var realIndex: Int by mutableIntStateOf(firstVisibleItemIndex)
+  private var realOffset: Int by mutableIntStateOf(firstVisibleItemScrollOffset)
 
   /** The guest's name for this state (never 0): the host remembers the last command it ran per id (`CommandLedger`). */
   private val stateId: Int = Random.nextInt().let { if (it == 0) 1 else it }
 
   /**
-   * The host's real state's field reports, for the fields a composition reads (§45.8): a field is observed from its first read, and
-   * the host reports it each frame it changes, never before it is read. Named by [id] from [stateId], so no id from the counter is used.
+   * The host's real state's field reports (§45.8). The host always reports the values once the list has been still (the restorable
+   * fields, the first time too); a field a composition reads is observed from its first read, for the state's life, and reported each
+   * frame it changes. Named by [id] from [stateId], so no id from the counter is used.
    */
   @KeliverGeneratedApi
-  public val remote: RemoteObject = RemoteObject("ll$stateId", HandWrittenRemoteTypes.LazyListState, "LazyListState")
+  public val remote: RemoteObject = RemoteObject(
+    "ll$stateId",
+    HandWrittenRemoteTypes.LazyListState,
+    "LazyListState",
+    restore = listOf(
+      LazyListStateMembers.FirstVisibleItemScrollOffset,
+      LazyListStateMembers.CanScrollBackward,
+      LazyListStateMembers.CanScrollForward,
+      LazyListStateMembers.IsScrollInProgress,
+      LazyListStateMembers.LayoutInfo,
+      LazyListStateMembers.FirstVisibleItemIndex,
+    ),
+  )
+
+  /** Whether a widget's binding composes this state, i.e. the host reports it (a group without remote objects does not). */
+  private fun reported(): Boolean = remote.isBound
 
   /**
-   * The scroll offset of the first visible item. Not read: the host reports it with the viewport, when the first or last visible item
-   * changes. Read by a composition (the top bar's shadow, a scroll-to-top button): the host reports it every frame it changes
-   * (the value is at most one frame old), so the offset is never stale.
+   * The index of the first visible item. Reported with [firstVisibleItemScrollOffset] in one message, so the two are a consistent
+   * pair, during a fling and an animated scroll too (never the fling's predicted end). Read by a composition: at most one frame old.
+   * Not read before: the value of the last time the list was still.
    */
+  public val firstVisibleItemIndex: Int
+    get() {
+      val v = remote.read(LazyListStateMembers.FirstVisibleItemIndex)?.jsonPrimitive?.intOrNull
+      if (reported()) remote.observe(LazyListStateMembers.FirstVisibleItemScrollOffset)
+      // Before the host's first report of the fields (a frame after the list's first layout), or when the viewport is newer
+      // than a value nobody reads, the viewport's.
+      return v ?: realIndex
+    }
+
+  /** The scroll offset of the first visible item; the pair of [firstVisibleItemIndex] (same report, same age). */
   public val firstVisibleItemScrollOffset: Int
-    get() = remote.read(LazyListStateMembers.FirstVisibleItemScrollOffset)?.jsonPrimitive?.intOrNull ?: viewportOffset
+    get() {
+      val v = remote.read(LazyListStateMembers.FirstVisibleItemScrollOffset)?.jsonPrimitive?.intOrNull
+      if (reported()) remote.observe(LazyListStateMembers.FirstVisibleItemIndex)
+      return v ?: realOffset
+    }
 
   /** The index of the last visible item, as the host last reported it (Compose: `layoutInfo`). */
   @KeliverGeneratedApi
@@ -110,7 +147,7 @@ public class LazyListState(
   /** As Compose's: whether the list can scroll towards its start. Read by a composition, it follows the host every frame. */
   public val canScrollBackward: Boolean
     get() = remote.read(LazyListStateMembers.CanScrollBackward)?.jsonPrimitive?.booleanOrNull
-      ?: (firstVisibleItemIndex > 0 || viewportOffset > 0)
+      ?: (realIndex > 0 || realOffset > 0)
 
   /** As Compose's: whether the list can scroll towards its end (false until the host's first report). */
   public val canScrollForward: Boolean
@@ -156,8 +193,8 @@ public class LazyListState(
   @KeliverGeneratedApi
   public val wire: LazyListStateWire
     get() {
-      // The fields the guest reads, once any is: a list nobody reads sends the wire it always did.
-      val fields = remote.wire.takeIf { it.observed.isNotEmpty() }
+      // The host reports the settled values of every bound list; observed fields are reported each frame.
+      val fields = remote.wire.takeIf { reported() || it.observed.isNotEmpty() }
       return LazyListStateWire(initialIndex, initialOffset, command, if (command != null) stateId else 0, fields)
     }
 
@@ -201,12 +238,21 @@ public class LazyListState(
     withFrameNanos { }
   }
 
-  /** Called by the list with the host's viewport. */
+  /**
+   * Called by the list with the host's viewport. [firstOffset] -1 says it is a fling's prediction (where it will rest), which
+   * moves the guest's window only: no public field follows it.
+   */
   @KeliverGeneratedApi
   public fun onHostViewport(firstIndex: Int, lastIndex: Int, firstOffset: Int) {
-    firstVisibleItemIndex = firstIndex
+    windowIndex = firstIndex
     lastVisibleItemIndex = lastIndex
-    viewportOffset = firstOffset
+    if (firstOffset < 0) return
+    realIndex = firstIndex
+    realOffset = firstOffset
+    // A value the host sent when the list was last still is older than this; a field nobody reads takes this one.
+    remote.forgetUnobserved(LazyListStateMembers.FirstVisibleItemIndex)
+    remote.forgetUnobserved(LazyListStateMembers.FirstVisibleItemScrollOffset)
+    remote.forgetUnobserved(LazyListStateMembers.CanScrollBackward)
   }
 
   public companion object {
@@ -220,7 +266,14 @@ public class LazyListState(
      * restored guest starts where the host last reported, without a command to re-run.
      */
     public val Saver: Saver<LazyListState, *> = listSaver(
-      save = { listOf(it.firstVisibleItemIndex, it.viewportOffset, it.lastCommandId) },
+      // `peek` does not observe: saving must not start per-frame reports.
+      save = {
+        listOf(
+          it.remote.peek(LazyListStateMembers.FirstVisibleItemIndex)?.jsonPrimitive?.intOrNull ?: it.realIndex,
+          it.remote.peek(LazyListStateMembers.FirstVisibleItemScrollOffset)?.jsonPrimitive?.intOrNull ?: it.realOffset,
+          it.lastCommandId,
+        )
+      },
       restore = { LazyListState(it[0], it[1]).apply { lastCommandId = it[2] } },
     )
   }

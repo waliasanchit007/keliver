@@ -201,6 +201,12 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
   /** The platform's default fling ([ScrollableDefaults.flingBehavior]), which [fling] runs unchanged. */
   internal var delegate: FlingBehavior? = null
 
+  /**
+   * §45.8: the guest tells a fling's prediction from the real position by offset -1 (set for a guest that reads a list's
+   * fields; an older one keeps the offset 0 it always got).
+   */
+  internal var marksPredicted: Boolean = false
+
   /** The (first, last) window a running fling will come to rest at; null when no fling runs. */
   internal var predicted: Pair<Int, Int>? by mutableStateOf(null)
     private set
@@ -592,7 +598,7 @@ internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIn
     // A predicted window is reported with offset 0: the list is not there yet. When the fling ends
     // in that same window, one more report carries the real offset (the window is unchanged, so
     // the guest's window does not move).
-    latest(viewport.first, viewport.last, if (viewport.predicted) 0 else source.firstOffset())
+    latest(viewport.first, viewport.last, if (!viewport.predicted) source.firstOffset() else if (host.marksPredicted) -1 else 0)
   }
 }
 

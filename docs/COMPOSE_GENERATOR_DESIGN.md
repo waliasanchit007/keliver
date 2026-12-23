@@ -4885,7 +4885,7 @@ stayed off while the list scrolled inside its first item, and stayed on when it 
 1. A list's state has a remote object for its fields (`LazyListState.remote`, class 1006, a hand-written `RemoteObject` named `ll<stateId>`: no id from the counter).
 2. A field is observed from its first read, by the same mechanism as the grids' and pagers' (`RemoteObject.read`, recorded by the binding's effect one frame later). The guest
    reads it as `remote.read(tag)` and falls back to what it had before the first report (the viewport's offset; `false`; an empty layout).
-3. The list's `state` wire gains `"r"`, the object's `RemoteObjectWire` (`observed` tags), only once a field is observed. A list nobody reads sends the wire it always sent.
+3. The list's `state` wire gains `"r"`, the object's `RemoteObjectWire` (the `observed` tags, and the fields as `restore`), for every list a widget binds.
 4. The list gains one event, `content.scroll: ((RemoteReport) -> Unit)?` (a `@Report` synthetic, the lock's `content.scroll`, level 33), for `LazyColumn` and `LazyRow` only (the
    config key `listFields`; grids and pagers are remote objects with a report event of their own; the prototype group `gatea` has no remote objects and is not changed).
 5. The host's generated renderer calls `ReportListFields(wire.fields, state, p_contentScroll)`: the real state is read by `RemoteHost`'s `snapshotFlow` (the same code the grids
@@ -4898,9 +4898,23 @@ stayed off while the list scrolled inside its first item, and stayed on when it 
    `contentType` is null.
 8. `Orientation` moved from keliver-compose-core-compose to keliver-compose-values (same package and name) so that `LazyListLayoutInfo.orientation` can name it.
 
+**Index and offset are one pair.** `firstVisibleItemIndex` is a remote field too (tag 6): reading either of index or offset observes both, and the host reads both in one
+`snapshotFlow`, so no frame of a fling or an `animateScrollToItem` shows the index of one position with the offset of another. The viewport event still moves the guest's window
+(`LazyListState.windowIndex`), and at a fling's start names where the fling will rest; it says so with offset -1 (only to a guest that sends `"r"`), and no public field follows it.
+
+**What the host always sends.** Every bound list's `"r"` lists the fields as restorable, so the host sends them once the list has been still for 300 ms, and once a frame after its
+first layout. A first read in a click handler or an effect therefore sees the last settled values, an unscrolled list's `canScrollForward` and `layoutInfo` included, and a newer
+viewport event replaces an unread index, offset or `canScrollBackward`. A scroll nobody watches costs one message when it stops.
+
+**When reports stop: they do not.** A field read by a composition, `derivedStateOf` or `snapshotFlow` is reported each frame it changes for the state's whole life. Compose has no public
+hook that says a state lost its last reader, so un-observing needs read tracking of our own (not done; no host change needed, so it can come after 0.5.0).
+
+**Reports are dropped, not queued.** A report of values (`fields`, `settled`) replaces the older undelivered one of the same widget and event on the host
+(`SupersedingEvents`, `SupersedableEventArg`); a report with `done`, `failed` or `cancelled` never does. A click closes the slot, so it waits behind at most the report that was newest
+when it was clicked (and the one in flight), never behind a backlog, and its handler reads what the host had at the click.
+
 **How old a value can be.** After a scroll has settled every value equals Compose's (the test below). During a scroll a read field is at most one host frame old (reported once a frame
-from the frame's layout) plus the guest's own frame; the first read of a field costs one frame, before which it has its fallback. `firstVisibleItemIndex` is as before (the viewport event,
-which also moves the guest's window). Not read: nothing is sent.
+from the frame's layout) plus the guest's own queue (one report, however slow the guest) and frame; the first read of a field costs one frame, before which it has the last settled value.
 
 **The lock.** One raise for the core lock (32 to 33): 2 entries (`LazyColumn`, `LazyRow`) gain `content.scroll`; `LockBuilder.lateSynthetic` still refuses a late synthetic counter, and allows
 this one by name (an event: an older bundle never sends it, the host's property is null and reports nothing). A host below level 33 refuses a bundle that sends it. The values lock has no

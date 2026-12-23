@@ -188,7 +188,7 @@ public class LazyWindow internal constructor(
     state: LazyListState,
     site: Int = 0,
     viewports: MeasuredViewports = MeasuredViewports.Shared,
-  ) : this(state.firstVisibleItemIndex, { state.pendingScroll }, state::onHostViewport, site, viewports)
+  ) : this(state.windowIndex, { state.pendingScroll }, state::onHostViewport, site, viewports)
 
   private val strategy = ViewportSizedStrategy(
     preload,

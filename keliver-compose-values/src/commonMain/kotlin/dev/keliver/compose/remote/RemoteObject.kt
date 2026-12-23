@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.SupersedableEventArg
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.perframe.PerFrameProbes
 import kotlinx.coroutines.CancellationException
@@ -87,7 +88,19 @@ public data class RemoteReport(
   val failed: Map<Int, String> = emptyMap(),
   val cancelled: List<Int> = emptyList(),
   val settled: Map<Int, JsonElement> = emptyMap(),
-)
+) : SupersedableEventArg {
+  /**
+   * A report of values only (`fields`, `settled`) replaces an undelivered one (a slow guest gets the newest values, not a
+   * backlog); one that acknowledges a command (`done`, `failed`, `cancelled`) is never replaced and never replaces.
+   */
+  override fun superseding(older: Any): Any? {
+    if (older !is RemoteReport || acknowledges() || older.acknowledges()) return null
+    // A newer field value beats an older settled one of the same field: `settled` is applied after `fields`.
+    return RemoteReport(fields = older.fields + fields, settled = (older.settled - fields.keys) + settled)
+  }
+
+  private fun acknowledges(): Boolean = done.isNotEmpty() || failed.isNotEmpty() || cancelled.isNotEmpty()
+}
 
 /**
  * MS4-51b slice 2a (design §37.1): a remote member that is a per-frame input, as the group config lists it and the lock
@@ -244,6 +257,13 @@ public class RemoteObject(
   /** The newest value known of [member], without observing it: the last settled or reported one, else its seed. */
   public fun peek(member: Int): JsonElement? =
     Snapshot.withoutReadObservation { settled[member] ?: fields[member] ?: seeds[member] }
+
+  /** Drops the value kept of [member] if nothing observes it: a newer source (a list's viewport event) has replaced it. */
+  public fun forgetUnobserved(member: Int) {
+    if (member in seen || member in queued) return
+    fields.remove(member)
+    settled.remove(member)
+  }
 
   /** A setter: the new value is read back at once, and the host's field is set by [member]'s command (not awaited). */
   public fun assign(field: Int, value: JsonElement, setter: Int, args: JsonObject) {

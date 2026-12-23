@@ -35,6 +35,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object LazyListStateRemote : RemoteDispatcher<LazyListState> {
   override fun read(state: LazyListState, member: Int): JsonElement? = when (member) {
+    LazyListStateMembers.FirstVisibleItemIndex -> JsonPrimitive(state.firstVisibleItemIndex)
     LazyListStateMembers.FirstVisibleItemScrollOffset -> JsonPrimitive(state.firstVisibleItemScrollOffset)
     LazyListStateMembers.CanScrollBackward -> JsonPrimitive(state.canScrollBackward)
     LazyListStateMembers.CanScrollForward -> JsonPrimitive(state.canScrollForward)
@@ -70,6 +71,10 @@ internal object LazyListStateRemote : RemoteDispatcher<LazyListState> {
  * (the list's `contentScroll` event). Nothing is composed for a guest that reads no field, or a bundle that has no such event.
  */
 @Composable
-internal fun ReportListFields(wire: RemoteObjectWire?, state: LazyListState, report: ((RemoteReport) -> Unit)?) {
-  if (wire != null && report != null && wire.observed.isNotEmpty()) RemoteHost(wire, state, LazyListStateRemote, report)
+internal fun ReportListFields(wire: RemoteObjectWire?, state: LazyListState, host: LazyHost, report: ((RemoteReport) -> Unit)?) {
+  host.marksPredicted = wire != null
+  if (wire != null && report != null && (wire.observed.isNotEmpty() || wire.restore.isNotEmpty())) {
+    // The first settled report is sent too: an unscrolled list's `canScrollForward` and `layoutInfo` are not known to the guest.
+    RemoteHostReporting(wire, state, LazyListStateRemote, reportStart = true, report = report)
+  }
 }

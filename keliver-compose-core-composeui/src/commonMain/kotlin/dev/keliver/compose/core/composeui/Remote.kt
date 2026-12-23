@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
@@ -159,6 +160,18 @@ internal const val SETTLE_MILLIS = 300L
 @Composable
 @RedwoodCodegenApi
 public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
+  RemoteHostReporting(wire, state, dispatcher, reportStart = false, report = report)
+}
+
+/** [RemoteHost]; [reportStart] also sends the first settled values (a list, whose guest does not know its layout). */
+@Composable
+internal fun <S> RemoteHostReporting(
+  wire: RemoteObjectWire,
+  state: S,
+  dispatcher: RemoteDispatcher<S>,
+  reportStart: Boolean,
+  report: (RemoteReport) -> Unit,
+) {
   val currentReport by rememberUpdatedState(report)
   SideEffect { remoteStateProbe?.invoke(wire.id, state) }
   // MS4-51b slice 2a: the per-frame forms of this root find the real state by the guest's id. Only a class with per-frame
@@ -206,8 +219,13 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
     LaunchedEffect(restore) {
       // The first value is where the state starts: the guest knows it (its factory sent it). After that,
       // a trailing debounce: a drag or a fling reports once it has stopped, not on every frame.
-      snapshotFlow { readFields(state, dispatcher, restore) }.drop(1).collectLatest {
-        delay(SETTLE_MILLIS)
+      // [reportStart] (a list): the first value too, the guest does not know what a list's layout is before it.
+      // A list's first report is a frame later (its layout is done by then), not a settle later: a first read in an event
+      // handler sees the values from the start.
+      var started = false
+      snapshotFlow { readFields(state, dispatcher, restore) }.drop(if (reportStart) 0 else 1).collectLatest {
+        if (reportStart && !started) withFrameNanos { } else delay(SETTLE_MILLIS)
+        started = true
         currentReport(RemoteReport(settled = it))
       }
     }

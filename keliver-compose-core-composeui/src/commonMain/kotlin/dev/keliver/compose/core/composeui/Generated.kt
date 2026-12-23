@@ -1042,7 +1042,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
-      ReportListFields((p_state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, state, p_contentScroll)
+      ReportListFields((p_state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, state, lazyHost_content, p_contentScroll)
     }
   }
 }
@@ -1101,7 +1101,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
         flingBehavior = lazyHost_content.fling,
       )
       ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
-      ReportListFields((p_state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, state, p_contentScroll)
+      ReportListFields((p_state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, state, lazyHost_content, p_contentScroll)
     }
   }
 }

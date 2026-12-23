@@ -1138,7 +1138,7 @@ class Emitter(
         // §45.8: the fields the guest reads of the list's state come back by the list's own report event.
         if (listScrollReport(w.params, config.listFields)) {
           val state = w.params.first { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }.param.name
-          body.append("      ReportListFields((p_$state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, $state, p_${n}Scroll)\n")
+          body.append("      ReportListFields((p_$state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, $state, lazyHost_$n, p_${n}Scroll)\n")
         }
       }
       body.append("    }\n  }\n}\n\n")

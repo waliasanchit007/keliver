@@ -19,21 +19,28 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.foundation.lazy.LazyListStateWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 
@@ -47,7 +54,12 @@ class ListScrollPositionsTest {
   /** What one run counted. */
   private class Run(val guest: GuestLazyListState, val real: () -> LazyListState, val reports: () -> Int, val viewportReports: () -> Int)
 
-  private fun ComposeUiTest.host(guest: GuestLazyListState, count: Int = 100, read: @Composable (GuestLazyListState) -> Unit): Run {
+  private fun ComposeUiTest.host(
+    guest: GuestLazyListState,
+    count: Int = 100,
+    hostPairs: MutableList<Pair<Int, Int>> = mutableListOf(),
+    read: @Composable (GuestLazyListState) -> Unit,
+  ): Run {
     lateinit var real: LazyListState
     var reports = 0
     var viewports = 0
@@ -57,13 +69,20 @@ class ListScrollPositionsTest {
       guest.remote.bind()
       val wire = Json.decodeFromString(LazyListStateWire.serializer(), Json.encodeToString(LazyListStateWire.serializer(), guest.wire))
       real = rememberLazyListState()
+      // Every position the real list is at, as the host's own reports see them.
+      val state = real
+      LaunchedEffect(state) {
+        snapshotFlow { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }.collect { hostPairs += it }
+      }
       val host = rememberLazyHost(real)
-      LazyColumn(Modifier.height(200.dp), state = real) { items(count) { Box(Modifier.height(50.dp)) } }
+      LazyColumn(Modifier.height(200.dp).width(100.dp).testTag("list"), state = real, flingBehavior = host.fling) {
+        items(count) { Box(Modifier.height(50.dp)) }
+      }
       ReportLazyViewport(host) { first, last, offset ->
         viewports++
         guest.onHostViewport(first, last, offset)
       }
-      ReportListFields(wire.fields, real) { report ->
+      ReportListFields(wire.fields, real, host) { report ->
         reports++
         guest.remote.onHostReport(Json.decodeFromString(RemoteReport.serializer(), Json.encodeToString(RemoteReport.serializer(), report)))
       }
@@ -80,11 +99,70 @@ class ListScrollPositionsTest {
     }
   }
 
+  /** Waits out the host's settle debounce in frames of the test's own clock. */
+  private fun ComposeUiTest.settle() {
+    mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+    waitForIdle()
+  }
+
+  @Test fun aRealFlingNeverTearsIndexAndOffset() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    // The collapsing-header pattern: its value only ever goes down as the list returns to the top.
+    val alphas = mutableListOf<Float>()
+    val seen = mutableListOf<Pair<Int, Int>>()
+    val hostPairs = mutableListOf<Pair<Int, Int>>()
+    val run = host(guest, hostPairs = hostPairs) {
+      val index = it.firstVisibleItemIndex
+      val offset = it.firstVisibleItemScrollOffset
+      seen += index to offset
+      alphas += if (index == 0) offset / 50f else 1f
+    }
+    runOnIdle { run.real().requestScrollToItem(30) }
+    settle()
+    seen.clear()
+    alphas.clear()
+    mainClock.autoAdvance = false
+    onNodeWithTag("list").performTouchInput {
+      swipe(start = Offset(width / 2f, height * 0.1f), end = Offset(width / 2f, height * 0.9f), durationMillis = 60)
+    }
+    repeat(400) { mainClock.advanceTimeByFrame() }
+    mainClock.autoAdvance = true
+    settle()
+    val real = run.real()
+    assertTrue(real.firstVisibleItemIndex < 25, "the fling moved the list: ${real.firstVisibleItemIndex}")
+    for (pair in seen) assertTrue(pair in hostPairs || pair == 30 to 0, "the guest saw $pair, which the host never had: $hostPairs")
+    assertEquals(alphas.sortedDescending(), alphas, "the header never jumps back up: $alphas")
+    assertEquals(real.firstVisibleItemIndex to real.firstVisibleItemScrollOffset, guest.firstVisibleItemIndex to guest.firstVisibleItemScrollOffset)
+  }
+
+  @Test fun aFirstReadOutsideCompositionSeesTheSettledValues() = runComposeUiTest {
+    // Nothing reads in composition: an unscrolled list, as a click handler would.
+    val guest = GuestLazyListState()
+    val run = host(guest) { }
+    settle()
+    assertTrue(guest.canScrollForward, "an unscrolled list can scroll forward")
+    assertEquals(false, guest.canScrollBackward)
+    assertEquals(run.real().layoutInfo.visibleItemsInfo.map { it.index }, guest.layoutInfo.visibleItemsInfo.map { it.index })
+    assertEquals(100, guest.layoutInfo.totalItemsCount)
+  }
+
+  @Test fun aFirstReadAfterAnUnwatchedScrollSeesWhereItStopped() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    val run = host(guest) { }
+    scroll(run, frames = 3, delta = 130f)
+    settle()
+    assertEquals(run.real().firstVisibleItemIndex, guest.firstVisibleItemIndex)
+    assertEquals(run.real().firstVisibleItemScrollOffset, guest.firstVisibleItemScrollOffset)
+  }
+
   @Test fun theOffsetAndCanScrollBackwardAreNeverStaleForAReader() = runComposeUiTest {
     val guest = GuestLazyListState()
     // The usual pattern: a shadow under the top bar, a scroll-to-top button.
     var shadow = false
-    val run = host(guest) { shadow = it.firstVisibleItemIndex > 0 || it.firstVisibleItemScrollOffset > 0 }
+    val run = host(guest) {
+      shadow = it.firstVisibleItemIndex > 0 || it.firstVisibleItemScrollOffset > 0
+      it.canScrollBackward
+    }
     assertEquals(false, shadow)
     // Inside item 0: 20 px. The viewport events (first and last item) say nothing; the reader's field does.
     scroll(run, frames = 1, delta = 20f)
@@ -142,18 +220,20 @@ class ListScrollPositionsTest {
   @Test fun aListNobodyReadsReportsNothingAndSendsTheWireItAlwaysDid() = runComposeUiTest {
     val guest = GuestLazyListState()
     val run = host(guest) { }
-    assertNull(guest.wire.fields, "no field was read: no remote wire")
+    assertEquals(emptyList(), guest.wire.fields?.observed, "nothing was read: nothing observed")
+    settle()
+    val start = run.reports()
     scroll(run, frames = 60, delta = 7f)
-    assertEquals(0, run.reports(), "no reader, no report")
-    assertNull(guest.wire.fields)
+    assertEquals(start, run.reports(), "no reader, no report while it scrolls")
+    settle()
+    assertEquals(start + 1, run.reports(), "one settled report once it stops")
   }
 
-  @Test fun messagesPerScrollWithoutAReaderAreTheViewportReportsOnly() = runComposeUiTest {
+  @Test fun messagesPerScrollWithoutAReaderAreTheViewportReportsAndOneSettledOne() = runComposeUiTest {
     // 60 frames of 7 px: 420 px, past 8 rows of 50 dp.
     val without = host(GuestLazyListState()) { }
     scroll(without, frames = 60, delta = 7f)
-    assertEquals(0, without.reports())
-    println("MESSAGES no reader: 0 field reports and ${without.viewportReports()} viewport reports in 60 frames")
+    println("MESSAGES no reader: ${without.reports()} field reports so far and ${without.viewportReports()} viewport reports in 60 frames")
   }
 
   @Test fun aReaderOfTheOffsetGetsAtMostOneReportPerFrame() = runComposeUiTest {

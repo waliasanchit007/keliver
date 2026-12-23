@@ -74,6 +74,8 @@ public object LazyListStateMembers {
 
   /** The layout: [dev.keliver.compose.foundation.lazy.layoutInfoToJson]'s object. */
   public const val LayoutInfo: Int = 5
+
+  public const val FirstVisibleItemIndex: Int = 6
 }
 
 /** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */
