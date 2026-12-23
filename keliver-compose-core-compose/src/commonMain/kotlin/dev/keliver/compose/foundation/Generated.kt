@@ -10,6 +10,7 @@ import dev.keliver.compose.core.compose.GenBorder1Impl
 import dev.keliver.compose.core.compose.GenBorder2Impl
 import dev.keliver.compose.core.compose.GenBorder3Impl
 import dev.keliver.compose.core.compose.GenClickable1Impl
+import dev.keliver.compose.core.compose.GenClickable2Impl
 import dev.keliver.compose.core.compose.GenFocusGroup1Impl
 import dev.keliver.compose.core.compose.GenFocusable1Impl
 import dev.keliver.compose.core.compose.GenHorizontalScroll1Impl
@@ -82,20 +83,15 @@ public fun dev.keliver.compose.ui.Modifier.border(
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.clickable(
   enabled: kotlin.Boolean = true,
-  onClick: () -> kotlin.Unit,
-): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClick = handle) })
-}
-@Deprecated("Keliver: 'onClickLabel': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-public fun dev.keliver.compose.ui.Modifier.clickable(
-  enabled: kotlin.Boolean = true,
   onClickLabel: kotlin.String? = null,
   role: dev.keliver.compose.ui.semantics.Role? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   onClick: () -> kotlin.Unit,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'onClickLabel': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = handle) })
+}
+/** Configure component to receive clicks via input or accessibility "click" event. */
+@androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.clickable(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource?,
   indication: dev.keliver.compose.foundation.Indication?,
@@ -103,8 +99,9 @@ public fun dev.keliver.compose.ui.Modifier.clickable(
   onClickLabel: kotlin.String? = null,
   role: dev.keliver.compose.ui.semantics.Role? = null,
   onClick: () -> kotlin.Unit,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable2Impl(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = handle) })
+}
 /** Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.horizontalScroll(
@@ -213,9 +210,6 @@ public fun dev.keliver.compose.ui.Modifier.focusGroup(
 ): dev.keliver.compose.ui.Modifier {
   return then(GenFocusGroup1Impl)
 }
-/** Placeholder: Compose's `Indication` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class Indication private constructor()
-
 /** Placeholder: Compose's `OverscrollEffect` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class OverscrollEffect private constructor()
 

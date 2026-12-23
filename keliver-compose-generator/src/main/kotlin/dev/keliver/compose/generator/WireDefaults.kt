@@ -84,7 +84,7 @@ internal fun modifierProps(m: Plan.Generated): List<Triple<String, String, Strin
           p.type.nullable && p.defaultText == "null" -> "null"
           else -> null
         }
-        add(Triple(p.name, TypeMap.wireType(p.type, false), literal))
+        add(Triple(p.name, TypeMap.wireType(p.type, literal == "null"), literal))
         if (c.defaultCase == DefaultCase.EXPRESSION) add(Triple("${p.name}IsDefault", "kotlin.Boolean", null))
       }
       ParamKind.EVENT -> add(Triple(p.name, "kotlin.Int", null))

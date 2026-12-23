@@ -302,6 +302,19 @@ object TypeMap {
   /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
   val droppedParams: MutableSet<String> = sortedSetOf()
 
+  /**
+   * Design §46: `<declaration spec>#<parameter>` to the host expression the renderer passes for a parameter that stays in the guest's
+   * signature but is not on the wire ([ParamKind.CONST]): `interactionSource` (the host makes its own) and `indication` (always null: no ripple).
+   * Reset by every run.
+   */
+  val hostConstants: MutableMap<String, String> = sortedMapOf()
+
+  private val nullableModifierTypes = setOf("kotlin.String", "androidx.compose.ui.semantics.Role")
+
+  /** Design §46: a modifier's `String?` or `Role?` parameter whose Compose default is `null` (`onClickLabel`, `role`) crosses as a nullable property with `= null`. */
+  fun modifierNullableNull(decl: DeclInfo, p: ParamInfo): Boolean =
+    decl.kind != DeclKind.WIDGET && p.type.nullable && p.hasDefault && p.defaultText == "null" && p.type.fq in nullableModifierTypes && p.type.args.isEmpty()
+
   /** The declarations of the config's `reconcileStringValue`: they carry `value.answered` (the guest's acknowledgement). Reset by every run. */
   val reconciled: MutableSet<String> = sortedSetOf()
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
@@ -325,7 +338,14 @@ object TypeMap {
    * Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. `Density` (MS4-51b) is
    * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37).
    */
-  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Density")
+  val handWritten: Set<String> = setOf(
+    "androidx.compose.ui.unit.IntSize",
+    "androidx.compose.ui.unit.IntOffset",
+    "androidx.compose.ui.unit.Density",
+    // Design §46: constructible in the guest (`MutableInteractionSource()`), accepted by a click and left to the host's own.
+    "androidx.compose.foundation.interaction.MutableInteractionSource",
+    "androidx.compose.foundation.Indication",
+  )
 
   /** Parameter types an animated reference can stand for (`animate*AsState`, Gate B-e). */
   val animatable: Set<String> = setOf("kotlin.Float", "androidx.compose.ui.unit.Dp", "androidx.compose.ui.graphics.Color")
@@ -337,7 +357,7 @@ object TypeMap {
  * (design §16). DROP: left out of the stub (kept in an ERROR overload). BLOCK: makes the whole
  * declaration an ERROR stub.
  */
-enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK }
+enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK, CONST }
 
 /**
  * What a SLOT parameter's lambda takes (MS4-09), beyond the children it carries:
@@ -462,6 +482,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val defaultProblem = p.defaultText?.takeIf { p.hasDefault && !isLiteralDefault(it) }?.let(unsupportedDefault)
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
+    // Design §46: in the guest's signature, never on the wire; the host passes the config's constant.
+    "${decl.spec}#${p.name}" in TypeMap.hostConstants -> ParamKind.CONST
     // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the
     // guest has not got, with values it cannot read), or one the config leaves out: Compose's default applies on the host. A
     // presence split (MS4-08) would let a guest pass its own.
@@ -494,7 +516,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).
     // MS4-20c (§36.2): ...except a generic spec (`animateItem`'s `FiniteAnimationSpec<Float>?`) whose default is not null: its wire
     // class can say "explicitly null" ([TypeMap.modifierExplicitNull]), so the property stays non-null.
-    TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault && !TypeMap.modifierExplicitNull(decl, p) -> ParamKind.DROP
+    TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault && !TypeMap.modifierExplicitNull(decl, p) && !TypeMap.modifierNullableNull(decl, p) -> ParamKind.DROP
     defaultProblem != null -> ParamKind.DROP
     // MS4-17: a parameter the config leaves out (its default depends on other parameters: `contentPadding`).
     p.hasDefault && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> ParamKind.DROP

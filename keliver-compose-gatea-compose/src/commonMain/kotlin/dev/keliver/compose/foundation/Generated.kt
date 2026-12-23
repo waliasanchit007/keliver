@@ -67,18 +67,20 @@ public fun dev.keliver.compose.ui.Modifier.border(
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.clickable(
   enabled: kotlin.Boolean = true,
+  onClickLabel: kotlin.String? = null,
+  role: dev.keliver.compose.ui.semantics.Role? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClick = handle) })
+  return then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenClickable1Impl(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = handle) })
 }
-@Deprecated("Keliver: 'onClickLabel': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.clickable(
   enabled: kotlin.Boolean = true,
   onClickLabel: kotlin.String? = null,
   role: dev.keliver.compose.ui.semantics.Role? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   onClick: () -> kotlin.Unit,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'onClickLabel': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 @Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.clickable(
@@ -191,9 +193,6 @@ public fun Image(
     modifier = split.modifier,
   )
 }
-
-/** Placeholder: Compose's `Indication` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class Indication private constructor()
 
 /** Placeholder: Compose's `OverscrollEffect` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class OverscrollEffect private constructor()

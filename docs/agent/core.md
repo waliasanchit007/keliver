@@ -6,7 +6,7 @@ Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, an
 
 **Depend on:** `dev.keliver:keliver-compose-core-compose`. Always present.
 
-Widgets: 101 (overloads: 125). Modifiers: 55 (overloads: 75). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 101 (overloads: 125). Modifiers: 55 (overloads: 79). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
@@ -182,7 +182,8 @@ Widgets: 101 (overloads: 125). Modifiers: 55 (overloads: 75). Write them exactly
 - `Modifier.border(border: BorderStroke, shape: Shape = RectangleShape)` — Modify element to add border with appearance specified with a border and a shape and clip it.
 - `Modifier.border(width: Dp, brush: Brush, shape: Shape)` — Modify element to add border with appearance specified with a width, a brush and a shape and clip it.
 - `Modifier.border(width: Dp, color: Color, shape: Shape = RectangleShape)` — Modify element to add border with appearance specified with a width, a color and a shape and clip it.
-- `Modifier.clickable(enabled: Boolean = true, onClickLabel: unsupported = null (leave it out), role: unsupported = null (leave it out), interactionSource: unsupported = null (leave it out), onClick: () -> Unit)` — Configure component to receive clicks via input or accessibility "click" event.
+- `Modifier.clickable(enabled: Boolean = true, onClickLabel: String? = null, role: Role? = null, interactionSource: mutableInteractionSource? = null, onClick: () -> Unit)` — Configure component to receive clicks via input or accessibility "click" event.
+- `Modifier.clickable(interactionSource: mutableInteractionSource?, indication: indication?, enabled: Boolean = true, onClickLabel: String? = null, role: Role? = null, onClick: () -> Unit)` — Configure component to receive clicks via input or accessibility "click" event.
 - `Modifier.focusGroup()` — Creates a focus group or marks this component as a focus group.
 - `Modifier.focusable(enabled: Boolean = true, interactionSource: unsupported = null (leave it out))` — Configure component to be focusable via focus system or accessibility "focus" event.
 - `Modifier.horizontalScroll(state: ScrollState, enabled: Boolean = true, flingBehavior: unsupported = null (leave it out), reverseScrolling: Boolean = false)` — Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow.
@@ -247,10 +248,13 @@ Widgets: 101 (overloads: 125). Modifiers: 55 (overloads: 75). Write them exactly
 
 ### `import dev.keliver.compose.foundation.selection.*`
 
-- `Modifier.selectable(selected: Boolean, enabled: Boolean = true, role: unsupported = null (leave it out), interactionSource: unsupported = null (leave it out), onClick: () -> Unit)` — Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time.
+- `Modifier.selectable(selected: Boolean, enabled: Boolean = true, role: Role? = null, interactionSource: mutableInteractionSource? = null, onClick: () -> Unit)` — Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time.
+- `Modifier.selectable(selected: Boolean, interactionSource: mutableInteractionSource?, indication: indication?, enabled: Boolean = true, role: Role? = null, onClick: () -> Unit)` — Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time.
 - `Modifier.selectableGroup()` — Use this modifier to group a list of selectable items like Tabs or RadioButtons together for accessibility purpose.
-- `Modifier.toggleable(value: Boolean, enabled: Boolean = true, role: unsupported = null (leave it out), interactionSource: unsupported = null (leave it out), onValueChange: (Boolean) -> Unit)` — Configure component to make it toggleable via input and accessibility events This overload will use the Indication from LocalIndication.
-- `Modifier.triStateToggleable(state: ToggleableState, enabled: Boolean = true, role: unsupported = null (leave it out), interactionSource: unsupported = null (leave it out), onClick: () -> Unit)` — Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate.
+- `Modifier.toggleable(value: Boolean, enabled: Boolean = true, role: Role? = null, interactionSource: mutableInteractionSource? = null, onValueChange: (Boolean) -> Unit)` — Configure component to make it toggleable via input and accessibility events This overload will use the Indication from LocalIndication.
+- `Modifier.toggleable(value: Boolean, interactionSource: mutableInteractionSource?, indication: indication?, enabled: Boolean = true, role: Role? = null, onValueChange: (Boolean) -> Unit)` — Configure component to make it toggleable via input and accessibility events.
+- `Modifier.triStateToggleable(state: ToggleableState, enabled: Boolean = true, role: Role? = null, interactionSource: mutableInteractionSource? = null, onClick: () -> Unit)` — Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate.
+- `Modifier.triStateToggleable(state: ToggleableState, interactionSource: mutableInteractionSource?, indication: indication?, enabled: Boolean = true, role: Role? = null, onClick: () -> Unit)` — Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate.
 
 ### `import dev.keliver.compose.material3.carousel.*`
 

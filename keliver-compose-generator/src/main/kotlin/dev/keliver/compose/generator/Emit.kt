@@ -1551,7 +1551,7 @@ class Emitter(
           args += "$n"
         }
         ParamKind.VALUE -> {
-          val conv = if (TypeMap.isPrimitive(t)) "" else "." + hostConversion(t)
+          val conv = if (TypeMap.isPrimitive(t)) "" else (if (t.nullable) "?." else ".") + hostConversion(t)
           // The guest's animated reference (`animate*AsState`) runs here, as the real one (Gate B-e).
           val anim = if (c in animated) ".animated(pending, \"$n\")" else ""
           if (t.fq in TypeMap.callRecord) {
@@ -1572,6 +1572,8 @@ class Emitter(
           }
           args += "$n = $n"
         }
+        // Design §46: Compose's parameter, which the guest accepted and the host answers with its own (`interactionSource`, no `indication`).
+        ParamKind.CONST -> args += "$n = ${TypeMap.hostConstants.getValue("${d.spec}#$n")}"
         ParamKind.EVENT -> {
           locals += "val handle = e.$n"
           val arg = t.functionParams.singleOrNull()

@@ -681,6 +681,8 @@ public data class GenBorder3(
 @Modifier(20)
 public data class GenClickable1(
   val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
   @NotData val onClick: kotlin.Int,
 )
 
@@ -689,6 +691,8 @@ public data class GenClickable1(
 @Modifier(26)
 public data class GenClickable2(
   val enabled: kotlin.Boolean = true,
+  val onClickLabel: kotlin.String? = null,
+  @NotData val role: dev.keliver.compose.ui.semantics.Role? = null,
   @NotData val onClick: kotlin.Int,
 )
 

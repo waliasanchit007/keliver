@@ -72,6 +72,7 @@ fun loadConfig(file: File): Config {
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     objectSupertypes = strings("objectSupertypes"),
     dropParams = strings("dropParams"),
+    hostConstants = o["hostConstants"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
@@ -336,6 +337,8 @@ fun generate(
   TypeMap.perFrameEnabled = config.perFrameBindings
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
+  TypeMap.hostConstants.clear()
+  TypeMap.hostConstants += config.hostConstants
   TypeMap.reconciled.clear()
   TypeMap.reconciled += config.reconcileStringValue
   TypeMap.handWrittenRemote.clear()

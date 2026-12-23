@@ -218,6 +218,7 @@ import dev.keliver.compose.ui.layout.onGloballyPositioned
 import dev.keliver.compose.ui.layout.onPlaced
 import dev.keliver.compose.ui.layout.onSizeChanged
 import dev.keliver.compose.ui.layout.onVisibilityChanged
+import dev.keliver.compose.ui.semantics.Role
 import dev.keliver.compose.ui.state.ToggleableState
 import dev.keliver.compose.ui.text.font.FontFamily
 import dev.keliver.compose.ui.text.font.FontStyle
@@ -790,7 +791,7 @@ private fun S111() {
 
 @Composable
 private fun S112() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = false, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = false, enabled = false, role = Role.Button, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -805,7 +806,7 @@ private fun S114() {
 
 @Composable
 private fun S115() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = false, enabled = false, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = false, enabled = false, role = Role.Button, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -815,7 +816,7 @@ private fun S116() {
 
 @Composable
 private fun S117() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, enabled = false, role = Role.Button, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -925,7 +926,7 @@ private fun S138() {
 
 @Composable
 private fun S139() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(enabled = false, onClickLabel = "Sample", role = Role.Button, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable

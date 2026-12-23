@@ -175,6 +175,7 @@ import dev.keliver.compose.core.modifier.GenBoxScopeMatchParentSize1
 import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskBorder1
 import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskClip1
 import dev.keliver.compose.core.modifier.GenClickable1
+import dev.keliver.compose.core.modifier.GenClickable2
 import dev.keliver.compose.core.modifier.GenClip1
 import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
 import dev.keliver.compose.core.modifier.GenColumnScopeWeight1
@@ -221,13 +222,16 @@ import dev.keliver.compose.core.modifier.GenRowScopeWeight1
 import dev.keliver.compose.core.modifier.GenScale1
 import dev.keliver.compose.core.modifier.GenScale2
 import dev.keliver.compose.core.modifier.GenSelectable1
+import dev.keliver.compose.core.modifier.GenSelectable2
 import dev.keliver.compose.core.modifier.GenSelectableGroup1
 import dev.keliver.compose.core.modifier.GenShadow1
 import dev.keliver.compose.core.modifier.GenSize1
 import dev.keliver.compose.core.modifier.GenSize2
 import dev.keliver.compose.core.modifier.GenSizeIn1
 import dev.keliver.compose.core.modifier.GenToggleable1
+import dev.keliver.compose.core.modifier.GenToggleable2
 import dev.keliver.compose.core.modifier.GenTriStateToggleable1
+import dev.keliver.compose.core.modifier.GenTriStateToggleable2
 import dev.keliver.compose.core.modifier.GenVerticalScroll1
 import dev.keliver.compose.core.modifier.GenWidth1
 import dev.keliver.compose.core.modifier.GenWidth2
@@ -6241,6 +6245,9 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenSelectableGroup1(value: @Composable (Modifier) -> Unit, modifier: GenSelectableGroup1) {}
   override fun GenToggleable1(value: @Composable (Modifier) -> Unit, modifier: GenToggleable1) {}
   override fun GenTriStateToggleable1(value: @Composable (Modifier) -> Unit, modifier: GenTriStateToggleable1) {}
+  override fun GenSelectable2(value: @Composable (Modifier) -> Unit, modifier: GenSelectable2) {}
+  override fun GenToggleable2(value: @Composable (Modifier) -> Unit, modifier: GenToggleable2) {}
+  override fun GenTriStateToggleable2(value: @Composable (Modifier) -> Unit, modifier: GenTriStateToggleable2) {}
   override fun GenFocusable1(value: @Composable (Modifier) -> Unit, modifier: GenFocusable1) {}
   override fun GenPadding1(value: @Composable (Modifier) -> Unit, modifier: GenPadding1) {}
   override fun GenPadding2(value: @Composable (Modifier) -> Unit, modifier: GenPadding2) {}
@@ -6259,6 +6266,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenBorder2(value: @Composable (Modifier) -> Unit, modifier: GenBorder2) {}
   override fun GenBorder3(value: @Composable (Modifier) -> Unit, modifier: GenBorder3) {}
   override fun GenClickable1(value: @Composable (Modifier) -> Unit, modifier: GenClickable1) {}
+  override fun GenClickable2(value: @Composable (Modifier) -> Unit, modifier: GenClickable2) {}
   override fun GenHorizontalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenHorizontalScroll1) {}
   override fun GenVerticalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenVerticalScroll1) {}
   override fun GenClip1(value: @Composable (Modifier) -> Unit, modifier: GenClip1) {}
@@ -6345,10 +6353,13 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.width(intrinsicSize = intrinsicSize) }
         is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.height(intrinsicSize = intrinsicSize) }
         is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) }
-        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val handle = e.onClick; m.selectable(selected = selected, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val role = e.role?.toCompose(); val handle = e.onClick; m.selectable(selected = selected, enabled = enabled, role = role, interactionSource = null, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenSelectableGroup1 -> m.selectableGroup()
-        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val handle = e.onValueChange; m.toggleable(value = value, enabled = enabled, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val handle = e.onClick; m.triStateToggleable(state = state, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val role = e.role?.toCompose(); val handle = e.onValueChange; m.toggleable(value = value, enabled = enabled, role = role, interactionSource = null, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val role = e.role?.toCompose(); val handle = e.onClick; m.triStateToggleable(state = state, enabled = enabled, role = role, interactionSource = null, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenSelectable2 -> run { val selected = e.selected; val enabled = e.enabled; val role = e.role?.toCompose(); val handle = e.onClick; m.selectable(selected = selected, interactionSource = null, indication = null, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenToggleable2 -> run { val value = e.value; val enabled = e.enabled; val role = e.role?.toCompose(); val handle = e.onValueChange; m.toggleable(value = value, interactionSource = null, indication = null, enabled = enabled, role = role, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenTriStateToggleable2 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val role = e.role?.toCompose(); val handle = e.onClick; m.triStateToggleable(state = state, interactionSource = null, indication = null, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenFocusable1 -> run { val enabled = e.enabled; m.focusable(enabled = enabled) }
         is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); m.padding(all = all) }
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); m.padding(horizontal = horizontal, vertical = vertical) }
@@ -6366,7 +6377,8 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, color = color, shape = shape) }
         is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.border(border = border, shape = shape) }
         is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, brush = brush, shape = shape) }
-        is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
+        is GenClickable1 -> run { val enabled = e.enabled; val onClickLabel = e.onClickLabel; val role = e.role?.toCompose(); val handle = e.onClick; m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, interactionSource = null, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
+        is GenClickable2 -> run { val enabled = e.enabled; val onClickLabel = e.onClickLabel; val role = e.role?.toCompose(); val handle = e.onClick; m.clickable(interactionSource = null, indication = null, enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); m.clip(shape = shape) }
@@ -6440,9 +6452,9 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxSize(fraction = fraction) } }
       e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxWidth(fraction = fraction) } }
       e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxHeight(fraction = fraction) } }
-      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
-      e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
-      e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec?.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec?.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec?.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+      e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec?.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec?.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec?.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+      e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec?.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec?.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec?.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
       else -> ScopedModifiers.apply(e, scope, m)
     }
   }

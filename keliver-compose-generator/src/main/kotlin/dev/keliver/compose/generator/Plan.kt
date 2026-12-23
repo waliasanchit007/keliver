@@ -146,6 +146,11 @@ class Config(
    */
   val dropParams: List<String> = emptyList(),
   /**
+   * Design §46: `<declaration spec>#<parameter>` to the Kotlin expression the host passes for a parameter that stays in the guest's function
+   * (Compose's own signature) but never crosses: `interactionSource` (the host owns its press state) and `indication` (always null in the guest).
+   */
+  val hostConstants: Map<String, String> = emptyMap(),
+  /**
    * MS4-18 remainder (design §32): `<declaration spec>#<parameter>` (a widget) or `<pkg>.<Owner>.<factory>#<parameter>` (a `*Defaults`
    * factory) whose default is a design token of the theme (`NavigationDrawerTokens.ActiveIndicatorShape.value`, internal to Compose).
    * The default is written as the public theme value the token stands for (`MaterialTheme.shapes.…`, `CircleShape`,

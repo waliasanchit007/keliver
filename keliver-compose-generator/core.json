@@ -353,6 +353,20 @@
     "androidx.compose.material3.WideNavigationRailState|initialValue=currentValue",
     "androidx.compose.material3.carousel.CarouselState|initialItem=currentItem"
   ],
+  "hostConstants": {
+    "androidx.compose.foundation.clickable(enabled,onClickLabel,role,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)#indication": "null",
+    "androidx.compose.foundation.selection.selectable(selected,enabled,role,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.selectable(selected,interactionSource,indication,enabled,role,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.selectable(selected,interactionSource,indication,enabled,role,onClick)#indication": "null",
+    "androidx.compose.foundation.selection.toggleable(value,enabled,role,interactionSource,onValueChange)#interactionSource": "null",
+    "androidx.compose.foundation.selection.toggleable(value,interactionSource,indication,enabled,role,onValueChange)#interactionSource": "null",
+    "androidx.compose.foundation.selection.toggleable(value,interactionSource,indication,enabled,role,onValueChange)#indication": "null",
+    "androidx.compose.foundation.selection.triStateToggleable(state,enabled,role,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.triStateToggleable(state,interactionSource,indication,enabled,role,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.triStateToggleable(state,interactionSource,indication,enabled,role,onClick)#indication": "null"
+  },
   "dropParams": [
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
     "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
