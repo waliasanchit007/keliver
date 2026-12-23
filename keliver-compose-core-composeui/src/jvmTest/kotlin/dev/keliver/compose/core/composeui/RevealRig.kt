@@ -75,6 +75,8 @@ internal class RevealRig(
   val revealBackOnly: Boolean = false,
   /** No back local at all: main's container, given no dispatcher ([back] is then only what a test reads). */
   val noBackLocal: Boolean = false,
+  /** Locals the host provides around the container besides the back dispatcher (a decorator, a probe). */
+  val hostLocals: List<androidx.compose.runtime.ProvidedValue<*>> = emptyList(),
 ) {
   val bridge = GuestBackBridge(back)
   val host = KindGuestHost(if (guestBackHandler) bridge else null)
@@ -118,7 +120,7 @@ internal class RevealRig(
         revealBackOnly -> LocalRevealBackDispatcher provides back
         else -> LocalHostBackDispatcher provides back
       }
-      CompositionLocalProvider(backLocal) { if (present) host.root.Render(null) }
+      CompositionLocalProvider(backLocal, *hostLocals.toTypedArray()) { if (present) host.root.Render(null) }
     }
     sync(test)
   }

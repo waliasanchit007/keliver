@@ -49,7 +49,7 @@ class KindReviewTest {
 
     override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) = boom()
 
-    override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) = boom()
+    override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) = boom()
 
     override fun parked(kind: KeliverNavKind<*, *>) = boom()
 

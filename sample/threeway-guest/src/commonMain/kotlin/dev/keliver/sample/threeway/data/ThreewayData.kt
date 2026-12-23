@@ -45,6 +45,12 @@ public fun parseItems(body: String): ItemsPage = json.decodeFromString(ItemsPage
  */
 public interface ThreewayApi {
   public suspend fun items(size: String, seq: Int): ItemsPage
+
+  /**
+   * NF5 B5's `detailfetch`: one item by id (`GET /item?id=N`, the fixture's same fixed delay), for a detail that
+   * loads its data after the tap. Only a form that runs the arm implements it.
+   */
+  public suspend fun item(id: Int): Item = error("this form has no item(id)")
 }
 
 /**
@@ -71,6 +77,13 @@ public interface ThreewayMarks {
    * the native and web forms do not implement it. Off as shipped.
    */
   public val variedDetail: Boolean get() = false
+
+  /**
+   * NF5 B5's `detailfetch`: the detail shows a loading look at the tap and loads its item by id
+   * ([ThreewayApi.item]) after it, instead of taking it from the list's data. Native and the core
+   * guest; the prototype's stacks do not implement it. Off as shipped.
+   */
+  public val detailFetch: Boolean get() = false
 
   public fun now(): Long
 

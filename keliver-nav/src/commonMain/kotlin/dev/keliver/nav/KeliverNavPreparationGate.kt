@@ -78,7 +78,7 @@ public enum class KeliverNavDropReason {
   /** [KeliverNavController.discardAll] when the app went to the background ([KeliverNavDiscardReason.Background]). */
   Background,
 
-  /** A call took more than twice the limit: the kind is not prepared again this session ([KeliverNavListener.prepareTooSlow]). */
+  /** A call took more than twice the limit ([KeliverNavListener.prepareTooSlow]); a second preparation in a row that does so marks the kind for the session. */
   TooSlow,
 
   /** The park check found a coroutine of the visit still running, so the parked entry was not kept. */
@@ -108,8 +108,15 @@ public interface KeliverNavListener {
    */
   public fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) {}
 
-  /** Call [callIndex] of [kind] took [millis] ms, more than twice the limit: [kind] is opened inline for the rest of the session. */
-  public fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long) {}
+  /**
+   * Call [callIndex] of [kind] took [millis] ms, more than twice the limit. Reported for EVERY such call. One slow
+   * preparation does not stop the kind: its unfinished entry is dropped (a finished one is kept) and the kind is
+   * prepared again under the usual policy (at the next quiet period); only two preparations in a row with a slow call
+   * mark it. [marked] is true for the call that completes the mark: two preparations of [kind] in a row had a call over
+   * twice the limit, so [kind] is opened inline for the rest of the session. True at most once per kind; a call with
+   * [marked] false is "slow once".
+   */
+  public fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) {}
 
   /** [kind]'s entry was popped and kept, ready to be bound again. */
   public fun parked(kind: KeliverNavKind<*, *>) {}

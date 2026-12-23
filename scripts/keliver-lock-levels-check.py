@@ -14,7 +14,8 @@ than the base's level, so an addition that shares its level with what the base a
 
 A head whose level is LOWER than the base's is passed only as a pre-freeze reset (the lock deleted and
 regenerated, a release step): the head must be at level 1 with every `since` (and wire field) 1, which is what a
-regeneration writes, and the base lock must not be frozen (`"frozen": true`); any other lower level is refused.
+regeneration writes, and the base lock must not be frozen (`"frozen": true`); any other lower level is refused. The extras lock has no frozen flag: once the base holds its frozen copy
+(src/test/resources/product-0.5.0/core-extras.lock.json) a lower level is refused as well.
 (A local run on a branch that has not merged the base can look like a reset; merge the base first.)
 
     python3 scripts/keliver-lock-levels-check.py --base <git ref or sha> [--dir keliver-compose-generator]
@@ -62,8 +63,11 @@ def collect_since(node, path, out, in_wire=False):
             collect_since(value, here, out, key == "wire")
 
 
-def check_file(base, path):
-    """Returns (problems, note) for one lock file."""
+FROZEN_COPY_DIR = os.path.join("src", "test", "resources", "product-0.5.0")
+
+
+def check_file(base, path, copy_dir=None):
+    """Returns (problems, note) for one lock file. `copy_dir` is where the freeze's copies live."""
     with open(path) as f:
         head = json.load(f)
     old = base_text(base, path)
@@ -76,6 +80,9 @@ def check_file(base, path):
     if head_level < base_level:
         if old.get("frozen") is True:
             return [f"{path}: level {head_level} < the base's {base_level}, but the base lock is frozen: a frozen lock is never reset"], None
+        # The extras lock has no frozen flag, so its freeze is the copy: once the base holds the frozen copy, no reset.
+        if copy_dir and base_text(base, os.path.join(copy_dir, os.path.basename(path))) is not None:
+            return [f"{path}: level {head_level} < the base's {base_level}, but the base already holds the frozen copy {os.path.join(copy_dir, os.path.basename(path))}: a frozen lock is never reset"], None
         stale = []
         collect_since(head, [], stale)
         other = [(w, v) for w, v in stale if v != 1]
@@ -99,7 +106,7 @@ def main():
         return 2
     failed = False
     for path in files:
-        problems, note = check_file(args.base, path)
+        problems, note = check_file(args.base, path, os.path.join(args.dir, FROZEN_COPY_DIR))
         if note:
             print(f"  {path}: {note}")
         for p in problems[:10]:
