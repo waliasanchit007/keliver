@@ -262,7 +262,7 @@ class LockBuilder(
       // never sends it, and the schema declares it without a default (U67, the synthetic half). Refused here.
       // §45.8: a list's report event (`content.scroll`) is the one allowed: an event is a nullable lambda the host sets only when the
       // bundle sends it, so an older bundle leaves it null and the host reports nothing (no host property without a default).
-      val refusedSynthetic = newSynthetic.filter { !it.endsWith(".scroll") }
+      val refusedSynthetic = newSynthetic.filter { it != "content.scroll" }
       if (refusedSynthetic.isNotEmpty()) {
         lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${refusedSynthetic.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
       }

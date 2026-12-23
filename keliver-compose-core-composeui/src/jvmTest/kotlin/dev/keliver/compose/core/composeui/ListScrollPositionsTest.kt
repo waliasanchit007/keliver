@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -47,6 +49,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -251,6 +254,46 @@ class ListScrollPositionsTest {
     assertEquals(-130f, consumed, 0.5f)
     assertEquals(0, run.real().firstVisibleItemIndex)
     assertEquals(0, guest.firstVisibleItemIndex)
+  }
+
+  @Test fun derivedStateOfAndSnapshotFlowReadersFollowTheHost() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    var shadow = false
+    val flowed = mutableListOf<Int>()
+    var scrolling = false
+    val run = host(guest) {
+      val derived = remember { derivedStateOf { it.firstVisibleItemScrollOffset > 0 || it.firstVisibleItemIndex > 0 } }
+      shadow = derived.value
+      LaunchedEffect(Unit) { snapshotFlow { it.firstVisibleItemIndex }.collect { i -> flowed += i } }
+      scrolling = it.isScrollInProgress
+    }
+    settle()
+    assertEquals(false, shadow)
+    scroll(run, frames = 6, delta = 20f)
+    assertTrue(shadow)
+    assertEquals(run.real().firstVisibleItemIndex, flowed.last())
+    // A real scroll session (held open): in progress on the host, then on the guest.
+    lateinit var scope: CoroutineScope
+    val release = CompletableDeferred<Unit>()
+    val second = host(guest) {
+      scope = rememberCoroutineScope()
+      scrolling = it.isScrollInProgress
+    }
+    runOnIdle { scope.launch { second.real().scroll { scrollBy(10f); release.await() } } }
+    waitForIdle()
+    assertTrue(scrolling, "the host is scrolling")
+    runOnIdle { release.complete(Unit) }
+    waitForIdle()
+    assertEquals(false, scrolling)
+  }
+
+  @Test fun explicitKeysComeBackInTheLayout() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    guest.itemKeyOf = { "item-$it" }
+    var keys = emptyList<Any>()
+    host(guest) { keys = it.layoutInfo.visibleItemsInfo.map { item -> item.key } }
+    settle()
+    assertEquals(listOf<Any>("item-0", "item-1", "item-2", "item-3"), keys)
   }
 
   @Test fun aListNobodyReadsReportsNothingAndSendsTheWireItAlwaysDid() = runComposeUiTest {
