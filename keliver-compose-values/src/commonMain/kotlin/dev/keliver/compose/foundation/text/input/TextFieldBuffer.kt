@@ -115,6 +115,7 @@ public class TextFieldBuffer internal constructor(
   private fun contentEquals(other: CharSequence): Boolean = text.length == other.length && text.toString() == other.toString()
 
   private fun replaceRange(start: Int, end: Int, replacement: String) {
+    // Compose 1.12.2 does not check this range at all (it clamps or garbles); the guest refuses, loudly (design §45.2).
     if (start < 0 || end > length) throw IndexOutOfBoundsException("Expected start=$start and end=$end in [0, $length]")
     text.deleteRange(start, end)
     text.insert(start, replacement)

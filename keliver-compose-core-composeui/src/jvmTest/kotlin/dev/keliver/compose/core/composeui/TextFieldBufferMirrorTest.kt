@@ -65,6 +65,13 @@ class TextFieldBufferMirrorTest {
     add(Op.Before(10))
     add(Op.After(-1))
     add(Op.After(9))
+    // Out of range: Compose refuses, and the guest must refuse with the same exception type.
+    add(Op.SetSelection(0, 11))
+    add(Op.SetSelection(-1, 3))
+    add(Op.Before(-1))
+    add(Op.Before(11))
+    add(Op.After(-2))
+    add(Op.After(10))
     add(Op.AtEnd)
     add(Op.All)
   }
@@ -133,6 +140,23 @@ class TextFieldBufferMirrorTest {
     }
     // Guard the table itself: it must keep covering what the review found (reversed, insertion at the start, overlap with the end).
     assertEquals(selections.size * ops().size, cases)
+  }
+
+  /**
+   * KNOWN, DELIBERATE DIFFERENCE (loud, not silent). Compose 1.12.2 does NOT validate a replace range against the text: it throws
+   * nothing for `start < 0` or `end > length` (the `requirePrecondition(start >= 0)` in its GapBuffer is not reached through
+   * `TextFieldBuffer.replace`), it clamps or garbles instead: "abcdefghij".replace(-1, 2, "X") gives "Xcdefghij" with the cursor
+   * moved to 4, replace(5, 11, "X") gives "abcdeX", replace(11, 11, "X") appends. The guest refuses with IndexOutOfBoundsException,
+   * so a bad index fails in the guest's own test instead of editing the text to something nobody asked for. A screen that passes in
+   * the guest therefore also passes native; the reverse (a bad range that "works" natively) fails loudly in the guest.
+   */
+  @Test fun anOutOfRangeReplaceThrowsInTheGuestWhereComposeSilentlyGarbles() {
+    for ((s, e) in listOf(-1 to 2, 5 to 11, 11 to 11, 0 to 11, -1 to -1)) {
+      val real = runCompose(5 to 5, Op.Replace(s, e, "X"))
+      assertEquals(true, real.isSuccess, "Compose accepts replace($s, $e)")
+      val guest = runGuest(5 to 5, Op.Replace(s, e, "X"))
+      assertFailsWith<IndexOutOfBoundsException>("the guest refuses replace($s, $e)") { guest.getOrThrow() }
+    }
   }
 
   @Test fun theCasesTheReviewNamedAreInTheTable() {
