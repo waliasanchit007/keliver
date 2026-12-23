@@ -30,7 +30,7 @@ import androidx.compose.runtime.setValue
  * fires. If the guest learns on touch-down which screen the tap will open, it can compose that screen
  * in those 100 ms, hidden, and the tap only has to show it.
  *
- * [KeliverNavPreparation] is told what is about to open and what was cancelled; [KeliverPreparedStack]
+ * [KeliverNavPreparation] is told what is about to open and what was cancelled; [KeliverNavPreparedStack]
  * composes the prepared screen as a hidden entry of the retained stack's frame (the same path as
  * [KeliverNavHost], whose controller prepares with `KeliverNavController.prepare`), keyed by the
  * screen's key, so when the tap pushes that key the entry that is already composed becomes the top.
@@ -116,7 +116,7 @@ public class KeliverNavPreparation<K : Any> {
  */
 @ExperimentalKeliverNavApi
 @Composable
-public fun <K : Any> KeliverPreparedStack(
+public fun <K : Any> KeliverNavPreparedStack(
   keys: List<K>,
   preparation: KeliverNavPreparation<K>,
   frame: KeliverNavFrame,

@@ -17,7 +17,21 @@ final object dev.keliver.calls.composeui/GeneratedReplay { // dev.keliver.calls.
     final fun replay(kotlinx.serialization.json/JsonElement): kotlin/Any // dev.keliver.calls.composeui/GeneratedReplay.replay|replay(kotlinx.serialization.json.JsonElement){}[0]
 }
 
+final object dev.keliver.calls.composeui/ReplayContentColor { // dev.keliver.calls.composeui/ReplayContentColor|null[0]
+    final var active // dev.keliver.calls.composeui/ReplayContentColor.active|{}active[0]
+        final fun <get-active>(): kotlin/Boolean // dev.keliver.calls.composeui/ReplayContentColor.active.<get-active>|<get-active>(){}[0]
+        final fun <set-active>(kotlin/Boolean) // dev.keliver.calls.composeui/ReplayContentColor.active.<set-active>|<set-active>(kotlin.Boolean){}[0]
+    final var color // dev.keliver.calls.composeui/ReplayContentColor.color|{}color[0]
+        final fun <get-color>(): androidx.compose.ui.graphics/Color // dev.keliver.calls.composeui/ReplayContentColor.color.<get-color>|<get-color>(){}[0]
+        final fun <set-color>(androidx.compose.ui.graphics/Color) // dev.keliver.calls.composeui/ReplayContentColor.color.<set-color>|<set-color>(androidx.compose.ui.graphics.Color){}[0]
+
+    final inline fun <#A1: kotlin/Any?> provide(androidx.compose.ui.graphics/Color, kotlin/Function0<#A1>): #A1 // dev.keliver.calls.composeui/ReplayContentColor.provide|provide(androidx.compose.ui.graphics.Color;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+}
+
 final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.calls.composeui/ScopeReplayMismatches|null[0]
+    final const val REMEMBERED // dev.keliver.calls.composeui/ScopeReplayMismatches.REMEMBERED|{}REMEMBERED[0]
+        final fun <get-REMEMBERED>(): kotlin/Int // dev.keliver.calls.composeui/ScopeReplayMismatches.REMEMBERED.<get-REMEMBERED>|<get-REMEMBERED>(){}[0]
+
     final val skipped // dev.keliver.calls.composeui/ScopeReplayMismatches.skipped|{}skipped[0]
         final fun <get-skipped>(): kotlin.collections/Set<kotlin/String> // dev.keliver.calls.composeui/ScopeReplayMismatches.skipped.<get-skipped>|<get-skipped>(){}[0]
 
@@ -25,6 +39,7 @@ final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.
         final fun <get-sink>(): kotlin/Function1<kotlin/String, kotlin/Unit> // dev.keliver.calls.composeui/ScopeReplayMismatches.sink.<get-sink>|<get-sink>(){}[0]
         final fun <set-sink>(kotlin/Function1<kotlin/String, kotlin/Unit>) // dev.keliver.calls.composeui/ScopeReplayMismatches.sink.<set-sink>|<set-sink>(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
 
+    final fun failedBefore(kotlinx.serialization.json/JsonElement): kotlin/Boolean // dev.keliver.calls.composeui/ScopeReplayMismatches.failedBefore|failedBefore(kotlinx.serialization.json.JsonElement){}[0]
     final fun reset() // dev.keliver.calls.composeui/ScopeReplayMismatches.reset|reset(){}[0]
     final fun undecodable(kotlin/String, kotlinx.serialization.json/JsonElement, kotlin/Exception) // dev.keliver.calls.composeui/ScopeReplayMismatches.undecodable|undecodable(kotlin.String;kotlinx.serialization.json.JsonElement;kotlin.Exception){}[0]
     final fun unknownCommand(kotlin/String, kotlin/Int) // dev.keliver.calls.composeui/ScopeReplayMismatches.unknownCommand|unknownCommand(kotlin.String;kotlin.Int){}[0]
@@ -33,6 +48,7 @@ final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.
 
 final val dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop // dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop|#static{}dev_keliver_calls_composeui_api_ComposeApi$stableprop[0]
 final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop|#static{}dev_keliver_calls_composeui_GeneratedReplay$stableprop[0]
+final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop|#static{}dev_keliver_calls_composeui_ReplayContentColor$stableprop[0]
 final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop|#static{}dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop[0]
 
 final fun (androidx.compose.ui.graphics.drawscope/ContentDrawScope).dev.keliver.calls.composeui/replayContentDrawScope(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayContentDrawScope|replayContentDrawScope@androidx.compose.ui.graphics.drawscope.ContentDrawScope(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
@@ -43,4 +59,5 @@ final fun (androidx.compose.ui.graphics/Path).dev.keliver.calls.composeui/replay
 final fun (androidx.compose.ui.semantics/SemanticsPropertyReceiver).dev.keliver.calls.composeui/replaySemanticsPropertyReceiver(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replaySemanticsPropertyReceiver|replaySemanticsPropertyReceiver@androidx.compose.ui.semantics.SemanticsPropertyReceiver(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
 final fun dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter|dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter|dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(){}[0]
+final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ReplayContentColor$stableprop_getter|dev_keliver_calls_composeui_ReplayContentColor$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter|dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(){}[0]
