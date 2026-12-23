@@ -131,12 +131,12 @@ internal fun <R : Any> KindContent(
   env: KindEnv,
   composition: EntryComposition,
 ) {
-  val epoch = entry.epoch
-  val route = entry.route
+  val epoch = entry.contentEpoch
+  val route = entry.contentRoute
   val context = entry.locals
   val who = remember { Any() }
   SideEffect { composition.held.releaseIfArmed() }
-  if (entry.parkPending) SideEffect { controller.parkComposed(entry, who) }
+  if (entry.parkPending && route == null) SideEffect { controller.parkComposed(entry, who) }
   env.frame.EntryContent {
     env.stateHolder.SaveableStateProvider(entry.nav.id) {
       val body: @Composable () -> Unit = {
@@ -179,6 +179,16 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
         val ran = withFrameNanos { controller.runNextCall() }
         controller.settleOwnWrites()
         if (!ran) snapshotFlow { controller.gateOpen() }.first { it }
+      }
+    }
+  }
+  if (NavSpike.latePark) {
+    LaunchedEffect(controller) {
+      snapshotFlow { controller.lateParks.isNotEmpty() }.collect {
+        if (it) {
+          withFrameNanos { controller.writeLateParks() }
+          controller.settleOwnWrites()
+        }
       }
     }
   }

@@ -30,6 +30,15 @@ def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1Kit.kt'))
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1KitSections.kt'))
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1AnimRows.kt'))
+  // spike/bind-gap: the B5 kit's own guest app.
+  from(rootProject.file('sample/threeway-core-guest/src/jsMain/kotlin/dev/keliver/sample/threeway/core/CoreThreewayApp.kt')) {
+    // Flag `k`: the detail reads the number of ITS open, not the running count of taps (which a back changes too).
+    filter { line ->
+      line.replace('  val nav = remember { mutableStateOf(0) }', '  val nav = remember { mutableStateOf(0) }\n  val openNav = remember { mutableStateOf(0) }')
+        .replace('Env(marks, api, mode.fetch, nav, back)', "Env(marks, api, mode.fetch, if ('k' in dev.keliver.nav.entry.NavSpike.flags) openNav else nav, back)")
+        .replace('    controller.navigate(BenchRoute.Detail(item))', '    openNav.value = nav.value\n    controller.navigate(BenchRoute.Detail(item))')
+    }
+  }
   from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
   // sample/threeway-guest is built on the prototype's package until MS4-40 S3 repoints it; here it is the core group's.
   filter { line -> line.replace('dev.keliver.compose.gatea.compose.', 'dev.keliver.compose.core.compose.') }
@@ -64,6 +73,7 @@ kotlin {
         implementation projects.keliverComposeCoreCompose
         implementation projects.keliverComposeRootProtocolGuest
         implementation projects.keliverNav
+        implementation projects.keliverNavCoreFrame
         implementation projects.keliverTreehouse // serialization share: the real ChangesSinkService bridge
         implementation libs.zipline
         implementation libs.jetbrains.compose.runtime
@@ -173,6 +183,15 @@ tasks.register('profileQuickJs', JavaExec) {
   mainClass = 'dev.keliver.compose.bench.QuickJsProfileKt'
   def bundle = ziplineCompile.flatMap { it.outputDir }
   argumentProviders.add({ [savedBundle.present ? savedBundle.get() : bundle.get().asFile.path, outDir, profileArgs] } as CommandLineArgumentProvider)
+}
+
+// spike/bind-gap: -PcpuDir=<dir with one .cpuprofile> -Plaps=<n>.
+tasks.register('gapProfile', JavaExec) {
+  classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
+  mainClass = 'dev.keliver.compose.bench.GapProfileKt'
+  def dir = providers.gradleProperty('cpuDir').getOrElse('.')
+  def laps = providers.gradleProperty('laps').getOrElse('1')
+  argumentProviders.add({ [new File(dir).listFiles().findAll { it.name.endsWith('.cpuprofile') }.sort { it.lastModified() }.last().path, laps] } as CommandLineArgumentProvider)
 }
 
 // Summarise a Node .cpuprofile into shares by module and by function group.

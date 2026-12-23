@@ -67,6 +67,10 @@ internal class KindEntry<R : Any>(
   var route: Any? by mutableStateOf(null)
     internal set
 
+  /** spike/bind-gap: what the CONTENT is composed for; behind [route] and [epoch] by one frame after a pop (`p`). */
+  var contentRoute: Any? by mutableStateOf(null)
+  var contentEpoch: Int by mutableIntStateOf(1)
+
   /** Incremented in the same snapshot as every route change (prepare, bind, park): I14. */
   var epoch: Int by epochState
     internal set

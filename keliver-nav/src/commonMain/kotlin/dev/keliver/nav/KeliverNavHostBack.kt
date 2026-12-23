@@ -177,12 +177,13 @@ internal fun <T : Any> HostRetainedEntries(
   // goes back only to the one under the shown one, so it never shows a prepared entry and never
   // goes back to it; when the entry is pushed its group moves to the end (a move on the host, its
   // composition kept).
-  val entries = listOfNotNull(prepared) + kindAhead + window
-  val offset = entries.size - window.size
+  val after = dev.keliver.nav.entry.NavSpike.order
+  val entries = if (after) listOfNotNull(prepared) + window + kindAhead else listOfNotNull(prepared) + kindAhead + window
+  val offset = if (after) entries.size - window.size - kindAhead.size else entries.size - window.size
   val stack: @Composable () -> Unit = {
     for ((position, item) in entries.withIndex()) {
       val itemKey = keyOf(item)
-      val index = position - offset
+      val index = if (position - offset > window.lastIndex) -1 else position - offset
       // The host goes back to the entry it shows below this one, so it may only when that is the
       // entry below in the stack: not when the one between was not kept (a route that opted out of
       // retention), or the host would skip a screen, and not to a prepared entry.

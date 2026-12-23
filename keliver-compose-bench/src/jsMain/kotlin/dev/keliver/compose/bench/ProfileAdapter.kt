@@ -126,6 +126,11 @@ internal class ProfileAdapter(
 
   fun isLive(id: Int): Boolean = widgets.has(id)
 
+  /** spike/bind-gap: the container's id, the newest entry's key, and a listener of what is recorded. */
+  var retainedId = 0
+  var entryKey = ""
+  var onChange: ((String) -> Unit)? = null
+
   /** The recorder's own retained state, for the memory-growth readings (docs/GUEST_PROFILE.md). */
   fun counts(): String =
     """{"widgets":${widgets.size},"removed":${removed.size},"clickables":${clickables.size},""" +
@@ -154,6 +159,8 @@ internal class ProfileAdapter(
   ) {
     stats.creates++
     if (tag.value == LAZY_COLUMN_TAG) lazyColumns += id.value
+    if (tag.value % 1000000 == 502) retainedId = id.value
+    onChange?.invoke("create ${tag.value}")
     val id = id
     val tag = tag
     changes.push(js("""["create",{"id":id,"tag":tag}]"""))
@@ -167,6 +174,8 @@ internal class ProfileAdapter(
     value: T,
   ) {
     stats.properties++
+    if (widgetTag.value % 1000000 == 503 && propertyTag.value == 1) entryKey = value.toString()
+    onChange?.invoke("property ${widgetTag.value}/${propertyTag.value}")
     if (encoding == Encoding.NONE) return
     val start = if (timeCalls) now() else 0.0
     val id = id
@@ -199,6 +208,7 @@ internal class ProfileAdapter(
     value: Boolean,
   ) {
     stats.properties++
+    onChange?.invoke("property ${widgetTag.value}/${propertyTag.value}")
     if (encoding == Encoding.NONE) return
     val id = id
     val widget = widgetTag
@@ -224,6 +234,7 @@ internal class ProfileAdapter(
 
   override fun appendModifierChange(id: Id, value: Modifier) {
     stats.modifiers++
+    onChange?.invoke("modifier")
     val start = if (timeCalls) now() else 0.0
     val elements = js("[]")
     var clickable = false
@@ -282,6 +293,7 @@ internal class ProfileAdapter(
     child: ProtocolWidget,
   ) {
     stats.structural++
+    onChange?.invoke("add")
     val childId = child.id.value
     val knownId = widgets.has(childId)
     if (child.removeIndex != INVALID_INDEX) {
@@ -310,6 +322,7 @@ internal class ProfileAdapter(
     count: Int,
   ) {
     stats.structural++
+    onChange?.invoke("move $fromIndex>$toIndex x$count")
     val id = id
     val tag = tag
     val fromIndex = fromIndex

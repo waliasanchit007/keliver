@@ -441,6 +441,23 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     entry.phase = KindPhase.Prepared
   }
 
+  /** spike/bind-gap (`p`): entries popped whose content has not been told; written in the back's frame, composed in the next. */
+  val lateParks: SnapshotStateList<KindEntry<R>> = mutableStateListOf()
+
+  fun writeLateParks() {
+    if (lateParks.isEmpty()) return
+    ownWrites = true
+    Snapshot.withMutableSnapshot {
+      lateParks.forEach {
+        if (it.phase == KindPhase.Parked) {
+          it.contentRoute = null
+          it.contentEpoch = it.epoch
+        }
+      }
+      lateParks.clear()
+    }
+  }
+
   // --- Bind, park ---
 
   /**
@@ -477,6 +494,8 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       prepared.remove(entry)
       entry.route = kind.match(route)
       entry.epoch++
+      entry.contentRoute = entry.route
+      entry.contentEpoch = entry.epoch
       entry.visitShows = if (revealed) 0 else 1
       entry.awaitingLive = revealed
       entry.nav.route = route
@@ -507,6 +526,12 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     Snapshot.withMutableSnapshot {
       entry.route = null
       entry.epoch++
+      if (NavSpike.latePark) {
+        lateParks.add(entry)
+      } else {
+        entry.contentRoute = null
+        entry.contentEpoch = entry.epoch
+      }
       entry.visitShows = 0 // the shell is shown by nobody
       entry.awaitingLive = false
       nav.unbind()

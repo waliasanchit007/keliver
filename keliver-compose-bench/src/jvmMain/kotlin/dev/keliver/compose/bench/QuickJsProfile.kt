@@ -78,6 +78,20 @@ fun main(args: Array<String>) {
     }
     return
   }
+  a["a12"]?.let { dir -> a12Medians(File(dir)) }
+  val gap = a["gap"]
+  if (gap != null) {
+    // spike/bind-gap (BindGapRuns.kt).
+    try {
+      runBlocking(dispatcher) {
+        gapRuns(bundle, manifest, dispatcher, gap.split(';'), (a["flags"] ?: "").split(';'), warmup, iterations, (a["rounds"] ?: "3").toInt(), a["split"] != "0")
+      }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   if (a["b1list"] != null) {
     // NF5 B1 list kind's bind (docs/nf5-b1/SECTIONS.md, "The list kind's bind"): `b1list=1`, `shells=blist-r3+blist-open`.
     try {

@@ -837,6 +837,7 @@ private fun command(c: String): String {
     "cachewire" -> current!!.cacheWire().toString()
     "wirecached" -> current!!.cachedWireText()
     "nop" -> "0"
+    "gap" -> gapCommand(arg)
     // MS4-51b slice 2b: the per-frame probe in this engine (`perframe:<case>,probe|verify`; `perframe:names` lists the cases).
     "perframe" -> if (arg == "names") PerFrameProbeProfile.names() else PerFrameProbeProfile.run(arg)
     "first" -> current!!.first().toJson()
@@ -878,6 +879,11 @@ fun main() {
   val items = (a["items"] ?: "20").toInt()
   val warmup = (a["warmup"] ?: "3").toInt()
   val iterations = (a["iterations"] ?: "30").toInt()
+  a["gap"]?.let { arms ->
+    // spike/bind-gap: `gap=<arm>;<arm>`, an arm is experiment tokens with `+`; `flags=`, `count=1`.
+    gapNode(arms.split(';'), a["flags"] ?: "", warmup, iterations, a["count"] == "1")
+    return
+  }
   a["b1shell"]?.let { shell ->
     // NF5 B1 speed spike (docs/nf5-b1/SPEED.md): `b1shell=simple|heavy|list|full[,b1mode=none]`
     // composes that shell hidden, in one go, `warmup + iterations` times, for a Node CPU profile.
