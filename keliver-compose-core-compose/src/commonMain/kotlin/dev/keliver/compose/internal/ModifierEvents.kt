@@ -100,12 +100,15 @@ public class ModifierEventPairElement(
 }
 
 /**
- * A lambda modifier with several lambdas, some of them optional (`combinedClickable`'s click, long click and double click; design §46):
- * [lambdas] are the ones that are present, and [factory] is given one handle each, in order. Equal when the same lambda instances are
- * there in the same order and the wire element (`factory` with zero handles) is equal, as for [ModifierEventPairElement].
+ * A lambda modifier with several lambdas, some of them optional (`combinedClickable`'s long click, double click and click; design §46):
+ * [lambdas] has one entry per EVENT, null where the event is absent, and [factory] is given one handle per entry, at the same index (an
+ * absent event's handle is not sent: the wire element's flag says it is absent). So a handler's slot belongs to its event, not to its
+ * place among the present ones: when `onLongClick` becomes null while a long press is in flight, the event finds its own slot vacated
+ * and is dropped, instead of running `onClick` (U64 (6)). Equal when the same lambda instances (or nulls) are at the same indices and
+ * the wire element (`factory` with zero handles) is equal, as for [ModifierEventPairElement].
  */
 public class ModifierEventListElement(
-  public val lambdas: List<() -> Unit>,
+  public val lambdas: List<(() -> Unit)?>,
   public val factory: (handles: IntArray) -> Modifier.Element,
 ) : Modifier.UnscopedElement {
   override fun equals(other: Any?): Boolean =
@@ -599,6 +602,12 @@ private fun split(
   val payload = ArrayList<Int>(2)
   var out: Modifier = Modifier
 
+  /** The table's entry for an absent event: nothing is delivered. */
+  val dropStale: () -> Unit = {
+    payload.clear()
+    StaleModifierEvents.dropped++
+  }
+
   /** Adds [lambda] as the next slot, held by an element of [kind]; returns its handle. */
   fun slot(kind: Any, lambda: () -> Unit): Int {
     val handle = gens.claim(lambdas.size, kind)
@@ -675,7 +684,12 @@ private fun split(
         val index = lambdas.size
         val provisional = IntArray(e.lambdas.size) { gens.handleAt(index + it) }
         var element = e.factory(provisional)
-        val handles = IntArray(e.lambdas.size) { slot(element::class to it, e.lambdas[it]) }
+        // Every event keeps its own slot, present or not; the kind carries the presence, so an event that goes (or comes back) is a
+        // new generation and one in flight for it is dropped.
+        val handles = IntArray(e.lambdas.size) { i ->
+          val lambda = e.lambdas[i]
+          slot(Triple(element::class, i, lambda != null), lambda ?: dropStale)
+        }
         if (!handles.contentEquals(provisional)) element = e.factory(handles)
         element
       }

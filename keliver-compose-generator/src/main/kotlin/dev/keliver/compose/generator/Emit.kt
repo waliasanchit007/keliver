@@ -768,15 +768,15 @@ class Emitter(
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
     val before = animated.joinToString("") { "then(animated_${it.param.name})." }
     if (manyEvents) {
-      // Design §46: `combinedClickable`'s click, long click and double click: one element holds the lambdas that are present, and
-      // the handles it was given go to their events in order (an absent event has none, and its flag says so).
+      // Design §46: `combinedClickable`'s click, long click and double click: one element holds every event, null where it is absent,
+      // and each takes the handle at ITS index (an absent event sends none, and its flag says so), so a handle belongs to its event.
       val events = p.params.filter { it.kind == ParamKind.EVENT }
       val lambdas = events.joinToString(", ") { it.param.name }
-      val takes = events.joinToString("; ") { c ->
+      val takes = events.mapIndexed { i, c ->
         val n = c.param.name
-        if (c.param.type.nullable) "val handle_$n = if ($n != null) handles[next++] else 0" else "val handle_$n = handles[next++]"
-      }
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventListElement(listOfNotNull($lambdas)) { handles -> var next = 0; $takes; $construct })\n}\n")
+        if (c.param.type.nullable) "val handle_$n = if ($n != null) handles[$i] else 0" else "val handle_$n = handles[$i]"
+      }.joinToString("; ")
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventListElement(listOf($lambdas)) { handles -> $takes; $construct })\n}\n")
     } else if (event != null) {
       // A modifier's event travels as a bare handle, with no arguments (MS4-12). The one with an
       // argument is `toggleable`'s `onValueChange(Boolean)`: Compose calls it with the negation of

@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.core.compose.ExtraDraggableImpl
+import dev.keliver.compose.core.compose.GenCombinedClickable1Impl
+import dev.keliver.compose.foundation.combinedClickable
 import dev.keliver.compose.core.compose.GenOnSizeChanged1Impl
 import dev.keliver.compose.foundation.gestures.Orientation
 import dev.keliver.compose.foundation.gestures.draggable
@@ -59,7 +61,7 @@ class ModifierEventGenerationsTest {
     override fun onClear() = Unit
   }
 
-  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize, Remote }
+  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize, Remote, Combined }
 
   /** What a remote element's factory sends: only its handle matters here. */
   private data class RemoteProbe(val handle: Int) : dev.keliver.Modifier.UnscopedElement
@@ -72,6 +74,18 @@ class ModifierEventGenerationsTest {
 
     var chain by mutableStateOf(Chain.Drag)
     var remote by mutableStateOf(newRemote())
+    var longClickPresent by mutableStateOf(true)
+    val clicks = mutableListOf<String>()
+    val longClicks = mutableListOf<String>()
+    private val onClick: () -> Unit = { clicks += "click" }
+    private val onLongClick: () -> Unit = { longClicks += "long" }
+
+    /** The long click's and the click's handles on the wire (0: absent). */
+    fun combinedHandles(): Pair<Int, Int> {
+      var out: Pair<Int, Int>? = null
+      split!!.modifier.forEach { if (it is GenCombinedClickable1Impl) out = it.onLongClick to it.onClick }
+      return out!!
+    }
 
     /** Bumped to recompose the chain with everything else unchanged. */
     var tick by mutableStateOf(0)
@@ -97,6 +111,7 @@ class ModifierEventGenerationsTest {
           Chain.SizeOther -> Modifier.onSizeChanged(onSizeOther)
           Chain.Nothing -> Modifier
           Chain.DragAndSize -> drag.onSizeChanged(onSize)
+          Chain.Combined -> Modifier.combinedClickable(onLongClick = if (longClickPresent) onLongClick else null, onClick = onClick)
           Chain.Remote -> {
             tick // read, so a bump recomposes
             ModifierRemoteElement(
@@ -311,6 +326,51 @@ class ModifierEventGenerationsTest {
       h.hostSendsSize(size, 3, 4)
       assertEquals(listOf(-3 to -4), h.sizes, "the NEW callback ran")
       assertEquals(0, StaleModifierEvents.dropped)
+    } finally {
+      h.close()
+    }
+  }
+
+  @Test fun aLongPressInFlightWhenOnLongClickBecomesNullNeverRunsOnClick() = runTest {
+    val h = Harness(this)
+    try {
+      h.chain = Chain.Combined
+      h.settle()
+      val (longHandle, clickHandle) = h.combinedHandles()
+      h.longClickPresent = false
+      h.settle()
+      val (absent, clickAfter) = h.combinedHandles()
+      assertEquals(0, absent)
+      assertEquals(clickHandle, clickAfter, "onClick keeps its slot: its place does not move when another event goes")
+      h.split!!.events!!(longHandle) // the long press the host sent before it knew
+      assertEquals(emptyList(), h.clicks)
+      assertEquals(emptyList(), h.longClicks)
+      assertEquals(1, StaleModifierEvents.dropped)
+      h.split!!.events!!(clickAfter)
+      assertEquals(listOf("click"), h.clicks)
+    } finally {
+      h.close()
+    }
+  }
+
+  @Test fun aTapInFlightWhenOnLongClickAppearsStillRunsOnClickAndNotOnLongClick() = runTest {
+    val h = Harness(this)
+    try {
+      h.longClickPresent = false
+      h.chain = Chain.Combined
+      h.settle()
+      val (absent, clickHandle) = h.combinedHandles()
+      assertEquals(0, absent)
+      h.longClickPresent = true
+      h.settle()
+      val (longHandle, clickAfter) = h.combinedHandles()
+      assertNotEquals(longHandle, clickAfter)
+      assertEquals(clickHandle, clickAfter)
+      h.split!!.events!!(clickHandle) // the tap the host sent before the long click existed
+      assertEquals(listOf("click"), h.clicks)
+      assertEquals(emptyList(), h.longClicks)
+      h.split!!.events!!(longHandle)
+      assertEquals(listOf("long"), h.longClicks)
     } finally {
       h.close()
     }
