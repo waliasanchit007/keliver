@@ -299,10 +299,10 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
   }
 }
 
-private class HostFling(val positionalThreshold: (Float) -> Float, val spec: AnimationSpec<Float>)
+internal class HostFling(val positionalThreshold: (Float) -> Float, val spec: AnimationSpec<Float>)
 
 /** The wire's `fling` as the host's thresholds; null for "" (the default fling). A distance the table lacks gets Compose's default, half of it. */
-private fun hostFling(json: String): HostFling? {
+internal fun hostFling(json: String): HostFling? {
   if (json.isEmpty()) return null
   // Runs in composition: a `fling` text this host cannot read is reported once and the default fling is used, never thrown.
   return try {

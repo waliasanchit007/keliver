@@ -143,7 +143,7 @@ class KeliverNavPreparationTest {
     val harness = Harness(this, counts)
     val app = App()
     // One lambda for the whole test, as an app that keeps its content lambda's identity (see
-    // KeliverPreparedStack's caveat): a new one per recomposition would re-run every entry.
+    // KeliverNavPreparedStack's caveat): a new one per recomposition would re-run every entry.
     val content: @Composable (String) -> Unit = { key ->
       counts.compositions[key] = (counts.compositions[key] ?: 0) + 1
       DisposableEffect(key) { onDispose { counts.disposed += key } }
@@ -158,7 +158,7 @@ class KeliverNavPreparationTest {
       ComposeNode<Node, TestApplier>(factory = { Node(key) }, update = {})
     }
     harness.setContent {
-      KeliverPreparedStack(app.keys, app.preparation, TestFrame, depth, content)
+      KeliverNavPreparedStack(app.keys, app.preparation, TestFrame, depth, content)
     }
     return Triple(harness, app, counts)
   }
@@ -344,7 +344,7 @@ class KeliverNavPreparationTest {
       ComposeNode<Node, TestApplier>(factory = { Node(key) }, update = {})
     }
     try {
-      harness.setContent { KeliverPreparedStack(keys, preparation, TestFrame, 0, content) }
+      harness.setContent { KeliverNavPreparedStack(keys, preparation, TestFrame, 0, content) }
       preparation.prepare("detail")
       harness.settle()
       assertEquals("root[stack[entry[list],entry(hidden)[detail]]]", harness.root.dump())
@@ -377,7 +377,7 @@ class KeliverNavPreparationTest {
     val harness = Harness(this, counts)
     assertFailsWith<IllegalArgumentException> {
       harness.setContent {
-        KeliverPreparedStack(listOf("a", "a"), KeliverNavPreparation(), TestFrame) { }
+        KeliverNavPreparedStack(listOf("a", "a"), KeliverNavPreparation(), TestFrame) { }
       }
     }
     runCatching { harness.close() }

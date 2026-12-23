@@ -388,7 +388,7 @@ a library change (`window10`) is a patch applied only to a scratch copy of the p
 | `skipdefaults` | guest | a new widget's properties whose value is the "not set" value the host also falls back to (null, `Color.Unspecified`, `TextUnit.Unspecified`) and its empty modifier are not sent | what sending only non-default properties saves; a lower bound (other defaults, such as `maxLines = Int.MAX_VALUE`, are still sent) | the generator (`keliver-compose-generator`) to emit, per property, the host's initial value, and the guest's adapter to skip a first value equal to it; correct only where the host's initial value is the default (a few host properties, such as an icon's `contentDescription`, start "unset") |
 | `jsonparse` | guest | `JSON.parse<dynamic>` (QuickJS's C parser), then the objects mapped to `Item` by hand; marks `jsParsed` between | how much of the 803 ms is kotlinx.serialization's string decoder rather than QuickJS | — (adopter code; or a helper in `keliver-http`) |
 | `dynamic` | guest | `JSON.parse<dynamic>`, then kotlinx.serialization's `decodeFromDynamic` | the same with generated serializers instead of hand mapping | — |
-| `retain` | guest | NF1's retained back stack: the list stays composed under the detail, hidden by a frame of the generated API's own widgets (`RetainedStack.kt`, keliver-nav's `KeliverRetainedStack`); the list's "composed" mark for a back is made by the app, since the list does not compose | what "back" costs when it composes nothing (Zipline QuickJS on the Mac, `profileQuickJs`, guest only: 81 → 2.4 ms, a 104-byte batch; the host's work is not measured; docs/GUEST_PROFILE.md, `retain=1`) | — (keliver-nav, from 0.5.0; a schema-level frame for retention by default is an open decision) |
+| `retain` | guest | NF1's retained back stack: the list stays composed under the detail, hidden by a frame of the generated API's own widgets (`RetainedStack.kt`, keliver-nav's `KeliverNavRetainedStack`); the list's "composed" mark for a back is made by the app, since the list does not compose | what "back" costs when it composes nothing (Zipline QuickJS on the Mac, `profileQuickJs`, guest only: 81 → 2.4 ms, a 104-byte batch; the host's work is not measured; docs/GUEST_PROFILE.md, `retain=1`) | — (keliver-nav, from 0.5.0; a schema-level frame for retention by default is an open decision) |
 
 The split's timer reads `Date.now()` (1 ms resolution) around every call; each call is well under a
 millisecond, so the sum of the differences estimates the total (unbiased while calls are not
@@ -1996,7 +1996,7 @@ every gesture that sent a press (after the click, if any), both on the click's o
 host declares it as the host feature `keliver.press@1`; a guest sends the modifier only to a
 host that declares it, so an older host gets the click only (D2). keliver-nav's `prepareOnPress`
 turns it into pre-composition (`KeliverNavController.prepare` under `KeliverNavHost`, or
-`KeliverPreparedStack`). Tests: `PressSignalTest` (host and guest over the real protocol on the
+`KeliverNavPreparedStack`). Tests: `PressSignalTest` (host and guest over the real protocol on the
 JVM). Guest-side timings on the Mac: `GUEST_PROFILE.md`, "NF3: the host's press signal".
 
 **Since measured on the A12** ([A12 checkpoint, series F](#series-f-the-press-signal-on-the-phone-nf3)):
@@ -2303,7 +2303,7 @@ Macrobenchmark's (which starts about 270 ms earlier, at the launch).
 ### Series F: the press signal on the phone (NF3)
 
 **What was added for it** (prototype only, in this change): the guest's `x=prepared` (keliver-nav's
-`KeliverPreparedStack` at depth 1, each row with `prepareOnPress`; `RetainedStack.kt`), `x=press`
+`KeliverNavPreparedStack` at depth 1, each row with `prepareOnPress`; `RetainedStack.kt`), `x=press`
 (the host declares `keliver.press@1` in the threeway app's `Spec.hostFeatures`, and the guest
 provides `GateAPress`), and the driver's `--ei hold <ms>`: a tap whose finger stays down that long
 without blocking the main thread (the existing taps sleep 40 ms on it), with every time measured
@@ -2352,7 +2352,7 @@ battery 93% → 92%, 25.5–25.7 °C, thermal status 0, CPU idle 81–99%.
   as the difference of the marks' medians: 73 on the simple screen, 129 on the heavy; per
   iteration 68 and 123.5), because the three-way detail reads the navigation
   counter that the click increments (its `composed` mark), so it recomposes at the tap: the
-  caveat `KeliverPreparedStack` documents. A screen that reads nothing the tap changes would not
+  caveat `KeliverNavPreparedStack` documents. A screen that reads nothing the tap changes would not
   pay that part.
 - What would make it pay: a guest frame short enough to finish within the press (series A's
   BigInt build composes the simple detail's frame in about 129 ms, still longer than 50 ms), a

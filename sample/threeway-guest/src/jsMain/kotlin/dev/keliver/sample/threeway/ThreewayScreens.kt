@@ -107,7 +107,7 @@ val LocalDetailHidden = compositionLocalOf { false }
  * only, no request).
  *
  * [stack] null is the app as shipped: only the shown screen is composed. The guest's `retain`
- * experiment passes a retained stack (keliver-nav's KeliverRetainedStack, RetainedStack.kt), which
+ * experiment passes a retained stack (keliver-nav's KeliverNavRetainedStack, RetainedStack.kt), which
  * keeps the list composed, hidden, under the detail.
  *
  * [root] is what the app's root node adds to its modifier, given whether the list's first data is

@@ -81,7 +81,7 @@ public val LocalKeliverNavPress: ProvidableCompositionLocal<KeliverNavPress?> =
  * moves away, a long press, or a click that does not navigate does: a screen that loads with
  * `LaunchedEffect` sends its HTTP request on touch-down and then cancels it. Put what must happen
  * only for a screen the user opened ("screen viewed" analytics, marking something read, creating an
- * order) in [LaunchedOnceShown], which waits for the tap. See [KeliverPreparedStack].
+ * order) in [LaunchedOnceShown], which waits for the tap. See [KeliverNavPreparedStack].
  *
  * The press ends when the host says so (after the click, if any) or when this element leaves the
  * composition while the finger is down (a list refreshed, the row was replaced): either cancels the
@@ -94,7 +94,7 @@ public fun <R : Any> Modifier.prepareOnPress(controller: KeliverNavController<R>
 
 /**
  * [prepareOnPress] for an app that keeps its own stack: [key] is prepared in [preparation] on
- * touch-down (composed by a [KeliverPreparedStack]) and cancelled when the press ends without
+ * touch-down (composed by a [KeliverNavPreparedStack]) and cancelled when the press ends without
  * opening it. The same rules apply: next to the clickable only, and the screen's effects run on
  * press.
  */
