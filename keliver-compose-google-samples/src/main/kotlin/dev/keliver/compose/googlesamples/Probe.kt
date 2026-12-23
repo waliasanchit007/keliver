@@ -29,8 +29,8 @@ import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
  *    the set compiles (each error is attributed to the declaration, or the import, on its line).
  * 2. The guest copy of what is left is compiled against the product groups the same way; a sample that
  *    uses `java.*` is [SampleClass.JvmOnly] first; each failing one is classified by [Classify.guest].
- * 3. The result is printed against the manifest: the newly compiling samples (information: a widget PR
- *    makes more compile, and the maintainer promotes them), the regressed ones (in the manifest's
+ * 3. The result is printed against the manifest: the newly compiling samples (a FAILURE until each is promoted or
+ *    marked `unpromoted` with why: a widget PR makes more compile), the regressed ones (in the manifest's
  *    `compiles` set, failing now) and the class changes. With `write`, the manifest is rewritten.
  *
  * Args: `<vendored> <manifest> <work dir> <guest classpath> <native classpath> <compose plugin jar> <check|write>`.
@@ -79,7 +79,7 @@ fun failures(manifest: Manifest, result: List<ManifestLine>): List<String> =
     .map { "${it.key}: regressed (${it.sampleClass.label}: ${it.reason})" } +
     result.filter { it.sampleClass == SampleClass.Unmapped }.map { "${it.key}: unmapped (${it.reason})" } +
     result.filter { it.sampleClass == SampleClass.Compiles && manifest.byKey[it.key]?.sampleClass.let { c -> c != SampleClass.Compiles && c != SampleClass.Unpromoted } }
-      .map { "${it.key}: compiles but nothing compares it: mark it `compiles` (GoogleSamplesTest compares it) or `unpromoted` with why" }
+      .map { "${it.key}: compiles but nothing compares it: mark it `compiles` (GoogleSamplesTest compares it, unless it takes arguments: report.md lists those) or `unpromoted` with why" }
 
 /** The probe's result against the manifest: newly compiling, regressed, and other class changes. */
 fun compare(manifest: Manifest, result: List<ManifestLine>): String = buildString {

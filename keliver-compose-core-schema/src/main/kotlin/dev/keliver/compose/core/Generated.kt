@@ -237,6 +237,25 @@ import dev.keliver.schema.StyleToken
     GenOnFirstVisible1::class,
     GenCarouselItemScopeMaskClip1::class,
     GenCarouselItemScopeMaskBorder1::class,
+    GenWindowInsetsPadding1::class,
+    GenConsumeWindowInsets1::class,
+    GenConsumeWindowInsets2::class,
+    GenWindowInsetsTopHeight1::class,
+    GenWindowInsetsBottomHeight1::class,
+    GenWindowInsetsStartWidth1::class,
+    GenWindowInsetsEndWidth1::class,
+    GenStatusBarsPadding1::class,
+    GenNavigationBarsPadding1::class,
+    GenSystemBarsPadding1::class,
+    GenImePadding1::class,
+    GenSafeDrawingPadding1::class,
+    GenSafeContentPadding1::class,
+    GenSafeGesturesPadding1::class,
+    GenDisplayCutoutPadding1::class,
+    GenCaptionBarPadding1::class,
+    GenWaterfallPadding1::class,
+    GenSystemGesturesPadding1::class,
+    GenMandatorySystemGesturesPadding1::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
@@ -783,6 +802,7 @@ public data class GenTopAppBar1(
   @Children(3) val navigationIcon: () -> Unit,
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
   @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -800,6 +820,7 @@ public data class GenScaffold1(
   @Property(6) @StyleToken val floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?,
   @Property(7) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(8) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) @StyleToken val contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(10) val content: () -> Unit,
   @Property(11) @NotData val contentPadding: kotlin.Int,
   @Property(12) @Report val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
@@ -1671,6 +1692,7 @@ public data class GenCenterAlignedTopAppBar1(
   @Children(3) val navigationIcon: () -> Unit,
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
   @Property(8) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(9) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1686,6 +1708,7 @@ public data class GenMediumTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
   @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1701,6 +1724,7 @@ public data class GenLargeTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) @NotData val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(6) @NotData val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Property(8) @StyleToken val colors: dev.keliver.compose.material3.TopAppBarColors?,
   @Property(9) @BlocksFrameWhenPresent val scrollBehavior: dev.keliver.compose.remote.RemoteObjectWire?,
   @Property(10) @Report val scrollBehaviorReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1718,6 +1742,7 @@ public data class GenBottomAppBar1(
   @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(8) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1729,6 +1754,7 @@ public data class GenBottomAppBar2(
   @Property(3) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(5) @StyleToken val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(7) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1740,6 +1766,7 @@ public data class GenNavigationBar1(
   @Property(2) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(3) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(6) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1752,6 +1779,7 @@ public data class GenNavigationRail1(
   @Property(3) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(4) val header: GenColumnScope.() -> Unit,
   @Property(7) @NotData val headerPresent: kotlin.Boolean,
+  @Property(5) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(6) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1782,6 +1810,7 @@ public data class GenWideNavigationRail1(
   @Property(4) @StyleToken val colors: dev.keliver.compose.material3.WideNavigationRailColors?,
   @Children(5) val header: () -> Unit,
   @Property(10) @NotData val headerPresent: kotlin.Boolean,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(8) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1971,6 +2000,7 @@ public data class GenModalDrawerSheet1(
   @Property(3) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(7) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1986,6 +2016,7 @@ public data class GenModalDrawerSheet2(
   @Property(4) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(8) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -1998,6 +2029,7 @@ public data class GenDismissibleDrawerSheet1(
   @Property(3) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(7) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -2013,6 +2045,7 @@ public data class GenDismissibleDrawerSheet2(
   @Property(4) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(6) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(8) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -2025,6 +2058,7 @@ public data class GenPermanentDrawerSheet1(
   @Property(3) @NotData val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(4) @NotData val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) @NotData val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) @StyleToken val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?,
   @Children(7) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -2784,4 +2818,113 @@ public data class GenCarouselItemScopeMaskBorder1(
   @StyleToken val border: dev.keliver.compose.foundation.BorderStroke,
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
+
+/** `androidx.compose.foundation.layout.windowInsetsPadding`: Adds padding so that the content doesn't enter [insets] space. */
+@Replayable
+@Modifier(76)
+public data class GenWindowInsetsPadding1(
+  @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
+)
+
+/** `androidx.compose.foundation.layout.consumeWindowInsets`: Consume insets that haven't been consumed yet by other insets Modifiers similar to [windowInsetsPadding] without adding any padding. */
+@Replayable
+@Modifier(77)
+public data class GenConsumeWindowInsets1(
+  @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
+)
+
+/** `androidx.compose.foundation.layout.consumeWindowInsets`: Consume [paddingValues] as insets as if the padding was added irrespective of insets. */
+@Replayable
+@Modifier(78)
+public data class GenConsumeWindowInsets2(
+  @StyleToken val paddingValues: dev.keliver.compose.foundation.layout.PaddingValues,
+)
+
+/** `androidx.compose.foundation.layout.windowInsetsTopHeight`: Sets the height to that of [insets] at the [top][WindowInsets.getTop] of the screen. */
+@Replayable
+@Modifier(79)
+public data class GenWindowInsetsTopHeight1(
+  @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
+)
+
+/** `androidx.compose.foundation.layout.windowInsetsBottomHeight`: Sets the height to that of [insets] at the [bottom][WindowInsets.getBottom] of the screen. */
+@Replayable
+@Modifier(80)
+public data class GenWindowInsetsBottomHeight1(
+  @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
+)
+
+/** `androidx.compose.foundation.layout.windowInsetsStartWidth`: Sets the width to that of [insets] at the [start][androidx.compose.ui.Alignment.Start] of the screen, using either [left][WindowInsets.getLeft] or [right][WindowInsets.getRight], depending on the [LayoutDirection]. */
+@Replayable
+@Modifier(81)
+public data class GenWindowInsetsStartWidth1(
+  @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
+)
+
+/** `androidx.compose.foundation.layout.windowInsetsEndWidth`: Sets the width to that of [insets] at the [end][androidx.compose.ui.Alignment.End] of the screen, using either [left][WindowInsets.getLeft] or [right][WindowInsets.getRight], depending on the [LayoutDirection]. */
+@Replayable
+@Modifier(82)
+public data class GenWindowInsetsEndWidth1(
+  @StyleToken val insets: dev.keliver.compose.foundation.layout.WindowInsets,
+)
+
+/** `androidx.compose.foundation.layout.statusBarsPadding`: Adds padding to accommodate the [status bars][WindowInsets.Companion.statusBars] insets. */
+@Replayable
+@Modifier(83)
+public object GenStatusBarsPadding1
+
+/** `androidx.compose.foundation.layout.navigationBarsPadding`: Adds padding to accommodate the [navigation bars][WindowInsets.Companion.navigationBars] insets. */
+@Replayable
+@Modifier(84)
+public object GenNavigationBarsPadding1
+
+/** `androidx.compose.foundation.layout.systemBarsPadding`: Adds padding to accommodate the [system bars][WindowInsets.Companion.systemBars] insets. */
+@Replayable
+@Modifier(85)
+public object GenSystemBarsPadding1
+
+/** `androidx.compose.foundation.layout.imePadding`: Adds padding to accommodate the [ime][WindowInsets.Companion.ime] insets. */
+@Replayable
+@Modifier(86)
+public object GenImePadding1
+
+/** `androidx.compose.foundation.layout.safeDrawingPadding`: Adds padding to accommodate the [safe drawing][WindowInsets.Companion.safeDrawing] insets. */
+@Replayable
+@Modifier(87)
+public object GenSafeDrawingPadding1
+
+/** `androidx.compose.foundation.layout.safeContentPadding`: Adds padding to accommodate the [safe content][WindowInsets.Companion.safeContent] insets. */
+@Replayable
+@Modifier(88)
+public object GenSafeContentPadding1
+
+/** `androidx.compose.foundation.layout.safeGesturesPadding`: Adds padding to accommodate the [safe gestures][WindowInsets.Companion.safeGestures] insets. */
+@Replayable
+@Modifier(89)
+public object GenSafeGesturesPadding1
+
+/** `androidx.compose.foundation.layout.displayCutoutPadding`: Adds padding to accommodate the [display cutout][WindowInsets.Companion.displayCutout]. */
+@Replayable
+@Modifier(90)
+public object GenDisplayCutoutPadding1
+
+/** `androidx.compose.foundation.layout.captionBarPadding`: Adds padding to accommodate the [caption bar][WindowInsets.Companion.captionBar] insets. */
+@Replayable
+@Modifier(91)
+public object GenCaptionBarPadding1
+
+/** `androidx.compose.foundation.layout.waterfallPadding`: Adds padding to accommodate the [waterfall][WindowInsets.Companion.waterfall] insets. */
+@Replayable
+@Modifier(92)
+public object GenWaterfallPadding1
+
+/** `androidx.compose.foundation.layout.systemGesturesPadding`: Adds padding to accommodate the [system gestures][WindowInsets.Companion.systemGestures] insets. */
+@Replayable
+@Modifier(93)
+public object GenSystemGesturesPadding1
+
+/** `androidx.compose.foundation.layout.mandatorySystemGesturesPadding`: Adds padding to accommodate the [mandatory system gestures][WindowInsets.Companion.mandatorySystemGestures] insets. */
+@Replayable
+@Modifier(94)
+public object GenMandatorySystemGesturesPadding1
 

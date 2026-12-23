@@ -33,6 +33,7 @@ import dev.keliver.compose.animation.core.COLOR_READ
 import dev.keliver.compose.animation.core.DP_READ
 import dev.keliver.compose.animation.core.ReadHandle
 import dev.keliver.compose.hostDensity
+import dev.keliver.compose.hostFontScale
 import dev.keliver.compose.remote.PerFrameField
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.unit.Density
@@ -688,7 +689,7 @@ public fun perFrameFloat(site: String, lambda: () -> Float): PerFrameForm = perF
  * ([hostDensity]), so a lambda that converts `dp` is probed at the host's scale and again when the density changes. The
  * conversion's result is a constant of the form.
  */
-private class ProbeDensity(override val density: Float) : Density
+private class ProbeDensity(override val density: Float, override val fontScale: Float) : Density
 
 /**
  * MS4-51b: the form of a `Density.() -> IntOffset` per-frame lambda (`Modifier.offset { … }`): each component one rounded
@@ -698,7 +699,7 @@ private class ProbeDensity(override val density: Float) : Density
 @KeliverGeneratedApi
 public fun perFrameIntOffset(site: String, lambda: Density.() -> IntOffset, debug: Boolean?): PerFrameForm =
   PerFrameCache.form(lambda, site, debug) { run ->
-    probe(Site(site), { ProbeDensity(hostDensity).lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
+    probe(Site(site), { ProbeDensity(hostDensity, hostFontScale).lambda() }, 2, { v, k -> (if (k == 0) v.x else v.y).toFloat() }, rounded = true, ctor = PerFrameForm.CTOR_INT_OFFSET, debug = debug, run = run)
   }
 
 /** A probe's result as [PerFrameCache] keeps it: equal for equal forms, so an unchanged re-probe does not recompose. */

@@ -77,6 +77,9 @@ public abstract class DefaultsValue(public val call: DefaultsCall) {
 public open class DefaultsValueCodec<T : DefaultsValue>(name: String, private val create: (DefaultsCall) -> T) : JsonCodec<T>(name) {
   override fun toJson(value: T): JsonElement = value.call.toJson()
   override fun fromJson(json: JsonElement): T = create(DefaultsCall.fromJson(json))
+
+  /** A factory no host knows (-1): the generated converter reports it and uses Compose's own default. */
+  override fun harmless(): T = create(DefaultsCall(-1))
 }
 
 /** A [DefaultsCall] argument in its type's wire form (each mirror type is `@Serializable`). */

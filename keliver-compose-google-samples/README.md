@@ -54,7 +54,7 @@ geometry classes, so a sample's `Offset(1f, 2f)` is the same class in both copie
 markers (`ExperimentalFoundationApi`, `ExperimentalMaterial3Api`, …) are the product's own, generated.
 
 **[`samples.manifest`](samples.manifest)**: one line per `@Sampled` function, `module/File.kt/name`, its
-class and the reason: `compiles`; `unpromoted` (it compiles, but no test compares it, and the reason says why: so no
+class and the reason: `compiles` (compared with native Compose, but for the samples that take arguments, which `report.md` lists); `unpromoted` (it compiles, but no test compares it, and the reason says why: so no
 compiling sample can draw something else unnoticed); `ms4` (API a named MS4 pull request was to generate: the reason names it and
 the missing names); `experimental` (Compose 1.12's experimental FlexBox, Grid, Style, …); `nopr` (no pull
 request names it, or one of MS4-44…51); `never` (by design: custom layouts, pointer input, `Modifier.Node`,

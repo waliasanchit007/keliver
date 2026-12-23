@@ -161,7 +161,7 @@ foundation-layout/LayoutPaddingSample.kt/PaddingValuesModifier	compiles
 foundation-layout/LayoutPaddingSample.kt/SymmetricPaddingModifier	compiles
 foundation-layout/RelativePaddingFromSamples.kt/PaddingFromBaselineSampleDp	ms4	stub: `paddingFromBaseline` (modifier in `androidx.compose.foundation.layout [paddingFromBaseline]
 foundation-layout/RelativePaddingFromSamples.kt/PaddingFromBaselineSampleTextUnit	ms4	stub: `paddingFromBaseline` (modifier in `androidx.compose.foundation.layout [paddingFromBaseline]
-foundation-layout/RelativePaddingFromSamples.kt/PaddingFromSample	never	custom layout (measure in guest) [this]
+foundation-layout/RelativePaddingFromSamples.kt/PaddingFromSample	ms4	stub: the `sp` conversions (`TextUnit.toPx()`, `TextUnit.roundToPx()`, `Text [the]; stub: `paddingFrom` (modifier in `androidx.compose.foundation.layout`) is no [paddingFrom]; stub: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in t [FirstBaseline]
 foundation-layout/RowSample.kt/SimpleAlignByInRow	ms4	stub: `alignBy` (modifier in `androidx.compose.foundation.layout`) is not in [alignBy]; stub: `alignByBaseline` (modifier in `androidx.compose.foundation.layout`) i [alignByBaseline]
 foundation-layout/RowSample.kt/SimpleAlignInRow	compiles
 foundation-layout/RowSample.kt/SimpleRow	compiles
@@ -186,7 +186,7 @@ foundation-layout/SpacerSample.kt/SpacerExample	compiles
 foundation-layout/VisibleModifierSample.kt/VisibleModifierSample	ms4	stub: `visible` (modifier in `androidx.compose.foundation.layout`) is not in [visible]
 foundation-layout/WindowInsetsConnectionSample.kt/windowInsetsNestedScrollDemo	android-only	unresolved reference 'imeNestedScroll'.
 foundation-layout/WindowInsetsPaddingSample.kt/captionBarPaddingSample	android-only	unresolved reference 'android'.
-foundation-layout/WindowInsetsPaddingSample.kt/consumeWindowInsetsWithPaddingSample	ms4	stub: `consumeWindowInsets` (modifier in `androidx.compose.foundation.layout [consumeWindowInsets]; stub: `WindowInsets` (function in `androidx.compose.foundation.layout`) is n [WindowInsets]; stub: `safeContentPadding` (modifier in `androidx.compose.foundation.layout` [safeContentPadding]
+foundation-layout/WindowInsetsPaddingSample.kt/consumeWindowInsetsWithPaddingSample	compiles
 foundation-layout/WindowInsetsPaddingSample.kt/consumedInsetsPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/consumedInsetsSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/displayCutoutPaddingSample	android-only	unresolved reference 'android'.
@@ -196,14 +196,14 @@ foundation-layout/WindowInsetsPaddingSample.kt/insetsInt	android-only	unresolved
 foundation-layout/WindowInsetsPaddingSample.kt/insetsPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/mandatorySystemGesturesPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/paddingValuesSample	android-only	unresolved reference 'android'.
-foundation-layout/WindowInsetsPaddingSample.kt/recalculateWindowInsetsSample	ms4	stub: `recalculateWindowInsets` (modifier in `androidx.compose.foundation.la [recalculateWindowInsets]; stub: `safeDrawingPadding` (modifier in `androidx.compose.foundation.layout` [safeDrawingPadding]
+foundation-layout/WindowInsetsPaddingSample.kt/recalculateWindowInsetsSample	ms4	stub: `recalculateWindowInsets` (modifier in `androidx.compose.foundation.la [recalculateWindowInsets]
 foundation-layout/WindowInsetsPaddingSample.kt/safeContentPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/safeDrawingPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/safeGesturesPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/statusBarsAndNavigationBarsPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/systemBarsPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/systemGesturesPaddingSample	android-only	unresolved reference 'android'.
-foundation-layout/WindowInsetsPaddingSample.kt/unconsumedWindowInsetsWithPaddingSample	ms4	stub: `recalculateWindowInsets` (modifier in `androidx.compose.foundation.la [recalculateWindowInsets]; stub: `safeContentPadding` (modifier in `androidx.compose.foundation.layout` [safeContentPadding]
+foundation-layout/WindowInsetsPaddingSample.kt/unconsumedWindowInsetsWithPaddingSample	ms4	stub: `recalculateWindowInsets` (modifier in `androidx.compose.foundation.la [recalculateWindowInsets]
 foundation-layout/WindowInsetsPaddingSample.kt/waterfallPaddingSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsPaddingSample.kt/withConsumedInsetsSample	android-only	unresolved reference 'android'.
 foundation-layout/WindowInsetsSample.kt/FitInsideOutsideExample	never	custom layout (measure in guest) [NavigationBars, SafeContent, StatusBars]
@@ -249,7 +249,7 @@ foundation/BorderSamples.kt/BorderSampleWithBrush	compiles
 foundation/BorderSamples.kt/BorderSampleWithDataClass	compiles
 foundation/BorderSamples.kt/BorderSampleWithDynamicData	unpromoted	random: its width, shape and brush come from `.random()`, so two compositions differ by chance; BorderDynamicTest compares it with fixed values (0 pixels)
 foundation/BringIntoViewSamples.kt/BringIntoViewSample	nopr	gesture state with guest callbacks (MS4-47) [BringIntoViewRequester, bringIntoViewRequester]
-foundation/BringIntoViewSamples.kt/BringPartOfComposableIntoViewSample	never	custom layout (measure in guest) [this]
+foundation/BringIntoViewSamples.kt/BringPartOfComposableIntoViewSample	nopr	gesture state with guest callbacks (MS4-47) [BringIntoViewRequester, bringIntoViewRequester]
 foundation/CanvasSamples.kt/CanvasPieChartSample	ms4	stub: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin ['onDraw']; G3 [drawArc, drawCircle]; MS4-12 [size]
 foundation/CanvasSamples.kt/CanvasSample	compiles
 foundation/ClickableSamples.kt/ClickableSample	compiles
@@ -273,8 +273,8 @@ foundation/DragGestureDetectorSamples.kt/DetectVerticalDragGesturesSample	never	
 foundation/DragGestureDetectorSamples.kt/DragSample	never	guest pointer code (pointerInput) [awaitFirstDown, awaitTouchSlopOrCancellation, consume, gesture, positionChange, raw]
 foundation/DragGestureDetectorSamples.kt/HorizontalDragSample	never	guest pointer code (pointerInput) [awaitFirstDown, consume, gesture, horizontalDrag, positionChange, raw]
 foundation/DragGestureDetectorSamples.kt/VerticalDragSample	never	guest pointer code (pointerInput) [awaitFirstDown, consume, gesture, positionChange, raw, verticalDrag]
-foundation/Draggable2DSamples.kt/Draggable2DSample	never	custom layout (measure in guest) [this]
-foundation/DraggableSamples.kt/DraggableSample	never	custom layout (measure in guest) [this]
+foundation/Draggable2DSamples.kt/Draggable2DSample	ms4	stub: `draggable2D` (modifier in `androidx.compose.foundation.gestures`) is  [draggable2D]; stub: `rememberDraggable2DState` (composable function in `androidx.compose.f [rememberDraggable2DState]
+foundation/DraggableSamples.kt/DraggableSample	compiles
 foundation/DrawBackgroundSamples.kt/DrawBackgroundColor	compiles
 foundation/DrawBackgroundSamples.kt/DrawBackgroundShapedBrush	compiles
 foundation/FocusableSample.kt/FocusGroupSample	compiles
@@ -358,7 +358,7 @@ foundation/SelectionSample.kt/SelectionSample	ms4	stub: text selection is not av
 foundation/SelectionSample.kt/SelectionStateSample	ms4	stub: text selection is not available in the guest: selection state is the h [text]
 foundation/SnapFlingBehaviorSample.kt/SnapFlingBehaviorCustomizedSample	nopr	gesture state with guest callbacks (MS4-47) ['flingBehavior', SnapLayoutInfoProvider, rememberSnapFlingBehavior]
 foundation/SnapFlingBehaviorSample.kt/SnapFlingBehaviorSimpleSample	nopr	gesture state with guest callbacks (MS4-47) ['flingBehavior', rememberSnapFlingBehavior]
-foundation/SnapFlingBehaviorSample.kt/SnapFlingBehaviorSnapPosition	never	custom layout (measure in guest) [this]
+foundation/SnapFlingBehaviorSample.kt/SnapFlingBehaviorSnapPosition	nopr	gesture state with guest callbacks (MS4-47) ['flingBehavior', SnapLayoutInfoProvider, rememberSnapFlingBehavior]
 foundation/StyleSamples.kt/SimpleStyleSample	experimental	Style (1.12, ExperimentalFoundationStyleApi) [size]
 foundation/StyleSamples.kt/StyleAnimationSample	experimental	Style (1.12, ExperimentalFoundationStyleApi) [disabled, hovered, pressed, size]
 foundation/StyleSamples.kt/StyleStateKeySample	experimental	Style (1.12, ExperimentalFoundationStyleApi) [state]
@@ -408,10 +408,10 @@ material3/CarouselSamples.kt/FadingHorizontalMultiBrowseCarouselSample	android-o
 material3/CarouselSamples.kt/HorizontalCenteredHeroCarouselSample	android-only	unresolved reference 'stringResource'.
 material3/CarouselSamples.kt/HorizontalMultiBrowseCarouselSample	android-only	unresolved reference 'stringResource'.
 material3/CarouselSamples.kt/HorizontalUncontainedCarouselSample	android-only	unresolved reference 'stringResource'.
-material3/CheckboxSamples.kt/CheckboxRoundedStrokesSample	never	custom layout (measure in guest) [this]
+material3/CheckboxSamples.kt/CheckboxRoundedStrokesSample	ms4	stub: `Checkbox` (composable function in `androidx.compose.material3`) is no [Checkbox]
 material3/CheckboxSamples.kt/CheckboxSample	compiles
 material3/CheckboxSamples.kt/CheckboxWithTextSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
-material3/CheckboxSamples.kt/TriStateCheckboxRoundedStrokesSample	never	custom layout (measure in guest) [this]
+material3/CheckboxSamples.kt/TriStateCheckboxRoundedStrokesSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']; stub: `TriStateCheckbox` (composable function in `androidx.compose.material3 [TriStateCheckbox]; stub: `Checkbox` (composable function in `androidx.compose.material3`) is no [Checkbox]
 material3/CheckboxSamples.kt/TriStateCheckboxSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
 material3/ChipSamples.kt/AssistChipSample	compiles
 material3/ChipSamples.kt/ChipGroupReflowSample	ms4	MS4-19 [Tune]; stub: `ExperimentalLayoutApi` (class in `androidx.compose.foundation.layout` [ExperimentalLayoutApi]
@@ -488,7 +488,7 @@ material3/ScaffoldSamples.kt/ScaffoldWithCustomSnackbar	ms4	stub: `SnackbarVisua
 material3/ScaffoldSamples.kt/ScaffoldWithIndefiniteSnackbar	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]; stub: `SnackbarDuration` (class in `androidx.compose.material3`) is not in t [SnackbarDuration]
 material3/ScaffoldSamples.kt/ScaffoldWithMultilineSnackbar	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]; stub: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->ko ['snackbar']
 material3/ScaffoldSamples.kt/ScaffoldWithSimpleSnackbar	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]
-material3/ScaffoldSamples.kt/SimpleScaffoldWithTopBar	ms4	stub: `consumeWindowInsets` (modifier in `androidx.compose.foundation.layout [consumeWindowInsets]
+material3/ScaffoldSamples.kt/SimpleScaffoldWithTopBar	compiles
 material3/SearchBarSamples.kt/DockedSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedDockedSearchBar` (composable function in `androidx.compose.ma [ExpandedDockedSearchBar]
 material3/SearchBarSamples.kt/FullScreenSearchBarScaffoldSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `TopSearchBar` (composable function in `androidx.compose.material3`) i [TopSearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]
 material3/SearchBarSamples.kt/SimpleSearchBarSample	ms4	stub: `rememberSearchBarState` (composable function in `androidx.compose.mat [rememberSearchBarState]; stub: `SearchBarValue` (class in `androidx.compose.material3`) is not in the [SearchBarValue]; stub: `SearchBar` (composable function in `androidx.compose.material3`) is n [SearchBar]; stub: `ExpandedFullScreenSearchBar` (composable function in `androidx.compos [ExpandedFullScreenSearchBar]

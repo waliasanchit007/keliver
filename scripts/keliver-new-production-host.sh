@@ -697,16 +697,28 @@ STAGE="$(mktemp -d "$(dirname "$TARGET")/.$(basename "$TARGET").XXXXXX")"
 chmod 755 "$STAGE"
 trap 'rm -rf "$STAGE"' EXIT
 PKG_PATH="${PACKAGE//.//}"
+# Edge to edge (the 0.5 line, whose android/ directory has its own MainActivity): the manifest's adjustResize, the one switch that
+# brings back the padded root, and host screens that keep clear of the bars. All empty on the 0.4 line, so its output is unchanged.
+ACTIVITY_ATTRS=""; LINE_BUILD_CONFIG=""; LINE_PROPERTIES=""; HOST_SCREEN_IMPORT=""; HOST_SCREEN_PAD=""
+if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
+  ACTIVITY_ATTRS=$'\n            android:windowSoftInputMode="adjustResize"'
+  LINE_BUILD_CONFIG=$'\n    // Edge to edge: keliver.padRoot=true brings back the padded root (gradle.properties).\n    def padRoot = providers.gradleProperty(\'keliver.padRoot\').getOrElse(\'\').trim()\n    if (!(padRoot in [\'\', \'true\', \'false\'])) {\n      throw new GradleException("keliver.padRoot must be true, false or empty (got \'$padRoot\').")\n    }\n    buildConfigField \'boolean\', \'KELIVER_PAD_ROOT\', "${padRoot == \'true\'}"'
+  LINE_PROPERTIES=$'\n# The screen is edge to edge: the screens handle the window insets (statusBarsPadding,\n# imePadding, a Scaffold\'s padding; docs/DEVICE_HOST.md, "Edge to edge"). true pads the\n# whole screen to the safe area instead, for an app whose screens do not handle them.\n# Empty or false: edge to edge.\nkeliver.padRoot='
+  HOST_SCREEN_IMPORT=$'\nimport androidx.compose.foundation.layout.safeDrawingPadding'
+  HOST_SCREEN_PAD=".safeDrawingPadding()"
+fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$AGP_VERSION" "$CHANNEL" \
     "$DEBUG_LINK_SCHEME" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
     "$TOOLCHAIN_COMPILE_SDK" "$TOOLCHAIN_TARGET_SDK" "$TOOLCHAIN_JDK" "$KOTLIN_ANDROID_APPLY" "$EMBED_KOTLIN_PLUGIN" \
-    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" <<'PY'
+    "$TOOLCHAIN_OKHTTP" "$TOOLCHAIN_COROUTINES" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$EMBED" \
+    "$ACTIVITY_ATTRS" "$LINE_BUILD_CONFIG" "$LINE_PROPERTIES" "$HOST_SCREEN_IMPORT" "$HOST_SCREEN_PAD" <<'PY'
 import re, sys
 src, dst, name, pkg, appid, server, api, kv, zv, ktv, cv, agp, channel, link_scheme, zg, zid, \
-    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed = sys.argv[1:27]
+    csdk, tsdk, jdk, kapply, ekplugin, okhttp, coroutines, image_deps, line_deps, embed, \
+    activity_attrs, build_config, line_props, screen_import, screen_pad = sys.argv[1:32]
 s = open(src, encoding='utf-8').read()
 # The image and the line's widget dependencies are one line each, at the placeholder's indent.
 s = re.sub(r'(?m)^([ \t]*)@@IMAGE_DEPENDENCIES@@$',
@@ -720,7 +732,9 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'APPLICATION_ID': appid, 'BUNDLE_SERV
              'COMPILE_SDK': csdk, 'TARGET_SDK': tsdk, 'JDK': jdk,
              'KOTLIN_ANDROID_APPLY': kapply, 'EMBED_KOTLIN_PLUGIN': ekplugin,
              'OWNS_COIL_SINGLETON': 'false' if embed == 'true' else 'true',
-             'OKHTTP_VERSION': okhttp, 'COROUTINES_VERSION': coroutines}.items():
+             'OKHTTP_VERSION': okhttp, 'COROUTINES_VERSION': coroutines,
+             'ACTIVITY_ATTRS': activity_attrs, 'LINE_BUILD_CONFIG': build_config, 'LINE_PROPERTIES': line_props,
+             'HOST_SCREEN_IMPORT': screen_import, 'HOST_SCREEN_PAD': screen_pad}.items():
     s = s.replace('@@' + k + '@@', v)
 assert '@@' not in s, 'unsubstituted placeholder in ' + src
 open(dst, 'w', encoding='utf-8').write(s)
@@ -761,6 +775,8 @@ fi
 # android/ directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../android" ]; then
   for f in "$LINE_SRC"/../android/*.kt; do
+    # The line's MainActivity replaces the shared one (above); an embedded module has no activity of its own.
+    if $EMBED && [ "$(basename "$f")" = MainActivity.kt ]; then continue; fi
     subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi

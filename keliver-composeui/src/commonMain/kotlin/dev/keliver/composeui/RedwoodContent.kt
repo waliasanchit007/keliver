@@ -62,6 +62,7 @@ public fun RedwoodContent(
       LayoutDirection.Ltr -> RedwoodLayoutDirection.Ltr
       LayoutDirection.Rtl -> RedwoodLayoutDirection.Rtl
     },
+    fontScale = density.fontScale.toDouble(),
   )
   val uiConfigurations = remember { MutableStateFlow(uiConfiguration) }
   LaunchedEffect(uiConfiguration) {

@@ -55,6 +55,7 @@ public class KeyboardActionsWire(
   override fun toString(): String = "KeyboardActionsWire($handled, $defaultRequests, $defaultAction)"
 
   public object Codec : JsonCodec<KeyboardActionsWire>("dev.keliver.compose.wire.KeyboardActionsWire") {
+    override fun harmless(): KeyboardActionsWire = KeyboardActionsWire()
     override fun toJson(value: KeyboardActionsWire): JsonElement =
       JsonArray(listOf(JsonPrimitive(value.handled), JsonPrimitive(value.defaultRequests), JsonPrimitive(value.defaultAction)))
 

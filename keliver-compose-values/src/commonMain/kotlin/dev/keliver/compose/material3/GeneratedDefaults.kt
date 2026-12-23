@@ -554,9 +554,11 @@ public object BottomAppBarDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("BottomAppBarDefaults.containerColor")
 
-  @Deprecated("Keliver: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `BottomAppBarDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("BottomAppBarDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.BottomSheetDefaults`: the members the generated API names (design §5–§7). */
@@ -588,9 +590,11 @@ public object BottomSheetDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val SheetPeekHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
 
-  @Deprecated("Keliver: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `BottomSheetDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("BottomSheetDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.ButtonDefaults`: the members the generated API names (design §5–§7). */
@@ -1160,9 +1164,11 @@ public object DrawerDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("DrawerDefaults.standardContainerColor")
 
-  @Deprecated("Keliver: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `DrawerDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("DrawerDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.FilterChipDefaults`: the members the generated API names (design §5–§7). */
@@ -1758,9 +1764,11 @@ public object NavigationBarDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("NavigationBarDefaults.containerColor")
 
-  @Deprecated("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `NavigationBarDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("NavigationBarDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.NavigationBarItemDefaults`: the members the generated API names (design §5–§7). */
@@ -1830,9 +1838,11 @@ public object NavigationRailDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("NavigationRailDefaults.ContainerColor")
 
-  @Deprecated("Keliver: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `NavigationRailDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("NavigationRailDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.NavigationRailItemDefaults`: the members the generated API names (design §5–§7). */
@@ -2064,9 +2074,11 @@ public object RadioButtonDefaults {
 
 /** The guest's `androidx.compose.material3.ScaffoldDefaults`: the members the generated API names (design §5–§7). */
 public object ScaffoldDefaults {
-  @Deprecated("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val contentWindowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `ScaffoldDefaults.contentWindowInsets` where the widget renders. */
+  public val contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("ScaffoldDefaults.contentWindowInsets")
 }
 
 /** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
@@ -2103,9 +2115,11 @@ public object SearchBarDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SearchBarDefaults.inputFieldShape")
 
-  @Deprecated("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `SearchBarDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("SearchBarDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.SegmentedButtonDefaults`: the members the generated API names (design §5–§7). */
@@ -2711,9 +2725,11 @@ public object WideNavigationRailDefaults {
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("WideNavigationRailDefaults.shape")
 
-  @Deprecated("Keliver: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `WideNavigationRailDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("WideNavigationRailDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.WideNavigationRailItemDefaults`: the members the generated API names (design §5–§7). */
