@@ -306,6 +306,8 @@ class ExtrasLockTest {
         "modifier:511:property:actions",
         "modifier:516:property:fling",
         "modifier:518:property:boundsTransform",
+        // §45.9: a ScrollState's remote object, as JSON text (extras level 9).
+        "modifier:522:property:state",
         // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
         "widget:502:property:3",
         "widget:502:property:4",
