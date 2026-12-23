@@ -753,9 +753,12 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
 
 Design §45.5 and KNOWN_BUGS U77. `AnnotatedString` is one class and 15 call-record types have Compose's name; 176 Compose types still have two guest classes (`guest-type-duplicates.txt`).
 What a screen meets: the recorded `DrawScope`/`DrawTransform`/`GraphicsLayerScope`/`Path` members take the call records, and their extension functions are in `dev.keliver.calls.…`. In order: (1) remove values'
-placeholder `DrawScope`, give the scope interface its companion constants, write the scope types in the API package (`apiPackage`): 0.5 to 1 day, **before the freeze**; (2) mark the call-record classes
-with an opt-in marker, typealias'd ones exempt: 0.25 day, **before the freeze, recommended**; (3) the extension functions of the scopes in `dev.keliver.compose.…`: 0.5 day; (4) the values classes as the
-draw members' parameter types, by added overloads: 3 to 4 days, additive; (5) aliases for the 81 stubs: minutes each, additive.
+placeholder `DrawScope`, give the scope interface its companion constants, write the scope types in the API package (`apiPackage`): 0.5 to 1 day, **before the freeze, DECIDED**; (2) mark the call-record classes
+that appear in no signature a screen can reach with an opt-in marker (NOT those in recorded-scope members, semantics properties or alias targets: a marked parameter type would make `drawCircle(Color.Red)` need an opt-in), with a test that
+`Canvas { drawCircle(Color.Red) }` and `drawText("x")` compile without it: 0.5 day, **before the freeze, recommended**; (3) the extension functions of the scopes in `dev.keliver.compose.…`: 0.5 day; (4) the draw, layer and semantics
+members take the values classes through `ADOPTED_GUEST_TYPES` (NOT as added overloads: defaulted record parameters make `drawCircle(Color.Red)` ambiguous, and properties cannot be overloaded): 1.5 to 2 days with gradients and `TextStyle`
+refused loudly, 3 to 4 with the complete encoders, **before the freeze, DECIDED**; (1) and (4) are built on `feat/drawing-compose-types`, stacked on `feat/one-class-per-type`. A member left on a record type later takes the
+`@Deprecated(HIDDEN)` route (add the values-typed member, hide the record one). (5) aliases for the 81 stubs: minutes each, additive.
 
 ## TextFieldValue overloads of the text fields (added 2026-12-23; not scheduled)
 

@@ -8,6 +8,7 @@ compose.animation.SizeTransform values
 compose.animation.core.AnimationEndReason values
 compose.animation.core.ArcMode stub
 compose.animation.core.CubicBezierEasing values
+compose.animation.core.Easing values
 compose.animation.core.FloatAnimationSpec stub
 compose.animation.core.FloatDecayAnimationSpec stub
 compose.animation.core.FloatExponentialDecaySpec stub
