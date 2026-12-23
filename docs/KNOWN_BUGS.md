@@ -4001,3 +4001,16 @@ checks each call's text, size and weight in the canvas's wire and compares the r
 of the recipe, not the widget the device builds; (2) the table covers one recipe, and any other app component with a host-Compose body is still a fallback box;
 (3) an edit to the recipe is a fallback box until the table is rewritten. The end state is the editor hosting the app's own component group (ROADMAP.md,
 priority 15), which cannot drift; not in 0.5.0.
+
+### U74. A keystroke typed on the host while a guest `edit { }` (or `setTextAndPlaceCursorAtEnd`) is in flight can be lost — OPEN (older than the guest `TextRange`; found 2026-12-23, review of PR #570)
+A guest edit sets the whole text and selection of the host's `TextFieldState` (the wire's `SetTextAndPlaceCursorAtEnd` and `SelectCharsIn` commands), and the guest
+reads the result back at once. If the user types on the host after the guest read the text and before the command runs there, the command replaces the whole
+text: the last writer wins and the keystroke is gone, and the host's next report overwrites the guest's read-back. The race was already there for
+`setTextAndPlaceCursorAtEnd`, `setTextAndSelectAll` and `clearText`; `edit { }` and `TextFieldState.selection` did not add it, but they make it easier to reach (a
+change computed from the text the guest last saw). Compose's own `edit` runs on the one thread that owns the state and cannot lose a keystroke this way.
+A fix would send the edit as a change against the text the guest read (a version or a diff) and let the host refuse or rebase one that raced; not designed.
+
+### U75. One guest `edit { }` is two undo entries on the host where Compose's is one — OPEN (found 2026-12-23, review of PR #570)
+`TextFieldState.edit { }` in the guest sends the new text (`SetTextAndPlaceCursorAtEnd`) and then, when the selection is not at the end, `SelectCharsIn`: two commands,
+so the host's undo history holds two entries, and one undo step restores the selection or the text but not both. Compose's `edit` commits text and selection as one
+change, one undo entry. Sending them as one command (a new member appended to the `TextFieldState` remote object's tags) would fix it; not done in 0.5.0 unless asked.
