@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavRetentionApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.sample.threeway
 
@@ -29,7 +29,7 @@ import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.ui.unit.dp
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavFrame
 import dev.keliver.nav.KeliverNavHostFrame
 import dev.keliver.nav.KeliverNavPreparation

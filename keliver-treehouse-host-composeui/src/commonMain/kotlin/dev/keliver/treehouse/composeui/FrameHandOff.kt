@@ -49,12 +49,10 @@ import dev.keliver.widget.compose.LocalContentShown
 import kotlinx.coroutines.delay
 
 /** How long after the guest's first batch the frame may stay before the guest's tree goes on top as it is (2.7). */
-@KeliverFrameFoldApi
-public const val HANDOFF_LIMIT_MILLIS: Long = 3_000
+internal const val HANDOFF_LIMIT_MILLIS: Long = 3_000
 
 /** How long after its first draw a frame may stay on screen, whatever the guest does (2.7, I12). */
-@KeliverFrameFoldApi
-public const val FRAME_LIMIT_MILLIS: Long = 5_000
+internal const val FRAME_LIMIT_MILLIS: Long = 5_000
 
 /** Why a cached frame left the screen (2.7). */
 @KeliverFrameFoldApi

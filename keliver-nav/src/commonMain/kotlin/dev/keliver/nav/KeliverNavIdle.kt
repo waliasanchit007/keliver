@@ -88,7 +88,7 @@ import kotlinx.coroutines.launch
  * **One gate may serve several controllers** (one per tab): drops go to each of them, and each host takes only itself away
  * when it leaves. Setting another gate on a controller detaches this one from it.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
 public class KeliverNavIdle(
   private val ready: () -> Boolean = { true },

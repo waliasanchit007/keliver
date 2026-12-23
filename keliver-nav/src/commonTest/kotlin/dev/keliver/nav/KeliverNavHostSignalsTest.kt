@@ -33,7 +33,7 @@ import kotlinx.coroutines.test.runTest
  * NF5 B3b, the guest half: the host's signals reach the idle gate through the hub, by the codes the host sends
  * (`AppLifecycle.hostSignal`), and the gate asks for them only while it runs. Time is the test scheduler's virtual clock.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class KeliverNavHostSignalsTest {
   private fun TestScope.virtualClock(): TimeSource = object : TimeSource {
     override fun markNow(): TimeMark {

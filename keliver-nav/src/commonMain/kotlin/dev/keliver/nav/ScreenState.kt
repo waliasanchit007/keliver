@@ -42,7 +42,9 @@ package dev.keliver.nav
  * the `HostHttp` capability replaced, by replay of [NamedState.fixtures].
  *
  * **Planned (not built yet):** opening a state from a link on a debug device
- * (docs/PLAN_2026-11.md ED3) and in the browser (CAP6).
+ * (docs/PLAN_2026-11.md ED3) and in the browser (CAP6). [NamedState]'s constructor and fields are frozen
+ * with 0.5.0 even though these callers are not built: they may only gain fields through new constructors,
+ * so the planned work must fit what [NamedState] holds today (route, fixtures).
  *
  * **Retention is [AnnotationRetention.BINARY], on purpose.** Guest code runs as
  * Kotlin/JS, which has no runtime annotation reflection, so `RUNTIME` would give

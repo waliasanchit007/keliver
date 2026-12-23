@@ -25,7 +25,7 @@ import kotlinx.coroutines.test.runTest
  * T11, I8: a host without retained container 2 never receives what only it understands (entry states, epoch roots), and an
  * app that declares no kind behaves exactly as without the feature (the existing keliver-nav tests are the other half).
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindOldHostTest {
   private val content: @Composable (KRoute.Profile?) -> Unit = { Leaf("profile:${it?.id}") }
 

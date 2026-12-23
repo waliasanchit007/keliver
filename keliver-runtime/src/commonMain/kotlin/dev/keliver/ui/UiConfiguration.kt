@@ -89,5 +89,38 @@ public class UiConfiguration(
     theme = theme,
   )
 
+  /**
+   * The constructor of 0.4.1, before [theme] existed. Hidden from source, kept in the binary so that a host
+   * compiled against 0.4.1 still links.
+   */
+  @Deprecated("Binary compatibility with 0.4.1; use the constructor with theme.", level = DeprecationLevel.HIDDEN)
+  public constructor(
+    darkMode: Boolean = false,
+    safeAreaInsets: Margin = Margin.Zero,
+    viewInsets: Margin = Margin.Zero,
+    viewportSize: Size? = null,
+    density: Double = 1.0,
+    layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+  ) : this(darkMode, safeAreaInsets, viewInsets, viewportSize, density, layoutDirection, null)
+
+  /** `copy` of 0.4.1, before [theme] existed: hidden from source, kept in the binary. */
+  @Deprecated("Binary compatibility with 0.4.1; use copy with theme.", level = DeprecationLevel.HIDDEN)
+  public fun copy(
+    darkMode: Boolean = this.darkMode,
+    safeAreaInsets: Margin = this.safeAreaInsets,
+    viewInsets: Margin = this.viewInsets,
+    viewportSize: Size? = this.viewportSize,
+    density: Double = this.density,
+    layoutDirection: LayoutDirection = this.layoutDirection,
+  ): UiConfiguration = copy(
+    darkMode = darkMode,
+    safeAreaInsets = safeAreaInsets,
+    viewInsets = viewInsets,
+    viewportSize = viewportSize,
+    density = density,
+    layoutDirection = layoutDirection,
+    theme = theme,
+  )
+
   public companion object
 }

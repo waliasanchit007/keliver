@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.nav.core
 
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavKind
 import kotlin.test.Test
 import kotlin.test.assertEquals

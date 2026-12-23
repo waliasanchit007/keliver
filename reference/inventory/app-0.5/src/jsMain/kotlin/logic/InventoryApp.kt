@@ -14,8 +14,7 @@ import dev.keliver.compose.material3.ListItem
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.unit.sp
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavDefaults
@@ -73,7 +72,7 @@ internal val LocalInventoryState =staticCompositionLocalOf<InventoryState> { err
  * A test in this repository's build compiles THIS file (`keliver-nav-testing`'s `InventoryKindTest`) and runs the six
  * generated assertions on this declaration.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 val ItemKind: KeliverNavKind<Route, Route.Item> = KeliverNavKind.simple<Route, Route.Item>(
   id = "item",
   dataArrives = KeliverNavDataArrives.Arguments,
@@ -92,10 +91,7 @@ val ItemKind: KeliverNavKind<Route, Route.Item> = KeliverNavKind.simple<Route, R
  * under the item and prepares [ItemKind] from it, hidden, once the list is on screen. Preparation stays off for users until
  * B3's idle policy exists. Off, this is a plain [KeliverNavHost]: only the top screen is composed, exactly as before.
  */
-@OptIn(
-  ExperimentalKeliverNavKindApi::class,
-  ExperimentalKeliverNavRetentionApi::class,
-)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 fun InventoryApp(prepareItem: Boolean = false) {
   val state = remember { InventoryState() }
@@ -165,7 +161,7 @@ fun InventoryApp(prepareItem: Boolean = false) {
  * a mark names a kind, which is the app's logic. An app whose real screen is edited in the portal writes the mark in the row's
  * modifier chain (`Modifier.clickable { … }.revealsPrepared(ItemKind)`: the editor reads it as one element, B4c's editor slice).
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 private fun RevealingRows(b: InventoryScreenBindings) {
   Column {

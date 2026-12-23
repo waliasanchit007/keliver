@@ -49,7 +49,7 @@ import dev.keliver.compose.gatea.compose.ExtraRetained
 import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavHostFrame
 import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.KeliverRetainedStack
@@ -65,7 +65,7 @@ import kotlin.test.assertTrue
  * guest and host joined by the real protocol (JSON), back presses through one dispatcher that, as
  * Android's, gives a press to the newest enabled callback (the host's and the guest's alike).
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class)
 class RetainedHostBackTest {
   /** The guest's frame on the container, as the three-way prototype's `retainhost` experiment has it. */
   private object HostFrame : KeliverNavHostFrame {

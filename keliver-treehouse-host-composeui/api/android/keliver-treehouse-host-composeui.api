@@ -1,8 +1,5 @@
 public final class dev/keliver/treehouse/composeui/CachedFrameContentKt {
 	public static final fun CachedFrameContent-ITtagFs (Ldev/keliver/treehouse/StoredFrame;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/protocol/host/HostProtocol$Factory;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlinx/serialization/json/Json;Ldev/keliver/treehouse/composeui/FrameHandOff;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun FrameIndicator-iJQMabo (Landroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
-	public static final fun readCachedFrame-jPQ-SbU (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ljava/lang/String;)Ldev/keliver/treehouse/StoredFrame;
-	public static synthetic fun readCachedFrame-jPQ-SbU$default (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ldev/keliver/treehouse/StateSnapshot$Id;ILjava/lang/Object;)Ldev/keliver/treehouse/StoredFrame;
 	public static final fun readCachedFrameResult-jPQ-SbU (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ljava/lang/String;)Ldev/keliver/treehouse/FrameRead;
 }
 
@@ -41,8 +38,6 @@ public final class dev/keliver/treehouse/composeui/FrameHandOff : dev/keliver/tr
 }
 
 public final class dev/keliver/treehouse/composeui/FrameHandOffKt {
-	public static final field FRAME_LIMIT_MILLIS J
-	public static final field HANDOFF_LIMIT_MILLIS J
 	public static final fun FrameHandOff (Ldev/keliver/treehouse/composeui/FrameHandOff;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 

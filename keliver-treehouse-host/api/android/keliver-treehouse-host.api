@@ -114,9 +114,6 @@ public abstract interface class dev/keliver/treehouse/EventListener$Factory : ja
 	public abstract fun create (Ldev/keliver/treehouse/TreehouseApp;Ljava/lang/String;)Ldev/keliver/treehouse/EventListener;
 }
 
-public abstract interface annotation class dev/keliver/treehouse/ExperimentalKeliverSchemaMismatchApi : java/lang/annotation/Annotation {
-}
-
 public abstract interface class dev/keliver/treehouse/FoldNode {
 	public abstract fun children (I)Ljava/util/List;
 	public abstract fun getChildrenTags ()Ljava/util/Set;
@@ -426,6 +423,9 @@ public abstract interface class dev/keliver/treehouse/HostedWidgets {
 }
 
 public abstract interface annotation class dev/keliver/treehouse/KeliverFrameFoldApi : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class dev/keliver/treehouse/KeliverSchemaMismatchApi : java/lang/annotation/Annotation {
 }
 
 public abstract interface class dev/keliver/treehouse/LaidOutRows {

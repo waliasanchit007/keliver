@@ -32,7 +32,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /** What the controller reported, one line per event: tests assert these and never a wall time. */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class RecordingListener : KeliverNavListener {
   val events = mutableListOf<String>()
 
@@ -100,7 +100,7 @@ internal class FakeTime : TimeSource {
 }
 
 /** A gate that records every ask, may be closed by state, and checks that it is never asked during a call. */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class ScriptedGate(private val rig: () -> KindRig) : KeliverNavPreparationGate {
   /** Snapshot state: writing it is what wakes the driver. */
   var open by mutableStateOf(true)
@@ -116,7 +116,7 @@ internal class ScriptedGate(private val rig: () -> KindRig) : KeliverNavPreparat
 }
 
 /** The preparation gate and driver, and the listener (NF5 B2 S4, docs/nf5-b2/DESIGN.md 3.2 and 3.4). */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindGateTest {
   private lateinit var current: KindRig
 

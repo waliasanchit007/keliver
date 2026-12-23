@@ -48,7 +48,7 @@ import kotlinx.coroutines.test.runTest
  * preparation folded into the retained stack's path, plain and host frames), and [prepareOnPress]'s
  * gate on the host's feature (D2).
  */
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class KeliverNavPressTest {
   private class Node(val name: String) {
     val children = mutableListOf<Node>()

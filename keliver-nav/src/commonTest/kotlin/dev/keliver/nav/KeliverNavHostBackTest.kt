@@ -41,7 +41,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 /** The guest's side of host back (KeliverNavHostFrame): what it tells the host, and how it catches up. */
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverBackApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverBackApi::class)
 class KeliverNavHostBackTest {
   private sealed interface Route {
     data object Home : Route

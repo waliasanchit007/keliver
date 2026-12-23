@@ -132,6 +132,7 @@ public fun <W : Any> RedwoodComposition(
   )
 }
 
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
 private class WidgetRedwoodComposition<W : Any>(
   private val scope: CoroutineScope,
   private val onBackPressedDispatcher: OnBackPressedDispatcher,

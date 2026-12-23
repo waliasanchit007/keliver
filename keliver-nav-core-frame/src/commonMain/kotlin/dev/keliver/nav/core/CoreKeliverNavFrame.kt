@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class, KeliverExperimentalApi::class, RedwoodCodegenApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class, KeliverExperimentalApi::class, RedwoodCodegenApi::class)
 
 package dev.keliver.nav.core
 
@@ -34,8 +34,7 @@ import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.semantics.paneTitle
 import dev.keliver.compose.ui.semantics.semantics
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavEntryState
 import dev.keliver.nav.KeliverNavRevealEvents
 import dev.keliver.nav.KeliverNavRevealFrame
@@ -59,8 +58,7 @@ import dev.keliver.nav.KeliverNavRevealWire
  * A host renders it only if it declares `keliver.nav.retainedContainer@2` (keliver-nav checks the feature before it
  * emits an entry through the kind hooks); with `@1` alone it is a plain host frame, as any other.
  */
-@ExperimentalKeliverNavKindApi
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@ExperimentalKeliverNavApi
 public object CoreKeliverNavFrame : KeliverNavRevealFrame {
   @Composable
   override fun HostStack(backHandled: Int, onBack: (entryId: String) -> Unit, content: @Composable () -> Unit) {

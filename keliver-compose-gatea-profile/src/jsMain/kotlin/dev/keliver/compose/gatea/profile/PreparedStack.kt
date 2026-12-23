@@ -2,14 +2,14 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-@file:OptIn(ExperimentalKeliverNavRetentionApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.compose.gatea.profile
 
 import androidx.compose.runtime.Composable
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ui.Modifier
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavPreparation
 import dev.keliver.nav.KeliverPreparedStack
 import dev.keliver.nav.prepareOnPress

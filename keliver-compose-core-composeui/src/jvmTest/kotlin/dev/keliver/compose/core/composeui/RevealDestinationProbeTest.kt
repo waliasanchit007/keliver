@@ -38,7 +38,7 @@ import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.platform.testTag as guestTestTag
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.core.revealsPrepared
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,7 +53,7 @@ import kotlin.test.assertTrue
  * The second proves why the dry runs never saw it: the host picked the tagged element by its exact class name, and the element the
  * host receives is the generated `ExtraSemanticsImpl`, so no decoration was ever applied. Time is the test's: frames, never a clock.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavKindApi::class, KeliverGeneratedApi::class, KeliverWidgetDecoratorApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavApi::class, KeliverGeneratedApi::class, KeliverWidgetDecoratorApi::class)
 class RevealDestinationProbeTest {
   private val reveal = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2, KeliverHostFeatures.NAV_REVEAL_1)
 

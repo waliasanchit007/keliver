@@ -32,7 +32,7 @@ import kotlin.native.ObjCName
 @RequiresOptIn("Keliver's schema-mismatch reports are experimental and may change in any release.")
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
-public annotation class ExperimentalKeliverSchemaMismatchApi
+public annotation class KeliverSchemaMismatchApi
 
 /**
  * A tag the guest's code used that this host's schema does not have: the guest was built against
@@ -48,33 +48,33 @@ public annotation class ExperimentalKeliverSchemaMismatchApi
  * Experimental: new kinds may be added in any release (later Keliver features report failures that
  * are not tags through this channel), so a `when` over it needs an `else`.
  */
-@ExperimentalKeliverSchemaMismatchApi
+@KeliverSchemaMismatchApi
 @ObjCName("SchemaMismatch", exact = true)
 public sealed class SchemaMismatch {
   /** The guest created a widget whose [tag] this host does not know. */
   @Poko
-  @ExperimentalKeliverSchemaMismatchApi
+  @KeliverSchemaMismatchApi
   public class Widget(public val tag: WidgetTag) : SchemaMismatch() {
     override fun toString(): String = "unknown widget ${tag.value}"
   }
 
   /** The guest set a modifier whose [tag] this host does not know. */
   @Poko
-  @ExperimentalKeliverSchemaMismatchApi
+  @KeliverSchemaMismatchApi
   public class Modifier(public val tag: ModifierTag) : SchemaMismatch() {
     override fun toString(): String = "unknown modifier ${tag.value}"
   }
 
   /** The guest set a property [tag] that this host's widget [widgetTag] does not have. */
   @Poko
-  @ExperimentalKeliverSchemaMismatchApi
+  @KeliverSchemaMismatchApi
   public class Property(public val widgetTag: WidgetTag, public val tag: PropertyTag) : SchemaMismatch() {
     override fun toString(): String = "unknown property ${tag.value} of widget ${widgetTag.value}"
   }
 
   /** The guest changed children [tag] that this host's widget [widgetTag] does not have. */
   @Poko
-  @ExperimentalKeliverSchemaMismatchApi
+  @KeliverSchemaMismatchApi
   public class Children(public val widgetTag: WidgetTag, public val tag: ChildrenTag) : SchemaMismatch() {
     override fun toString(): String = "unknown children ${tag.value} of widget ${widgetTag.value}"
   }
@@ -85,7 +85,7 @@ public sealed class SchemaMismatch {
    * ([EventListener.unknownEventNode]).
    */
   @Poko
-  @ExperimentalKeliverSchemaMismatchApi
+  @KeliverSchemaMismatchApi
   public class Event(public val widgetTag: WidgetTag, public val tag: EventTag) : SchemaMismatch() {
     override fun toString(): String = "unknown event ${tag.value} of widget ${widgetTag.value}"
   }
@@ -96,7 +96,7 @@ public sealed class SchemaMismatch {
  * UI thread), so the set is swapped atomically. It holds at most the distinct tags of one guest's
  * schema.
  */
-@OptIn(ExperimentalAtomicApi::class, ExperimentalKeliverSchemaMismatchApi::class)
+@OptIn(ExperimentalAtomicApi::class, KeliverSchemaMismatchApi::class)
 internal class SchemaMismatches {
   private val seen = AtomicReference(emptySet<SchemaMismatch>())
 

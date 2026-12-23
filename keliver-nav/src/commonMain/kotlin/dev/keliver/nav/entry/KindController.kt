@@ -24,8 +24,7 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
 import dev.keliver.nav.KeliverNavDropReason
 import dev.keliver.nav.KeliverNavEntryLifecycle
@@ -44,7 +43,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
 /** What the host's main composition hands the controller to compose a kind's entry (the applier, loop and effects, the frame). */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class KindEnv(
   val applier: Applier<*>,
   /** The context an entry composition's recomposer loop runs in (its frame clock). */
@@ -62,7 +61,7 @@ internal class KindEnv(
  * entry starts, and C1, its content composes), each started only when the internal gate allows (always,
  * in S1: the public gate is B3's).
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class KindController<R : Any>(private val controller: KeliverNavController<R>) {
   /** The host's kinds while this controller's host has them active (retained container 2, a kind frame); else null. */
   var kinds: KeliverNavKinds<R>? = null

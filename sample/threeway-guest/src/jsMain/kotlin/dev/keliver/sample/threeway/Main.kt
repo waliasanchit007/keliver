@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-@file:OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.sample.threeway
 
@@ -19,7 +19,7 @@ import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidge
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.asHostHttp
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.LocalKeliverNavPress
 import dev.keliver.sample.threeway.data.Item
 import dev.keliver.sample.threeway.data.ItemsPage

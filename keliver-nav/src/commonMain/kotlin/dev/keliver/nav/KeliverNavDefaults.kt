@@ -52,7 +52,7 @@ import dev.keliver.compose.LocalHostFeatures
  *   defaults again (keep a reference where you provide them) or passes a retention itself. Nested
  *   retention multiplies: depth 2 at two levels can keep 3 × 3 = 9 screens composed.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public class KeliverNavDefaults(
   public val hostFrame: KeliverNavHostFrame? = null,
   public val frame: KeliverNavFrame? = null,
@@ -71,7 +71,7 @@ public class KeliverNavDefaults(
    * (the host-back wiring), and a prepared kind needs `@2`. An ordinary frame, and a [hostFrameFeature] the app named,
    * are exactly as before.
    */
-  @OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
+  @OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
   public fun retentionFor(hostFeatures: Set<String>): KeliverNavRetention? {
     if (depth == 0) return null
     if (hostFrame != null && hostFrameFeatureIsIn(hostFeatures)) return KeliverNavRetention(hostFrame, depth)
@@ -79,7 +79,7 @@ public class KeliverNavDefaults(
     return null
   }
 
-  @OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverHostFeaturesApi::class)
+  @OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
   internal fun hostFrameFeatureIsIn(hostFeatures: Set<String>): Boolean =
     hostFrameFeature in hostFeatures ||
       (
@@ -118,7 +118,7 @@ public class KeliverNavDefaults(
 }
 
 /** The app's [KeliverNavDefaults]; null (the default) means [KeliverNavHost] retains nothing. */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public val LocalKeliverNavDefaults: ProvidableCompositionLocal<KeliverNavDefaults?> =
   staticCompositionLocalOf { null }
 
@@ -127,7 +127,7 @@ public val LocalKeliverNavDefaults: ProvidableCompositionLocal<KeliverNavDefault
  * host's features (see [KeliverNavDefaults]); null when there are no defaults.
  */
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun defaultKeliverNavRetention(): KeliverNavRetention? {
   val defaults = LocalKeliverNavDefaults.current ?: return null
@@ -139,7 +139,7 @@ public fun defaultKeliverNavRetention(): KeliverNavRetention? {
  * How one route's entry is kept when another screen covers it (see the [KeliverNavHost] overload
  * that takes `entryRetention`).
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public enum class KeliverNavEntryRetention {
   /** Kept composed and hidden, within the retention's depth: back composes nothing. */
   Retain,
@@ -170,7 +170,7 @@ internal val retentionTrims = mutableIntStateOf(0)
  * `TRIM_MEMORY_RUNNING_LOW` or above, iOS's memory warning), forwarded to the guest through one of
  * the app's host services.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public fun trimKeliverNavRetention() {
   retentionTrims.intValue++
 }

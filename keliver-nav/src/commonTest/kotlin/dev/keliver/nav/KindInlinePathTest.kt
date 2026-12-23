@@ -26,7 +26,7 @@ import kotlinx.coroutines.test.runTest
  * the caller. That is what a tap with nothing prepared, a tap during a preparation and a host without retained container 2
  * get, and it must show the screen the bound entry shows.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindInlinePathTest {
   private fun KNode.contentOf(name: String): String = all(name).single().children.joinToString(",") { it.dump() }
 

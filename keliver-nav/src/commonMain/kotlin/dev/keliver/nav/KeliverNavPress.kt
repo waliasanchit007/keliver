@@ -38,7 +38,7 @@ import dev.keliver.compose.LocalHostFeatures
  * other host (one older than the signal, D2) it sends nothing and the screen is composed at the
  * click, as before.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Stable
 public interface KeliverNavPress {
   /** The host feature that says a host renders [pressSignal]'s modifier and sends its events. */
@@ -53,7 +53,7 @@ public interface KeliverNavPress {
 }
 
 /** The app's [KeliverNavPress]; null (the default) means [prepareOnPress] adds nothing. */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 public val LocalKeliverNavPress: ProvidableCompositionLocal<KeliverNavPress?> =
   staticCompositionLocalOf { null }
 
@@ -87,7 +87,7 @@ public val LocalKeliverNavPress: ProvidableCompositionLocal<KeliverNavPress?> =
  * composition while the finger is down (a list refreshed, the row was replaced): either cancels the
  * route that was pressed, even if [route] has changed since.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <R : Any> Modifier.prepareOnPress(controller: KeliverNavController<R>, route: R): Modifier =
   withPressSignal(route, prepare = controller::prepare, cancel = controller::cancelPreparation)
@@ -98,12 +98,12 @@ public fun <R : Any> Modifier.prepareOnPress(controller: KeliverNavController<R>
  * opening it. The same rules apply: next to the clickable only, and the screen's effects run on
  * press.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Composable
 public fun <K : Any> Modifier.prepareOnPress(preparation: KeliverNavPreparation<K>, key: K): Modifier =
   withPressSignal(key, prepare = preparation::prepare, cancel = preparation::cancel)
 
-@OptIn(ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavApi::class)
 @Composable
 private fun <K : Any> Modifier.withPressSignal(key: K, prepare: (K) -> Unit, cancel: (K) -> Unit): Modifier {
   val press = LocalKeliverNavPress.current ?: return this
