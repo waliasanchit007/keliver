@@ -151,11 +151,14 @@ internal object BrushSource {
       throw IllegalArgumentException("`${p.joinToString(".")}` is not a colour")
     }
     if (n is Node.Call && n.receiver == null && n.name == "Color" && n.args.size == 1 && n.args[0].name == null) {
-      val v = n.args[0].value as? Node.Num ?: throw IllegalArgumentException("Color(…) takes a literal")
-      if (v.text.startsWith("0x", ignoreCase = true)) {
+      val arg = n.args[0].value
+      val negative = arg is Node.Neg
+      val v = (if (arg is Node.Neg) arg.of else arg) as? Node.Num ?: throw IllegalArgumentException("Color(…) takes a literal")
+      if (v.text.startsWith("0x", ignoreCase = true) && !negative) {
         return Color(v.text.drop(2).trimEnd('l', 'L', 'u', 'U').replace("_", "").toLong(16))
       }
-      return Color(v.text.toInt().toLong() and 0xFFFFFFFFL)
+      // `Color(-65536)`: the Int form, as ingest's colour reader takes it.
+      return Color((if (negative) "-" + v.text else v.text).toInt().toLong() and 0xFFFFFFFFL)
     }
     if (n is Node.Call && n.receiver != null && n.name == "copy" && n.args.size == 1 && n.args[0].name == "alpha") {
       return color(n.receiver).copy(alpha = float(n.args[0].value))
@@ -169,8 +172,22 @@ internal object BrushSource {
       listOf("Offset", "Infinite") -> return Offset.Infinite
       listOf("Offset", "Unspecified") -> return Offset.Unspecified
     }
-    if (n is Node.Call && n.receiver == null && n.name == "Offset" && n.args.size == 2) return Offset(float(n.args[0].value), float(n.args[1].value))
+    if (n is Node.Call && n.receiver == null && n.name == "Offset" && n.args.size == 2) {
+      val given = bind(n.args, listOf("x", "y"))
+      return Offset(float(given.getValue("x")), float(given.getValue("y")))
+    }
     throw IllegalArgumentException("an Offset is expected")
+  }
+
+  /** [args] by parameter name: a named argument is the parameter it names, a positional one the parameter at its place (Kotlin's rule). */
+  private fun bind(args: List<Arg>, order: List<String>): Map<String, Node> {
+    val given = mutableMapOf<String, Node>()
+    args.forEachIndexed { position, a ->
+      val name = a.name ?: order.getOrNull(position) ?: throw IllegalArgumentException("too many arguments")
+      require(name in order && name !in given) { "`$name` is not a parameter here" }
+      given[name] = a.value
+    }
+    return given
   }
 
   private fun tileMode(n: Node): TileMode = when (path(n)) {
@@ -202,13 +219,7 @@ internal object BrushSource {
       "sweep" -> listOf("colors", "center")
       else -> throw IllegalArgumentException("`${n.name}` is not read")
     }.let { if (stops.isNotEmpty()) it.drop(1) else it }
-    val given = mutableMapOf<String, Node>()
-    var position = 0
-    for (a in rest) {
-      val name = a.name ?: order.getOrNull(position++) ?: throw IllegalArgumentException("too many arguments")
-      require(name in order && name !in given) { "`$name` is not a parameter here" }
-      given[name] = a.value
-    }
+    val given = bind(rest, order)
     val cs = if (stops.isNotEmpty()) stops.map { color(it.right) } else colors(given["colors"] ?: throw IllegalArgumentException("the colours are missing"))
     fun f(name: String, default: Float) = given[name]?.let(::float) ?: default
     val tile = given["tileMode"]?.let(::tileMode) ?: TileMode.Clamp
