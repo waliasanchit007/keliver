@@ -20,7 +20,7 @@ src="$home/caches/modules-2"
 [ -e "$dest/modules-2" ] && { echo "keliver-seed-ro-dep-cache: $dest/modules-2 already exists" >&2; exit 1; }
 mkdir -p "$dest/modules-2"
 if [ ! -d "$src" ]; then
-  echo "keliver-seed-ro-dep-cache: no $src; the cache is empty"
+  echo "::warning::keliver-seed-ro-dep-cache: no $src; the cache is empty, the nested builds will download everything"
   exit 0
 fi
 

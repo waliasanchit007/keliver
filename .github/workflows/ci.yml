@@ -421,9 +421,12 @@ jobs:
       - name: Files the nested test builds downloaded
         if: ${{ !cancelled() }}
         run: |
+          # Under a Gradle Test task, TestKit's home is in the task's own temporary directory.
+          home="$(find keliver-gradle-plugin/build/tmp /tmp -maxdepth 4 -type d -name '.gradle-test-kit*' 2>/dev/null | head -1)"
+          if [ -z "$home" ]; then echo "::warning::no TestKit home found: the nested builds' downloads were NOT counted"; exit 0; fi
           list="$RUNNER_TEMP/nested-downloads.txt"
-          find /tmp/.gradle-test-kit-*/caches/modules-2 -path '*/files-*' -type f > "$list" 2>/dev/null || true
-          echo "nested test builds downloaded $(wc -l < "$list") files"
+          if [ -d "$home/caches/modules-2" ]; then find "$home/caches/modules-2" -path '*/files-*' -type f > "$list"; else : > "$list"; fi
+          echo "nested test builds downloaded $(wc -l < "$list") files (TestKit home: $home)"
           sed -e 's|.*/files-[^/]*/||' "$list" | head -200
 
       # The `test` aggregate above only reaches projects that HAVE a `test`
