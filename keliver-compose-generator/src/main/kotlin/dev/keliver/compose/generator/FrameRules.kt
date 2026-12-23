@@ -333,8 +333,6 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.ui.graphics.Color",
       "androidx.compose.ui.graphics.FilterQuality",
       "androidx.compose.ui.graphics.ColorFilter",
-      // A brush is colours (as `Color`: a theme reference is a code, kept by `Shell`), stops, points and a tile mode: no text.
-      "androidx.compose.ui.graphics.Brush",
       "androidx.compose.ui.text.font.FontWeight",
       "androidx.compose.ui.text.font.FontStyle",
       "androidx.compose.ui.text.style.TextAlign",
@@ -363,6 +361,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
      */
     val STYLE_TOKENS = setOf(
       "androidx.compose.ui.graphics.Shape",
+      // A brush's wire is a JSON array of colours, stops, points and a tile mode; a colour in it may be a theme reference (a code).
+      "androidx.compose.ui.graphics.Brush",
       "androidx.compose.ui.text.TextStyle",
       "androidx.compose.ui.text.font.FontFamily",
       "androidx.compose.ui.Alignment",

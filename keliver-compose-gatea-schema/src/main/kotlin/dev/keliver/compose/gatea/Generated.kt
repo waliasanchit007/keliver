@@ -642,9 +642,10 @@ public data class GenBackground1(
 )
 
 /** `androidx.compose.foundation.background`: Draws [shape] with [brush] behind the content. */
+@Replayable
 @Modifier(37)
 public data class GenBackground2(
-  val brush: dev.keliver.compose.ui.graphics.Brush,
+  @StyleToken val brush: dev.keliver.compose.ui.graphics.Brush,
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
   @NotData val alpha: kotlin.Float,
 )
@@ -667,10 +668,11 @@ public data class GenBorder2(
 )
 
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [brush] and a [shape] and clip it. */
+@Replayable
 @Modifier(38)
 public data class GenBorder3(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
-  val brush: dev.keliver.compose.ui.graphics.Brush,
+  @StyleToken val brush: dev.keliver.compose.ui.graphics.Brush,
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 

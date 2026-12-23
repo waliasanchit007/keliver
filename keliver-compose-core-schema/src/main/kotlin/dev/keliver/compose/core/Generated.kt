@@ -1606,6 +1606,7 @@ public data class GenBoxWithConstraints1(
 )
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@Replayable
 @Widget(34)
 public data class GenBasicTextField1(
   @Property(1) @NeverCached val value: kotlin.String?,
@@ -1621,7 +1622,7 @@ public data class GenBasicTextField1(
   @Property(10) @NotData val maxLines: kotlin.Int?,
   @Property(11) @NotData val minLines: kotlin.Int,
   @Property(12) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
-  @Property(15) val cursorBrush: dev.keliver.compose.ui.graphics.Brush?,
+  @Property(15) @StyleToken val cursorBrush: dev.keliver.compose.ui.graphics.Brush?,
   @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -2507,9 +2508,10 @@ public data class GenBackground1(
 )
 
 /** `androidx.compose.foundation.background`: Draws [shape] with [brush] behind the content. */
+@Replayable
 @Modifier(73)
 public data class GenBackground2(
-  val brush: dev.keliver.compose.ui.graphics.Brush,
+  @StyleToken val brush: dev.keliver.compose.ui.graphics.Brush,
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
   @NotData val alpha: kotlin.Float,
 )
@@ -2532,10 +2534,11 @@ public data class GenBorder2(
 )
 
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [brush] and a [shape] and clip it. */
+@Replayable
 @Modifier(74)
 public data class GenBorder3(
   @NotData val width: dev.keliver.compose.ui.unit.Dp,
-  val brush: dev.keliver.compose.ui.graphics.Brush,
+  @StyleToken val brush: dev.keliver.compose.ui.graphics.Brush,
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
