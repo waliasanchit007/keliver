@@ -50,6 +50,19 @@ class SemanticsAnnotatedStringTest {
     block(Modifier.semantics { editableText = AnnotatedString("a"); inputText = AnnotatedString("b"); textSubstitution = AnnotatedString("c") })
   }
 
+  @Test fun theOtherTypesASemanticsBlockSetsAreTheNamesAScreenImports() {
+    // Each of these was an error stub in `dev.keliver.compose.ui.semantics` beside a call record nobody could name (§45.5).
+    val written = block(
+      Modifier.semantics {
+        liveRegion = LiveRegionMode.Polite
+        collectionInfo = CollectionInfo(rowCount = 3, columnCount = 2)
+        collectionItemInfo = CollectionItemInfo(rowIndex = 1, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+        inputTextSuggestionState = InputTextSuggestionState(isCommittedByInputMethodEditor = true)
+      },
+    )
+    assertTrue("rowCount" in written && "columnSpan" in written, written)
+  }
+
   @Test fun theActionsThatHandBackATextHandItTheScreensClass() {
     val seen = mutableListOf<AnnotatedString>()
     Modifier.semantics {
