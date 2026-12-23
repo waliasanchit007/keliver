@@ -726,6 +726,7 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static synthetic fun genClickable1$default (Ldev/keliver/Modifier;ZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genClip1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun genConsumeWindowInsets1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun genConsumeWindowInsets2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;)Ldev/keliver/Modifier;
 	public static final fun genDefaultMinSize1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genDisplayCutoutPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genFillMaxHeight1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -1091,6 +1092,7 @@ public final class dev/keliver/compose/foundation/layout/GeneratedKt {
 	public static final fun aspectRatio (Ldev/keliver/Modifier;FZ)Ldev/keliver/Modifier;
 	public static synthetic fun aspectRatio$default (Ldev/keliver/Modifier;FZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun captionBarPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun consumeWindowInsets (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;)Ldev/keliver/Modifier;
 	public static final fun consumeWindowInsets (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
 	public static final fun defaultMinSize-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static synthetic fun defaultMinSize-0deQnt4$default (Ldev/keliver/Modifier;FFILjava/lang/Object;)Ldev/keliver/Modifier;
@@ -2107,6 +2109,7 @@ public final class dev/keliver/compose/material3/TopAppBarDefaults : dev/keliver
 	public final fun getMediumFlexibleAppBarWithSubtitleExpandedHeight-2cwfqtY ()F
 	public final fun getMediumFlexibleAppBarWithoutSubtitleExpandedHeight-2cwfqtY ()F
 	public final fun getTopAppBarExpandedHeight-2cwfqtY ()F
+	public final fun getWindowInsets (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
 	public final fun topAppBarColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TopAppBarColors;
 	public final fun topAppBarColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarColors;
 }

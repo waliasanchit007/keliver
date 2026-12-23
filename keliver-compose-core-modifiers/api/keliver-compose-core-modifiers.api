@@ -235,6 +235,10 @@ public abstract interface class dev/keliver/compose/core/modifier/GenConsumeWind
 	public abstract fun getInsets ()Ldev/keliver/compose/foundation/layout/WindowInsets;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenConsumeWindowInsets2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getPaddingValues ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenDefaultMinSize1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getMinHeight-2cwfqtY ()F
 	public abstract fun getMinWidth-2cwfqtY ()F

@@ -110,6 +110,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenColumnScopeAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenColumnScopeAnimatedVisibility1;
 	public synthetic fun GenConsumeWindowInsets1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenConsumeWindowInsets1;)V
 	public fun GenConsumeWindowInsets1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenConsumeWindowInsets1;)V
+	public synthetic fun GenConsumeWindowInsets2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenConsumeWindowInsets2;)V
+	public fun GenConsumeWindowInsets2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenConsumeWindowInsets2;)V
 	public synthetic fun GenDefaultMinSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
 	public fun GenDefaultMinSize1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
 	public fun GenDismissibleDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet1;

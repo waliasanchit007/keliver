@@ -1321,6 +1321,17 @@ public final class dev/keliver/compose/core/GenConsumeWindowInsets1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenConsumeWindowInsets2 {
+	public fun <init> (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun copy (Ldev/keliver/compose/foundation/layout/PaddingValues;)Ldev/keliver/compose/core/GenConsumeWindowInsets2;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenConsumeWindowInsets2;Ldev/keliver/compose/foundation/layout/PaddingValues;ILjava/lang/Object;)Ldev/keliver/compose/core/GenConsumeWindowInsets2;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPaddingValues ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenDefaultMinSize1 {
 	public synthetic fun <init> (FFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-2cwfqtY ()F

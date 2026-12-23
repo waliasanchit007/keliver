@@ -352,6 +352,11 @@ abstract interface dev.keliver.compose.core.modifier/GenConsumeWindowInsets1 : d
         abstract fun <get-insets>(): dev.keliver.compose.foundation.layout/WindowInsets // dev.keliver.compose.core.modifier/GenConsumeWindowInsets1.insets.<get-insets>|<get-insets>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenConsumeWindowInsets2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenConsumeWindowInsets2|null[0]
+    abstract val paddingValues // dev.keliver.compose.core.modifier/GenConsumeWindowInsets2.paddingValues|{}paddingValues[0]
+        abstract fun <get-paddingValues>(): dev.keliver.compose.foundation.layout/PaddingValues // dev.keliver.compose.core.modifier/GenConsumeWindowInsets2.paddingValues.<get-paddingValues>|<get-paddingValues>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenDefaultMinSize1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenDefaultMinSize1|null[0]
     abstract val minHeight // dev.keliver.compose.core.modifier/GenDefaultMinSize1.minHeight|{}minHeight[0]
         abstract fun <get-minHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenDefaultMinSize1.minHeight.<get-minHeight>|<get-minHeight>(){}[0]
