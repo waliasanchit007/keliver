@@ -49,7 +49,10 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
 @@@WITH
     Log.i(TAG, choice.logLine(policy))
     // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
-    KeliverCachedFrames.startChosen(choice.mode.wireName, crashRollback = rollbackWhy != null)
+    KeliverCachedFrames.startChosen(
+      choice.mode.wireName, crashRollback = rollbackWhy != null,
+      belowFloor = cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),
+    )
     if (lastGood != null
 @@@END
 
@@ -116,8 +119,7 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
   @Deprecated(
     "Call session(id) at every start and on every sign-in, sign-out or change of user: it drops the prefetched responses, and the cached first frames, of another session. " +
       "This call drops the prefetched responses only, and never opens the cached first frame's store.",
-    ReplaceWith("session(id)"),
-  )
+  ) // No ReplaceWith: `id` does not exist at a call site of this function (the message names what to call).
   fun discardPrefetched() {
 @@@END
 

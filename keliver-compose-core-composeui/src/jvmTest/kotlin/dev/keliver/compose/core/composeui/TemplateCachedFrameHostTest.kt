@@ -35,6 +35,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
@@ -84,6 +85,7 @@ import hosttemplate.LoadingFrameOf
 import hosttemplate.frameMayShow
 import hosttemplate.installCachedFrames
 import hosttemplate.lineWidgetSystem
+import hosttemplate.cachedBelowFloor
 import hosttemplate.recordedFrameRelease
 import inventory.screens.InventoryScreen
 import inventory.screens.InventoryScreenBindings
@@ -351,8 +353,22 @@ class TemplateCachedFrameHostTest {
       feed(feed, batches)
       runOnUiThread { observer.laidOut() }
       assertTrue("handOff:Ready" in event, "the frame handed off at ready: $event")
+      assertNull(wiring.startMode, "one frame per start: the start is over, a screen opened later gets no frame")
       val live2 = captureToImage()
       assertEquals(0, differingPixels(frameImage, live2, "template-a5/frame-vs-live2.png"), "the swap changed no pixel")
+      runOnUiThread { feed.close() }
+    }
+  }
+
+  @Test fun theFirstScreenWithNoFrameEndsTheStartsChanceOfOne() {
+    val store = newStore()
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val wiring = wiringOver(store, FrameStartMode.CacheFirst)
+      startHost(wiring, feed)
+      assertTrue(event.any { it.startsWith("miss:") }, "no frame stored: $event")
+      assertNull(wiring.startMode, "one frame per start: this was the start's screen")
       runOnUiThread { feed.close() }
     }
   }
@@ -800,6 +816,7 @@ class TemplateCachedFrameHostTest {
       runOnUiThread { running = true }
       settle()
       assertFalse(event.any { it.startsWith("loadingHandOff:") || it.startsWith("handOff:") }, "the frame is still up after the switch: $event")
+      onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0) // announced once, on the loading screen: not again
       nowMs = 4_900
       mainClock.advanceTimeBy(6_000)
       assertFalse(event.any { it.startsWith("handOff:") }, "4.9 s after the first draw: still up: $event")
@@ -857,27 +874,130 @@ class TemplateCachedFrameHostTest {
     val batches = batchesOf { ItemScreen(itemBindings) }
     val live1 = recordStart(store, batches)!!
     event.clear()
+    // The cached release's record cannot be read (a read of the frame fails), but the release the code loaded is known: the live content
+    // composes alone (no hand-off hides it), shows today's screen, and still records the next start's frame under that release.
+    val newer = FrameRelease(8, "newer-manifest", "newer-modules")
     val unreadable = CachedFrameWiring(
       store = store,
       cacheName = "app",
-      keyFor = { error("no key") },
-      cachedRelease = { release },
+      keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+      cachedRelease = { error("the record is unreadable") },
       report = { event += it },
       writer = FrameWriteExecutor.Inline,
       nowMillis = { nowMs },
-    )
-    assertNull(unreadable.storedFor(null), "a read that fails is no frame")
-    assertTrue("failed:read" in event, "$event")
-    assertNull(unreadable.startMode, "the step failed: no frame for the rest of this start")
-    // The live content composes alone, with no hand-off to hide it.
+    ).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }.primed(FrameStartMode.CacheFirst, loaded = newer)
     runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       mainClock.autoAdvance = false
       val feed = LiveFeed()
-      startHost(wiringOver(store, null), feed)
+      val observer = startHost(unreadable, feed)
       feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      assertFalse(event.any { it.startsWith("handOff:") }, "no hand-off was started: $event")
       assertEquals(0, differingPixels(live1, captureToImage(), "template-a5/unreadable-live.png"), "today's screen")
       runOnUiThread { feed.close() }
     }
+    assertTrue("failed:read" in event, "the failing wiring was composed and said so: $event")
+    assertNull(unreadable.startMode, "the step failed: no frame for the rest of this start")
+    assertTrue(event.any { it.startsWith("written:") }, "and the live content still records: $event")
+    assertNotNull(readStored(store, newer), "under the release the code loaded")
+  }
+
+  // (FrameStore itself swallows a failing disk and closes: the two seams below stand in for a failure it did not absorb.)
+  @Test fun anInstallThatFailsIsNoFrameAndNeverAFailedStart() {
+    installCachedFrames(
+      newStore(), "app", "engine", { "config" }, { release }, { true }, { event += it },
+      enabled = true, accounts = FrameAccounts.NONE, open = { _, _ -> error("the store cannot open") },
+    )
+    assertNull(KeliverCachedFrames.installed, "nothing installed")
+    assertTrue("failed:install" in event, "$event")
+  }
+
+  @Test fun aSessionThatThrowsIsNoFrameAndNeverACrash() {
+    val wiring = newWiring(newStore()).also { KeliverCachedFrames.install(it, FrameAccounts.HOST) }.primed(FrameStartMode.CacheFirst)
+    val failing: (FrameStore, String?) -> Unit = { _, _ -> error("the store cannot follow") }
+    assertTrue(KeliverCachedFrames.session("a", follow = failing), "the first call, failing: the prefetched responses still go")
+    assertTrue("failed:session" in event, "the failure is reported, not thrown: $event")
+    assertNull(wiring.startMode, "no frame for the rest of this start")
+    assertTrue(KeliverCachedFrames.session("b", follow = failing), "a change of user, failing")
+    assertFalse(KeliverCachedFrames.session("b", follow = failing), "the same user: nothing to drop")
+  }
+
+  @Test fun theHostsCallsInTheOrderTheStartMakesThem() {
+    val wiring = newWiring(newStore()).also { KeliverCachedFrames.install(it, FrameAccounts.NONE) }
+    // KeliverHost.start / MainViewController.start: begin, then the choice, then the lookup, then the code (a start's patches in this order).
+    KeliverCachedFrames.beginStart()
+    KeliverCachedFrames.startChosen("parallel", crashRollback = false, belowFloor = false)
+    KeliverCachedFrames.lookupConfirmed()
+    KeliverCachedFrames.codeLoaded(7, "manifest-sha", "module-digest")
+    assertEquals(FrameStartMode.Parallel, wiring.startMode)
+    assertEquals(FrameLookup.Confirmed, wiring.lookup)
+    assertEquals(release, wiring.loadedRelease)
+    // A `begin` that came after the others would erase them: it is the first call of `start()`, before anything the start decides.
+    KeliverCachedFrames.beginStart()
+    assertNull(wiring.startMode)
+    assertEquals(FrameLookup.Pending, wiring.lookup)
+    assertNull(wiring.loadedRelease)
+    // And a failure (`codeLoadFailed`, a crash) after the choice stops this start's frame.
+    KeliverCachedFrames.startChosen("cache-first", crashRollback = false)
+    KeliverCachedFrames.loadFailed()
+    assertTrue(wiring.stopped)
+  }
+
+  @Test fun aCachedReleaseBelowTheRaisedFloorNeverShowsItsFrame() {
+    assertTrue(cachedBelowFloor(3, 5))
+    assertFalse(cachedBelowFloor(5, 5))
+    assertFalse(cachedBelowFloor(7, 0))
+    assertTrue(cachedBelowFloor(null, 1), "no sequence recorded is 0, as the frame's identity files it")
+    assertTrue(cachedBelowFloor(7, Long.MAX_VALUE), "an unreadable floor refuses all")
+    val wiring = newWiring(newStore())
+    wiring.startChosen("cache-first", crashRollback = false, belowFloor = cachedBelowFloor(3, 5))
+    assertNull(wiring.startMode, "below the floor: no frame, whatever the table chose")
+    wiring.startChosen("cache-first", crashRollback = false, belowFloor = cachedBelowFloor(5, 5))
+    assertEquals(FrameStartMode.CacheFirst, wiring.startMode)
+  }
+
+  @Test fun theKeysLocaleCarriesTheConfigurationsAndTheProcessDefault() {
+    assertEquals("en-US", hosttemplate.frameLocaleKey("en-US", "en-US"))
+    assertEquals("en-US|hi-IN", hosttemplate.frameLocaleKey("en-US", "hi-IN"), "a per-app language only the process carries is another key")
+  }
+
+  @Test fun theSwitchOffCostsNothing() {
+    assertFalse(HostFeatures.cachedFrames)
+    val store = newStore()
+    val root = directories.last()
+    KeliverCachedFrames.uninstall()
+    // The host's install call, as shipped (the switch off): nothing installed, the store never touched.
+    installCachedFrames(store, "app", "engine", { error("not read") }, { error("not read") }, { error("not read") }, { error("no report") })
+    assertNull(KeliverCachedFrames.installed)
+    // Every hook is a no-op with nothing installed.
+    KeliverCachedFrames.beginStart()
+    KeliverCachedFrames.startChosen("parallel", crashRollback = false)
+    KeliverCachedFrames.lookupConfirmed()
+    KeliverCachedFrames.lookupFailed()
+    KeliverCachedFrames.lookupNamed("m")
+    KeliverCachedFrames.codeLoaded(1, "m", "d")
+    KeliverCachedFrames.codeLoadedFromCache(1, "d")
+    KeliverCachedFrames.loadFailed()
+    KeliverCachedFrames.clear("route")
+    // session() answers (the host's prefetch rule does not depend on the switch) and, with no store (switch off), touches no disk.
+    assertTrue(KeliverCachedFrames.session("a", null))
+    assertEquals(0L, Files.list(root).use { entries -> entries.count() }, "no file or directory was made")
+    // The loading screen is today's, whatever the wiring says: the host passes null while the switch is off.
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      startLoading(null)
+      onNodeWithTag("fallback").assertExists()
+      onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0)
+    }
+  }
+
+  @Test fun underParallelAScreenReaderHearsLoadingOnceWhileTheFrameIsUp() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+    onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(1)
+    assertTrue(wiring.loadingAnnounced)
+    runOnUiThread { wiring.lookupNamed("another-manifest-sha") }
+    settle()
+    onNodeWithTag("fallback").assertExists()
+    onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0)
   }
 
   @Test fun aCodeLoadFailureTakesTheFrameDown() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->

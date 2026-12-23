@@ -16,7 +16,9 @@
 package @@PACKAGE@@
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -31,6 +33,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -394,6 +401,9 @@ internal class CachedFrameWiring(
   var frameShownMillis: Long? = null
     private set
 
+  /** "Loading…" was announced to screen readers in this start (the frame itself has no semantics): once per start, across both screens. */
+  var loadingAnnounced: Boolean = false
+
   /** The frame is drawn (the loading screen's or the running screen's): the first call of a start stamps the time and reports `shown`. */
   fun frameShown() = guarded("shown", Unit) {
     if (frameShownMillis == null) {
@@ -437,6 +447,9 @@ internal class CachedFrameWiring(
   /** [cachedRelease], where the app's lookup of it failing is no frame (and today's start), never a crash in a composition. */
   fun cachedReleaseOrNull(): FrameRelease? = guarded("release", null) { cachedRelease() }
 
+  /** The start's frame is over (shown and gone, or never to be): no frame for a screen opened later in the process (one frame per start). */
+  fun startOver() = guarded("over", Unit) { startMode = null }
+
   /**
    * The signed-in account changed (or the store failed to follow it): the frames already read into memory are another user's, this start's
    * mode is cleared (no frame is drawn for the rest of it) and a frame on screen goes at once (its screen sees the mode go).
@@ -455,15 +468,18 @@ internal class CachedFrameWiring(
     stopped = false
     endedWhileLoading = false
     frameShownMillis = null
+    loadingAnnounced = false
     storedFrames = emptyMap()
   }
 
   /**
    * `StartChoice.mode` ([modeWire] is its `wireName`), and whether crash rollback has a say in this start ([crashRollback]):
    * a start that crash rollback decides never shows a frame, whatever its mode (the bundle it runs may be the one just set aside).
+   * [belowFloor]: the cached release is older than the rollback floor ([cachedBelowFloor]); the host refuses it (`codeLoadFailed`)
+   * moments later, but a frame of a rolled-back release is not shown even for that long.
    */
-  fun startChosen(modeWire: String, crashRollback: Boolean) = guarded("mode", Unit) {
-    startMode = if (crashRollback) null else frameStartModeOf(modeWire)
+  fun startChosen(modeWire: String, crashRollback: Boolean, belowFloor: Boolean = false) = guarded("mode", Unit) {
+    startMode = if (crashRollback || belowFloor) null else frameStartModeOf(modeWire)
   }
 
   /** The lookup named the cached release (`SHOW_CACHED`), or `parallel`'s lookup failed (the cached release shows). */
@@ -518,8 +534,8 @@ internal object KeliverCachedFrames {
   @Volatile var installed: CachedFrameWiring? = null
     private set
 
-  fun install(wiring: CachedFrameWiring, accounts: FrameAccounts) {
-    wiring.store.open(accounts)
+  fun install(wiring: CachedFrameWiring, accounts: FrameAccounts, open: (FrameStore, FrameAccounts) -> Unit = { store, mode -> store.open(mode) }) {
+    open(wiring.store, accounts)
     installed = wiring
   }
 
@@ -541,14 +557,14 @@ internal object KeliverCachedFrames {
    * does the same (fail closed) and is reported, never thrown. Returns whether the host must drop its prefetched responses: on the
    * first call of the process too (a response fetched before the host knew who was signed in may be another user's), and on every change.
    */
-  fun session(id: String?, store: FrameStore? = null): Boolean {
+  fun session(id: String?, store: FrameStore? = null, follow: (FrameStore, String?) -> Unit = { target, account -> target.session(account) }): Boolean {
     val seen = sessionSeen
     val changed = seen && sessionId != id
     sessionSeen = true
     sessionId = id
     val wiring = installed
     try {
-      (wiring?.store ?: store)?.session(id)
+      (wiring?.store ?: store)?.let { follow(it, id) }
       if (changed) wiring?.userChanged()
     } catch (failure: Throwable) {
       runCatching { wiring?.userChanged() }
@@ -569,8 +585,8 @@ internal object KeliverCachedFrames {
   }
 
   /** The start table's decision (`StartChoice.mode.wireName`; [crashRollback]: crash rollback has a say in this start). */
-  fun startChosen(modeWire: String, crashRollback: Boolean) {
-    installed?.startChosen(modeWire, crashRollback)
+  fun startChosen(modeWire: String, crashRollback: Boolean, belowFloor: Boolean = false) {
+    installed?.startChosen(modeWire, crashRollback, belowFloor)
   }
 
   fun lookupConfirmed() {
@@ -630,6 +646,10 @@ internal fun installCachedFrames(
   report: (String) -> Unit,
   /** The off switch ([HostFeatures.cachedFrames]); a test passes its own. */
   enabled: Boolean = HostFeatures.cachedFrames,
+  /** [LINE_FRAME_ACCOUNTS]; a test passes its own. */
+  accounts: FrameAccounts = LINE_FRAME_ACCOUNTS,
+  /** Opens the store; a test passes one that fails. */
+  open: (FrameStore, FrameAccounts) -> Unit = { target, mode -> target.open(mode) },
 ) {
   if (!enabled || store == null || KeliverCachedFrames.installed != null) return
   try {
@@ -642,10 +662,31 @@ internal fun installCachedFrames(
         contentVisible = contentVisible,
         report = report,
       ),
-      LINE_FRAME_ACCOUNTS,
+      accounts,
+      open,
     )
   } catch (failure: Throwable) {
     runCatching { report("failed:install") }
+  }
+}
+
+/** What a screen reader hears while the frame is up: today's loading screen's own text (the frame has no semantics, and the live tree beneath it none either). */
+internal const val LOADING_ANNOUNCEMENT = "Loading…"
+
+/**
+ * "Loading…" for TalkBack and VoiceOver while a cached frame is up, once per start (the frame is dead and silent, so a person who cannot see
+ * it would hear nothing for up to 5 s): a one-point polite live region. Nothing is drawn, and nothing takes a touch.
+ */
+@Composable
+private fun FrameLoadingAnnouncement(wiring: CachedFrameWiring) {
+  val announce = remember(wiring) { !wiring.loadingAnnounced.also { wiring.loadingAnnounced = true } }
+  if (announce) {
+    Box(
+      Modifier.size(1.dp).semantics {
+        liveRegion = LiveRegionMode.Polite
+        contentDescription = LOADING_ANNOUNCEMENT
+      },
+    )
   }
 }
 
@@ -668,6 +709,18 @@ internal val LINE_SCHEMA_HASH: String by lazy {
     Rules.textPathWidgetProperties, Rules.textPathModifierProperties, Rules.reportEvents, Rules.reportModifierHandles,
   ).joinToString("|").encodeUtf8().sha256().hex()
 }
+
+/**
+ * Whether the cached release (its recorded [sequence]; none recorded is 0, as the frame's identity files it) is below the rollback [floor],
+ * so the host will refuse it. An unreadable floor is `Long.MAX_VALUE` (refuse all): below.
+ */
+internal fun cachedBelowFloor(sequence: Long?, floor: Long): Boolean = (sequence ?: 0) < floor
+
+/**
+ * The key's locale part from the configuration's locales and the process default: one when they agree, both when they differ (a per-app
+ * language that only one of them carries is another key, never the old language's frame).
+ */
+internal fun frameLocaleKey(configured: String, process: String): String = if (configured == process) configured else "$configured|$process"
 
 /** A monotonic clock in milliseconds from now: the wiring's default [CachedFrameWiring.nowMillis] (a test passes its own). */
 internal fun monotonicMillis(): () -> Long {
@@ -720,6 +773,7 @@ internal fun LoadingFrameOf(
     state = state,
     frame = {
       SideEffect { wiring.frameShown() }
+      FrameLoadingAnnouncement(wiring)
       CachedFrameContent(
         frame = stored,
         widgetSystem = widgetSystem,
@@ -785,6 +839,8 @@ internal fun CachedFirstFrame(
       frameCanShow(wiring.startMode!!, wiring.lookup, wiring.cachedReleaseOrNull())
   }
   if (!handOff || stored == null) {
+    // One frame per start: this screen was the start's, and it has none (or the table ruled it out): a screen opened later gets none.
+    SideEffect { wiring.startOver() }
     // The live content alone (A4b's 2c), recording: nothing is hidden and every tap reaches it.
     live(true, recorder, recordingTap)
     return
@@ -793,7 +849,10 @@ internal fun CachedFirstFrame(
     FrameHandOff(
       nowMillis = wiring.nowMillis,
       frameLimitMillis = wiring.frameLimitLeftMillis(),
-      onHandOff = { wiring.report("handOff:${it.name}") },
+      onHandOff = {
+        wiring.report("handOff:${it.name}")
+        wiring.startOver() // one frame per start
+      },
     )
   }
   val tap = remember(state, recordingTap) { CompositeFrameTap(recordingTap, state) }
@@ -824,6 +883,7 @@ internal fun CachedFirstFrame(
     frame = {
       if (mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
         SideEffect { wiring.frameShown() }
+        FrameLoadingAnnouncement(wiring)
         CachedFrameContent(
           frame = stored,
           widgetSystem = widgetSystem,

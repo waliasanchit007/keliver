@@ -48,8 +48,7 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
   @Deprecated(
     "Call session(id) at every start and on every sign-in, sign-out or change of user: it drops the prefetched responses, and the cached first frames, of another session. " +
       "This call drops the prefetched responses only, and never opens the cached first frame's store.",
-    ReplaceWith("session(id)"),
-  )
+  ) // No ReplaceWith: `id` does not exist at a call site of this function (the message names what to call).
   public fun discardPrefetched() {
 @@@END
 
@@ -118,7 +117,13 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
 @@@WITH
   log(choice.logLine(policy))
   // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
-  KeliverCachedFrames.startChosen(choice.mode.wireName, crashRollback = rollbackWhy != null)
+  KeliverCachedFrames.startChosen(
+    choice.mode.wireName, crashRollback = rollbackWhy != null,
+    belowFloor = cachedBelowFloor(
+      NSUserDefaults.standardUserDefaults.let { if (it.objectForKey(lastGoodSequenceKey(trust)) != null) it.integerForKey(lastGoodSequenceKey(trust)) else null },
+      floor(),
+    ),
+  )
   if (lastGood != null && choice.mode != KeliverStartPolicy.NETWORK_FIRST) {
 @@@END
 
