@@ -3,7 +3,7 @@
 @file:Suppress("ktlint", "RedundantVisibilityModifier", "UNUSED_PARAMETER", "DEPRECATION", "DEPRECATION_ERROR", "UNCHECKED_CAST", "OPT_IN_USAGE", "OPT_IN_USAGE_ERROR", "NAME_SHADOWING")
 package dev.keliver.compose.ui.graphics
 
-/** `androidx.compose.ui.graphics.Path()`: a new, empty Path the guest builds up; it crosses as its recorded commands. */
+/** `androidx.compose.ui.graphics.Path()` as the widget API names it: a new, empty Path the guest builds up; it crosses as its recorded commands. */
 public fun Path(): Path = dev.keliver.calls.compose.ui.graphics.RecordingPath()
 
 /** `androidx.compose.ui.graphics.Path` as the widget API names it: the guest's recorded scope. */

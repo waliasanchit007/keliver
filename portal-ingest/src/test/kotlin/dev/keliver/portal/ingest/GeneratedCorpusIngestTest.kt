@@ -134,7 +134,10 @@ class GeneratedCorpusIngestTest {
       // table" rows (not traced row by row: the cause list is the same as before, only these counts moved).
       // MS4-20c (§36.2, PR #528): + one explicit sample per `animateItem` declaration (list, grid, staggered grid; `tween(300)` for each
       // spec): 3 functions and 12 widgets, no new RawCode (measured: raws unchanged).
-      functions = 448,
+      // Brush crossing (core level 32): + the explicit samples of `background(brush, …)`, `border(width, brush, …)` and `scale(x, y)`, and
+      // BasicTextField's cursorBrush: 4 functions, 6 widgets read; 3 more "matches no generated overload" rows, because the recognizer does
+      // not read a `Brush.horizontalGradient(…)` argument yet (a Brush is not in the ED0 value table).
+      functions = 452,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,
       // 43 more widgets read, and one inner cause shows: S141's `maskBorder(border = SegmentedButtonDefaults.borderStroke(..))`
@@ -150,12 +153,12 @@ class GeneratedCorpusIngestTest {
       // 52 -> 50, and the AnimatedVisibility and animateContentSize samples' content now counts: widgets 1057 -> 1072.
       // MS4-29 (slot parameter): Scaffold's two samples (S286, S287) read their `{ padding -> Column(Modifier.padding(padding)) { … } }`
       // content: widgets 1093 -> 1101, "is outside the Compose ingest subset" 2 -> 0.
-      widgets = 1101,
+      widgets = 1107,
       raws = mapOf(
         "is not a String literal, template or binding" to 3,
         "is not an action" to 151,
         "is not in the ED0 value table" to 2,
-        "matches no generated overload" to 50,
+        "matches no generated overload" to 53,
         "other: `AnimatedContent(…)` is `dev.keliver.compose.animation.AnimatedContent`, which the generated catalog does not include" to 2,
         "other: `Crossfade(…)` is `dev.keliver.compose.animation.Crossfade`, which the generated catalog does not include" to 2,
       ),

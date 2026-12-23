@@ -73,6 +73,10 @@ core dev.keliver.compose.foundation.Image#10
 core dev.keliver.compose.foundation.background#18
   color: color (doc)
   shape: shape = RectangleShape (doc)
+core dev.keliver.compose.foundation.background#73
+  brush: brush (doc)
+  shape: shape = RectangleShape (doc)
+  alpha: float = 1.0f (doc)
 core dev.keliver.compose.foundation.border#19
   width: dp (doc)
   color: color (doc)
@@ -80,6 +84,10 @@ core dev.keliver.compose.foundation.border#19
 core dev.keliver.compose.foundation.border#20
   border: borderStroke (doc)
   shape: shape = RectangleShape (doc)
+core dev.keliver.compose.foundation.border#74
+  width: dp (doc)
+  brush: brush (doc)
+  shape: shape (doc)
 core dev.keliver.compose.foundation.clickable#21
   enabled: boolean = true (doc)
   onClickLabel: unsupported = null (doc)
@@ -403,7 +411,7 @@ core dev.keliver.compose.foundation.text.BasicTextField#34
   visualTransformation: visualTransformation = VisualTransformation.None (doc)
   onTextLayout: unsupported = {} (doc)
   interactionSource: unsupported = null (doc)
-  cursorBrush: unsupported = SolidColor(Color.Black) (doc)
+  cursorBrush: brush = SolidColor(Color.Black) (doc)
   decorationBox: slot = @Composable { innerTextField -> innerTextField() } [optional] (doc)
 core dev.keliver.compose.foundation.text.BasicTextField#81
   state: textFieldState (doc)
@@ -1413,6 +1421,9 @@ core dev.keliver.compose.ui.draw.rotate#32
   degrees: float
 core dev.keliver.compose.ui.draw.scale#33
   scale: float (doc)
+core dev.keliver.compose.ui.draw.scale#75
+  scaleX: float (doc)
+  scaleY: float (doc)
 core dev.keliver.compose.ui.draw.shadow#26
   elevation: dp (doc)
   shape: shape = RectangleShape (doc)

@@ -713,12 +713,17 @@ class RecordedScopeEmitter(
     g.appendLine("}")
     g.appendLine()
     if (s.kind == ScopeKind.BUILDER && s.factory != null) {
-      // An `apiPackage` scope's factory is written in the widget API's package too (`Path()` with Compose's import).
-      val factoryTarget = if (s.apiPackage) guest.getOrPut("dev.keliver.compose." + pkg.removePrefix("androidx.compose.")) { StringBuilder() } else g
-      factoryTarget.appendLine("/** `${s.factory}()`: a new, empty $name the guest builds up; it crosses as its recorded commands. */")
-      val recorder = if (s.apiPackage) guestPkg(pkg) + "." + recordingClass(s) else recordingClass(s)
-      factoryTarget.appendLine("public fun ${simpleOf(s.factory)}(): $name = $recorder()")
-      factoryTarget.appendLine()
+      g.appendLine("/** `${s.factory}()`: a new, empty $name the guest builds up; it crosses as its recorded commands. */")
+      g.appendLine("public fun ${simpleOf(s.factory)}(): $name = ${recordingClass(s)}()")
+      g.appendLine()
+      // An `apiPackage` scope's factory is also written in the widget API's package (`Path()` with Compose's import);
+      // the calls-package one stays (it is public API, and the call-record tests use it).
+      if (s.apiPackage) {
+        val api = guest.getOrPut("dev.keliver.compose." + pkg.removePrefix("androidx.compose.")) { StringBuilder() }
+        api.appendLine("/** `${s.factory}()` as the widget API names it: a new, empty $name the guest builds up; it crosses as its recorded commands. */")
+        api.appendLine("public fun ${simpleOf(s.factory)}(): $name = ${guestPkg(pkg)}.${recordingClass(s)}()")
+        api.appendLine()
+      }
     }
     // MS4-45 (apiPackage): the extensions and a typealias of the scope go where the same-source rewrite looks.
     val extTarget = if (s.apiPackage) guest.getOrPut("dev.keliver.compose." + pkg.removePrefix("androidx.compose.")) { StringBuilder() } else g
