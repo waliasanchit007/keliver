@@ -8793,7 +8793,7 @@
           "params": [
             {
               "name": "intervals",
-              "type": "Float",
+              "type": "FloatArray",
               "optional": false,
               "vararg": false
             },

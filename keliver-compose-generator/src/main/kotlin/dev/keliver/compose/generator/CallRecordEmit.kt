@@ -917,7 +917,8 @@ class CallRecordEmitter(
               returns = c.returns,
               accepts = (listOf(c.returns) + index.allSupertypes(c.returns).filter { it in types }).distinct(),
               params = c.params.filter { supported(it.valueType) }.map { p ->
-                EditorValueParameter(p.name, typeText(p.valueType), editorType(p.valueType), p.declaresDefaultValue, p.varargElementType != null)
+                // Design §46: the dash's `intervals` crosses as a `vararg Float` but is written `FloatArray`, which is what the documents say.
+                EditorValueParameter(p.name, typeText(if (p.isIntervals) p.type else p.valueType), editorType(p.valueType), p.declaresDefaultValue, p.varargElementType != null)
               },
             )
           },
