@@ -54,7 +54,8 @@ geometry classes, so a sample's `Offset(1f, 2f)` is the same class in both copie
 markers (`ExperimentalFoundationApi`, `ExperimentalMaterial3Api`, …) are the product's own, generated.
 
 **[`samples.manifest`](samples.manifest)**: one line per `@Sampled` function, `module/File.kt/name`, its
-class and the reason: `compiles`; `ms4` (API a named MS4 pull request was to generate: the reason names it and
+class and the reason: `compiles`; `unpromoted` (it compiles, but no test compares it, and the reason says why: so no
+compiling sample can draw something else unnoticed); `ms4` (API a named MS4 pull request was to generate: the reason names it and
 the missing names); `experimental` (Compose 1.12's experimental FlexBox, Grid, Style, …); `nopr` (no pull
 request names it, or one of MS4-44…51); `never` (by design: custom layouts, pointer input, `Modifier.Node`,
 synchronous host reads); `jvm-only` (uses `java.*`); `android-only` (the native copy fails against Compose
@@ -69,8 +70,9 @@ declarations and the imports they use, plus a registry; `keliver-compose-core-co
 - a sample of the set that stops compiling **fails that compile** (the ratchet's failure; the generated
   file names its vendored source): fix the regression, or demote the line with its reason;
 - the samples outside the set are never compiled by the build, so a widget pull request (MS4-18, …) that
-  makes more of them compile never goes red: **`probeGoogleSamples` lists them** (information) and the
-  maintainer promotes them, by hand or with `-PgoogleSamples.writeManifest`.
+  makes more of them compile never goes red by itself: **`probeGoogleSamples` lists them and fails on them**
+  (the nightly), until the maintainer promotes them (`compiles`, by hand or with `-PgoogleSamples.writeManifest`)
+  or marks them `unpromoted` with why. A sample that compiles is otherwise compared with nothing.
 
 Chosen over one compilation unit per sample (about 700 compilations, minutes each build) and over compiling
 everything with errors tolerated (Kotlin fails a compilation on the first file's error; diagnostics cannot be
@@ -103,5 +105,6 @@ reason, which `SemanticsOracleCoverageTest` keeps exact). A difference is allowe
 that is gone. JVM on every pull request; the iOS simulator nightly and on pull requests that touch
 the corpus's paths (ci.yml's `ios_corpus`), with the same list.
 
-The nightly (`nightly-full-build.yml`, shard 0) runs `probeGoogleSamples`: it exits non-zero on a regressed
-or an unmapped sample and puts the newly compiling list in the job summary. Never per pull request.
+The nightly (`nightly-full-build.yml`, shard 0) runs `probeGoogleSamples`: it exits non-zero on a regressed,
+an unmapped or a compiling-but-uncompared sample, and puts the newly compiling list in the job summary. Never per
+pull request.

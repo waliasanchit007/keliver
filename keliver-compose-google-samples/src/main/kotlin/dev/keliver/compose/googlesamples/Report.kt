@@ -57,6 +57,24 @@ fun report(samples: Samples, manifest: Manifest, expected: Map<String, String>):
   val m3Match = m3Compiling.filter { it.runnable && Emit.sampleId(it) !in differing }
   appendLine("**${m3Compiling.size} of ${m3.size} material3 samples compile; ${m3Match.size} match.**")
   appendLine()
+  // What no test draws: `unpromoted` (its reason is in the manifest), and compiling samples the harness cannot call.
+  appendLine("## Compiles, but no test draws it")
+  appendLine()
+  appendLine("`unpromoted` samples, and compiling samples that take arguments (the harness cannot call them; a picture they")
+  appendLine("would draw wrongly is not found here):")
+  appendLine()
+  appendLine("| sample | why |")
+  appendLine("|---|---|")
+  for (s in samples.samples.sortedBy { it.key }) {
+    val line = manifest.byKey[s.key] ?: continue
+    val why = when {
+      line.sampleClass == SampleClass.Unpromoted -> line.reason
+      line.sampleClass == SampleClass.Compiles && !s.runnable -> "takes arguments"
+      else -> continue
+    }
+    appendLine("| `${s.key}` | ${why.replace("|", "\\|")} |")
+  }
+  appendLine()
   // MS4-45's gate: the semantics oracle on Google's semantics samples.
   val semantics = samples.samples.filter { s -> s.references.any { it in SEMANTICS_NAMES } }
   appendLine("## Google's semantics samples (MS4-45's gate)")

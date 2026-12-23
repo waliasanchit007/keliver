@@ -50,34 +50,46 @@ fun main(args: Array<String>) {
   val manifest = File(manifestFile).takeIf { it.exists() }?.let(Manifest::read) ?: Manifest(emptyList())
   val report = compare(manifest, result)
   println(report)
-  File(work, "probe.manifest").let { Manifest(result).write(it) }
+  val derived = derived(manifest, result)
+  File(work, "probe.manifest").let { Manifest(derived).write(it) }
   println("probe: ${result.size} samples in ${seconds}s; the derived manifest is ${File(work, "probe.manifest")}")
   if (write) {
-    Manifest(result).write(File(manifestFile))
+    Manifest(derived).write(File(manifestFile))
     println("probe: wrote $manifestFile")
   }
-  // The nightly's verdict (ruling of the review of #397): a regressed or an unmapped sample fails the run; the newly
-  // compiling list above is for the job summary. `write` is the maintainer's promotion, which never fails.
+  // The nightly's verdict: a regressed or an unmapped sample, or a compiling sample that no test compares and nobody
+  // listed, fails the run. `write` is the maintainer's promotion, which never fails.
   val failures = if (write) emptyList() else failures(manifest, result)
   failures.forEach { System.err.println("probe: FAIL: $it") }
   exitProcess(if (failures.isEmpty()) 0 else 1)
 }
 
-/** What fails the nightly probe: a sample in the manifest's `compiles` set that fails now, and any sample the classifier could not map. */
+/** The probe's result with what only a person can write: an `unpromoted` line that still compiles keeps its class and reason. */
+fun derived(manifest: Manifest, result: List<ManifestLine>): List<ManifestLine> = result.map { r ->
+  val m = manifest.byKey[r.key]
+  if (r.sampleClass == SampleClass.Compiles && m?.sampleClass == SampleClass.Unpromoted) m else r
+}
+
+/**
+ * What fails the nightly probe: a sample in the manifest's `compiles` set that fails now, any sample the classifier could
+ * not map, and a sample that compiles but is neither compared (`compiles`) nor listed with a reason (`unpromoted`).
+ */
 fun failures(manifest: Manifest, result: List<ManifestLine>): List<String> =
   result.filter { it.sampleClass != SampleClass.Compiles && manifest.byKey[it.key]?.sampleClass == SampleClass.Compiles }
     .map { "${it.key}: regressed (${it.sampleClass.label}: ${it.reason})" } +
-    result.filter { it.sampleClass == SampleClass.Unmapped }.map { "${it.key}: unmapped (${it.reason})" }
+    result.filter { it.sampleClass == SampleClass.Unmapped }.map { "${it.key}: unmapped (${it.reason})" } +
+    result.filter { it.sampleClass == SampleClass.Compiles && manifest.byKey[it.key]?.sampleClass.let { c -> c != SampleClass.Compiles && c != SampleClass.Unpromoted } }
+      .map { "${it.key}: compiles but nothing compares it: mark it `compiles` (GoogleSamplesTest compares it) or `unpromoted` with why" }
 
 /** The probe's result against the manifest: newly compiling, regressed, and other class changes. */
 fun compare(manifest: Manifest, result: List<ManifestLine>): String = buildString {
-  val newly = result.filter { it.sampleClass == SampleClass.Compiles && manifest.byKey[it.key]?.sampleClass != SampleClass.Compiles }
+  val newly = result.filter { it.sampleClass == SampleClass.Compiles && manifest.byKey[it.key]?.sampleClass.let { c -> c != SampleClass.Compiles && c != SampleClass.Unpromoted } }
   val regressed = result.filter { it.sampleClass != SampleClass.Compiles && manifest.byKey[it.key]?.sampleClass == SampleClass.Compiles }
   val moved = result.filter { r ->
     val m = manifest.byKey[r.key]
     m != null && m.sampleClass != r.sampleClass && r.sampleClass != SampleClass.Compiles && m.sampleClass != SampleClass.Compiles
   }
-  appendLine("== newly compiling (information: promote them in samples.manifest): ${newly.size}")
+  appendLine("== newly compiling (promote them in samples.manifest, or mark them unpromoted with why): ${newly.size}")
   newly.forEach { appendLine("  ${it.key}") }
   appendLine("== regressed (in the manifest's compiles set, failing now): ${regressed.size}")
   regressed.forEach { appendLine("  ${it.key}: ${it.sampleClass.label}: ${it.reason}") }
