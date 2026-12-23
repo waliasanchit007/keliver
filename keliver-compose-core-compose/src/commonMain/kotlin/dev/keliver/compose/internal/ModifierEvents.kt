@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
 
 package dev.keliver.compose.internal
 
@@ -33,9 +33,11 @@ import dev.keliver.Modifier
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
 import dev.keliver.compose.core.compose.ExtraPlatformCommandsImpl
+import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
@@ -501,14 +503,23 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     focusRemotes += manager.remote
   }
   if (platform != null) remotes += platform.remote
+  // A requester on a screen that is not seen holds its commands until it is (design §45.8).
+  val presence = if (focusRemotes.isNotEmpty()) LocalKeliverScreenPresence.current else null
   for (remote in remotes) {
     key(remote) {
+      if (remote.type == HandWrittenRemoteTypes.FocusRequester) {
+        remote.gateSource = { presence.gateNow() }
+      }
       remote.bind()
-      // A command waiting for a target that left composition must not run when the object is bound again.
-      // Only when the LAST widget the object is bound to leaves: one requester may be on several targets.
-      DisposableEffect(remote) {
-        remote.targetEntered()
-        onDispose { remote.targetLeft() }
+      // The channels (the focus manager's and the platform commands') have no target: a command waits for the next widget
+      // that carries them, and the host runs each once (design §45.8).
+      if (remote !== manager?.remote && remote !== platform?.remote) {
+        // A command waiting for a target that left composition must not run when the object is bound again.
+        // Only when the LAST widget the object is bound to leaves: one requester may be on several targets.
+        DisposableEffect(remote) {
+          remote.targetEntered()
+          onDispose { remote.targetLeft() }
+        }
       }
     }
   }
@@ -643,12 +654,16 @@ private fun split(
           for (a in acks) {
             val seq = a shr 2
             when (a and 3) {
-              1 -> failed[seq] = "the host could not run the command (a focus target no element has taken yet, or a keyboard, link, clipboard or haptic request this host refused?)"
+              1 -> {
+                val name = e.remote.memberOf(seq)?.let { m -> e.remote.memberNames?.invoke(m) }
+                failed[seq] = "the host could not run the command" + (if (name == null) "" else " `$name`") +
+                  " (a focus target no element has taken yet, or a keyboard, link, clipboard or haptic request this host refused?)"
+              }
               2 -> cancelled += seq
               else -> done[seq] = JsonNull
             }
           }
-          failed.values.firstOrNull()?.let(e.onFailed)
+          failed.values.forEach(e.onFailed)
           e.remote.onHostReport(RemoteReport(done = done, failed = failed, cancelled = cancelled))
         }
       },

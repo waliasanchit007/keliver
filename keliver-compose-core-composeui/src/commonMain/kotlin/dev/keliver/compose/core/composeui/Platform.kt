@@ -56,7 +56,7 @@ internal class HostPlatform(
   val haptics: HapticFeedback,
 )
 
-internal object PlatformCommandsRemote : RemoteDispatcher<HostPlatform> {
+internal object PlatformCommandsRemote : RemoteDispatcher<HostPlatform>, OncePerChannel {
   override fun read(state: HostPlatform, member: Int): JsonElement? = null
 
   override suspend fun invoke(state: HostPlatform, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {

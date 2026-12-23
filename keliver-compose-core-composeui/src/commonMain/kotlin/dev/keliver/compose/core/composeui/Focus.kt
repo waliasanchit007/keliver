@@ -128,7 +128,7 @@ internal object FocusRequesterRemote : RemoteDispatcher<FocusRequester> {
   }
 }
 
-internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
+internal object FocusManagerRemote : RemoteDispatcher<FocusManager>, OncePerChannel {
   override fun read(state: FocusManager, member: Int): JsonElement? = null
 
   override suspend fun invoke(state: FocusManager, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
 
 package dev.keliver.compose.ui.platform
 
@@ -25,9 +25,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.KeliverScreenPresence
+import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
+import dev.keliver.compose.internal.channelId
+import dev.keliver.compose.internal.gateNow
+import dev.keliver.compose.remote.CommandGate
 import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.ui.focus.CHANNEL_QUEUE_LIMIT
 import dev.keliver.compose.ui.focus.FocusReports
 import dev.keliver.compose.ui.hapticfeedback.HapticFeedback
 import dev.keliver.compose.ui.hapticfeedback.HapticFeedbackType
@@ -126,40 +132,58 @@ public object LocalHapticFeedback {
     @Composable get() = rememberPlatformApi()
 }
 
-/** The five locals' one implementation: each member is one command of the composition's `PlatformCommands`. */
-internal class PlatformApi(private val proxy: PlatformCommandsProxy) :
+/**
+ * The five locals' one implementation: each member is one command of the composition's `PlatformCommands`. [presence] is the
+ * screen whose code asked for the local: on a screen that is not seen its commands wait (design §45.8).
+ */
+internal class PlatformApi(private val proxy: PlatformCommandsProxy, private val presence: KeliverScreenPresence? = null) :
   SoftwareKeyboardController,
   UriHandler,
   ClipboardManager,
   Clipboard,
   HapticFeedback {
-  override fun show() = proxy.send(PlatformRemoteMembers.ShowKeyboard)
-  override fun hide() = proxy.send(PlatformRemoteMembers.HideKeyboard)
-  override fun openUri(uri: String) = proxy.send(PlatformRemoteMembers.OpenUri, buildJsonObject { put("uri", uri) })
-  override fun setText(annotatedString: AnnotatedString) = proxy.send(PlatformRemoteMembers.SetClipboardText, buildJsonObject { put("text", annotatedString.text) })
-  override suspend fun setClipEntry(clipEntry: ClipEntry?) = proxy.send(
+  override fun show() = send(PlatformRemoteMembers.ShowKeyboard)
+  override fun hide() = send(PlatformRemoteMembers.HideKeyboard)
+  override fun openUri(uri: String) = send(PlatformRemoteMembers.OpenUri, buildJsonObject { put("uri", uri) })
+  override fun setText(annotatedString: AnnotatedString) = send(PlatformRemoteMembers.SetClipboardText, buildJsonObject { put("text", annotatedString.text) })
+  override suspend fun setClipEntry(clipEntry: ClipEntry?) = send(
     PlatformRemoteMembers.SetClipboardText,
     buildJsonObject { put("text", if (clipEntry == null) JsonNull else JsonPrimitive(clipEntry.text)) },
   )
 
   override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) =
-    proxy.send(PlatformRemoteMembers.PerformHapticFeedback, buildJsonObject { put("type", hapticFeedbackType.code) })
+    send(PlatformRemoteMembers.PerformHapticFeedback, buildJsonObject { put("type", hapticFeedbackType.code) })
+
+  private fun send(member: Int, args: JsonObject = JsonObject(emptyMap())) = proxy.send(member, args, presence.gateNow())
 }
 
 /** The guest's proxy of the host's platform commands: one `RemoteObject`, its commands sent and not awaited. */
 internal class PlatformCommandsProxy {
-  val remote: RemoteObject = RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.PlatformCommands, "PlatformCommands")
+  val remote: RemoteObject = RemoteObject(channelId(RemoteObject.nextId()), HandWrittenRemoteTypes.PlatformCommands, "PlatformCommands")
+    .also {
+      it.queueLimit = CHANNEL_QUEUE_LIMIT
+      it.memberNames = ::commandName
+    }
   val reports = FocusReports("platform commands")
   val api = PlatformApi(this)
 
-  /** Before any widget carries the object it cannot reach a host: said once, never thrown into a click handler. */
-  fun send(member: Int, args: JsonObject = JsonObject(emptyMap())) {
+  /** Waits for a widget to carry it (bounded); a command beyond the bound is said once, never thrown into a click handler. */
+  fun send(member: Int, args: JsonObject, gate: CommandGate?) {
     try {
-      remote.send(member, args)
+      remote.send(member, args, gate)
     } catch (e: RemoteCommandException) {
-      reports.say("the command was not sent: ${e.message}")
+      reports.say("the command `${commandName(member)}` was not sent: ${e.message}")
     }
   }
+}
+
+private fun commandName(member: Int): String = when (member) {
+  PlatformRemoteMembers.OpenUri -> "openUri"
+  PlatformRemoteMembers.SetClipboardText -> "setText"
+  PlatformRemoteMembers.ShowKeyboard -> "show"
+  PlatformRemoteMembers.HideKeyboard -> "hide"
+  PlatformRemoteMembers.PerformHapticFeedback -> "performHapticFeedback"
+  else -> "command $member"
 }
 
 /**
@@ -219,7 +243,8 @@ internal fun rememberPlatformApi(): PlatformApi {
   val composer = currentComposer
   val scope = remember(composer) { PlatformHolder.scope(composer) }
   remember(scope) { PlatformPublication(scope) }
-  return scope.proxy.api
+  val presence = LocalKeliverScreenPresence.current ?: return scope.proxy.api
+  return remember(scope, presence) { PlatformApi(scope.proxy, presence) }
 }
 
 private class PlatformPublication(private val scope: PlatformScope) : RememberObserver {
@@ -239,6 +264,7 @@ private class PlatformPublication(private val scope: PlatformScope) : RememberOb
       remembered = false
       scope.users--
     }
-    if (scope.users <= 0) PlatformHolder.drop(scope)
+    // A scope with commands still to send stays published, so a widget keeps carrying them (design §45.8).
+    if (scope.users <= 0 && !scope.proxy.remote.hasPending) PlatformHolder.drop(scope)
   }
 }

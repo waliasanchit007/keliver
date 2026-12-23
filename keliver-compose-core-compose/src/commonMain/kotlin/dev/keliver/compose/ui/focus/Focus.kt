@@ -35,6 +35,8 @@ import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.internal.ModifierFeatureElement
 import dev.keliver.compose.internal.ModifierRemoteElement
 import dev.keliver.compose.internal.ModifierWordsEventElement
+import dev.keliver.compose.internal.channelId
+import dev.keliver.compose.remote.CommandGate
 import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.ui.Modifier
@@ -286,17 +288,36 @@ public interface FocusManager {
 }
 
 internal class FocusManagerProxy : FocusManager {
-  val remote: RemoteObject = RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.FocusManager, "FocusManager")
+  val remote: RemoteObject = RemoteObject(channelId(RemoteObject.nextId()), HandWrittenRemoteTypes.FocusManager, "FocusManager")
+    .also {
+      it.queueLimit = CHANNEL_QUEUE_LIMIT
+      it.memberNames = { m -> if (m == FocusRemoteMembers.ClearFocus) "clearFocus" else "moveFocus" }
+    }
   val reports = FocusReports("FocusManager")
 
-  override fun clearFocus(force: Boolean) {
-    sendOrSay(remote, reports, FocusRemoteMembers.ClearFocus, buildJsonObject { put("force", force) })
+  override fun clearFocus(force: Boolean) = clearFocus(force, null)
+
+  override fun moveFocus(focusDirection: FocusDirection) = moveFocus(focusDirection, null)
+
+  fun clearFocus(force: Boolean, gate: CommandGate?) {
+    send(FocusRemoteMembers.ClearFocus, buildJsonObject { put("force", force) }, gate)
   }
 
-  override fun moveFocus(focusDirection: FocusDirection) {
-    sendOrSay(remote, reports, FocusRemoteMembers.MoveFocus, buildJsonObject { put("direction", focusDirection.value) })
+  fun moveFocus(focusDirection: FocusDirection, gate: CommandGate?) {
+    send(FocusRemoteMembers.MoveFocus, buildJsonObject { put("direction", focusDirection.value) }, gate)
+  }
+
+  private fun send(member: Int, args: kotlinx.serialization.json.JsonObject, gate: CommandGate?) {
+    try {
+      remote.send(member, args, gate)
+    } catch (e: RemoteCommandException) {
+      reports.say("the command was not sent: ${e.message}")
+    }
   }
 }
+
+/** How many commands a composition's channel holds while no widget carries it, or its screen is not seen. */
+internal const val CHANNEL_QUEUE_LIMIT: Int = 64
 
 /** Sends a command; before any widget carries the object it cannot reach a host, which is said once, not thrown into a click handler. */
 private fun sendOrSay(remote: RemoteObject, reports: FocusReports, member: Int, args: kotlinx.serialization.json.JsonObject) {
@@ -369,11 +390,11 @@ internal class FocusScope(val key: Any) {
 
 /** A problem with a focus command, said once per object (the report channel; a command has no caller to throw to). */
 internal class FocusReports(private val what: String) {
-  private var said = false
+  // Once per distinct message (a command's name is in it), so one failure does not hide another; bounded.
+  private val said = HashSet<String>()
 
   fun say(message: String) {
-    if (said) return
-    said = true
+    if (said.size >= 32 || !said.add(message)) return
     println("keliver: $what: $message")
   }
 }
