@@ -16,6 +16,7 @@
 package dev.keliver.protocol.host
 
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.SupersedableEventArg
 import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventSink
 import dev.keliver.protocol.EventTag
@@ -30,6 +31,15 @@ import kotlinx.serialization.json.Json
 public interface UiEvent {
   /** Serialize this UI event into its protocol representation. */
   public fun toProtocol(): Event
+
+  /**
+   * What a newer event of the same widget and event tag replaces an undelivered one by: null for an event that is always
+   * delivered (a click). See [dev.keliver.SupersedableEventArg].
+   */
+  public val supersedeKey: Any? get() = null
+
+  /** This event merged with [older], which has the same [supersedeKey], or null if both must be delivered. */
+  public fun superseding(older: UiEvent): UiEvent? = null
 }
 
 /** A version of [EventSink] which consumes [UiEvent]s. */
@@ -46,6 +56,17 @@ public class GeneratedUiEvent(
   private val args: Array<Any?>?,
   private val serializationStrategies: Array<out SerializationStrategy<Any?>>?,
 ) : UiEvent {
+  private val supersedable: SupersedableEventArg? get() = args?.singleOrNull() as? SupersedableEventArg
+
+  override val supersedeKey: Any? get() = if (supersedable != null) id to tag else null
+
+  override fun superseding(older: UiEvent): UiEvent? {
+    val arg = supersedable ?: return null
+    val olderArg = (older as? GeneratedUiEvent)?.args?.singleOrNull() ?: return null
+    val merged = arg.superseding(olderArg) ?: return null
+    return GeneratedUiEvent(id, tag, json, arrayOf(merged), serializationStrategies)
+  }
+
   override fun toProtocol(): Event {
     return Event(
       id = id,
