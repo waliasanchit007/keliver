@@ -91,7 +91,8 @@ internal fun modifierProps(m: Plan.Generated): List<Triple<String, String, Strin
           p.type.nullable && p.defaultText == "null" -> "null"
           else -> null
         }
-        add(Triple(p.name, TypeMap.wireType(p.type, literal == "null"), literal))
+        // Design §46: an `indication` an older bundle does not send is Compose's `null` (no ripple), "" on the wire.
+        add(Triple(p.name, TypeMap.wireType(p.type, literal == "null"), if (p.type.fq == TypeMap.INDICATION) "\"\"" else literal))
         if (c.defaultCase == DefaultCase.EXPRESSION) add(Triple("${p.name}IsDefault", "kotlin.Boolean", null))
       }
       ParamKind.EVENT -> if (p.type.nullable && m.params.count { it.kind == ParamKind.EVENT } > 1) {

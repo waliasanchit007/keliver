@@ -185,6 +185,28 @@ class ClickModifiersTest {
     assertEquals(differingPixels(nativeRest, nativeDown, "click-modifiers/ripple-native-diff.png") > 0, true)
   }
 
+  @Test fun aRippleWithAThemeColourAndTheThemesIndicationLookAsTheyDoNatively() {
+    for (tag in listOf("rippled", "themed")) {
+      fun pressed(guest: Boolean): Pair<ImageBitmap, ImageBitmap> {
+        lateinit var rest: ImageBitmap
+        lateinit var down: ImageBitmap
+        run(guest) { host ->
+          rest = picture()
+          onNodeWithTag(tag).performTouchInput { down(center) }
+          mainClock.advanceTimeBy(300)
+          settle(host)
+          down = picture()
+          onNodeWithTag(tag).performTouchInput { up() }
+        }
+        return rest to down
+      }
+      val (nativeRest, nativeDown) = pressed(false)
+      val (_, guestDown) = pressed(true)
+      assertNotEquals(0, differingPixels(nativeRest, nativeDown, "click-modifiers/$tag-native-diff.png"), "$tag draws while pressed")
+      assertEquals(0, differingPixels(nativeDown, guestDown, "click-modifiers/$tag-diff.png"), "$tag pressed: native against the guest")
+    }
+  }
+
   @Test fun aLongPressAndADoubleTapReachTheirOwnHandlers() {
     fun gestures(guest: Boolean): List<String> {
       val seen = mutableListOf<String>()

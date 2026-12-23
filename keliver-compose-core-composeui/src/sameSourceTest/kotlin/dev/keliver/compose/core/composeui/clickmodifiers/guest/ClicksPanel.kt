@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.foundation.LocalIndication
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.combinedClickable
@@ -32,7 +33,9 @@ import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.selection.selectable
 import dev.keliver.compose.foundation.selection.toggleable
 import dev.keliver.compose.foundation.selection.triStateToggleable
+import dev.keliver.compose.material3.MaterialTheme
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.ripple
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.platform.testTag
@@ -94,7 +97,14 @@ fun ClicksPanel() {
         Modifier.combinedClickable(interactionSource = source, indication = null, onLongClick = { comboNoRipple += "L" }) { comboNoRipple += "C" },
       )
     }
-    Text("counts $labelled $plain $noRipple $withSource $selected $on $tri $combined $clickOnly $comboNoRipple", modifier = Modifier.testTag("counts"))
+    Row {
+      Box1(
+        "rippled",
+        Modifier.clickable(interactionSource = null, indication = ripple(bounded = false, radius = 30.dp, color = MaterialTheme.colorScheme.error)) {},
+      )
+      Box1("themed", Modifier.clickable(interactionSource = null, indication = LocalIndication.current) {})
+    }
+    Text("counts$labelled $plain $noRipple $withSource $selected $on $tri $combined $clickOnly $comboNoRipple", modifier = Modifier.testTag("counts"))
   }
 }
 

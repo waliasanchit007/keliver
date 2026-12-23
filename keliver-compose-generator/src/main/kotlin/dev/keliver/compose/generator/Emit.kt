@@ -750,6 +750,8 @@ class Emitter(
             }
             add("${n}IsDefault = $n == default_$n")
           } else {
+            // Design §46: `indicationWire` is the generated API's own.
+            if (c.param.type.fq == TypeMap.INDICATION) generatedApiPkgs += d.mirrorPkg
             add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
           }
           ParamKind.EVENT -> if (manyEvents) {
@@ -1530,6 +1532,8 @@ class Emitter(
     in TypeMap.callRecord -> "replayAs<${t.fq}>()"
     // MS4-17c (§30): a closed float range, rebuilt from its bounds.
     TypeMap.FLOAT_RANGE -> "toRange()"
+    // Design §46: "" is no indication, else the theme's or the guest's `ripple(…)` (core composeui's `toIndication`).
+    TypeMap.INDICATION -> "toIndication()"
     else -> "toCompose()"
   }
 
@@ -2119,6 +2123,9 @@ class Emitter(
     val t = c.param.type
     val n = c.param.name
     val default = c.param.defaultText
+    // Design §46: the canvas draws an element with an `indication` parameter without a ripple: `indication = null` is what a document
+    // can say (a `ripple(…)` is code).
+    if (t.fq == TypeMap.INDICATION) return "null"
     // A host-state handle that travels as its wire value (`LazyListState`) is never a document
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.

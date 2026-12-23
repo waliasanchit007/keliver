@@ -15,9 +15,44 @@
  */
 package dev.keliver.compose.foundation
 
+import androidx.compose.runtime.CompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
+import dev.keliver.compose.wire.KeliverGeneratedApi
+
 /**
- * The guest's `androidx.compose.foundation.Indication` (docs/COMPOSE_GENERATOR_DESIGN.md §46): a type a signature can name, with no
- * member and no way to make one. `Modifier.clickable(interactionSource = null, indication = null) { }` is the call that uses it (no ripple);
- * `ripple()` and a custom indication are refused where they are written (a custom one runs per frame on the host: the theme's ripple applies).
+ * The guest's `androidx.compose.foundation.Indication` (docs/COMPOSE_GENERATOR_DESIGN.md §46), closed: only Keliver makes one, so a
+ * custom indication (which runs per frame on the host) is refused where it is written instead of silently drawing nothing. The values
+ * are `null` (no ripple), `ripple(bounded, radius, color)` (`dev.keliver.compose.material3.ripple`) and `LocalIndication.current`
+ * (the theme's, as the plain click overload has it).
  */
-public interface Indication
+public sealed interface Indication
+
+/** `LocalIndication.current`: the host's theme indication. */
+private object ThemeIndication : Indication
+
+/** A recorded `ripple(…)` call, as the JSON the host replays. */
+private class CallIndication(val json: String) : Indication {
+  override fun equals(other: Any?): Boolean = other is CallIndication && other.json == json
+  override fun hashCode(): Int = json.hashCode()
+}
+
+/** The word on the wire for `LocalIndication.current`. */
+private const val THEME_WIRE = "theme"
+
+/**
+ * Compose's `LocalIndication`, read-only here (it is a [CompositionLocal], not a `ProvidableCompositionLocal`): the host's theme owns
+ * the indication, so a guest cannot provide another one.
+ */
+public val LocalIndication: CompositionLocal<Indication> = staticCompositionLocalOf<Indication> { ThemeIndication }
+
+/** The host's recorded ripple, made by Keliver's `ripple()`. */
+@KeliverGeneratedApi
+public fun indicationFromCall(json: String): Indication = CallIndication(json)
+
+/** What the generated stubs send: "" for no ripple, `theme`, or the recorded call. */
+@KeliverGeneratedApi
+public fun indicationWire(indication: Indication?): String = when (indication) {
+  null -> ""
+  ThemeIndication -> THEME_WIRE
+  is CallIndication -> indication.json
+}

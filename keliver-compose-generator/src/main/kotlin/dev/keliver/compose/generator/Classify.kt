@@ -206,10 +206,17 @@ object TypeMap {
   const val FLOAT_RANGE = "kotlin.ranges.ClosedFloatingPointRange"
   const val FLOAT_RANGE_WIRE = "dev.keliver.compose.wire.FloatRangeWire"
 
+  /**
+   * Design §46: a click's `indication`. It crosses as one string: "" for `null` (no ripple), `theme` for `LocalIndication.current`,
+   * else the recorded `ripple(…)` call, which the host makes with its own theme colours.
+   */
+  const val INDICATION = "androidx.compose.foundation.Indication"
+
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
       (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
         (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs }) ||
+        t.fq == INDICATION ||
         isFloatRange(t)
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
@@ -280,6 +287,7 @@ object TypeMap {
 
   /** The value a stub sends for a parameter of this type: `.wire` for a handle or a generic type. */
   fun sendExpr(t: TypeRef, name: String): String = when (t.fq) {
+    INDICATION -> "dev.keliver.compose.foundation.indicationWire($name)"
     in wireValue, in generic -> "$name.wire"
     // MS4-17d: a call record travels as the record the guest's mirror holds.
     in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
@@ -337,7 +345,9 @@ object TypeMap {
       in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
       in actionBinding -> "${bindingWire(t.fq)}?"
       FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
-      else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+      // Never nullable: "" is Compose's null.
+      INDICATION -> "kotlin.String"
+      else ->(wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
     }
   }
 
