@@ -12,7 +12,7 @@ KeliverComposeCore: widget AssistChip.enabled: kotlin.Boolean
 KeliverComposeCore: widget Badge
 KeliverComposeCore: widget BadgedBox
 KeliverComposeCore: widget BasicText x2
-KeliverComposeCore: widget BasicTextField x2
+KeliverComposeCore: widget BasicTextField x3
 KeliverComposeCore: widget BasicTextField.enabled: kotlin.Boolean
 KeliverComposeCore: widget BasicTextField.readOnly: kotlin.Boolean
 KeliverComposeCore: widget BasicTextField.singleLine: kotlin.Boolean
@@ -130,7 +130,7 @@ KeliverComposeCore: widget OutlinedIconToggleButton.enabled: kotlin.Boolean
 KeliverComposeCore: widget OutlinedSecureTextField
 KeliverComposeCore: widget OutlinedSecureTextField.enabled: kotlin.Boolean
 KeliverComposeCore: widget OutlinedSecureTextField.isError: kotlin.Boolean
-KeliverComposeCore: widget OutlinedTextField x2
+KeliverComposeCore: widget OutlinedTextField x3
 KeliverComposeCore: widget OutlinedTextField.enabled: kotlin.Boolean
 KeliverComposeCore: widget OutlinedTextField.isError: kotlin.Boolean
 KeliverComposeCore: widget OutlinedTextField.readOnly: kotlin.Boolean
@@ -195,7 +195,7 @@ KeliverComposeCore: widget Tab.selected: kotlin.Boolean
 KeliverComposeCore: widget Text x2
 KeliverComposeCore: widget TextButton
 KeliverComposeCore: widget TextButton.enabled: kotlin.Boolean
-KeliverComposeCore: widget TextField x2
+KeliverComposeCore: widget TextField x3
 KeliverComposeCore: widget TextField.enabled: kotlin.Boolean
 KeliverComposeCore: widget TextField.isError: kotlin.Boolean
 KeliverComposeCore: widget TextField.readOnly: kotlin.Boolean
