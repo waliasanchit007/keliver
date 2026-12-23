@@ -834,6 +834,13 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'val servesLegacySchema: Boolean = false' "$KD/HostFeatures.kt" \
     && ok "MS4-32: an app on $v gets the generated root (core, coil, values, icons-core; no pickers, no overlays, no keliver-material), generated-only" \
     || bad "MS4-32: the generated host of an app on $v: $(grep -hE 'keliver-' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+  grep -q 'enableEdgeToEdge()' "$KD/MainActivity.kt" && grep -q 'BuildConfig.KELIVER_PAD_ROOT' "$KD/MainActivity.kt" \
+    && grep -q 'android:windowSoftInputMode="adjustResize"' "$APPF/host-android/src/main/AndroidManifest.xml" \
+    && grep -q "buildConfigField 'boolean', 'KELIVER_PAD_ROOT'" "$APPF/host-android/build.gradle" \
+    && grep -qx 'keliver.padRoot=' "$APPF/host-android/gradle.properties" \
+    && grep -q '^    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),$' "$KD/KeliverScreen.kt" \
+    && ok "edge to edge: an app on $v gets enableEdgeToEdge, adjustResize, no root padding, the keliver.padRoot switch and padded host screens" \
+    || bad "edge to edge: the generated host of an app on $v"
 done
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"

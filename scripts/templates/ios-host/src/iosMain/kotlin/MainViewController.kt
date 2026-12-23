@@ -1187,7 +1187,7 @@ public object Keliver {
    * the guest's screen. [safeArea] pads it to the safe area; turn it off when
    * the containing layout already does.
    */
-  public fun viewController(safeArea: Boolean = @@ROOT_SAFE_AREA@@): UIViewController =viewController(safeArea, onUnavailable = null)
+  public fun viewController(safeArea: Boolean = @@ROOT_SAFE_AREA@@): UIViewController = viewController(safeArea, onUnavailable = null)
 
   /**
    * [viewController], and [onUnavailable] (K2): called on the main thread each time this screen
