@@ -158,6 +158,15 @@ abstract interface dev.keliver.compose.core.modifier/ExtraRevealsPrepared : dev.
         abstract fun <get-kind>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraRevealsPrepared.kind.<get-kind>|<get-kind>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraScrollStateReport : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraScrollStateReport|null[0]
+    abstract val onReport // dev.keliver.compose.core.modifier/ExtraScrollStateReport.onReport|{}onReport[0]
+        abstract fun <get-onReport>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraScrollStateReport.onReport.<get-onReport>|<get-onReport>(){}[0]
+    abstract val state // dev.keliver.compose.core.modifier/ExtraScrollStateReport.state|{}state[0]
+        abstract fun <get-state>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraScrollStateReport.state.<get-state>|<get-state>(){}[0]
+    abstract val stateId // dev.keliver.compose.core.modifier/ExtraScrollStateReport.stateId|{}stateId[0]
+        abstract fun <get-stateId>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraScrollStateReport.stateId.<get-stateId>|<get-stateId>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraScrollable : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraScrollable|null[0]
     abstract val enabled // dev.keliver.compose.core.modifier/ExtraScrollable.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraScrollable.enabled.<get-enabled>|<get-enabled>(){}[0]

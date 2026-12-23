@@ -1580,6 +1580,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
 	public abstract fun ExtraRevealBack (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraRevealBack;)V
 	public abstract fun ExtraRevealsPrepared (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraRevealsPrepared;)V
+	public abstract fun ExtraScrollStateReport (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollStateReport;)V
 	public abstract fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public abstract fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public abstract fun ExtraSharedElement (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSharedElement;)V

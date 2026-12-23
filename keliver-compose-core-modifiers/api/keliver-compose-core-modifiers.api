@@ -101,6 +101,12 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraRevealsPr
 	public abstract fun getKind ()Ljava/lang/String;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraScrollStateReport : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOnReport ()I
+	public abstract fun getState ()Ljava/lang/String;
+	public abstract fun getStateId ()Ljava/lang/String;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraScrollable : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getOrientation ()I

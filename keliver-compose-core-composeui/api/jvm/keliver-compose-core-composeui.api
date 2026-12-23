@@ -49,6 +49,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraRevealBack (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraRevealBack;)V
 	public synthetic fun ExtraRevealsPrepared (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraRevealsPrepared;)V
 	public fun ExtraRevealsPrepared (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraRevealsPrepared;)V
+	public synthetic fun ExtraScrollStateReport (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollStateReport;)V
+	public fun ExtraScrollStateReport (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraScrollStateReport;)V
 	public synthetic fun ExtraScrollable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public fun ExtraScrollable (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraScrollable;)V
 	public synthetic fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
