@@ -8785,6 +8785,25 @@
               "vararg": false
             }
           ]
+        },
+        {
+          "tag": 960,
+          "key": "androidx.compose.ui.graphics.PathEffect.Companion#dashPathEffect(intervals:FloatArray,phase:Float)",
+          "call": "static",
+          "params": [
+            {
+              "name": "intervals",
+              "type": "Float",
+              "optional": false,
+              "vararg": false
+            },
+            {
+              "name": "phase",
+              "type": "Float",
+              "optional": true,
+              "vararg": false
+            }
+          ]
         }
       ]
     },
