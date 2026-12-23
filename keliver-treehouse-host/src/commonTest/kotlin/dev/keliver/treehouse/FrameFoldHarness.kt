@@ -151,6 +151,8 @@ fun gateaRecordingRules(): RecordingRules = RecordingRules(
   textPathModifierProperties = GateaFrameRules.textPathModifierProperties,
   reportEvents = GateaFrameRules.reportEvents,
   reportModifierHandles = GateaFrameRules.reportModifierHandles,
+  notReplayableWidgetNames = GateaFrameRules.notReplayableWidgetNames,
+  notReplayableModifierNames = GateaFrameRules.notReplayableModifierNames,
 )
 
 /** A fold with nothing hidden and no measurement (each string keeps its own lines), said out loud. */
