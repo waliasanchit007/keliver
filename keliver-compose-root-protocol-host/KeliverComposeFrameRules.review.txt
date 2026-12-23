@@ -234,6 +234,7 @@ KeliverComposeCore: modifier ExtraDrawBehind
 KeliverComposeCore: modifier ExtraDrawWithContent
 KeliverComposeCore: modifier ExtraGraphicsLayer
 KeliverComposeCore: modifier ExtraPress
+KeliverComposeCore: modifier ExtraScrollStateReport
 KeliverComposeCore: modifier ExtraSemantics
 KeliverComposeCore: modifier FillMaxHeight
 KeliverComposeCore: modifier FillMaxSize
