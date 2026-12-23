@@ -18,7 +18,7 @@ compose.animation.core.RepeatMode values
 compose.animation.core.StartOffset values
 compose.animation.core.StartOffsetType values
 compose.foundation.BorderStroke values
-compose.foundation.Indication core-compose
+compose.foundation.Indication values
 compose.foundation.IndicationNodeFactory stub
 compose.foundation.MarqueeAnimationMode stub
 compose.foundation.MarqueeSpacing stub

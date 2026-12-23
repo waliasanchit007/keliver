@@ -538,6 +538,26 @@
   "corpus": {
     "exempt": [
       {
+        "spec": "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (the guest's MutableInteractionSource is accepted and the host owns its own, design §46); ClickModifiersTest's ClicksPanel (guest and native, imports only) is the same-source sample: pixels, semantics and real taps against Compose"
+      },
+      {
+        "spec": "androidx.compose.foundation.combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample, with a real long press, double tap and tap against Compose"
+      },
+      {
+        "spec": "androidx.compose.foundation.selection.selectable(selected,interactionSource,indication,enabled,role,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample (`selectableNoRipple`, with a role)"
+      },
+      {
+        "spec": "androidx.compose.foundation.selection.toggleable(value,interactionSource,indication,enabled,role,onValueChange)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); this overload itself is NOT sampled: ClickModifiersTest's ClicksPanel samples `toggleable` without `indication` (a role, real taps against Compose), and the two differ only in the host constant `indication = null`"
+      },
+      {
+        "spec": "androidx.compose.foundation.selection.triStateToggleable(state,interactionSource,indication,enabled,role,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); this overload itself is NOT sampled: ClickModifiersTest's ClicksPanel samples `triStateToggleable` without `indication` (`tri`, a role, real taps against Compose), and the two differ only in the host constant `indication = null`"
+      },
+      {
         "spec": "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",
         "reason": "its AnnotatedString (links, spans) and inline content are built with the guest's builder, which the generated sample does not write; hand same-source samples RichTextPanel and InlineContentPanel (RichTextTest, design §38) are its pixel and event gate"
       },

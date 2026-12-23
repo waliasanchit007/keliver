@@ -43,12 +43,19 @@ class ModifierExplicitNullTest {
   }
 
   @Test fun otherNullableModifierParametersAreStillDropped() {
-    // `clickable`'s `onClickLabel: String? = null` and a nullable `String?` with a non-null default: no marker for a String.
-    for (default in listOf("null", "\"label\"")) {
-      val p = ParamInfo("onClickLabel", TypeRef("kotlin.String", nullable = true), hasDefault = true, defaultText = default)
+    // A nullable `Int?` modifier parameter with a default: no marker (a `String?` crosses as a value and a flag since design §46).
+    for (default in listOf("null", "3")) {
+      val p = ParamInfo("count", TypeRef("kotlin.Int", nullable = true), hasDefault = true, defaultText = default)
       val d = decl(MODIFIER, null, p)
       assertFalse(TypeMap.modifierExplicitNull(d, p), default)
       assertEquals(ParamKind.DROP, classify(d).single().kind, default)
+    }
+  }
+
+  @Test fun aNullableStringModifierParameterCrossesAsAValueAndAFlag() {
+    for (default in listOf("null", "\"label\"")) {
+      val p = ParamInfo("onClickLabel", TypeRef("kotlin.String", nullable = true), hasDefault = true, defaultText = default)
+      assertEquals(ParamKind.VALUE, classify(decl(MODIFIER, null, p)).single().kind, default)
     }
   }
 
