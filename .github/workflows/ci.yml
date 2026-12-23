@@ -308,6 +308,16 @@ jobs:
           :portal-compose-render:wasmJsTest \
           -DRELEASE_SIGNING_ENABLED=false
 
+      # NF5 B1's 58 host tests (and the two frame benchmarks) live in the bench, which the build holds only with
+      # -Pkeliver.guestProfile (MS4-40 S2), so they need their own Gradle call. It stays until keliver-nav's own
+      # tests replace them (docs/MS4_40_RETIRE_PROTOTYPE.md, section 3).
+      - name: Test (NF5 B1 spike, the bench)
+        run: >
+          ./gradlew
+          -Pkeliver.guestProfile
+          :keliver-compose-bench:jvmTest
+          -DRELEASE_SIGNING_ENABLED=false
+
       # Compiled component preview: the dogfood editor's adapters file must be
       # what the relay would write (docs/COMPILED_COMPONENT_PREVIEW.md).
       - name: Compiled component adapters are fresh
