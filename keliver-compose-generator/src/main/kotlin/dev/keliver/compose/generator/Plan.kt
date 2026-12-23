@@ -176,7 +176,7 @@ class Config(
    */
   val enumDefaultFactories: List<String> = emptyList(),
   /**
-   * Platform locals slice (design §46): remote-object COMMANDS (`pkg.Owner.name`) that also send an enum argument whatever its default
+   * Platform locals slice (design §45.8): remote-object COMMANDS (`pkg.Owner.name`) that also send an enum argument whatever its default
    * is, copied from the source as written (`showSnackbar(duration = if (actionLabel == null) Short else Indefinite)`). The host takes
    * the argument as optional: a bundle from before it was sent (no key) is the command called without it, so Compose's own default.
    */

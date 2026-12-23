@@ -626,7 +626,7 @@ public data class ExtraRevealBack(
 )
 
 /*
- * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §46), extras level 9. `LocalSoftwareKeyboardController`,
+ * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §45.8), extras level 9. `LocalSoftwareKeyboardController`,
  * `LocalUriHandler`, `LocalClipboardManager`, `LocalClipboard` (setting text) and `LocalHapticFeedback` are ONE remote
  * object per guest composition, built like the focus manager's: the guest's proxy sends its commands in its wire, the
  * host runs each once on ITS OWN locals (so an app restricts links by providing its own `LocalUriHandler` around the
@@ -641,6 +641,12 @@ public data class ExtraRevealBack(
  */
 @Modifier(522)
 public data class ExtraPlatformCommands(
+  /**
+   * The wire is the remote object's, and what its commands carry is ours, so it is locked as text (`core-extras.lock.json`'s
+   * `jsonShapes`): a new command, argument or haptic code is a new member, not an edit of this line (design §45.8).
+   *
+   * @jsonShape {"1:openUri":{"uri":String},"2:setClipboardText":{"text":String|null},"3:showKeyboard":{},"4:hideKeyboard":{},"5:performHapticFeedback":{"type":Int}} haptic 0:LongPress,1:TextHandleMove,2:Confirm,3:ContextClick,4:GestureEnd,5:GestureThresholdActivate,6:Reject,7:SegmentFrequentTick,8:SegmentTick,9:ToggleOff,10:ToggleOn,11:VirtualKey
+   */
   val commands: dev.keliver.compose.remote.RemoteObjectWire,
   val onReport: Int,
 )

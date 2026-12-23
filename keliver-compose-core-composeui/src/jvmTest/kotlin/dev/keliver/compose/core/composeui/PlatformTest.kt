@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@file:OptIn(ExperimentalTestApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.KeliverExperimentalApi::class)
 @file:Suppress("DEPRECATION")
 
 package dev.keliver.compose.core.composeui
@@ -52,7 +52,6 @@ import dev.keliver.compose.ui.platform.LocalClipboardManager as GuestLocalClipbo
 import dev.keliver.compose.ui.platform.LocalHapticFeedback as GuestLocalHapticFeedback
 import dev.keliver.compose.ui.platform.LocalSoftwareKeyboardController as GuestLocalKeyboard
 import dev.keliver.compose.ui.platform.LocalUriHandler as GuestLocalUriHandler
-import dev.keliver.compose.ui.platform.withPlainText as guestWithPlainText
 import dev.keliver.compose.ui.text.buildAnnotatedString
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -62,7 +61,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 
 /**
- * The platform locals (design §46) through the real protocol: the guest's `LocalUriHandler`, `LocalSoftwareKeyboardController`,
+ * The platform locals (design §45.8) through the real protocol: the guest's `LocalUriHandler`, `LocalSoftwareKeyboardController`,
  * `LocalClipboardManager`, `LocalClipboard` and `LocalHapticFeedback` run on the HOST's locals of the same names, which the
  * test replaces with recording ones, as an app does to restrict links.
  */
@@ -147,7 +146,7 @@ class PlatformTest {
       Text("show", modifier = guestModifier.clickable { keyboard?.show() })
       Text("hide", modifier = guestModifier.clickable { keyboard?.hide() })
       Text("copy", modifier = guestModifier.clickable { clipboardManager.setText(buildAnnotatedString { append("hello") }) })
-      Text("clip", modifier = guestModifier.clickable { scope.launch { clipboard.setClipEntry(GuestClipEntry.guestWithPlainText("world")) } })
+      Text("clip", modifier = guestModifier.clickable { scope.launch { clipboard.setClipEntry(GuestClipEntry.withPlainText("world")) } })
       Text("clear", modifier = guestModifier.clickable { scope.launch { clipboard.setClipEntry(null) } })
       Text("buzz", modifier = guestModifier.clickable { haptic.performHapticFeedback(GuestHapticType.Confirm) })
       Text("tick", modifier = guestModifier.clickable { haptic.performHapticFeedback(GuestHapticType.SegmentTick) })

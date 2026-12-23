@@ -219,6 +219,11 @@ class ExtrasLockTest {
     assertEquals("dev.keliver.compose.remote.RemoteObjectWire", m.members.getValue("property:commands").type)
     assertEquals("kotlin.Int", m.members.getValue("property:onReport").type)
     assertEquals(8, checkedIn.modifiers.getValue("521").since)
+    // What the commands carry, with the haptic codes, is wire of ours and is locked as text (design §45.8).
+    val shape = checkedIn.jsonShapes.getValue("modifier:522:property:commands")
+    for (part in listOf("1:openUri", "2:setClipboardText", "3:showKeyboard", "4:hideKeyboard", "5:performHapticFeedback", "11:VirtualKey")) {
+      assertTrue(part in shape, "$part: $shape")
+    }
   }
 
   @Test fun aFreshLockIsLevelOne() {
@@ -321,6 +326,8 @@ class ExtrasLockTest {
         "modifier:511:property:actions",
         "modifier:516:property:fling",
         "modifier:518:property:boundsTransform",
+        // The platform commands' members, arguments and haptic codes (design §45.8).
+        "modifier:522:property:commands",
         // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
         "widget:502:property:3",
         "widget:502:property:4",

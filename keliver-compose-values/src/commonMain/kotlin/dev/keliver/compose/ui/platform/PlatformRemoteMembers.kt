@@ -16,7 +16,7 @@
 package dev.keliver.compose.ui.platform
 
 /**
- * The platform locals' wire numbers (docs/COMPOSE_GENERATOR_DESIGN.md §46), shared by the guest's proxy and the host's
+ * The platform locals' wire numbers (docs/COMPOSE_GENERATOR_DESIGN.md §45.8), shared by the guest's proxy and the host's
  * dispatcher: the members of the one `PlatformCommands` remote object. A member number is never reused.
  *
  * - [OpenUri]: `{"uri": String}`, on the host's `LocalUriHandler`.

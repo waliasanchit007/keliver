@@ -378,6 +378,19 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     return out
   }
 
+  /** `<command key>#<argument>` to its type, for each optional argument of a command that crosses. */
+  private fun optionalArguments(fq: String, crossing: List<Member>): Map<String, String> {
+    val commands = commandsOf(fq)
+    val out = linkedMapOf<String, String>()
+    for (m in crossing) {
+      if (m.kind == Member.Kind.OBSERVED || m.kind == Member.Kind.SETTER) continue
+      val (owner, f) = commands[m.key] ?: continue
+      val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
+      for (p in ps.sent) if (p.name in ps.optional) out["${m.key}#${p.name}"] = typeKey(p.type)
+    }
+    return out
+  }
+
   /** A factory's arguments as sent; the constructor route (`fq#<init>`, [factory] null) has none. */
   private fun factoryParams(pkg: String, factory: KmFunction?): Params =
     if (factory == null) Params(emptyList(), emptyMap(), emptyList(), null) else paramsOf(pkg, null, factory.name, factory.valueParameters, true)
@@ -418,7 +431,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val ctor = factoryName == "<init>"
       val factory = if (ctor) null else factoryOf(fq, factoryName)
       require(!ctor || restore.isEmpty()) { "$spec: a constructor-made state has no factory arguments to restore" }
-      val entry = lock.remote(fq, crossing.map { it.key }, wireTypes(fq, crossing, factory))
+      // An optional argument of a command (`enumDefaultCommands`) is a new key an older host reads by name and ignores, so it
+      // has a lock entry of its own, `<command>#<argument>`, which raises the group's level (design §45.8). No code is made of it.
+      val argumentKeys = optionalArguments(fq, crossing)
+      val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, wireTypes(fq, crossing, factory) + argumentKeys)
       val tag = { m: Member -> entry.params.getValue(m.key) }
       val factoryFunction = factory?.name ?: "remember${simple(fq)}"
       classes += ClassReport(fq, entry.tag, members, factoryFunction)

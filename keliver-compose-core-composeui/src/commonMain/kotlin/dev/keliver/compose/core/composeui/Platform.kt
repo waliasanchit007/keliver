@@ -41,7 +41,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
 /*
- * The platform locals, the host's half (design §46; the guest's proxy is keliver-compose-core-compose's `PlatformLocals.kt`).
+ * The platform locals, the host's half (design §45.8; the guest's proxy is keliver-compose-core-compose's `PlatformLocals.kt`).
  * The commands run on the host's OWN locals, read where the carrying widget is composed: an app that wants to restrict
  * links provides its own `LocalUriHandler` around the content (a handler that throws for a link it refuses). Whatever a
  * command throws is the command's failure, told to the guest as failed and said there once; nothing reaches the host's

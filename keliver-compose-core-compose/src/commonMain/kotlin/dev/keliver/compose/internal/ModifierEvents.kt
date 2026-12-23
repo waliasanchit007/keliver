@@ -477,7 +477,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     if (scope.carrier == null) scope.carrier = claim
     if (scope.carrier === claim) manager = scope.proxy
   }
-  // The platform locals' commands (design §46): the same choice of carrier, for a second object that needs no host feature (the
+  // The platform locals' commands (design §45.8): the same choice of carrier, for a second object that needs no host feature (the
   // extras level gates it). null until a screen asks a platform local.
   val platformScope = PlatformHolder.published[currentComposer]
   var platform: PlatformCommandsProxy? = null

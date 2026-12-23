@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.KeliverExperimentalApi
 import dev.keliver.compose.KeliverScreenPresence
 import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
@@ -45,7 +46,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §46): `LocalSoftwareKeyboardController`, `LocalUriHandler`,
+ * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §45.8): `LocalSoftwareKeyboardController`, `LocalUriHandler`,
  * `LocalClipboardManager`, `LocalClipboard` (setting text) and `LocalHapticFeedback`, with Compose's types. One remote
  * object per guest composition, built like the focus manager's: its commands are sent, never awaited (the host answers a
  * message later, K13), and run on the host's OWN locals, so an app that provides its own `LocalUriHandler` around the
@@ -70,13 +71,13 @@ public interface ClipboardManager {
   public fun setText(annotatedString: AnnotatedString)
 
   @Deprecated(
-    "Keliver: reading the clipboard is not available in a guest: the host's answer would come a message after the call. Set text with setText; to read, use a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §46).",
+    "Keliver: reading the clipboard is not available in a guest: the host's answer would come a message after the call. Set text with setText; to read, use a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §45.8).",
     level = DeprecationLevel.ERROR,
   )
   public fun getText(): Nothing = error("not available")
 
   @Deprecated(
-    "Keliver: reading the clipboard is not available in a guest: the host's answer would come a message after the call. Set text with setText; to read, use a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §46).",
+    "Keliver: reading the clipboard is not available in a guest: the host's answer would come a message after the call. Set text with setText; to read, use a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §45.8).",
     level = DeprecationLevel.ERROR,
   )
   public fun hasText(): Nothing = error("not available")
@@ -88,19 +89,26 @@ public interface Clipboard {
   public suspend fun setClipEntry(clipEntry: ClipEntry?)
 
   @Deprecated(
-    "Keliver: reading the clipboard is not available in a guest: the host's answer would come a message after the call. Set text with setClipEntry(ClipEntry.withPlainText(text)); to read, use a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §46).",
+    "Keliver: reading the clipboard is not available in a guest: the host's answer would come a message after the call. Set text with setClipEntry(ClipEntry.withPlainText(text)); to read, use a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §45.8).",
     level = DeprecationLevel.ERROR,
   )
   public suspend fun getClipEntry(): Nothing = error("not available")
 }
 
-/** Compose's `ClipEntry`, for plain text only: make one with [withPlainText]. */
+/**
+ * Compose's `ClipEntry`, for plain text only: make one with [withPlainText].
+ */
 public class ClipEntry internal constructor(internal val text: String) {
-  public companion object
+  public companion object {
+    /**
+     * A clip of plain text. **Keliver's own on Android:** real Compose has `ClipEntry.withPlainText` on iOS and the web
+     * (experimental), not on Android or the desktop, so code that uses it is not common Compose code (design §45.8).
+     * `LocalClipboardManager.current.setText(AnnotatedString(text))` compiles everywhere.
+     */
+    @KeliverExperimentalApi
+    public fun withPlainText(text: String): ClipEntry = ClipEntry(text)
+  }
 }
-
-/** `ClipEntry.withPlainText(text)`: a clip of plain text. */
-public fun ClipEntry.Companion.withPlainText(text: String): ClipEntry = ClipEntry(text)
 
 /** `LocalSoftwareKeyboardController.current`: Compose's is nullable (a host with no keyboard controller); the guest's never is, and a command to such a host fails and is said once. */
 public object LocalSoftwareKeyboardController {
