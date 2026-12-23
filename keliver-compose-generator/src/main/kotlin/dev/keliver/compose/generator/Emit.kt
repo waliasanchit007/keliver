@@ -768,7 +768,14 @@ class Emitter(
     val construct = if (args.isEmpty()) impl else "$impl(${args.joinToString(", ")})"
     val event = p.params.firstOrNull { it.kind == ParamKind.EVENT }
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
-    val before = animated.joinToString("") { "then(animated_${it.param.name})." }
+    // Design §46: a click that takes the guest's interaction source reports its presses once the guest reads them.
+    val source = p.params.firstOrNull { it.kind == ParamKind.CONST && it.param.type.fq == TypeMap.INTERACTION_SOURCE }
+    val pressed = if (source != null && p.params.any { it.param.name == "enabled" }) {
+      "then(dev.keliver.compose.internal.pressReport(${source.param.name}, enabled))."
+    } else {
+      ""
+    }
+    val before = pressed + animated.joinToString("") { "then(animated_${it.param.name})." }
     if (manyEvents) {
       // Design §46: `combinedClickable`'s click, long click and double click: one element holds every event, null where it is absent,
       // and each takes the handle at ITS index (an absent event sends none, and its flag says so), so a handle belongs to its event.

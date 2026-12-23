@@ -15,33 +15,76 @@
  */
 package dev.keliver.compose.foundation.interaction
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.keliver.compose.KeliverErrorStub
+import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
  * The guest's `androidx.compose.foundation.interaction.MutableInteractionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46).
  *
- * **What a guest can do with one: make it (`remember { MutableInteractionSource() }`) and hand it to a click**
- * (`Modifier.clickable(interactionSource = …, indication = null) { }`, `selectable`, `toggleable`, `triStateToggleable`,
- * `combinedClickable`). The guest's object is inert: the press state lives on the host, which owns the real source of every
- * click (the same press, the same ripple), so passing it on changes nothing the host draws. **What a guest cannot do is read
- * it**: `interactions`, `emit`, `tryEmit` and the `collectIs…AsState` helpers would need the host's press events a message
- * away on every frame, so they are not members, and the helpers are `@Deprecated(level = ERROR)` with the reason. A source
- * handed to a widget's `interactionSource` parameter is a different, still refused, case (the widget's overload names it).
+ * **What a guest can do with one:** make it (`remember { MutableInteractionSource() }`), hand it to a click
+ * (`Modifier.clickable(interactionSource = …, indication = …) { }`, `selectable`, `toggleable`, `triStateToggleable`,
+ * `combinedClickable`), and read the press with [collectIsPressedAsState]. The host owns the real source of every click (the
+ * same press, the same ripple); once a guest reads the pressed state, each click that takes the source also tells the guest
+ * when a finger goes down on it and when that press ends. **What a guest cannot do** is emit or collect interactions
+ * (`interactions`, `emit`, `tryEmit` are not members), or read focus, hover or drag.
+ *
+ * A source handed to a widget's `interactionSource` parameter (`Button`) is a different, still refused, case (the widget's
+ * overload names it).
  */
 public sealed interface MutableInteractionSource
 
-private class InertInteractionSource : MutableInteractionSource
+private class PressSource : MutableInteractionSource {
+  /** Set once a guest reads the pressed state: only then do the clicks report presses. */
+  var observed by mutableStateOf(false)
 
-/** Compose's `MutableInteractionSource()`: a new, inert source (see [MutableInteractionSource]). */
-public fun MutableInteractionSource(): MutableInteractionSource = InertInteractionSource()
+  /** The widgets this source is pressed on now. */
+  var pressedOn by mutableStateOf(emptySet<Any>())
+}
+
+/** Compose's `MutableInteractionSource()`: a new source (see [MutableInteractionSource]). */
+public fun MutableInteractionSource(): MutableInteractionSource = PressSource()
+
+/** Whether a guest has read this source's pressed state: the click stubs then report presses. */
+@KeliverGeneratedApi
+public val MutableInteractionSource.isObserved: Boolean get() = (this as PressSource).observed
+
+/** A finger is down on the element [on] that takes this source. */
+@KeliverGeneratedApi
+public fun MutableInteractionSource.press(on: Any) {
+  val source = this as PressSource
+  source.pressedOn = source.pressedOn + on
+}
+
+/** The press on [on] is over (released, cancelled, or the element left). */
+@KeliverGeneratedApi
+public fun MutableInteractionSource.release(on: Any) {
+  val source = this as PressSource
+  if (on in source.pressedOn) source.pressedOn = source.pressedOn - on
+}
+
+/**
+ * Compose's `collectIsPressedAsState()`: true while a finger is down on a click that takes this source. The host reports the
+ * press, so the state follows it by one round trip (a frame or two); a tap shorter than that, and a tap too short for the
+ * host's scroll delay inside a list or a scrolling column (about 50 ms), shows nothing.
+ */
+@Composable
+public fun MutableInteractionSource.collectIsPressedAsState(): State<Boolean> {
+  val source = this as PressSource
+  SideEffect { source.observed = true }
+  return remember(source) { derivedStateOf { source.pressedOn.isNotEmpty() } }
+}
 
 private const val READ_MESSAGE: String =
-  "Keliver: an interaction source cannot be read in the guest: the press state lives on the host, a message away. A source can be made " +
-    "and handed to `Modifier.clickable`/`selectable`/`toggleable`; to react to a click, change a state in `onClick`."
-
-@KeliverErrorStub
-@Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)
-public fun MutableInteractionSource.collectIsPressedAsState(): Nothing = error(READ_MESSAGE)
+  "Keliver: only the pressed state of an interaction source can be read in the guest (collectIsPressedAsState): focus, hover and " +
+    "drag live on the host, which does not report them here. For focus, use Modifier.onFocusChanged."
 
 @KeliverErrorStub
 @Deprecated(READ_MESSAGE, level = DeprecationLevel.ERROR)

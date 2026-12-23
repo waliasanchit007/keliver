@@ -35,6 +35,11 @@ import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
+import dev.keliver.compose.core.compose.ExtraPressImpl
+import dev.keliver.compose.foundation.interaction.MutableInteractionSource
+import dev.keliver.compose.foundation.interaction.isObserved
+import dev.keliver.compose.foundation.interaction.press
+import dev.keliver.compose.foundation.interaction.release
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
@@ -119,6 +124,22 @@ public class ModifierEventListElement(
 
   override fun hashCode(): Int = lambdas.fold(1) { h, l -> 31 * h + l.hashCode() }
 }
+
+/**
+ * The press report of a click that takes a source the guest reads (`collectIsPressedAsState`, design §46): the host's press signal
+ * (`ExtraPress`) on the same element. Never sent: [splitModifierEvents] replaces it. Equal when it is the same source.
+ */
+public class ModifierPressElement(public val source: MutableInteractionSource) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean = other is ModifierPressElement && other.source === source
+  override fun hashCode(): Int = source.hashCode()
+}
+
+/**
+ * The element a click stub adds for its `interactionSource`: nothing, unless a guest reads the source's pressed state and the
+ * click is [enabled] (a disabled Compose click emits no press).
+ */
+public fun pressReport(source: MutableInteractionSource?, enabled: Boolean): Modifier =
+  if (source != null && enabled && source.isObserved) ModifierPressElement(source) else Modifier
 
 /** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
 public class BlockRecording(public val json: String, public val readSize: Boolean)
@@ -493,6 +514,15 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     if (scope.carrier == null) scope.carrier = claim
     if (scope.carrier === claim) manager = scope.proxy
   }
+  // Design §46: a press under way when its element leaves the chain (disabled, another source, the widget gone) is over: the
+  // host's cancel finds no slot, so the source is released here.
+  val pressSources = ArrayList<MutableInteractionSource>(0)
+  modifier.forEach { if (it is ModifierPressElement) pressSources += it.source }
+  for (source in pressSources) {
+    key(source) {
+      DisposableEffect(source) { onDispose { source.release(generations) } }
+    }
+  }
   if (!needsFeature && !hasRemote && manager == null) return split(modifier, features = null, append = null, scope = gestureScope, generations = generations)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
@@ -573,6 +603,7 @@ private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
     if (it is ModifierEventElement ||
       it is ModifierEventPairElement ||
       it is ModifierEventListElement ||
+      it is ModifierPressElement ||
       it is ModifierRecordedElement ||
       it is ModifierNeedsFeature ||
       it is ModifierGuestConnectionElement
@@ -691,6 +722,20 @@ private fun split(
           slot(Triple(element::class, i, lambda != null), lambda ?: dropStale)
         }
         if (!handles.contentEquals(provisional)) element = e.factory(handles)
+        element
+      }
+      is ModifierPressElement -> {
+        val source = e.source
+        // The widget's generations stand for the widget: one source may be on several.
+        val press: () -> Unit = { source.press(gens) }
+        val release: () -> Unit = { source.release(gens) }
+        val index = lambdas.size
+        val provisionalPress = gens.handleAt(index)
+        val provisionalRelease = gens.handleAt(index + 1)
+        var element = ExtraPressImpl(onPress = provisionalPress, onCancel = provisionalRelease)
+        val first = slot(source to 0, press)
+        val second = slot(source to 1, release)
+        if (first != provisionalPress || second != provisionalRelease) element = ExtraPressImpl(onPress = first, onCancel = second)
         element
       }
       is ModifierRecordedElement -> {

@@ -107,6 +107,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.interaction.*`
 
 - `MutableInteractionSource` — function; interface
+- `collectIsPressedAsState` — extension function on `MutableInteractionSource`
 
 ### `import dev.keliver.compose.foundation.layout.*`
 

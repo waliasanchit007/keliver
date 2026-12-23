@@ -211,6 +211,7 @@ object TypeMap {
    * else the recorded `ripple(…)` call, which the host makes with its own theme colours.
    */
   const val INDICATION = "androidx.compose.foundation.Indication"
+  const val INTERACTION_SOURCE = "androidx.compose.foundation.interaction.MutableInteractionSource"
 
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (

@@ -21,6 +21,10 @@ import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.SideEffect
+import dev.keliver.compose.core.compose.ExtraPressImpl
+import dev.keliver.compose.foundation.interaction.MutableInteractionSource
+import dev.keliver.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,7 +65,7 @@ class ModifierEventGenerationsTest {
     override fun onClear() = Unit
   }
 
-  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize, Remote, Combined }
+  private enum class Chain { Drag, Size, SizeOther, Nothing, DragAndSize, Remote, Combined, Press }
 
   /** What a remote element's factory sends: only its handle matters here. */
   private data class RemoteProbe(val handle: Int) : dev.keliver.Modifier.UnscopedElement
@@ -75,6 +79,16 @@ class ModifierEventGenerationsTest {
     var chain by mutableStateOf(Chain.Drag)
     var remote by mutableStateOf(newRemote())
     var longClickPresent by mutableStateOf(true)
+    val pressSource = MutableInteractionSource()
+    var pressEnabled by mutableStateOf(true)
+    var pressedNow = false
+
+    /** The press element's handles on the wire, if the chain has one. */
+    fun pressHandles(): Pair<Int, Int>? {
+      var out: Pair<Int, Int>? = null
+      split!!.modifier.forEach { if (it is ExtraPressImpl) out = it.onPress to it.onCancel }
+      return out
+    }
     val clicks = mutableListOf<String>()
     val longClicks = mutableListOf<String>()
     private val onClick: () -> Unit = { clicks += "click" }
@@ -112,6 +126,7 @@ class ModifierEventGenerationsTest {
           Chain.Nothing -> Modifier
           Chain.DragAndSize -> drag.onSizeChanged(onSize)
           Chain.Combined -> Modifier.combinedClickable(onLongClick = if (longClickPresent) onLongClick else null, onClick = onClick)
+          Chain.Press -> pressReport(pressSource, pressEnabled)
           Chain.Remote -> {
             tick // read, so a bump recomposes
             ModifierRemoteElement(
@@ -124,6 +139,10 @@ class ModifierEventGenerationsTest {
           }
         }
         split = rememberModifierEvents(modifier)
+        if (chain == Chain.Press) {
+          val pressed = pressSource.collectIsPressedAsState().value
+          SideEffect { pressedNow = pressed }
+        }
       }
       settle()
     }
@@ -371,6 +390,35 @@ class ModifierEventGenerationsTest {
       assertEquals(emptyList(), h.longClicks)
       h.split!!.events!!(longHandle)
       assertEquals(listOf("long"), h.longClicks)
+    } finally {
+      h.close()
+    }
+  }
+
+  @Test fun thePressIsReportedOnlyOnceTheStateIsReadAndAnElementThatLeavesWhilePressedLetsGo() = runTest {
+    val h = Harness(this)
+    try {
+      // A source nothing reads adds nothing to the chain (`pressReport` is empty).
+      assertEquals(Modifier, pressReport(MutableInteractionSource(), enabled = true))
+      h.chain = Chain.Press
+      h.settle() // the first composition reads the state, the next one reports
+      val (press, _) = h.pressHandles()!!
+      h.split!!.events!!(press)
+      h.settle()
+      assertEquals(true, h.pressedNow)
+      // Disabled while the finger is down: Compose's click would cancel the press, and the host's cancel finds no slot here.
+      h.pressEnabled = false
+      h.settle()
+      assertEquals(null, h.pressHandles())
+      assertEquals(false, h.pressedNow)
+      h.pressEnabled = true
+      h.settle()
+      val (again, cancel) = h.pressHandles()!!
+      assertNotEquals(press, again)
+      h.split!!.events!!(again)
+      h.split!!.events!!(cancel)
+      h.settle()
+      assertEquals(false, h.pressedNow)
     } finally {
       h.close()
     }
