@@ -64,10 +64,6 @@ public fun OffsetEffect(offsetX: Any?, offsetY: Any?): Nothing = throw Unsupport
 @dev.keliver.compose.KeliverErrorStub
 public fun Paint(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Path` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Path(): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `PathHitTester` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PathHitTester(path: Any?, tolerance: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -278,10 +274,6 @@ public class Outline private constructor()
 @Deprecated("Keliver: `Paint` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface Paint
-
-@Deprecated("Keliver: `Path` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface Path
 
 @Deprecated("Keliver: `PathEffect` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

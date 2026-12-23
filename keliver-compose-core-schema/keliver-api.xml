@@ -299,6 +299,7 @@
     <property tag="10" name="maxLines" type="kotlin.Int?" />
     <property tag="11" name="minLines" type="kotlin.Int" />
     <property tag="12" name="visualTransformation" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="15" name="cursorBrush" type="dev.keliver.compose.ui.graphics.Brush?" />
     <property tag="17" name="valueAnswered" type="kotlin.Int" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
     <event tag="18" name="keyboardActionsEvent" params="kotlin.Int" nullable="true" />
@@ -1691,6 +1692,20 @@
   </modifier>
   <modifier tag="72" type="dev.keliver.compose.core.GenAbsoluteOffset1">
     <property name="offset" type="dev.keliver.compose.wire.PerFrameForm" />
+  </modifier>
+  <modifier tag="73" type="dev.keliver.compose.core.GenBackground2">
+    <property name="alpha" type="kotlin.Float" />
+    <property name="brush" type="dev.keliver.compose.ui.graphics.Brush" />
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+  </modifier>
+  <modifier tag="74" type="dev.keliver.compose.core.GenBorder3">
+    <property name="brush" type="dev.keliver.compose.ui.graphics.Brush" />
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property name="width" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="75" type="dev.keliver.compose.core.GenScale2">
+    <property name="scaleX" type="kotlin.Float" />
+    <property name="scaleY" type="kotlin.Float" />
   </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="label" type="kotlin.String" />

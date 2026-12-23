@@ -1,7 +1,7 @@
 # Design §45.5, U77: lower-case top-level and extension functions declared in dev.keliver.calls.compose.… that the guest's own package
 # dev.keliver.compose.… has no working function of the same name for (none, or only an ERROR stub). A screen written with Compose's imports does
 # not find these; it imports them from the calls package. GuestTypeDuplicatesTest fails on a name not listed, and on a listed name that now resolves.
-# The `*Wire`, `asSkiaPath`, `materializeSkiaPath` and `computeDirection` ones are generated plumbing no screen calls.
+# The `*Wire` ones are generated plumbing no screen calls. (`Path`'s functions are in Compose's package since the brush-modifiers item.)
 compose.animation.slideInHorizontally
 compose.animation.slideOutHorizontally
 compose.animation.unveilIn
@@ -11,16 +11,7 @@ compose.ui.geometry.lerp
 compose.ui.geometry.offsetWire
 compose.ui.geometry.rectWire
 compose.ui.geometry.sizeWire
-compose.ui.graphics.addOutline
-compose.ui.graphics.addSvg
-compose.ui.graphics.asSkiaPath
-compose.ui.graphics.computeDirection
-compose.ui.graphics.copy
-compose.ui.graphics.divide
 compose.ui.graphics.lerp
-compose.ui.graphics.materializeSkiaPath
-compose.ui.graphics.reverse
-compose.ui.graphics.toSvg
 compose.ui.layout.lerp
 compose.ui.text.annotatedStringWire
 compose.ui.text.font.lerp

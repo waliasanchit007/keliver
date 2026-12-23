@@ -100,6 +100,7 @@
       "type": "androidx.compose.ui.graphics.Path",
       "kind": "builder",
       "factory": "androidx.compose.ui.graphics.Path",
+      "apiPackage": "true",
       "restarts": ["reset", "rewind"],
       "keepOnRestart": ["fillType"]
     },

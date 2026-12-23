@@ -284,7 +284,12 @@ class CorpusEmitter(
         "androidx.compose.material.icons.filled.Info",
       )
       "androidx.compose.ui.graphics.ColorFilter" -> arg("ColorFilter.tint(Color(0xFF3366CC))", "androidx.compose.ui.graphics.ColorFilter", "androidx.compose.ui.graphics.Color")
-      "androidx.compose.ui.semantics.Role" -> arg("Role.Button", "androidx.compose.ui.semantics.Role")
+      "androidx.compose.ui.graphics.Brush" -> arg(
+        "Brush.horizontalGradient(listOf(Color(0xFF3366CC), Color(0xFFCC6633)))",
+        "androidx.compose.ui.graphics.Brush",
+        "androidx.compose.ui.graphics.Color",
+      )
+      "androidx.compose.ui.semantics.Role" -> arg("Role.Button","androidx.compose.ui.semantics.Role")
       "androidx.compose.foundation.layout.IntrinsicSize" -> arg("IntrinsicSize.Min", "androidx.compose.foundation.layout.IntrinsicSize")
       "androidx.compose.ui.state.ToggleableState" -> arg("ToggleableState.On", "androidx.compose.ui.state.ToggleableState")
       "androidx.compose.foundation.BorderStroke" -> arg("BorderStroke(1.dp, Color(0xFF3366CC))", "androidx.compose.foundation.BorderStroke", "androidx.compose.ui.unit.dp", "androidx.compose.ui.graphics.Color")

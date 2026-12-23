@@ -114,7 +114,6 @@ compose.ui.graphics.Interpolatable stub
 compose.ui.graphics.LightingColorFilter stub
 compose.ui.graphics.Matrix stub
 compose.ui.graphics.OffsetEffect stub
-compose.ui.graphics.Path stub
 compose.ui.graphics.PathEffect stub
 compose.ui.graphics.PathSegment stub
 compose.ui.graphics.RenderEffect stub
