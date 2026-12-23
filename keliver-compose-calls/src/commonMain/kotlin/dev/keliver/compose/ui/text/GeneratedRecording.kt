@@ -3,9 +3,10 @@
 @file:Suppress("ktlint", "RedundantVisibilityModifier", "UNUSED_PARAMETER", "DEPRECATION", "DEPRECATION_ERROR", "UNCHECKED_CAST", "OPT_IN_USAGE", "OPT_IN_USAGE_ERROR", "NAME_SHADOWING")
 package dev.keliver.compose.ui.text
 
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:AnnotatedString,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,placeholders:List<AnnotatedString.Range<Placeholder>>,size:Size,blendMode:BlendMode)`, recorded (lock tag 846) and replayed on the host's real scope. */
+/** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:AnnotatedString,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,placeholders:List<AnnotatedString.Range<Placeholder>>,size:Size,blendMode:BlendMode)`, recorded (lock tag 846) and replayed on the host's real scope. Compose has no overload without its TextMeasurer: this one is Keliver's own (opt-in), the host supplies the measurer. */
+@dev.keliver.compose.KeliverExperimentalApi
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(text: dev.keliver.compose.ui.text.AnnotatedString, topLeft: androidx.compose.ui.geometry.Offset? = null, style: dev.keliver.compose.ui.text.TextStyle? = null, overflow: dev.keliver.compose.ui.text.style.TextOverflow? = null, softWrap: kotlin.Boolean? = null, maxLines: kotlin.Int? = null, size: androidx.compose.ui.geometry.Size? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null) {
-  recordCommand(846, kotlinx.serialization.json.buildJsonObject {
+  recordConverted(846, { kotlinx.serialization.json.buildJsonObject {
     put("text", dev.keliver.calls.compose.ui.text.annotatedStringWire(text))
     if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
     if (style != null) put("style", dev.keliver.calls.runtime.textStyleWire(style))
@@ -14,12 +15,13 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(te
     if (maxLines != null) put("maxLines", kotlinx.serialization.json.JsonPrimitive(maxLines))
     if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
     if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
-  }, null)
+  } }, null)
 }
 
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:String,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,size:Size,blendMode:BlendMode)`, recorded (lock tag 847) and replayed on the host's real scope. */
+/** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:String,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,size:Size,blendMode:BlendMode)`, recorded (lock tag 847) and replayed on the host's real scope. Compose has no overload without its TextMeasurer: this one is Keliver's own (opt-in), the host supplies the measurer. */
+@dev.keliver.compose.KeliverExperimentalApi
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(text: kotlin.String, topLeft: androidx.compose.ui.geometry.Offset? = null, style: dev.keliver.compose.ui.text.TextStyle? = null, overflow: dev.keliver.compose.ui.text.style.TextOverflow? = null, softWrap: kotlin.Boolean? = null, maxLines: kotlin.Int? = null, size: androidx.compose.ui.geometry.Size? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null) {
-  recordCommand(847, kotlinx.serialization.json.buildJsonObject {
+  recordConverted(847, { kotlinx.serialization.json.buildJsonObject {
     put("text", kotlinx.serialization.json.JsonPrimitive(text))
     if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
     if (style != null) put("style", dev.keliver.calls.runtime.textStyleWire(style))
@@ -28,9 +30,10 @@ public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(te
     if (maxLines != null) put("maxLines", kotlinx.serialization.json.JsonPrimitive(maxLines))
     if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
     if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
-  }, null)
+  } }, null)
 }
 
+@dev.keliver.compose.KeliverErrorStub
 @Deprecated("Keliver: `DrawScope.drawText` is not recorded: a parameter's type does not cross (TextLayoutResult). The overloads that take text (a String or an AnnotatedString) cross: the host supplies its TextMeasurer, so do not pass one. An overload that takes a TextLayoutResult or a TextMeasurer does not cross.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(textLayoutResult: kotlin.Any? = null, color: kotlin.Any? = null, topLeft: kotlin.Any? = null, alpha: kotlin.Any? = null, shadow: kotlin.Any? = null, textDecoration: kotlin.Any? = null, drawStyle: kotlin.Any? = null, blendMode: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 

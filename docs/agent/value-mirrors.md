@@ -270,6 +270,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `DefaultAlpha` — property
 - `DefaultShadowColor` — property
 - `FilterQuality` — class
+- `PathEffect` — class
 - `RectangleShape` — property
 - `Shadow` — class
 - `Shape` — class

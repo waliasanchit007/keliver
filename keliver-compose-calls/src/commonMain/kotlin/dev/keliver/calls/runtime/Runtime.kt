@@ -139,6 +139,24 @@ public interface ScopeRecording {
 }
 
 /**
+ * Appends one command whose arguments are built by [args], which only CONVERTS values the screen passed (a brush to its record, a shape
+ * to its corners): no app code runs in it. When a conversion throws (a value no call can carry: a dash effect, a theme shape on a host
+ * without the snapshot, a text style with a font family), the stack's [CommandStack.conversionFailure] decides: none (a unit test, a
+ * host replay) rethrows; the guest's recorded blocks set one that throws in a debug build and reports once in a release build, leaving
+ * out this command only. An exception of the app's own is never here: it passes the way it always did.
+ */
+@InternalCallApi
+public inline fun ScopeRecording.recordConverted(tag: Int, args: () -> JsonObject, blocks: JsonObject?) {
+  val a = try {
+    args()
+  } catch (e: Exception) {
+    stack.conversionFailed(e)
+    return
+  }
+  stack.record(tag, a, blocks)
+}
+
+/**
  * The one recorder behind every view of a recording (MS4-22, G3): a stack of command lists, and the
  * drawing size the guest sees. A nested block pushes a list, runs, and pops it into its command's `b`.
  * [size] is what `size` reads: it is the host's size, narrowed by `inset` while a block of it runs.
@@ -160,6 +178,19 @@ public class CommandStack(size: androidx.compose.ui.geometry.Size = androidx.com
   public fun readSize(): androidx.compose.ui.geometry.Size {
     sizeRead = true
     return size
+  }
+
+  /**
+   * What a failed conversion of a command's arguments does ([recordConverted]); null rethrows it. A debug recording throws
+   * it again (the screen's composition fails where the value was passed); a release recording reports it once and returns,
+   * so the command is left out and the rest of the block is recorded.
+   */
+  public var conversionFailure: ((Exception) -> Unit)? = null
+
+  /** Called by [recordConverted]. */
+  public fun conversionFailed(e: Exception) {
+    val handler = conversionFailure ?: throw e
+    handler(e)
   }
 
   public fun record(tag: Int, args: JsonObject, blocks: JsonObject?) {
