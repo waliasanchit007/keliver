@@ -24,7 +24,7 @@ import kotlinx.coroutines.test.runTest
  * NF5 B4e review: the kind's `paneTitle` reaches the frame's content root ([KeliverNavKindFrame.EpochRoot]) only while a route is
  * bound to the entry: never for the prepared shell, never for a parked entry, and the title's lambda is not even called for them.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class KindPaneTitleTest {
   private fun KNode.panes(): List<String?> = all("epoch").map { it.pane }
 

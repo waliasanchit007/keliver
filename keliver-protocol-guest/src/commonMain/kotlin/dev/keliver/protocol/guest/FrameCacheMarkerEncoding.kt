@@ -20,6 +20,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.FrameCacheMarker
 import dev.keliver.protocol.FrameCacheTags
+import dev.keliver.protocol.KeliverFrameMarksApi
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -31,7 +32,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * `modifierTagAndSerializationStrategy`, which knows schema modifiers only and throws for anything else.
  */
 @RedwoodCodegenApi
-@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverFrameMarksApi::class)
 public object FrameCacheMarkerEncoding {
   /** The marker [element] is, or null for a schema modifier element. Its tag must be in the reserved range. */
   public fun markerOrNull(element: Modifier.Element): FrameCacheMarker? {

@@ -13,10 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+
 package dev.keliver.compose.ui.text
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.BrushCodec

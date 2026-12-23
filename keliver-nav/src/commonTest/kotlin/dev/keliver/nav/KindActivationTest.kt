@@ -29,7 +29,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /** A frame with no kind hooks: an ordinary host frame. */
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal object PlainHostFrame : KeliverNavHostFrame by KFrame
 
 /**
@@ -39,7 +39,7 @@ internal object PlainHostFrame : KeliverNavHostFrame by KFrame
  * - kinds that are declared and can never be active are said once, in debug, with the reason and the fix, and never where
  *   inline is right (a composition with no host features: the editor).
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class KindActivationTest {
   private val c1 = KeliverHostFeatures.NAV_RETAINED_CONTAINER_1
   private val c2 = KeliverHostFeatures.NAV_RETAINED_CONTAINER_2

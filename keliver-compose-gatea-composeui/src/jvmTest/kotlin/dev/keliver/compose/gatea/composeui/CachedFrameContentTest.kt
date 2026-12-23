@@ -61,6 +61,7 @@ import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.treehouse.FrameFoldContent
 import dev.keliver.treehouse.FrameKey
+import dev.keliver.treehouse.FrameRead
 import dev.keliver.treehouse.FrameRelease
 import dev.keliver.treehouse.FrameStore
 import dev.keliver.treehouse.FrameStoreClock
@@ -70,7 +71,7 @@ import dev.keliver.treehouse.StoredFrame
 import dev.keliver.treehouse.composeui.CachedFrameContent
 import dev.keliver.treehouse.composeui.FrameHandOff
 import dev.keliver.treehouse.composeui.HandOffReason
-import dev.keliver.treehouse.composeui.readCachedFrame
+import dev.keliver.treehouse.composeui.readCachedFrameResult
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -253,11 +254,11 @@ class CachedFrameContentTest {
     store.session("user")
     store.write("c", key, frame.snapshot, FrameFoldContent.Whole, 60_000)
 
-    assertThat(readCachedFrame(store, "c", key)).isNotNull() // a fresh binding gets it
-    assertThat(readCachedFrame(store, "c", key, StateSnapshot.Id("restored"))).isNull()
-    assertThat(readCachedFrame(store, "c", key, StateSnapshot.Id(null))).isNotNull()
+    fun frameFor(key: FrameKey, id: StateSnapshot.Id) = (readCachedFrameResult(store, "c", key, id) as? FrameRead.Hit)?.frame
+    assertThat(frameFor(key, StateSnapshot.Id(null))).isNotNull() // a fresh binding gets it
+    assertThat(frameFor(key, StateSnapshot.Id("restored"))).isNull()
     // And a key that differs in one field finds nothing (the store's own tests cover each field).
-    assertThat(readCachedFrame(store, "c", key.copy(route = "other"))).isNull()
+    assertThat(frameFor(key.copy(route = "other"), StateSnapshot.Id(null))).isNull()
   }
 }
 

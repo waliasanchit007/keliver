@@ -22,6 +22,10 @@ package dev.keliver.nav
  * be added, changed or removed in any release until they exist.
  *
  * [ScreenState] and [NamedState] themselves are not experimental.
+ *
+ * Why this is not [ExperimentalKeliverNavApi] (D16: a second marker in one area needs a reason): that marker covers
+ * prepared screens and the retained back stack, which exist and are measured; this one covers a registry whose
+ * callers are unbuilt, so its members will change when they land. The two graduate independently.
  */
 @RequiresOptIn("Keliver's generated @ScreenState registry is experimental and may change in any release.")
 @Retention(AnnotationRetention.BINARY)

@@ -5,7 +5,7 @@
 @file:OptIn(
   RedwoodCodegenApi::class,
   KeliverGeneratedApi::class,
-  ExperimentalKeliverNavRetentionApi::class,
+  ExperimentalKeliverNavApi::class,
   ExperimentalKeliverHostFeaturesApi::class,
 )
 
@@ -24,7 +24,7 @@ import dev.keliver.compose.RedwoodComposition
 import dev.keliver.compose.extras.PRESS_HOST_FEATURE
 import dev.keliver.compose.foundation.lazy.LazyWindowSizing
 import dev.keliver.compose.wire.KeliverGeneratedApi
-import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.LocalKeliverNavPress
 import dev.keliver.sample.threeway.B1BindState
 import dev.keliver.sample.threeway.B1KitStack

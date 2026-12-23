@@ -35,7 +35,7 @@ import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.core.revealsPrepared
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,7 +57,7 @@ import kotlin.test.assertTrue
  *
  * Time is injected (`revealClock`), no test reads a real clock.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavKindApi::class, KeliverGeneratedApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class, ExperimentalKeliverNavApi::class, KeliverGeneratedApi::class)
 class RevealStartTest {
   private val container2 = setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2)
   private val reveal = container2 + KeliverHostFeatures.NAV_REVEAL_1

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.nav
 
@@ -88,7 +88,7 @@ import dev.keliver.ui.OnBackPressedDispatcher
  * enabled guest `BackHandler` outside the stack (overlays that take back must live inside an
  * entry); no predictive back; no host-back trigger on iOS yet.
  */
-@ExperimentalKeliverNavRetentionApi
+@ExperimentalKeliverNavApi
 @Stable
 public interface KeliverNavHostFrame : KeliverNavFrame {
   /**
@@ -115,7 +115,7 @@ public interface KeliverNavHostFrame : KeliverNavFrame {
  * false) and the container only hides.
  */
 @Suppress("ktlint:compose:content-trailing-lambda") // Internal, named arguments; optional parameters follow content.
-@OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverBackApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverBackApi::class)
 @Composable
 internal fun <T : Any> HostRetainedEntries(
   items: List<T>,
@@ -246,7 +246,7 @@ internal fun <T : Any> HostRetainedEntries(
  * Where the host runs the reveal protocol (NF5 B4): the frame that emits the container with the reveal's properties and
  * events, the guest's current words ([wire], read in composition) and the events' target.
  */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class RevealStackHook(
   val frame: KeliverNavRevealFrame,
   val events: KeliverNavRevealEvents,
@@ -255,7 +255,7 @@ internal class RevealStackHook(
   val started: () -> Boolean = { true },
 )
 
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 private val NotStartedWire = KeliverNavRevealWire("", "")
 
 /**
@@ -267,7 +267,7 @@ private val NotStartedWire = KeliverNavRevealWire("", "")
  * value sent.
  */
 @Suppress("ktlint:compose:parameter-naming") // onTold reports what the frame told the host; not an event.
-@OptIn(ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 @Composable
 private fun HostEntryFrame(
   frame: KeliverNavHostFrame,

@@ -17,12 +17,15 @@ package dev.keliver.treehouse.composeui
 
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.ui.ThemeSnapshot
 
 /**
  * The host's theme as numbers (docs/COMPOSE_GENERATOR_DESIGN.md §44): [TreehouseContent] sends it to the guest in
  * `UiConfiguration.theme`, on the first configuration and on every change. A host that declares
  * `keliver.themeSnapshot@1` provides it under its `MaterialTheme` (`themeSnapshot()` of keliver-compose-core-composeui);
- * the default null sends none, and a guest read answers from the Material 3 baseline.
+ * the default null sends none, and a guest read answers from the Material 3 baseline. Host-side plumbing, behind
+ * [ExperimentalKeliverHostFeaturesApi] like the other host features; no app author calls it.
  */
+@ExperimentalKeliverHostFeaturesApi
 public val LocalThemeSnapshot: ProvidableCompositionLocal<ThemeSnapshot?> = compositionLocalOf { null }

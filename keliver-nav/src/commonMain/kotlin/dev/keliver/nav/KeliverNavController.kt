@@ -98,7 +98,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * Push [route] onto the back stack. If [route] equals the route being prepared ([prepare]), the
    * prepared entry is pushed: a [KeliverNavHost] shows the composition it already has.
    */
-  @OptIn(ExperimentalKeliverNavRetentionApi::class)
+  @OptIn(ExperimentalKeliverNavApi::class)
   public fun navigate(route: R) {
     val ahead = prepared
     prepared = null
@@ -113,7 +113,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * Drops [kind]'s prepared or parked entry, if any: its compositions are disposed and the next open of the kind composes
    * fresh (NF5 B2). A kind that is bound (on the stack) is not touched.
    */
-  @ExperimentalKeliverNavKindApi
+  @ExperimentalKeliverNavApi
   public fun discard(kind: KeliverNavKind<R, *>) {
     kindController.discard(kind)
   }
@@ -123,7 +123,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * [listener] as [KeliverNavListener.preparedDropped] with that reason). A call that is running is never interrupted: this
    * runs between calls, so no call is lost half done. A kind bound on the stack is not touched.
    */
-  @ExperimentalKeliverNavKindApi
+  @ExperimentalKeliverNavApi
   public fun discardAll(reason: KeliverNavDiscardReason) {
     kindController.discardAll(
       when (reason) {
@@ -138,7 +138,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * see [KeliverNavPreparationGate] for the contract and for how a closed gate wakes the driver). Snapshot state:
    * assigning a gate wakes the driver. Default: always open.
    */
-  @ExperimentalKeliverNavKindApi
+  @ExperimentalKeliverNavApi
   public var preparationGate: KeliverNavPreparationGate
     get() = kindController.gate
     set(value) {
@@ -148,7 +148,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
     }
 
   /** Reports prepared kinds' calls, drops, parks and disposals ([KeliverNavListener]). Default: nothing. */
-  @ExperimentalKeliverNavKindApi
+  @ExperimentalKeliverNavApi
   public var listener: KeliverNavListener
     get() = kindController.listener
     set(value) {
@@ -156,7 +156,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
     }
 
   /** How many preparation calls the prepared kinds have left to run, all kinds together; read in a snapshot, it changes as calls run. */
-  @ExperimentalKeliverNavKindApi
+  @ExperimentalKeliverNavApi
   public val pendingCalls: Int get() = kindController.pendingCalls
 
   /**
@@ -166,14 +166,14 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * time: a second call with another route replaces the first. Without a retention it is composed
    * at the [navigate], as before. Its effects run now: see [KeliverPreparedStack].
    */
-  @ExperimentalKeliverNavRetentionApi
+  @ExperimentalKeliverNavApi
   public fun prepare(route: R) {
     if (prepared?.route == route) return
     prepared = NavEntry(nextId++, route)
   }
 
   /** The press on [route] ended without a click: drop its composition, if it is being prepared. */
-  @ExperimentalKeliverNavRetentionApi
+  @ExperimentalKeliverNavApi
   public fun cancelPreparation(route: R) {
     if (prepared?.route == route) prepared = null
   }
@@ -273,7 +273,7 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
    * it, even on a retained screen whose listener is already running. Results are not saved: a
    * result not yet received when the guest is recreated is lost.
    */
-  @ExperimentalKeliverNavRetentionApi
+  @ExperimentalKeliverNavApi
   public fun <T> popWithResult(key: KeliverNavResultKey<T>, value: T): Boolean {
     prepared = null
     if (entries.size <= 1) return false
@@ -328,7 +328,7 @@ internal class NavEntry<R : Any>(val id: Long, route: R) {
    * Results handed to this entry by [KeliverNavController.popWithResult], by key (compared by
    * identity), not yet received. Cleared when the entry is covered again.
    */
-  @OptIn(ExperimentalKeliverNavRetentionApi::class)
+  @OptIn(ExperimentalKeliverNavApi::class)
   val results: SnapshotStateMap<KeliverNavResultKey<*>, NavResult> = mutableStateMapOf()
 
   companion object {

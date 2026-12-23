@@ -27,7 +27,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /** The container's side of [RevealChannel], faked: what the guest said, in order. */
-@OptIn(ExperimentalKeliverNavKindApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 internal class FakeRevealChannel : RevealChannel {
   val wires = mutableListOf<RevealWire>()
   val last: RevealWire get() = wires.last()
@@ -45,7 +45,7 @@ internal class FakeRevealChannel : RevealChannel {
  * and I13), on the real controller and host with a fake channel. Each test is named after the rule it holds; the guest's
  * cases of the spike's `B1RevealProtocolTest` are ported here (its host cases are B4's).
  */
-@OptIn(ExperimentalKeliverNavKindApi::class, ExperimentalKeliverNavRetentionApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class RevealEngineTest {
   private val order: KeliverNavKind<KRoute, KRoute.Order> =
     KeliverNavKind.simple("order", { it as? KRoute.Order }) { route -> Leaf("order:${route?.id}") }

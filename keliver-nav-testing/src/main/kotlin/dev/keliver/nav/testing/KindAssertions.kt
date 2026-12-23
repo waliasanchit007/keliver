@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavKindApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class)
 
 package dev.keliver.nav.testing
 
-import dev.keliver.nav.ExperimentalKeliverNavKindApi
+import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDataArrives
 import dev.keliver.nav.KeliverNavKind
 import kotlinx.coroutines.test.TestScope
@@ -109,7 +109,7 @@ private fun <R : Any, A : R> requireRecorded(assertion: String, kind: KeliverNav
  * may be called. A load, an analytics event or a read marked "seen" in a plain effect body, in the composition itself or in a
  * coroutine started there and delayed fails it.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun <R : Any, A : R> assertInertWhenPrepared(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertInertWhenPrepared"
   kind.requireSamples(name)
@@ -142,7 +142,7 @@ public fun <R : Any, A : R> assertInertWhenPrepared(kind: KeliverNavKind<R, A>, 
  * I6: bind to each sample route, run its effects, pop. After the park no coroutine from the visit is alive (in the application's
  * scope, nor in the guest's own) and no call is made in the following frames (the capabilities fail, and 30 s of virtual time pass).
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun <R : Any, A : R> assertInertAfterVisit(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertInertAfterVisit"
   kind.requireSamples(name)
@@ -234,7 +234,7 @@ private fun <R : Any, A : R> KindGuest<R, A>.fireAll(): EventOutcomes {
  * fresh tree does (the calls it makes, the stack it leaves). Fails a kind that keeps M's state under N, or a handler that still acts
  * on M.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertRebindEquivalent"
   kind.requireSamples(name)
@@ -349,7 +349,7 @@ private fun <R : Any, A : R> failIfShellEmpty(assertion: String, kind: KeliverNa
  * M7: the shell holds nothing of an item: after a visit to each sample (and the park) it is the fresh shell, and neither holds a
  * string the samples' route or data puts on screen. (That no frame ever shows item 7 under item 8's tap is I14's host test, not this one.)
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertShellHasNoData"
   if (!kind.revealable) return
@@ -402,7 +402,7 @@ private class Look(val sample: Any?, val now: List<GuestNode>, val again: List<G
  * first frame, and the comparison is of the bound kind at that phase. Two infinite animations of different periods therefore give
  * no false red, and an animation that differs only LATER in its cycle is not compared.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertShellIsLoadingUi"
   if (!kind.revealable) return
@@ -470,7 +470,7 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
  * fetched data until it is answered (and does once it is); an `Arguments` kind draws what its route carries with every capability
  * failing; a `Cache` kind calls only storage (which answers; anything else never does) and draws the cached data.
  */
-@ExperimentalKeliverNavKindApi
+@ExperimentalKeliverNavApi
 public fun <R : Any, A : R> assertDataArrival(kind: KeliverNavKind<R, A>, fixtures: KindFixtures<R, A>) {
   val name = "assertDataArrival"
   kind.requireSamples(name)

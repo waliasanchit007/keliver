@@ -6,12 +6,8 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-nav>
-open annotation class dev.keliver.nav/ExperimentalKeliverNavKindApi : kotlin/Annotation { // dev.keliver.nav/ExperimentalKeliverNavKindApi|null[0]
-    constructor <init>() // dev.keliver.nav/ExperimentalKeliverNavKindApi.<init>|<init>(){}[0]
-}
-
-open annotation class dev.keliver.nav/ExperimentalKeliverNavRetentionApi : kotlin/Annotation { // dev.keliver.nav/ExperimentalKeliverNavRetentionApi|null[0]
-    constructor <init>() // dev.keliver.nav/ExperimentalKeliverNavRetentionApi.<init>|<init>(){}[0]
+open annotation class dev.keliver.nav/ExperimentalKeliverNavApi : kotlin/Annotation { // dev.keliver.nav/ExperimentalKeliverNavApi|null[0]
+    constructor <init>() // dev.keliver.nav/ExperimentalKeliverNavApi.<init>|<init>(){}[0]
 }
 
 open annotation class dev.keliver.nav/ExperimentalKeliverNavScreenStateApi : kotlin/Annotation { // dev.keliver.nav/ExperimentalKeliverNavScreenStateApi|null[0]
@@ -387,8 +383,6 @@ final val dev.keliver.nav/LocalKeliverNavController // dev.keliver.nav/LocalKeli
     final fun <get-LocalKeliverNavController>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.nav/KeliverNavController<*>?> // dev.keliver.nav/LocalKeliverNavController.<get-LocalKeliverNavController>|<get-LocalKeliverNavController>(){}[0]
 final val dev.keliver.nav/LocalKeliverNavDefaults // dev.keliver.nav/LocalKeliverNavDefaults|{}LocalKeliverNavDefaults[0]
     final fun <get-LocalKeliverNavDefaults>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.nav/KeliverNavDefaults?> // dev.keliver.nav/LocalKeliverNavDefaults.<get-LocalKeliverNavDefaults>|<get-LocalKeliverNavDefaults>(){}[0]
-final val dev.keliver.nav/LocalKeliverNavEntryLoopContext // dev.keliver.nav/LocalKeliverNavEntryLoopContext|{}LocalKeliverNavEntryLoopContext[0]
-    final fun <get-LocalKeliverNavEntryLoopContext>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Function0<kotlin.coroutines/CoroutineContext>?> // dev.keliver.nav/LocalKeliverNavEntryLoopContext.<get-LocalKeliverNavEntryLoopContext>|<get-LocalKeliverNavEntryLoopContext>(){}[0]
 final val dev.keliver.nav/LocalKeliverNavPress // dev.keliver.nav/LocalKeliverNavPress|{}LocalKeliverNavPress[0]
     final fun <get-LocalKeliverNavPress>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.nav/KeliverNavPress?> // dev.keliver.nav/LocalKeliverNavPress.<get-LocalKeliverNavPress>|<get-LocalKeliverNavPress>(){}[0]
 final val dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop // dev.keliver.nav/dev_keliver_nav_KeliverNavController$stableprop|#static{}dev_keliver_nav_KeliverNavController$stableprop[0]

@@ -68,24 +68,13 @@ import dev.keliver.widget.compose.LocalFrameReplay
 import kotlinx.serialization.json.Json
 
 /**
- * The stored frame for [key], read once per composition of the caller's `remember`, or null (docs/
+ * The store's answer for [key], read once per composition of the caller's `remember`, or null (docs/
  * SHOW_BEFORE_COMPUTE.md 2.10, I1): nothing for a restored binding (a non-null [stateSnapshotId]
- * means the guest may restore a screen other than the one first drawn), and nothing when the store
- * misses (it says why in the [FrameRead.Miss]; the host's telemetry reports the reason, never content).
- * The store has already checked the whole key and the frame's age before it decodes.
+ * means the guest may restore a screen other than the one first drawn). A miss says why in the
+ * [FrameRead.Miss] (the host's telemetry reports the reason, never content); a [FrameRead.Hit] carries
+ * the frame for [CachedFrameContent]. The store has already checked the whole key and the frame's age
+ * before it decodes.
  */
-@KeliverFrameFoldApi
-public fun readCachedFrame(
-  store: FrameStore,
-  cacheName: String,
-  key: FrameKey,
-  stateSnapshotId: StateSnapshot.Id = StateSnapshot.Id(null),
-): StoredFrame? {
-  if (stateSnapshotId.value != null) return null
-  return (store.read(cacheName, key) as? FrameRead.Hit)?.frame
-}
-
-/** The same read, answering the miss's reason too, for the host's telemetry (never content). */
 @KeliverFrameFoldApi
 public fun readCachedFrameResult(
   store: FrameStore,
@@ -240,9 +229,8 @@ private class PreparedFrame(
 }
 
 /** The default indicator (2.6): a thin indeterminate bar along the top edge. */
-@KeliverFrameFoldApi
 @Composable
-public fun FrameIndicator(modifier: Modifier = Modifier, color: Color = Color(0xFF6750A4)) {
+internal fun FrameIndicator(modifier: Modifier = Modifier, color: Color = Color(0xFF6750A4)) {
   var phase by remember { mutableLongStateOf(0L) }
   LaunchedEffect(Unit) {
     while (true) androidx.compose.runtime.withFrameNanos { phase = it / 1_000_000 }
