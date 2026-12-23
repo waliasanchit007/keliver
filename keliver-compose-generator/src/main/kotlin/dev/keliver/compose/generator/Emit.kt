@@ -1426,6 +1426,8 @@ class Emitter(
     // (`@NeverCached`), so the host draws what the field has when nothing was typed: "" and a fresh state.
     if (c.kind == ParamKind.VALUE && frameRules.replaysEmpty(d.spec, n)) {
       if (t.fq == "kotlin.String") return "val $n = (p_$n as kotlin.String?) ?: \"\""
+      // U76: an empty value, the cursor at 0 and no composing region.
+      if (TypeMap.isTextFieldValue(t)) return "val $n = (p_$n as ${TypeMap.TEXT_FIELD_VALUE_WIRE}?)?.toCompose() ?: ${TypeMap.TEXT_FIELD_VALUE}(\"\")"
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
       return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} } ?: androidx.compose.runtime.remember { ${t.fq}() }"
     }

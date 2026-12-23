@@ -179,8 +179,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       val c = generated.firstOrNull { it.decl.spec == o.spec && it.decl.kind == DeclKind.WIDGET }
         ?.params?.firstOrNull { it.kind == ParamKind.VALUE && it.param.name == o.param }
       require(c != null) { "${config.group}.json frameRules: a replayEmpty entry names no generated widget parameter: ${o.spec}#${o.param}" }
-      require((c.param.type.fq == "kotlin.String" || c.param.type.fq == TEXT_FIELD_STATE) && !c.param.type.nullable) {
-        "${config.group}.json frameRules: a replayEmpty entry names a non-null String or TextFieldState: ${o.spec}#${o.param}"
+      require((c.param.type.fq == "kotlin.String" || c.param.type.fq == TEXT_FIELD_STATE || TypeMap.isTextFieldValue(c.param.type)) && !c.param.type.nullable) {
+        "${config.group}.json frameRules: a replayEmpty entry names a non-null String, TextFieldValue or TextFieldState: ${o.spec}#${o.param}"
       }
       require(rules.exceptions.none { it.spec == o.spec && it.notReplayable }) {
         "${config.group}.json frameRules: ${o.spec} has a replayEmpty entry and is also off @Replayable"
