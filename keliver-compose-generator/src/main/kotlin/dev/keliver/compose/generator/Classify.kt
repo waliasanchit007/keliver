@@ -348,7 +348,7 @@ object TypeMap {
       FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
       // Never nullable: "" is Compose's null.
       INDICATION -> "kotlin.String"
-      else ->(wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
+      else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
     }
   }
 

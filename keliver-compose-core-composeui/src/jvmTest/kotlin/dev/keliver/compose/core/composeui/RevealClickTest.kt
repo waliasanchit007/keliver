@@ -25,8 +25,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.down
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.moveTo
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -40,8 +40,6 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.combinedClickable
-import dev.keliver.compose.material3.ripple
-import dev.keliver.compose.ui.semantics.Role
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.fillMaxWidth
@@ -50,7 +48,9 @@ import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Card
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.ripple
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.semantics.Role
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavApi
