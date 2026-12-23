@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui.brushmodifiers.guest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.foundation.BorderStroke
+import dev.keliver.compose.foundation.Canvas
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.border
 import dev.keliver.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.scale
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.Path
 import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.graphics.TileMode
 import dev.keliver.compose.ui.unit.dp
@@ -67,6 +69,17 @@ fun BrushPanel() {
       Box(Modifier.size(48.dp).scale(scaleX = 1f, scaleY = 0.5f).background(Brush.horizontalGradient(listOf(Color.Red, Color.Blue))))
       Box(Modifier.size(48.dp).scale(0.8f).background(Color.Green))
       Box(Modifier.size(48.dp).background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))))
+    }
+    // `Path()` with Compose's name: a path built in the screen and drawn.
+    Canvas(Modifier.size(48.dp)) {
+      val triangle = Path().apply {
+        moveTo(4f, 44f)
+        lineTo(24f, 4f)
+        lineTo(44f, 44f)
+        close()
+      }
+      drawPath(triangle, Color.Red)
+      drawPath(triangle, Brush.verticalGradient(listOf(Color.Yellow, Color.Blue)), alpha = 0.5f)
     }
   }
 }

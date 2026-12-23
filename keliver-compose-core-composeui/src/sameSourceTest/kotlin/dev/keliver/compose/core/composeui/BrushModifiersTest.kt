@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
@@ -29,6 +30,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.composeui.brushmodifiers.guest.BrushPanel as GuestBrushPanel
 import dev.keliver.compose.core.composeui.brushmodifiers.native.BrushPanel as NativeBrushPanel
 import kotlin.test.AfterTest
@@ -41,7 +45,7 @@ import kotlin.test.assertEquals
  * vertical, with stops), radial, sweep and solid brushes, every tile mode a screen names, and a theme colour inside a gradient.
  * `brushmodifiers/guest/BrushPanel.kt` differs from `brushmodifiers/native/BrushPanel.kt` in its imports only, and the guest's pixels equal Compose's.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class BrushModifiersTest {
   private val hosts = mutableListOf<GuestOnHost>()
 
@@ -70,7 +74,7 @@ class BrushModifiersTest {
   private fun ComposeUiTest.picture(host: GuestOnHost?): ImageBitmap {
     setContent {
       Theme {
-        Box(Modifier.size(200.dp, 200.dp).testTag("slot")) {
+        Box(Modifier.size(200.dp, 260.dp).testTag("slot")) {
           if (host != null) host.root.Render(null) else NativeBrushPanel()
         }
       }
@@ -84,7 +88,9 @@ class BrushModifiersTest {
     runComposeUiTest { native = picture(null) }
     var guest: ImageBitmap? = null
     runComposeUiTest {
-      val host = guestOnHost { GuestBrushPanel() }
+      val host = guestOnHost {
+        CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.RECORDED_DRAW_1)) { GuestBrushPanel() }
+      }
       hosts += host
       guest = picture(host)
     }
