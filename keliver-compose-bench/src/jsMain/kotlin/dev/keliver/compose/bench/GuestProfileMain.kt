@@ -893,7 +893,8 @@ fun main() {
     command("close")
     return
   }
+  a["counts"]?.let { return countCalls(it, modes.first(), iterations, ::command) }
   for (mode in modes) {
-    println("GUEST_PROFILE " + runMode(mode, items, warmup, iterations, a["timeCalls"] == "1", a["reload"] == "1", a["retain"] == "1", Nf3.of(a)))
+    println("GUEST_PROFILE" + runMode(mode, items, warmup, iterations, a["timeCalls"] == "1", a["reload"] == "1", a["retain"] == "1", Nf3.of(a)))
   }
 }

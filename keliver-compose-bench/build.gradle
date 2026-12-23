@@ -19,6 +19,8 @@ apply plugin: 'app.cash.zipline'
 
 // The benchmark's screens and data, unchanged (only the package line of the data file is the same
 // too): copied, not a srcDir, because sample/threeway-guest's source sets hold more than these two.
+// spike/core-cost: -PbenchGroup=gatea builds the SAME bench on the prototype's group, to compare the two.
+def gatea = providers.gradleProperty('benchGroup').getOrElse('core') == 'gatea'
 def threeway = rootProject.file('sample/threeway-guest/src')
 def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/ThreewayScreens.kt'))
@@ -32,8 +34,24 @@ def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1AnimRows.kt'))
   from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
   // sample/threeway-guest is built on the prototype's package until MS4-40 S3 repoints it; here it is the core group's.
-  filter { line -> line.replace('dev.keliver.compose.gatea.compose.', 'dev.keliver.compose.core.compose.') }
+  inputs.property('group', gatea)
+  if (!gatea) filter { line -> line.replace('dev.keliver.compose.gatea.compose.', 'dev.keliver.compose.core.compose.') }
   into(layout.buildDirectory.dir('threeway/kotlin'))
+}
+// The same bench sources with the prototype group's names (benchGroup=gatea).
+def benchOnGatea = tasks.register('benchOnGatea', Sync) {
+  from('src/jsMain/kotlin')
+  from('src/b1Guest/kotlin')
+  filter { line ->
+    line.replace('dev.keliver.compose.core.widget.', 'dev.keliver.compose.gatea.widget.')
+      .replace('dev.keliver.compose.core.compose.', 'dev.keliver.compose.gatea.compose.')
+      .replace('dev.keliver.compose.core.modifier.', 'dev.keliver.compose.gatea.modifier.')
+      .replace('KeliverComposeCoreWidgetFactoryOwner', 'KeliverComposeGateAWidgetFactoryOwner')
+      .replace('KeliverComposeCore.', 'KeliverComposeGateA.')
+      .replace('dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory', 'dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory')
+      .replace('= KeliverComposeProtocolWidgetSystemFactory', '= KeliverComposeGateAProtocolWidgetSystemFactory')
+  }
+  into(layout.buildDirectory.dir('benchOnGatea/kotlin'))
 }
 
 kotlin {
@@ -49,6 +67,10 @@ kotlin {
     if (providers.gradleProperty('profileBigInt').present) {
       compilerOptions.freeCompilerArgs.add('-Xes-long-as-bigint')
     }
+    // Readable member names, so two builds' counts (CallCounts.kt) compare by name. Never for times.
+    if (providers.gradleProperty('benchNames').present) {
+      compilerOptions.freeCompilerArgs.add('-Xir-minimized-member-names=false')
+    }
   }
 
   sourceSets {
@@ -57,12 +79,17 @@ kotlin {
       languageSettings.optIn('dev.keliver.compose.KeliverExperimentalApi')
       kotlin.srcDir(threewayCopy)
       // NF5 B1's guest code (docs/nf5-b1/README.md), for the slice measurement (B1Slices.kt).
-      kotlin.srcDir('src/b1Guest/kotlin')
+      if (gatea) kotlin.srcDirs = [threewayCopy, benchOnGatea] else kotlin.srcDir('src/b1Guest/kotlin')
       dependencies {
         implementation projects.keliverProtocolGuest
         implementation projects.keliverCompose
-        implementation projects.keliverComposeCoreCompose
-        implementation projects.keliverComposeRootProtocolGuest
+        if (gatea) {
+          implementation projects.keliverComposeGateaCompose
+          implementation projects.keliverComposeGateaProtocolGuest
+        } else {
+          implementation projects.keliverComposeCoreCompose
+          implementation projects.keliverComposeRootProtocolGuest
+        }
         implementation projects.keliverNav
         implementation projects.keliverTreehouse // serialization share: the real ChangesSinkService bridge
         implementation libs.zipline
@@ -173,6 +200,23 @@ tasks.register('profileQuickJs', JavaExec) {
   mainClass = 'dev.keliver.compose.bench.QuickJsProfileKt'
   def bundle = ziplineCompile.flatMap { it.outputDir }
   argumentProviders.add({ [savedBundle.present ? savedBundle.get() : bundle.get().asFile.path, outDir, profileArgs] } as CommandLineArgumentProvider)
+}
+
+// Saved bundles against each other, interleaved (CompareBundles.kt): -PcompareDir=<dir> -PcompareBundles=<a>+<b>
+// [-PcompareRounds=3] [-PcompareIterations=30] [-PcompareModes=kotlinx].
+tasks.register('compareBundles', JavaExec) {
+  classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
+  mainClass = 'dev.keliver.compose.bench.CompareBundlesKt'
+  args(providers.gradleProperty('compareDir').getOrElse(''), providers.gradleProperty('compareBundles').getOrElse(''),
+    providers.gradleProperty('compareRounds').getOrElse('3'), providers.gradleProperty('compareIterations').getOrElse('30'),
+    providers.gradleProperty('compareModes').getOrElse('kotlinx'))
+}
+
+// The difference between two counts directories (CountDiff.kt): -PcompareDir=<dir> -PdiffFrom=<a> -PdiffTo=<b>+<c>.
+tasks.register('diffCounts', JavaExec) {
+  classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
+  mainClass = 'dev.keliver.compose.bench.CountDiffKt'
+  args(providers.gradleProperty('compareDir').getOrElse(''), providers.gradleProperty('diffFrom').getOrElse(''), providers.gradleProperty('diffTo').getOrElse(''))
 }
 
 // Summarise a Node .cpuprofile into shares by module and by function group.
