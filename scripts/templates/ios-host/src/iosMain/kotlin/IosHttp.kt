@@ -107,8 +107,20 @@ internal suspend fun sendBounded(request: NSURLRequest, maxBytes: Long, timeout:
       task.resume()
       session.finishTasksAndInvalidate()
     }
-  } ?: throw IOException("timed out: ${request.URL?.absoluteString} did not answer within $timeout")
+  } ?: throw UrlSessionError(NS_URL_ERROR_DOMAIN, URL_ERROR_TIMED_OUT, "timed out: ${request.URL?.absoluteString} did not answer within $timeout")
 }
+
+/**
+ * A request NSURLSession failed, with the error's [domain] and [code]: the first start's lookup asks again after some
+ * (LookupStall.kt's [urlErrorStalled]) and tells the user the device is offline at once for another ([urlErrorOffline]).
+ */
+internal class UrlSessionError(val domain: String?, val code: Long, message: String) : IOException(message)
+
+/** [askAgain]'s "stalled": the lookup request timed out, could not connect, or lost its connection. */
+internal fun lookupStalled(e: Throwable): Boolean = e is UrlSessionError && urlErrorStalled(e.domain, e.code)
+
+/** The lookup request failed because the system has no network: shown at once, never asked again. */
+internal fun lookupOffline(e: Throwable): Boolean = e is UrlSessionError && urlErrorOffline(e.domain, e.code)
 
 /** Collects one task's body up to [maxBytes]; [done] is called once, when the task completes. */
 private class BoundedFetch(
@@ -150,7 +162,7 @@ private class BoundedFetch(
     done(
       when {
         why != null -> Result.failure(IOException(why))
-        didCompleteWithError != null -> Result.failure(IOException(didCompleteWithError.localizedDescription))
+        didCompleteWithError != null -> Result.failure(UrlSessionError(didCompleteWithError.domain, didCompleteWithError.code, didCompleteWithError.localizedDescription))
         status == 0 -> Result.failure(IOException("not an HTTP response"))
         else -> Result.success(status to data.toByteString())
       },
