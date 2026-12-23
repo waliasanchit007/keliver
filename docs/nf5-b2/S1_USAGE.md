@@ -198,16 +198,30 @@ entry; it is not parked afterwards).
   its producer but keeps its value, while `remember(id)` starts fresh in the same composition. State remembered with no
   route in its key survives the park.
 - Work that needs the item: `route?.let { LaunchedEffect(it) { … } }`.
-- **State that belongs to one visit but is not a function of the item: `rememberPerVisit {}`, `rememberSaveablePerVisit {}`,
-  `rememberPerVisitLazyListState()`** (opt-in, `ExperimentalKeliverNavApi`; each is the Compose function of its name, made fresh
-  at every bind and park). A parked entry is kept, so a plain `remember` holds what the user typed, which row was expanded and
-  where the list was scrolled into the next item's visit; write one of these for exactly that (a search box, an expanded row, a
-  scroll position that must start at the top). **When `remember(route?.id)` is enough:** state that is a function of the item
+- **State that belongs to one visit but is not a function of the item: `rememberPerVisit {}`, `rememberSaveablePerVisit {}`**
+  (opt-in, `ExperimentalKeliverNavApi`; each is the Compose function of its name, made fresh at every bind and park;
+  `rememberSaveablePerVisit` takes Compose's `saver`). A parked entry is kept, so a plain `remember` holds what the user typed
+  and which row was expanded into the next item's visit; write one of these for exactly that (a search box, an expanded row). A
+  saved value comes back after process death as Compose's does (the visit that was live; restored whatever the inputs).
+  **When `remember(route?.id)` is enough:** state that is a function of the item
   (`val order = remember(id) { mutableStateOf<Order?>(null) }`, above) is already fresh per item and says more; reach for the
   helpers only where the key would be the visit and not the item (the same item opened twice in a row is two visits). A screen
-  that is not a kind's content, or is composed inline, has no visit, and each helper behaves exactly as `remember`,
-  `rememberSaveable` and `rememberLazyListState` do, so a screen can use them without knowing whether it is prepared. Not needed
-  by a screen that declares no kind. They change a remembered value only, never the composition's identity, so no node is replaced.
+  that is not a kind's content, or is composed inline, has no visit, and each helper behaves exactly as `remember` and
+  `rememberSaveable` do, so a screen can use them without knowing whether it is prepared. Not needed by a screen that declares no
+  kind. They change a remembered value only, never the composition's identity, so no node is replaced.
+- **Lists in a prepared entry (what the host does today).** A guest `LazyColumn`'s scroll state lives on the HOST (the guest's
+  `LazyListState` is a mirror; the host's real state is `rememberLazyListState` inside the list's node). The node is kept while the
+  entry is parked, so before this change a list the user had scrolled to item 7 opened item 8 at item 7's position: a simple kind
+  does NOT refuse a list (nothing in keliver-nav or the host looked for one; the advice was only "use `remember(id)`"), and neither a
+  fresh guest state (the wire `(0, 0, no command)` is the same as a finger-scrolled one, so nothing is sent) nor a changed initial
+  value (the host's `rememberLazyListState` ignores it) would have moved it. **Now the host resets it at the park:** a kind
+  entry's content sees the entry's declared epoch as `LocalEntryVisit`, and `LazyListStateWire.toCompose` keys the remembered state
+  on it, so the list starts again at the wire's initial position at each bind and park (the entry is hidden at the park; within a
+  visit the epoch is constant and the position is left alone). Nothing for the author to write: a list is ordinary Compose, and there
+  is no helper (`rememberPerVisitLazyListState` was removed). An entry of no kind is never parked and is not touched. Limits: a
+  program-scrolled (`scrollToItem`) guest list that was moved by a command in visit 1 is back at the top on the host while the guest's
+  own state still holds that command; and a `LazyListState` the author holds in their own `remember` (not the wire's) is not reset
+  on the guest. Test: `EntryListResetTest` (core-composeui).
 - **The screen's name for a screen reader: the kind's `paneTitle`, or your own, not both.** `KeliverNavKind.simple(…, paneTitle = {
   "Order" }, …)` puts that title on the content root while a route is bound (never on the shell or a parked entry), and the screen
   reader announces it once per visit. A screen that also sets `Modifier.semantics { paneTitle = … }` on its own root (or a

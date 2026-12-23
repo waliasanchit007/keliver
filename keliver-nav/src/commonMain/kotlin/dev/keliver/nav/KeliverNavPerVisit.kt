@@ -17,15 +17,17 @@ package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import dev.keliver.compose.foundation.lazy.LazyListState
 
 /*
  * The per-visit helpers (NF5 B2, docs/nf5-b2/DESIGN.md 1.3 and SHOW_BEFORE_COMPUTE.md 3.3, I7). A prepared kind's
  * entry is KEPT across visits (it is parked, not disposed, so that the next tap composes nothing), which means state
- * that `remember` holds survives the park: item 8 would open on item 7's scroll position and text. These three are
- * `remember`, `rememberSaveable` and `rememberLazyListState` made fresh at each visit: the key is the entry's visit
- * (its epoch, which changes at every bind and every park).
+ * that `remember` holds survives the park: item 8 would open on item 7's typed text. These two are
+ * `remember` and `rememberSaveable` made fresh at each visit: the key is the entry's visit
+ * (its epoch, which changes at every bind and every park). A list's scroll position is not one of them: the host
+ * puts a kept entry's lists back at the top at the park (S1_USAGE, "Lists in a prepared entry").
  *
  * **Opt-in, and the same as Compose elsewhere.** In a screen that is not a kind's content (an ordinary entry, or a kind
  * whose screen is composed inline, where nothing is kept) there is no visit, and each of them behaves exactly as the
@@ -49,23 +51,18 @@ public fun <T> rememberPerVisit(vararg keys: Any?, calculation: () -> T): T {
 }
 
 /**
- * As [rememberSaveable] (default saver and automatic key), and fresh at each visit as [rememberPerVisit] is. Outside a
+ * As [rememberSaveable] (automatic key; [saver] as there), and fresh at each visit as [rememberPerVisit] is. Outside a
  * prepared kind's entry it is [rememberSaveable] with [inputs].
+ *
+ * A saved value survives process death as Compose's does: the visit that was live is restored whatever the inputs.
  */
 @ExperimentalKeliverNavApi
 @Composable
-public fun <T : Any> rememberSaveablePerVisit(vararg inputs: Any?, init: () -> T): T {
+public fun <T : Any> rememberSaveablePerVisit(
+  vararg inputs: Any?,
+  saver: Saver<T, out Any> = autoSaver(),
+  init: () -> T,
+): T {
   val visit = LocalKeliverNavEntryVisit.current?.value
-  return rememberSaveable(visit, *inputs, init = init)
-}
-
-/**
- * As `rememberLazyListState()`, and back at the top at each visit. Outside a prepared kind's entry it is
- * `rememberLazyListState()`.
- */
-@ExperimentalKeliverNavApi
-@Composable
-public fun rememberPerVisitLazyListState(): LazyListState {
-  val visit = LocalKeliverNavEntryVisit.current?.value
-  return rememberSaveable(visit, saver = LazyListState.Saver) { LazyListState() }
+  return rememberSaveable(visit, *inputs, saver = saver, init = init)
 }

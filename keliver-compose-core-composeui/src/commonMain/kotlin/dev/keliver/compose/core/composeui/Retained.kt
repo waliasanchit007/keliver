@@ -783,6 +783,7 @@ internal class ComposeUiExtraRetained :
                 LocalRevealHost provides this@ComposeUiExtraRetained,
                 LocalRevealEntry provides widget,
                 LocalLayoutShiftProbe provides probe,
+                LocalEntryVisit provides (widget as? ComposeUiExtraRetainedEntry)?.let { if (it.kind.isEmpty()) null else it.epoch },
               ) {
                 widget.value(Modifier.applyScoped(widget.modifier, null))
               }
@@ -1006,6 +1007,14 @@ internal class EntrySections {
 }
 
 internal val LocalEntrySections: ProvidableCompositionLocal<EntrySections?> = compositionLocalOf { null }
+
+/**
+ * The visit of the KIND entry whose content this is: its declared epoch, which the guest changes at every bind and every park. Null
+ * for an entry of no kind (never parked: nothing to reset) and outside a retained container. A host-owned scroll state reads it
+ * (`K_LazyListStateWire.toCompose`) and starts again at the wire's initial position when it changes, so that a parked entry's list
+ * does not open the next item at the previous item's scroll position (NF5 B2, S1_USAGE "Lists in a prepared entry").
+ */
+internal val LocalEntryVisit: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
 
 /** One composition's registration of [section] in [sections] while this is remembered, abandoned compositions included. */
 internal class SectionRegistration(

@@ -1260,7 +1260,7 @@ same PR (B2). This also changes NF3's prepared entries, which are off by default
 | Pop parks a rebindable entry (3.3), or disposes it | `KeliverNavController.kt` (`pop`, `popWithResult`) | popped entries are disposed |
 | Entry lifecycle `Prepared`, beside `Visible` and `Hidden` | `KeliverNavRetention.kt:122` | a prepared entry is `Hidden`, and its effects run |
 | Prepared and parked entries composed in a sub-composition whose effect dispatcher holds coroutines; preparation in slices that yield between frames; a tap cancels a slice | new, `KeliverNavPreparedComposition.kt` | composed in one frame, effects run |
-| Per-visit show counts; per-visit helpers `rememberPerVisit {}`, `rememberSaveablePerVisit {}`, `rememberPerVisitLazyListState()` | `KeliverNavRetention.kt`, new `KeliverNavPerVisit.kt` | counts per entry |
+| Per-visit show counts; per-visit helpers `rememberPerVisit {}`, `rememberSaveablePerVisit {}` | `KeliverNavRetention.kt`, new `KeliverNavPerVisit.kt` | counts per entry |
 | Idle policy: prepare only after the first screen is `ready` (or, without (A), after its first data batch and 300 ms quiet), with no input, scroll or guest frame for 300 ms (`KeliverNavIdle(quietMillis = 300)`, decision 16); drop prepared and parked entries on memory pressure and in the background | new, `KeliverNavIdle.kt`, fed by host signals | NF3 prepares on touch-down |
 | `Modifier.revealsPrepared(kind)` for rows whose click always opens that kind, synchronously; `Modifier.revealBack()` for the shell's back button (`KeliverNavBackButton` sets it). Both emitted only when the host declares `keliver.nav.reveal@1` | new | none |
 
@@ -1600,7 +1600,7 @@ show; a held HTTP call from a prepared entry reaches a fake host only after the 
   stay.
 - **Remembered state** must be independent of the arguments or keyed by them. Per-visit helpers
   make the safe way the easy one.
-- **Scroll position.** `rememberPerVisitLazyListState()` returns to the top at each visit.
+- **Scroll position.** The host puts a kept entry's lists back at the top at the park (no helper; S1_USAGE, "Lists in a prepared entry").
 - **Saved state across process death.** Moot today: no guest state is restored across process
   death (`TreehouseContent.kt:96` binds with `StateSnapshot.Id(null)`). If that changes: a shown
   entry is saved with its route; a prepared or parked entry is not saved, and is rebuilt when idle
