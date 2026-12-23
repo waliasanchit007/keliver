@@ -55,8 +55,8 @@ import dev.keliver.compose.foundation.layout.WindowInsets as K_WindowInsets
 /**
  * A guest's window inset, resolved by THIS host's own Compose (design §46). The window's insets are Compose's own properties, read in
  * the composition that applies the modifier or renders the widget, so what Compose does with them is what happens: the keyboard's
- * animation runs on the host with no message per frame, and a `Scaffold` (or `consumeWindowInsets`) above consumes what it covers
- * for the content below it.
+ * animation runs on the host with no message per frame, and `windowInsetsPadding` or `consumeWindowInsets` above consumes what it
+ * covers for the content below it (a `Scaffold`'s padding does not, as in Compose).
  */
 @Composable
 @RedwoodCodegenApi

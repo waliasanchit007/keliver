@@ -38,10 +38,12 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /*
  * Window insets as in Compose (design §46). A guest cannot read the window's insets as numbers and stay correct: the
- * keyboard animates them every frame, and a Scaffold consumes them for the content below it. So a guest DESCRIBES an
+ * keyboard animates them every frame, and what an ancestor consumed (`windowInsetsPadding`, `consumeWindowInsets`) is known only
+ * to the host's layout tree. So a guest DESCRIBES an
  * inset (`WindowInsets.statusBars`, `WindowInsets.ime.union(WindowInsets.navigationBars)`, `WindowInsets(top = 8.dp)`)
  * and the host builds the real `androidx.compose.foundation.layout.WindowInsets` from the description, in its own
- * composition: consumption under a Scaffold and the keyboard's animation are Compose's, and no message crosses per frame.
+ * composition: consumption and the keyboard's animation are Compose's, and no message crosses per frame. A `Scaffold`
+ * does NOT consume the insets it turns into padding, as in Compose: add `consumeWindowInsets(innerPadding)`.
  */
 
 /** The guest mirror of `androidx.compose.foundation.layout.WindowInsets`: a description the host resolves. Wire: see [WindowInsetsCodec]. */
@@ -81,8 +83,8 @@ public abstract class WindowInsets internal constructor() {
 }
 
 internal const val READS_AS_NUMBER: String =
-  "Keliver: a window inset is the host's, and it animates (the keyboard changes it every frame) and is consumed by the " +
-    "Scaffold above it, so a guest cannot read it as a number and stay correct. Describe it instead: pass the " +
+  "Keliver: a window inset is the host's, and it animates (the keyboard changes it every frame) and depends on what the " +
+    "layout above consumed, so a guest cannot read it as a number and stay correct. Describe it instead: pass the " +
     "WindowInsets itself to windowInsetsPadding, windowInsetsTopHeight and the like, or to contentWindowInsets / windowInsets " +
     "(docs/COMPOSE_GENERATOR_DESIGN.md §46)."
 
@@ -232,7 +234,8 @@ public infix fun WindowInsets.only(sides: WindowInsetsSides): WindowInsets = Des
 
 /**
  * Compose's `WindowInsets.asPaddingValues()`: a padding the host resolves, for `contentPadding = …` and `Modifier.padding(…)`. It
- * ignores consumption, as Compose's does. Its numbers cannot be read in a guest (reading one throws with the reason).
+ * ignores consumption, as Compose's does, so under a root that already pads (the 0.5 hosts' `padRoot` switch) it pads again. Its
+ * numbers cannot be read in a guest (reading one throws with the reason).
  */
 @Composable
 public fun WindowInsets.asPaddingValues(): PaddingValues = InsetsPaddingValues(this)

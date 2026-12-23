@@ -103,7 +103,8 @@ public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose
 
 private const val INSETS_PADDING_READ: String =
   "Keliver: the numbers of `WindowInsets.asPaddingValues()` are the host's (and the keyboard animates them), so a guest cannot read them. " +
-    "Pass the PaddingValues on (`contentPadding = …`, `Modifier.padding(…)`, `consumeWindowInsets(…)`)."
+    "Pass the PaddingValues on (`contentPadding = …`, `Modifier.padding(…)`, `consumeWindowInsets(…)`). To add to one side " +
+    "(`calculateBottomPadding() + 16.dp`), add to the insets instead: `insets.add(WindowInsets(bottom = 16.dp)).asPaddingValues()`."
 
 /**
  * `WindowInsets.asPaddingValues()` (design §46): a padding the guest only passes on. The host resolves [insets] with Compose's own
