@@ -310,10 +310,18 @@ after); the fix for both is not to mark that row.
 **Does not have yet:**
 - **The reveal's phone checks** (B4g): the iOS simulator's reveal, back and VoiceOver, and what TalkBack and VoiceOver say.
 - **Sections, `Slot`, a presenter and events, the list kind** (S2, S8): the heavy and list kinds.
-- **The host's own park and dispose counts** (SHOW_BEFORE_COMPUTE 3.5): the entry's kind is on the wire since B4c (tag 520) but
-  `leaked` is not, and the container has no hook for an entry's insertion or removal (`ScopedChildren` is shared by every
-  container); see `DESIGN.md`, "S10 status" and B4f's. The guest's listener has both, and the reference app shows its counts as
-  a line of text in the prepared mode.
+- **An exact `leaked` at the host** (SHOW_BEFORE_COMPUTE 3.5): the host's park and dispose counts exist (below), but the wire
+  carries no dispose reason, so the host's `leaked` is inferred (a kind's entry removed while `Shown` or `Retained`; a `replaceAll`
+  that disposes a kind's entry reads the same). Exact needs a dispose reason on `ExtraRetainedEntry` (a schema change and a lock
+  reset, about 0.5 day). The guest's listener has the exact flag.
+
+**Park and dispose counts of every kept entry, a screen of no kind included** (2026-12-23, NF5 B2): the retained container
+watches its entries (only when the host provides `LocalRevealReports`; the 0.5 templates do) and reports `nav.parked(kind)` when a
+kind's entry goes back to `Prepared`, and `nav.disposed(kind, detail)` when an entry leaves: `leaked` (a kind's entry removed
+while shown, so the park check failed), `dropped` (a kind's entry removed while prepared or parked) or `popped` (an entry of no
+kind: such a screen is never parked, so every pop is one, and the ratio against `nav.parked` is B-9's). The template's one
+summary line at the background carries them: `reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=3 disposed=2 leaked=1
+parked[item]=3 disposed[item:leaked]=1 disposed[-:popped]=1` (`-`: no kind). Nothing for an app author to write.
 - **Published tests**: `keliver-nav-testing` is not on Maven Central or the local-maven route, so an app's kind tests run only
   where the module is a project dependency.
 

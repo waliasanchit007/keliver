@@ -670,6 +670,8 @@ internal class ComposeUiExtraRetained :
     // B4f: the host's reports, as this composition saw them (a plain field, read where a report is made).
     val reports = LocalRevealReports.current
     SideEffect { revealReports = reports }
+    // NF5 B2: what becomes of each entry the container keeps (parked, disposed), reported to the same host seam. Not watched without one.
+    if (reports != null) LaunchedEffect(reports) { watchEntryLife(reports) }
     // B4d: the tap registers the reveal's callback on this dispatcher in its own call, and the container leaving the composition
     // (a code swap, the guest's death, a recreation, the view detached) takes the reveal and its callback with it.
     DisposableEffect(this) { onDispose { resetReveal() } }

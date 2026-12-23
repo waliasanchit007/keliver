@@ -27,6 +27,11 @@ import dev.keliver.compose.core.composeui.ProvideRevealReports
  *
  * Read [line] for the one text line of everything counted (the device rows read it; an app may show it in a debug screen):
  * `reveal: live=2 (ms 38 52) declined[profile:noNavigation]=1 skipped[profile:notPrepared]=3 timeout=0 cancelTimeout=0`.
+ *
+ * It also counts what became of every entry the container keeps (NF5 B2, gate B-9), kind or none: `nav.parked` and `nav.disposed`
+ * (`detail` `leaked`, `dropped` or `popped`; an entry of no kind is `-`), appended once one was reported:
+ * ` parked=3 disposed=2 leaked=1 parked[item]=3 disposed[item:leaked]=1 disposed[-:popped]=1`. `leaked` is inferred by the container
+ * (the wire carries no dispose reason): see `EntryLifeReports.kt` in keliver-compose-core-composeui.
  */
 internal object KeliverRevealCounts {
   private val counts = LinkedHashMap<String, Int>()
@@ -37,7 +42,9 @@ internal object KeliverRevealCounts {
     if (name == "nav.revealLive") {
       detail?.toLongOrNull()?.let { if (liveMillis.size < MAX_TIMES) liveMillis += it }
     }
-    val key = if (detail == null || name == "nav.revealLive") "$name[$kind]" else "$name[$kind:$detail]"
+    // An entry of no kind (a screen that declares none) is counted under "-".
+    val shownKind = kind.ifEmpty { "-" }
+    val key = if (detail == null || name == "nav.revealLive") "$name[$shownKind]" else "$name[$shownKind:$detail]"
     counts[key] = (counts[key] ?: 0) + 1
     // The mark's text is built only where marks exist (a debug or benchmark build; null here in a release build).
     mark?.invoke(name, kind, detail)
@@ -66,10 +73,24 @@ internal object KeliverRevealCounts {
     append(')')
     append(" timeout=").append(count("nav.revealTimeout"))
     append(" cancelTimeout=").append(count("nav.cancelTimeout"))
+    // NF5 B2 (B-9): what became of the entries the container keeps, over every kind and the screens of none. Only once one was
+    // reported, so a host that never navigates writes the line it always did.
+    val parked = count("nav.parked")
+    val disposed = count("nav.disposed")
+    if (parked + disposed > 0) {
+      append(" parked=").append(parked).append(" disposed=").append(disposed).append(" leaked=").append(countDetail("nav.disposed", "leaked"))
+    }
     for ((key, n) in counts) {
       if (key.startsWith("nav.revealDeclined") || key.startsWith("nav.revealSkipped")) append(' ').append(key.removePrefix("nav.reveal").replaceFirstChar { it.lowercase() }).append('=').append(n)
     }
+    for ((key, n) in counts) {
+      if (key.startsWith("nav.parked") || key.startsWith("nav.disposed")) append(' ').append(key.removePrefix("nav.")).append('=').append(n)
+    }
   }
+
+  /** How often [name] was reported with [detail], over every kind. */
+  fun countDetail(name: String, detail: String): Int =
+    counts.entries.filter { it.key.startsWith("$name[") && it.key.endsWith(":$detail]") }.sumOf { it.value }
 
   /** Forgets everything (a test, or a debug screen's reset). */
   fun reset() {

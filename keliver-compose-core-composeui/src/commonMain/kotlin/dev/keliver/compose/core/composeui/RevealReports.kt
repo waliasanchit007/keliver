@@ -40,6 +40,9 @@ import androidx.compose.runtime.withFrameNanos
  * - `nav.revealLive`: the reveal ended with the detail live; `detail` is the tap-to-live time in milliseconds, on the machine's
  *   clock, which does not run while the host is stopped.
  *
+ * - `nav.parked` and `nav.disposed` (NF5 B2, [watchEntryLife]): what became of each entry the container keeps; `detail` of a
+ *   disposal is `leaked`, `dropped` or `popped`. Reported for entries of no kind too (`kind` is "" then).
+ *
  * [kind] is the id of the kind on the row. The report is made on the main thread, in the frame that decided it, and costs one
  * call: a host that counts does one increment (a release build adds nothing else to a frame).
  */

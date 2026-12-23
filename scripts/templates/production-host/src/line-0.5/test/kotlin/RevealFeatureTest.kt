@@ -77,6 +77,31 @@ class RevealFeatureTest {
   }
 
   @Test
+  fun parksAndDisposalsAreCountedForEveryKeptEntryAScreenOfNoKindIncluded() {
+    KeliverRevealCounts.record("nav.parked", "item", null)
+    KeliverRevealCounts.record("nav.parked", "item", null)
+    KeliverRevealCounts.record("nav.disposed", "item", "leaked")
+    KeliverRevealCounts.record("nav.disposed", "item", "dropped")
+    KeliverRevealCounts.record("nav.disposed", "", "popped")
+    KeliverRevealCounts.record("nav.disposed", "", "popped")
+    assertTrue(KeliverRevealCounts.anyReported())
+    assertEquals(2, KeliverRevealCounts.count("nav.parked"))
+    assertEquals(4, KeliverRevealCounts.count("nav.disposed"))
+    assertEquals(1, KeliverRevealCounts.countDetail("nav.disposed", "leaked"))
+    assertEquals(
+      "reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=2 disposed=4 leaked=1 " +
+        "parked[item]=2 disposed[item:leaked]=1 disposed[item:dropped]=1 disposed[-:popped]=2",
+      KeliverRevealCounts.line(),
+    )
+  }
+
+  @Test
+  fun aLineWithRevealsAndNoParksIsUnchanged() {
+    KeliverRevealCounts.record("nav.revealLive", "item", "38")
+    assertEquals("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0", KeliverRevealCounts.line())
+  }
+
+  @Test
   fun eachReportIsAlsoOneTimingMarkWithATidyName() {
     KeliverRevealCounts.record("nav.revealDeclined", "my kind", "noNavigation")
     KeliverRevealCounts.record("nav.revealLive", "item", "40")
