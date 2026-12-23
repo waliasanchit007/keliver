@@ -28,8 +28,8 @@ import androidx.compose.runtime.Immutable
  * (`TextRange(1, 3)`, `range.start`, `==`, `toString()`, a `when` on it) is the same; an `@JvmInline` or a `Long`
  * reflection on it is not.
  *
- * It is a value of the guest only: it crosses to the host as the two numbers of a [dev.keliver.compose.foundation.text.input.TextFieldState]'s
- * selection (the existing wire), not as a value of its own.
+ * It is the one `TextRange` of the guest: it crosses to the host as the two numbers of a [dev.keliver.compose.foundation.text.input.TextFieldState]'s
+ * selection, and as calls 530 and 531 wherever a call record takes a range (`AnnotatedString.subSequence`, `TextFieldValue`).
  */
 @Immutable
 public class TextRange private constructor(

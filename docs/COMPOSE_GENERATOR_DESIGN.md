@@ -4646,15 +4646,19 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    `generateComposeApi` produced exactly that diff). `TextRangeMirrorTest` compares every member with Compose's own over all pairs of seven offsets.
 2. `TextFieldState(initialText, initialSelection: TextRange)`, `rememberTextFieldState(initialText, initialSelection)`, `state.selection: TextRange`, and
    `state.edit { }` with a guest `TextFieldBuffer`: `selection` (get/set), `hasSelection`, `length`, `charAt`, `asCharSequence`, `originalText`, `originalSelection`,
-   `replace` (two forms), `append` (three), `placeCursorBeforeCharAt`, `placeCursorAfterCharAt`, `revertAllChanges`, and the extensions Compose has as extensions:
+   `replace` (one form: `replace(start, end, text: String)`), `append` (three), `placeCursorBeforeCharAt`, `placeCursorAfterCharAt`, `revertAllChanges`, and the extensions Compose has as extensions:
    `placeCursorAtEnd`, `selectAll`, `insert`, `delete` (native Compose told which is which: `selectCharsIn(range)` is **not** public there, so the design's text on it was wrong
    and the guest has none). The block's result goes to the host as one change (the existing `SetTextAndPlaceCursorAtEnd` command, then `SelectCharsIn` when the selection
    is not the end): the wire is unchanged.
 3. The interim members are removed: `selectionStart`, `selectionEnd`, `selectCharsIn(Int, Int)`, the two-offset constructor and the `selection: Nothing` stub.
-4. **Still different from Compose:** (a) the call-record `TextRange` of keliver-compose-calls (`dev.keliver.calls.compose.ui.text`, tags 530 to 532, used by the call-record
-   `TextFieldValue` and `AnnotatedString.subSequence`) is a second class with unreadable fields: unifying it is the generator feature of the design and a lock change if the tags
-   go, so it stays until the owner rules; no screen reaches it by Compose's imports. (b) A text edit moves the selection by one simple rule; Compose's overlap cases differ in some
-   corners. (c) `TextFieldBuffer.changes`, tracked ranges, `selectCodepointsIn` and the codepoint cursor functions are not mirrored (MS4-15 remainder). (d) `TextRange` is a class,
+4. **There is ONE `TextRange` now** (the calls package takes the values class; calls 530 and 531 are encoded from it, 532 stays in the lock for today's bundles and new hosts
+   still replay it; no wire change). `TextRange.Zero` crosses as call 530 `{index:0}`, which the host builds as `TextRange(0)`, equal to `Zero`. `edit` is `inline` and publishes
+   `startEdit`/`commitEdit`/`finishEditing` (`@PublishedApi`, Compose's names), so the freeze fixes their names and signatures, not their bodies. A text edit moves the selection
+   with Compose's own `adjustTextRange` (ported line by line; a reversed selection included), checked against Compose by `TextFieldBufferMirrorTest`.
+   **Still different from Compose:** (a) a `replace` range outside the text: Compose 1.12.2 does not validate it (it clamps or garbles: `replace(-1, 2, "X")` on ten characters
+   edits `[0, 2)` and moves the cursor to 4; `replace(5, 11, …)` and `replace(11, 11, …)` clamp), so there is no exception type to mirror; the guest throws
+   `IndexOutOfBoundsException`, loudly, and a test pins that. (b) `ExperimentalFoundationApi` is the marker only: no guest declaration carries it, so a missing `@OptIn` is
+   accepted silently in the guest. Decided: it is never enforced, the native build of the same source catches it. (c) `TextFieldBuffer.changes`, tracked ranges, `selectCodepointsIn` and the codepoint cursor functions are not mirrored (MS4-15 remainder). (d) `TextRange` is a class,
    not a value class: reflection or `@JvmInline` code on it is not source compatible, and nothing a screen writes is.
 
 ### 45.3 The form grammar is named in the lock, with a version (built)

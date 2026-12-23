@@ -18,7 +18,8 @@ package dev.keliver.compose.foundation
 /**
  * As `androidx.compose.foundation.ExperimentalFoundationApi`, so a screen's `@OptIn(ExperimentalFoundationApi::class)` compiles in
  * both copies (Compose's own samples write it). Like [dev.keliver.compose.material3.ExperimentalMaterial3Api] it is the marker only:
- * the guest's declarations do not require it yet.
+ * the guest's declarations do not carry it, so a missing `@OptIn` is never enforced in the guest (decided: the native build of the
+ * same source catches it).
  */
 @RequiresOptIn("This foundation API is experimental and is likely to change or be removed in the future.")
 @Retention(AnnotationRetention.BINARY)
