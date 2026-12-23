@@ -22,6 +22,7 @@ package dev.keliver.compose.ui.focus
  * `focusProperties` element.
  */
 @Suppress("ktlint:standard:property-naming")
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object FocusRemoteMembers {
   public const val RequestFocus: Int = 1
   public const val CaptureFocus: Int = 2

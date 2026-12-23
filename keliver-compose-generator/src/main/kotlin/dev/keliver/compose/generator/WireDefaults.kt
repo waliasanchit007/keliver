@@ -33,6 +33,15 @@ fun newWireFieldsWithoutDefault(old: Lock, plans: List<Plan>): List<String> =
   defaultlessFields(plans, old.widgets, old.modifiers) { entry, name -> entry.wire != null && name !in entry.wire }
     .map { "$it: a new wire field of an existing entry has no default, so an older bundle (which never sends it) breaks a newer host; give it a Compose default or keep it off the wire (a new overload is a new key)" }
 
+/**
+ * The 9 modifier fields that joined the wire after their entry's level with no default, by name: the `animateItem` modifiers'
+ * `fadeInSpec`, `placementSpec` and `fadeOutSpec` (MS4-20c, core level 31). They are harmless because F1's channel reset leaves
+ * no bundle below core level 31 (design §45.1), not because a lock reset covers them. The check names them so that any other
+ * late field, whenever it was recorded, is refused (a hand edit of the lock's `wire` map does not get past it).
+ */
+val ACCEPTED_LATE_FIELDS: List<String> = listOf("GenLazyItemScopeAnimateItem1", "GenLazyGridItemScopeAnimateItem1", "GenLazyStaggeredGridItemScopeAnimateItem1")
+  .flatMap { entry -> listOf("fadeInSpec", "placementSpec", "fadeOutSpec").map { "($entry) field $it" } }
+
 /** The fields of [lock]'s entries that joined the wire after the entry's own level, and have no default. */
 fun wireFieldsWithoutDefaultSince(lock: Lock, plans: List<Plan>): List<String> =
   defaultlessFields(plans, lock.widgets, lock.modifiers) { entry, name -> (entry.wire?.get(name) ?: entry.since) > entry.since }
@@ -68,7 +77,13 @@ internal fun modifierProps(m: Plan.Generated): List<Triple<String, String, Strin
     val p = c.param
     when (c.kind) {
       ParamKind.VALUE -> {
-        val literal = if (c.defaultCase == DefaultCase.LITERAL && p.defaultText in setOf("true", "false")) p.defaultText else null
+        // A `true`/`false` literal, or `null` of a nullable parameter whose Compose default is `null` (an older bundle's omission is then `null`, as Compose has it).
+        val literal = when {
+          c.defaultCase != DefaultCase.LITERAL -> null
+          p.defaultText in setOf("true", "false") -> p.defaultText
+          p.type.nullable && p.defaultText == "null" -> "null"
+          else -> null
+        }
         add(Triple(p.name, TypeMap.wireType(p.type, false), literal))
         if (c.defaultCase == DefaultCase.EXPRESSION) add(Triple("${p.name}IsDefault", "kotlin.Boolean", null))
       }

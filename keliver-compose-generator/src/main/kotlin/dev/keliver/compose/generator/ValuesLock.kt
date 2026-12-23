@@ -81,13 +81,17 @@ class ValuesLockBuilder(private val old: ValuesLock) {
   private var appended = false
   private val newLevel = old.level + 1
 
+  /** U67's half for call records: a parameter an existing producer starts to send, and that has no Compose default (see [lateRequiredFields]). */
+  val problems = mutableListOf<String>()
+
   /** The entry for [key] travelling [wire] parameters: the existing one (a newly travelling parameter appended at the new level), or a new one. */
-  fun producer(key: String, wire: List<String>): ValuesEntry {
+  fun producer(key: String, wire: List<String>, required: Set<String> = emptySet()): ValuesEntry {
     val existing = old.producers[key]
     val entry = if (existing == null) {
       appended = true
       ValuesEntry(nextTag++, newLevel, wire.associateWith { newLevel })
     } else {
+      lateRequiredFields("producer", key, existing, wire, required)?.let { problems += it }
       if (wire.any { it !in existing.wire }) appended = true
       existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
     }
@@ -103,6 +107,17 @@ class ValuesLockBuilder(private val old: ValuesLock) {
     nextTag = nextTag,
     producers = producers.toSortedMap(),
   )
+}
+
+/**
+ * KNOWN_BUGS U67 for the values lock: a parameter [existing] did not send and [wire] now does is one an older call record
+ * omits; the host's replay then has to take Compose's default, so a parameter without one ([required]) would break the
+ * replay of the older record. Null when every such parameter has a default.
+ */
+fun lateRequiredFields(what: String, key: String, existing: ValuesEntry, wire: List<String>, required: Set<String>): String? {
+  val late = wire.filter { it !in existing.wire && it in required }
+  if (late.isEmpty()) return null
+  return "$what $key: new wire field ${late.joinToString()} of an existing entry has no Compose default, so an older call record (which never sends it) cannot be replayed; give it a default or keep it off the wire (a new overload is a new key)"
 }
 
 /** Appends only: every old key keeps its tag and its parameters' levels. */

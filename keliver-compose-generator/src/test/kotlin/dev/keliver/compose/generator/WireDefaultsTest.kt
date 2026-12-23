@@ -74,6 +74,57 @@ class WireDefaultsTest {
     assertEquals(emptyList(), problems(d, shipped = listOf("title")))
   }
 
+  @Test fun aNullableModifierFieldWhoseComposeDefaultIsNullIsAccepted() {
+    // (The classifier drops a mapped nullable modifier parameter that has a default, so such a field rarely reaches the wire; the rule
+    // is for the one that does. The plan is built by hand here.)
+    val hint = ParamInfo("hint", TypeRef("androidx.compose.ui.unit.Dp", nullable = true), true, "null")
+    val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), hint)
+    val entry = LockBuilder(Lock("g")).apply { modifier(d, listOf("a")) }.build().modifiers.getValue(d.key)
+    val plan = Plan.Generated(d, entry, listOf(Classified(d.params[0], ParamKind.VALUE, DefaultCase.NONE), Classified(hint, ParamKind.VALUE, DefaultCase.LITERAL)))
+    assertTrue(modifierProps(plan).any { (name, _, default) -> name == "hint" && default == "null" }, modifierProps(plan).toString())
+  }
+
+  /** A hand edit of the lock's `wire` map (the field "shipped" at a later level) gets past the check against the previous lock, not this one. */
+  @Test fun aLateFieldRecordedInTheLockIsFoundWheneverItWasRecorded() {
+    val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), ParamInfo("b", dp, false))
+    val first = LockBuilder(Lock("g")).apply { modifier(d, listOf("a")) }.build()
+    val handEdited = first.copy(modifiers = first.modifiers.mapValues { (_, e) -> e.copy(wire = e.wire.orEmpty() + ("b" to e.since + 1)) })
+    val plan = Plan.Generated(d, handEdited.modifiers.getValue(d.key), classify(d))
+    assertEquals(emptyList(), newWireFieldsWithoutDefault(handEdited, listOf(plan)), "the previous-lock check sees nothing")
+    val late = wireFieldsWithoutDefaultSince(handEdited, listOf(plan))
+    assertEquals(1, late.size, late.toString())
+    assertTrue(ACCEPTED_LATE_FIELDS.none { it in late.single() }, "only the 9 named fields are accepted")
+    // The accepted ones are matched by entry name and field, as the message names them.
+    assertEquals(9, ACCEPTED_LATE_FIELDS.size)
+    assertTrue("(GenLazyItemScopeAnimateItem1) field fadeInSpec" in ACCEPTED_LATE_FIELDS)
+  }
+
+  @Test fun aSyntheticCounterAnExistingEntryGainsLaterIsRefused() {
+    val d = decl(DeclKind.WIDGET, "Pane", ParamInfo("title", string, false))
+    val builder = LockBuilder(Lock("g")).apply { widget(d, listOf("title")) }
+    val next = LockBuilder(builder.build())
+    next.widget(d, listOf("title"), listOf("title.answered"))
+    assertTrue(next.lateSynthetic.single().contains("synthetic title.answered"), next.lateSynthetic.toString())
+    // A new entry's counters, and an existing entry's old ones, are not late.
+    val fresh = LockBuilder(Lock("g")).apply { widget(d, listOf("title"), listOf("title.answered")) }
+    assertEquals(emptyList(), fresh.lateSynthetic)
+    val again = LockBuilder(fresh.build()).apply { widget(d, listOf("title"), listOf("title.answered")) }
+    assertEquals(emptyList(), again.lateSynthetic)
+  }
+
+  @Test fun aLateValuesFieldWithoutAComposeDefaultIsRefused() {
+    val existing = ValuesEntry(tag = 7, since = 1, wire = mapOf("a" to 1))
+    assertEquals(null, lateRequiredFields("producer", "k", existing, listOf("a", "b"), required = setOf("a")))
+    val problem = lateRequiredFields("producer", "k", existing, listOf("a", "b"), required = setOf("a", "b"))
+    assertTrue(problem != null && "new wire field b" in problem && "no Compose default" in problem, problem)
+    val builder = ValuesLockBuilder(ValuesLock(level = 1, nextTag = 8, producers = mapOf("k" to existing)))
+    builder.producer("k", listOf("a", "b"), required = setOf("b"))
+    assertEquals(1, builder.problems.size)
+    // A key that is not in the old lock is a new entry: nothing is late.
+    builder.producer("new", listOf("a"), required = setOf("a"))
+    assertEquals(1, builder.problems.size)
+  }
+
   @Test fun anEntryThatAlreadyShippedAFieldIsNotNew() {
     val d = decl(DeclKind.MODIFIER, "gap", ParamInfo("a", dp, false), ParamInfo("b", dp, false))
     assertEquals(emptyList(), problems(d, shipped = listOf("a", "b")))

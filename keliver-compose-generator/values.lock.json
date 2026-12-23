@@ -1,5 +1,5 @@
 {
-  "level": 4,
+  "level": 3,
   "nextTag": 960,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
@@ -6895,61 +6895,135 @@
     }
   },
   "forms": {
+    "animated-ref": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/animation/core/AnimatedReferences.kt",
+      "goldens": {
+        "1": "69d259b7a3e516e92768dae14cbb3225b91eb4588199fd22f80942654972f6ae"
+      }
+    },
     "animation-spec": {
       "version": 1,
-      "since": 4,
       "versions": {
-        "1": 4
+        "1": 3
       },
-      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/animation/core/AnimationSpec.kt"
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/animation/core/AnimationSpec.kt",
+      "goldens": {
+        "1": "39f5f9c2607ad5a7a09b4d51c6626b3bfb3f417b00f56bdd58952fcb60607da4"
+      }
+    },
+    "annotated-string": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/AnnotatedStringWire.kt",
+      "goldens": {
+        "1": "8a8ec22acadf7121219a4822be9af1a6bca56c517b92770dd0da164632beda38"
+      }
+    },
+    "call-record": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/CallRecordWire.kt",
+      "goldens": {
+        "1": "90bbc8dd9bfa006407fe50d03ab2465fef922071962a627c314dcd7b351f9a9c"
+      }
+    },
+    "defaults-call": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/DefaultsCall.kt",
+      "goldens": {
+        "1": "29efb0633fb6becbae6e9f5bcc0f8e2ed33fc26fe71f0599008b9a006b9b5d75"
+      }
     },
     "enter-exit-transition": {
       "version": 1,
-      "since": 4,
       "versions": {
-        "1": 4
+        "1": 3
       },
-      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/animation/Animation.kt"
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/animation/Animation.kt",
+      "goldens": {
+        "1": "2039f77c47db5f8c4b329a99ce7ebbbf85a202149e4938f619e61f36e5b8ccd9"
+      }
+    },
+    "keyboard-actions": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/KeyboardActionsWire.kt",
+      "goldens": {
+        "1": "51bda7ab4e44726cde71fcb6e4b515357059bb6b6dd5146d1fc50f73f11678c6"
+      }
     },
     "per-frame": {
       "version": 2,
-      "since": 4,
       "versions": {
-        "2": 4
+        "2": 3
       },
-      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/PerFrameForm.kt"
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/PerFrameForm.kt",
+      "goldens": {
+        "2": "98c1a80b9c49eeba8c1ed40ecd2c4c6e1ffad28e9c6bf0a9592fa70a4e2b973c"
+      }
     },
     "per-frame-layer": {
       "version": 2,
-      "since": 4,
       "versions": {
-        "2": 4
+        "2": 3
       },
-      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/PerFrameLayerForm.kt"
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/PerFrameLayerForm.kt",
+      "goldens": {
+        "2": "4401106433b03c3b20ed2e15c507586fadf12fa173287c0ad0d78977592fa1c8"
+      }
     },
     "reveal-ack": {
       "version": 1,
-      "since": 4,
       "versions": {
-        "1": 4
+        "1": 3
       },
-      "source": "keliver-nav/src/commonMain/kotlin/dev/keliver/nav/RevealWireCodec.kt"
+      "source": "keliver-nav/src/commonMain/kotlin/dev/keliver/nav/RevealWireCodec.kt",
+      "goldens": {
+        "1": "2efc91388399ece63d56139043705d8de7b3db0bff443cf946dff995d6c7b871"
+      }
     },
     "reveal-answers": {
       "version": 1,
-      "since": 4,
       "versions": {
-        "1": 4
+        "1": 3
       },
-      "source": "keliver-nav/src/commonMain/kotlin/dev/keliver/nav/RevealWireCodec.kt"
+      "source": "keliver-nav/src/commonMain/kotlin/dev/keliver/nav/RevealWireCodec.kt",
+      "goldens": {
+        "1": "5e79e5135d504dfd323b2fe2b55d52c8618187571b27f623056b21c6fbea741a"
+      }
+    },
+    "semantics-actions": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/ui/semantics/SemanticsActions.kt",
+      "goldens": {
+        "1": "cf911060a136da9c6479e965491e9109ff0e73d40064dd35d41b5efdc8261a46"
+      }
     },
     "style-wire": {
       "version": 1,
-      "since": 4,
       "versions": {
-        "1": 4
+        "1": 3
       },
-      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/ui/text/StyleWireCheck.kt"
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/ui/text/StyleWireCheck.kt",
+      "goldens": {
+        "1": "96dd3f359ae55a3e02d1332f72750185eb93abf83abe3c72e365757b036072b5"
+      }
     }
   }
 }

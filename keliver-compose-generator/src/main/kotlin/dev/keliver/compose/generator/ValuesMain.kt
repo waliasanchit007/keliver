@@ -95,18 +95,26 @@ fun runValues(args: List<String>): ValuesRun {
   } else {
     val r = calls.report
     val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases)
-    ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, calls.editorValues, scopes.lock, report, calls.mirrored)
+    ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, calls.editorValues, scopes.lock, report, calls.mirrored, calls.lateFieldProblems + scopes.lateFieldProblems)
   }
   // Design §45: the form grammar the sources name (`--forms-source`, with `--forms-root` the repository), else the old lock's forms as they were.
   val formProblems = mutableListOf<String>()
+  val formGoldenFiles = linkedMapOf<File, String>()
   val lockWithForms = if ("--forms-source" in args) {
     val (found, problems) = readForms(arg("--forms-source").split(File.pathSeparator).map(::File), File(arg("--forms-root")))
     formProblems += problems
-    withForms(oldLock, joined.lock, found)
+    val goldens = readFormGoldens(File(arg("--forms-goldens")))
+    withForms(oldLock, joined.lock, found, goldens).also {
+      formProblems += formGoldenProblems(it, goldens)
+      // The goldens as constants in the modules' tests (`--out-form-goldens`, a path list): one file each, compared byte for byte.
+      if ("--out-form-goldens" in args) {
+        for (dir in arg("--out-form-goldens").split(File.pathSeparator)) formGoldenFiles[File(dir, "dev/keliver/compose/formgoldens/GeneratedFormGoldens.kt")] = formGoldensKotlin(it, goldens)
+      }
+    }
   } else {
     joined.lock.copy(forms = oldLock.forms)
   }
-  val out = ValuesOutput(joined.guest, joined.host, joined.editor, joined.editorValues, lockWithForms, joined.report, joined.mirrored)
+  val out = ValuesOutput(joined.guest, joined.host, joined.editor, joined.editorValues, lockWithForms, joined.report, joined.mirrored, joined.lateFieldProblems)
 
   val guestRoot = File(arg("--out-guest"))
   val hostRoot = File(arg("--out-host"))
@@ -123,6 +131,7 @@ fun runValues(args: List<String>): ValuesRun {
     put(editorFile, out.editor)
     put(editorValuesFile, out.editorValues)
     put(File(arg("--out-report")), out.report.text())
+    putAll(formGoldenFiles)
     put(lockFile, lockJson.encodeToString(ValuesLock.serializer(), out.lock) + "\n")
   }
   // One of the values' own files the generator no longer writes is stale; nothing else is looked at.
@@ -131,7 +140,7 @@ fun runValues(args: List<String>): ValuesRun {
     editorValuesFile.parentFile.walk().filter { it.name == editorValuesFile.name }.toList()
   val staleFiles = stale.filter { it !in expected }
 
-  val problems = (checkValuesAppendOnly(oldLock, out.lock) + formProblems).toMutableList()
+  val problems = (checkValuesAppendOnly(oldLock, out.lock) + formProblems + out.lateFieldProblems).toMutableList()
   if (check) {
     for ((file, text) in expected) if (!file.exists() || file.readText() != text) problems += "$file is out of date"
     staleFiles.forEach { problems += "$it is stale" }

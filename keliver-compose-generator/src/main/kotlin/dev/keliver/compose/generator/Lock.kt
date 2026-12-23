@@ -227,6 +227,9 @@ class LockBuilder(
   private var appended = false
   private val newLevel = old.level + 1
 
+  /** The synthetic counters existing entries gained in this run (see [entry]); the generator refuses them. */
+  val lateSynthetic = mutableListOf<String>()
+
   /**
    * The entry for [decl] with [wire] travelling parameters and [synthetic] extra tagged ones: the
    * existing entry (appending any synthetic parameter or newly travelling one), or a new one.
@@ -255,6 +258,11 @@ class LockBuilder(
       if (missing.isNotEmpty()) error("${decl.spec}: the lock entry ${existing.name} lacks $missing; a changed signature is a new key")
       var next = (existing.params.values.maxOrNull() ?: 0) + 1
       val newSynthetic = synthetic.filter { it !in existing.params }
+      // A synthetic counter (`content.before`, `value.answered`, a report or event) an existing entry gains later: an older bundle
+      // never sends it, and the schema declares it without a default (U67, the synthetic half). Refused here.
+      if (newSynthetic.isNotEmpty()) {
+        lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${newSynthetic.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
+      }
       val params = existing.params + newSynthetic.associateWith { next++ }
       // A lock from before wire tracking: the entry's current wire shape is the one it was created with.
       val oldWire = existing.wire ?: wire.associateWith { existing.since }

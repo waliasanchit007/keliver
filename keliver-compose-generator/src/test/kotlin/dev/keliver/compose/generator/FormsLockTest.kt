@@ -45,30 +45,49 @@ class FormsLockTest {
     assertTrue(problems.single().contains("form spec is declared at version"), problems.toString())
   }
 
-  @Test fun namingAFormRaisesTheLevelOnceAndAnUnchangedFormDoesNot() {
+  private val goldens = mapOf("spec" to mapOf("1" to "g1", "2" to "g2"))
+
+  @Test fun namingAFormRaisesNoLevelAndAnUnchangedFormAppendsNothing() {
     val old = ValuesLock(level = 3)
     val found = mapOf("spec" to FoundForm(1, "One.kt"))
-    val first = withForms(old, old, found)
-    assertEquals(4, first.level)
-    assertEquals(FormEntry(1, 4, mapOf("1" to 4), "One.kt"), first.forms.getValue("spec"))
+    val first = withForms(old, old, found, goldens)
+    // Naming a form changes no byte on the wire: a host built from main before this still loads the bundle (as the `animated` flag).
+    assertEquals(3, first.level)
+    assertEquals(FormEntry(1, mapOf("1" to 3), "One.kt", mapOf("1" to sha256Hex("g1"))), first.forms.getValue("spec"))
     assertEquals(emptyList(), checkValuesAppendOnly(old, first))
     // Regenerating the same sources appends nothing.
-    assertEquals(first, withForms(first, first, found))
+    assertEquals(first, withForms(first, first, found, goldens))
   }
 
   @Test fun aRaisedVersionIsANewLevelAndKeepsItsHistory() {
-    val v1 = withForms(ValuesLock(level = 3), ValuesLock(level = 3), mapOf("spec" to FoundForm(1, "One.kt")))
-    val v2 = withForms(v1, v1, mapOf("spec" to FoundForm(2, "One.kt")))
-    assertEquals(5, v2.level)
-    assertEquals(FormEntry(2, 4, mapOf("1" to 4, "2" to 5), "One.kt"), v2.forms.getValue("spec"))
+    val v1 = withForms(ValuesLock(level = 3), ValuesLock(level = 3), mapOf("spec" to FoundForm(1, "One.kt")), goldens)
+    val v2 = withForms(v1, v1, mapOf("spec" to FoundForm(2, "One.kt")), goldens)
+    assertEquals(4, v2.level)
+    assertEquals(FormEntry(2, mapOf("1" to 3, "2" to 4), "One.kt", mapOf("1" to sha256Hex("g1"), "2" to sha256Hex("g2"))), v2.forms.getValue("spec"))
     assertEquals(emptyList(), checkValuesAppendOnly(v1, v2))
     // A version raised by hand without a new level is refused.
     val sameLevel = v1.copy(forms = v2.forms)
     assertTrue(checkValuesAppendOnly(v1, sameLevel).any { "new level" in it }, "version without a level")
   }
 
+  @Test fun aFormNeedsAGoldenAtItsVersionAndARecordedGoldenCannotChange() {
+    val lock = withForms(ValuesLock(level = 3), ValuesLock(level = 3), mapOf("spec" to FoundForm(1, "One.kt")), goldens)
+    assertEquals(emptyList(), formGoldenProblems(lock, goldens))
+    // No golden at the version the code writes.
+    assertTrue(formGoldenProblems(lock, emptyMap()).any { "form spec v1 has no golden" in it })
+    // Someone changed the grammar, kept `v1`, and edited the golden to match the new encoder: the lock's hash refuses it.
+    val edited = mapOf("spec" to mapOf("1" to "g1 changed"))
+    assertTrue(formGoldenProblems(lock, edited).any { "golden of form spec v1 changed" in it }, formGoldenProblems(lock, edited).toString())
+    // A golden for a form no `@form` line names.
+    assertTrue(formGoldenProblems(lock, goldens + ("ghost" to mapOf("1" to "x"))).any { "ghost" in it })
+    // The same grammar at v2 takes its own golden, and v1's stays recorded.
+    val v2 = withForms(lock, lock, mapOf("spec" to FoundForm(2, "One.kt")), goldens)
+    assertEquals(emptyList(), formGoldenProblems(v2, goldens))
+    assertTrue(formGoldenProblems(v2, mapOf("spec" to mapOf("2" to "g2"))).any { "v1 was removed" in it })
+  }
+
   @Test fun aRemovedOrLoweredFormIsRefused() {
-    val v2 = withForms(ValuesLock(level = 3), ValuesLock(level = 3), mapOf("spec" to FoundForm(2, "One.kt")))
+    val v2 = withForms(ValuesLock(level = 3), ValuesLock(level = 3), mapOf("spec" to FoundForm(2, "One.kt")), goldens)
     val removed = v2.copy(level = 5, forms = emptyMap())
     assertTrue(checkValuesAppendOnly(v2, removed).any { "form spec was removed" in it })
     val lowered = v2.copy(level = 5, forms = mapOf("spec" to v2.forms.getValue("spec").copy(version = 1)))
@@ -79,17 +98,27 @@ class FormsLockTest {
   @Test fun theCheckedInLockNamesTheSourcesForms() {
     val lock = lockJson.decodeFromString(ValuesLock.serializer(), File("values.lock.json").readText())
     val (found, problems) = readForms(
-      listOf(File(repo, "keliver-compose-values/src/commonMain/kotlin"), File(repo, "keliver-nav/src/commonMain/kotlin")),
+      listOf(
+        File(repo, "keliver-compose-values/src/commonMain/kotlin"),
+        File(repo, "keliver-nav/src/commonMain/kotlin"),
+        File(repo, "keliver-compose-core-compose/src/commonMain/kotlin"),
+      ),
       repo,
     )
     assertEquals(emptyList(), problems)
     assertEquals(found.mapValues { it.value.version }, lock.forms.mapValues { it.value.version }, "values.lock.json forms are stale: run :keliver-compose-generator:generateComposeApiValues")
     assertEquals(
-      setOf("animation-spec", "enter-exit-transition", "per-frame", "per-frame-layer", "reveal-ack", "reveal-answers", "style-wire"),
+      setOf(
+        "animated-ref", "animation-spec", "annotated-string", "call-record", "defaults-call", "enter-exit-transition",
+        "keyboard-actions", "per-frame", "per-frame-layer", "reveal-ack", "reveal-answers", "semantics-actions", "style-wire",
+      ),
       lock.forms.keys,
     )
     // The per-frame form's version is the code's own constant.
     val constant = Regex("""const val VERSION: Int = (\d+)""").find(File(repo, "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/wire/PerFrameForm.kt").readText())!!.groupValues[1].toInt()
     assertEquals(constant, lock.forms.getValue("per-frame").version)
+    // Every form has a golden at its version, and the lock holds that golden's hash (the encoders' tests compare their output to it).
+    assertEquals(emptyList(), formGoldenProblems(lock, readFormGoldens(File("forms.goldens.json"))))
+    assertTrue(lock.forms.values.all { it.goldens.containsKey(it.version.toString()) }, "a form without a recorded golden")
   }
 }

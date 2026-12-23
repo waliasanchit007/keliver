@@ -123,6 +123,8 @@ class ValuesOutput(
   val report: ValuesReport,
   /** The Compose types that have a guest mirror (a call-record type), for the emitters that build on them. */
   val mirrored: Set<String> = emptySet(),
+  /** U67 for the values lock: a late wire field of an existing producer or scope member with no Compose default ([lateRequiredFields]). */
+  val lateFieldProblems: List<String> = emptyList(),
 )
 
 /**
@@ -696,7 +698,7 @@ class CallRecordEmitter(
     val order = admitted.sortedBy { it.key }
     val entries = order.associateWith { c ->
       // The wire of a call: the carried parameters (the lock records when each started to travel).
-      lockBuilder.producer(c.key, c.params.filter { supported(it.valueType) }.map { it.name })
+      lockBuilder.producer(c.key, c.params.filter { supported(it.valueType) }.map { it.name }, c.params.filter { !it.declaresDefaultValue }.map { it.name }.toSet())
     }
     val aliasTags = aliases.mapValues { (key, _) -> lockBuilder.keep(key)!!.tag }
     mirroredCompanionConstants = order.filter { it.kind == Kind.STATIC_PROP }.groupBy { it.typeFq!! }.mapValues { (_, v) -> v.map { it.name }.toSet() }
@@ -894,6 +896,7 @@ class CallRecordEmitter(
       lockBuilder.build(),
       report,
       types,
+      lockBuilder.problems,
     )
   }
 

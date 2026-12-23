@@ -428,15 +428,20 @@ private fun specJson(spec: AnimationSpec<*>): JsonElement = when (spec) {
   else -> throw IllegalArgumentException("Keliver: ${spec::class.simpleName} is not in the generated API (Gate B-e mirrors tween, spring and snap).")
 }
 
-/** The parts of a spec's wire form, decoded (the host builds the real spec from them). */
+/** The parts of a spec's wire form, decoded (the host builds the real spec from them). Not Compose API: the host's decoder uses it, a screen does not. */
+@KeliverGeneratedApi
 public sealed interface DecodedSpec {
+  @KeliverGeneratedApi
   public class Tween(public val durationMillis: Int, public val delay: Int, public val easing: List<Float>?) : DecodedSpec
 
+  @KeliverGeneratedApi
   public class Spring(public val dampingRatio: Float, public val stiffness: Float, public val threshold: JsonElement?) : DecodedSpec
 
+  @KeliverGeneratedApi
   public class Snap(public val delay: Int) : DecodedSpec
 
   /** One keyframe: at [timestamp] ms, or at [fraction] of the duration; [easing] only when [easingSet] (null is linear). */
+  @KeliverGeneratedApi
   public class Keyframe(
     public val timestamp: Int?,
     public val fraction: Float?,
@@ -445,8 +450,10 @@ public sealed interface DecodedSpec {
     public val easing: List<Float>?,
   )
 
+  @KeliverGeneratedApi
   public class Keyframes(public val durationMillis: Int, public val delay: Int, public val entries: List<Keyframe>) : DecodedSpec
 
+  @KeliverGeneratedApi
   public class Repeatable(
     public val iterations: Int,
     public val animation: DecodedSpec,
@@ -455,6 +462,7 @@ public sealed interface DecodedSpec {
     public val fastForward: Boolean,
   ) : DecodedSpec
 
+  @KeliverGeneratedApi
   public class Infinite(
     public val animation: DecodedSpec,
     public val reverse: Boolean,
