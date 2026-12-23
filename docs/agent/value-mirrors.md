@@ -315,6 +315,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.text.*`
 
+- `AnnotatedString` — class; function
+- `LinkAnnotation` — class
 - `ParagraphStyle` — class
 - `Placeholder` — class
 - `PlaceholderVerticalAlign` — class
@@ -326,8 +328,13 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TextLinkStyles` — class
 - `TextRange` — class; function
 - `TextStyle` — class
+- `buildAnnotatedString` — function
 - `coerceIn` — extension function on `TextRange`
+- `interface` — function
 - `substring` — extension function on `CharSequence`
+- `withAnnotation` — extension function on `AnnotatedString.Builder`
+- `withLink` — extension function on `AnnotatedString.Builder`
+- `withStyle` — extension function on `AnnotatedString.Builder`
 
 ### `import dev.keliver.compose.ui.text.font.*`
 

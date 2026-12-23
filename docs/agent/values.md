@@ -1224,7 +1224,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 ### `AnnotatedString`
 
-`import dev.keliver.calls.compose.ui.text.AnnotatedString`
+`import dev.keliver.compose.ui.text.AnnotatedString`
 
 - `<AnnotatedString>.plus(other: AnnotatedString)`
 - `<AnnotatedString>.subSequence(range: TextRange)`

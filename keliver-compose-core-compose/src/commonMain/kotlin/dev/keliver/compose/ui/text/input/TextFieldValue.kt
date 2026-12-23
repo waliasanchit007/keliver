@@ -119,7 +119,7 @@ public fun TextFieldValue.getTextAfterSelection(maxChars: Int): AnnotatedString 
  */
 @KeliverGeneratedApi
 public fun textFieldValueWire(value: TextFieldValue): JsonElement {
-  require(value.annotatedString.annotations.isEmpty()) {
+  require(!value.annotatedString.hasAnnotations()) {
     "Keliver: a TextFieldValue with annotations (spans, links) cannot cross to the host yet: it carries plain text only"
   }
   return CallRecord(

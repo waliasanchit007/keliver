@@ -426,7 +426,6 @@ internal object GeneratedComposeValueTable {
   private fun aliases16(): Map<String, String> = mapOf(
     "dev.keliver.calls.compose.ui.semantics.LiveRegionMode" to "androidx.compose.ui.semantics.LiveRegionMode",
     "dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo" to "androidx.compose.ui.semantics.ProgressBarRangeInfo",
-    "dev.keliver.calls.compose.ui.text.AnnotatedString" to "androidx.compose.ui.text.AnnotatedString",
     "dev.keliver.calls.compose.ui.text.Bullet" to "androidx.compose.ui.text.Bullet",
     "dev.keliver.calls.compose.ui.text.ParagraphStyle" to "androidx.compose.ui.text.ParagraphStyle",
     "dev.keliver.calls.compose.ui.text.Placeholder" to "androidx.compose.ui.text.Placeholder",
@@ -448,9 +447,9 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.text.font.FontWeight" to "androidx.compose.ui.text.font.FontWeight",
     "dev.keliver.calls.compose.ui.text.font.GenericFontFamily" to "androidx.compose.ui.text.font.GenericFontFamily",
     "dev.keliver.calls.compose.ui.text.font.SystemFontFamily" to "androidx.compose.ui.text.font.SystemFontFamily",
+    "dev.keliver.calls.compose.ui.text.input.BackspaceCommand" to "androidx.compose.ui.text.input.BackspaceCommand",
   )
   private fun aliases17(): Map<String, String> = mapOf(
-    "dev.keliver.calls.compose.ui.text.input.BackspaceCommand" to "androidx.compose.ui.text.input.BackspaceCommand",
     "dev.keliver.calls.compose.ui.text.input.CommitTextCommand" to "androidx.compose.ui.text.input.CommitTextCommand",
     "dev.keliver.calls.compose.ui.text.input.DeleteAllCommand" to "androidx.compose.ui.text.input.DeleteAllCommand",
     "dev.keliver.calls.compose.ui.text.input.DeleteSurroundingTextCommand" to "androidx.compose.ui.text.input.DeleteSurroundingTextCommand",
@@ -474,9 +473,9 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.calls.compose.ui.text.style.Hyphens" to "androidx.compose.ui.text.style.Hyphens",
     "dev.keliver.calls.compose.ui.text.style.LineBreak" to "androidx.compose.ui.text.style.LineBreak",
     "dev.keliver.calls.compose.ui.text.style.LineHeightStyle" to "androidx.compose.ui.text.style.LineHeightStyle",
+    "dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection" to "androidx.compose.ui.text.style.ResolvedTextDirection",
   )
   private fun aliases18(): Map<String, String> = mapOf(
-    "dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection" to "androidx.compose.ui.text.style.ResolvedTextDirection",
     "dev.keliver.calls.compose.ui.text.style.TextAlign" to "androidx.compose.ui.text.style.TextAlign",
     "dev.keliver.calls.compose.ui.text.style.TextDecoration" to "androidx.compose.ui.text.style.TextDecoration",
     "dev.keliver.calls.compose.ui.text.style.TextDirection" to "androidx.compose.ui.text.style.TextDirection",
@@ -500,9 +499,10 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.material3.FabPosition" to "androidx.compose.material3.FabPosition",
     "dev.keliver.compose.material3.NavigationItemIconPosition" to "androidx.compose.material3.NavigationItemIconPosition",
     "dev.keliver.compose.material3.TooltipAnchorPosition" to "androidx.compose.material3.TooltipAnchorPosition",
+    "dev.keliver.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
   )
   private fun aliases19(): Map<String, String> = mapOf(
-    "dev.keliver.compose.ui.autofill.ContentType" to "androidx.compose.ui.autofill.ContentType",
+    "dev.keliver.compose.ui.text.AnnotatedString" to "androidx.compose.ui.text.AnnotatedString",
     "dev.keliver.compose.ui.text.TextRange" to "androidx.compose.ui.text.TextRange",
     "dev.keliver.compose.ui.text.input.ImeAction" to "androidx.compose.ui.text.input.ImeAction",
     "dev.keliver.compose.ui.text.input.KeyboardCapitalization" to "androidx.compose.ui.text.input.KeyboardCapitalization",

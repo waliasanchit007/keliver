@@ -42,10 +42,10 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.cont
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#editableText=`, recorded (lock tag 922) and replayed on the host's real scope. */
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.editableText: dev.keliver.calls.compose.ui.text.AnnotatedString
+public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.editableText: dev.keliver.compose.ui.text.AnnotatedString
   @Deprecated("Keliver: `SemanticsPropertyReceiver.editableText` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
-    recordCommand(922, kotlinx.serialization.json.buildJsonObject { put("editableText", value.call.toJson()) }, null)
+    recordCommand(922, kotlinx.serialization.json.buildJsonObject { put("editableText", dev.keliver.calls.compose.ui.text.annotatedStringWire(value)) }, null)
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#focused=`, recorded (lock tag 923) and replayed on the host's real scope. */
@@ -63,10 +63,10 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.imeA
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#inputText=`, recorded (lock tag 925) and replayed on the host's real scope. */
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.inputText: dev.keliver.calls.compose.ui.text.AnnotatedString
+public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.inputText: dev.keliver.compose.ui.text.AnnotatedString
   @Deprecated("Keliver: `SemanticsPropertyReceiver.inputText` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
-    recordCommand(925, kotlinx.serialization.json.buildJsonObject { put("inputText", value.call.toJson()) }, null)
+    recordCommand(925, kotlinx.serialization.json.buildJsonObject { put("inputText", dev.keliver.calls.compose.ui.text.annotatedStringWire(value)) }, null)
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#inputTextSuggestionState=`, recorded (lock tag 926) and replayed on the host's real scope. */
@@ -175,10 +175,10 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.test
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#text=`, recorded (lock tag 941) and replayed on the host's real scope. */
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.text: dev.keliver.calls.compose.ui.text.AnnotatedString
+public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.text: dev.keliver.compose.ui.text.AnnotatedString
   @Deprecated("Keliver: `SemanticsPropertyReceiver.text` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
-    recordCommand(941, kotlinx.serialization.json.buildJsonObject { put("text", value.call.toJson()) }, null)
+    recordCommand(941, kotlinx.serialization.json.buildJsonObject { put("text", dev.keliver.calls.compose.ui.text.annotatedStringWire(value)) }, null)
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#textCompositionRange=`, recorded (lock tag 942) and replayed on the host's real scope. */
@@ -196,10 +196,10 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.text
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#textSubstitution=`, recorded (lock tag 944) and replayed on the host's real scope. */
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.textSubstitution: dev.keliver.calls.compose.ui.text.AnnotatedString
+public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.textSubstitution: dev.keliver.compose.ui.text.AnnotatedString
   @Deprecated("Keliver: `SemanticsPropertyReceiver.textSubstitution` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
-    recordCommand(944, kotlinx.serialization.json.buildJsonObject { put("textSubstitution", value.call.toJson()) }, null)
+    recordCommand(944, kotlinx.serialization.json.buildJsonObject { put("textSubstitution", dev.keliver.calls.compose.ui.text.annotatedStringWire(value)) }, null)
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#traversalIndex=`, recorded (lock tag 945) and replayed on the host's real scope. */

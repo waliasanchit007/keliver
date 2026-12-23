@@ -6,55 +6,16 @@ package dev.keliver.calls.compose.ui.text
 
 import dev.keliver.calls.runtime.readValues
 
-/** Guest mirror of `androidx.compose.ui.text.AnnotatedString`: a recorded call the host replays (MS4-42, call records). */
-public class AnnotatedString @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val text: kotlin.String get() = (readValues("AnnotatedString.text")["text"] as kotlin.String)
-  @Deprecated("Keliver: `AnnotatedString.spanStyles` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val spanStyles: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `AnnotatedString.paragraphStyles` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val paragraphStyles: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `AnnotatedString.length` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val length: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.AnnotatedString#plus(other:AnnotatedString)` on a recorded value: the call carries the receiver (lock tag 496). */
-  public operator fun plus(
-    other: dev.keliver.calls.compose.ui.text.AnnotatedString,
-  ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
-    dev.keliver.calls.runtime.CallRecord(
-      496,
-      kotlinx.serialization.json.buildJsonObject {
-        put("other", other.call.toJson())
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.text.AnnotatedString#subSequence(range:TextRange)` on a recorded value: the call carries the receiver (lock tag 497). */
-  public fun subSequence(
-    range: dev.keliver.compose.ui.text.TextRange,
-  ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
-    dev.keliver.calls.runtime.CallRecord(
-      497,
-      kotlinx.serialization.json.buildJsonObject {
-        put("range", dev.keliver.calls.compose.ui.text.textRangeWire(range))
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.text.AnnotatedString#subSequence(startIndex:Int,endIndex:Int)` on a recorded value: the call carries the receiver (lock tag 498). */
-  public fun subSequence(
-    startIndex: kotlin.Int,
-    endIndex: kotlin.Int,
-  ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
-    dev.keliver.calls.runtime.CallRecord(
-      498,
-      kotlinx.serialization.json.buildJsonObject {
-        put("startIndex", kotlinx.serialization.json.JsonPrimitive(startIndex))
-        put("endIndex", kotlinx.serialization.json.JsonPrimitive(endIndex))
-      },
-      on = call,
-    ),
-  )
+/** The guest's `AnnotatedString` is `dev.keliver.compose.ui.text.AnnotatedString` (hand-written): a plain text crosses as the call the host replays (lock tag 495); annotated text is refused. */
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+internal fun annotatedStringWire(value: dev.keliver.compose.ui.text.AnnotatedString): kotlinx.serialization.json.JsonElement {
+  require(!value.hasAnnotations()) {
+    "Keliver: an AnnotatedString with annotations (spans, paragraph styles, links) cannot cross to the host here (a semantics text, a drawn text): it carries plain text only; a Text widget takes the annotated string"
+  }
+  return dev.keliver.calls.runtime.CallRecord(495, kotlinx.serialization.json.buildJsonObject { put("text", kotlinx.serialization.json.JsonPrimitive(value.text)) }).toJson()
 }
+/** "Not passed", for a nullable parameter whose default is not null: a fresh instance, compared by identity, never sent (M3). */
+internal val NotPassedAnnotatedString: dev.keliver.compose.ui.text.AnnotatedString = dev.keliver.compose.ui.text.AnnotatedString("")
 
 /** Guest mirror of `androidx.compose.ui.text.Bullet`: a recorded call the host replays (MS4-42, call records). */
 public class Bullet @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
@@ -774,49 +735,6 @@ public class VerbatimTtsAnnotation @dev.keliver.calls.runtime.InternalCallApi co
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val verbatim: kotlin.String get() = (readValues("VerbatimTtsAnnotation.verbatim")["verbatim"] as kotlin.String)
 }
-
-/** `androidx.compose.ui.text.AnnotatedString#<init>(text:String,annotations:List<AnnotatedString.Range<AnnotatedString.Annotation>>)`, recorded: the host makes the same call (lock tag 495). */
-public fun AnnotatedString(
-  text: kotlin.String,
-): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
-  dev.keliver.calls.runtime.CallRecord(
-    495,
-    kotlinx.serialization.json.buildJsonObject {
-      put("text", kotlinx.serialization.json.JsonPrimitive(text))
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { put("text", text) },
-)
-
-/** `androidx.compose.ui.text.AnnotatedString(text:String,paragraphStyle:ParagraphStyle)`, recorded: the host makes the same call (lock tag 499). */
-public fun AnnotatedString(
-  text: kotlin.String,
-  paragraphStyle: dev.keliver.calls.compose.ui.text.ParagraphStyle,
-): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
-  dev.keliver.calls.runtime.CallRecord(
-    499,
-    kotlinx.serialization.json.buildJsonObject {
-      put("text", kotlinx.serialization.json.JsonPrimitive(text))
-      put("paragraphStyle", paragraphStyle.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.ui.text.AnnotatedString(text:String,spanStyle:SpanStyle,paragraphStyle:ParagraphStyle?)`, recorded: the host makes the same call (lock tag 500). */
-public fun AnnotatedString(
-  text: kotlin.String,
-  spanStyle: dev.keliver.calls.compose.ui.text.SpanStyle,
-  paragraphStyle: dev.keliver.calls.compose.ui.text.ParagraphStyle? = null,
-): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
-  dev.keliver.calls.runtime.CallRecord(
-    500,
-    kotlinx.serialization.json.buildJsonObject {
-      put("text", kotlinx.serialization.json.JsonPrimitive(text))
-      put("spanStyle", spanStyle.call.toJson())
-      if (paragraphStyle != null) put("paragraphStyle", paragraphStyle.call.toJson())
-    },
-  ),
-)
 
 /** `androidx.compose.ui.text.Bullet#<init>(shape:Shape,width:TextUnit,height:TextUnit,padding:TextUnit,brush:Brush?,alpha:Float,drawStyle:DrawStyle)`, recorded: the host makes the same call (lock tag 501). */
 public fun Bullet(

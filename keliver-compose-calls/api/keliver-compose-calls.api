@@ -2636,19 +2636,6 @@ public abstract interface class dev/keliver/calls/compose/ui/semantics/Semantics
 	public static synthetic fun set$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 }
 
-public final class dev/keliver/calls/compose/ui/text/AnnotatedString : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getLength ()Ljava/lang/Void;
-	public final fun getParagraphStyles ()Ljava/lang/Void;
-	public final fun getSpanStyles ()Ljava/lang/Void;
-	public final fun getText ()Ljava/lang/String;
-	public final fun plus (Ldev/keliver/calls/compose/ui/text/AnnotatedString;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-	public final fun subSequence (II)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-	public final fun subSequence (Ldev/keliver/compose/ui/text/TextRange;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-}
-
 public final class dev/keliver/calls/compose/ui/text/Bullet : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/ui/text/Bullet$Companion;
@@ -2670,10 +2657,6 @@ public final class dev/keliver/calls/compose/ui/text/Bullet$Companion {
 }
 
 public final class dev/keliver/calls/compose/ui/text/GeneratedCallsKt {
-	public static final fun AnnotatedString (Ljava/lang/String;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-	public static final fun AnnotatedString (Ljava/lang/String;Ldev/keliver/calls/compose/ui/text/ParagraphStyle;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-	public static final fun AnnotatedString (Ljava/lang/String;Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/ParagraphStyle;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-	public static synthetic fun AnnotatedString$default (Ljava/lang/String;Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/ParagraphStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
 	public static final fun Bullet-h7pbcYE (Ldev/keliver/calls/compose/ui/graphics/Shape;JJJLdev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/Bullet;
 	public static synthetic fun Bullet-h7pbcYE$default (Ldev/keliver/calls/compose/ui/graphics/Shape;JJJLdev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/Bullet;
 	public static final fun ParagraphStyle-YtlnUDM (Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
@@ -2701,9 +2684,9 @@ public final class dev/keliver/calls/compose/ui/text/GeneratedCallsKt {
 public final class dev/keliver/calls/compose/ui/text/GeneratedRecordingKt {
 	public static final fun drawText (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
 	public static synthetic fun drawText$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun drawText-JwKljtw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
+	public static final fun drawText-JwKljtw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
 	public static final fun drawText-JwKljtw (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)V
-	public static synthetic fun drawText-JwKljtw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/calls/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
+	public static synthetic fun drawText-JwKljtw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ldev/keliver/compose/ui/text/AnnotatedString;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 	public static synthetic fun drawText-JwKljtw$default (Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope;Ljava/lang/String;Landroidx/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/style/TextOverflow;Ljava/lang/Boolean;Ljava/lang/Integer;Landroidx/compose/ui/geometry/Size;Ldev/keliver/calls/compose/ui/graphics/BlendMode;ILjava/lang/Object;)V
 }
 
@@ -3067,12 +3050,12 @@ public final class dev/keliver/calls/compose/ui/text/input/FinishComposingTextCo
 
 public final class dev/keliver/calls/compose/ui/text/input/GeneratedCallsKt {
 	public static final fun BackspaceCommand ()Ldev/keliver/calls/compose/ui/text/input/BackspaceCommand;
-	public static final fun CommitTextCommand (Ldev/keliver/calls/compose/ui/text/AnnotatedString;I)Ldev/keliver/calls/compose/ui/text/input/CommitTextCommand;
+	public static final fun CommitTextCommand (Ldev/keliver/compose/ui/text/AnnotatedString;I)Ldev/keliver/calls/compose/ui/text/input/CommitTextCommand;
 	public static final fun CommitTextCommand (Ljava/lang/String;I)Ldev/keliver/calls/compose/ui/text/input/CommitTextCommand;
 	public static final fun DeleteAllCommand ()Ldev/keliver/calls/compose/ui/text/input/DeleteAllCommand;
 	public static final fun DeleteSurroundingTextCommand (II)Ldev/keliver/calls/compose/ui/text/input/DeleteSurroundingTextCommand;
 	public static final fun DeleteSurroundingTextInCodePointsCommand (II)Ldev/keliver/calls/compose/ui/text/input/DeleteSurroundingTextInCodePointsCommand;
-	public static final fun EditingBuffer (Ldev/keliver/calls/compose/ui/text/AnnotatedString;Ldev/keliver/compose/ui/text/TextRange;)Ldev/keliver/calls/compose/ui/text/input/EditingBuffer;
+	public static final fun EditingBuffer (Ldev/keliver/compose/ui/text/AnnotatedString;Ldev/keliver/compose/ui/text/TextRange;)Ldev/keliver/calls/compose/ui/text/input/EditingBuffer;
 	public static final fun FinishComposingTextCommand ()Ldev/keliver/calls/compose/ui/text/input/FinishComposingTextCommand;
 	public static final fun ImeOptions (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
 	public static synthetic fun ImeOptions$default (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
@@ -3080,10 +3063,10 @@ public final class dev/keliver/calls/compose/ui/text/input/GeneratedCallsKt {
 	public static final fun PasswordVisualTransformation (Ljava/lang/Character;)Ldev/keliver/calls/compose/ui/text/input/PasswordVisualTransformation;
 	public static synthetic fun PasswordVisualTransformation$default (Ljava/lang/Character;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/PasswordVisualTransformation;
 	public static final fun SetComposingRegionCommand (II)Ldev/keliver/calls/compose/ui/text/input/SetComposingRegionCommand;
-	public static final fun SetComposingTextCommand (Ldev/keliver/calls/compose/ui/text/AnnotatedString;I)Ldev/keliver/calls/compose/ui/text/input/SetComposingTextCommand;
+	public static final fun SetComposingTextCommand (Ldev/keliver/compose/ui/text/AnnotatedString;I)Ldev/keliver/calls/compose/ui/text/input/SetComposingTextCommand;
 	public static final fun SetComposingTextCommand (Ljava/lang/String;I)Ldev/keliver/calls/compose/ui/text/input/SetComposingTextCommand;
 	public static final fun SetSelectionCommand (II)Ldev/keliver/calls/compose/ui/text/input/SetSelectionCommand;
-	public static final fun TransformedText (Ldev/keliver/calls/compose/ui/text/AnnotatedString;Ldev/keliver/calls/compose/ui/text/input/OffsetMapping;)Ldev/keliver/calls/compose/ui/text/input/TransformedText;
+	public static final fun TransformedText (Ldev/keliver/compose/ui/text/AnnotatedString;Ldev/keliver/calls/compose/ui/text/input/OffsetMapping;)Ldev/keliver/calls/compose/ui/text/input/TransformedText;
 }
 
 public final class dev/keliver/calls/compose/ui/text/input/ImeAction : dev/keliver/calls/runtime/CallValue {
@@ -3228,12 +3211,12 @@ public final class dev/keliver/calls/compose/ui/text/input/TransformedText : dev
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getOffsetMapping ()Ldev/keliver/calls/compose/ui/text/input/OffsetMapping;
-	public final fun getText ()Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public final fun getText ()Ldev/keliver/compose/ui/text/AnnotatedString;
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/text/input/VisualTransformation : dev/keliver/calls/runtime/CallRecorded {
 	public static final field Companion Ldev/keliver/calls/compose/ui/text/input/VisualTransformation$Companion;
-	public fun filter (Ldev/keliver/calls/compose/ui/text/AnnotatedString;)Ldev/keliver/calls/compose/ui/text/input/TransformedText;
+	public fun filter (Ldev/keliver/compose/ui/text/AnnotatedString;)Ldev/keliver/calls/compose/ui/text/input/TransformedText;
 }
 
 public final class dev/keliver/calls/compose/ui/text/input/VisualTransformation$Companion {
@@ -3729,10 +3712,10 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun getContentDataType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/autofill/ContentDataType;
 	public static final fun getContentDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/String;
 	public static final fun getContentType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/autofill/ContentType;
-	public static final fun getEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public static final fun getEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun getFocused (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
 	public static final fun getImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/input/ImeAction;
-	public static final fun getInputText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public static final fun getInputText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun getInputTextSuggestionState (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;
 	public static final fun getLiveRegion (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/semantics/LiveRegionMode;
 	public static final fun getMaxTextLength (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)I
@@ -3745,12 +3728,12 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun getShape (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/graphics/Shape;
 	public static final fun getStateDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/String;
 	public static final fun getTestTag (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/String;
-	public static final fun getText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public static final fun getText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun getTextCompositionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/text/TextRange;
 	public static final fun getTextLayoutResult (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
 	public static synthetic fun getTextLayoutResult$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun getTextSelectionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/text/TextRange;
-	public static final fun getTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public static final fun getTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun getTraversalIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)F
 	public static final fun heading (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun hideFromAccessibility (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
@@ -3778,10 +3761,10 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setContentDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
 	public static final fun setContentType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/autofill/ContentType;)V
 	public static final fun setEditable (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
-	public static final fun setEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
+	public static final fun setEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/compose/ui/text/AnnotatedString;)V
 	public static final fun setFocused (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/input/ImeAction;)V
-	public static final fun setInputText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
+	public static final fun setInputText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/compose/ui/text/AnnotatedString;)V
 	public static final fun setInputTextSuggestionState (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/semantics/InputTextSuggestionState;)V
 	public static final fun setLiveRegion (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/semantics/LiveRegionMode;)V
 	public static final fun setMaxTextLength (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;I)V
@@ -3794,10 +3777,10 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setShowingTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setStateDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
 	public static final fun setTestTag (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
-	public static final fun setText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
+	public static final fun setText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/compose/ui/text/AnnotatedString;)V
 	public static final fun setTextCompositionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/compose/ui/text/TextRange;)V
 	public static final fun setTextSelectionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/compose/ui/text/TextRange;)V
-	public static final fun setTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
+	public static final fun setTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/compose/ui/text/AnnotatedString;)V
 	public static final fun setTraversalGroup (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setTraversalIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;F)V
 	public static final fun textEntryKey (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V

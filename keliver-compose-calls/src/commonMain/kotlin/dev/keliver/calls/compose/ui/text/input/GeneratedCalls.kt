@@ -244,7 +244,7 @@ public class SetSelectionCommand @dev.keliver.calls.runtime.InternalCallApi cons
 /** Guest mirror of `androidx.compose.ui.text.input.TransformedText`: a recorded call the host replays (MS4-42, call records). */
 public class TransformedText @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val text: dev.keliver.calls.compose.ui.text.AnnotatedString get() = (readValues("TransformedText.text")["text"] as dev.keliver.calls.compose.ui.text.AnnotatedString)
+  public val text: dev.keliver.compose.ui.text.AnnotatedString get() = (readValues("TransformedText.text")["text"] as dev.keliver.compose.ui.text.AnnotatedString)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val offsetMapping: dev.keliver.calls.compose.ui.text.input.OffsetMapping get() = (readValues("TransformedText.offsetMapping")["offsetMapping"] as dev.keliver.calls.compose.ui.text.input.OffsetMapping)
 }
@@ -253,12 +253,12 @@ public class TransformedText @dev.keliver.calls.runtime.InternalCallApi construc
 public interface VisualTransformation : dev.keliver.calls.runtime.CallRecorded {
   /** `androidx.compose.ui.text.input.VisualTransformation#filter(text:AnnotatedString)` on a recorded value: the call carries the receiver (lock tag 651). */
   public fun filter(
-    text: dev.keliver.calls.compose.ui.text.AnnotatedString,
+    text: dev.keliver.compose.ui.text.AnnotatedString,
   ): dev.keliver.calls.compose.ui.text.input.TransformedText = dev.keliver.calls.compose.ui.text.input.TransformedText(
     dev.keliver.calls.runtime.CallRecord(
       651,
       kotlinx.serialization.json.buildJsonObject {
-        put("text", text.call.toJson())
+        put("text", dev.keliver.calls.compose.ui.text.annotatedStringWire(text))
       },
       on = call,
     ),
@@ -283,13 +283,13 @@ public fun BackspaceCommand(
 
 /** `androidx.compose.ui.text.input.CommitTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 589). */
 public fun CommitTextCommand(
-  annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString,
+  annotatedString: dev.keliver.compose.ui.text.AnnotatedString,
   newCursorPosition: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.CommitTextCommand = dev.keliver.calls.compose.ui.text.input.CommitTextCommand(
   dev.keliver.calls.runtime.CallRecord(
     589,
     kotlinx.serialization.json.buildJsonObject {
-      put("annotatedString", annotatedString.call.toJson())
+      put("annotatedString", dev.keliver.calls.compose.ui.text.annotatedStringWire(annotatedString))
       put("newCursorPosition", kotlinx.serialization.json.JsonPrimitive(newCursorPosition))
     },
   ),
@@ -353,13 +353,13 @@ public fun DeleteSurroundingTextInCodePointsCommand(
 
 /** `androidx.compose.ui.text.input.EditingBuffer#<init>(text:AnnotatedString,selection:TextRange)`, recorded: the host makes the same call (lock tag 594). */
 public fun EditingBuffer(
-  text: dev.keliver.calls.compose.ui.text.AnnotatedString,
+  text: dev.keliver.compose.ui.text.AnnotatedString,
   selection: dev.keliver.compose.ui.text.TextRange,
 ): dev.keliver.calls.compose.ui.text.input.EditingBuffer = dev.keliver.calls.compose.ui.text.input.EditingBuffer(
   dev.keliver.calls.runtime.CallRecord(
     594,
     kotlinx.serialization.json.buildJsonObject {
-      put("text", text.call.toJson())
+      put("text", dev.keliver.calls.compose.ui.text.annotatedStringWire(text))
       put("selection", dev.keliver.calls.compose.ui.text.textRangeWire(selection))
     },
   ),
@@ -438,13 +438,13 @@ public fun SetComposingRegionCommand(
 
 /** `androidx.compose.ui.text.input.SetComposingTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 643). */
 public fun SetComposingTextCommand(
-  annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString,
+  annotatedString: dev.keliver.compose.ui.text.AnnotatedString,
   newCursorPosition: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand = dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand(
   dev.keliver.calls.runtime.CallRecord(
     643,
     kotlinx.serialization.json.buildJsonObject {
-      put("annotatedString", annotatedString.call.toJson())
+      put("annotatedString", dev.keliver.calls.compose.ui.text.annotatedStringWire(annotatedString))
       put("newCursorPosition", kotlinx.serialization.json.JsonPrimitive(newCursorPosition))
     },
   ),
@@ -483,13 +483,13 @@ public fun SetSelectionCommand(
 
 /** `androidx.compose.ui.text.input.TransformedText#<init>(text:AnnotatedString,offsetMapping:OffsetMapping)`, recorded: the host makes the same call (lock tag 650). */
 public fun TransformedText(
-  text: dev.keliver.calls.compose.ui.text.AnnotatedString,
+  text: dev.keliver.compose.ui.text.AnnotatedString,
   offsetMapping: dev.keliver.calls.compose.ui.text.input.OffsetMapping,
 ): dev.keliver.calls.compose.ui.text.input.TransformedText = dev.keliver.calls.compose.ui.text.input.TransformedText(
   dev.keliver.calls.runtime.CallRecord(
     650,
     kotlinx.serialization.json.buildJsonObject {
-      put("text", text.call.toJson())
+      put("text", dev.keliver.calls.compose.ui.text.annotatedStringWire(text))
       put("offsetMapping", offsetMapping.call.toJson())
     },
   ),
