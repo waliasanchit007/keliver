@@ -1152,7 +1152,9 @@ final class dev.keliver.compose.ui.layout/LayoutCoordinates { // dev.keliver.com
 final class dev.keliver.compose.ui.layout/MeasurePolicy // dev.keliver.compose.ui.layout/MeasurePolicy|null[0]
 
 final class dev.keliver.compose.ui.platform/ClipEntry { // dev.keliver.compose.ui.platform/ClipEntry|null[0]
-    final object Companion // dev.keliver.compose.ui.platform/ClipEntry.Companion|null[0]
+    final object Companion { // dev.keliver.compose.ui.platform/ClipEntry.Companion|null[0]
+        final fun withPlainText(kotlin/String): dev.keliver.compose.ui.platform/ClipEntry // dev.keliver.compose.ui.platform/ClipEntry.Companion.withPlainText|withPlainText(kotlin.String){}[0]
+    }
 }
 
 final class dev.keliver.compose.ui.semantics/CustomAccessibilityAction { // dev.keliver.compose.ui.semantics/CustomAccessibilityAction|null[0]
@@ -1216,6 +1218,8 @@ final value class dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType { // 
             final fun <get-GestureEnd>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.GestureEnd.<get-GestureEnd>|<get-GestureEnd>(){}[0]
         final val GestureThresholdActivate // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.GestureThresholdActivate|{}GestureThresholdActivate[0]
             final fun <get-GestureThresholdActivate>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.GestureThresholdActivate.<get-GestureThresholdActivate>|<get-GestureThresholdActivate>(){}[0]
+        final val KeyboardTap // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.KeyboardTap|{}KeyboardTap[0]
+            final fun <get-KeyboardTap>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.KeyboardTap.<get-KeyboardTap>|<get-KeyboardTap>(){}[0]
         final val LongPress // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.LongPress|{}LongPress[0]
             final fun <get-LongPress>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.LongPress.<get-LongPress>|<get-LongPress>(){}[0]
         final val Reject // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.Reject|{}Reject[0]
@@ -1232,6 +1236,8 @@ final value class dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType { // 
             final fun <get-ToggleOn>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.ToggleOn.<get-ToggleOn>|<get-ToggleOn>(){}[0]
         final val VirtualKey // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.VirtualKey|{}VirtualKey[0]
             final fun <get-VirtualKey>(): dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.VirtualKey.<get-VirtualKey>|<get-VirtualKey>(){}[0]
+
+        final fun values(): kotlin.collections/List<dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType> // dev.keliver.compose.ui.hapticfeedback/HapticFeedbackType.Companion.values|values(){}[0]
     }
 }
 
@@ -1805,7 +1811,6 @@ final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.
 final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.ui.layout/positionInParent(): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.layout/positionInParent|positionInParent@dev.keliver.compose.ui.layout.LayoutCoordinates(){}[0]
 final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.ui.layout/positionInRoot(): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.layout/positionInRoot|positionInRoot@dev.keliver.compose.ui.layout.LayoutCoordinates(){}[0]
 final fun (dev.keliver.compose.ui.layout/LayoutCoordinates).dev.keliver.compose.ui.layout/positionInWindow(): androidx.compose.ui.geometry/Offset // dev.keliver.compose.ui.layout/positionInWindow|positionInWindow@dev.keliver.compose.ui.layout.LayoutCoordinates(){}[0]
-final fun (dev.keliver.compose.ui.platform/ClipEntry.Companion).dev.keliver.compose.ui.platform/withPlainText(kotlin/String): dev.keliver.compose.ui.platform/ClipEntry // dev.keliver.compose.ui.platform/withPlainText|withPlainText@dev.keliver.compose.ui.platform.ClipEntry.Companion(kotlin.String){}[0]
 final fun (dev.keliver.compose.ui.text.input/TextFieldValue).dev.keliver.compose.ui.text.input/getSelectedText(): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text.input/getSelectedText|getSelectedText@dev.keliver.compose.ui.text.input.TextFieldValue(){}[0]
 final fun (dev.keliver.compose.ui.text.input/TextFieldValue).dev.keliver.compose.ui.text.input/getTextAfterSelection(kotlin/Int): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text.input/getTextAfterSelection|getTextAfterSelection@dev.keliver.compose.ui.text.input.TextFieldValue(kotlin.Int){}[0]
 final fun (dev.keliver.compose.ui.text.input/TextFieldValue).dev.keliver.compose.ui.text.input/getTextBeforeSelection(kotlin/Int): dev.keliver.compose.ui.text/AnnotatedString // dev.keliver.compose.ui.text.input/getTextBeforeSelection|getTextBeforeSelection@dev.keliver.compose.ui.text.input.TextFieldValue(kotlin.Int){}[0]

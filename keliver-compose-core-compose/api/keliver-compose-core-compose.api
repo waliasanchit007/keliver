@@ -2490,6 +2490,7 @@ public final class dev/keliver/compose/ui/hapticfeedback/HapticFeedbackType$Comp
 	public final fun getContextClick-Ja6B15c ()I
 	public final fun getGestureEnd-Ja6B15c ()I
 	public final fun getGestureThresholdActivate-Ja6B15c ()I
+	public final fun getKeyboardTap-Ja6B15c ()I
 	public final fun getLongPress-Ja6B15c ()I
 	public final fun getReject-Ja6B15c ()I
 	public final fun getSegmentFrequentTick-Ja6B15c ()I
@@ -2498,6 +2499,7 @@ public final class dev/keliver/compose/ui/hapticfeedback/HapticFeedbackType$Comp
 	public final fun getToggleOff-Ja6B15c ()I
 	public final fun getToggleOn-Ja6B15c ()I
 	public final fun getVirtualKey-Ja6B15c ()I
+	public final fun values ()Ljava/util/List;
 }
 
 public final class dev/keliver/compose/ui/input/nestedscroll/HostNestedScrollConnection : dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
@@ -2604,6 +2606,7 @@ public final class dev/keliver/compose/ui/platform/ClipEntry {
 }
 
 public final class dev/keliver/compose/ui/platform/ClipEntry$Companion {
+	public final fun withPlainText (Ljava/lang/String;)Ldev/keliver/compose/ui/platform/ClipEntry;
 }
 
 public abstract interface class dev/keliver/compose/ui/platform/Clipboard {
@@ -2651,10 +2654,6 @@ public final class dev/keliver/compose/ui/platform/LocalUriHandler {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalUriHandler;
 	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/platform/UriHandler;
-}
-
-public final class dev/keliver/compose/ui/platform/PlatformLocalsKt {
-	public static final fun withPlainText (Ldev/keliver/compose/ui/platform/ClipEntry$Companion;Ljava/lang/String;)Ldev/keliver/compose/ui/platform/ClipEntry;
 }
 
 public abstract interface class dev/keliver/compose/ui/platform/SoftwareKeyboardController {
