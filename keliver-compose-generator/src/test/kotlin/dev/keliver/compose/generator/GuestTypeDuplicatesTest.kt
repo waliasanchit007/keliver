@@ -143,6 +143,8 @@ class GuestTypeDuplicatesTest {
       "compose.ui.semantics.ProgressBarRangeInfo", "compose.ui.semantics.InputTextSuggestionState", "compose.ui.autofill.ContentType",
       "compose.ui.graphics.TransformOrigin", "compose.ui.graphics.CompositingStrategy", "compose.ui.graphics.LayerOutsets",
       "compose.foundation.text.KeyboardOptions", "compose.ui.text.input.ImeAction",
-    )) assertTrue(one !in found, "$one is one class and must not be listed as a duplicate")
+    )) {
+      assertTrue(one !in found, "$one is one class and must not be listed as a duplicate")
+    }
   }
 }

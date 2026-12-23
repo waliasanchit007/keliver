@@ -47,7 +47,13 @@ class SemanticsAnnotatedStringTest {
     val built = block(Modifier.semantics { text = buildAnnotatedString { append("built") } })
     assertTrue("495" in built && "built" in built, built)
     // Every property that takes it takes the same class.
-    block(Modifier.semantics { editableText = AnnotatedString("a"); inputText = AnnotatedString("b"); textSubstitution = AnnotatedString("c") })
+    block(
+      Modifier.semantics {
+        editableText = AnnotatedString("a")
+        inputText = AnnotatedString("b")
+        textSubstitution = AnnotatedString("c")
+      },
+    )
   }
 
   @Test fun theOtherTypesASemanticsBlockSetsAreTheNamesAScreenImports() {
@@ -66,10 +72,22 @@ class SemanticsAnnotatedStringTest {
   @Test fun theActionsThatHandBackATextHandItTheScreensClass() {
     val seen = mutableListOf<AnnotatedString>()
     Modifier.semantics {
-      setText { seen += it; true }
-      insertTextAtCursor { seen += it; true }
-      onAutofillText { seen += it; true }
-      setTextSubstitution { seen += it; true }
+      setText {
+        seen += it
+        true
+      }
+      insertTextAtCursor {
+        seen += it
+        true
+      }
+      onAutofillText {
+        seen += it
+        true
+      }
+      setTextSubstitution {
+        seen += it
+        true
+      }
     }
     assertEquals(emptyList(), seen)
   }
