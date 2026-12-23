@@ -443,6 +443,16 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
 
   // --- Bind, park ---
 
+  /** Whether a parked entry's content has not been told of its park (read in a snapshot). */
+  fun hasUntold(): Boolean = prepared.any { it.untold }
+
+  /** Tells every parked content of its park: the driver, one frame after the frame of the pop. */
+  fun tellParks() {
+    ownWrites = true
+    Snapshot.withMutableSnapshot { prepared.forEach { it.tell() } }
+    settleOwnWrites()
+  }
+
   /**
    * [route] to a kind whose entry is Prepared and complete (or parked and its park composed): BINDS it in place
    * (same id and compositions; route and epoch written in ONE snapshot; its stack entry pushed), and arms the
@@ -475,6 +485,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val revealed = reveal?.isRevealing(entry.nav.id) == true
     Snapshot.withMutableSnapshot {
       prepared.remove(entry)
+      entry.tell() // a bind is read by the content at once
       entry.route = kind.match(route)
       entry.epoch++
       entry.visitShows = if (revealed) 0 else 1
@@ -504,7 +515,13 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       dispose(entry, KeliverNavDropReason.NotKept)
       return
     }
+    // A composition whose dispatcher is still ARMED at the hold has not applied its bind recomposition: the visit
+    // ran nothing in it (what is queued never started and is not a leak), so its part of the record is empty.
+    val visited = entry.compositions.filter { !it.held.armed }
     Snapshot.withMutableSnapshot {
+      // The content is told of the park in the next frame (KindEntry.untold), so the back's frame composes the list only. Not
+      // where the content has not composed the bind: keeping the bound values would compose a screen nobody saw.
+      if (visited.size == entry.compositions.size) entry.holdContent()
       entry.route = null
       entry.epoch++
       entry.visitShows = 0 // the shell is shown by nobody
@@ -513,9 +530,6 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
       entry.phase = KindPhase.Parked
       prepared.add(entry)
     }
-    // A composition whose dispatcher is still ARMED at the hold has not applied its bind recomposition: the visit
-    // ran nothing in it (what is queued never started and is not a leak), so its part of the record is empty.
-    val visited = entry.compositions.filter { !it.held.armed }
     entry.holdAll()
     entry.parkRecord = ParkRecord(visited.map { it.effectsRoot })
     entry.parkReported.clear()

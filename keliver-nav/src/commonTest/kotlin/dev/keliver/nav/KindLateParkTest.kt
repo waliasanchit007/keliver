@@ -1,0 +1,145 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(ExperimentalKeliverNavApi::class)
+
+package dev.keliver.nav
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+/**
+ * A popped entry that is kept is told so one frame after the pop: the back's frame composes the list only, and the content
+ * composes the shell in the next one.
+ */
+class KindLateParkTest {
+  /** What the content composed, one line per composition. */
+  private val composed = mutableListOf<String>()
+
+  private fun TestScope.rig(other: () -> Int = { 0 }): KindRig {
+    lateinit var rig: KindRig
+    rig = KindRig(this) { route ->
+      composed += "profile:${route?.id} other=${other()}"
+      Leaf("profile:${route?.id}")
+      LaunchedEffect(route) {
+        rig.probe += "run ${route?.id}"
+        awaitCancellation()
+      }
+      LaunchedOnceShown(route?.id) { rig.probe += "shown ${route?.id}" }
+    }
+    return rig
+  }
+
+  private fun KindRig.open(id: Int) {
+    prepare()
+    nav.navigate(KRoute.Profile(id))
+    h.settle()
+    composed.clear()
+  }
+
+  private fun KindRig.dropped(): List<String> = recorded.events.filter { it.startsWith("dropped") }
+
+  @Test
+  fun theBacksFrameDoesNotComposeThePoppedContent() = runTest {
+    val r = rig()
+    try {
+      r.open(7)
+      r.nav.pop()
+      r.h.frame()
+      // The entry is declared Prepared at its new epoch at once; the content is still the old epoch's, so no host draws it.
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P3][epoch(2)[profile:7]]]]", r.dump)
+      assertEquals(emptyList(), composed, "the back's frame composed the content")
+      // The next frame tells the content; its own recomposer composes it in the one after.
+      r.h.frame()
+      r.h.frame()
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P3][epoch(3)[profile:null]]]]", r.dump)
+      assertEquals(listOf("profile:null other=0"), composed)
+      r.h.settle()
+      assertEquals(listOf("run 7", "shown 7"), r.probe.log, "nothing of the visit ran again, and nothing of the shell")
+      assertEquals(1, r.nav.kindController.parks)
+      assertEquals(0, r.nav.kindController.leakedParks)
+      assertEquals(emptyList(), r.dropped())
+      assertEquals(0, r.nav.kindController.preparedRecompositions())
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aContentThatRecomposesForItsOwnStateBeforeItIsToldStillSeesTheVisit() = runTest {
+    var other by mutableStateOf(0)
+    val r = rig(other = { other })
+    try {
+      r.open(7)
+      r.nav.pop()
+      other = 1
+      r.h.frame()
+      assertEquals(listOf("profile:7 other=1"), composed, "the old route: the park is not composed yet")
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P3][epoch(2)[profile:7]]]]", r.dump)
+      r.h.settle()
+      assertEquals("root[stack[entry[S1][epoch(1)[home]],entry[P3][epoch(3)[profile:null]]]]", r.dump)
+      assertEquals(listOf("run 7", "shown 7"), r.probe.log, "no effect of the visit started again")
+      assertEquals(0, r.nav.kindController.leakedParks)
+      assertEquals(1, r.nav.kindController.prepared.size)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aTapOnTheSameRowBeforeTheContentIsToldComposesFresh() = runTest {
+    // As a tap in the pop's own task always did: the park has not composed, so the entry is not bound again.
+    val r = rig()
+    try {
+      r.open(7)
+      r.nav.pop()
+      r.h.frame()
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals(1, r.dropped().count { it.startsWith("dropped profile Tap") }, "${r.dropped()}")
+      assertTrue(r.dump.endsWith("[epoch(1)[profile:7]]]]"), r.dump)
+      assertEquals(0, r.nav.kindController.prepared.size)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun theNextTapAfterTheContentIsToldBindsTheKeptEntry() = runTest {
+    val r = rig()
+    try {
+      r.open(7)
+      r.nav.pop()
+      r.h.frame()
+      r.h.frame()
+      r.h.frame()
+      r.nav.navigate(KRoute.Profile(8))
+      r.h.settle()
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S4][epoch(4)[profile:8]]]]", r.dump)
+      assertEquals(listOf("run 7", "shown 7", "run 8", "shown 8"), r.probe.log)
+      assertEquals(emptyList(), r.dropped())
+    } finally {
+      r.close()
+    }
+  }
+}

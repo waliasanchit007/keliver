@@ -271,6 +271,50 @@ class KindEntryEpochTest {
     }
   }
 
+  // The content is told of a park one frame after the pop. In that frame and until it, whichever recomposer runs first,
+  // the entry is Pending: declared at the new epoch over content of the old one.
+
+  @Test
+  fun aParkIsToldToTheContentAFrameLateWithTheMainRecomposerFirst() = lateParkIsNeverDrawn(mainFirst = true)
+
+  @Test
+  fun aParkIsToldToTheContentAFrameLateWithTheEntrysRecomposerFirst() = lateParkIsNeverDrawn(mainFirst = false)
+
+  private fun lateParkIsNeverDrawn(mainFirst: Boolean) = runComposeUiTest {
+    val r = Rig()
+    try {
+      r.start(this)
+      r.nav.navigate(Route.Detail(7))
+      r.sync(this)
+      val entry = r.entries().single { it.state == ENTRY_STATE_SHOWN }
+      r.nav.pop()
+      val clocks = listOf(r.host.mainClock, r.host.entryClocks.single()).let { if (mainFirst) it else it.reversed() }
+      // The back's frame.
+      clocks.forEach {
+        r.host.pump(it)
+        waitForIdle()
+      }
+      assertEquals(ENTRY_STATE_PREPARED to 3, entry.state to entry.epoch)
+      assertEquals(2, entry.contentEpoch, "the content was not composed in the back's frame")
+      assertDrawn("list")
+      assertNoNode("detail 7", "detail null")
+      // The next one tells the content, and the one after it composes it at the latest.
+      repeat(2) {
+        clocks.forEach {
+          r.host.pump(it)
+          waitForIdle()
+        }
+        assertDrawn("list")
+        assertNoNode("detail 7", "detail null")
+      }
+      assertEquals(3, entry.contentEpoch)
+      assertDrawn("list")
+      assertNoNode("detail 7", "detail null")
+    } finally {
+      r.host.close()
+    }
+  }
+
   @Test
   fun aBoundSimpleKindKeepsItsPreparedHostNodes() = runComposeUiTest {
     // I4b: binding is a property update on the nodes the entry already has.

@@ -131,19 +131,21 @@ internal fun <R : Any> KindContent(
   env: KindEnv,
   composition: EntryComposition,
 ) {
-  val epoch = entry.epoch
-  val route = entry.route
+  // What the content reads lags a park by one frame (KindEntry.untold), so the back's frame composes the list only.
+  val epoch = entry.contentVisit.value
+  val route = entry.contentRoute.value
   val context = entry.locals
   val who = remember { Any() }
   SideEffect { composition.held.releaseIfArmed() }
-  if (entry.parkPending) SideEffect { controller.parkComposed(entry, who) }
+  // `route == null`: a composition before the content is told (it recomposed for some other state) has not composed the park.
+  if (entry.parkPending && route == null) SideEffect { controller.parkComposed(entry, who) }
   env.frame.EntryContent {
     env.stateHolder.SaveableStateProvider(entry.nav.id) {
       val body: @Composable () -> Unit = {
         // A kind's shows are counted per VISIT, and its show effects belong to the visit (S4).
         CompositionLocalProvider(
-          LocalKeliverNavEntryShows provides entry.visitShowsState,
-          LocalKeliverNavEntryVisit provides entry.epochState,
+          LocalKeliverNavEntryShows provides entry.contentShows,
+          LocalKeliverNavEntryVisit provides entry.contentVisit,
         ) {
           // The screen's name is announced when the bound content goes live (B4e): only while a route is bound, never on the shell
           // or a parked entry (their route is null), so it is never read for them. Read here, so a title that changes is observed.
@@ -181,6 +183,11 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
         if (!ran) snapshotFlow { controller.gateOpen() }.first { it }
       }
     }
+  }
+  // A park is told to the content in the frame AFTER the pop's. The effect starts once the composition of the pop's frame
+  // has applied, and `withFrameNanos` then waits for the next one, whichever of the entry's and this recomposer runs first.
+  if (controller.hasUntold()) {
+    LaunchedEffect(controller) { withFrameNanos { controller.tellParks() } }
   }
   // B3: under the idle policy, the gate's timer, its view of what changed in the guest, and preparing again. Nothing here
   // asks for a frame: each part waits on snapshot state.
