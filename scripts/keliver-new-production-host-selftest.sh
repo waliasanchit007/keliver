@@ -248,10 +248,24 @@ grep -q 'data object Loading : KeliverHostState' "$M" && grep -q 'data class Una
   && ! grep -q 'KeliverHostState.Message' "$M" "$S" && ! grep -q 'mutableState.value = KeliverHostState.Message' "$M" \
   && grep -q 'onUnavailable: ((KeliverHostState.Unavailable) -> Unit)? = null' "$S" && grep -q 'if (host.state.value == s) latest?.invoke(s)' "$S" \
   && grep -q 'BuildConfig.DEBUG && (this.context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0' "$M" \
-  && ! grep -q 'BuildConfig.DEBUG' "$S" && grep -q 'if (host.showsDeveloperText) MessageScreen(state.title, state.message)' "$S" \
+  && ! grep -q 'BuildConfig.DEBUG' "$S" && grep -q 'if (host.showsDeveloperText) MessageScreen(state.title, state.message, tryAgain)' "$S" \
   && grep -q 'var onUnavailable: ((KeliverHostState.Unavailable) -> Unit)? by mutableStateOf(null)' "$S" \
   && ok "host kit: state is Loading, Unavailable(outcome, reason, …) or Running; KeliverScreen/KeliverView call onUnavailable; a release build shows no host text" \
   || bad "host kit: the typed state, the onUnavailable hook or the release text policy is not wired"
+# The first start, when the server cannot be reached at once: with nothing cached, a lookup request
+# that got no answer is asked again within the lookup's budget (StartPolicy.kt's lookupAgainAfter,
+# tested in StartPolicyTest); "No bundle" is looked up again when a screen comes back to the front,
+# and the default unavailable screen offers Try again for it (and only for it).
+grep -q 'nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sleep(it) }, { noActiveNetwork() }, { lookupStalled(it) },' "$M" \
+  && grep -q 'onIndex = { recordStartOverride(prefs, cacheName, it) }, nothingCached = lastGood == null && back == null)' "$M" \
+  && grep -q 'onIndex = { recordStartOverride(s.lookup.prefs, s.lookup.cacheName, it) })' "$M" \
+  && [ "$(grep -c 'facts) { recordStartOverride' "$M")" = 0 ] \
+  && grep -q 'lookupAgainAfter(nothingCached, deadline - now(), askedAgain = asked - 1) ?: throw e' "${M%/*}/StartPolicy.kt" \
+  && grep -A6 '^  fun screenShown() {' "$M" | grep -q '(mutableState.value as? KeliverHostState.Unavailable)?.outcome == "no-bundle") start()' \
+  && grep -q 'val tryAgain = if (state.outcome == "no-bundle") ({ host.start() }) else null' "$S" \
+  && grep -q 'TextButton(onClick = tryAgain) { Text(text = "Try again") }' "$S" \
+  && ok "first start: nothing cached, the lookup asks again within its budget; No bundle retries on return to the front and on Try again" \
+  || bad "first start: the lookup's second ask, the return-to-front retry or Try again is not wired"
 # Host kit K1, screen-failed: code that throws while a screen shows it is reported, and that
 # screen draws its unavailable slot and calls its onUnavailable (Treehouse's crashed widget).
 grep -q 'dynamicContentWidgetFactory = failureWidgets' "${M%/*}/KeliverScreen.kt" \
