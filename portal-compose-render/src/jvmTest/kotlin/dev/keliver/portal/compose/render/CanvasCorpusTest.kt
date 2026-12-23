@@ -417,6 +417,7 @@ class CanvasCorpusTest {
     // MS4-51b (PR #523): + 1 hand sample (PerFrameTriplePanel, per-frame lambdas: RawCode).
     // Review of #576: + 4 samples (the brush modifiers' defaults and explicit ones): the canvas reads a kept static `Brush.…Gradient(…)` (BrushSource)
     // and draws it, so all four draw and equal (246 -> 250), 626 samples. The exemptions are keyed by the sample's id, which does not shift.
-    const val EXPECTED_TOTALS = "626 samples: {K11 event=1, RawCode=294, drawn and equal=250, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    // U76: + the four TextFieldValue hand samples (M3ValueFields, M3PhoneField, M3MentionField, M3SelectAllOnFocus), each RawCode (a `var by remember`): 630.
+    const val EXPECTED_TOTALS = "630 samples: {K11 event=1, RawCode=298, drawn and equal=250, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
   }
 }
