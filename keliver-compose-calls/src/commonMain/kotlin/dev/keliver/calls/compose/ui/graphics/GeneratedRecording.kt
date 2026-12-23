@@ -354,12 +354,12 @@ public class RecordingGraphicsLayerScope(override val stack: dev.keliver.calls.r
   override var ambientShadowColor: dev.keliver.compose.ui.graphics.Color
     get() = error("not readable")
     set(value) {
-      recordConverted(854, { kotlinx.serialization.json.buildJsonObject { put("ambientShadowColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(value)) } }, null)
+      recordConverted(854, { kotlinx.serialization.json.buildJsonObject { put("ambientShadowColor", dev.keliver.calls.runtime.colorWire(value)) } }, null)
     }
   override var spotShadowColor: dev.keliver.compose.ui.graphics.Color
     get() = error("not readable")
     set(value) {
-      recordConverted(855, { kotlinx.serialization.json.buildJsonObject { put("spotShadowColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(value)) } }, null)
+      recordConverted(855, { kotlinx.serialization.json.buildJsonObject { put("spotShadowColor", dev.keliver.calls.runtime.colorWire(value)) } }, null)
     }
   override var rotationX: kotlin.Float
     get() = error("not readable")

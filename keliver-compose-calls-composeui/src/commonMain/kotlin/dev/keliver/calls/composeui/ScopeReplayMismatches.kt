@@ -15,6 +15,8 @@
  */
 package dev.keliver.calls.composeui
 
+import kotlinx.serialization.json.JsonElement
+
 /**
  * Where a replay reports a command it does not know (MS4-22, M1): a guest built against a newer `values`
  * lock can send a scope command an older host has no tag for. The replay runs in the draw or layer phase
@@ -31,6 +33,28 @@ public object ScopeReplayMismatches {
   public val skipped: Set<String> get() = seen.toSet()
 
   public fun reset(): Unit = seen.clear()
+
+  /**
+   * Replays one recorded command with [step], never throwing in the host's draw pass: a command this host cannot decode (bytes a newer or
+   * a faulty guest wrote, a value of a wrong shape, a theme reference the draw phase cannot resolve) is left out, reported once per
+   * scope, tag and kind of error, and the rest of the block is drawn. Nested blocks replay through the same loops, so a failure inside one
+   * leaves out that command only. Only `Exception`s are caught (a cancellation or an out-of-memory is not this host's to swallow).
+   */
+  public inline fun guarded(scope: String, command: JsonElement, step: (JsonElement) -> Unit) {
+    try {
+      step(command)
+    } catch (e: Exception) {
+      undecodable(scope, command, e)
+    }
+  }
+
+  /** Reports a command [guarded] left out; public only because [guarded] is inline. */
+  public fun undecodable(scope: String, command: JsonElement, e: Exception) {
+    val tag = (command as? kotlinx.serialization.json.JsonObject)?.get("c")?.toString() ?: "?"
+    if (seen.add("$scope:$tag:${e::class.simpleName}")) {
+      sink("a recorded $scope command $tag could not be decoded (${e::class.simpleName}: ${e.message?.take(120)}); left out, the rest is drawn")
+    }
+  }
 
   /** A command [tag] of [scope] that this host does not know: skipped, and reported once. */
   public fun unknownCommand(scope: String, tag: Int) {

@@ -45,6 +45,7 @@ import dev.keliver.compose.ui.graphics.BlendMode
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.BrushCodec
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.graphics.ColorFilter
 import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.PathEffectCodec
@@ -167,7 +168,24 @@ internal fun strokeJoinWire(v: StrokeJoin): JsonElement = once(strokeJoinJson, v
 private var lastBrush: Pair<Brush, JsonElement>? = null
 private var lastStroke: Pair<Stroke, JsonElement>? = null
 
-internal fun colorFilterWire(v: ColorFilter): JsonElement = ColorFilterRecord.tint(v.color, blendModeRecord(v.blendMode)).call.toJson()
+/**
+ * A colour in a recorded draw, layer or semantics call, as the host can replay it. The host decodes a literal colour only (the draw runs
+ * in its draw phase, where a theme is not read), so a theme colour (`MaterialTheme.colorScheme.primary`, `LocalContentColor.current`) is
+ * resolved here from the theme snapshot the host sent: a state read, so a block that converts one is recorded again when the theme
+ * changes. A reference's alpha replaces the theme colour's own when it is not 1 (as the host's `Color.toCompose` does for a modifier). A
+ * name the snapshot lacks (a `*Defaults` colour, which only the host can evaluate) is refused, never drawn as transparent.
+ */
+internal fun resolved(c: Color): Color {
+  val name = c.referenceName ?: return c
+  val argb = c.themeArgbOrNull()
+    ?: refuse("the theme colour `$name`", "the host's theme snapshot has no value for it (a `*Defaults` colour, or a host older than the name); use a literal colour or a colorScheme colour")
+  val a = if (c.alpha == 1f) ((argb ushr 24) and 0xFF) / 255f else c.alpha
+  return Color(red = ((argb shr 16) and 0xFF) / 255f, green = ((argb shr 8) and 0xFF) / 255f, blue = (argb and 0xFF) / 255f, alpha = a)
+}
+
+internal fun colorWire(c: Color): JsonElement = ColorCodec.toJson(resolved(c))
+
+internal fun colorFilterWire(v: ColorFilter): JsonElement = ColorFilterRecord.tint(resolved(v.color), blendModeRecord(v.blendMode)).call.toJson()
 
 internal fun drawStyleWire(v: DrawStyle): JsonElement = when (v) {
   Fill -> refuse("the draw style Fill", "it is Compose's default: leave `style` out") // never sent: see below
@@ -182,30 +200,38 @@ private fun pathEffectRecord(v: PathEffect): PathEffectRecord {
   return when (p.kind) {
     "corner" -> PathEffectRecord.cornerPathEffect(p.radius)
     "chain" -> PathEffectRecord.chainPathEffect(pathEffectRecord(p.outer!!), pathEffectRecord(p.inner!!))
-    else -> refuse("a dashPathEffect (${p.intervals}, phase ${p.phase})", "the recorded calls have no form for a dash yet (its FloatArray does not cross); cornerPathEffect and chainPathEffect do")
+    else -> refuse("a dashPathEffect","the recorded calls have no form for a dash yet (its FloatArray does not cross); cornerPathEffect and chainPathEffect do")
   }
 }
 
-internal fun brushWire(v: Brush): JsonElement = lastBrush?.takeIf { it.first === v }?.second ?: brushRecord(v).call.toJson().also { lastBrush = v to it }
+// A brush with a theme colour is never cached: a cache hit would skip the state read of the theme (see `resolved`), so the block would not be
+// recorded again when the theme changes.
+internal fun brushWire(v: Brush): JsonElement {
+  lastBrush?.takeIf { it.first === v }?.let { return it.second }
+  val json = brushRecord(v).call.toJson()
+  if (BrushCodec.parts(v).colors.none { it.isReference }) lastBrush = v to json
+  return json
+}
 
 private fun brushRecord(v: Brush): BrushRecord {
   val p = BrushCodec.parts(v)
   fun at(i: Int): Float = p.points.getOrNull(i) ?: Float.POSITIVE_INFINITY
   fun point(): Offset? = if (p.points.size < 2 || p.points[0] == null || p.points[1] == null) null else Offset(p.points[0]!!, p.points[1]!!)
   val tile = tileModeRecord(p.tileMode)
-  val stops = p.stops?.let { s -> s.zip(p.colors) }
+  val colors = p.colors.map(::resolved)
+  val stops = p.stops?.let { s -> s.zip(colors) }
   return when (p.kind) {
-    "s" -> SolidColorRecord(p.colors.single())
+    "s" -> SolidColorRecord(colors.single())
     "l" -> {
       val start = Offset(p.points[0] ?: Float.POSITIVE_INFINITY, p.points[1] ?: Float.POSITIVE_INFINITY)
       val end = Offset(at(2), at(3))
-      if (stops == null) BrushRecord.linearGradient(p.colors, start, end, tile) else BrushRecord.linearGradient(*stops.toTypedArray(), start = start, end = end, tileMode = tile)
+      if (stops == null) BrushRecord.linearGradient(colors, start, end, tile) else BrushRecord.linearGradient(*stops.toTypedArray(), start = start, end = end, tileMode = tile)
     }
     "r" -> {
       val radius = p.radius
-      if (stops == null) BrushRecord.radialGradient(p.colors, point(), radius, tile) else BrushRecord.radialGradient(*stops.toTypedArray(), center = point(), radius = radius, tileMode = tile)
+      if (stops == null) BrushRecord.radialGradient(colors, point(), radius, tile) else BrushRecord.radialGradient(*stops.toTypedArray(), center = point(), radius = radius, tileMode = tile)
     }
-    "w" -> if (stops == null) BrushRecord.sweepGradient(p.colors, point()) else BrushRecord.sweepGradient(*stops.toTypedArray(), center = point())
+    "w" -> if (stops == null) BrushRecord.sweepGradient(colors, point()) else BrushRecord.sweepGradient(*stops.toTypedArray(), center = point())
     else -> refuse("a brush of kind '${p.kind}'", "it is not a solid colour or a gradient")
   }
 }
@@ -295,7 +321,7 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
     refuse("a TextStyle that sets ${unsupported.joinToString()}", "the recorded call carries color, brush, alpha, fontSize, fontWeight, fontStyle, letterSpacing, background, textDecoration, textAlign and lineHeight only")
   }
   val brush = v.brush
-  val background = v.background.takeIf { it != Color.Unspecified }
+  val background = v.background.takeIf { it != Color.Unspecified }?.let(::resolved)
   val common = Triple(textUnit(v.fontSize), v.fontWeight?.let { FontWeightRecord(it.weight) }, v.fontStyle?.let(::fontStyleRecord))
   return if (brush != null) {
     TextStyleRecord(
@@ -312,7 +338,7 @@ private fun textStyleRecord(v: TextStyle): TextStyleRecord {
     )
   } else {
     TextStyleRecord(
-      color = v.color.takeIf { it != Color.Unspecified },
+      color = v.color.takeIf { it != Color.Unspecified }?.let(::resolved),
       fontSize = common.first,
       fontWeight = common.second,
       fontStyle = common.third,

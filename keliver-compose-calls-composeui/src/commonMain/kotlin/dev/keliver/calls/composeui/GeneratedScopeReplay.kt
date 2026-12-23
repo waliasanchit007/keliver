@@ -65,7 +65,7 @@ import kotlinx.serialization.json.long
 
 /** Replays a guest's recorded `Path` commands on the real scope, in order (MS4-22, G3). */
 public fun androidx.compose.ui.graphics.Path.replayPath(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
-  for (c in commands) replayPathStep(c.jsonObject, textMeasurer)
+  for (c in commands) ScopeReplayMismatches.guarded("Path", c) { replayPathStep(it.jsonObject, textMeasurer) }
 }
 
 internal fun androidx.compose.ui.graphics.Path.replayPathStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
@@ -190,7 +190,7 @@ internal fun decodePath(j: JsonElement): androidx.compose.ui.graphics.Path = and
 
 /** Replays a guest's recorded `DrawTransform` commands on the real scope, in order (MS4-22, G3). */
 public fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTransform(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
-  for (c in commands) replayDrawTransformStep(c.jsonObject, textMeasurer)
+  for (c in commands) ScopeReplayMismatches.guarded("DrawTransform", c) { replayDrawTransformStep(it.jsonObject, textMeasurer) }
 }
 
 internal fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTransformStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
@@ -251,7 +251,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTran
 
 /** Replays a guest's recorded `DrawScope` commands on the real scope, in order (MS4-22, G3). */
 public fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScope(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
-  for (c in commands) replayDrawScopeStep(c.jsonObject, textMeasurer)
+  for (c in commands) ScopeReplayMismatches.guarded("DrawScope", c) { replayDrawScopeStep(it.jsonObject, textMeasurer) }
 }
 
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
@@ -567,7 +567,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
 
 /** Replays a guest's recorded `GraphicsLayerScope` commands on the real scope, in order (MS4-22, G3). */
 public fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayerScope(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
-  for (c in commands) replayGraphicsLayerScopeStep(c.jsonObject, textMeasurer)
+  for (c in commands) ScopeReplayMismatches.guarded("GraphicsLayerScope", c) { replayGraphicsLayerScopeStep(it.jsonObject, textMeasurer) }
 }
 
 internal fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayerScopeStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
@@ -600,7 +600,7 @@ internal fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayer
 
 /** Replays a guest's recorded `SemanticsPropertyReceiver` commands on the real scope, in order (MS4-22, G3). */
 public fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.replaySemanticsPropertyReceiver(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
-  for (c in commands) replaySemanticsPropertyReceiverStep(c.jsonObject, textMeasurer)
+  for (c in commands) ScopeReplayMismatches.guarded("SemanticsPropertyReceiver", c) { replaySemanticsPropertyReceiverStep(it.jsonObject, textMeasurer) }
 }
 
 internal fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.replaySemanticsPropertyReceiverStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
@@ -672,7 +672,7 @@ internal fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.replaySeman
 
 /** Replays a guest's recorded `ContentDrawScope` commands on the real scope, in order (MS4-22, G3). */
 public fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScope(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
-  for (c in commands) replayContentDrawScopeStep(c.jsonObject, textMeasurer)
+  for (c in commands) ScopeReplayMismatches.guarded("ContentDrawScope", c) { replayContentDrawScopeStep(it.jsonObject, textMeasurer) }
 }
 
 internal fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScopeOwn(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null): Boolean {
