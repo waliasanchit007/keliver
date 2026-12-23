@@ -167,6 +167,23 @@ class HostFeaturesTemplateTest {
     assertFalse(bad("""NSLog("a literal")"""))
   }
 
+  /**
+   * A5 review: the cached first frame's host lines (`cachedFrame: <event>`) are a Debug build's only (docs/DEVICE_HOST.md: "A release build
+   * logs nothing"). Over the template's sources and patches: a line that writes one names the build gate on the same line, `BuildConfig.DEBUG`
+   * (Android) or `Platform.isDebugBinary` (iOS).
+   */
+  @Test
+  fun everyCachedFrameLogLineOfATemplateIsGatedOnADebugBuild() {
+    val lines = templates.walkTopDown().onEnter { it.name != "build" }
+      .filter { it.isFile && (it.extension == "kt" || it.extension == "edits" || it.extension == "kts") }
+      .flatMap { file -> file.readLines().filter { """"cachedFrame:""" in it }.map { "${file.path}: ${it.trim()}" } }.toList()
+    assertTrue(lines.size >= 2, "the walk found ${lines.size} cachedFrame log lines (Android and iOS)")
+    fun gated(line: String) = "BuildConfig.DEBUG" in line || "Platform.isDebugBinary" in line
+    assertEquals(emptyList(), lines.filterNot(::gated), "a cachedFrame log line outside a Debug gate")
+    assertFalse(gated("""{ log("cachedFrame: ${'$'}it") }"""))
+    assertTrue(gated("""{ if (kotlin.native.Platform.isDebugBinary) log("cachedFrame: ${'$'}it") }"""))
+  }
+
   /** As a host declaring `keliver.nav.reveal@1` without `keliver.nav.retainedContainer@2` would (design 3.2). */
   @Test
   fun everyFeatureALineDeclaresHasWhatItRequires() {

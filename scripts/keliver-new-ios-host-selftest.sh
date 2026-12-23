@@ -789,7 +789,7 @@ KF="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt"
 # screen's frame and the route; every one a no-op while HostFeatures.cachedFrames is off. The 0.4 line's file is byte for byte (below).
 MV="${KF%/*}/MainViewController.kt"
 [ -n "$PH" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$MV" \
-  && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = cachedBelowFloor($' "$MV" \
+  && grep -q 'KeliverCachedFrames.startChosen($' "$MV" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor($' "$MV" && grep -q 'if (kotlin.native.Platform.isDebugBinary) log("cachedFrame: $it")' "$MV" \
   && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$MV" \
   && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$MV" \
   && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$MV" \

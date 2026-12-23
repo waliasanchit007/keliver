@@ -822,7 +822,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   # (L2, below).
   KH="${KF%/*}/KeliverHost.kt"; KS="${KF%/*}/KeliverScreen.kt"
   [ -n "$PHL" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$KH" \
-    && grep -q 'KeliverCachedFrames.startChosen($' "$KH" && grep -q 'belowFloor = cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),' "$KH" \
+    && grep -q 'KeliverCachedFrames.startChosen($' "$KH" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),' "$KH" \
     && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$KH" \
     && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$KH" \
     && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$KH" \

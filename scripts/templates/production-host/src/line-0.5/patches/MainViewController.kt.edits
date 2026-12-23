@@ -105,7 +105,7 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
         defaults.stringForKey(lastGoodModuleDigestKey(trust)),
       )
     },
-    { Keliver.anyScreenShown() }, { log("cachedFrame: $it") },
+    { Keliver.anyScreenShown() }, { if (kotlin.native.Platform.isDebugBinary) log("cachedFrame: $it") },
   )
   // Read when each manifest arrives, not once here: a restart after a crash must
   // see a floor raised since the host started.
@@ -119,7 +119,8 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
   // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
   KeliverCachedFrames.startChosen(
     choice.mode.wireName, crashRollback = rollbackWhy != null,
-    belowFloor = cachedBelowFloor(
+    // With the switch off the preferences are not read at all.
+    belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(
       NSUserDefaults.standardUserDefaults.let { if (it.objectForKey(lastGoodSequenceKey(trust)) != null) it.integerForKey(lastGoodSequenceKey(trust)) else null },
       floor(),
     ),
