@@ -10,6 +10,10 @@ open annotation class dev.keliver.compose.animation.core/KeliverGuestClockedAnim
     constructor <init>() // dev.keliver.compose.animation.core/KeliverGuestClockedAnimation.<init>|<init>(){}[0]
 }
 
+open annotation class dev.keliver.compose.foundation/ExperimentalFoundationApi : kotlin/Annotation { // dev.keliver.compose.foundation/ExperimentalFoundationApi|null[0]
+    constructor <init>() // dev.keliver.compose.foundation/ExperimentalFoundationApi.<init>|<init>(){}[0]
+}
+
 open annotation class dev.keliver.compose.material3/ExperimentalMaterial3Api : kotlin/Annotation { // dev.keliver.compose.material3/ExperimentalMaterial3Api|null[0]
     constructor <init>() // dev.keliver.compose.material3/ExperimentalMaterial3Api.<init>|<init>(){}[0]
 }
@@ -956,7 +960,7 @@ final class dev.keliver.compose.foundation.shape/RoundedCornerShape : dev.kelive
     final fun toString(): kotlin/String // dev.keliver.compose.foundation.shape/RoundedCornerShape.toString|toString(){}[0]
 }
 
-final class dev.keliver.compose.foundation.text.input/TextFieldBuffer { // dev.keliver.compose.foundation.text.input/TextFieldBuffer|null[0]
+final class dev.keliver.compose.foundation.text.input/TextFieldBuffer : kotlin.text/Appendable { // dev.keliver.compose.foundation.text.input/TextFieldBuffer|null[0]
     final val hasSelection // dev.keliver.compose.foundation.text.input/TextFieldBuffer.hasSelection|{}hasSelection[0]
         final fun <get-hasSelection>(): kotlin/Boolean // dev.keliver.compose.foundation.text.input/TextFieldBuffer.hasSelection.<get-hasSelection>|<get-hasSelection>(){}[0]
     final val length // dev.keliver.compose.foundation.text.input/TextFieldBuffer.length|{}length[0]
@@ -970,15 +974,14 @@ final class dev.keliver.compose.foundation.text.input/TextFieldBuffer { // dev.k
         final fun <get-selection>(): dev.keliver.compose.ui.text/TextRange // dev.keliver.compose.foundation.text.input/TextFieldBuffer.selection.<get-selection>|<get-selection>(){}[0]
         final fun <set-selection>(dev.keliver.compose.ui.text/TextRange) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.selection.<set-selection>|<set-selection>(dev.keliver.compose.ui.text.TextRange){}[0]
 
-    final fun append(kotlin/Char) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.append|append(kotlin.Char){}[0]
-    final fun append(kotlin/CharSequence?) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.append|append(kotlin.CharSequence?){}[0]
-    final fun append(kotlin/CharSequence?, kotlin/Int, kotlin/Int) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.append|append(kotlin.CharSequence?;kotlin.Int;kotlin.Int){}[0]
+    final fun append(kotlin/Char): kotlin.text/Appendable // dev.keliver.compose.foundation.text.input/TextFieldBuffer.append|append(kotlin.Char){}[0]
+    final fun append(kotlin/CharSequence?): kotlin.text/Appendable // dev.keliver.compose.foundation.text.input/TextFieldBuffer.append|append(kotlin.CharSequence?){}[0]
+    final fun append(kotlin/CharSequence?, kotlin/Int, kotlin/Int): kotlin.text/Appendable // dev.keliver.compose.foundation.text.input/TextFieldBuffer.append|append(kotlin.CharSequence?;kotlin.Int;kotlin.Int){}[0]
     final fun asCharSequence(): kotlin/CharSequence // dev.keliver.compose.foundation.text.input/TextFieldBuffer.asCharSequence|asCharSequence(){}[0]
     final fun charAt(kotlin/Int): kotlin/Char // dev.keliver.compose.foundation.text.input/TextFieldBuffer.charAt|charAt(kotlin.Int){}[0]
     final fun placeCursorAfterCharAt(kotlin/Int) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.placeCursorAfterCharAt|placeCursorAfterCharAt(kotlin.Int){}[0]
     final fun placeCursorBeforeCharAt(kotlin/Int) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.placeCursorBeforeCharAt|placeCursorBeforeCharAt(kotlin.Int){}[0]
     final fun replace(kotlin/Int, kotlin/Int, kotlin/CharSequence) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.replace|replace(kotlin.Int;kotlin.Int;kotlin.CharSequence){}[0]
-    final fun replace(kotlin/Int, kotlin/Int, kotlin/CharSequence, kotlin/Int, kotlin/Int) // dev.keliver.compose.foundation.text.input/TextFieldBuffer.replace|replace(kotlin.Int;kotlin.Int;kotlin.CharSequence;kotlin.Int;kotlin.Int){}[0]
     final fun revertAllChanges() // dev.keliver.compose.foundation.text.input/TextFieldBuffer.revertAllChanges|revertAllChanges(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.foundation.text.input/TextFieldBuffer.toString|toString(){}[0]
 }
@@ -996,8 +999,12 @@ final class dev.keliver.compose.foundation.text.input/TextFieldState { // dev.ke
     final val wire // dev.keliver.compose.foundation.text.input/TextFieldState.wire|{}wire[0]
         final fun <get-wire>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.foundation.text.input/TextFieldState.wire.<get-wire>|<get-wire>(){}[0]
 
-    final fun edit(kotlin/Function1<dev.keliver.compose.foundation.text.input/TextFieldBuffer, kotlin/Unit>) // dev.keliver.compose.foundation.text.input/TextFieldState.edit|edit(kotlin.Function1<dev.keliver.compose.foundation.text.input.TextFieldBuffer,kotlin.Unit>){}[0]
+    final fun commitEdit(dev.keliver.compose.foundation.text.input/TextFieldBuffer) // dev.keliver.compose.foundation.text.input/TextFieldState.commitEdit|commitEdit(dev.keliver.compose.foundation.text.input.TextFieldBuffer){}[0]
+    final fun finishEditing() // dev.keliver.compose.foundation.text.input/TextFieldState.finishEditing|finishEditing(){}[0]
     final fun onHostReport(dev.keliver.compose.remote/RemoteReport) // dev.keliver.compose.foundation.text.input/TextFieldState.onHostReport|onHostReport(dev.keliver.compose.remote.RemoteReport){}[0]
+    final fun startEdit(): dev.keliver.compose.foundation.text.input/TextFieldBuffer // dev.keliver.compose.foundation.text.input/TextFieldState.startEdit|startEdit(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.foundation.text.input/TextFieldState.toString|toString(){}[0]
+    final inline fun edit(kotlin/Function1<dev.keliver.compose.foundation.text.input/TextFieldBuffer, kotlin/Unit>) // dev.keliver.compose.foundation.text.input/TextFieldState.edit|edit(kotlin.Function1<dev.keliver.compose.foundation.text.input.TextFieldBuffer,kotlin.Unit>){}[0]
 }
 
 final class dev.keliver.compose.foundation/BorderStroke { // dev.keliver.compose.foundation/BorderStroke|null[0]
