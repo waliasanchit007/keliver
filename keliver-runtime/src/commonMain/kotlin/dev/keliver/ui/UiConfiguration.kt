@@ -70,6 +70,13 @@ public class UiConfiguration(
    * Null from a host without `keliver.themeSnapshot@1`.
    */
   public val theme: ThemeSnapshot? = null,
+  /**
+   * The host's font scale: `LocalDensity.current.fontScale` (the user's text size setting; 1 is the default size). It
+   * makes the guest's `LocalDensity.current.fontScale` and the `sp` conversions (`TextUnit.toPx()`, `Dp.toSp()`) the host's,
+   * as `density` does for `dp`. A host that does not send it (one built before this field) leaves 1.0, which is the
+   * default size, and a guest built before it never reads it.
+   */
+  public val fontScale: Double = 1.0,
 ) {
   public fun copy(
     darkMode: Boolean = this.darkMode,
@@ -79,6 +86,7 @@ public class UiConfiguration(
     density: Double = this.density,
     layoutDirection: LayoutDirection = this.layoutDirection,
     theme: ThemeSnapshot? = this.theme,
+    fontScale: Double = this.fontScale,
   ): UiConfiguration = UiConfiguration(
     darkMode = darkMode,
     safeAreaInsets = safeAreaInsets,
@@ -87,6 +95,41 @@ public class UiConfiguration(
     density = density,
     layoutDirection = layoutDirection,
     theme = theme,
+    fontScale = fontScale,
+  )
+
+  /**
+   * The constructor of 0.4.1, before [theme] and [fontScale] existed. Hidden from source, kept in the binary so that a host
+   * compiled against 0.4.1 still links.
+   */
+  @Deprecated("Binary compatibility with 0.4.1; use the constructor with theme.", level = DeprecationLevel.HIDDEN)
+  public constructor(
+    darkMode: Boolean = false,
+    safeAreaInsets: Margin = Margin.Zero,
+    viewInsets: Margin = Margin.Zero,
+    viewportSize: Size? = null,
+    density: Double = 1.0,
+    layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+  ) : this(darkMode, safeAreaInsets, viewInsets, viewportSize, density, layoutDirection, null, 1.0)
+
+  /** `copy` of 0.4.1, before [theme] and [fontScale] existed: hidden from source, kept in the binary. */
+  @Deprecated("Binary compatibility with 0.4.1; use copy with theme.", level = DeprecationLevel.HIDDEN)
+  public fun copy(
+    darkMode: Boolean = this.darkMode,
+    safeAreaInsets: Margin = this.safeAreaInsets,
+    viewInsets: Margin = this.viewInsets,
+    viewportSize: Size? = this.viewportSize,
+    density: Double = this.density,
+    layoutDirection: LayoutDirection = this.layoutDirection,
+  ): UiConfiguration = copy(
+    darkMode = darkMode,
+    safeAreaInsets = safeAreaInsets,
+    viewInsets = viewInsets,
+    viewportSize = viewportSize,
+    density = density,
+    layoutDirection = layoutDirection,
+    theme = theme,
+    fontScale = fontScale,
   )
 
   public companion object

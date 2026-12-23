@@ -173,6 +173,7 @@ private class WidgetRedwoodComposition<W : Any>(
       val uiConfiguration by uiConfigurations.collectAsState()
       // MS4-51b slice 2b: a per-frame lambda converts units at the host's density (UiConfiguration.hostDensity's doc).
       hostDensity = uiConfiguration.density.toFloat()
+      hostFontScale = uiConfiguration.fontScale.toFloat()
       CompositionLocalProvider(
         LocalOnBackPressedDispatcher provides onBackPressedDispatcher,
         LocalSaveableStateRegistry provides savedStateRegistry,
