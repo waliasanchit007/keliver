@@ -5,10 +5,10 @@
 package dev.keliver.portal.compose.render
 
 import androidx.compose.runtime.Composable
+import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.Companion.DefaultFilterQuality
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.DefaultAlpha
-import dev.keliver.compose.ui.graphics.drawscope.DrawScope.Companion.DefaultFilterQuality
 import dev.keliver.compose.ui.layout.ContentScale
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */

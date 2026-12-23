@@ -65,6 +65,10 @@ public class ShapeReference internal constructor(public val name: String) : Corn
 
   private fun themed(): ShapeSnapshot? = ThemeSnapshotState.current.shapes[name]
 
+  /** The corner sizes the host's theme snapshot holds for this shape (a state read), or null: no snapshot, or a shape that is not rounded. For the recorded draw members. */
+  @dev.keliver.compose.wire.KeliverGeneratedApi
+  public fun themeCorners(): ShapeSnapshot? = themed()
+
   override val topStart: CornerSize get() = themed()?.let { CornerSize(Dp(it.topStart)) } ?: ZeroCornerSize
   override val topEnd: CornerSize get() = themed()?.let { CornerSize(Dp(it.topEnd)) } ?: ZeroCornerSize
   override val bottomEnd: CornerSize get() = themed()?.let { CornerSize(Dp(it.bottomEnd)) } ?: ZeroCornerSize

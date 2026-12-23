@@ -20,6 +20,7 @@ import androidx.compose.runtime.key
 import dev.keliver.compose.core.compose.ExtraInlineContent
 import dev.keliver.compose.foundation.text.InlineTextContent
 import dev.keliver.compose.ui.text.AnnotatedString
+import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
  * MS4-49 (docs/COMPOSE_GENERATOR_DESIGN.md §38): a text widget's inline content, composed as the widget's children as
@@ -29,6 +30,7 @@ import dev.keliver.compose.ui.text.AnnotatedString
  * one `AnnotatedString.toWire` writes into the annotation), the placeholder's size and alignment. The generated stubs call this.
  */
 @Composable
+@OptIn(KeliverGeneratedApi::class)
 public fun ComposeInlineContent(text: AnnotatedString, content: Map<String, InlineTextContent>) {
   for (occurrence in text.inlineOccurrences()) {
     val entry = content[occurrence.id] ?: continue

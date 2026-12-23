@@ -84,6 +84,7 @@ public class BlurEffect @dev.keliver.calls.runtime.InternalCallApi constructor(c
 
 /** Guest mirror of `androidx.compose.ui.graphics.Brush`: a recorded call the host replays (MS4-42, call records). */
 public interface Brush : dev.keliver.calls.runtime.CallRecorded {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Brush.intrinsicSize` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val intrinsicSize: Nothing get() = error("call-recorded")
   public companion object {
@@ -329,6 +330,7 @@ internal class ColorFilterCall(call: dev.keliver.calls.runtime.CallRecord, field
 
 /** Guest mirror of `androidx.compose.ui.graphics.ColorMatrix`: a recorded call the host replays (MS4-42, call records). */
 public class ColorMatrix @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ColorMatrix.values` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val values: Nothing get() = error("call-recorded")
 }
@@ -363,6 +365,7 @@ public class CompositingStrategy @dev.keliver.calls.runtime.InternalCallApi cons
 
 /** Guest mirror of `androidx.compose.ui.graphics.FilterQuality`: a recorded call the host replays (MS4-42, call records). */
 public class FilterQuality @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FilterQuality.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
@@ -379,6 +382,7 @@ public class FilterQuality @dev.keliver.calls.runtime.InternalCallApi constructo
 
 /** Guest mirror of `androidx.compose.ui.graphics.ImageBitmapConfig`: a recorded call the host replays (MS4-42, call records). */
 public class ImageBitmapConfig @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ImageBitmapConfig.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
@@ -401,12 +405,16 @@ public interface Interpolatable : dev.keliver.calls.runtime.CallRecorded {
 
 /** Guest mirror of `androidx.compose.ui.graphics.LayerOutsets`: a recorded call the host replays (MS4-42, call records). */
 public class LayerOutsets @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LayerOutsets.left` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val left: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LayerOutsets.top` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val top: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LayerOutsets.right` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val right: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LayerOutsets.bottom` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val bottom: Nothing get() = error("call-recorded")
   public companion object {
@@ -425,6 +433,7 @@ public class LightingColorFilter @dev.keliver.calls.runtime.InternalCallApi cons
 
 /** Guest mirror of `androidx.compose.ui.graphics.Matrix`: a recorded call the host replays (MS4-42, call records). */
 public class Matrix @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Matrix.values` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val values: Nothing get() = error("call-recorded")
 }
@@ -503,10 +512,13 @@ public class PathOperation @dev.keliver.calls.runtime.InternalCallApi constructo
 
 /** Guest mirror of `androidx.compose.ui.graphics.PathSegment`: a recorded call the host replays (MS4-42, call records). */
 public class PathSegment @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `PathSegment.type` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val type: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `PathSegment.points` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val points: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `PathSegment.weight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val weight: Nothing get() = error("call-recorded")
 }
@@ -533,6 +545,7 @@ public class Shader @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 
 /** Guest mirror of `androidx.compose.ui.graphics.Shadow`: a recorded call the host replays (MS4-42, call records). */
 public class Shadow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Shadow.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val color: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
@@ -629,8 +642,10 @@ public class TileMode @dev.keliver.calls.runtime.InternalCallApi constructor(cal
 
 /** Guest mirror of `androidx.compose.ui.graphics.TransformOrigin`: a recorded call the host replays (MS4-42, call records). */
 public class TransformOrigin @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TransformOrigin.pivotFractionX` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val pivotFractionX: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TransformOrigin.pivotFractionY` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val pivotFractionY: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.graphics.TransformOrigin#copy(pivotFractionX:Float,pivotFractionY:Float)` on a recorded value: the call carries the receiver (lock tag 450). */
@@ -669,12 +684,16 @@ public class VertexMode @dev.keliver.calls.runtime.InternalCallApi constructor(c
 public class Vertices @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val vertexMode: dev.keliver.calls.compose.ui.graphics.VertexMode get() = (readValues("Vertices.vertexMode")["vertexMode"] as dev.keliver.calls.compose.ui.graphics.VertexMode)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Vertices.positions` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val positions: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Vertices.textureCoordinates` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val textureCoordinates: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Vertices.colors` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val colors: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Vertices.indices` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val indices: Nothing get() = error("call-recorded")
 }

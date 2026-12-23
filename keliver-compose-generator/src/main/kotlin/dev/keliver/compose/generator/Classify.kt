@@ -26,6 +26,7 @@ object TypeMap {
     "androidx.compose.ui.unit.TextUnit",
     "androidx.compose.ui.graphics.Color",
     "androidx.compose.ui.graphics.Shape",
+    "androidx.compose.ui.graphics.Brush",
     "androidx.compose.ui.graphics.FilterQuality",
     "androidx.compose.ui.text.TextStyle",
     "androidx.compose.ui.text.font.FontWeight",

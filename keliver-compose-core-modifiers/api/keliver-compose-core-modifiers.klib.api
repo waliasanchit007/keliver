@@ -268,6 +268,15 @@ abstract interface dev.keliver.compose.core.modifier/GenBackground1 : dev.kelive
         abstract fun <get-shape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.core.modifier/GenBackground1.shape.<get-shape>|<get-shape>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenBackground2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenBackground2|null[0]
+    abstract val alpha // dev.keliver.compose.core.modifier/GenBackground2.alpha|{}alpha[0]
+        abstract fun <get-alpha>(): kotlin/Float // dev.keliver.compose.core.modifier/GenBackground2.alpha.<get-alpha>|<get-alpha>(){}[0]
+    abstract val brush // dev.keliver.compose.core.modifier/GenBackground2.brush|{}brush[0]
+        abstract fun <get-brush>(): dev.keliver.compose.ui.graphics/Brush // dev.keliver.compose.core.modifier/GenBackground2.brush.<get-brush>|<get-brush>(){}[0]
+    abstract val shape // dev.keliver.compose.core.modifier/GenBackground2.shape|{}shape[0]
+        abstract fun <get-shape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.core.modifier/GenBackground2.shape.<get-shape>|<get-shape>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenBorder1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenBorder1|null[0]
     abstract val color // dev.keliver.compose.core.modifier/GenBorder1.color|{}color[0]
         abstract fun <get-color>(): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.core.modifier/GenBorder1.color.<get-color>|<get-color>(){}[0]
@@ -282,6 +291,15 @@ abstract interface dev.keliver.compose.core.modifier/GenBorder2 : dev.keliver/Mo
         abstract fun <get-border>(): dev.keliver.compose.foundation/BorderStroke // dev.keliver.compose.core.modifier/GenBorder2.border.<get-border>|<get-border>(){}[0]
     abstract val shape // dev.keliver.compose.core.modifier/GenBorder2.shape|{}shape[0]
         abstract fun <get-shape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.core.modifier/GenBorder2.shape.<get-shape>|<get-shape>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenBorder3 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenBorder3|null[0]
+    abstract val brush // dev.keliver.compose.core.modifier/GenBorder3.brush|{}brush[0]
+        abstract fun <get-brush>(): dev.keliver.compose.ui.graphics/Brush // dev.keliver.compose.core.modifier/GenBorder3.brush.<get-brush>|<get-brush>(){}[0]
+    abstract val shape // dev.keliver.compose.core.modifier/GenBorder3.shape|{}shape[0]
+        abstract fun <get-shape>(): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.core.modifier/GenBorder3.shape.<get-shape>|<get-shape>(){}[0]
+    abstract val width // dev.keliver.compose.core.modifier/GenBorder3.width|{}width[0]
+        abstract fun <get-width>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenBorder3.width.<get-width>|<get-width>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/GenBoxScopeAlign1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenBoxScopeAlign1|null[0]
@@ -594,6 +612,13 @@ abstract interface dev.keliver.compose.core.modifier/GenRowScopeWeight1 : dev.ke
 abstract interface dev.keliver.compose.core.modifier/GenScale1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenScale1|null[0]
     abstract val scale // dev.keliver.compose.core.modifier/GenScale1.scale|{}scale[0]
         abstract fun <get-scale>(): kotlin/Float // dev.keliver.compose.core.modifier/GenScale1.scale.<get-scale>|<get-scale>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenScale2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenScale2|null[0]
+    abstract val scaleX // dev.keliver.compose.core.modifier/GenScale2.scaleX|{}scaleX[0]
+        abstract fun <get-scaleX>(): kotlin/Float // dev.keliver.compose.core.modifier/GenScale2.scaleX.<get-scaleX>|<get-scaleX>(){}[0]
+    abstract val scaleY // dev.keliver.compose.core.modifier/GenScale2.scaleY|{}scaleY[0]
+        abstract fun <get-scaleY>(): kotlin/Float // dev.keliver.compose.core.modifier/GenScale2.scaleY.<get-scaleY>|<get-scaleY>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/GenSelectable1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenSelectable1|null[0]

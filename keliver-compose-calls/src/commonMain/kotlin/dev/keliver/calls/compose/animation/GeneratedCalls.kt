@@ -12,8 +12,10 @@ public class ContentTransform @dev.keliver.calls.runtime.InternalCallApi constru
   public val targetContentEnter: dev.keliver.calls.compose.animation.EnterTransition get() = (readValues("ContentTransform.targetContentEnter")["targetContentEnter"] as dev.keliver.calls.compose.animation.EnterTransition)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val initialContentExit: dev.keliver.calls.compose.animation.ExitTransition get() = (readValues("ContentTransform.initialContentExit")["initialContentExit"] as dev.keliver.calls.compose.animation.ExitTransition)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ContentTransform.targetContentZIndex` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val targetContentZIndex: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ContentTransform.sizeTransform` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val sizeTransform: Nothing get() = error("call-recorded")
 }
@@ -84,6 +86,7 @@ public class MutableTransform @dev.keliver.calls.runtime.InternalCallApi constru
 
 /** Guest mirror of `androidx.compose.animation.SizeTransform`: a recorded call the host replays (MS4-42, call records). */
 public interface SizeTransform : dev.keliver.calls.runtime.CallRecorded {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SizeTransform.clip` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val clip: Nothing get() = error("call-recorded")
 }

@@ -36,18 +36,6 @@ public fun ParagraphIntrinsics(text: Any?, style: Any?, annotations: Any?, densi
 @dev.keliver.compose.KeliverErrorStub
 public fun buildAnnotatedString(builder: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `drawText` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.graphics.drawscope.DrawScope.drawText(textMeasurer: Any?, text: Any?, topLeft: Any? = null, style: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, placeholders: Any? = null, size: Any? = null, blendMode: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `drawText` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.graphics.drawscope.DrawScope.drawText(textMeasurer: Any?, text: Any?, topLeft: Any? = null, style: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, size: Any? = null, blendMode: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `drawText` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.graphics.drawscope.DrawScope.drawText(textLayoutResult: Any?, color: Any? = null, topLeft: Any? = null, alpha: Any? = null, shadow: Any? = null, textDecoration: Any? = null, drawStyle: Any? = null, blendMode: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `lerp` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()

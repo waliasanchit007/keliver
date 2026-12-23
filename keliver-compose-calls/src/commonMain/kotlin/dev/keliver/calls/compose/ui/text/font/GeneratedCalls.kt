@@ -8,10 +8,13 @@ import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.text.font.Font`: a recorded call the host replays (MS4-42, call records). */
 public interface Font : dev.keliver.calls.runtime.CallRecorded {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Font.weight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val weight: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Font.style` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val style: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Font.loadingStrategy` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val loadingStrategy: Nothing get() = error("call-recorded")
 }
@@ -20,6 +23,7 @@ internal class FontCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues:
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontFamily`: a recorded call the host replays (MS4-42, call records). */
 public interface FontFamily : dev.keliver.calls.runtime.CallRecorded {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FontFamily.canLoadSynchronously` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val canLoadSynchronously: Nothing get() = error("call-recorded")
   public companion object {
@@ -43,6 +47,7 @@ internal val NotPassedFontFamily: FontFamily = FontFamilyCall(dev.keliver.calls.
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontLoadingStrategy`: a recorded call the host replays (MS4-42, call records). */
 public class FontLoadingStrategy @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FontLoadingStrategy.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
@@ -72,6 +77,7 @@ internal val NotPassedFontStyle: FontStyle = FontStyle(dev.keliver.calls.runtime
 
 /** Guest mirror of `androidx.compose.ui.text.font.FontSynthesis`: a recorded call the host replays (MS4-42, call records). */
 public class FontSynthesis @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FontSynthesis.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
@@ -149,6 +155,7 @@ internal val NotPassedFontWeight: FontWeight = FontWeight(dev.keliver.calls.runt
 
 /** Guest mirror of `androidx.compose.ui.text.font.GenericFontFamily`: a recorded call the host replays (MS4-42, call records). */
 public class GenericFontFamily @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.font.SystemFontFamily, dev.keliver.calls.compose.ui.text.font.FontFamily {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `GenericFontFamily.name` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val name: Nothing get() = error("call-recorded")
 }

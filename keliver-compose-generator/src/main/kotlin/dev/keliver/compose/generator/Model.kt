@@ -163,6 +163,10 @@ fun mirrorPackage(pkg: String): String = "dev.keliver." + pkg.removePrefix("andr
 
 fun mirrorFq(fq: String): String = when {
   fq.startsWith("kotlin.") -> fq
+  // A companion member of the recorded `DrawScope` (`DrawScope.Companion.DefaultFilterQuality`, a copied default): the screen's
+  // `DrawScope` is a typealias of the generated interface, and an import cannot go through an alias, so the import names the interface.
+  fq.startsWith("androidx.compose.ui.graphics.drawscope.DrawScope.Companion.") ->
+    "dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.Companion." + fq.removePrefix("androidx.compose.ui.graphics.drawscope.DrawScope.Companion.")
   else -> {
     // Split the package from the (possibly nested) class name: package segments start lower case.
     val parts = fq.split('.')

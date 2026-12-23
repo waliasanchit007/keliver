@@ -71,6 +71,14 @@ public value class Color(public val value: ULong) {
   /** The sRGB ARGB int of a literal colour (of a reference: the packing's own bits; read its channels instead). */
   public val argb: Int get() = (value shr 32).toInt()
 
+  /**
+   * The sRGB ARGB int the host's theme snapshot holds for this reference (a state read, so a recording that reads it is made again when
+   * the theme changes), or null: not a reference, or a name the snapshot lacks. For the recorded draw members, which send literal colours.
+   */
+  @dev.keliver.compose.wire.KeliverGeneratedApi
+  public fun themeArgbOrNull(): Int? =
+    if (isReference) (ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]) else null
+
   private val readArgb: Int
     get() = if (isReference) {
       // A name the snapshot lacks (a `*Defaults` colour such as DividerDefaults.color, which only the host can evaluate, or a

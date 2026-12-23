@@ -23,6 +23,8 @@ kotlin {
         api projects.keliverMaterialCompose
         api projects.keliverLayoutCompose
         api projects.keliverLazylayoutCompose
+        // The generated coil group's `DefaultFilterQuality` import (a recorded scope's companion constant, design 45.6) names the calls module.
+        api projects.keliverComposeCalls
       }
     }
     commonTest {

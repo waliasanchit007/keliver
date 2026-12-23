@@ -144,6 +144,44 @@ class CommonValueTypesIngestTest {
     ) + body.trimIndent().lines().map { "    $it" } + listOf("  }", "}")
     ).joinToString("\n") + "\n"
 
+  /** Review of #576 (optional item): a static `Brush` argument is kept as written; one that names a binding or local stays RawCode with the reason. */
+  @Test fun aStaticBrushIsKeptAsWrittenAndABoundOneIsNot() {
+    val gradient = "Brush.horizontalGradient(listOf(Color(0xFFD32F2F), Color.Blue), startX = 0f)"
+    val json = roundTrip(gradient, ComposeValues.BRUSH)
+    assertTrue(json.startsWith("{\"code\":"), json)
+    assertEquals(gradient, ComposeValues.spell(ComposeValues.BRUSH, json).text)
+    roundTrip("SolidColor(Color.Red)", ComposeValues.BRUSH)
+    roundTrip("Brush.verticalGradient(0f to Color.Red, 1f to Color.Blue)", ComposeValues.BRUSH)
+    val bound = ComposeValues.read(expr("Brush.verticalGradient(listOf(accent, Color.Blue))"), ComposeValues.BRUSH)
+    assertTrue(bound is ComposeValues.Read.No && "out of scope" in bound.why, bound.toString())
+
+    val src = (
+      listOf(
+        "package app.screens",
+        "",
+        "import androidx.compose.runtime.Composable",
+        "import dev.keliver.compose.foundation.background",
+        "import dev.keliver.compose.foundation.layout.Box",
+        "import dev.keliver.compose.foundation.layout.size",
+        "import dev.keliver.compose.foundation.shape.RoundedCornerShape",
+        "import dev.keliver.compose.ui.Modifier",
+        "import dev.keliver.compose.ui.graphics.Brush",
+        "import dev.keliver.compose.ui.graphics.Color",
+        "import dev.keliver.compose.ui.unit.dp",
+        "",
+        "@Composable",
+        "fun S() {",
+        "  Box(Modifier.size(80.dp).background($gradient, RoundedCornerShape(8.dp)))",
+        "}",
+      )
+      ).joinToString("\n") + "\n"
+    val rec = Recognizer.recognize("app/screens/S.kt", src) ?: error("no screen")
+    assertEquals(emptyList(), rec.rawReasons)
+    assertEquals(emptyList(), raws(rec.root))
+    val doc = UiDocument("s", rec.root, rec.contract, version = 0, nextHandle = 1000)
+    assertEquals(src, (WriteBack.attempt(src, doc, fileName = "S.kt", base = doc) as? WriteBack.Outcome.Merged)?.text ?: src)
+  }
+
   @Test fun aMaskBorderWithASegmentedButtonDefaultsBorderIsNotRawCode() {
     // The generated corpus's S141, the one inner cause MS4-29e left: a BorderStroke from a `*Defaults` call as a modifier's argument.
     val src = (

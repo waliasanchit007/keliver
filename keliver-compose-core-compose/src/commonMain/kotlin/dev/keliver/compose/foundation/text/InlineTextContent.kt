@@ -33,9 +33,6 @@ public class InlineTextContent(
   public val children: @Composable (String) -> Unit,
 )
 
-/** The annotation tag Compose's text layout reads an inline content id from. */
-public const val INLINE_CONTENT_TAG: String = "androidx.compose.foundation.text.inlineContent"
-
 /**
  * Compose's `appendInlineContent`: appends [alternateText] (what a layout without the entry, or a screen reader, sees)
  * annotated with the entry's [id].
