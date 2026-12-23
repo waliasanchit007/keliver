@@ -1616,9 +1616,12 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenCircularProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenCircularProgressIndicator1;
 	public abstract fun GenCircularProgressIndicator2 ()Ldev/keliver/compose/core/widget/GenCircularProgressIndicator2;
 	public abstract fun GenClickable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClickable1;)V
+	public abstract fun GenClickable2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClickable2;)V
 	public abstract fun GenClip1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClip1;)V
 	public abstract fun GenColumn1 ()Ldev/keliver/compose/core/widget/GenColumn1;
 	public abstract fun GenColumnScopeAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenColumnScopeAnimatedVisibility1;
+	public abstract fun GenCombinedClickable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenCombinedClickable1;)V
+	public abstract fun GenCombinedClickable2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenCombinedClickable2;)V
 	public abstract fun GenDefaultMinSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
 	public abstract fun GenDismissibleDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet1;
 	public abstract fun GenDismissibleDrawerSheet2 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet2;
@@ -1730,6 +1733,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public abstract fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
 	public abstract fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
+	public abstract fun GenSelectable2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable2;)V
 	public abstract fun GenSelectableGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectableGroup1;)V
 	public abstract fun GenShadow1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenShadow1;)V
 	public abstract fun GenSingleChoiceSegmentedButtonRow1 ()Ldev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRow1;
@@ -1757,9 +1761,11 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenTextField1 ()Ldev/keliver/compose/core/widget/GenTextField1;
 	public abstract fun GenTextField2 ()Ldev/keliver/compose/core/widget/GenTextField2;
 	public abstract fun GenToggleable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenToggleable1;)V
+	public abstract fun GenToggleable2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenToggleable2;)V
 	public abstract fun GenTopAppBar1 ()Ldev/keliver/compose/core/widget/GenTopAppBar1;
 	public abstract fun GenTriStateCheckbox1 ()Ldev/keliver/compose/core/widget/GenTriStateCheckbox1;
 	public abstract fun GenTriStateToggleable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenTriStateToggleable1;)V
+	public abstract fun GenTriStateToggleable2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenTriStateToggleable2;)V
 	public abstract fun GenVerticalDivider1 ()Ldev/keliver/compose/core/widget/GenVerticalDivider1;
 	public abstract fun GenVerticalPager1 ()Ldev/keliver/compose/core/widget/GenVerticalPager1;
 	public abstract fun GenVerticalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenVerticalScroll1;)V

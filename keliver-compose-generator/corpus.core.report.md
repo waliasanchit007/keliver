@@ -135,10 +135,10 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `border(width,brush,shape)` | modifier | full | 1 | no optional parameter: one sample |
 | `border(width,color,shape)` | modifier | full | 2 |  |
 | `clickable(enabled,onClickLabel,role,interactionSource,onClick)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)` | modifier | none | 0 | its required parameter `interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?` has no representative argument |
+| `clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)` | modifier | none | 0 | its required `interactionSource` has no representative argument (the guest's MutableInteractionSource is accepted and the host owns its own, design §46); ClickModifiersTest's ClicksPanel (guest and native, imports only) is the same-source sample: pixels, semantics and real taps against Compose |
 | `clip(shape)` | modifier | full | 1 | no optional parameter: one sample |
 | `combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)` | modifier | none | 0 | its required parameter `interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?` has no representative argument |
+| `combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)` | modifier | none | 0 | its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample, with a real long press, double tap and tap against Compose |
 | `defaultMinSize(minWidth,minHeight)` | modifier | full | 2 |  |
 | `fillMaxHeight(fraction)` | modifier | full | 2 |  |
 | `fillMaxSize(fraction)` | modifier | full | 2 |  |
@@ -174,16 +174,16 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `scale(scale)` | modifier | full | 1 | no optional parameter: one sample |
 | `scale(scaleX,scaleY)` | modifier | full | 1 | no optional parameter: one sample |
 | `selectable(selected,enabled,role,interactionSource,onClick)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `selectable(selected,interactionSource,indication,enabled,role,onClick)` | modifier | none | 0 | its required parameter `interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?` has no representative argument |
+| `selectable(selected,interactionSource,indication,enabled,role,onClick)` | modifier | none | 0 | its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample (`selectableNoRipple`, with a role) |
 | `selectableGroup()` | modifier | full | 1 | no optional parameter: one sample |
 | `shadow(elevation,shape,clip,ambientColor,spotColor)` | modifier | full | 2 |  |
 | `size(size:Dp)` | modifier | full | 1 | no optional parameter: one sample |
 | `size(width,height)` | modifier | full | 1 | no optional parameter: one sample |
 | `sizeIn(minWidth,minHeight,maxWidth,maxHeight)` | modifier | full | 2 |  |
 | `toggleable(value,enabled,role,interactionSource,onValueChange)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `toggleable(value,interactionSource,indication,enabled,role,onValueChange)` | modifier | none | 0 | its required parameter `interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?` has no representative argument |
+| `toggleable(value,interactionSource,indication,enabled,role,onValueChange)` | modifier | none | 0 | its required `interactionSource` has no representative argument (design §46); this overload itself is NOT sampled: ClickModifiersTest's ClicksPanel samples `toggleable` without `indication` (a role, real taps against Compose), and the two differ only in the host constant `indication = null` |
 | `triStateToggleable(state,enabled,role,interactionSource,onClick)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `triStateToggleable(state,interactionSource,indication,enabled,role,onClick)` | modifier | none | 0 | its required parameter `interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?` has no representative argument |
+| `triStateToggleable(state,interactionSource,indication,enabled,role,onClick)` | modifier | none | 0 | its required `interactionSource` has no representative argument (design §46); this overload itself is NOT sampled: ClickModifiersTest's ClicksPanel samples `triStateToggleable` without `indication` (`tri`, a role, real taps against Compose), and the two differ only in the host constant `indication = null` |
 | `verticalScroll(state,enabled,flingBehavior,reverseScrolling)` | modifier | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.FlingBehavior? |
 | `width(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
 | `width(width)` | modifier | full | 1 | no optional parameter: one sample |
@@ -329,4 +329,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors; not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 
-323 entries: 283 full, 15 partial, 0 defaults only, 25 none (each with its reason); 5 uncovered (no sample and no reason).
+323 entries: 283 full, 15 partial, 0 defaults only, 25 none (each with its reason); 0 uncovered (no sample and no reason).

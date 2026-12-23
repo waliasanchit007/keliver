@@ -53,10 +53,11 @@ class ModifierExplicitNullTest {
   }
 
   @Test fun aNullableStringModifierParameterCrossesAsAValueAndAFlag() {
-    for (default in listOf("null", "\"label\"")) {
-      val p = ParamInfo("onClickLabel", TypeRef("kotlin.String", nullable = true), hasDefault = true, defaultText = default)
-      assertEquals(ParamKind.VALUE, classify(decl(MODIFIER, null, p)).single().kind, default)
-    }
+    val p = ParamInfo("onClickLabel", TypeRef("kotlin.String", nullable = true), hasDefault = true, defaultText = "null")
+    assertEquals(ParamKind.VALUE, classify(decl(MODIFIER, null, p)).single().kind)
+    // A nullable `String?` whose default is not null is still dropped (no marker for it).
+    val q = ParamInfo("onClickLabel", TypeRef("kotlin.String", nullable = true), hasDefault = true, defaultText = "\"label\"")
+    assertEquals(ParamKind.DROP, classify(decl(MODIFIER, null, q)).single().kind)
   }
 
   @Test fun aWidgetsParameterIsUnchanged() {
