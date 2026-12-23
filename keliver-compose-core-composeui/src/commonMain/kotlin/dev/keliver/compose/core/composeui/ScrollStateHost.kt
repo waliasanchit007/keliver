@@ -26,13 +26,13 @@ import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.core.modifier.ExtraScrollStateReport
 import dev.keliver.compose.foundation.ScrollStateMembers
 import dev.keliver.compose.foundation.ScrollStateWords
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.remote.ScrollByMembers
-import dev.keliver.compose.animation.core.AnimationSpecWire
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
