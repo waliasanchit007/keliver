@@ -385,6 +385,10 @@ tasks.named('test') {
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))
       .withPropertyName("guestSources_${g.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
   }
+  // Design §45.5 (GuestTypeDuplicatesTest): every guest module's sources, read from the repository.
+  inputs.files(fileTree(rootProject.projectDir) {
+    include 'keliver-compose-*/src/commonMain/kotlin/**/*.kt', 'keliver-nav/src/commonMain/kotlin/**/*.kt'
+  }).withPropertyName('allGuestSources').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-17h: CallRecordFactoryArgTest and ScopeMemberTest read these generated files (a cached pass must not outlive a change to them).
   [
     'keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt',
