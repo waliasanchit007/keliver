@@ -154,12 +154,24 @@ class TemplateCachedFrameHostTest {
   private fun newWiring(store: FrameStore, writer: FrameWriteExecutor = FrameWriteExecutor.Inline) = CachedFrameWiring(
     store = store,
     cacheName = "app",
-    keyFor = { FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant") },
+    keyFor = {
+      onKey()
+      FrameKey(it, "engine", "1", "schema", "route", "configuration", "variant")
+    },
     cachedRelease = { release },
-    report = { event += it },
+    report = {
+      event += it
+      onEvent(it)
+    },
     writer = writer,
     nowMillis = { nowMs },
   )
+
+  /** Runs as the wiring reports each word: the seam for a session() call at a step the host does not otherwise reach from a test. */
+  private var onEvent: (String) -> Unit = {}
+
+  /** Runs as the wiring is asked for a frame's key (during a composition, before the store is read). */
+  private var onKey: () -> Unit = {}
 
   /** The test's clock for the hand-off's limits: the template reads none (`CachedFrameWiring.nowMillis`). */
   private var nowMs = 0L
@@ -635,10 +647,76 @@ class TemplateCachedFrameHostTest {
     assertTrue(event.none { it.startsWith("written:") }, "$event")
   }
 
+  /**
+   * A start over a's stored frame in which [change] runs at a step of the composition (from the key's read, or from a word the wiring
+   * reports). No `beginStart`, so the session counter is what refuses. Returns a's live pixels and what was drawn.
+   */
+  private fun startOverAsFrame(
+    atKey: () -> Unit = {},
+    atEvent: (String) -> Unit = {},
+  ): Triple<FrameStore, CachedFrameWiring, Pair<androidx.compose.ui.graphics.ImageBitmap, androidx.compose.ui.graphics.ImageBitmap>> {
+    val store = newStore()
+    val wiring = newWiring(store)
+    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
+    KeliverCachedFrames.session("a")
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    var live1: androidx.compose.ui.graphics.ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      live1 = captureToImage()
+      runOnUiThread { feed.close() }
+    }
+    assertNotNull(readStored(store), "a's frame is stored")
+    event.clear()
+    wiring.beginStart()
+    onKey = atKey
+    onEvent = atEvent
+    var drawn: androidx.compose.ui.graphics.ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      wiring.primed(FrameStartMode.CacheFirst)
+      var observer: FrameObserver? = null
+      setContent {
+        CorpusTheme {
+          Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) {
+            CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) { _, o, tap ->
+              observer = o
+              if (!feed.attached) feed.attach(tap)
+            }
+          }
+        }
+      }
+      drawn = captureToImage()
+      feed(feed, batches)
+      runOnUiThread { checkNotNull(observer).laidOut() }
+      runOnUiThread { feed.close() }
+    }
+    return Triple(store, wiring, live1!! to drawn!!)
+  }
+
+  /** `session("b")` from another thread, the store not yet following (its file work still to come): the read still succeeds for a. */
+  private fun sessionBFromAnotherThread() {
+    Thread { KeliverCachedFrames.session("b", follow = { _, _ -> }) }.also { it.start() }.join()
+  }
+
   @Test fun sessionFromAnotherThreadDuringTheCompositionRecordsNothingAndDrawsNoFrame() {
-    val store = recordAcross({ _, _ -> Thread { KeliverCachedFrames.session("b") }.also { it.start() }.join() })
-    assertNull(readStored(store))
+    var changed = false
+    val (_, _, images) = startOverAsFrame(atKey = {
+      if (!changed) {
+        changed = true
+        sessionBFromAnotherThread()
+      }
+    })
+    assertTrue("userChanged" in event, "the change came during the composition: $event")
+    assertTrue(differingPixels(images.first, images.second, "template-a5/key-change.png") != 0, "a's frame was not drawn for b")
     assertTrue(event.none { it.startsWith("written:") }, "$event")
+    assertTrue("skipped:sessionChanged" in event, "$event")
   }
 
   @Test fun theSameUserAgainChangesNothingAndTheFrameIsStillRecorded() {
@@ -647,35 +725,18 @@ class TemplateCachedFrameHostTest {
     assertTrue(event.any { it.startsWith("written:") }, "$event")
   }
 
-  @Test fun aFrameReadUnderAIsNotDrawnWhenSessionBArrivesFromAnotherThread() {
-    val store = newStore()
-    val wiring = newWiring(store)
-    KeliverCachedFrames.install(wiring, FrameAccounts.HOST)
-    KeliverCachedFrames.session("a")
-    val batches = batchesOf { ItemScreen(itemBindings) }
-    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
-      mainClock.autoAdvance = false
-      val feed = LiveFeed()
-      val first = startHost(wiring.primed(FrameStartMode.CacheFirst), feed)
-      feed(feed, batches)
-      runOnUiThread { first.laidOut() }
-      runOnUiThread { feed.close() }
-    }
-    assertNotNull(readStored(store), "a's frame is stored")
-    event.clear()
-    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
-      mainClock.autoAdvance = false
-      val feed = LiveFeed()
-      wiring.beginStart()
-      val second = wiring.primed(FrameStartMode.CacheFirst)
-      startHost(second, feed)
-      assertTrue("hit" in event, "$event")
-      Thread { KeliverCachedFrames.session("b") }.also { it.start() }.join()
-      settle()
-      assertTrue("handOff:Discarded" in event, "a's frame is gone at once: $event")
-      assertNull(wiring.storedFor(null), "and not read again for b")
-      runOnUiThread { feed.close() }
-    }
+  @Test fun aFrameReadUnderAIsNotKeptWhenSessionBArrivesBeforeTheReadReturns() {
+    var changed = false
+    val (_, wiring, images) = startOverAsFrame(atEvent = {
+      if (it == "hit" && !changed) {
+        changed = true
+        // After the read: the store follows too.
+        Thread { KeliverCachedFrames.session("b") }.also { t -> t.start() }.join()
+      }
+    })
+    assertTrue("userChanged" in event, "$event")
+    assertNull(wiring.storedFor(null), "the frame read for a is not kept for b")
+    assertTrue(differingPixels(images.first, images.second, "template-a5/read-change.png") != 0, "and not drawn")
   }
 
   // ---- The rule: the user changed under a running guest, so nothing is saved or shown from a saved frame until the guest starts again ----
@@ -816,6 +877,46 @@ class TemplateCachedFrameHostTest {
     screenToReady(wiring.primed(FrameStartMode.CacheFirst), batchesOf { ItemScreen(itemBindings) })
     assertNothingWritten(store)
   }
+
+  /**
+   * A start whose frame is committed, and then the user changes before the draw of that frame (`shown` is reported from a `SideEffect`:
+   * after the composition is applied, before the draw). The next recomposition takes the frame down; this is the pass before it. [host]
+   * is the loading screen or the running screen.
+   */
+  private fun drawnAfterAChangeBeforeTheDraw(name: String, host: @androidx.compose.runtime.Composable (CachedFrameWiring, dev.keliver.widget.WidgetSystem<@androidx.compose.runtime.Composable (Modifier) -> Unit>) -> Unit) {
+    val store = newStore()
+    val wiring = startedAsA(store)
+    val batches = batchesOf { ItemScreen(itemBindings) }
+    var live1: androidx.compose.ui.graphics.ImageBitmap? = null
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val feed = LiveFeed()
+      val observer = startHost(wiring, feed)
+      feed(feed, batches)
+      runOnUiThread { observer.laidOut() }
+      live1 = captureToImage()
+      runOnUiThread { feed.close() }
+    }
+    assertNotNull(readStored(store), "a's frame is stored")
+    KeliverCachedFrames.beginStart()
+    wiring.primed(FrameStartMode.Parallel)
+    event.clear()
+    onEvent = { if (it == "shown") KeliverCachedFrames.session("b") }
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      val system = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
+      setContent { CorpusTheme { Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) { host(wiring, system) } } }
+      val drawn = captureToImage()
+      assertTrue("shown" in event && "userChanged" in event, "the change came after the composition: $event")
+      assertTrue(differingPixels(live1!!, drawn, "template-a5/$name.png") != 0, "a's frame was not drawn for b")
+    }
+  }
+
+  @Test fun aChangeBetweenTheCompositionAndTheDrawDrawsNoFrameOnTheLoadingScreen() =
+    drawnAfterAChangeBeforeTheDraw("draw-loading") { wiring, system -> LoadingFrameOf(wiring, system, null) { Box(Modifier.fillMaxSize()) } }
+
+  @Test fun aChangeBetweenTheCompositionAndTheDrawDrawsNoFrameOnTheRunningScreen() =
+    drawnAfterAChangeBeforeTheDraw("draw-running") { wiring, system -> CachedFirstFrame(wiring, system, Modifier.fillMaxSize()) { _, _, _ -> Box(Modifier.fillMaxSize()) } }
 
   @Test fun sessionDropsThePrefetchedResponsesOnItsFirstCallAndOnEveryChange() {
     KeliverCachedFrames.uninstall()

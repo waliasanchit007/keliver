@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -835,7 +836,7 @@ internal fun LoadingFrameOf(
         widgetSystem = widgetSystem,
         hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
         guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.drawnWhileAllowed(wiring, epoch),
         handOff = state,
       )
     },
@@ -843,6 +844,13 @@ internal fun LoadingFrameOf(
     modifier = Modifier.fillMaxSize(),
   )
 }
+
+/**
+ * The saved frame, filling its place, and drawn only while [CachedFrameWiring.frameAllowed]: asked again in the draw pass, so a user
+ * change between the composition that put the frame up and its draw (from any thread) shows nothing of it.
+ */
+private fun Modifier.drawnWhileAllowed(wiring: CachedFrameWiring, epoch: Long): Modifier =
+  fillMaxSize().drawWithContent { if (wiring.frameAllowed(epoch)) drawContent() }
 
 /**
  * The content on show under a cached frame (NF5 A5): the A6 arm's wiring, as the template builds it. The stored frame is read
@@ -949,7 +957,7 @@ internal fun CachedFirstFrame(
           widgetSystem = widgetSystem,
           hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
           guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
-          modifier = Modifier.fillMaxSize(),
+          modifier = Modifier.drawnWhileAllowed(wiring, epoch),
           handOff = state,
         )
       }

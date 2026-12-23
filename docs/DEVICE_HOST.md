@@ -1313,12 +1313,19 @@ as shipped; an app with no accounts changes it to `NONE`, one line, and then cal
 write until your code calls `keliver.session(id)`** (Android `KeliverHost.session`, iOS `Keliver.shared.session(id:)`; null: signed out) at
 every start and on every sign-in, sign-out and change of user: an app that never calls it gets no frames (fail closed). It **replaces
 `discardPrefetched()`**, which stays (it was in 0.4.1) but is deprecated: a change of account drops the prefetched responses as that call did
-and deletes every frame of another session before it returns (a change of account also clears the frames already read into memory, and a
-frame on screen goes at once; and a screen that was still loading under the old account records nothing and writes nothing
-once the call is made: a session counter, raised before anything else the call does, is checked when the screen is ready, when its frame is
-taken, in the writer and by the store right before the file is renamed into place); the first call of a process drops the prefetched responses too, and
-`discardPrefetched()` never opens the frame store. `GUEST` (the guest's own login) opens from the session recorded at the last start, but this
+and deletes every frame of another session before it returns; the first call of a process drops the prefetched responses too, and
+`discardPrefetched()` never opens the frame store. A process's first `session` call also deletes any frame file of another session that is left
+(a process killed between a write and its deletion). `GUEST` (the guest's own login) opens from the session recorded at the last start, but this
 host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST` or `NONE`.
+
+**The rule for a change of user.** Restore your sign-in state and call `session(id)` before `start()`; call it again on every sign-in,
+sign-out and change of user. When the user changes after the guest has started in this process (and also when the first `session(id)` call
+of a process comes after `start()`, because the host cannot know whose guest is running), **nothing is recorded from any screen and nothing is
+shown from a saved frame until the guest starts again**: the next process start, or a `start()` that makes a new guest (after "no bundle").
+The guest's own memory may still hold the old user's data, so no screen of it is trusted, not even one opened or rotated after the change.
+The same user again, and a first call before `start()`, change nothing. A frame on screen at the change goes at once. So after an in-app
+sign-out or account switch the next cold start has no saved frame for the new user; one later start records it. Clearing the old user's data
+from the guest's own state stays your app's job, as before: the rule keeps frames, not live screens, apart.
 
 **What the start does with it** (the 0.5 line's edits to the shared host files, `src/line-0.5/patches/*.edits`, which the scaffolders apply
 before substituting placeholders, so the 0.4 line's output stays byte for byte):
@@ -1361,7 +1368,9 @@ and any **tap, TalkBack action or typing before the screen's `ready`**. A plain 
 never stored): the frame draws the field with its label and no text, so a field that starts with text jumps at the swap. A refused screen is
 not an error: it draws live as before, and the next start looks the same as it does today. **How to see it:** in a Debug build the host logs one
 line per start, `cachedFrame: skipped:notReplayable:widget:<tag> (<Name>, not @Replayable)`, naming the first widget the recorder met that it
-cannot draw (`<Name>` is the widget or your component's name, as you wrote it); `cachedFrame: written:<bytes>` means the frame was saved, and
+cannot draw (`<Name>` is the widget or your component's name, as you wrote it; a component added to the app **after the host was scaffolded**
+shows only its tag); `cachedFrame: skipped:sessionChanged` means the user changed under this guest
+(the rule above), and `cachedFrame: written:<bytes>` means the frame was saved, and
 `cachedFrame: hit`, then `shown`, on the next start means it was put on screen (committed, just before the draw) while the code loaded. A release build logs nothing. The reference app's
 own start, the stock list, is refused for its `StyledText` (the row C3 in `reference/inventory/EXPECTATIONS.md`); its `StockSummary` screen
 (plain `Text`, `Column`, `Spacer`) is saved (C1, C2).

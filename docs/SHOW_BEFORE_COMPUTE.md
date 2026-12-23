@@ -806,6 +806,10 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   read into memory and this start's mode, and a frame on screen goes at once (`handOff:Discarded`). A failing store does the same and is
   reported (`failed:session`), never thrown. `discardPrefetched()` stays, `@Deprecated` with a message and no `ReplaceWith` (`id` does not exist
   at its call sites), and never opens the store. The scaffolded `HostApp.kt` and `iOSApp.swift` comments name `session`.
+- *A change under a running guest switches saved frames off* (`KeliverCachedFrames.savedFramesOff`, asked by the recorder, the store's write and
+  the read of a frame, and again in the draw phase): set before the store follows, cleared only by the next `beginStart` (a new guest). A change
+  is another account, or a process's first `session` call after `start()`. The session counter stays as a second line (raised before and after
+  the store follows). A process's first `setSession` in `FrameStore` deletes the files of other sessions.
 - *One limit, one frame, one start.* The 5 s limit runs once from the frame's FIRST DRAW (`CachedFrameWiring.frameShownMillis`, stamped by the
   loading screen or the running screen, whichever draws first; the debug log's `shown` event), across `Loading` and `Running`. Only the start's
   first screen gets a frame (`startMode` is cleared when its hand-off ends, or when that screen has none: a screen opened later in the process
