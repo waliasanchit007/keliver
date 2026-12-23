@@ -296,6 +296,8 @@ KeliverComposeCore: modifier WrapContentSize
 KeliverComposeCore: modifier WrapContentSize.unbounded: kotlin.Boolean
 KeliverComposeCore: modifier WrapContentWidth
 KeliverComposeCore: modifier WrapContentWidth.unbounded: kotlin.Boolean
+KeliverComposeCore: modifier ZIndex
+KeliverComposeCore: modifier ZIndex.zIndex: kotlin.Float
 # KeliverComposeCoil
 KeliverComposeCoil: widget AsyncImage x2
 # KeliverComposeMaterial3Pickers
