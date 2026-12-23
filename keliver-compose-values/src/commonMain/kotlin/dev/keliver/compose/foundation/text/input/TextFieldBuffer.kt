@@ -123,7 +123,8 @@ public class TextFieldBuffer internal constructor(
   private fun replaceRange(start: Int, end: Int, replacement: String) {
     if (start > end) throw IllegalArgumentException("Expected start=$start <= end=$end")
     if (start < 0 || end > length) throw IndexOutOfBoundsException("Expected start=$start and end=$end in [0, $length]")
-    text.replace(start, end, replacement)
+    text.deleteRange(start, end)
+    text.insert(start, replacement)
     val delta = replacement.length - (end - start)
     cursorStart = moved(cursorStart, start, end, replacement.length, delta)
     cursorEnd = moved(cursorEnd, start, end, replacement.length, delta)

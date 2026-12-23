@@ -153,7 +153,9 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `clearText` — extension function on `TextFieldState`
 - `delete` — extension function on `TextFieldBuffer`
 - `insert` — extension function on `TextFieldBuffer`
+- `placeCursorAtEnd` — extension function on `TextFieldBuffer`
 - `rememberTextFieldState` — function
+- `selectAll` — extension function on `TextFieldBuffer`
 - `setTextAndPlaceCursorAtEnd` — extension function on `TextFieldState`
 - `setTextAndSelectAll` — extension function on `TextFieldState`
 

@@ -34,6 +34,9 @@ import dev.keliver.compose.ui.text.substring
 import dev.keliver.compose.ui.unit.dp
 
 /**
+ * (Not in `samples/guest`: that directory holds exactly the files the portal's ingest test checks, and this panel's locals are
+ * RawCode there by the known limits of the grammar. Its package is the same, so the test imports it as the others.)
+ *
  * Design §45.2: a selection written as in Compose, one source for the guest and for native Compose (the two copies differ
  * only in their imports). The state is made with an initial selection and read with `substring(range)`, `min`, `max`, `length`
  * and `collapsed`; `edit { selection = … }`, `placeCursorAtEnd()` and `selectAll()` move it.

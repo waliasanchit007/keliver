@@ -1096,6 +1096,34 @@ public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTy
 	public static final field TopAppBarScrollBehavior I
 }
 
+public final class dev/keliver/compose/foundation/text/input/TextFieldBuffer {
+	public static final field $stable I
+	public final fun append (C)V
+	public final fun append (Ljava/lang/CharSequence;)V
+	public final fun append (Ljava/lang/CharSequence;II)V
+	public final fun asCharSequence ()Ljava/lang/CharSequence;
+	public final fun charAt (I)C
+	public final fun getHasSelection ()Z
+	public final fun getLength ()I
+	public final fun getOriginalSelection ()Ldev/keliver/compose/ui/text/TextRange;
+	public final fun getOriginalText ()Ljava/lang/CharSequence;
+	public final fun getSelection ()Ldev/keliver/compose/ui/text/TextRange;
+	public final fun placeCursorAfterCharAt (I)V
+	public final fun placeCursorBeforeCharAt (I)V
+	public final fun replace (IILjava/lang/CharSequence;)V
+	public final fun replace (IILjava/lang/CharSequence;II)V
+	public final fun revertAllChanges ()V
+	public final fun setSelection (Ldev/keliver/compose/ui/text/TextRange;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldBufferKt {
+	public static final fun delete (Ldev/keliver/compose/foundation/text/input/TextFieldBuffer;II)V
+	public static final fun insert (Ldev/keliver/compose/foundation/text/input/TextFieldBuffer;ILjava/lang/String;)V
+	public static final fun placeCursorAtEnd (Ldev/keliver/compose/foundation/text/input/TextFieldBuffer;)V
+	public static final fun selectAll (Ldev/keliver/compose/foundation/text/input/TextFieldBuffer;)V
+}
+
 public abstract interface class dev/keliver/compose/foundation/text/input/TextFieldLineLimits {
 	public static final field Companion Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits$Companion;
 }
@@ -1135,21 +1163,19 @@ public final class dev/keliver/compose/foundation/text/input/TextFieldLineLimits
 public final class dev/keliver/compose/foundation/text/input/TextFieldState {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public fun <init> (Ljava/lang/String;II)V
-	public synthetic fun <init> (Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ldev/keliver/compose/ui/text/TextRange;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/compose/ui/text/TextRange;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun edit (Lkotlin/jvm/functions/Function1;)V
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getSelection ()Ljava/lang/Void;
-	public final fun getSelectionEnd ()I
-	public final fun getSelectionStart ()I
+	public final fun getSelection ()Ldev/keliver/compose/ui/text/TextRange;
 	public final fun getText ()Ljava/lang/String;
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun selectCharsIn (II)V
 }
 
 public final class dev/keliver/compose/foundation/text/input/TextFieldStateKt {
 	public static final fun clearText (Ldev/keliver/compose/foundation/text/input/TextFieldState;)V
-	public static final fun rememberTextFieldState (Ljava/lang/String;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/text/input/TextFieldState;
+	public static final fun rememberTextFieldState (Ljava/lang/String;Ldev/keliver/compose/ui/text/TextRange;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/text/input/TextFieldState;
 	public static final fun setTextAndPlaceCursorAtEnd (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ljava/lang/String;)V
 	public static final fun setTextAndSelectAll (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ljava/lang/String;)V
 }
@@ -3399,6 +3425,36 @@ public final class dev/keliver/compose/ui/text/TextLinkStylesCodec {
 	public final fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/text/TextLinkStyles;
 	public final fun getKEYS ()Ljava/util/Set;
 	public final fun toJson (Ldev/keliver/compose/ui/text/TextLinkStyles;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/text/TextRange {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/text/TextRange$Companion;
+	public synthetic fun <init> (IILkotlin/Unit;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun contains (I)Z
+	public final fun contains (Ldev/keliver/compose/ui/text/TextRange;)Z
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollapsed ()Z
+	public final fun getEnd ()I
+	public final fun getLength ()I
+	public final fun getMax ()I
+	public final fun getMin ()I
+	public final fun getReversed ()Z
+	public final fun getStart ()I
+	public fun hashCode ()I
+	public final fun intersects (Ldev/keliver/compose/ui/text/TextRange;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/text/TextRange$Companion {
+	public final fun getZero ()Ldev/keliver/compose/ui/text/TextRange;
+}
+
+public final class dev/keliver/compose/ui/text/TextRangeKt {
+	public static final fun TextRange (I)Ldev/keliver/compose/ui/text/TextRange;
+	public static final fun TextRange (II)Ldev/keliver/compose/ui/text/TextRange;
+	public static final fun coerceIn (Ldev/keliver/compose/ui/text/TextRange;II)Ldev/keliver/compose/ui/text/TextRange;
+	public static final fun substring (Ljava/lang/CharSequence;Ldev/keliver/compose/ui/text/TextRange;)Ljava/lang/String;
 }
 
 public final class dev/keliver/compose/ui/text/TextStyle {

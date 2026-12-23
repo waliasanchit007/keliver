@@ -3740,8 +3740,8 @@ records it; a fix would keep the leaving content alive in the guest for the exit
 CLOSED by MS4-17h2: `ExposedDropdownMenuDefaults.TrailingIcon(expanded, modifier)`, `.textFieldColors()` (every colour a theme reference; `selectionColors`
 left to the host), `.ItemContentPadding` and `Modifier.exposedDropdownSize(matchAnchorWidth)` generate, and `TextFieldState.setTextAndPlaceCursorAtEnd`,
 `setTextAndSelectAll` and `clearText` are extension functions as in Compose. Google's `ExposedDropdownMenuSample` compiles as guest code.
-Still not compiling: `EditableExposedDropdownMenuSample` (it imports `androidx.compose.ui.text.substring`, `CharSequence.substring(TextRange)`) and
-`MultiAutocompleteExposedDropdownMenuSample` (`TextRange`, `TextFieldState.edit`/`selection`, the same import): both need a guest `TextRange`.
+`EditableExposedDropdownMenuSample` and `MultiAutocompleteExposedDropdownMenuSample` (`TextRange`, `TextFieldState.edit`/`selection`, `substring(range)`) compile as guest
+code since `feat/textrange-mirror` (design 45.2: a guest `TextRange`, `TextFieldState.selection` and `edit { }`), with the two `…WithInitialValueAndSelection` samples.
 `textFieldColors` has Compose's 38 colour parameters, each defaulting to its theme colour; `selectionColors` is the one left out (a
 `TextSelectionColors` is not on the wire yet: a later wire append at a new level). The guest `TextRange` is its own small slice (~0.5 day,
 no wire or lock; `MultiAutocomplete…` also needs `TextFieldState.edit { }`, costed separately).
