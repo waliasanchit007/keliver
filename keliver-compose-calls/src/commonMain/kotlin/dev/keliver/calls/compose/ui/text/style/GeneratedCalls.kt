@@ -27,6 +27,7 @@ internal val NotPassedBaselineShift: BaselineShift = BaselineShift(dev.keliver.c
 
 /** Guest mirror of `androidx.compose.ui.text.style.Hyphens`: a recorded call the host replays (MS4-42, call records). */
 public class Hyphens @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Hyphens.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
@@ -66,10 +67,13 @@ public class LineBreak @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 
 /** Guest mirror of `androidx.compose.ui.text.style.LineHeightStyle`: a recorded call the host replays (MS4-42, call records). */
 public class LineHeightStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LineHeightStyle.alignment` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val alignment: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LineHeightStyle.trim` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val trim: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `LineHeightStyle.mode` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val mode: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.text.style.LineHeightStyle#copy(alignment:LineHeightStyle.Alignment,trim:LineHeightStyle.Trim,mode:LineHeightStyle.Mode)` on a recorded value: the call carries the receiver (lock tag 670). */
@@ -103,6 +107,7 @@ public class ResolvedTextDirection @dev.keliver.calls.runtime.InternalCallApi co
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextAlign`: a recorded call the host replays (MS4-42, call records). */
 public class TextAlign @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextAlign.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
@@ -136,6 +141,7 @@ public class TextAlign @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextDecoration`: a recorded call the host replays (MS4-42, call records). */
 public class TextDecoration @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextDecoration.mask` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val mask: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.text.style.TextDecoration#plus(decoration:TextDecoration)` on a recorded value: the call carries the receiver (lock tag 682). */
@@ -187,6 +193,7 @@ internal val NotPassedTextDecoration: TextDecoration = TextDecoration(dev.kelive
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextDirection`: a recorded call the host replays (MS4-42, call records). */
 public class TextDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextDirection.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
@@ -244,8 +251,10 @@ internal val NotPassedTextGeometricTransform: TextGeometricTransform = TextGeome
 
 /** Guest mirror of `androidx.compose.ui.text.style.TextIndent`: a recorded call the host replays (MS4-42, call records). */
 public class TextIndent @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextIndent.firstLine` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val firstLine: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextIndent.restLine` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val restLine: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.text.style.TextIndent#copy(firstLine:TextUnit,restLine:TextUnit)` on a recorded value: the call carries the receiver (lock tag 698). */

@@ -41,8 +41,8 @@ KeliverComposeGateA: widget TextButton.enabled: kotlin.Boolean
 KeliverComposeGateA: widget TopAppBar
 KeliverComposeGateA: modifier Alpha
 KeliverComposeGateA: modifier AnimateContentSize x2
-KeliverComposeGateA: modifier Background
-KeliverComposeGateA: modifier Border x2
+KeliverComposeGateA: modifier Background x2
+KeliverComposeGateA: modifier Border x3
 KeliverComposeGateA: modifier BoxScopeAlign
 KeliverComposeGateA: modifier BoxScopeMatchParentSize
 KeliverComposeGateA: modifier Clickable x2

@@ -4,5 +4,8 @@
 
 package dev.keliver.compose.ui.autofill
 
+/** Compose's `androidx.compose.ui.autofill.ContentDataType` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias ContentDataType = dev.keliver.calls.compose.ui.autofill.ContentDataType
+
 /** Compose's `androidx.compose.ui.autofill.ContentType` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias ContentType = dev.keliver.calls.compose.ui.autofill.ContentType

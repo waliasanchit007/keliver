@@ -157,6 +157,7 @@
     "androidx.compose.foundation.layout.absoluteOffset(offset)",
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)",
+    "androidx.compose.ui.draw.scale(scaleX,scaleY)",
     "androidx.compose.animation.AnimatedVisibility(visible,modifier,enter,exit,label,content)",
     "androidx.compose.animation.AnimatedVisibility@ColumnScope(visible,modifier,enter,exit,label,content)",
     "androidx.compose.animation.AnimatedVisibility@RowScope(visible,modifier,enter,exit,label,content)",
@@ -323,7 +324,6 @@
   "typeMessages": {
     "androidx.compose.ui.text.TextLayoutResult": "a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.",
     "androidx.compose.foundation.text.TextAutoSize": "auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow.",
-    "androidx.compose.ui.graphics.Brush": "brushes are Gate B. Use a solid Color.",
     "androidx.compose.foundation.gestures.FlingBehavior": "custom fling behaviour runs per frame on the host.",
     "androidx.compose.foundation.OverscrollEffect": "custom overscroll runs per frame on the host.",
     "androidx.compose.foundation.gestures.TargetedFlingBehavior": "custom fling behaviour runs per frame on the host. The widget's own applies (a pager snaps to a page; a carousel's default is its own kind of fling).",
@@ -692,6 +692,8 @@
       {"param": "reverseScrolling", "rule": "NotData", "why": "a scroll direction: layout"},
       {"param": "degrees", "rule": "NotData", "why": "a rotation: style"},
       {"param": "scale", "rule": "NotData", "why": "a scale: style"},
+      {"param": "scaleX", "rule": "NotData", "why": "a horizontal scale: style"},
+      {"param": "scaleY", "rule": "NotData", "why": "a vertical scale: style"},
       {"param": "clip", "rule": "NotData", "why": "whether a shadow clips its content: style"}
     ]
   },

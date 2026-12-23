@@ -17,9 +17,9 @@
 
 package dev.keliver.compose.ui.semantics
 
-import dev.keliver.calls.compose.ui.text.AnnotatedString
 import dev.keliver.compose.ui.autofill.FillableData
 import dev.keliver.compose.ui.autofill.fillableDataOf
+import dev.keliver.compose.ui.text.AnnotatedString
 
 /*
  * MS4-45 slice 2 (docs/COMPOSE_GENERATOR_DESIGN.md §34): the semantics ACTIONS, written by hand (the generator's
@@ -79,7 +79,7 @@ internal class ActionWords(private val words: IntArray, private var at: Int) {
     return buildString(n) { repeat(n) { append(words.getOrElse(at++) { 0 }.toChar()) } }
   }
 
-  fun annotated(): AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(string())
+  fun annotated(): AnnotatedString = AnnotatedString(string())
 }
 
 /** The actions of the block that is running, in the order set; a kind set again replaces the earlier one (Compose's map does). */

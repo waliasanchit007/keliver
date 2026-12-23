@@ -148,7 +148,8 @@ class CorpusEmitTest {
       // MS4-17e (§30.2): SecureTextField and OutlinedSecureTextField join (full: the corpus makes a `TextObfuscationMode` and a `Char`): 282.
       // MS4-17f (§30.3): SwitchDefaults.colors(...) is a generated factory now (a sampled one: full), and Switch's explicit sample can
       // pass it (`colors = SwitchDefaults.colors(...)`, no longer its own default): partial to full: 284 full, 10 partial.
-      listOf(284, 10, 0, 20),
+      // Brush crossing (core level 32): background(brush), border(width, brush) and scale(x, y) join, with a representative gradient: 287 full.
+      listOf(287, 10, 0, 20),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

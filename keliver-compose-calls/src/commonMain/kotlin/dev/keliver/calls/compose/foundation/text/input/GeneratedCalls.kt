@@ -8,6 +8,7 @@ import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.foundation.text.input.TextObfuscationMode`: a recorded call the host replays (MS4-42, call records). */
 public class TextObfuscationMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `TextObfuscationMode.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {

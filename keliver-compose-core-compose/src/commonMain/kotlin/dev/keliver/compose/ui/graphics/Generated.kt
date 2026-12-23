@@ -64,10 +64,6 @@ public fun OffsetEffect(offsetX: Any?, offsetY: Any?): Nothing = throw Unsupport
 @dev.keliver.compose.KeliverErrorStub
 public fun Paint(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Path` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Path(): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `PathHitTester` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PathHitTester(path: Any?, tolerance: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -99,6 +95,10 @@ public fun TransformOrigin(pivotFractionX: Any?, pivotFractionY: Any?): Nothing 
 @Deprecated("Keliver: `asSkiaColorFilter` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.ColorFilter.asSkiaColorFilter(): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `asSkiaPathEffect` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.graphics.PathEffect.asSkiaPathEffect(): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `compositeOver` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -207,10 +207,6 @@ public class BlurEffect private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface Canvas
 
-@Deprecated("Keliver: `ClipOp` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ClipOp private constructor()
-
 @Deprecated("Keliver: `ColorMatrix` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrix private constructor()
@@ -218,10 +214,6 @@ public class ColorMatrix private constructor()
 @Deprecated("Keliver: `ColorMatrixColorFilter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrixColorFilter private constructor()
-
-@Deprecated("Keliver: `CompositingStrategy` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class CompositingStrategy private constructor()
 
 @Deprecated("Keliver: `ExperimentalGraphicsApi` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -255,10 +247,6 @@ public class Interval<T> private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class IntervalTree<T> private constructor()
 
-@Deprecated("Keliver: `LayerOutsets` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class LayerOutsets private constructor()
-
 @Deprecated("Keliver: `LightingColorFilter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class LightingColorFilter private constructor()
@@ -291,22 +279,6 @@ public class Outline private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface Paint
 
-@Deprecated("Keliver: `PaintingStyle` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PaintingStyle private constructor()
-
-@Deprecated("Keliver: `Path` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface Path
-
-@Deprecated("Keliver: `PathEffect` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface PathEffect
-
-@Deprecated("Keliver: `PathFillType` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PathFillType private constructor()
-
 @Deprecated("Keliver: `PathHitTester` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PathHitTester private constructor()
@@ -319,10 +291,6 @@ public interface PathIterator
 @dev.keliver.compose.KeliverErrorStub
 public interface PathMeasure
 
-@Deprecated("Keliver: `PathOperation` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PathOperation private constructor()
-
 @Deprecated("Keliver: `PathSegment` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PathSegment private constructor()
@@ -330,10 +298,6 @@ public class PathSegment private constructor()
 @Deprecated("Keliver: `PixelMap` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PixelMap private constructor()
-
-@Deprecated("Keliver: `PointMode` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PointMode private constructor()
 
 @Deprecated("Keliver: `RadialGradient` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -362,14 +326,6 @@ public class StampedPathEffectStyle private constructor()
 @Deprecated("Keliver: `SweepGradient` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SweepGradient private constructor()
-
-@Deprecated("Keliver: `TransformOrigin` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class TransformOrigin private constructor()
-
-@Deprecated("Keliver: `VertexMode` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class VertexMode private constructor()
 
 @Deprecated("Keliver: `Vertices` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

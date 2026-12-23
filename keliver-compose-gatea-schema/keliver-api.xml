@@ -423,6 +423,16 @@
     <property name="animationSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
     <property name="animationSpecIsDefault" type="kotlin.Boolean" />
   </modifier>
+  <modifier tag="37" type="dev.keliver.compose.gatea.GenBackground2">
+    <property name="alpha" type="kotlin.Float" />
+    <property name="brush" type="dev.keliver.compose.ui.graphics.Brush" />
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+  </modifier>
+  <modifier tag="38" type="dev.keliver.compose.gatea.GenBorder3">
+    <property name="brush" type="dev.keliver.compose.ui.graphics.Brush" />
+    <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
+    <property name="width" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
   <modifier tag="500" type="dev.keliver.compose.gatea.ExtraAnimated">
     <property name="param" type="kotlin.String" />
     <property name="ref" type="dev.keliver.compose.animation.core.AnimatedRef" />

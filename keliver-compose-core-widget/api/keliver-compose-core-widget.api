@@ -126,6 +126,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicText2 : 
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField1 : dev/keliver/widget/Widget {
+	public abstract fun cursorBrush (Ldev/keliver/compose/ui/graphics/Brush;)V
 	public abstract fun enabled (Z)V
 	public abstract fun getDecorationBox ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun keyboardActions (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
@@ -1592,6 +1593,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenAspectRatio1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAspectRatio1;)V
 	public abstract fun GenAssistChip1 ()Ldev/keliver/compose/core/widget/GenAssistChip1;
 	public abstract fun GenBackground1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBackground1;)V
+	public abstract fun GenBackground2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBackground2;)V
 	public abstract fun GenBadge1 ()Ldev/keliver/compose/core/widget/GenBadge1;
 	public abstract fun GenBadgedBox1 ()Ldev/keliver/compose/core/widget/GenBadgedBox1;
 	public abstract fun GenBasicText1 ()Ldev/keliver/compose/core/widget/GenBasicText1;
@@ -1600,6 +1602,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenBasicTextField2 ()Ldev/keliver/compose/core/widget/GenBasicTextField2;
 	public abstract fun GenBorder1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder1;)V
 	public abstract fun GenBorder2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder2;)V
+	public abstract fun GenBorder3 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder3;)V
 	public abstract fun GenBottomAppBar1 ()Ldev/keliver/compose/core/widget/GenBottomAppBar1;
 	public abstract fun GenBottomAppBar2 ()Ldev/keliver/compose/core/widget/GenBottomAppBar2;
 	public abstract fun GenBox1 ()Ldev/keliver/compose/core/widget/GenBox1;
@@ -1723,6 +1726,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenRowScopeNavigationBarItem1 ()Ldev/keliver/compose/core/widget/GenRowScopeNavigationBarItem1;
 	public abstract fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public abstract fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
+	public abstract fun GenScale2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale2;)V
 	public abstract fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public abstract fun GenSecureTextField1 ()Ldev/keliver/compose/core/widget/GenSecureTextField1;
 	public abstract fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V

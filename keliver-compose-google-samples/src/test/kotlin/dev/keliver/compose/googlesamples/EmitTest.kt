@@ -131,6 +131,7 @@ class EmitTest {
     assertEquals("import dev.keliver.compose.ui.Modifier", Rewrite.apply("import androidx.compose.ui.Modifier", Copy.Guest))
     assertEquals("import androidx.compose.runtime.remember", Rewrite.apply("import androidx.compose.runtime.remember", Copy.Guest))
     assertEquals("import androidx.compose.ui.util.fastForEach", Rewrite.apply("import androidx.compose.ui.util.fastForEach", Copy.Guest))
+    assertEquals("import androidx.compose.ui.geometry.Offset", Rewrite.apply("import androidx.compose.ui.geometry.Offset", Copy.Guest))
     assertEquals("import dev.keliver.compose.material.icons.Icons", Rewrite.apply("import androidx.compose.material.icons.Icons", Copy.Guest))
     assertEquals("import dev.keliver.compose.material3.Button", Rewrite.apply("import androidx.compose.material.Button", Copy.Guest))
     assertEquals("import androidx.compose.material3.Button", Rewrite.apply("import androidx.compose.material.Button", Copy.Native))

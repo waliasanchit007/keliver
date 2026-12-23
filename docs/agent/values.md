@@ -6,7 +6,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-209 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. 17 more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
+210 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. 16 more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -885,6 +885,22 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `BlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: TileMode = …)`
 - `BlurEffect(renderEffect: RenderEffect?, radiusX: Float, radiusY: Float = …, edgeTreatment: TileMode = …)`
 
+### `Brush`
+
+`import dev.keliver.calls.compose.ui.graphics.Brush`
+
+- `Brush.composite(dstBrush: Brush, srcBrush: Brush, blendMode: BlendMode)`
+- `Brush.horizontalGradient(colors: List<Color>, startX: Float = …, endX: Float = …, tileMode: TileMode = …)`
+- `Brush.horizontalGradient(vararg colorStops: Pair<Float,Color>, startX: Float = …, endX: Float = …, tileMode: TileMode = …)`
+- `Brush.linearGradient(colors: List<Color>, start: Offset = …, end: Offset = …, tileMode: TileMode = …)`
+- `Brush.linearGradient(vararg colorStops: Pair<Float,Color>, start: Offset = …, end: Offset = …, tileMode: TileMode = …)`
+- `Brush.radialGradient(colors: List<Color>, center: Offset = …, radius: Float = …, tileMode: TileMode = …)`
+- `Brush.radialGradient(vararg colorStops: Pair<Float,Color>, center: Offset = …, radius: Float = …, tileMode: TileMode = …)`
+- `Brush.sweepGradient(colors: List<Color>, center: Offset = …)`
+- `Brush.sweepGradient(vararg colorStops: Pair<Float,Color>, center: Offset = …)`
+- `Brush.verticalGradient(colors: List<Color>, startY: Float = …, endY: Float = …, tileMode: TileMode = …)`
+- `Brush.verticalGradient(vararg colorStops: Pair<Float,Color>, startY: Float = …, endY: Float = …, tileMode: TileMode = …)`
+
 ### `ClipOp`
 
 `import dev.keliver.calls.compose.ui.graphics.ClipOp`
@@ -1224,7 +1240,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 ### `AnnotatedString`
 
-`import dev.keliver.calls.compose.ui.text.AnnotatedString`
+`import dev.keliver.compose.ui.text.AnnotatedString`
 
 - `<AnnotatedString>.plus(other: AnnotatedString)`
 - `<AnnotatedString>.subSequence(range: TextRange)`

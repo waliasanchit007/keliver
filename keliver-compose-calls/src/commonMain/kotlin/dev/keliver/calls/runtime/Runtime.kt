@@ -134,6 +134,23 @@ public interface ScopeRecording {
   /** Appends one command: [tag] from the shared `values` lock, the passed [args], and the nested [blocks] (name → commands). */
   public fun recordCommand(tag: Int, args: JsonObject, blocks: JsonObject?): Unit = stack.record(tag, args, blocks)
 
+  /**
+   * Appends one command whose arguments are built by [args], which only CONVERTS values the screen passed (a brush to its record, a shape
+   * to its corners): no app code runs in it. When a conversion throws (a value no call can carry: a dash effect, a theme shape on a host
+   * without the snapshot, a text style with a font family), the stack's [CommandStack.conversionFailure] decides: none (a unit test, a
+   * host replay) rethrows; the guest's recorded blocks set one that throws in a debug build and reports once in a release build, leaving
+   * out this command only. An exception of the app's own is never here: it passes the way it always did.
+   */
+  public fun recordConverted(tag: Int, args: () -> JsonObject, blocks: JsonObject?) {
+    val a = try {
+      args()
+    } catch (e: Exception) {
+      stack.conversionFailed(e)
+      return
+    }
+    stack.record(tag, a, blocks)
+  }
+
   /** The commands recorded so far, as the wire's array (a snapshot: later calls are not in it). */
   public val recorded: kotlinx.serialization.json.JsonArray get() = stack.root
 }
@@ -160,6 +177,19 @@ public class CommandStack(size: androidx.compose.ui.geometry.Size = androidx.com
   public fun readSize(): androidx.compose.ui.geometry.Size {
     sizeRead = true
     return size
+  }
+
+  /**
+   * What a failed conversion of a command's arguments does ([recordConverted]); null rethrows it. A debug recording throws
+   * it again (the screen's composition fails where the value was passed); a release recording reports it once and returns,
+   * so the command is left out and the rest of the block is recorded.
+   */
+  public var conversionFailure: ((Exception) -> Unit)? = null
+
+  /** Called by [recordConverted]. */
+  public fun conversionFailed(e: Exception) {
+    val handler = conversionFailure ?: throw e
+    handler(e)
   }
 
   public fun record(tag: Int, args: JsonObject, blocks: JsonObject?) {

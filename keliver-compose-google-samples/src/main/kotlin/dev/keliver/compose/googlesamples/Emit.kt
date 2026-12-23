@@ -28,11 +28,13 @@ enum class Copy { Native, Guest }
  *   swapped to Material 3 in BOTH copies (so they stay pixel-comparable); `material.icons` stays;
  * - the guest copy: `androidx.compose.` becomes `dev.keliver.compose.`, as SameSourceFilesTest states the
  *   same-source rule, except `androidx.compose.runtime.` (the real runtime runs in the guest) and
- *   `androidx.compose.ui.util.` (a pure-Kotlin library the guest uses as it is: the real ui-geometry needs it).
+ *   `androidx.compose.ui.util.` (a pure-Kotlin library the guest uses as it is: the real ui-geometry needs it) and
+ *   `androidx.compose.ui.geometry.` (`Offset`, `Size`, `Rect`: the guest's draw scope takes Compose's own geometry types, MS4-13 C1-lite, so
+ *   a screen's `Offset(1f, 2f)` is the same class natively and as a guest).
  */
 object Rewrite {
   private val material2 = Regex("""androidx\.compose\.material\.(?!icons\.)""")
-  private val guest = Regex("""androidx\.compose\.(?!runtime\.|ui\.util\.)""")
+  private val guest = Regex("""androidx\.compose\.(?!runtime\.|ui\.util\.|ui\.geometry\.)""")
 
   fun apply(text: String, copy: Copy): String {
     val swapped = text.replace(material2, "androidx.compose.material3.")

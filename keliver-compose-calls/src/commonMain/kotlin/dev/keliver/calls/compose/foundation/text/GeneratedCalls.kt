@@ -8,16 +8,22 @@ import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.foundation.text.KeyboardActions`: a recorded call the host replays (MS4-42, call records). */
 public class KeyboardActions @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardActions.onDone` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val onDone: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardActions.onGo` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val onGo: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardActions.onNext` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val onNext: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardActions.onPrevious` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val onPrevious: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardActions.onSearch` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val onSearch: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardActions.onSend` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val onSend: Nothing get() = error("call-recorded")
   public companion object {
@@ -30,20 +36,25 @@ public class KeyboardActions @dev.keliver.calls.runtime.InternalCallApi construc
 public class KeyboardOptions @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = readValues("KeyboardOptions.capitalization").let { v -> if (v.containsKey("capitalization")) v["capitalization"] as dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization else dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization.Unspecified }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardOptions.autoCorrectEnabled` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val autoCorrectEnabled: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val keyboardType: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = readValues("KeyboardOptions.keyboardType").let { v -> if (v.containsKey("keyboardType")) v["keyboardType"] as dev.keliver.calls.compose.ui.text.input.KeyboardType else dev.keliver.calls.compose.ui.text.input.KeyboardType.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction get() = readValues("KeyboardOptions.imeAction").let { v -> if (v.containsKey("imeAction")) v["imeAction"] as dev.keliver.calls.compose.ui.text.input.ImeAction else dev.keliver.calls.compose.ui.text.input.ImeAction.Unspecified }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardOptions.platformImeOptions` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val platformImeOptions: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val showKeyboardOnFocus: kotlin.Boolean? get() = readValues("KeyboardOptions.showKeyboardOnFocus").let { v -> if (v.containsKey("showKeyboardOnFocus")) v["showKeyboardOnFocus"] as kotlin.Boolean? else null }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardOptions.hintLocales` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val hintLocales: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardOptions.autoCorrect` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val autoCorrect: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `KeyboardOptions.shouldShowKeyboardOnFocus` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val shouldShowKeyboardOnFocus: Nothing get() = error("call-recorded")
   /** `androidx.compose.foundation.text.KeyboardOptions#copy(capitalization:KeyboardCapitalization,autoCorrectEnabled:Boolean?,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,showKeyboardOnFocus:Boolean?,hintLocales:LocaleList?)` on a recorded value: the call carries the receiver (lock tag 202). */

@@ -519,6 +519,7 @@ W dev.keliver.compose.foundation.text.BasicTextField#34 [core] children events=o
   maxLines: Int (Int)
   minLines: Int (Int)
   visualTransformation: Code (VisualTransformation)
+  cursorBrush: Code (Brush)
   sample {value=Value}
 W dev.keliver.compose.animation.AnimatedVisibility#24 [core] children
   visible: Bool (Boolean)
@@ -967,12 +968,20 @@ M matchParentSize#17 .matchParentSize scopes=dev.keliver.compose.foundation.layo
 M background#18 .background
   color: Color (Color)
   shape: Shape (Shape)
+M background#73 .background
+  brush: Code (Brush)
+  shape: Shape (Shape)
+  alpha: Double (Float)
 M border#19 .border
   width: Dp (Dp)
   color: Color (Color)
   shape: Shape (Shape)
 M border#20 .border
   border: Code (BorderStroke)
+  shape: Shape (Shape)
+M border#74 .border
+  width: Dp (Dp)
+  brush: Code (Brush)
   shape: Shape (Shape)
 M clickable#21 .clickable
   enabled: Bool (Boolean)
@@ -1023,6 +1032,9 @@ M rotate#32 .rotate
   degrees: Double (Float)
 M scale#33 .scale
   scale: Double (Float)
+M scale#75 .scale
+  scaleX: Double (Float)
+  scaleY: Double (Float)
 M animateContentSize#34 .animateContentSize
   animationSpec: Code (FiniteAnimationSpec)
 M animateContentSize#35 .animateContentSize
