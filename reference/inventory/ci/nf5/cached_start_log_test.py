@@ -15,6 +15,7 @@ FIRST = """12-23 10:00:00.100 I KeliverHost: start policy: network-first (defaul
 
 SECOND = """12-23 10:01:00.100 I KeliverHost: start policy: network-first (default); this start: network-first, the lookup first
 12-23 10:01:00.400 D KeliverHost: cachedFrame: hit
+12-23 10:01:00.450 D KeliverHost: cachedFrame: shown
 12-23 10:01:01.500 D KeliverHost: codeLoadSuccess modules=3 sequence=4 source=cache
 12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready
 12-23 10:01:02.100 D KeliverHost: cachedFrame: written:18234
@@ -36,11 +37,12 @@ case("first start that already had a frame", "first", FIRST.replace("miss:NoRele
 case("first start that wrote nothing", "first", FIRST.replace("written:18234", "skipped:input"), False, "skipped")
 case("first start that wrote zero bytes", "first", FIRST.replace("written:18234", "written:0"), False, "no `written:")
 case("second start with no hit", "second", SECOND.replace("cachedFrame: hit", "cachedFrame: miss:Absent"), False, "no `hit`")
-LATE_HIT = SECOND.replace("12-23 10:01:00.400 D KeliverHost: cachedFrame: hit\n", "").replace(
+LATE_SHOWN = SECOND.replace("12-23 10:01:00.450 D KeliverHost: cachedFrame: shown\n", "").replace(
     "12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
-    "12-23 10:01:01.900 D KeliverHost: cachedFrame: hit\n12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
+    "12-23 10:01:01.900 D KeliverHost: cachedFrame: shown\n12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready",
 )
-case("second start whose hit came after the code", "second", LATE_HIT, False, "came after")
+case("second start whose frame was drawn after the code", "second", LATE_SHOWN, False, "came after")
+case("second start whose frame was read but never drawn", "second", SECOND.replace("cachedFrame: shown\n", ""), False, "no `shown`")
 case("second start whose frame left at a limit", "second", SECOND.replace("handOff:Ready", "handOff:FrameTimeout"), False, "left as handOff:FrameTimeout")
 case("second start whose frame never left", "second", SECOND.replace("cachedFrame: handOff:Ready\n", ""), False, "never left")
 EARLY_READY = SECOND.replace("12-23 10:01:02.000 D KeliverHost: cachedFrame: handOff:Ready\n", "").replace(
@@ -50,10 +52,10 @@ EARLY_READY = SECOND.replace("12-23 10:01:02.000 D KeliverHost: cachedFrame: han
 case("second start whose frame left before the code", "second", EARLY_READY, False, "before `codeLoadSuccess`")
 case("a step failed", "second", SECOND + "12-23 D KeliverHost: cachedFrame: failed:read\n", False, "a step failed")
 case("the frame left the loading screen early", "second", SECOND + "12-23 D KeliverHost: cachedFrame: loadingHandOff:FrameTimeout\n", False, "early")
-case("no code load in the second log", "second", "12-23 D KeliverHost: cachedFrame: hit\n12-23 D KeliverHost: cachedFrame: handOff:Ready\n", False, "no `codeLoadSuccess`")
+case("no code load in the second log", "second", "12-23 D KeliverHost: cachedFrame: hit\n12-23 D KeliverHost: cachedFrame: shown\n12-23 D KeliverHost: cachedFrame: handOff:Ready\n", False, "no `codeLoadSuccess`")
 case("unknown start", "third", SECOND, False, "unknown start")
 
 if failures:
     print("cached_start_log_test: FAILED\n" + "\n".join(failures))
     sys.exit(1)
-print("cached_start_log_test: 14 cases pass")
+print("cached_start_log_test: 15 cases pass")

@@ -13,9 +13,11 @@
 # change between the starts), reading the host's `cachedFrame: <event>` debug lines (cached_start_log.py; the order of events, never wall
 # time):
 #   C1  the first start: `miss:` (nothing stored), then `written:<bytes>` at the screen's ready          [cached_start_log.py first]
-#   C2  the second start: `hit` BEFORE `codeLoadSuccess`, `handOff:Ready` after it, no failed/skipped/early-leave   [... second]
-# C2 fails honestly when the frame was not there while the code loaded. What it cannot see: the pixels (the 0-differing-pixels
-# proof is TemplateCachedFrameHostTest's, on the JVM) and that the frame was SEEN by the user; a screenshot taken at `hit` is a follow-up.
+#   C2  the second start: `hit` (read) and `shown` (the template's event at the frame's FIRST DRAW) BEFORE `codeLoadSuccess`,
+#       `handOff:Ready` after it, no failed/skipped/early-leave   [... second]
+# C2 fails honestly when the frame was not drawn while the code loaded (`hit` alone is a read, which the loading screen does under every
+# mode, so C2 orders on `shown`). What it cannot see: the pixels (the 0-differing-pixels proof is TemplateCachedFrameHostTest's, on the
+# JVM) and that the frame was SEEN by the user; a screenshot taken at `shown` is a follow-up.
 #
 # Uses device.sh's ok, bad, launch, fold, portal_up and portal_down, and its APP, EV, RELAY_PORT, HOST_ADDR, APK, PROD_ID, SERIAL, HERE.
 echo "--- NF5 A5: the cached first frame on a cold start (C1, C2)"

@@ -62,10 +62,11 @@ emulator by its author), and reads the host's `cachedFrame: <event>` debug lines
 |---|---|---|
 | C0 | the host with the switch on (accounts `NONE`) builds, and installs with its data cleared; the marked bundle publishes | build, install and publish succeed |
 | C1 | first start, nothing stored | `cachedFrame: miss:…`, then `cachedFrame: written:<bytes>` with bytes > 0 at the screen's ready; no `failed:` and no `skipped:` line |
-| C2 | second start, the same release | `cachedFrame: hit` **before** the first `codeLoadSuccess`; `cachedFrame: handOff:Ready` after it; no `failed:`, no `loadingHandOff:` line |
+| C2 | second start, the same release | `cachedFrame: hit` and `cachedFrame: shown` **before** the first `codeLoadSuccess`; `cachedFrame: handOff:Ready` after it; no `failed:`, no `loadingHandOff:` line |
 
-C2's order is the proof that a stored frame was read and drawn while the guest's code was still loading. It does not show the pixels (the
-template's JVM host test does: 0 differing pixels) nor that a user saw them; and under the default `network-first` it proves the table's
+`hit` is a read (the loading screen reads the frame under every start mode, even one that forbids drawing it); `shown` is logged once per start
+at the frame's first draw, so C2's order on `shown` is the proof that a stored frame was composed and drawn while the guest's code was still
+loading. It does not show the pixels (the template's JVM host test does: 0 differing pixels) nor that a user saw them (no screenshot); and under the default `network-first` it proves the table's
 "only after the lookup names the frame's own manifest" case, not `parallel`'s loading-screen frame (the unit tests do). The iOS simulator has no
 row yet: its host logs the same `cachedFrame:` lines, and `cached_start_log.py` reads them.
 

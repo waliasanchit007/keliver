@@ -4,13 +4,14 @@
     python3 -I cached_start_log.py second <logcat-or-console-file>     # C2: the second start draws it before the code runs
 
 The template's host logs one line per cached-frame event in a debug build, `cachedFrame: <event>` (Android: tag KeliverHost; iOS: the
-console line), with a fixed word per event and never content: `hit`, `miss:<reason>`, `handOff:<reason>`, `written:<bytes>`,
+console line), with a fixed word per event and never content: `hit`, `shown`, `miss:<reason>`, `handOff:<reason>`, `written:<bytes>`,
 `skipped:<reason>`, `failed:<step>`, `loadingHandOff:<reason>`. The code's own line is `codeLoadSuccess` (the host's EventListener).
 
  - C1 (first start, nothing cached): a `miss:` (no frame to draw: today's start), a `written:<bytes>` with bytes > 0 (the live content
    recorded the next start's frame at its `ready`), and no `failed:` and no `skipped:`.
- - C2 (second start, same release): a `hit` BEFORE the first `codeLoadSuccess` (the frame was read and, under the start table, drawn while
-   the guest's code was still loading), a `handOff:Ready` AFTER it (the guest's own tree replaced it at the marker's `ready`), no
+ - C2 (second start, same release): a `hit` (the frame was read) and a `shown` (the template's own event at the frame's FIRST DRAW, so a
+   frame the start table forbade is never one) BEFORE the first `codeLoadSuccess` (drawn while the guest's code was still loading;
+   it proves the frame was composed and drawn, not what a person saw: no screenshot), a `handOff:Ready` AFTER it (the guest's own tree replaced it at the marker's `ready`), no
    `failed:`, no `loadingHandOff:` (the frame did not leave early), and a new `written:` is allowed.
 Never wall time: the rows prove the ORDER of events, which a log keeps exactly.
 """
@@ -55,12 +56,15 @@ def check(text, which):
             problems.append("C1: no `written:<bytes>` line: the first start recorded no frame")
     elif which == "second":
         hit_at = next((n for n, word in found if word == "hit"), None)
+        shown_at = next((n for n, word in found if word == "shown"), None)
         if hit_at is None:
             problems.append("C2: no `hit`: the stored frame was not read")
+        if shown_at is None:
+            problems.append("C2: no `shown`: the frame was read but never drawn (the start table may have forbidden it)")
         if code_at is None:
             problems.append("C2: no `codeLoadSuccess` in the log: the guest's code never loaded")
-        elif hit_at is not None and hit_at > code_at:
-            problems.append(f"C2: `hit` (line {hit_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not there while the code loaded")
+        elif shown_at is not None and shown_at > code_at:
+            problems.append(f"C2: `shown` (line {shown_at}) came after `codeLoadSuccess` (line {code_at}): the frame was not drawn while the code loaded")
         ready_at = next((n for n, word in found if word == "handOff:Ready"), None)
         if ready_at is None:
             others = [word for word in words if word.startswith("handOff:")]
