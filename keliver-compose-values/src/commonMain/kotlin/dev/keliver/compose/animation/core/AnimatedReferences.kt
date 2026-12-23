@@ -96,7 +96,7 @@ public class AnimatedRef(
    * as a string, as a keyframe value travels). The value sent with the reference is the initial one; the host runs
    * the infinite animation from it to this, with [spec] (an infinite spec).
    */
-  public val infiniteTo: JsonElement? = null,
+  @property:KeliverGeneratedApi public val infiniteTo: JsonElement? = null,
   /**
    * MS4-20e: for a value of `updateTransition(…).animate*`, the id (1 or more) of its transition (wire `"tr":<id>`);
    * 0, and absent on the wire, for anything else. The host runs a marked value as Compose's `Transition` runs one: a
@@ -105,14 +105,14 @@ public class AnimatedRef(
    * or a guest built before the key) the host keeps the spec, as `animate*AsState` does. The id tells the values of
    * one transition apart from another's; the host does not use it yet (design §28, the sibling-running case).
    */
-  public val transition: Int = 0,
+  @property:KeliverGeneratedApi public val transition: Int = 0,
   /**
    * MS4-20e (M1 of #402's review): with [transition], how many times that transition's target STATE has changed on the
    * guest (wire `"seg":<n>`, written only when non-zero). Compose re-creates every value of a transition on a state
    * change, even one whose own target is unchanged (design §28, KNOWN_BUGS U47); the host sees only its value's target,
    * so this is what a later host-only fix keys on. The host decodes it and does not act on it yet.
    */
-  public val segment: Int = 0,
+  @property:KeliverGeneratedApi public val segment: Int = 0,
 ) {
   override fun equals(other: Any?): Boolean = other is AnimatedRef &&
     other.id == id &&

@@ -472,7 +472,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   }
 
   private fun guestHeader() = header(config.group) +
-    "@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"DEPRECATION_ERROR\")\n"
+    "@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"DEPRECATION_ERROR\")\n" +
+      "@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n"
 
   private val guestImports = listOf(
     "androidx.compose.runtime.Composable",
@@ -664,7 +665,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
 
   private fun hostHeader() = header(config.group) +
     "@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"DEPRECATION\", \"UNCHECKED_CAST\")\n" +
-    "@file:OptIn(dev.keliver.RedwoodCodegenApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)\n"
+    "@file:OptIn(dev.keliver.RedwoodCodegenApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)\n"
 
   private fun hostDispatcher(fq: String, sn: String, members: List<Member>, tag: (Member) -> Int, commands: Map<String, Pair<String, KmFunction>>): String = buildString {
     append("/** Host dispatcher for `$fq`: reads a field and runs a command on the real state, by tag. */\n")

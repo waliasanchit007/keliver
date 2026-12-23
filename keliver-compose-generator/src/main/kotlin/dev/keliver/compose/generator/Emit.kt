@@ -570,6 +570,8 @@ class Emitter(
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) {
       // A nullable one (`scrollBehavior = null`) binds nothing.
       val dot = if (c.param.type.nullable) "?." else "."
+      // `remote` is `RemoteObject`, the generated API's (KeliverGeneratedApi, design §45.4): a screen only passes the state on.
+      generatedApiPkgs += d.mirrorPkg
       append("  val ${c.param.name}Wire = ${c.param.name}${dot}remote${dot}bind()\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }) {

@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
 package dev.keliver.compose.foundation.text.input
 
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import kotlinx.serialization.json.put
  * `TextFieldStateRemote`, reads the same numbers).
  */
 @Suppress("ktlint:standard:property-naming")
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object HandWrittenRemoteTypes {
   public const val TextFieldState: Int = 1001
 
@@ -55,6 +58,7 @@ public object HandWrittenRemoteTypes {
 
 /** MS4-47 slice 3: the commands of the guest's `AnchoredDraggableState`, by tag (its fields travel as event words, not by tag). */
 @Suppress("ktlint:standard:property-naming")
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object AnchoredDraggableMembers {
   public const val AnimateTo: Int = 1
   public const val SnapTo: Int = 2
@@ -84,12 +88,14 @@ public object AnchoredDraggableMembers {
  * behaviour's own wire carries the state's `RemoteObjectWire` under `init["state"]` and its kind under `init["kind"]`.
  */
 @Suppress("ktlint:standard:property-naming")
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object TopAppBarScrollBehaviorMembers {
   public const val NestedStateReport: Int = 1
 }
 
 /** The members of [TextFieldState] by tag: fields 1–3, commands 4–7. Shared with the host's dispatcher. */
 @Suppress("ktlint:standard:property-naming")
+@dev.keliver.compose.wire.KeliverGeneratedApi
 public object TextFieldStateMembers {
   public const val Text: Int = 1
   public const val SelectionStart: Int = 2
