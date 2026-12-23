@@ -87,6 +87,11 @@ together, and keep 0.4 hosts for the channels that still hold 0.4 bundles. The s
    (docs/ADOPTER_NOTES_0.5.0.md, "A 0.4 app", steps 2 and 3).
 5. **Change `device/Main.kt`** to the generated root's protocol factory and drop `StyledText`.
 6. **Re-run the host scaffolders** for the new version, publish to a new channel, and move users over host by host.
+7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
+   is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()` or a `Scaffold`'s
+   `innerPadding` (with `imePadding()` for a keyboard), or keep the padded root with `keliver.padRoot=true`
+   (`host-android/gradle.properties`) and `PAD_ROOT` (the iOS host's `HostConfig.kt`). The migration tool says so
+   when it rewrites a file (docs/DEVICE_HOST.md, "Edge to edge").
 
 The reference app's port, `reference/inventory/app-0.5`, is the worked example.
 
@@ -138,7 +143,7 @@ From docs/KNOWN_BUGS.md unless another source is named.
 
 - **Some Compose does not compile in a guest**, and the error names the alternative: custom `Layout {}` measuring, raw
   pointer handlers, `Modifier.scrollable` over a state other than a `ScrollState`, guest-written nested-scroll
-  connections, `inputTransformation`, custom snackbars, window insets as arguments, and Compose's experimental FlexBox,
+  connections, `inputTransformation`, custom snackbars, `onConsumedWindowInsetsChanged`, and Compose's experimental FlexBox,
   Grid and Style (U44, U48; #338, #429, #455). `SecureTextField` and `OutlinedSecureTextField` compile since #508.
 - **A frame of lag.** A visual that follows a drag reads guest state, which changes at least one guest frame after the
   finger moved. An `AnchoredDraggableState`'s offset read inside `Modifier.offset { … }` follows the drag on the host

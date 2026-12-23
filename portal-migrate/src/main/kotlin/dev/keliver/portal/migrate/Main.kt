@@ -73,16 +73,28 @@ fun main(args: Array<String>) {
   }
   val migrator = Migrator(recipesPackage = recipesPackage, allowRawCode = "--accept-rawcode" in args)
   var reported = 0
+  var rewrote = false
   for (f in files) {
-    val outcome = migrator.convert(f.path, f.readText())
+    val before = f.readText()
+    val outcome = migrator.convert(f.path, before)
+    if (outcome.source != before) rewrote = true
     reported += outcome.reported.size
     System.err.println("${f.path}: ${outcome.convertedCount} converted, ${outcome.reported.size} reported")
     outcome.findings.forEach { System.err.println("  $it") }
     if (write) {
-      if (outcome.source != f.readText()) f.writeText(outcome.source)
+      if (outcome.source != before) f.writeText(outcome.source)
     } else {
       print(outcome.source)
     }
   }
+  edgeToEdgeNote(rewrote)?.let(System.err::println)
   exitProcess(if (reported == 0) 0 else 2)
+}
+
+/** The one line about the move from a 0.4 host, printed once when any screen was rewritten (null otherwise). */
+internal fun edgeToEdgeNote(rewrote: Boolean): String? = if (!rewrote) {
+  null
+} else {
+  "note: a 0.5 host is edge to edge (a 0.4 host padded the root): give each screen's root Modifier.safeDrawingPadding() " +
+    "or a Scaffold's padding, or set keliver.padRoot=true (iOS PAD_ROOT) in the host (docs/ADOPTER_NOTES_0.5.0.md)."
 }
