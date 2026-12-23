@@ -133,7 +133,7 @@ class LayoutShiftProbeTest {
     }
   }
 
-  private fun ComposeUiTest.begin(measure: Boolean): Pair<DrawHost, Mover> {
+  private fun ComposeUiTest.begin(measure: Boolean, containerModifier: Modifier = Modifier.size(200.dp)): Pair<DrawHost, Mover> {
     mainClock.autoAdvance = false
     val host = DrawHost()
     host.addEntry("list", ENTRY_STATE_SHOWN, 1)
@@ -142,7 +142,7 @@ class LayoutShiftProbeTest {
     host.content("detail", 1, "shell", box)
     val mover = Mover(box)
     (host.entry("detail").content.widgets.single() as ComposeUiExtraContentEpoch).content.insert(1, mover)
-    startHost(host, Modifier.size(200.dp)) { inner ->
+    startHost(host, containerModifier) { inner ->
       ProvideRevealReports(onReport = { n, k, d -> reports += Triple(n, k, d) }, measureLayoutShift = measure) { inner() }
     }
     frame(3)
@@ -170,11 +170,42 @@ class LayoutShiftProbeTest {
     assertEquals(1, reports.count { it.first == "nav.revealLive" })
     assertEquals(0, reports.count { it.first == "nav.layoutShift" }, "the window is still open")
     host.now = 40 + LAYOUT_SHIFT_WINDOW_MS
+    mainClock.advanceTimeBy(LAYOUT_SHIFT_WINDOW_MS) // the one timer
     frame(3)
     assertEquals(listOf(Triple("nav.layoutShift", "detail", "12.0")), reports.filter { it.first == "nav.layoutShift" })
     host.now += 10 * LAYOUT_SHIFT_WINDOW_MS
+    mainClock.advanceTimeBy(10 * LAYOUT_SHIFT_WINDOW_MS)
     frame(3)
     assertEquals(1, reports.count { it.first == "nav.layoutShift" }, "once per reveal")
+  }
+
+  /** The "first viewport" is the container's: a container below host chrome must not leave its own bottom nodes out. */
+  @Test
+  fun placesAreRelativeToTheContainerNotTheRoot() = runComposeUiTest {
+    val (host, mover) = begin(measure = true, containerModifier = Modifier.offset(y = 400.dp).size(200.dp))
+    revealLive(host, mover, moveTo = 12.dp)
+    host.now = 40 + LAYOUT_SHIFT_WINDOW_MS
+    mainClock.advanceTimeBy(LAYOUT_SHIFT_WINDOW_MS)
+    frame(3)
+    assertEquals(
+      listOf(Triple("nav.layoutShift", "detail", "12.0")),
+      reports.filter { it.first == "nav.layoutShift" },
+      "the node sits 400 dp down the root but at the top of the container: it counts",
+    )
+  }
+
+  /** One timer, not a callback every frame: while the window is open the container asks for no frame of its own. */
+  @Test
+  fun theWindowIsOneTimerAndNotAFrameCallbackEveryFrame() = runComposeUiTest {
+    val (host, mover) = begin(measure = true)
+    revealLive(host, mover, moveTo = 12.dp)
+    host.now = 40 + LAYOUT_SHIFT_WINDOW_MS
+    // Nothing is reported by the passage of frames alone, in the window: only the timer's end reads the clock.
+    frame(5)
+    assertEquals(0, reports.count { it.first == "nav.layoutShift" }, "no frame loop reads the clock")
+    mainClock.advanceTimeBy(LAYOUT_SHIFT_WINDOW_MS)
+    frame(2)
+    assertEquals(1, reports.count { it.first == "nav.layoutShift" })
   }
 
   @Test
@@ -182,6 +213,7 @@ class LayoutShiftProbeTest {
     val (host, mover) = begin(measure = true)
     revealLive(host, mover, moveTo = 0.dp)
     host.now = 40 + LAYOUT_SHIFT_WINDOW_MS
+    mainClock.advanceTimeBy(LAYOUT_SHIFT_WINDOW_MS)
     frame(3)
     assertEquals(listOf(Triple("nav.layoutShift", "detail", "0.0")), reports.filter { it.first == "nav.layoutShift" })
   }

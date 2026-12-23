@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
@@ -63,6 +62,7 @@ import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.widget.EventBatch
 import dev.keliver.widget.compose.LocalHostInput
+import kotlinx.coroutines.delay
 
 /**
  * A host's back dispatcher for retained stacks ([ExtraRetained]): the platform dispatcher the guest's
@@ -692,9 +692,10 @@ internal class ComposeUiExtraRetained :
     }
     if (probe != null) {
       probe.density = LocalDensity.current.density
+      // One timer for the window, not a frame callback every vsync (that would run in the frames the reveal is measured by).
       LaunchedEffect(probe.waiting) {
         while (probe.waiting) {
-          withFrameNanos { }
+          delay(probe.remainingMs())
           probe.finishIfDue()
         }
       }
@@ -748,6 +749,9 @@ internal class ComposeUiExtraRetained :
       modifier = incoming.applyGenerated(modifier, this).then(
         // Only a container that can reveal needs its place (the back buttons are read in it): an ordinary one adds no node.
         if (sendReveal != null) Modifier.onGloballyPositioned { backTargets.container = it } else Modifier,
+      ).then(
+        // The layout-shift probe measures places from the container's origin (a Debug host only).
+        if (probe != null) Modifier.onGloballyPositioned { probe.container = it } else Modifier,
       ).pointerInput(input) {
         awaitPointerEventScope {
           while (true) {

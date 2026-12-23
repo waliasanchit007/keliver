@@ -47,8 +47,10 @@ internal val LocalLayoutShiftProbe = staticCompositionLocalOf<LayoutShiftProbe?>
  * Reported as `nav.layoutShift` with the move in dp (one decimal). A reveal that does not go live, or a finger on the container during
  * the window (a scroll moves nodes for its own reason), reports nothing: a measurement that is not one is left out.
  *
- * Measured by `onGloballyPositioned` on each widget the entry draws, so it is for a Debug or benchmark build only: a host asks with
- * [ProvideRevealReports]'s `measureLayoutShift`. Time is the container's reveal clock (a test injects it).
+ * Measured by `onGloballyPositioned` on each widget the entry draws, so it is for a Debug build only (not benchmark: a benchmark's frame
+ * and Perfetto readings must not carry it): a host asks with [ProvideRevealReports]'s `measureLayoutShift`. Places are relative to the
+ * container. The window is ONE timer (`delay` for [remainingMs]), not a wait on every frame; the time it reads is the container's reveal
+ * clock (a test injects it).
  */
 internal class LayoutShiftProbe(private val clock: () -> Long, private val report: (kind: String, dp: String) -> Unit) {
   private enum class Phase { Idle, Shell, Data }
@@ -106,8 +108,17 @@ internal class LayoutShiftProbe(private val clock: () -> Long, private val repor
   fun track(widget: Any): Modifier = Modifier.onGloballyPositioned { positioned(widget, it) }
 
   internal fun positioned(widget: Any, coordinates: LayoutCoordinates) {
-    positioned(widget, coordinates.positionInRoot())
+    // Relative to the container, not the root: the "first viewport" test compares a place with the container's height, and a container
+    // that sits below host chrome (a top bar, a status inset) would otherwise leave the nodes near its bottom out.
+    val c = container
+    positioned(widget, if (c != null && c.isAttached && coordinates.isAttached) c.localPositionOf(coordinates, Offset.Zero) else coordinates.positionInRoot())
   }
+
+  /** The container's own coordinates (set by its `onGloballyPositioned`); a node's place is measured from its origin. */
+  var container: LayoutCoordinates? = null
+
+  /** How long the open window still has to run, in the reveal's clock (at least 1 ms): what the container's one timer waits. */
+  fun remainingMs(): Long = (LAYOUT_SHIFT_WINDOW_MS - (clock() - startedAt)).coerceAtLeast(1L)
 
   internal fun positioned(widget: Any, at: Offset) {
     when (phase) {
