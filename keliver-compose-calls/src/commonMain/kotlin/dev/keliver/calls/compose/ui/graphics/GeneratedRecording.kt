@@ -300,15 +300,15 @@ public interface GraphicsLayerScope : dev.keliver.calls.runtime.ScopeRecording {
   @get:Deprecated("Keliver: `GraphicsLayerScope.transformOrigin` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
   public var transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin
   @get:Deprecated("Keliver: `GraphicsLayerScope.shape` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
-  public var shape: dev.keliver.calls.compose.ui.graphics.Shape
+  public var shape: dev.keliver.compose.ui.graphics.Shape
   @get:Deprecated("Keliver: `GraphicsLayerScope.clip` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
   public var clip: kotlin.Boolean
   @get:Deprecated("Keliver: `GraphicsLayerScope.renderEffect` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
   public var renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?
   @get:Deprecated("Keliver: `GraphicsLayerScope.blendMode` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
-  public var blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode
+  public var blendMode: dev.keliver.compose.ui.graphics.BlendMode
   @get:Deprecated("Keliver: `GraphicsLayerScope.colorFilter` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
-  public var colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?
+  public var colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?
   @get:Deprecated("Keliver: `GraphicsLayerScope.compositingStrategy` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
   public var compositingStrategy: dev.keliver.calls.compose.ui.graphics.CompositingStrategy
   /** The host's `size`, as of its last layout (one round trip after a change). */
@@ -408,10 +408,10 @@ public class RecordingGraphicsLayerScope(override val stack: dev.keliver.calls.r
     set(value) {
       recordCommand(860, kotlinx.serialization.json.buildJsonObject { put("transformOrigin", value.call.toJson()) }, null)
     }
-  override var shape: dev.keliver.calls.compose.ui.graphics.Shape
+  override var shape: dev.keliver.compose.ui.graphics.Shape
     get() = error("not readable")
     set(value) {
-      recordCommand(861, kotlinx.serialization.json.buildJsonObject { put("shape", value.call.toJson()) }, null)
+      recordCommand(861, kotlinx.serialization.json.buildJsonObject { put("shape", dev.keliver.calls.runtime.shapeWire(value)) }, null)
     }
   override var clip: kotlin.Boolean
     get() = error("not readable")
@@ -423,15 +423,15 @@ public class RecordingGraphicsLayerScope(override val stack: dev.keliver.calls.r
     set(value) {
       recordCommand(863, kotlinx.serialization.json.buildJsonObject { put("renderEffect", value?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull) }, null)
     }
-  override var blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode
+  override var blendMode: dev.keliver.compose.ui.graphics.BlendMode
     get() = error("not readable")
     set(value) {
-      recordCommand(864, kotlinx.serialization.json.buildJsonObject { put("blendMode", value.call.toJson()) }, null)
+      recordCommand(864, kotlinx.serialization.json.buildJsonObject { put("blendMode", dev.keliver.calls.runtime.blendModeWire(value)) }, null)
     }
-  override var colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?
+  override var colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?
     get() = error("not readable")
     set(value) {
-      recordCommand(865, kotlinx.serialization.json.buildJsonObject { put("colorFilter", value?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull) }, null)
+      recordCommand(865, kotlinx.serialization.json.buildJsonObject { put("colorFilter", value?.let { dev.keliver.calls.runtime.colorFilterWire(it) } ?: kotlinx.serialization.json.JsonNull) }, null)
     }
   override var compositingStrategy: dev.keliver.calls.compose.ui.graphics.CompositingStrategy
     get() = error("not readable")

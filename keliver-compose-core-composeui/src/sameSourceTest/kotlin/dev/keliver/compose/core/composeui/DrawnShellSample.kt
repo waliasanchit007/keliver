@@ -18,7 +18,6 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import dev.keliver.calls.compose.ui.text.drawText
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import dev.keliver.compose.ui.semantics.contentDescription
 import dev.keliver.compose.ui.semantics.onClick
 import dev.keliver.compose.ui.semantics.semantics
 import dev.keliver.compose.ui.semantics.testTag
+import dev.keliver.compose.ui.text.drawText
 import dev.keliver.compose.ui.unit.dp
 
 /** The words the sample's guest draws and describes: `Shell` must not keep any of them (`drawnTextSecrets`). */

@@ -283,7 +283,6 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.ui.graphics.drawscope.*`
 
-- `DrawScope` — interface
 - `DrawStyle` — class
 - `Fill` — object
 - `Stroke` — class

@@ -1,0 +1,277 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(InternalCallApi::class)
+
+package dev.keliver.calls.runtime
+
+import androidx.compose.ui.geometry.Offset
+import dev.keliver.calls.compose.foundation.shape.CornerSize as CornerSizeRecord
+import dev.keliver.calls.compose.foundation.shape.CutCornerShape as CutCornerShapeRecord
+import dev.keliver.calls.compose.foundation.shape.RoundedCornerShape as RoundedCornerShapeRecord
+import dev.keliver.calls.compose.ui.graphics.BlendMode as BlendModeRecord
+import dev.keliver.calls.compose.ui.graphics.Brush as BrushRecord
+import dev.keliver.calls.compose.ui.graphics.ColorFilter as ColorFilterRecord
+import dev.keliver.calls.compose.ui.graphics.RectangleShape as RectangleShapeRecord
+import dev.keliver.calls.compose.ui.graphics.Shape as ShapeRecord
+import dev.keliver.calls.compose.ui.graphics.SolidColor as SolidColorRecord
+import dev.keliver.calls.compose.ui.graphics.StrokeCap as StrokeCapRecord
+import dev.keliver.calls.compose.ui.graphics.StrokeJoin as StrokeJoinRecord
+import dev.keliver.calls.compose.ui.graphics.TileMode as TileModeRecord
+import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke as StrokeRecord
+import dev.keliver.calls.compose.ui.text.TextStyle as TextStyleRecord
+import dev.keliver.calls.compose.ui.text.font.FontStyle as FontStyleRecord
+import dev.keliver.calls.compose.ui.text.font.FontWeight as FontWeightRecord
+import dev.keliver.calls.compose.ui.text.style.TextAlign as TextAlignRecord
+import dev.keliver.calls.compose.ui.text.style.TextDecoration as TextDecorationRecord
+import dev.keliver.calls.compose.ui.text.style.TextOverflow as TextOverflowRecord
+import dev.keliver.compose.ui.graphics.BlendMode
+import dev.keliver.compose.ui.graphics.Brush
+import dev.keliver.compose.ui.graphics.BrushCodec
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.ColorFilter
+import dev.keliver.compose.ui.graphics.Shape
+import dev.keliver.compose.ui.graphics.ShapeCodec
+import dev.keliver.compose.ui.graphics.StrokeCap
+import dev.keliver.compose.ui.graphics.StrokeJoin
+import dev.keliver.compose.ui.graphics.TileMode
+import dev.keliver.compose.ui.graphics.drawscope.DrawStyle
+import dev.keliver.compose.ui.graphics.drawscope.Fill
+import dev.keliver.compose.ui.graphics.drawscope.Stroke
+import dev.keliver.compose.ui.text.TextStyle
+import dev.keliver.compose.ui.text.font.FontStyle
+import dev.keliver.compose.ui.text.style.TextAlign
+import dev.keliver.compose.ui.text.style.TextDecoration
+import dev.keliver.compose.ui.text.style.TextOverflow
+import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.TextUnit
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/*
+ * The classes a screen gets for the types a recorded scope's members take (a draw, layer or semantics call). A screen writes
+ * Compose's own names (`Stroke(4f)`, `Brush.verticalGradient(...)`, `BlendMode.SrcIn`, `CircleShape`), which are the hand-written
+ * classes of keliver-compose-values; the host replays the call records the generated code already had. Each function below turns the
+ * class into the record's JSON, by the producers the call records have, so the wire and the values lock are unchanged.
+ *
+ * A value that no call can carry is refused with an IllegalArgumentException that says what and why, never dropped (a drawing
+ * that silently differs from Compose's is the worse failure). The generated recording calls these by name (RecordedScopeEmit's
+ * `SCOPE_VALUE_TYPES`).
+ */
+
+private fun refuse(what: String, why: String): Nothing =
+  throw IllegalArgumentException("Keliver: $what cannot cross to the host in a draw, layer or semantics call: $why")
+
+internal fun blendModeRecord(v: BlendMode): BlendModeRecord = when (v.value) {
+  0 -> BlendModeRecord.Clear
+  1 -> BlendModeRecord.Src
+  2 -> BlendModeRecord.Dst
+  3 -> BlendModeRecord.SrcOver
+  4 -> BlendModeRecord.DstOver
+  5 -> BlendModeRecord.SrcIn
+  6 -> BlendModeRecord.DstIn
+  7 -> BlendModeRecord.SrcOut
+  8 -> BlendModeRecord.DstOut
+  9 -> BlendModeRecord.SrcAtop
+  10 -> BlendModeRecord.DstAtop
+  11 -> BlendModeRecord.Xor
+  12 -> BlendModeRecord.Plus
+  13 -> BlendModeRecord.Modulate
+  14 -> BlendModeRecord.Screen
+  15 -> BlendModeRecord.Overlay
+  16 -> BlendModeRecord.Darken
+  17 -> BlendModeRecord.Lighten
+  18 -> BlendModeRecord.ColorDodge
+  19 -> BlendModeRecord.ColorBurn
+  20 -> BlendModeRecord.Hardlight
+  21 -> BlendModeRecord.Softlight
+  22 -> BlendModeRecord.Difference
+  23 -> BlendModeRecord.Exclusion
+  24 -> BlendModeRecord.Multiply
+  25 -> BlendModeRecord.Hue
+  26 -> BlendModeRecord.Saturation
+  27 -> BlendModeRecord.Color
+  28 -> BlendModeRecord.Luminosity
+  else -> refuse("a BlendMode of value ${v.value}", "it is not one of Compose's 29")
+}
+
+private fun strokeCapRecord(v: StrokeCap): StrokeCapRecord = when (v) {
+  StrokeCap.Butt -> StrokeCapRecord.Butt
+  StrokeCap.Round -> StrokeCapRecord.Round
+  StrokeCap.Square -> StrokeCapRecord.Square
+  else -> refuse("a StrokeCap of value ${v.value}", "it is not Butt, Round or Square")
+}
+
+private fun strokeJoinRecord(v: StrokeJoin): StrokeJoinRecord = when (v) {
+  StrokeJoin.Miter -> StrokeJoinRecord.Miter
+  StrokeJoin.Round -> StrokeJoinRecord.Round
+  StrokeJoin.Bevel -> StrokeJoinRecord.Bevel
+  else -> refuse("a StrokeJoin of value ${v.value}", "it is not Miter, Round or Bevel")
+}
+
+private fun tileModeRecord(v: TileMode): TileModeRecord = when (v) {
+  TileMode.Clamp -> TileModeRecord.Clamp
+  TileMode.Repeated -> TileModeRecord.Repeated
+  TileMode.Mirror -> TileModeRecord.Mirror
+  TileMode.Decal -> TileModeRecord.Decal
+  else -> refuse("a TileMode of value ${v.value}", "it is not one of Compose's four")
+}
+
+internal fun blendModeWire(v: BlendMode): JsonElement = blendModeRecord(v).call.toJson()
+
+internal fun strokeCapWire(v: StrokeCap): JsonElement = strokeCapRecord(v).call.toJson()
+
+internal fun strokeJoinWire(v: StrokeJoin): JsonElement = strokeJoinRecord(v).call.toJson()
+
+internal fun colorFilterWire(v: ColorFilter): JsonElement = ColorFilterRecord.tint(v.color, blendModeRecord(v.blendMode)).call.toJson()
+
+internal fun drawStyleWire(v: DrawStyle): JsonElement = when (v) {
+  Fill -> refuse("the draw style Fill", "it is Compose's default: leave `style` out") // never sent: see below
+  is Stroke -> StrokeRecord(v.width, v.miter, strokeCapRecord(v.cap), strokeJoinRecord(v.join)).call.toJson()
+}
+
+internal fun brushWire(v: Brush): JsonElement = brushRecord(v).call.toJson()
+
+private fun brushRecord(v: Brush): BrushRecord {
+  val p = BrushCodec.parts(v)
+  fun at(i: Int): Float = p.points.getOrNull(i) ?: Float.POSITIVE_INFINITY
+  fun point(): Offset? = if (p.points.size < 2 || p.points[0] == null || p.points[1] == null) null else Offset(p.points[0]!!, p.points[1]!!)
+  val tile = tileModeRecord(p.tileMode)
+  val stops = p.stops?.let { s -> s.zip(p.colors) }
+  return when (p.kind) {
+    "s" -> SolidColorRecord(p.colors.single())
+    "l" -> {
+      val start = Offset(p.points[0] ?: Float.POSITIVE_INFINITY, p.points[1] ?: Float.POSITIVE_INFINITY)
+      val end = Offset(at(2), at(3))
+      if (stops == null) BrushRecord.linearGradient(p.colors, start, end, tile) else BrushRecord.linearGradient(*stops.toTypedArray(), start = start, end = end, tileMode = tile)
+    }
+    "r" -> {
+      val radius = p.radius
+      if (stops == null) BrushRecord.radialGradient(p.colors, point(), radius, tile) else BrushRecord.radialGradient(*stops.toTypedArray(), center = point(), radius = radius, tileMode = tile)
+    }
+    "w" -> if (stops == null) BrushRecord.sweepGradient(p.colors, point()) else BrushRecord.sweepGradient(*stops.toTypedArray(), center = point())
+    else -> refuse("a brush of kind '${p.kind}'", "it is not a solid colour or a gradient")
+  }
+}
+
+private fun corner(e: JsonElement): CornerSizeRecord {
+  val p = e.jsonPrimitive
+  return if (p.isString) dev.keliver.calls.compose.foundation.shape.CornerSize(p.content.removeSuffix("%").toInt()) else dev.keliver.calls.compose.foundation.shape.CornerSize(Dp(p.float))
+}
+
+internal fun shapeWire(v: Shape): JsonElement = shapeRecord(v).call.toJson()
+
+private fun shapeRecord(v: Shape): ShapeRecord {
+  val j = ShapeCodec.toJson(v)
+  if (j is JsonPrimitive) return RectangleShapeRecord
+  val o = j.jsonObject
+  if ("ref" in o) {
+    refuse(
+      "a theme shape (`MaterialTheme.shapes.${o.getValue("ref").jsonPrimitive.content.removePrefix("shapes.")}`)",
+      "it is the host's, resolved where it renders, and the recorded call has no form for it; use RoundedCornerShape(...) with the dp the theme has",
+    )
+  }
+  fun corners(a: JsonArray) = a.map(::corner)
+  o["rr"]?.let { val c = corners(it.jsonArray); return RoundedCornerShapeRecord(c[0], c[1], c[2], c[3]) }
+  o["cut"]?.let { val c = corners(it.jsonArray); return CutCornerShapeRecord(c[0], c[1], c[2], c[3]) }
+  refuse("a shape of this kind (${v::class.simpleName})", "only RectangleShape, RoundedCornerShape and CutCornerShape cross")
+}
+
+internal fun textOverflowWire(v: TextOverflow): JsonElement = when (v) {
+  TextOverflow.Clip -> TextOverflowRecord.Clip
+  TextOverflow.Ellipsis -> TextOverflowRecord.Ellipsis
+  TextOverflow.MiddleEllipsis -> TextOverflowRecord.MiddleEllipsis
+  else -> refuse("TextOverflow ${v.value} (Visible, StartEllipsis)", "the recorded call has no form for it")
+}.call.toJson()
+
+private fun textUnit(v: TextUnit): TextUnit? = v.takeIf { it != TextUnit.Unspecified }
+
+private fun textAlignRecord(v: TextAlign): TextAlignRecord = TextAlignRecord.valueOf(v.value)
+
+private fun textDecorationRecord(v: TextDecoration): TextDecorationRecord = when (v.mask) {
+  0 -> TextDecorationRecord.None
+  1 -> TextDecorationRecord.Underline
+  2 -> TextDecorationRecord.LineThrough
+  else -> TextDecorationRecord.combine(listOf(TextDecorationRecord.Underline, TextDecorationRecord.LineThrough))
+}
+
+private fun fontStyleRecord(v: FontStyle): FontStyleRecord = dev.keliver.calls.compose.ui.text.font.FontStyle(v.value)
+
+/**
+ * A TextStyle as the call the host replays. The fields below cross; a style that is a theme reference (`MaterialTheme.typography.x`)
+ * or sets any other field is refused, naming it: the recorded `TextStyle(...)` call has the fields below only for now.
+ */
+internal fun textStyleWire(v: TextStyle): JsonElement = textStyleRecord(v).call.toJson()
+
+private fun textStyleRecord(v: TextStyle): TextStyleRecord {
+  v.reference?.let {
+    refuse("the theme text style `$it`", "it is the host's, resolved where it renders; build a TextStyle(...) with the fields you want")
+  }
+  val unsupported = buildList {
+    if (v.fontFamily != null) add("fontFamily")
+    if (v.fontSynthesis != null) add("fontSynthesis")
+    if (v.fontFeatureSettings != null) add("fontFeatureSettings")
+    if (v.baselineShift != null) add("baselineShift")
+    if (v.textGeometricTransform != null) add("textGeometricTransform")
+    if (v.localeList != null) add("localeList")
+    if (v.shadow != null) add("shadow")
+    if (v.drawStyle != null) add("drawStyle")
+    if (v.textDirection != dev.keliver.compose.ui.text.style.TextDirection.Unspecified) add("textDirection")
+    if (v.textIndent != null) add("textIndent")
+    if (v.platformStyle != null) add("platformStyle")
+    if (v.lineHeightStyle != null) add("lineHeightStyle")
+    if (v.lineBreak != dev.keliver.compose.ui.text.style.LineBreak.Unspecified) add("lineBreak")
+    if (v.hyphens != dev.keliver.compose.ui.text.style.Hyphens.Unspecified) add("hyphens")
+    if (v.textMotion != null) add("textMotion")
+  }
+  if (unsupported.isNotEmpty()) {
+    refuse("a TextStyle that sets ${unsupported.joinToString()}", "the recorded call carries color, brush, alpha, fontSize, fontWeight, fontStyle, letterSpacing, background, textDecoration, textAlign and lineHeight only")
+  }
+  val brush = v.brush
+  val background = v.background.takeIf { it != Color.Unspecified }
+  val common = Triple(textUnit(v.fontSize), v.fontWeight?.let { FontWeightRecord(it.weight) }, v.fontStyle?.let(::fontStyleRecord))
+  return if (brush != null) {
+    TextStyleRecord(
+      brush = brushRecord(brush),
+      alpha = v.alpha.takeIf { !it.isNaN() },
+      fontSize = common.first,
+      fontWeight = common.second,
+      fontStyle = common.third,
+      letterSpacing = textUnit(v.letterSpacing),
+      background = background,
+      textDecoration = v.textDecoration?.let(::textDecorationRecord),
+      textAlign = v.textAlign.takeIf { it != TextAlign.Unspecified }?.let(::textAlignRecord),
+      lineHeight = textUnit(v.lineHeight),
+    )
+  } else {
+    TextStyleRecord(
+      color = v.color.takeIf { it != Color.Unspecified },
+      fontSize = common.first,
+      fontWeight = common.second,
+      fontStyle = common.third,
+      letterSpacing = textUnit(v.letterSpacing),
+      background = background,
+      textDecoration = v.textDecoration?.let(::textDecorationRecord),
+      textAlign = v.textAlign.takeIf { it != TextAlign.Unspecified }?.let(::textAlignRecord),
+      lineHeight = textUnit(v.lineHeight),
+    )
+  }
+}

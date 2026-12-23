@@ -78,6 +78,34 @@ class ScopeConfig(
    * declarations are written by hand because their lambdas stay in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §34).
    */
   val excluded: Set<String> = emptySet(),
+  /**
+   * Constants the scope's interface carries in a companion, by name → `Type = expression` (Compose's `DrawScope.DefaultFilterQuality`,
+   * which the coil group's copied defaults name): the generated interface IS the screen's `DrawScope` (a typealias with
+   * [apiPackage]), so Compose's companion constants must be on it.
+   */
+  val companionConstants: Map<String, String> = emptyMap(),
+)
+
+/**
+ * A Compose type that a recorded scope's members take as the hand-written class a screen gets (keliver-compose-values), not as the
+ * call record: `drawCircle(Color.Red, style = Stroke(4f))` compiles with Compose's imports. [wire] is the function in
+ * `dev.keliver.calls.runtime` (`ScopeValueWire.kt`) that turns the class into the record's JSON, so the wire and the lock do not
+ * change; a value no call can carry is refused there with an IllegalArgumentException. [omitWhen] is a value of [guest] that is
+ * Compose's default and has no call (`Fill`): a defaulted parameter equal to it is left out, as when it is not passed.
+ */
+class ScopeValueType(val guest: String, val wire: String, val omitWhen: String? = null)
+
+val SCOPE_VALUE_TYPES: Map<String, ScopeValueType> = mapOf(
+  "androidx.compose.ui.graphics.Brush" to ScopeValueType("dev.keliver.compose.ui.graphics.Brush", "brushWire"),
+  "androidx.compose.ui.graphics.ColorFilter" to ScopeValueType("dev.keliver.compose.ui.graphics.ColorFilter", "colorFilterWire"),
+  "androidx.compose.ui.graphics.BlendMode" to ScopeValueType("dev.keliver.compose.ui.graphics.BlendMode", "blendModeWire"),
+  "androidx.compose.ui.graphics.Shape" to ScopeValueType("dev.keliver.compose.ui.graphics.Shape", "shapeWire"),
+  "androidx.compose.ui.graphics.StrokeCap" to ScopeValueType("dev.keliver.compose.ui.graphics.StrokeCap", "strokeCapWire"),
+  "androidx.compose.ui.graphics.StrokeJoin" to ScopeValueType("dev.keliver.compose.ui.graphics.StrokeJoin", "strokeJoinWire"),
+  "androidx.compose.ui.graphics.drawscope.DrawStyle" to
+    ScopeValueType("dev.keliver.compose.ui.graphics.drawscope.DrawStyle", "drawStyleWire", omitWhen = "dev.keliver.compose.ui.graphics.drawscope.Fill"),
+  "androidx.compose.ui.text.TextStyle" to ScopeValueType("dev.keliver.compose.ui.text.TextStyle", "textStyleWire"),
+  "androidx.compose.ui.text.style.TextOverflow" to ScopeValueType("dev.keliver.compose.ui.text.style.TextOverflow", "textOverflowWire"),
 )
 
 class ScopeOutput(
@@ -177,6 +205,7 @@ class RecordedScopeEmitter(
       fq in primitives -> fq
       fq in hand -> hand.getValue(fq).guest
       fq in ADOPTED_GUEST_TYPES -> ADOPTED_GUEST_TYPES.getValue(fq)
+      fq in SCOPE_VALUE_TYPES -> SCOPE_VALUE_TYPES.getValue(fq).guest
       else -> guestFq(fq)
     }
     return if (t.isNullable || forceNullable) "$base?" else base
@@ -198,6 +227,7 @@ class RecordedScopeEmitter(
       fq in hand -> hand.getValue(fq).enc(v)
       fq in builders -> "$v.recorded"
       fq in ADOPTED_GUEST_TYPES -> "${guestPkg(packageOf(fq))}.${simpleOf(fq).replaceFirstChar { it.lowercase() }}Wire($v)"
+      fq in SCOPE_VALUE_TYPES -> "dev.keliver.calls.runtime.${SCOPE_VALUE_TYPES.getValue(fq).wire}($v)"
       else -> "$v.call.toJson()"
     }
   }
@@ -334,7 +364,8 @@ class RecordedScopeEmitter(
     if (plan.blocks.isNotEmpty() || sizeExpr != null) appendLine("${indent}val cur = this.stack.size")
     if (sizeExpr != null) appendLine("${indent}this.stack.size = $sizeExpr")
     for ((p, scope) in plan.blocks) {
-      val recv = if (scope == owner.type) "this" else "${recordingClass(scopes.first { it.type == scope })}(this.stack)"
+      // Qualified: an extension of an `apiPackage` scope is written outside the calls package that holds the recorder.
+      val recv = if (scope == owner.type) "this" else "${guestPkg(packageOf(scope))}.${recordingClass(scopes.first { it.type == scope })}(this.stack)"
       appendLine("${indent}this.stack.beginBlock()")
       appendLine("$indent${p.name}($recv)")
       appendLine("${indent}val blk_${p.name} = this.stack.endBlock()")
@@ -344,7 +375,8 @@ class RecordedScopeEmitter(
     for (p in plan.carried) {
       val t = p.valueType
       if (p.declaresDefaultValue) {
-        appendLine("$indent  if (${p.name} != null) put(\"${p.name}\", ${enc(t, p.name)})")
+        val omit = fqOf(t)?.let { SCOPE_VALUE_TYPES[it]?.omitWhen }?.let { " && ${p.name} != $it" }.orEmpty()
+        appendLine("$indent  if (${p.name} != null$omit) put(\"${p.name}\", ${enc(t, p.name)})")
       } else if (t.isNullable) {
         appendLine("$indent  put(\"${p.name}\", ${p.name}?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull)")
       } else {
@@ -359,6 +391,12 @@ class RecordedScopeEmitter(
       appendLine("$indent})")
     }
   }
+
+  /**
+   * The guest package an extension of [s] in Compose package [p] is written in: the calls root, or (an [ScopeConfig.apiPackage] scope)
+   * the widget API's package, where a screen's Compose imports (`androidx.compose.ui.text.drawText`) are rewritten to look.
+   */
+  private fun extPkg(s: ScopeConfig, p: String) = if (s.apiPackage) "dev.keliver.compose." + p.removePrefix("androidx.compose.") else guestPkg(p)
 
   private fun recordingClass(s: ScopeConfig) = "Recording${simpleOf(s.type)}"
 
@@ -639,7 +677,7 @@ class RecordedScopeEmitter(
         impl.append(c.impl)
       } else {
         // An extension is a top-level function in the guest, in its Compose package.
-        guest.getOrPut(guestPkg(c.pkg)) { StringBuilder() }.also { if (c.pkg == pkg) exts.append(c.ext).appendLine() else it.append(c.ext).appendLine() }
+        guest.getOrPut(extPkg(s, c.pkg)) { StringBuilder() }.also { if (c.pkg == pkg) exts.append(c.ext).appendLine() else it.append(c.ext).appendLine() }
       }
       hostCases.appendLine(c.host)
     }
@@ -648,7 +686,7 @@ class RecordedScopeEmitter(
       val epkg = packageOf(k)
       val en = k.substringAfterLast('.')
       val body = "${deprecated("Keliver: `$en` is not recorded: $msg")}\npublic fun ${guestFq(fq)}.$en(vararg args: kotlin.Any?): kotlin.Nothing = kotlin.error(\"not recorded\")\n"
-      guest.getOrPut(guestPkg(epkg)) { StringBuilder() }.appendLine(body)
+      guest.getOrPut(extPkg(s, epkg)) { StringBuilder() }.appendLine(body)
       stubCount++
     }
 
@@ -658,6 +696,11 @@ class RecordedScopeEmitter(
     g.appendLine("public interface $name : $superList {")
     g.append(iface)
     stubs.member.forEach { g.appendLine(it) }
+    if (s.companionConstants.isNotEmpty()) {
+      g.appendLine("  public companion object {")
+      for ((cn, decl) in s.companionConstants.toSortedMap()) g.appendLine("    public val $cn: ${decl.substringBefore(" = ")} = ${decl.substringAfter(" = ")}")
+      g.appendLine("  }")
+    }
     g.appendLine("}")
     g.appendLine()
     g.appendLine("/** Records every call on the shared [stack]; the host replays them onto its real `$name`. Every view of one recording shares one stack. */")
@@ -684,7 +727,7 @@ class RecordedScopeEmitter(
     extTarget.append(exts)
     // The standalone stubs (extension functions that do not cross).
     stubs.ext.forEach { (p, text) ->
-      (if (p == pkg) extTarget else guest.getOrPut(guestPkg(p)) { StringBuilder() }).also {
+      (if (p == pkg) extTarget else guest.getOrPut(extPkg(s, p)) { StringBuilder() }).also {
         it.appendLine(text)
         it.appendLine()
       }

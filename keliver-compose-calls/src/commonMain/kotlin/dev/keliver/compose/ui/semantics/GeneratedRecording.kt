@@ -154,10 +154,10 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.sele
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#shape=`, recorded (lock tag 938) and replayed on the host's real scope. */
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.shape: dev.keliver.calls.compose.ui.graphics.Shape
+public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.shape: dev.keliver.compose.ui.graphics.Shape
   @Deprecated("Keliver: `SemanticsPropertyReceiver.shape` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
-    recordCommand(938, kotlinx.serialization.json.buildJsonObject { put("shape", value.call.toJson()) }, null)
+    recordCommand(938, kotlinx.serialization.json.buildJsonObject { put("shape", dev.keliver.calls.runtime.shapeWire(value)) }, null)
   }
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#stateDescription=`, recorded (lock tag 939) and replayed on the host's real scope. */

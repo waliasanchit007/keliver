@@ -105,6 +105,7 @@
     },
     {
       "type": "androidx.compose.ui.graphics.drawscope.DrawTransform",
+      "apiPackage": "true",
       "hostValues": ["size"],
       "sizeChange": {
         "inset(left,top,right,bottom)": "androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
@@ -114,6 +115,11 @@
     },
     {
       "type": "androidx.compose.ui.graphics.drawscope.DrawScope",
+      "apiPackage": "true",
+      "companionConstants": {
+        "DefaultFilterQuality": "dev.keliver.compose.ui.graphics.FilterQuality = dev.keliver.compose.ui.graphics.FilterQuality.Low",
+        "DefaultBlendMode": "dev.keliver.compose.ui.graphics.BlendMode = dev.keliver.compose.ui.graphics.BlendMode.SrcOver"
+      },
       "hostValues": ["size"],
       "sizeChange": {
         "inset(left,top,right,bottom,block)": "androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
@@ -132,7 +138,8 @@
       }
     },
     {
-      "type": "androidx.compose.ui.graphics.drawscope.ContentDrawScope"
+      "type": "androidx.compose.ui.graphics.drawscope.ContentDrawScope",
+      "apiPackage": "true"
     },
     {
       "type": "androidx.compose.ui.graphics.GraphicsLayerScope",
