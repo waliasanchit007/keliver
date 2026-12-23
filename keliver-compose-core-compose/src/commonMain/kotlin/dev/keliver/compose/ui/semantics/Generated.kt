@@ -22,26 +22,6 @@ public val dev.keliver.compose.ui.semantics.SemanticsPropertyReceiver.awtRole: A
 @dev.keliver.compose.KeliverErrorStub
 public class AccessibilityAction<T> private constructor()
 
-@Deprecated("Keliver: `CollectionInfo` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class CollectionInfo private constructor()
-
-@Deprecated("Keliver: `CollectionItemInfo` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class CollectionItemInfo private constructor()
-
-@Deprecated("Keliver: `InputTextSuggestionState` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class InputTextSuggestionState private constructor()
-
-@Deprecated("Keliver: `LiveRegionMode` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class LiveRegionMode private constructor()
-
-@Deprecated("Keliver: `ProgressBarRangeInfo` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ProgressBarRangeInfo private constructor()
-
 @Deprecated("Keliver: `SemanticsActions` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object SemanticsActions

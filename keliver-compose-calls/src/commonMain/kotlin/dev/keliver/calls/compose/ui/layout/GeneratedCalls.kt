@@ -73,8 +73,10 @@ public class HorizontalAlignmentLine @dev.keliver.calls.runtime.InternalCallApi 
 public class ScaleFactor @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val packedValue: kotlin.Long get() = (readValues("ScaleFactor.packedValue")["packedValue"] as kotlin.Long)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ScaleFactor.scaleX` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val scaleX: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ScaleFactor.scaleY` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val scaleY: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.layout.ScaleFactor#copy(scaleX:Float,scaleY:Float)` on a recorded value: the call carries the receiver (lock tag 474). */
@@ -130,8 +132,10 @@ internal class SubcomposeSlotReusePolicyCall(call: dev.keliver.calls.runtime.Cal
 
 /** Guest mirror of `androidx.compose.ui.layout.WindowInsetsRulers`: a recorded call the host replays (MS4-42, call records). */
 public interface WindowInsetsRulers : dev.keliver.calls.runtime.CallRecorded {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `WindowInsetsRulers.current` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val current: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `WindowInsetsRulers.maximum` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val maximum: Nothing get() = error("call-recorded")
   public companion object {

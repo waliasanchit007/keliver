@@ -13,16 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.ui.graphics.drawscope
-
-import dev.keliver.compose.ui.graphics.FilterQuality
+package dev.keliver.compose.foundation.text
 
 /**
- * The guest's `DrawScope`: only its constants for now. Drawing (`Canvas`, `drawBehind`) is
- * recorded in the guest and replayed by the host in Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §10).
+ * The annotation tag Compose's text layout reads an inline content id from. Declared here, beside the guest's one `AnnotatedString`
+ * (which names it), and re-exported by Compose's name: a screen's `import androidx.compose.foundation.text.INLINE_CONTENT_TAG` is unchanged.
  */
-public interface DrawScope {
-  public companion object {
-    public val DefaultFilterQuality: FilterQuality = FilterQuality.Low
-  }
-}
+public const val INLINE_CONTENT_TAG: String = "androidx.compose.foundation.text.inlineContent"

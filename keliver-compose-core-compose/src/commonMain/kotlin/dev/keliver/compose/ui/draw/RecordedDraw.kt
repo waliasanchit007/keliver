@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(InternalCallApi::class)
+@file:OptIn(InternalCallApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.compose.ui.draw
 
@@ -26,6 +26,7 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
+import dev.keliver.calls.runtime.leaveOutFailedCommands
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -34,6 +35,7 @@ import dev.keliver.compose.core.compose.ExtraDrawWithContentImpl
 import dev.keliver.compose.internal.BlockRecording
 import dev.keliver.compose.internal.ModifierRecordedElement
 import dev.keliver.compose.internal.rememberRecordedBlock
+import dev.keliver.compose.perframe.perFrameDebugHost
 import dev.keliver.compose.ui.Modifier
 
 /*
@@ -73,8 +75,9 @@ internal fun hostDrawsRecordings(what: String): Boolean {
 @Composable
 public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.drawBehind")
+  val debug = perFrameDebugHost()
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
-    val scope = RecordingDrawScope(CommandStack(Size(w, h)))
+    val scope = RecordingDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
     scope.onDraw()
     BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
   }
@@ -89,8 +92,9 @@ public fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier {
 @Composable
 public fun Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit): Modifier {
   val hosted = hostDrawsRecordings("Modifier.drawWithContent")
+  val debug = perFrameDebugHost()
   val block = rememberRecordedBlock(recordAtZero = false) { w, h ->
-    val scope = RecordingContentDrawScope(CommandStack(Size(w, h)))
+    val scope = RecordingContentDrawScope(CommandStack(Size(w, h)).leaveOutFailedCommands(debug))
     scope.onDraw()
     BlockRecording(scope.recorded.toString(), scope.stack.sizeRead)
   }

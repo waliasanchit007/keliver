@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextMotion
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ui.graphics.Brush as K_Brush
 import dev.keliver.compose.ui.graphics.BrushCodec
 import dev.keliver.compose.ui.graphics.Shadow as K_Shadow
@@ -384,8 +385,10 @@ private fun hostTileMode(value: K_TileMode): TileMode = when (value) {
 /** A gradient's coordinate: null is the infinite one (JSON has no infinity). */
 private fun Float?.orInfinity(): Float = this ?: Float.POSITIVE_INFINITY
 
+/** A guest brush as Compose's: a solid colour or a gradient (theme colours inside it resolve as `Color` does). */
 @Composable
-private fun K_Brush.toCompose(): Brush {
+@RedwoodCodegenApi
+public fun K_Brush.toCompose(): Brush {
   val p = BrushCodec.parts(this)
   val colors = p.colors.map { it.toCompose() }
   val stops = p.stops

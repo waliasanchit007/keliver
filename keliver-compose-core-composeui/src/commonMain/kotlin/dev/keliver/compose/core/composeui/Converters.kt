@@ -478,7 +478,8 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
 @Composable
 @RedwoodCodegenApi
 public fun K_BorderStroke.toCompose(): BorderStroke =
-  call?.let { defaultsBorderStroke(it) } ?: BorderStroke(width.toCompose(), color.toCompose())
+  call?.let { defaultsBorderStroke(it) }
+    ?: brush.let { b -> if (b is dev.keliver.compose.ui.graphics.SolidColor) BorderStroke(width.toCompose(), color.toCompose()) else BorderStroke(width.toCompose(), b.toCompose()) }
 
 /** An icon's vector painter or a colour painter (the painters a guest can describe, §6). */
 @Composable

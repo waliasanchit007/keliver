@@ -204,8 +204,10 @@ import dev.keliver.schema.StyleToken
     GenBoxScopeAlign1::class,
     GenBoxScopeMatchParentSize1::class,
     GenBackground1::class,
+    GenBackground2::class,
     GenBorder1::class,
     GenBorder2::class,
+    GenBorder3::class,
     GenClickable1::class,
     GenHorizontalScroll1::class,
     GenVerticalScroll1::class,
@@ -223,6 +225,7 @@ import dev.keliver.schema.StyleToken
     GenAbsoluteOffset1::class,
     GenRotate1::class,
     GenScale1::class,
+    GenScale2::class,
     GenAnimateContentSize1::class,
     GenAnimateContentSize2::class,
     GenFocusTarget1::class,
@@ -1619,6 +1622,7 @@ public data class GenBasicTextField1(
   @Property(10) @NotData val maxLines: kotlin.Int?,
   @Property(11) @NotData val minLines: kotlin.Int,
   @Property(12) @StyleToken val visualTransformation: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(15) @StyleToken val cursorBrush: dev.keliver.compose.ui.graphics.Brush?,
   @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -2503,6 +2507,15 @@ public data class GenBackground1(
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
+/** `androidx.compose.foundation.background`: Draws [shape] with [brush] behind the content. */
+@Replayable
+@Modifier(73)
+public data class GenBackground2(
+  @StyleToken val brush: dev.keliver.compose.ui.graphics.Brush,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+  @NotData val alpha: kotlin.Float,
+)
+
 /** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [color] and a [shape] and clip it. */
 @Replayable
 @Modifier(19)
@@ -2517,6 +2530,15 @@ public data class GenBorder1(
 @Modifier(20)
 public data class GenBorder2(
   @StyleToken val border: dev.keliver.compose.foundation.BorderStroke,
+  @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
+)
+
+/** `androidx.compose.foundation.border`: Modify element to add border with appearance specified with a [width], a [brush] and a [shape] and clip it. */
+@Replayable
+@Modifier(74)
+public data class GenBorder3(
+  @NotData val width: dev.keliver.compose.ui.unit.Dp,
+  @StyleToken val brush: dev.keliver.compose.ui.graphics.Brush,
   @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 
@@ -2667,6 +2689,14 @@ public data class GenRotate1(
 @Modifier(33)
 public data class GenScale1(
   @NotData val scale: kotlin.Float,
+)
+
+/** `androidx.compose.ui.draw.scale`: Scale the contents of the composable by the following scale factors along the horizontal and vertical axis respectively. */
+@Replayable
+@Modifier(75)
+public data class GenScale2(
+  @NotData val scaleX: kotlin.Float,
+  @NotData val scaleY: kotlin.Float,
 )
 
 /** `androidx.compose.animation.animateContentSize`: This modifier animates its own size when its child modifier (or the child composable if it is already at the tail of the chain) changes size. */

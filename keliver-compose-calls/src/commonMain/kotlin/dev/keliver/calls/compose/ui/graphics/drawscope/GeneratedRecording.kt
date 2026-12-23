@@ -31,87 +31,52 @@ public class RecordingDrawTransform(override val stack: dev.keliver.calls.runtim
   override fun inset(left: kotlin.Float, top: kotlin.Float, right: kotlin.Float, bottom: kotlin.Float) {
     val cur = this.stack.size
     this.stack.size = androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)
-    recordCommand(808, kotlinx.serialization.json.buildJsonObject {
+    recordConverted(808, { kotlinx.serialization.json.buildJsonObject {
       put("left", dev.keliver.calls.runtime.floatWire(left))
       put("top", dev.keliver.calls.runtime.floatWire(top))
       put("right", dev.keliver.calls.runtime.floatWire(right))
       put("bottom", dev.keliver.calls.runtime.floatWire(bottom))
-    }, null)
+    } }, null)
   }
   override fun clipRect(left: kotlin.Float?, top: kotlin.Float?, right: kotlin.Float?, bottom: kotlin.Float?, clipOp: dev.keliver.calls.compose.ui.graphics.ClipOp?) {
-    recordCommand(809, kotlinx.serialization.json.buildJsonObject {
+    recordConverted(809, { kotlinx.serialization.json.buildJsonObject {
       if (left != null) put("left", dev.keliver.calls.runtime.floatWire(left))
       if (top != null) put("top", dev.keliver.calls.runtime.floatWire(top))
       if (right != null) put("right", dev.keliver.calls.runtime.floatWire(right))
       if (bottom != null) put("bottom", dev.keliver.calls.runtime.floatWire(bottom))
       if (clipOp != null) put("clipOp", clipOp.call.toJson())
-    }, null)
+    } }, null)
   }
   override fun clipPath(path: dev.keliver.calls.compose.ui.graphics.Path, clipOp: dev.keliver.calls.compose.ui.graphics.ClipOp?) {
-    recordCommand(810, kotlinx.serialization.json.buildJsonObject {
+    recordConverted(810, { kotlinx.serialization.json.buildJsonObject {
       put("path", path.recorded)
       if (clipOp != null) put("clipOp", clipOp.call.toJson())
-    }, null)
+    } }, null)
   }
   override fun translate(left: kotlin.Float?, top: kotlin.Float?) {
-    recordCommand(811, kotlinx.serialization.json.buildJsonObject {
+    recordConverted(811, { kotlinx.serialization.json.buildJsonObject {
       if (left != null) put("left", dev.keliver.calls.runtime.floatWire(left))
       if (top != null) put("top", dev.keliver.calls.runtime.floatWire(top))
-    }, null)
+    } }, null)
   }
   override fun rotate(degrees: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset?) {
-    recordCommand(812, kotlinx.serialization.json.buildJsonObject {
+    recordConverted(812, { kotlinx.serialization.json.buildJsonObject {
       put("degrees", dev.keliver.calls.runtime.floatWire(degrees))
       if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-    }, null)
+    } }, null)
   }
   override fun scale(scaleX: kotlin.Float, scaleY: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset?) {
-    recordCommand(813, kotlinx.serialization.json.buildJsonObject {
+    recordConverted(813, { kotlinx.serialization.json.buildJsonObject {
       put("scaleX", dev.keliver.calls.runtime.floatWire(scaleX))
       put("scaleY", dev.keliver.calls.runtime.floatWire(scaleY))
       if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-    }, null)
+    } }, null)
   }
   override fun transform(matrix: dev.keliver.calls.compose.ui.graphics.Matrix) {
-    recordCommand(814, kotlinx.serialization.json.buildJsonObject {
+    recordConverted(814, { kotlinx.serialization.json.buildJsonObject {
       put("matrix", matrix.call.toJson())
-    }, null)
+    } }, null)
   }
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawTransform#inset(horizontal:Float,vertical:Float)`, recorded (lock tag 815) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(horizontal: kotlin.Float? = null, vertical: kotlin.Float? = null) {
-  val cur = this.stack.size
-  this.stack.size = androidx.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))
-  recordCommand(815, kotlinx.serialization.json.buildJsonObject {
-    if (horizontal != null) put("horizontal", dev.keliver.calls.runtime.floatWire(horizontal))
-    if (vertical != null) put("vertical", dev.keliver.calls.runtime.floatWire(vertical))
-  }, null)
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawTransform#inset(inset:Float)`, recorded (lock tag 816) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(inset: kotlin.Float) {
-  val cur = this.stack.size
-  this.stack.size = androidx.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)
-  recordCommand(816, kotlinx.serialization.json.buildJsonObject {
-    put("inset", dev.keliver.calls.runtime.floatWire(inset))
-  }, null)
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawTransform#rotateRad(radians:Float,pivot:Offset)`, recorded (lock tag 817) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.rotateRad(radians: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null) {
-  recordCommand(817, kotlinx.serialization.json.buildJsonObject {
-    put("radians", dev.keliver.calls.runtime.floatWire(radians))
-    if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-  }, null)
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawTransform#scale(scale:Float,pivot:Offset)`, recorded (lock tag 818) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.scale(scale: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null) {
-  recordCommand(818, kotlinx.serialization.json.buildJsonObject {
-    put("scale", dev.keliver.calls.runtime.floatWire(scale))
-    if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-  }, null)
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.drawscope.DrawScope` (MS4-22, G3): its calls are recorded, and the host replays them on its real `DrawScope`. */
@@ -149,420 +114,246 @@ public interface DrawScope : dev.keliver.calls.runtime.ScopeRecording {
   @Deprecated("Keliver: `DrawScope.toDp` needs the host's density at draw time and is not available in the guest: pass pixels, or compute from `size`.", level = DeprecationLevel.ERROR)
   public fun dev.keliver.compose.ui.unit.TextUnit.toDp(): dev.keliver.compose.ui.unit.Dp = error("not recorded")
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawLine(brush:Brush,start:Offset,end:Offset,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 819) and replayed on the host's real scope. */
-  public fun drawLine(brush: dev.keliver.calls.compose.ui.graphics.Brush, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float? = null, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawLine(brush: dev.keliver.compose.ui.graphics.Brush, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float? = null, cap: dev.keliver.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawLine(color:Color,start:Offset,end:Offset,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 820) and replayed on the host's real scope. */
-  public fun drawLine(color: dev.keliver.compose.ui.graphics.Color, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float? = null, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawLine(color: dev.keliver.compose.ui.graphics.Color, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float? = null, cap: dev.keliver.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawRect(brush:Brush,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 821) and replayed on the host's real scope. */
-  public fun drawRect(brush: dev.keliver.calls.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawRect(brush: dev.keliver.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawRect(color:Color,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 822) and replayed on the host's real scope. */
-  public fun drawRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawRoundRect(brush:Brush,topLeft:Offset,size:Size,cornerRadius:CornerRadius,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 823) and replayed on the host's real scope. */
-  public fun drawRoundRect(brush: dev.keliver.calls.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, cornerRadius: dev.keliver.calls.compose.ui.geometry.CornerRadius? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawRoundRect(brush: dev.keliver.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, cornerRadius: androidx.compose.ui.geometry.CornerRadius? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawRoundRect(color:Color,topLeft:Offset,size:Size,cornerRadius:CornerRadius,style:DrawStyle,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 824) and replayed on the host's real scope. */
-  public fun drawRoundRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, cornerRadius: dev.keliver.calls.compose.ui.geometry.CornerRadius? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawRoundRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, cornerRadius: androidx.compose.ui.geometry.CornerRadius? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawCircle(brush:Brush,radius:Float,center:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 825) and replayed on the host's real scope. */
-  public fun drawCircle(brush: dev.keliver.calls.compose.ui.graphics.Brush, radius: kotlin.Float? = null, center: androidx.compose.ui.geometry.Offset? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawCircle(brush: dev.keliver.compose.ui.graphics.Brush, radius: kotlin.Float? = null, center: androidx.compose.ui.geometry.Offset? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawCircle(color:Color,radius:Float,center:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 826) and replayed on the host's real scope. */
-  public fun drawCircle(color: dev.keliver.compose.ui.graphics.Color, radius: kotlin.Float? = null, center: androidx.compose.ui.geometry.Offset? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawCircle(color: dev.keliver.compose.ui.graphics.Color, radius: kotlin.Float? = null, center: androidx.compose.ui.geometry.Offset? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawOval(brush:Brush,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 827) and replayed on the host's real scope. */
-  public fun drawOval(brush: dev.keliver.calls.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawOval(brush: dev.keliver.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawOval(color:Color,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 828) and replayed on the host's real scope. */
-  public fun drawOval(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawOval(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawArc(brush:Brush,startAngle:Float,sweepAngle:Float,useCenter:Boolean,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 829) and replayed on the host's real scope. */
-  public fun drawArc(brush: dev.keliver.calls.compose.ui.graphics.Brush, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawArc(brush: dev.keliver.compose.ui.graphics.Brush, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawArc(color:Color,startAngle:Float,sweepAngle:Float,useCenter:Boolean,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 830) and replayed on the host's real scope. */
-  public fun drawArc(color: dev.keliver.compose.ui.graphics.Color, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawArc(color: dev.keliver.compose.ui.graphics.Color, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset? = null, size: androidx.compose.ui.geometry.Size? = null, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawPath(path:Path,color:Color,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 831) and replayed on the host's real scope. */
-  public fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, color: dev.keliver.compose.ui.graphics.Color, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, color: dev.keliver.compose.ui.graphics.Color, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawPath(path:Path,brush:Brush,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 832) and replayed on the host's real scope. */
-  public fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, brush: dev.keliver.calls.compose.ui.graphics.Brush, alpha: kotlin.Float? = null, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, brush: dev.keliver.compose.ui.graphics.Brush, alpha: kotlin.Float? = null, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawPoints(points:List<Offset>,pointMode:PointMode,color:Color,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 833) and replayed on the host's real scope. */
-  public fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, color: dev.keliver.compose.ui.graphics.Color, strokeWidth: kotlin.Float? = null, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, color: dev.keliver.compose.ui.graphics.Color, strokeWidth: kotlin.Float? = null, cap: dev.keliver.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
   /** `androidx.compose.ui.graphics.drawscope.DrawScope#drawPoints(points:List<Offset>,pointMode:PointMode,brush:Brush,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)`, recorded (lock tag 834) and replayed on the host's real scope. */
-  public fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, brush: dev.keliver.calls.compose.ui.graphics.Brush, strokeWidth: kotlin.Float? = null, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null)
+  public fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, brush: dev.keliver.compose.ui.graphics.Brush, strokeWidth: kotlin.Float? = null, cap: dev.keliver.compose.ui.graphics.StrokeCap? = null, pathEffect: dev.keliver.compose.ui.graphics.PathEffect? = null, alpha: kotlin.Float? = null, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null, blendMode: dev.keliver.compose.ui.graphics.BlendMode? = null)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DrawScope.drawImage` is not recorded: it stays a hand piece (see the config's `stubs`). An ImageBitmap does not cross; the host has no image registry for a guest to name an image by. Use the Image widget, or a hand piece.", level = DeprecationLevel.ERROR)
   public fun drawImage(image: kotlin.Any? = null, topLeft: kotlin.Any? = null, alpha: kotlin.Any? = null, style: kotlin.Any? = null, colorFilter: kotlin.Any? = null, blendMode: kotlin.Any? = null): kotlin.Unit = error("not recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DrawScope.drawImage` is not recorded: it stays a hand piece (see the config's `stubs`). An ImageBitmap does not cross; the host has no image registry for a guest to name an image by. Use the Image widget, or a hand piece.", level = DeprecationLevel.ERROR)
   public fun drawImage(image: kotlin.Any? = null, srcOffset: kotlin.Any? = null, srcSize: kotlin.Any? = null, dstOffset: kotlin.Any? = null, dstSize: kotlin.Any? = null, alpha: kotlin.Any? = null, style: kotlin.Any? = null, colorFilter: kotlin.Any? = null, blendMode: kotlin.Any? = null, filterQuality: kotlin.Any? = null): kotlin.Unit = error("not recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DrawScope.record` is not recorded: it is an extension member.", level = DeprecationLevel.ERROR)
   public fun record(size: kotlin.Any? = null, block: kotlin.Any? = null): kotlin.Unit = error("not recorded")
+  public companion object {
+    public val DefaultBlendMode: dev.keliver.compose.ui.graphics.BlendMode = dev.keliver.compose.ui.graphics.BlendMode.SrcOver
+    public val DefaultFilterQuality: dev.keliver.compose.ui.graphics.FilterQuality = dev.keliver.compose.ui.graphics.FilterQuality.Low
+  }
 }
 
 /** Records every call on the shared [stack]; the host replays them onto its real `DrawScope`. Every view of one recording shares one stack. */
 public class RecordingDrawScope(override val stack: dev.keliver.calls.runtime.CommandStack = dev.keliver.calls.runtime.CommandStack()) : DrawScope {
   override val size: androidx.compose.ui.geometry.Size get() = stack.readSize()
-  override fun drawLine(brush: dev.keliver.calls.compose.ui.graphics.Brush, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float?, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(819, kotlinx.serialization.json.buildJsonObject {
-      put("brush", brush.call.toJson())
+  override fun drawLine(brush: dev.keliver.compose.ui.graphics.Brush, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float?, cap: dev.keliver.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(819, { kotlinx.serialization.json.buildJsonObject {
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       put("start", dev.keliver.calls.compose.ui.geometry.offsetWire(start))
       put("end", dev.keliver.calls.compose.ui.geometry.offsetWire(end))
       if (strokeWidth != null) put("strokeWidth", dev.keliver.calls.runtime.floatWire(strokeWidth))
-      if (cap != null) put("cap", cap.call.toJson())
-      if (pathEffect != null) put("pathEffect", pathEffect.call.toJson())
+      if (cap != null) put("cap", dev.keliver.calls.runtime.strokeCapWire(cap))
+      if (pathEffect != null) put("pathEffect", dev.keliver.calls.runtime.pathEffectWire(pathEffect))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawLine(color: dev.keliver.compose.ui.graphics.Color, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float?, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(820, kotlinx.serialization.json.buildJsonObject {
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+  override fun drawLine(color: dev.keliver.compose.ui.graphics.Color, start: androidx.compose.ui.geometry.Offset, end: androidx.compose.ui.geometry.Offset, strokeWidth: kotlin.Float?, cap: dev.keliver.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(820, { kotlinx.serialization.json.buildJsonObject {
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       put("start", dev.keliver.calls.compose.ui.geometry.offsetWire(start))
       put("end", dev.keliver.calls.compose.ui.geometry.offsetWire(end))
       if (strokeWidth != null) put("strokeWidth", dev.keliver.calls.runtime.floatWire(strokeWidth))
-      if (cap != null) put("cap", cap.call.toJson())
-      if (pathEffect != null) put("pathEffect", pathEffect.call.toJson())
+      if (cap != null) put("cap", dev.keliver.calls.runtime.strokeCapWire(cap))
+      if (pathEffect != null) put("pathEffect", dev.keliver.calls.runtime.pathEffectWire(pathEffect))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawRect(brush: dev.keliver.calls.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(821, kotlinx.serialization.json.buildJsonObject {
-      put("brush", brush.call.toJson())
+  override fun drawRect(brush: dev.keliver.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(821, { kotlinx.serialization.json.buildJsonObject {
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(822, kotlinx.serialization.json.buildJsonObject {
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+  override fun drawRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(822, { kotlinx.serialization.json.buildJsonObject {
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawRoundRect(brush: dev.keliver.calls.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, cornerRadius: dev.keliver.calls.compose.ui.geometry.CornerRadius?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(823, kotlinx.serialization.json.buildJsonObject {
-      put("brush", brush.call.toJson())
+  override fun drawRoundRect(brush: dev.keliver.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, cornerRadius: androidx.compose.ui.geometry.CornerRadius?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(823, { kotlinx.serialization.json.buildJsonObject {
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
-      if (cornerRadius != null) put("cornerRadius", cornerRadius.call.toJson())
+      if (cornerRadius != null) put("cornerRadius", dev.keliver.calls.runtime.cornerRadiusWire(cornerRadius))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawRoundRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, cornerRadius: dev.keliver.calls.compose.ui.geometry.CornerRadius?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, alpha: kotlin.Float?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(824, kotlinx.serialization.json.buildJsonObject {
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+  override fun drawRoundRect(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, cornerRadius: androidx.compose.ui.geometry.CornerRadius?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, alpha: kotlin.Float?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(824, { kotlinx.serialization.json.buildJsonObject {
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
-      if (cornerRadius != null) put("cornerRadius", cornerRadius.call.toJson())
-      if (style != null) put("style", style.call.toJson())
+      if (cornerRadius != null) put("cornerRadius", dev.keliver.calls.runtime.cornerRadiusWire(cornerRadius))
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawCircle(brush: dev.keliver.calls.compose.ui.graphics.Brush, radius: kotlin.Float?, center: androidx.compose.ui.geometry.Offset?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(825, kotlinx.serialization.json.buildJsonObject {
-      put("brush", brush.call.toJson())
+  override fun drawCircle(brush: dev.keliver.compose.ui.graphics.Brush, radius: kotlin.Float?, center: androidx.compose.ui.geometry.Offset?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(825, { kotlinx.serialization.json.buildJsonObject {
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       if (radius != null) put("radius", dev.keliver.calls.runtime.floatWire(radius))
       if (center != null) put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawCircle(color: dev.keliver.compose.ui.graphics.Color, radius: kotlin.Float?, center: androidx.compose.ui.geometry.Offset?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(826, kotlinx.serialization.json.buildJsonObject {
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+  override fun drawCircle(color: dev.keliver.compose.ui.graphics.Color, radius: kotlin.Float?, center: androidx.compose.ui.geometry.Offset?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(826, { kotlinx.serialization.json.buildJsonObject {
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       if (radius != null) put("radius", dev.keliver.calls.runtime.floatWire(radius))
       if (center != null) put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawOval(brush: dev.keliver.calls.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(827, kotlinx.serialization.json.buildJsonObject {
-      put("brush", brush.call.toJson())
+  override fun drawOval(brush: dev.keliver.compose.ui.graphics.Brush, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(827, { kotlinx.serialization.json.buildJsonObject {
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawOval(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(828, kotlinx.serialization.json.buildJsonObject {
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+  override fun drawOval(color: dev.keliver.compose.ui.graphics.Color, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(828, { kotlinx.serialization.json.buildJsonObject {
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawArc(brush: dev.keliver.calls.compose.ui.graphics.Brush, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(829, kotlinx.serialization.json.buildJsonObject {
-      put("brush", brush.call.toJson())
+  override fun drawArc(brush: dev.keliver.compose.ui.graphics.Brush, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(829, { kotlinx.serialization.json.buildJsonObject {
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       put("startAngle", dev.keliver.calls.runtime.floatWire(startAngle))
       put("sweepAngle", dev.keliver.calls.runtime.floatWire(sweepAngle))
       put("useCenter", kotlinx.serialization.json.JsonPrimitive(useCenter))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawArc(color: dev.keliver.compose.ui.graphics.Color, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(830, kotlinx.serialization.json.buildJsonObject {
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+  override fun drawArc(color: dev.keliver.compose.ui.graphics.Color, startAngle: kotlin.Float, sweepAngle: kotlin.Float, useCenter: kotlin.Boolean, topLeft: androidx.compose.ui.geometry.Offset?, size: androidx.compose.ui.geometry.Size?, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(830, { kotlinx.serialization.json.buildJsonObject {
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       put("startAngle", dev.keliver.calls.runtime.floatWire(startAngle))
       put("sweepAngle", dev.keliver.calls.runtime.floatWire(sweepAngle))
       put("useCenter", kotlinx.serialization.json.JsonPrimitive(useCenter))
       if (topLeft != null) put("topLeft", dev.keliver.calls.compose.ui.geometry.offsetWire(topLeft))
       if (size != null) put("size", dev.keliver.calls.compose.ui.geometry.sizeWire(size))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, color: dev.keliver.compose.ui.graphics.Color, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(831, kotlinx.serialization.json.buildJsonObject {
+  override fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, color: dev.keliver.compose.ui.graphics.Color, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(831, { kotlinx.serialization.json.buildJsonObject {
       put("path", path.recorded)
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, brush: dev.keliver.calls.compose.ui.graphics.Brush, alpha: kotlin.Float?, style: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(832, kotlinx.serialization.json.buildJsonObject {
+  override fun drawPath(path: dev.keliver.calls.compose.ui.graphics.Path, brush: dev.keliver.compose.ui.graphics.Brush, alpha: kotlin.Float?, style: dev.keliver.compose.ui.graphics.drawscope.DrawStyle?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(832, { kotlinx.serialization.json.buildJsonObject {
       put("path", path.recorded)
-      put("brush", brush.call.toJson())
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (style != null) put("style", style.call.toJson())
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (style != null && style != dev.keliver.compose.ui.graphics.drawscope.Fill) put("style", dev.keliver.calls.runtime.drawStyleWire(style))
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, color: dev.keliver.compose.ui.graphics.Color, strokeWidth: kotlin.Float?, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(833, kotlinx.serialization.json.buildJsonObject {
+  override fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, color: dev.keliver.compose.ui.graphics.Color, strokeWidth: kotlin.Float?, cap: dev.keliver.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(833, { kotlinx.serialization.json.buildJsonObject {
       put("points", kotlinx.serialization.json.JsonArray(points.map { dev.keliver.calls.compose.ui.geometry.offsetWire(it) }))
       put("pointMode", pointMode.call.toJson())
-      put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
+      put("color", dev.keliver.calls.runtime.colorWire(color))
       if (strokeWidth != null) put("strokeWidth", dev.keliver.calls.runtime.floatWire(strokeWidth))
-      if (cap != null) put("cap", cap.call.toJson())
-      if (pathEffect != null) put("pathEffect", pathEffect.call.toJson())
+      if (cap != null) put("cap", dev.keliver.calls.runtime.strokeCapWire(cap))
+      if (pathEffect != null) put("pathEffect", dev.keliver.calls.runtime.pathEffectWire(pathEffect))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
-  override fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, brush: dev.keliver.calls.compose.ui.graphics.Brush, strokeWidth: kotlin.Float?, cap: dev.keliver.calls.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode?) {
-    recordCommand(834, kotlinx.serialization.json.buildJsonObject {
+  override fun drawPoints(points: kotlin.collections.List<androidx.compose.ui.geometry.Offset>, pointMode: dev.keliver.calls.compose.ui.graphics.PointMode, brush: dev.keliver.compose.ui.graphics.Brush, strokeWidth: kotlin.Float?, cap: dev.keliver.compose.ui.graphics.StrokeCap?, pathEffect: dev.keliver.compose.ui.graphics.PathEffect?, alpha: kotlin.Float?, colorFilter: dev.keliver.compose.ui.graphics.ColorFilter?, blendMode: dev.keliver.compose.ui.graphics.BlendMode?) {
+    recordConverted(834, { kotlinx.serialization.json.buildJsonObject {
       put("points", kotlinx.serialization.json.JsonArray(points.map { dev.keliver.calls.compose.ui.geometry.offsetWire(it) }))
       put("pointMode", pointMode.call.toJson())
-      put("brush", brush.call.toJson())
+      put("brush", dev.keliver.calls.runtime.brushWire(brush))
       if (strokeWidth != null) put("strokeWidth", dev.keliver.calls.runtime.floatWire(strokeWidth))
-      if (cap != null) put("cap", cap.call.toJson())
-      if (pathEffect != null) put("pathEffect", pathEffect.call.toJson())
+      if (cap != null) put("cap", dev.keliver.calls.runtime.strokeCapWire(cap))
+      if (pathEffect != null) put("pathEffect", dev.keliver.calls.runtime.pathEffectWire(pathEffect))
       if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
-      if (colorFilter != null) put("colorFilter", colorFilter.call.toJson())
-      if (blendMode != null) put("blendMode", blendMode.call.toJson())
-    }, null)
+      if (colorFilter != null) put("colorFilter", dev.keliver.calls.runtime.colorFilterWire(colorFilter))
+      if (blendMode != null) put("blendMode", dev.keliver.calls.runtime.blendModeWire(blendMode))
+    } }, null)
   }
 }
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#inset(left:Float,top:Float,right:Float,bottom:Float,block:Function1<DrawScope,Unit>)`, recorded (lock tag 835) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(left: kotlin.Float, top: kotlin.Float, right: kotlin.Float, bottom: kotlin.Float, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.size = androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(835, kotlinx.serialization.json.buildJsonObject {
-    put("left", dev.keliver.calls.runtime.floatWire(left))
-    put("top", dev.keliver.calls.runtime.floatWire(top))
-    put("right", dev.keliver.calls.runtime.floatWire(right))
-    put("bottom", dev.keliver.calls.runtime.floatWire(bottom))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#inset(inset:Float,block:Function1<DrawScope,Unit>)`, recorded (lock tag 836) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(inset: kotlin.Float, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.size = androidx.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(836, kotlinx.serialization.json.buildJsonObject {
-    put("inset", dev.keliver.calls.runtime.floatWire(inset))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#inset(horizontal:Float,vertical:Float,block:Function1<DrawScope,Unit>)`, recorded (lock tag 837) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.inset(horizontal: kotlin.Float? = null, vertical: kotlin.Float? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.size = androidx.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(837, kotlinx.serialization.json.buildJsonObject {
-    if (horizontal != null) put("horizontal", dev.keliver.calls.runtime.floatWire(horizontal))
-    if (vertical != null) put("vertical", dev.keliver.calls.runtime.floatWire(vertical))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#translate(left:Float,top:Float,block:Function1<DrawScope,Unit>)`, recorded (lock tag 838) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.translate(left: kotlin.Float? = null, top: kotlin.Float? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(838, kotlinx.serialization.json.buildJsonObject {
-    if (left != null) put("left", dev.keliver.calls.runtime.floatWire(left))
-    if (top != null) put("top", dev.keliver.calls.runtime.floatWire(top))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#rotate(degrees:Float,pivot:Offset,block:Function1<DrawScope,Unit>)`, recorded (lock tag 839) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.rotate(degrees: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(839, kotlinx.serialization.json.buildJsonObject {
-    put("degrees", dev.keliver.calls.runtime.floatWire(degrees))
-    if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#rotateRad(radians:Float,pivot:Offset,block:Function1<DrawScope,Unit>)`, recorded (lock tag 840) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.rotateRad(radians: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(840, kotlinx.serialization.json.buildJsonObject {
-    put("radians", dev.keliver.calls.runtime.floatWire(radians))
-    if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#scale(scaleX:Float,scaleY:Float,pivot:Offset,block:Function1<DrawScope,Unit>)`, recorded (lock tag 841) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.scale(scaleX: kotlin.Float, scaleY: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(841, kotlinx.serialization.json.buildJsonObject {
-    put("scaleX", dev.keliver.calls.runtime.floatWire(scaleX))
-    put("scaleY", dev.keliver.calls.runtime.floatWire(scaleY))
-    if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#scale(scale:Float,pivot:Offset,block:Function1<DrawScope,Unit>)`, recorded (lock tag 842) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.scale(scale: kotlin.Float, pivot: androidx.compose.ui.geometry.Offset? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(842, kotlinx.serialization.json.buildJsonObject {
-    put("scale", dev.keliver.calls.runtime.floatWire(scale))
-    if (pivot != null) put("pivot", dev.keliver.calls.compose.ui.geometry.offsetWire(pivot))
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#clipRect(left:Float,top:Float,right:Float,bottom:Float,clipOp:ClipOp,block:Function1<DrawScope,Unit>)`, recorded (lock tag 843) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.clipRect(left: kotlin.Float? = null, top: kotlin.Float? = null, right: kotlin.Float? = null, bottom: kotlin.Float? = null, clipOp: dev.keliver.calls.compose.ui.graphics.ClipOp? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(843, kotlinx.serialization.json.buildJsonObject {
-    if (left != null) put("left", dev.keliver.calls.runtime.floatWire(left))
-    if (top != null) put("top", dev.keliver.calls.runtime.floatWire(top))
-    if (right != null) put("right", dev.keliver.calls.runtime.floatWire(right))
-    if (bottom != null) put("bottom", dev.keliver.calls.runtime.floatWire(bottom))
-    if (clipOp != null) put("clipOp", clipOp.call.toJson())
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#clipPath(path:Path,clipOp:ClipOp,block:Function1<DrawScope,Unit>)`, recorded (lock tag 844) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.clipPath(path: dev.keliver.calls.compose.ui.graphics.Path, clipOp: dev.keliver.calls.compose.ui.graphics.ClipOp? = null, block: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  block(this)
-  val blk_block = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(844, kotlinx.serialization.json.buildJsonObject {
-    put("path", path.recorded)
-    if (clipOp != null) put("clipOp", clipOp.call.toJson())
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("block", blk_block)
-  })
-}
-
-/** `androidx.compose.ui.graphics.drawscope.DrawScope#withTransform(transformBlock:Function1<DrawTransform,Unit>,drawBlock:Function1<DrawScope,Unit>)`, recorded (lock tag 845) and replayed on the host's real scope. */
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransform(transformBlock: dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.() -> kotlin.Unit, drawBlock: dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.() -> kotlin.Unit) {
-  val cur = this.stack.size
-  this.stack.beginBlock()
-  transformBlock(RecordingDrawTransform(this.stack))
-  val blk_transformBlock = this.stack.endBlock()
-  this.stack.beginBlock()
-  drawBlock(this)
-  val blk_drawBlock = this.stack.endBlock()
-  this.stack.size = cur
-  recordCommand(845, kotlinx.serialization.json.buildJsonObject {
-  }, kotlinx.serialization.json.buildJsonObject {
-    put("transformBlock", blk_transformBlock)
-    put("drawBlock", blk_drawBlock)
-  })
-}
-
-@Deprecated("Keliver: `DrawScope.drawIntoCanvas` is not recorded: a parameter's type does not cross (Function1<Canvas,Unit>). A raw Canvas does not cross: record the same drawing with the scope's own calls.", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawIntoCanvas(block: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `DrawScope.draw` is not recorded: a parameter's type does not cross (Density, Canvas).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.draw(density: kotlin.Any? = null, layoutDirection: kotlin.Any? = null, canvas: kotlin.Any? = null, size: kotlin.Any? = null, graphicsLayer: kotlin.Any? = null, block: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
 /** Guest mirror of `androidx.compose.ui.graphics.drawscope.ContentDrawScope` (MS4-22, G3): its calls are recorded, and the host replays them on its real `ContentDrawScope`. */
 public interface ContentDrawScope : dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope {
@@ -573,8 +364,8 @@ public interface ContentDrawScope : dev.keliver.calls.compose.ui.graphics.drawsc
 /** Records every call on the shared [stack]; the host replays them onto its real `ContentDrawScope`. Every view of one recording shares one stack. */
 public class RecordingContentDrawScope(stack: dev.keliver.calls.runtime.CommandStack = dev.keliver.calls.runtime.CommandStack()) : ContentDrawScope, dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope by RecordingDrawScope(stack) {
   override fun drawContent() {
-    recordCommand(868, kotlinx.serialization.json.buildJsonObject {
-    }, null)
+    recordConverted(868, { kotlinx.serialization.json.buildJsonObject {
+    } }, null)
   }
 }
 

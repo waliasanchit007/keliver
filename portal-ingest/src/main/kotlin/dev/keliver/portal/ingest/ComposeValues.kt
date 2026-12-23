@@ -143,6 +143,7 @@ internal object ComposeValues {
     if (type == STAGGERED_GRID_CELLS) return gridCells(x, "StaggeredGridCells")
     if (type == LONG) return longLiteral(x)
     rememberedState(x, type)?.let { return it }
+    keptBrush(x, type)?.let { return it }
     val handValue: Any? = try {
       when (type) {
         // MS4-29f: the guest's own small mirrors (an enum's name, a page size, a solid border) the widget API takes by name.
@@ -264,7 +265,7 @@ internal object ComposeValues {
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
     if (type == LONG) return Spelled(j.jsonPrimitive.content, emptySet())
-    if (j is JsonObject && CODE_KEY in j && isStateType(type)) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
+    if (j is JsonObject && CODE_KEY in j && (isStateType(type) || type == BRUSH)) return Spelled(j.getValue(CODE_KEY).jsonPrimitive.content, emptySet())
     if (type == GRID_CELLS) return spellGridCells("GridCells", j)
     if (type == STAGGERED_GRID_CELLS) return spellGridCells("StaggeredGridCells", j)
     if (type == FLOAT_RANGE) return FloatRangeWire.Codec.fromJson(j).let { Spelled("${floatText(it.start)}..${floatText(it.endInclusive)}", emptySet()) }
@@ -958,6 +959,48 @@ internal object ComposeValues {
       }
     }
     return Read.Ok(Json.encodeToString(JsonElement.serializer(), buildJsonObject { put(CODE_KEY, JsonPrimitive(x.text.trim())) }))
+  }
+
+  /**
+   * Review of #576 (optional item): a `Brush` argument (`Brush.horizontalGradient(listOf(Color.Red, Color.Blue))`, `SolidColor(Color.Red)`) is kept
+   * as written, like a state factory: `{"code":"<source text>"}`, spelled back as that text, not evaluated here (the canvas reads the text with its
+   * BrushSource and draws the brush; what that reader refuses is reported, and the modifier is drawn without it). The modifier binds, so the enclosing widget stays editable
+   * instead of becoming RawCode. Read only when the expression is static (constants, names through a type, calls of types and of `listOf`, `to`
+   * pairs): a binding, a local or an item variable may be out of scope after a move or a copy, so it stays RawCode, with the reason.
+   */
+  private fun keptBrush(x: KtExpression, type: String): Read? {
+    if (type != BRUSH) return null
+    val root = parsedCall(x)
+    val rooted = root != null && (root.receiver?.let { path(it) } == listOf("Brush") || (root.receiver == null && root.name == "SolidColor"))
+    if (!rooted) return null
+    if (!isStatic(x)) {
+      return Read.No("`${x.text.oneLine()}`: a Brush is kept as written only when it names no binding, local or item variable (they may be out of scope after a move)")
+    }
+    return Read.Ok(Json.encodeToString(JsonElement.serializer(), buildJsonObject { put(CODE_KEY, JsonPrimitive(x.text.trim())) }))
+  }
+
+  /** An expression made of constants, names through a type, `listOf`/type calls and `to` pairs: nothing that names a local or a binding. */
+  private fun isStatic(e: KtExpression): Boolean = when (val x = unparen(e)) {
+    is KtConstantExpression -> true
+    is KtPrefixExpression -> x.operationToken == KtTokens.MINUS && x.baseExpression?.let(::isStatic) == true
+    is org.jetbrains.kotlin.psi.KtStringTemplateExpression -> x.entries.all { it is org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry }
+    is KtNameReferenceExpression -> x.getReferencedName().firstOrNull()?.isUpperCase() == true
+    is KtDotQualifiedExpression -> isStatic(x.receiverExpression) && when (val s = x.selectorExpression) {
+      is KtNameReferenceExpression -> true
+      is KtCallExpression -> isStaticCall(s)
+      else -> false
+    }
+    is KtCallExpression -> isStaticCall(x)
+    is org.jetbrains.kotlin.psi.KtBinaryExpression -> x.operationReference.getReferencedName() == "to" &&
+      x.left?.let(::isStatic) == true && x.right?.let(::isStatic) == true
+    else -> false
+  }
+
+  private fun isStaticCall(c: KtCallExpression): Boolean {
+    val name = (c.calleeExpression as? KtNameReferenceExpression)?.getReferencedName() ?: return false
+    val known = name.first().isUpperCase() || name in setOf("listOf", "copy", "floatArrayOf") || name.endsWith("Gradient")
+    return known && c.lambdaArguments.isEmpty() && c.typeArgumentList == null &&
+      c.valueArguments.all { a -> a.getArgumentExpression()?.let(::isStatic) == true }
   }
 
   /** A guest type `<X>State` (the types a `remember<X>State` factory makes). */
@@ -1738,6 +1781,7 @@ internal object ComposeValues {
   const val LONG = "kotlin.Long"
   const val PAINTER = "dev.keliver.compose.ui.graphics.painter.Painter"
   const val COLOR_FILTER = "dev.keliver.compose.ui.graphics.ColorFilter"
+  const val BRUSH = "dev.keliver.compose.ui.graphics.Brush"
   const val ENTER_TRANSITION = "dev.keliver.compose.animation.EnterTransition"
   const val EXIT_TRANSITION = "dev.keliver.compose.animation.ExitTransition"
   const val FINITE_ANIMATION_SPEC = "dev.keliver.compose.animation.core.FiniteAnimationSpec"

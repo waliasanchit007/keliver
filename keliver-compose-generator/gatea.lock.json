@@ -1,8 +1,8 @@
 {
   "group": "gatea",
-  "level": 6,
+  "level": 7,
   "nextWidgetTag": 30,
-  "nextModifierTag": 37,
+  "nextModifierTag": 39,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 27,
@@ -966,6 +966,21 @@
         "fraction": 4
       }
     },
+    "androidx.compose.foundation/background(brush:androidx.compose.ui.graphics.Brush,shape:androidx.compose.ui.graphics.Shape,alpha:kotlin.Float)": {
+      "tag": 37,
+      "name": "GenBackground2",
+      "params": {
+        "brush": 1,
+        "shape": 2,
+        "alpha": 3
+      },
+      "since": 7,
+      "wire": {
+        "brush": 7,
+        "shape": 7,
+        "alpha": 7
+      }
+    },
     "androidx.compose.foundation/background(color:androidx.compose.ui.graphics.Color,shape:androidx.compose.ui.graphics.Shape)": {
       "tag": 18,
       "name": "GenBackground1",
@@ -991,6 +1006,21 @@
       "wire": {
         "border": 4,
         "shape": 4
+      }
+    },
+    "androidx.compose.foundation/border(width:androidx.compose.ui.unit.Dp,brush:androidx.compose.ui.graphics.Brush,shape:androidx.compose.ui.graphics.Shape)": {
+      "tag": 38,
+      "name": "GenBorder3",
+      "params": {
+        "width": 1,
+        "brush": 2,
+        "shape": 3
+      },
+      "since": 7,
+      "wire": {
+        "width": 7,
+        "brush": 7,
+        "shape": 7
       }
     },
     "androidx.compose.foundation/border(width:androidx.compose.ui.unit.Dp,color:androidx.compose.ui.graphics.Color,shape:androidx.compose.ui.graphics.Shape)": {

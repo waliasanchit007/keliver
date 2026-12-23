@@ -16,6 +16,7 @@
 package dev.keliver.compose.ui.graphics.drawscope
 
 import androidx.compose.runtime.Immutable
+import dev.keliver.compose.ui.graphics.PathEffect
 import dev.keliver.compose.ui.graphics.StrokeCap
 import dev.keliver.compose.ui.graphics.StrokeJoin
 import kotlinx.serialization.json.JsonArray
@@ -28,8 +29,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-49b (docs/COMPOSE_GENERATOR_DESIGN.md §38): the guest mirror of `androidx.compose.ui.graphics.drawscope.DrawStyle`:
- * [Fill] or [Stroke]. Wire: `["f"]` or `["s",width,miter,cap,join]`. Compose's `Stroke` also takes a `pathEffect`, which is
- * not mirrored (a `PathEffect` does not cross; KNOWN_BUGS U58).
+ * [Fill] or [Stroke]. Wire (a text style's drawStyle): `["f"]` or `["s",width,miter,cap,join]`; a `Stroke` with a `pathEffect` is
+ * refused there. A recorded draw member takes it through the call the host replays (`ScopeValueWire`).
  */
 @Immutable
 public sealed class DrawStyle
@@ -39,22 +40,24 @@ public object Fill : DrawStyle() {
   override fun toString(): String = "Fill"
 }
 
-/** Compose's `Stroke(width, miter, cap, join)` (without `pathEffect`). */
+/** Compose's `Stroke(width, miter, cap, join, pathEffect)`. */
 @Immutable
 public class Stroke(
   public val width: Float = 0.0f,
   public val miter: Float = DefaultMiter,
   public val cap: StrokeCap = DefaultCap,
   public val join: StrokeJoin = DefaultJoin,
+  public val pathEffect: PathEffect? = null,
 ) : DrawStyle() {
   override fun equals(other: Any?): Boolean = other is Stroke &&
     other.width == width &&
     other.miter == miter &&
     other.cap == cap &&
-    other.join == join
+    other.join == join &&
+    other.pathEffect == pathEffect
 
-  override fun hashCode(): Int = ((width.hashCode() * 31 + miter.hashCode()) * 31 + cap.value) * 31 + join.value
-  override fun toString(): String = "Stroke(width=$width, miter=$miter, cap=$cap, join=$join)"
+  override fun hashCode(): Int = (((width.hashCode() * 31 + miter.hashCode()) * 31 + cap.value) * 31 + join.value) * 31 + (pathEffect?.hashCode() ?: 0)
+  override fun toString(): String = "Stroke(width=$width, miter=$miter, cap=$cap, join=$join, pathEffect=$pathEffect)"
 
   public companion object {
     // Compose's names.
@@ -72,7 +75,11 @@ public class Stroke(
 public object DrawStyleCodec {
   public fun toJson(value: DrawStyle): JsonElement = when (value) {
     Fill -> JsonArray(listOf(JsonPrimitive("f")))
-    is Stroke -> JsonArray(listOf(JsonPrimitive("s"), JsonPrimitive(value.width), JsonPrimitive(value.miter), JsonPrimitive(value.cap.value), JsonPrimitive(value.join.value)))
+    is Stroke -> {
+      // The text style's wire form has no slot for it: refused, never drawn without it.
+      require(value.pathEffect == null) { "Keliver: a Stroke with a pathEffect cannot be part of a text style (its wire form carries width, miter, cap and join only)" }
+      JsonArray(listOf(JsonPrimitive("s"), JsonPrimitive(value.width), JsonPrimitive(value.miter), JsonPrimitive(value.cap.value), JsonPrimitive(value.join.value)))
+    }
   }
 
   public fun fromJson(json: JsonElement): DrawStyle {

@@ -44,6 +44,7 @@ public interface FloatAnimationSpec : dev.keliver.calls.runtime.CallRecorded {
 
 /** Guest mirror of `androidx.compose.animation.core.FloatDecayAnimationSpec`: a recorded call the host replays (MS4-42, call records). */
 public interface FloatDecayAnimationSpec : dev.keliver.calls.runtime.CallRecorded {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FloatDecayAnimationSpec.absVelocityThreshold` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val absVelocityThreshold: Nothing get() = error("call-recorded")
 }
@@ -54,14 +55,17 @@ public class FloatExponentialDecaySpec @dev.keliver.calls.runtime.InternalCallAp
 
 /** Guest mirror of `androidx.compose.animation.core.FloatSpringSpec`: a recorded call the host replays (MS4-42, call records). */
 public class FloatSpringSpec @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.animation.core.FloatAnimationSpec {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FloatSpringSpec.dampingRatio` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val dampingRatio: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FloatSpringSpec.stiffness` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val stiffness: Nothing get() = error("call-recorded")
 }
 
 /** Guest mirror of `androidx.compose.animation.core.FloatTweenSpec`: a recorded call the host replays (MS4-42, call records). */
 public class FloatTweenSpec @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.animation.core.FloatAnimationSpec {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `FloatTweenSpec.duration` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val duration: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */

@@ -16,12 +16,16 @@ public class AbsoluteRoundedCornerShape @dev.keliver.calls.runtime.InternalCallA
 
 /** Guest mirror of `androidx.compose.foundation.shape.CornerBasedShape`: a recorded call the host replays (MS4-42, call records). */
 public interface CornerBasedShape : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.ui.graphics.Shape, dev.keliver.calls.compose.ui.graphics.Interpolatable {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CornerBasedShape.topStart` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val topStart: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CornerBasedShape.topEnd` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val topEnd: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CornerBasedShape.bottomEnd` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val bottomEnd: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `CornerBasedShape.bottomStart` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val bottomStart: Nothing get() = error("call-recorded")
   /** `androidx.compose.foundation.shape.CornerBasedShape#copy(all:CornerSize)` on a recorded value: the call carries the receiver (lock tag 176). */

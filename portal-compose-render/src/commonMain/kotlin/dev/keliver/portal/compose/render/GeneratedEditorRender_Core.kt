@@ -109,6 +109,7 @@ import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.DefaultAlpha
 import dev.keliver.compose.ui.graphics.DefaultShadowColor
 import dev.keliver.compose.ui.graphics.RectangleShape
+import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.layout.ContentScale
 import dev.keliver.compose.ui.layout.onFirstVisible
 import dev.keliver.compose.ui.layout.onGloballyPositioned
@@ -1233,6 +1234,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
       val maxLines = a.int("maxLines") ?: (if (singleLine) 1 else Int.MAX_VALUE)
       val minLines = a.int("minLines") ?: (1)
       val visualTransformation = (VisualTransformation.None)
+      val cursorBrush = a.value("cursorBrush", dev.keliver.compose.ui.graphics.BrushCodec) ?: (SolidColor(Color.Black))
       dev.keliver.compose.foundation.text.BasicTextField(
         value = value,
         onValueChange = a.action1("onValueChange"),
@@ -1246,6 +1248,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
+        cursorBrush = cursorBrush,
         decorationBox = { _ -> slots.Render("decorationBox", null) },
       )
     }
@@ -1750,8 +1753,10 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "align#16" -> run { val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: return null; scopes.find<dev.keliver.compose.foundation.layout.BoxScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.align(alignment = alignment) } }
     "matchParentSize#17" -> scopes.find<dev.keliver.compose.foundation.layout.BoxScope>("androidx.compose.foundation.layout.LayoutScopeMarker")?.run { m.matchParentSize() }
     "background#18" -> run { val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.background(color = color, shape = shape) }
+    "background#73" -> run { val brush = a.value("brush", dev.keliver.compose.ui.graphics.BrushCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); val alpha = a.float("alpha") ?: (1.0f); m.background(brush = brush, shape = shape, alpha = alpha) }
     "border#19" -> run { val width = a.value("width", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.border(width = width, color = color, shape = shape) }
     "border#20" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.border(border = border, shape = shape) }
+    "border#74" -> run { val width = a.value("width", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val brush = a.value("brush", dev.keliver.compose.ui.graphics.BrushCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; m.border(width = width, brush = brush, shape = shape) }
     "clickable#21" -> run { val enabled = a.bool("enabled") ?: (true); m.clickable(enabled = enabled, onClick = a.action0("onClick")) }
     "horizontalScroll#22" -> run { val state = a.value("state", dev.keliver.compose.foundation.ScrollStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); val reverseScrolling = a.bool("reverseScrolling") ?: (false); m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }
     "verticalScroll#23" -> run { val state = a.value("state", dev.keliver.compose.foundation.ScrollStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); val reverseScrolling = a.bool("reverseScrolling") ?: (false); m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }
@@ -1769,6 +1774,7 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "absoluteOffset#72" -> run { val offset = return null; m.absoluteOffset(offset = offset) }
     "rotate#32" -> run { val degrees = a.float("degrees") ?: return null; m.rotate(degrees = degrees) }
     "scale#33" -> run { val scale = a.float("scale") ?: return null; m.scale(scale = scale) }
+    "scale#75" -> run { val scaleX = a.float("scaleX") ?: return null; val scaleY = a.float("scaleY") ?: return null; m.scale(scaleX = scaleX, scaleY = scaleY) }
     "animateContentSize#34" -> run { val animationSpec = (spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, )); m.animateContentSize(animationSpec = animationSpec) }
     "animateContentSize#35" -> run { val animationSpec = (spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, )); val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: (Alignment.TopStart); m.animateContentSize(animationSpec = animationSpec, alignment = alignment) }
     "focusTarget#62" -> m.focusTarget()
