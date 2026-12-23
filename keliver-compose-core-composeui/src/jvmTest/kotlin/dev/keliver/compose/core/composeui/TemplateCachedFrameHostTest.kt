@@ -82,10 +82,10 @@ import hosttemplate.HostFeatures
 import hosttemplate.KeliverCachedFrames
 import hosttemplate.LINE_HOST_PROTOCOL_FACTORY
 import hosttemplate.LoadingFrameOf
+import hosttemplate.cachedBelowFloor
 import hosttemplate.frameMayShow
 import hosttemplate.installCachedFrames
 import hosttemplate.lineWidgetSystem
-import hosttemplate.cachedBelowFloor
 import hosttemplate.recordedFrameRelease
 import inventory.screens.InventoryScreen
 import inventory.screens.InventoryScreenBindings
