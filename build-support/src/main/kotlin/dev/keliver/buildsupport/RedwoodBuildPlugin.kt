@@ -772,8 +772,8 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
           "dev.keliver.compose.KeliverErrorStub",
           // NF5's cached-frame marker reader: its shape is expected to change.
           "dev.keliver.protocol.KeliverFrameMarksApi",
-          // keliver-nav's harness hook (LocalKeliverNavEntryLoopContext): only keliver-nav-testing and our own
-          // rigs use it, and it must stay reachable across modules, so it is public but not frozen.
+          // keliver-nav's harness hook (LocalKeliverNavEntryLoopContext): only two jvmTest rigs in
+          // keliver-compose-core-composeui use it, and it must stay reachable across modules, so it is public but not frozen.
           "dev.keliver.nav.KeliverNavTestingApi",
           // MS4-30's editor hook (LocalWidgetDecorator): the editor is its only user and ships with the same version,
           // so its shape may change in any release.

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(RedwoodCodegenApi::class, ExperimentalKeliverSchemaMismatchApi::class, dev.keliver.protocol.KeliverFrameMarksApi::class)
+@file:OptIn(RedwoodCodegenApi::class, KeliverSchemaMismatchApi::class, dev.keliver.protocol.KeliverFrameMarksApi::class)
 
 package dev.keliver.treehouse
 

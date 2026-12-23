@@ -141,6 +141,11 @@ written for, was lost on 2026-09-05; amended 2026-10-27).
   `KeliverWidgetDecoratorApi`, `KeliverNavTestingApi`). Those whose shape is not meant to be frozen are listed as
   non-public markers in the build plugin, so the API dumps leave their declarations out.
 - A new marker needs a reason in its KDoc for being separate from the area's existing one; "this slice is new" is not one.
+- `KeliverSchemaMismatchApi` (hosts write it: `EventListener.schemaMismatch`) was `ExperimentalKeliverSchemaMismatchApi`
+  until 2026-12-23; it is new in 0.5.0, so it was renamed to this rule before the freeze.
+- Markers released in 0.4.1 or earlier keep their names, whatever the rule says (renaming one breaks every opt-in that names
+  it): `ExperimentalRedwoodLazyLayoutApi`, `RedwoodCodegenApi`, `RedwoodYogaApi`, `RedwoodLeakApi`, `InternalCallApi`,
+  `KeliverErrorStub`.
 - Known exception, not renamed because generated code names it: `KeliverExperimentalApi` (Q10, Keliver-only additions to
   Compose's API, e.g. `Shimmer`).
 - The three frame markers (widget, marks, fold) stay three: `keliver-protocol` depends on no other module, so no

@@ -161,7 +161,7 @@ public open class EventListener {
    * Mismatches arrive on any thread (Zipline's or the UI thread); move to the UI thread before
    * touching UI. Experimental: new kinds of [SchemaMismatch] may be added.
    */
-  @ExperimentalKeliverSchemaMismatchApi
+  @KeliverSchemaMismatchApi
   public open fun schemaMismatch(
     mismatch: SchemaMismatch,
   ) {
