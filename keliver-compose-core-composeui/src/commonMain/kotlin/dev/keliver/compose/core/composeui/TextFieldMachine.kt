@@ -298,7 +298,13 @@ internal class TextFieldMachine(
       val oldText = g.text != shown.text && (behind || (late && moved && !echo))
       val oldSelection = values && moved && echo && value != agreed && (late || older)
       if (oldText || oldSelection) {
-        val frames = if (prompt) PROMPT_FRAMES else if (oldText && refused.size > 1) REFUSED_FRAMES else LATE_FRAMES
+        val frames = if (prompt) {
+          PROMPT_FRAMES
+        } else if (oldText && refused.size > 1) {
+          REFUSED_FRAMES
+        } else {
+          LATE_FRAMES
+        }
         suspect = Suspect(value, g, event, frames)
         if (oldText && !behind) doubt = doubt(g, event)
       } else {
@@ -439,7 +445,13 @@ internal class TextFieldMachine(
     adoptedAway.clear()
     val sameText = g.text == shown.text
     if (!sameText) event.ids.filterTo(adoptedAway) { it !in g && !drawn(it) }
-    val caret = if (!caretMoved) null else if (sameText) shown.selection else beside(shown, shownIds, g)
+    val caret = if (!caretMoved) {
+      null
+    } else if (sameText) {
+      shown.selection
+    } else {
+      beside(shown, shownIds, g)
+    }
     shownIds = g.ids
     last = g
     if (values) {
