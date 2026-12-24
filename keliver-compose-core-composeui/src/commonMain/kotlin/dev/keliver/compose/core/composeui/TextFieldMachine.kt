@@ -21,7 +21,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 /**
  * The host's side of a text field whose value the guest owns (MS4-17, U76; design §45.2): what the field shows and what it sends, from the
  * user's edits and the guest's answers, which are late. No Compose, no clock. Every character has an identity, so what the guest
- * did to a text and what the user did to it since are applied together by character, never by position.
+ * did to a text and what the user did to it since are applied together by character, never by position. A letter the guest puts in
+ * capitals is the same character: an uppercase of an event's text is that event's text.
  *
  * 1. An edit is made on what is shown, is sent at once, and is numbered; the guest's answer names the last number it handled ([answered]).
  *    [shown] changes only by an [edit] and where the field reads it for drawing ([answer], [settle]), so it is what the keyboard sees.
@@ -76,6 +77,9 @@ internal class TextFieldMachine(
 
     /** The characters that [other] does not have. */
     operator fun minus(other: Doc): Set<Int> = if (other === this) emptySet() else ids.filterTo(HashSet()) { it !in other }
+
+    /** The same text, or the same characters in capitals. */
+    fun same(other: Doc): Boolean = text == other.text || ids.contentEquals(other.ids)
   }
 
   /**
@@ -250,21 +254,23 @@ internal class TextFieldMachine(
     val event = events[count] ?: guest
     val g = label(value, event, moved, count)
     val echo = g.text == event.text
+    // The event's own characters, all of them: the guest had the event when it drew, whatever it did to their case.
+    val own = g.same(event)
     // An earlier text than the count says: refused, or late.
-    val older = moved && events.any { it.key in answered until count && it.value.text == g.text }
+    val older = moved && events.any { it.key in answered until count && it.value.same(g) }
     // An empty text is a clear, unless the user emptied the field since the last answer: then it is theirs, with what they typed next refused.
     val emptied = g.text.isEmpty() && (answered + 1 until count).any { events[it]?.text == "" }
-    val behind = moved && !echo && (g.text == guest.text || emptied || (older && (late || g.text.isNotEmpty())))
+    val behind = moved && !own && (g.text == guest.text || emptied || (older && (late || g.text.isNotEmpty())))
     // The text of an event after another one for the same event: what it drew before was its state before the event.
-    val overtaken = !moved && echo && !echoed && (late || g.text.isNotEmpty())
+    val overtaken = !moved && own && !echoed && (late || g.text.isNotEmpty())
     // An earlier text of the user's, by its characters ([label]), with some that the event does not have: no rule makes that.
-    val foreign = older && !echo && g.text != guest.text && events.values.any { it === g } && g.ids.any { it !in event }
+    val foreign = older && !own && g.text != guest.text && g.ids.any { it !in event }
     // The very text it had not drawn when it answered that event: no rule makes that either.
-    val caughtUp = older && g.text != guest.text && (lagging || (wasSet && !echo)) && before?.text == g.text
+    val caughtUp = older && g.text != guest.text && (lagging || (wasSet && !own)) && before?.same(g) == true
     // Cleared by a keyboard action sent before this event: a guest that draws at once shows the event's text, or drew the clear without it.
     val clearedLate = moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() && actions.any { it in answered until count }
     if (overtaken || foreign || caughtUp || clearedLate) late = true
-    if (moved && echo && !older) late = false
+    if (moved && own && !older) late = false
     if (late) {
       prompt = false
     } else if (!prompt && moved) {
@@ -281,7 +287,7 @@ internal class TextFieldMachine(
     // Nothing was typed since: the empty text is the field's.
     val sentAll = sentAway && settled && actionAt == count
     lagging = behind && !sentAway
-    echoed = echo || (echoed && !moved)
+    echoed = own || (echoed && !moved)
     suspect = null
     if (lagging) {
       refuse(g, count)
@@ -299,7 +305,7 @@ internal class TextFieldMachine(
     }
     if (merged && shownIds.contentEquals(last.ids)) merged = false
     if (count >= sent && (!merged || (!late && shown.text == g.text))) {
-      val oldText = g.text != shown.text && !sentAll && (behind || (late && moved && !echo))
+      val oldText = g.text != shown.text && !sentAll && (behind || (late && moved && !own))
       val oldSelection = values && moved && echo && value != agreed && (late || older)
       if (oldText || oldSelection) {
         val frames = if (prompt) {
@@ -334,7 +340,7 @@ internal class TextFieldMachine(
 
   // The guest's text [g] is an earlier one: it left out the events after the last one that had this text.
   private fun refuse(g: Doc, count: Int) {
-    val from = (count downTo answered + 1).firstOrNull { events[it]?.text == g.text }
+    val from = (count downTo answered).firstOrNull { events[it]?.same(g) == true }
     if (from != null) refused.clear()
     for (n in (from ?: answered) + 1..count) {
       val e = events[n] ?: continue
@@ -487,11 +493,10 @@ internal class TextFieldMachine(
 
   /**
    * Where the selection of [old] is in the guest's text: at the end, before the character it was before, or after the one it was after. Null if
-   * neither is there. An uppercase has the same characters.
+   * neither is there.
    */
   private fun beside(old: TextFieldValue, oldIds: IntArray, g: Doc): TextRange? {
     fun at(i: Int): Int? = when {
-      old.text.equals(g.text, ignoreCase = true) -> i
       i == oldIds.size -> g.ids.size
       oldIds[i] in g -> g.ids.indexOf(oldIds[i])
       i > 0 && oldIds[i - 1] in g -> g.ids.indexOf(oldIds[i - 1]) + 1
@@ -569,7 +574,7 @@ internal class TextFieldMachine(
     var shared = 0
     if (moved) {
       // The text of the event it answered last, which it had not drawn then: that text, late. (After a clear it is new: a rule's.)
-      if (text != guest.text && guest.text.isNotEmpty()) events[answered]?.takeIf { it.text == text }?.let { return it }
+      if (text != guest.text && guest.text.isNotEmpty()) events[answered]?.takeIf { it.text.equals(text, ignoreCase = true) }?.let { return Doc(value, it.ids) }
       align(event.text, text) { base, i ->
         ids[i] = event.ids[base]
         shared++
@@ -577,8 +582,8 @@ internal class TextFieldMachine(
       // The same letters as before: the same characters, unless the event has newer ones ("3" sent and cleared, "x3" typed, a filter).
       if (text == guest.text && guest.ids.count { it in event } >= shared) return guest
       // An earlier text, unless it is made of the event's own characters.
-      if (shared < text.length && !text.equals(event.text, ignoreCase = true)) {
-        events.entries.firstOrNull { it.key in answered until count && it.value.text == text }?.let { return it.value }
+      if (shared < text.length) {
+        events.entries.firstOrNull { it.key in answered until count && it.value.text.equals(text, ignoreCase = true) }?.let { return Doc(value, it.value.ids) }
       }
     }
     align(guest.text, text) { base, i ->
@@ -613,10 +618,10 @@ private const val ALIGNED = 40_000
 
 /**
  * Pairs the characters [new] kept from [base]: the common ends, and a common subsequence between them (a filter, separators). None when they are
- * less than half of [new]: it is another text then, not an edited one ("Yes" and "No thanks"). An uppercase is an edited one.
+ * less than half of [new]: it is another text then, not an edited one ("Yes" and "No thanks"). A letter in capitals is the same character.
  */
 private fun align(base: String, new: String, pair: (base: Int, new: Int) -> Unit) {
-  val c = change(base, new)
+  val c = change(base, new, ignoreCase = true)
   val rows = c.end - c.start
   val cols = c.inserted.length
   val long = rows.toLong() * cols > ALIGNED
@@ -624,12 +629,12 @@ private fun align(base: String, new: String, pair: (base: Int, new: Int) -> Unit
   if (!long) {
     for (r in rows - 1 downTo 0) {
       for (k in cols - 1 downTo 0) {
-        best[r][k] = if (base[c.start + r] == c.inserted[k]) best[r + 1][k + 1] + 1 else maxOf(best[r + 1][k], best[r][k + 1])
+        best[r][k] = if (base[c.start + r].equals(c.inserted[k], ignoreCase = true)) best[r + 1][k + 1] + 1 else maxOf(best[r + 1][k], best[r][k + 1])
       }
     }
   }
   val kept = new.length - cols + best[0][0]
-  if (kept * 2 < new.length && !base.equals(new, ignoreCase = true)) return
+  if (kept * 2 < new.length) return
   for (i in 0 until c.start) pair(i, i)
   for (i in c.end until base.length) pair(i, i + new.length - base.length)
   if (long) return
@@ -637,7 +642,7 @@ private fun align(base: String, new: String, pair: (base: Int, new: Int) -> Unit
   var k = 0
   while (r < rows && k < cols) {
     when {
-      base[c.start + r] == c.inserted[k] -> pair(c.start + r++, c.start + k++)
+      base[c.start + r].equals(c.inserted[k], ignoreCase = true) -> pair(c.start + r++, c.start + k++)
       best[r + 1][k] >= best[r][k + 1] -> r++
       else -> k++
     }
@@ -664,7 +669,7 @@ private fun userChange(old: TextFieldValue, new: TextFieldValue): TextChange {
  * text after the caret is [base]'s end (so a letter typed into a run of the same letter is placed where it was typed);
  * otherwise the change is found from the front. A surrogate pair is never split.
  */
-private fun change(base: String, new: String, caret: Int = -1): TextChange {
+private fun change(base: String, new: String, caret: Int = -1, ignoreCase: Boolean = false): TextChange {
   val shortest = minOf(base.length, new.length)
   var suffix: Int
   var prefix = 0
@@ -672,9 +677,9 @@ private fun change(base: String, new: String, caret: Int = -1): TextChange {
     suffix = new.length - caret
     while (prefix < shortest - suffix && base[prefix] == new[prefix]) prefix++
   } else {
-    while (prefix < shortest && base[prefix] == new[prefix]) prefix++
+    while (prefix < shortest && base[prefix].equals(new[prefix], ignoreCase)) prefix++
     suffix = 0
-    while (suffix < shortest - prefix && base[base.length - 1 - suffix] == new[new.length - 1 - suffix]) suffix++
+    while (suffix < shortest - prefix && base[base.length - 1 - suffix].equals(new[new.length - 1 - suffix], ignoreCase)) suffix++
   }
   if (prefix > 0 && base[prefix - 1].isHighSurrogate()) prefix--
   if (suffix > 0 && base[base.length - suffix].isLowSurrogate()) suffix--
