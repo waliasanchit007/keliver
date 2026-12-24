@@ -221,7 +221,8 @@ internal class TextFieldMachine(
       }
     }
     if (answered < sent) return emptyList()
-    if (merged && suspect == null) return send()
+    // Right after a Send the guest's clear is under way: the merge would bring the sent text back to it.
+    if (merged && suspect == null) return if (sent in actions) emptyList() else send()
     // A caret moved over a text that may be refused: it goes with what is adopted.
     if (suspect != null) return emptyList()
     if (selectionHeld && shown != agreed) return send()

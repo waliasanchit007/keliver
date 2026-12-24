@@ -548,7 +548,7 @@ class TextFieldOracleTest {
       if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = own)
       if (late && lag > 8 && !slow.idle) return@repeat slow.wait(r, log)
       if (late && !slow.shown.text.lowercase().holds(slow.guest.lowercase().filter { it.isLetterOrDigit() })) return@repeat slow.wait(r, log)
-      val send = !own && r.nextInt(8) == 0 && !(some && formats && !slow.idle)
+      val send = !own && r.nextInt(8) == 0
       if (send) own = true
       val a = if (send) {
         // A button of a late app: what its rule refused comes back as if typed since (a stated limit).
