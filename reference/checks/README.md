@@ -118,4 +118,5 @@ item and the Dismiss button, and on **Swap**: each control is read once, in orde
 
 `./gradlew :keliver-nav-testing:test` opens every screen once and works the ones that can be driven without a
 finger (`keliver-nav-testing/src/test/kotlin/checks/ChecksAppTest.kt`). It reads this app's sources, not a
-build of the hosts.
+build of the hosts. `bash scripts/keliver-checks-serve-selftest.sh` runs the server against a made-up build
+folder (needs port 8497 free).
