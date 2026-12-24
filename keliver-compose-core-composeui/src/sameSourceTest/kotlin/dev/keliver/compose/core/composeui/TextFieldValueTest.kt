@@ -393,7 +393,7 @@ class TextFieldValueTest {
   }
 
   /** A chat whose text is a view model's `StateFlow`, sent by the keyboard or by a button. */
-  @Suppress("ktlint:compose:modifier-missing-check", "ktlint:standard:function-naming")
+  @Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:mutable-params-check", "ktlint:standard:function-naming")
   @Composable
   private fun FlowChat(values: Boolean, text: MutableStateFlow<TextFieldValue>, later: FrameLater) {
     val v by text.collectAsState(later)
