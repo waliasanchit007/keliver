@@ -13,12 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
 package dev.keliver.compose.remote
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 class RemoteReportSupersedingTest {
@@ -39,6 +43,24 @@ class RemoteReportSupersedingTest {
     val settled = RemoteReport(settled = mapOf(1 to v(1)))
     assertNotEquals(fields.supersedeKind, settled.supersedeKind)
     assertEquals(settled.supersedeKind, RemoteReport(settled = mapOf(2 to v(2))).supersedeKind)
+  }
+
+  /** Two states take turns on one widget: what the host still had to say of the first one's command reaches the second. */
+  @Test
+  fun aLateDoneOfOneStateDoesNotCompleteAnothersCommand() {
+    val a = RemoteObject("a", 1)
+    val b = RemoteObject("b", 1)
+    a.attach()
+    b.attach()
+    a.send(1, JsonObject(emptyMap()))
+    b.send(1, JsonObject(emptyMap()))
+    val ofA = a.wire.commands.single().seq
+    b.onHostReport(RemoteReport(done = mapOf(ofA to JsonNull)))
+    assertEquals(1, b.wire.commands.size, "b's command still waits for its own answer")
+    b.onHostReport(RemoteReport(cancelled = listOf(ofA), failed = mapOf(ofA to "x")))
+    assertEquals(1, b.wire.commands.size)
+    b.onHostReport(RemoteReport(done = mapOf(b.wire.commands.single().seq to JsonNull)))
+    assertEquals(0, b.wire.commands.size)
   }
 
   @Test

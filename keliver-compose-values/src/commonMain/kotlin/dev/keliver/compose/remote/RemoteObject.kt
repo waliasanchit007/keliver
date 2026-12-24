@@ -244,7 +244,6 @@ public class RemoteObject(
   private val waiting = HashMap<Int, CompletableDeferred<JsonElement>>()
   private val seeds = HashMap<Int, JsonElement>()
   private val settled = HashMap<Int, JsonElement>()
-  private var seq = 0
   private var bound = 0
   private val whenGone = LinkedHashMap<Int, (JsonElement) -> JsonElement>()
 
@@ -455,7 +454,7 @@ public class RemoteObject(
           "This release has no widget for it yet, or the screen has not composed it.",
       )
     }
-    val s = ++seq
+    val s = ++commands
     pending += RemoteCommand(s, member, args)
     return s
   }
@@ -568,6 +567,13 @@ public class RemoteObject(
 
   public companion object {
     private var counter = 0
+
+    /**
+     * The number of the last command any object of this guest sent. One sequence for all of them: two states can take turns on one
+     * widget, whose event then brings the second what the host still had to say of the first one's command. Counted per object, the
+     * two would have a command of the same number, and the late answer would complete the wrong one.
+     */
+    private var commands = 0
 
     /** A name no other object of this guest has. */
     public fun nextId(): String = "r${++counter}"
