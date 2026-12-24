@@ -406,25 +406,25 @@ total**, depending on whether each section pays its own entry start; see (c)).
 # the baseline and a variant, in one run (case = <shell>@v-<trim>-…; trims: spacer size flat fast lts skipdef rows<N> blocks chunk<N> part<N>)
 # the replication (3 runs, the cases in a different order each time; raw logs were build/speed2/r1-r3, mc1-mc3, p1-p3):
 #   shells=<case>+<case>+… ,budgets=1000000,warmup=3,iterations=20  (b1mode=kotlinx, and modcache for row B)
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=b1=1,b1mode=kotlinx,shells=heavy+heavy@v+heavy@v-fast,budgets=16+1000000,warmup=3,iterations=20,label=speed" -PprofileOut=<dir>
 # b1mode=none|direct|modcache: the recording bounds. "QJS B1 shape" lines print the batch hash and counts.
 # main's bundle against a change's, interleaved (the "generator's fast" section): build each side's bundle ONCE, from
 # its own checkout (saveBundle is a Copy: it keeps what else is in the directory), then alternate the runs
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:saveBundle -PsaveTo=<dir>/bundle-main    # on main
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:saveBundle -PsaveTo=<dir>/bundle-change  # on the branch
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:saveBundle -PsaveTo=<dir>/bundle-main    # on main
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:saveBundle -PsaveTo=<dir>/bundle-change  # on the branch
 for i in 1 2 3 4 5; do for side in main change; do
-  ./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs -PprofileBundle=<dir>/bundle-$side \
+  ./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs -PprofileBundle=<dir>/bundle-$side \
     "-PprofileArgs=b1=1,b1mode=kotlinx,shells=simple+heavy+list,budgets=1000000,warmup=3,iterations=20,label=$side-$i" \
     -PprofileOut=<dir>/out-$side-$i
 done; done
 # the slice medians are in each run's "QJS B1 shape" / slice lines; check the machine's load average first (under 4)
 # the CPU profile of one shell (Node, jitless), then its summary
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:jsNodeProductionRun -PprofileJitless \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jsNodeProductionRun -PprofileJitless \
   "-PprofileArgs=b1shell=heavy,iterations=300,warmup=5" -PprofileCpu -PprofileOut=<dir>
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileSummary -PcpuProfile=<file.cpuprofile>
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileSummary -PcpuProfile=<file.cpuprofile>
 ```
 
-Code: `keliver-compose-gatea-profile/src/jsMain/.../B1Variants.kt` (the variants), `B1Slices.kt`,
+Code: `keliver-compose-bench/src/jsMain/.../B1Variants.kt` (the variants), `B1Slices.kt`,
 `GuestProfileMain.kt` (`b1shell`, the variant hook), `QuickJsProfile.kt` (`b1mode`, the shape and
 slice lines).

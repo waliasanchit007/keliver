@@ -141,7 +141,6 @@ jobs:
           :keliver-bridge:linkDebugTestIosSimulatorArm64
           :keliver-http-fixtures:linkDebugTestIosSimulatorArm64
           :keliver-http-replay-debug:linkDebugTestIosSimulatorArm64
-          :keliver-compose-gatea-composeui:linkDebugTestIosSimulatorArm64
           :keliver-compose-core-composeui:linkDebugTestIosSimulatorArm64
           :keliver-compose-calls-composeui:linkDebugTestIosSimulatorArm64
           :keliver-image:linkDebugTestIosSimulatorArm64
