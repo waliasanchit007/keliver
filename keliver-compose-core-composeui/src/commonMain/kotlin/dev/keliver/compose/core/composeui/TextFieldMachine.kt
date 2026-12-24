@@ -126,6 +126,9 @@ internal class TextFieldMachine(
   private var doubt: Doubt? = null
   private var suspect: Suspect? = null
 
+  /** The field shows a [suspect] adopted since the last answer. */
+  private var outwaited = false
+
   /** The events a guest left out while its own text did not move, in their order: refused, or not yet drawn. */
   private val refused = ArrayList<Doc>()
 
@@ -158,7 +161,7 @@ internal class TextFieldMachine(
 
   /** Whether [flush] has something to do on the next frame. */
   val waiting: Boolean
-    get() = suspect.let { it != null && it.frames > 0 } || (answered >= sent && (merged || (selectionHeld && suspect == null)))
+    get() = suspect?.let { it.frames > 0 } ?: (answered >= sent && (merged || selectionHeld))
 
   /** The user's edit. Returns the values to send now. */
   fun edit(new: TextFieldValue): List<TextFieldValue> {
@@ -188,7 +191,7 @@ internal class TextFieldMachine(
     }
     suspect?.let { if (it.frames > 0) it.frames-- }
     if (answered < sent) return emptyList()
-    if (merged) return send()
+    if (merged && suspect == null) return send()
     // A caret moved over a text that may be refused: it goes with what is adopted.
     if (suspect != null) return emptyList()
     if (selectionHeld && shown != agreed) return send()
@@ -203,7 +206,9 @@ internal class TextFieldMachine(
     suspect = null
     // It kept its text far longer than a late one does: it draws at once, and refuses.
     if (refused.size > 1 && !late) prompt = true
-    if (!retry(s.doc)) adopt(s.value, s.doc, s.event) { false }
+    if (retry(s.doc)) return
+    adopt(s.value, s.doc, s.event) { false }
+    outwaited = true
   }
 
   private fun send(): List<TextFieldValue> {
@@ -245,7 +250,9 @@ internal class TextFieldMachine(
     val echo = g.text == event.text
     // An earlier text than the count says: refused, or late.
     val older = moved && events.any { it.key in answered until count && it.value.text == g.text }
-    val behind = moved && !echo && (g.text == guest.text || (older && (late || g.text.isNotEmpty())))
+    // An empty text is a clear, unless the user emptied the field since the last answer: then it is theirs, with what they typed next refused.
+    val emptied = g.text.isEmpty() && (answered + 1 until count).any { events[it]?.text == "" }
+    val behind = moved && !echo && (g.text == guest.text || emptied || (older && (late || g.text.isNotEmpty())))
     // The text of an event after another one for the same event: what it drew before was its state before the event.
     val overtaken = !moved && echo && !echoed && (late || g.text.isNotEmpty())
     // An earlier text of the user's, by its characters ([label]), with some that the event does not have: no rule makes that.
@@ -262,6 +269,10 @@ internal class TextFieldMachine(
       // It drew characters that only this event brought: it draws its state with the answer.
       prompt = g.ids.any { it in event && it !in guest && events.none { e -> e.key in answered until count && it in e.value } }
     }
+    val settled = count >= sent && !merged
+    // The guest's earlier text was adopted for want of a newer one, and the last event's has come after all: that is its value (rule 3).
+    val landed = settled && overtaken && outwaited && lagging && doubt == null
+    outwaited = false
     wasSet = moved && !behind && !echo && g.text.isNotEmpty() && strange(g, event)
     val action = if (moved && actionAt in answered..count) events[actionAt] else null
     val sentAway = action != null && !late && actionAt > answered && (g.text == guest.text || g.text.isEmpty())
@@ -274,12 +285,11 @@ internal class TextFieldMachine(
       refused.clear()
     }
 
-    val settled = count >= sent && !merged
     val brought = late && behind && g.ids.any { it in adoptedAway && it !in shownIds }
-    val judged = !settled || overtaken || brought || sentAway || (echo && doubt != null) ||
+    val judged = !settled || (overtaken && !landed) || brought || sentAway || (echo && doubt != null) ||
       (late && moved && !echo && dropped(g, event).isNotEmpty())
     if (judged) judge(count, g, event, moved, echo, overtaken, behind, action, sentAway)
-    if (settled && overtaken) {
+    if (settled && overtaken && !landed) {
       last = event
       merged = true
     }
@@ -407,12 +417,15 @@ internal class TextFieldMachine(
       val offer = splice(d, bad, g) { it in lost && it !in d } ?: d
       if (offer.text != (again.lastOrNull() ?: g).text) again += offer
     }
-    val old = Doc(shown, shownIds)
-    apply(bad, g) { it in lost && it !in old }
-    if (again.isEmpty() && shown.text == g.text) return false
-    bad.filterTo(adoptedAway) { it in old }
+    val whole = Doc(shown, shownIds)
+    val offer = splice(whole, bad, g) { it in lost && it !in whole } ?: whole
+    if (again.isEmpty() && offer.text == g.text) return false
+    bad.filterTo(adoptedAway) { it in whole }
+    adoptedAway.removeAll { it in offer }
+    shown = offer.value
+    shownIds = offer.ids
     merged = true
-    again += Doc(shown, shownIds)
+    again += offer
     replay = again
     return true
   }

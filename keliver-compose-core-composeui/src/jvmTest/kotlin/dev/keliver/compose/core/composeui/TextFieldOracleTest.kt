@@ -183,6 +183,36 @@ class TextFieldOracleTest {
     }
   }
 
+  /** The app's empty text after the user emptied the field and typed refused characters: not a clear (random sessions 484, 10078833, 10229445). */
+  @Test fun charactersRefusedInAFieldTheUserEmptied() {
+    for ((typed, expected) in listOf("x31" to "31", "xx3" to "3", "y31" to "31", "x1xx1" to "11")) {
+      for (together in 1..typed.length) {
+        both(refuses) {
+          type("2")
+          drain()
+          act(Act.Backspace)
+          type(typed)
+          repeat(together) { guestStep(draw = false) }
+          drain()
+          check(expected, about = "$typed, $together in the first frame, $it")
+        }
+      }
+    }
+  }
+
+  /** Its state lands later than the host waits: the old text is back on the screen for a while, and goes for good (random session 10368025). */
+  @Test fun aDeletionThatAVeryLateAppDrawsDoesNotComeBack() {
+    for (values in listOf(false, true)) {
+      with(DelayedRun(echo, values, late = true, lag = 14)) {
+        type("k")
+        drain()
+        act(Act.Backspace)
+        drain()
+        check("", about = "values=$values")
+      }
+    }
+  }
+
   @Test fun aLimitOnTheLengthThatRefusesKeepsTheFirstCharacters() = both(short) {
     type("12345678")
     drain()
@@ -191,7 +221,7 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val seeds = (0 until 5_000) + listOf(3_517_502)
+  private val seeds = (0 until 5_000) + listOf(3_517_502, 10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
@@ -234,6 +264,7 @@ class TextFieldOracleTest {
     val instant = InstantRun(echo, values)
     val lag = lag(seed)
     val slow = DelayedRun(echo, values, late, log, lag)
+    val veryLate = late && lag > 8
     // From the app's own change until everything has settled: a second one then is the stated limit (f), and a move or a deletion made
     // on what only the slow screen still shows is another intent than on the instant one.
     var own = false
@@ -249,7 +280,7 @@ class TextFieldOracleTest {
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
       // An app later than the host waits (rule 8) takes the last letters off the screen for a while: a person who types on then does so on
       // another text (a stated limit). One who waits loses nothing.
-      if (late && lag > 8 && !(slow.idle || slow.shown == instant.shown)) return@repeat slow.wait(r, log)
+      if (veryLate && !(slow.idle || slow.shown == instant.shown)) return@repeat slow.wait(r, log)
       val composed = slow.shown.composition != null
       val acts: List<Act> = when (r.nextInt(12)) {
         0, 1, 2, 3 -> listOf(Act.Type(pieces.random(r)))
@@ -262,7 +293,8 @@ class TextFieldOracleTest {
         8 -> if (set) emptyList() else listOf(Act.Home)
         9 -> if (set) emptyList() else listOf(Act.SelectAll)
         else -> when {
-          own -> emptyList()
+          // An app that has not drawn the last letters after 8 frames, and is then sent or set: they come back as if typed since (stated limit (g)).
+          own || (veryLate && !slow.idle) -> emptyList()
           sets && r.nextBoolean() -> listOf(Act.Compose(null), Act.End, Act.Set(listOf("Yes", "No thanks", "\uD83C\uDF89").random(r)))
           // A button before a late app drew anything typed: its clear looks like that of an app that draws at once (a stated limit).
           else -> listOf(Act.Compose(null), Act.Send(keyboard = !slow.drew || (late && !slow.known) || r.nextBoolean()))
@@ -295,7 +327,8 @@ class TextFieldOracleTest {
     assertEquals(instant.shown.text, slow.shown.text, "shown")
     assertEquals(instant.shown.text, slow.guest, "the app's value")
     assertEquals(instant.messages, slow.messages, "sent")
-    if (!sets) assertEquals(instant.shown.selection, slow.shown.selection, "the caret")
+    // Uncertain after a chip, and where the text itself was off the screen for a while (a selection cannot come back with it).
+    if (!sets && !veryLate) assertEquals(instant.shown.selection, slow.shown.selection, "the caret")
   }
 
   @Test fun aChatEndsAsTheInstantOne() = sweep("chat") { seed, r, log -> chat(seed, r, log, late = false, sets = false) }
