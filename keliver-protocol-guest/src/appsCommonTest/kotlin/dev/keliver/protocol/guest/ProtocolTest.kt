@@ -415,6 +415,36 @@ class ProtocolTest {
     )
   }
 
+  /**
+   * Compose removes the outer row and then takes the player out of the inner one. The host has forgotten both by then, so the player's
+   * change goes first.
+   */
+  @Test fun contentMovesOutOfAWidgetInsideOneThatIsRemoved() = runTest {
+    val (composition) = testProtocolComposition()
+
+    var open by mutableStateOf(true)
+    composition.setContent {
+      val player = remember { movableContentOf { Text("player") } }
+      if (open) {
+        Row { Row { player() } }
+      } else {
+        player()
+      }
+    }
+    val created = composition.awaitSnapshot().filterIsInstance<Create>().associate { it.id to it.tag }
+    val player = created.entries.single { it.value == WidgetTag(1000002) }.key
+
+    open = false
+    val changes = composition.awaitSnapshot().filterIsInstance<ChildrenChange>()
+    val inner = changes.first().id
+    assertThat(created[inner]).isEqualTo(WidgetTag(2000001))
+    assertThat(changes).containsExactly(
+      ChildrenChange.Remove(inner, ChildrenTag(1), 0, detach = true),
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
+      ChildrenChange.Add(Id.Root, ChildrenTag.Root, player, 0),
+    )
+  }
+
   @Test fun onlyTheFirstOfTwoSiblingsMoves() = runTest {
     val (composition) = testProtocolComposition()
 
