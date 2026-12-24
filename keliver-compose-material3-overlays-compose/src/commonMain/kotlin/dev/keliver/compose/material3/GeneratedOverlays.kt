@@ -24,7 +24,7 @@ import dev.keliver.compose.material3overlays.compose.GenTooltipScopeRichTooltip1
 import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.window.DialogProperties
-import dev.keliver.compose.ui.window.PopupProperties
+import dev.keliver.compose.ui.window.HostDefaultPopupProperties
 
 /** [Material Design modal bottom sheet](https://m3.material.io/components/bottom-sheets/overview) Modal bottom sheets are used as an alternative to inline menus or simple dialogs on mobile, especially when offering a long list of action items, or when items require longer descriptions and icons. */
 @androidx.compose.runtime.Composable
@@ -235,7 +235,7 @@ public fun DropdownMenu(
   onDismissRequest: () -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-  properties: dev.keliver.compose.ui.window.PopupProperties = PopupProperties(focusable = true),
+  properties: dev.keliver.compose.ui.window.PopupProperties = HostDefaultPopupProperties,
   shape: dev.keliver.compose.ui.graphics.Shape = MenuDefaults.shape,
   containerColor: dev.keliver.compose.ui.graphics.Color = MenuDefaults.containerColor,
   tonalElevation: dev.keliver.compose.ui.unit.Dp = MenuDefaults.TonalElevation,
@@ -244,7 +244,7 @@ public fun DropdownMenu(
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_properties = PopupProperties(focusable = true)
+  val default_properties = HostDefaultPopupProperties
   val default_shape = MenuDefaults.shape
   val default_containerColor = MenuDefaults.containerColor
   val default_tonalElevation = MenuDefaults.TonalElevation
@@ -273,7 +273,7 @@ public fun DropdownMenu(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   offset: Any? = null,
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-  properties: dev.keliver.compose.ui.window.PopupProperties = PopupProperties(focusable = true),
+  properties: dev.keliver.compose.ui.window.PopupProperties = HostDefaultPopupProperties,
   shape: dev.keliver.compose.ui.graphics.Shape = MenuDefaults.shape,
   containerColor: dev.keliver.compose.ui.graphics.Color = MenuDefaults.containerColor,
   tonalElevation: dev.keliver.compose.ui.unit.Dp = MenuDefaults.TonalElevation,

@@ -88,6 +88,33 @@ class WindowHostInputTest {
     assertTrue("state = rememberWindowTooltipState(state)," in renderers.getValue("ComposeUiGenTooltipBox1"))
   }
 
+  /**
+   * U86: `DropdownMenu`'s default `properties` is internal to Compose (`DefaultMenuProperties`, one per platform): not sent, the host's
+   * call has no such argument and Compose's own default applies; sent, the call has it.
+   */
+  @Test fun aMenusUnsentPropertiesAreLeftToCompose() {
+    val body = renderers.getValue("ComposeUiGenDropdownMenu1")
+    val local = body.lines().single { it.startsWith("      val properties = ") }
+    assertFalse("?:" in local, "no default is made up for it: $local")
+    val (unsent, sent) = body.substringAfter("      if (properties == null) {\n").split("      } else {\n")
+    assertEquals(listOf(1, 1), listOf(unsent, sent).map { Regex("material3\\.DropdownMenu\\(").findAll(it).count() })
+    assertFalse("properties =" in unsent, "Compose's own default")
+    assertTrue("        properties = properties,\n" in sent, "the app's value")
+  }
+
+  /**
+   * The same mistake anywhere else: a window's or a picker's default is Compose's own public text, or the host leaves the argument out.
+   * A text written by hand in the config stands in for a value Compose may change or have per platform.
+   */
+  @Test fun noWindowOrPickerHasADefaultWrittenByHand() {
+    val configs = File(".").listFiles().orEmpty().filter { it.name == "core.json" || it.name.startsWith("material3-") && !it.name.endsWith(".lock.json") }
+    assertTrue(configs.map { it.name }.containsAll(listOf("core.json", "material3-overlays.json", "material3-pickers.json")), "${configs.map { it.name }}")
+    val overrides = configs.flatMap { loadConfig(it).defaultOverrides }
+      .filter { "onDismissRequest" in it.substringBefore('=') || "Picker" in it.substringBefore('=') }
+    assertEquals(listOf("androidx.compose.material3.DropdownMenu"), overrides.map { it.substringBefore('(') })
+    for (o in overrides) assertTrue(parseDefaultOverride(o.substringAfter('=')).hostOmits, o)
+  }
+
   /** The config's `windows` list is the rule's other half: a declaration without an `onDismissRequest` that is a window anyway. */
   @Test fun aWindowsEntryMakesADeclarationWithoutOnDismissRequestAWindow() {
     val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")

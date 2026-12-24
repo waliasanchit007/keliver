@@ -167,6 +167,8 @@ class Config(
    * The entry's text names its imports by simple name from the widget's file or `import:<fq>` suffixes (`;import:`-separated).
    * MS4-17f (§30.3): a `;host:<text>` part gives the host renderer's own text where it differs (the renderer has no local for a slot such as
    * `label`, only `p_labelPresent`); the parts after the guest's text (`;host:`, `;import:`) may come in any order ([parseDefaultOverride]).
+   * U86: `;host:omit` is for a default that is internal to Compose and has no public text (`DropdownMenu`'s `DefaultMenuProperties`): the
+   * guest's text is then a marker that is never sent, and the host calls Compose WITHOUT the argument. A value the app writes is always sent.
    */
   val defaultOverrides: List<String> = emptyList(),
   /**

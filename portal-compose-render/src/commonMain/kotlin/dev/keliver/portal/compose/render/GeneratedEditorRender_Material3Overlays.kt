@@ -20,7 +20,7 @@ import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.window.DialogProperties
-import dev.keliver.compose.ui.window.PopupProperties
+import dev.keliver.compose.ui.window.HostDefaultPopupProperties
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
 @Composable
@@ -91,7 +91,7 @@ internal fun renderGeneratedMaterial3Overlays(type: String, a: CanvasArgs, modif
     "dev.keliver.compose.material3.DropdownMenu#5" -> {
       val expanded = a.bool("expanded") ?: return a.missing("expanded")
       val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
-      val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (PopupProperties(focusable = true))
+      val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (HostDefaultPopupProperties)
       val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (MenuDefaults.shape)
       val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (MenuDefaults.containerColor)
       val tonalElevation = a.value("tonalElevation", dev.keliver.compose.ui.unit.DpCodec) ?: (MenuDefaults.TonalElevation)

@@ -1084,6 +1084,7 @@ class Emitter(
       if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
       // Every window opens through the host runtime's one `GeneratedWindow`: not at all while its screen is not shown.
       if (isWindow(w)) body.append("      GeneratedWindow {\n")
+      val callAt = body.length
       if (scopeReceiver != null) {
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
         // A MEMBER of the scope class (MS4-17h, §40) is called as a member: no import.
@@ -1126,6 +1127,7 @@ class Emitter(
         body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else $notListening,\n")
       }
       body.append("      )\n")
+      omitWhenNotSent(body, callAt, w)
       if (isWindow(w)) body.append("      }\n")
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
       // A window wraps nothing: its content is not the page's.
@@ -1458,6 +1460,22 @@ class Emitter(
     }
   }
 
+  /**
+   * U86: a parameter whose default is internal to Compose ([ParamInfo.hostOmitsDefault]) is left out of the call when the guest sent
+   * none: the call that starts at [callAt] of [body] is written twice, without the argument and with it. The stub sends null only when
+   * the app wrote nothing, so one place on a screen never changes from one call to the other.
+   */
+  private fun omitWhenNotSent(body: StringBuilder, callAt: Int, w: Plan.Generated) {
+    val omitted = w.called.filter { it.kind == ParamKind.VALUE && it.param.hostOmitsDefault }
+    if (omitted.isEmpty()) return
+    val n = omitted.singleOrNull()?.param?.name ?: error("${w.decl.spec}: one `;host:omit` parameter at a time")
+    val call = body.substring(callAt)
+    val argument = "        $n = $n,\n"
+    require(argument in call) { "${w.decl.spec}: `;host:omit` needs the plain argument '$n = $n'" }
+    body.setLength(callAt)
+    body.append("      if ($n == null) {\n").append(call.replace(argument, "")).append("      } else {\n").append(call).append("      }\n")
+  }
+
   /** A widget renderer's local for one parameter: the decoded value, or Compose's default when not sent. */
   private fun hostLocal(c: Classified, d: DeclInfo, imports: MutableSet<String>): String? {
     val n = c.param.name
@@ -1503,9 +1521,11 @@ class Emitter(
         val wt = TypeMap.wireType(t, sentNullable)
         val plain = t.fq == TypeMap.IMAGE_MODEL || TypeMap.isPrimitive(t)
         val default = c.param.hostDefaultText ?: c.param.defaultText
-        if (default != null && c.defaultCase != DefaultCase.NONE) imports += expressionImports(default, d, mirror = false)
+        if (default != null && c.defaultCase != DefaultCase.NONE && !c.param.hostOmitsDefault) imports += expressionImports(default, d, mirror = false)
         val conv = hostConversion(t)
         val local = when {
+          // U86: null is "not sent", and the call then leaves the argument out ([omitWhenNotSent]).
+          c.param.hostOmitsDefault -> "val $n = (p_$n as $wt)${if (plain) "" else "?.$conv"}"
           c.explicitNull ->
             // A factory-made value from a factory this host does not know is null: Compose's default.
             "val $n = (p_$n as $wt).let { v -> if (v == null) $default else if (v.isExplicitNull()) null else v.$conv${if (t.fq in TypeMap.opaque) " ?: $default" else ""} }"

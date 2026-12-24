@@ -391,6 +391,7 @@ fun generate(
       val o = parseDefaultOverride(entry.substringAfter('='))
       p.defaultText = o.guest
       p.hostDefaultText = o.host
+      p.hostOmitsDefault = o.hostOmits
       d.imports = d.imports + o.imports.associate { it.substringAfterLast('.') to it }
     }
   }
@@ -747,14 +748,19 @@ fun editorDispatcherMain(groups: List<String>, outRender: File, check: Boolean) 
 }
 
 /** A `defaultOverrides` entry's text after the `=`: the guest's default, the optional host's (`;host:`) and the imports (`;import:`). */
-data class DefaultOverride(val guest: String, val host: String?, val imports: List<String>)
+data class DefaultOverride(val guest: String, val host: String?, val imports: List<String>, val hostOmits: Boolean = false)
+
+/** The `;host:` text that says the host leaves the argument out of its call when the guest sent none (U86). */
+const val HOST_OMITS = "omit"
 
 /** Splits at `;host:` and `;import:` in any order (MS4-17f, design §30.3): the first part is the guest's default. */
 fun parseDefaultOverride(text: String): DefaultOverride {
   val parts = text.split(Regex(";(?=host:|import:)"))
+  val host = parts.drop(1).firstOrNull { it.startsWith("host:") }?.removePrefix("host:")?.ifEmpty { null }
   return DefaultOverride(
     guest = parts.first(),
-    host = parts.drop(1).firstOrNull { it.startsWith("host:") }?.removePrefix("host:")?.ifEmpty { null },
+    host = host.takeIf { it != HOST_OMITS },
     imports = parts.drop(1).filter { it.startsWith("import:") }.map { it.removePrefix("import:") },
+    hostOmits = host == HOST_OMITS,
   )
 }

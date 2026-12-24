@@ -17,6 +17,7 @@ package dev.keliver.compose.ui.window
 
 import androidx.compose.runtime.Immutable
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -56,13 +57,23 @@ public class DialogProperties(
  */
 @Immutable
 @Serializable(with = PopupPropertiesCodec::class)
-public class PopupProperties(
-  public val focusable: Boolean = false,
-  public val dismissOnBackPress: Boolean = true,
-  public val dismissOnClickOutside: Boolean = true,
-  public val clippingEnabled: Boolean = true,
+public class PopupProperties internal constructor(
+  public val focusable: Boolean,
+  public val dismissOnBackPress: Boolean,
+  public val dismissOnClickOutside: Boolean,
+  public val clippingEnabled: Boolean,
+  /** True for [HostDefaultPopupProperties] alone, which no value an app writes is equal to. */
+  internal val hostDefault: Boolean,
 ) {
+  public constructor(
+    focusable: Boolean = false,
+    dismissOnBackPress: Boolean = true,
+    dismissOnClickOutside: Boolean = true,
+    clippingEnabled: Boolean = true,
+  ) : this(focusable, dismissOnBackPress, dismissOnClickOutside, clippingEnabled, hostDefault = false)
+
   override fun equals(other: Any?): Boolean = other is PopupProperties &&
+    other.hostDefault == hostDefault &&
     other.focusable == focusable &&
     other.dismissOnBackPress == dismissOnBackPress &&
     other.dismissOnClickOutside == dismissOnClickOutside &&
@@ -75,7 +86,17 @@ public class PopupProperties(
     "PopupProperties(focusable=$focusable, dismissOnBackPress=$dismissOnBackPress, dismissOnClickOutside=$dismissOnClickOutside, clippingEnabled=$clippingEnabled)"
 }
 
-public object DialogPropertiesCodec : JsonCodec<DialogProperties>("dev.keliver.compose.DialogProperties") {
+/**
+ * The value a `DropdownMenu`'s `properties` has when the screen leaves it out: Compose's own default, which is internal
+ * (`DefaultMenuProperties`) and may differ by platform. Never sent: the stub sends null for it, and the host then leaves the argument
+ * out of its call. A value a screen writes is always sent, `PopupProperties(focusable = true)` too. Its fields are what Compose
+ * 1.12's default has on Android and iOS, for a component that reads them.
+ */
+@KeliverGeneratedApi
+public val HostDefaultPopupProperties: PopupProperties =
+  PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true, clippingEnabled = true, hostDefault = true)
+
+public object DialogPropertiesCodec: JsonCodec<DialogProperties>("dev.keliver.compose.DialogProperties") {
   override fun harmless(): DialogProperties = DialogProperties()
 
   override fun toJson(value: DialogProperties): JsonElement = flags(

@@ -66,6 +66,11 @@ data class ParamInfo(
    * local for a slot (`label`), only its presence flag, so a default that asks "is there a label" says it differently there.
    */
   var hostDefaultText: String? = null,
+  /**
+   * U86: Compose's default is internal and there is no public text for it (`DropdownMenu`'s `DefaultMenuProperties`): the host leaves the
+   * argument out of its call when the guest sent none (a `defaultOverrides` entry's `;host:omit`), so Compose's own default applies.
+   */
+  var hostOmitsDefault: Boolean = false,
   /** The KDoc's `@param` text for this parameter, first sentence (MS4-10), from the sources jar. */
   var kdoc: String? = null,
 )

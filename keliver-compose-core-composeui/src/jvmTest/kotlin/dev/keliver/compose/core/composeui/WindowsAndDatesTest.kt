@@ -67,6 +67,7 @@ import dev.keliver.compose.material3.CivilDate
 import dev.keliver.compose.material3.DatePicker as GuestDatePicker
 import dev.keliver.compose.material3.DatePickerState as GuestDatePickerState
 import dev.keliver.compose.material3.DisplayMode as GuestDisplayMode
+import dev.keliver.compose.material3.DropdownMenu as GuestDropdownMenu
 import dev.keliver.compose.material3.SelectableDates as GuestSelectableDates
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.material3.rememberDatePickerState as guestDatePickerState
@@ -189,6 +190,22 @@ class WindowsAndDatesTest {
     assertEquals(1, guestBack { GuestPopup(onDismissRequest = it, properties = GuestPopupProperties(focusable = true)) { inside() } }, "Popup")
     val stays = GuestPopupProperties(focusable = true, dismissOnBackPress = false)
     assertEquals(0, guestBack { GuestPopup(onDismissRequest = it, properties = stays) { inside() } }, "Popup that stays")
+  }
+
+  /**
+   * `DropdownMenu`'s default `properties` is internal to Compose: a screen that leaves it out sends nothing, and the host leaves it out
+   * too. A value the screen writes is always sent, also one whose fields are today's default.
+   */
+  @Test fun aMenusPropertiesAreSentOnlyWhenTheScreenWritesThem() {
+    fun sent(menu: @Composable () -> Unit): Boolean {
+      val host = guestOnHost { menu() }
+      val wire = host.wire.joinToString("\n")
+      host.close()
+      return "focusable" in wire
+    }
+    assertFalse(sent { GuestDropdownMenu(expanded = true, onDismissRequest = {}) { GuestText("inside") } }, "left out")
+    val today = GuestPopupProperties(focusable = true)
+    assertTrue(sent { GuestDropdownMenu(expanded = true, onDismissRequest = {}, properties = today) { GuestText("inside") } }, "written")
   }
 
   // -- the dates that cannot be picked -------------------------------------------------------------------------------------

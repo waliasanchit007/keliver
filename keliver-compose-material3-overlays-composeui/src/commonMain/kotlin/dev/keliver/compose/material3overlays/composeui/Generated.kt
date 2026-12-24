@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.PopupProperties
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.*
 import dev.keliver.compose.core.composeui.harmlessModifier
@@ -311,7 +310,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
       val expanded = (p_expanded as kotlin.Boolean)
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
-      val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose() ?: PopupProperties(focusable = true)
+      val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: MenuDefaults.shape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MenuDefaults.containerColor
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: MenuDefaults.TonalElevation
@@ -319,6 +318,20 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
       val border = (p_border as dev.keliver.compose.foundation.BorderStroke?)?.toCompose()
       RegisterHostScroll { scrollState.isScrollInProgress }
       GeneratedWindow {
+      if (properties == null) {
+      androidx.compose.material3.DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDropdownMenu1),
+        scrollState = scrollState,
+        shape = shape,
+        containerColor = containerColor,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
+        border = border,
+        content = { this@ComposeUiGenDropdownMenu1.content.Render(this, window = true) },
+      )
+      } else {
       androidx.compose.material3.DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -332,6 +345,7 @@ internal class ComposeUiGenDropdownMenu1 : GenDropdownMenu1<@Composable (Modifie
         border = border,
         content = { this@ComposeUiGenDropdownMenu1.content.Render(this, window = true) },
       )
+      }
       }
     }
   }
