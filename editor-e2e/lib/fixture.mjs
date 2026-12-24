@@ -47,19 +47,26 @@ export function changedLines(a, b) {
   return { at: head + 1, removed: x.slice(head, x.length - tail), added: y.slice(head, y.length - tail) };
 }
 
-/** Waits until [file] satisfies [pred] (the relay writes back ~400 ms after an edit), then until it is stable. */
+/**
+ * How "the edit is finished" is known: run.mjs sets it to the open editor's settle (no request of
+ * the page in flight, and every document it edited written to its file by the relay).
+ */
+let settle = async () => {};
+export function setSettle(fn) { settle = fn ?? (async () => {}); }
+
+/**
+ * Waits until the editor's edits are written and [file] then satisfies [pred]. A file read while an
+ * edit is still on its way says nothing: an unchanged file may be about to change.
+ */
 export async function waitForFile(file, pred, { timeout = 10000, message } = {}) {
   const end = Date.now() + timeout;
-  let text = null;
   for (;;) {
-    text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-    if (pred(text)) break;
+    await settle();
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    if (pred(text)) return text;
     if (Date.now() > end) throw new Error(message ?? `timed out waiting for ${file}`);
     await sleep(100);
   }
-  await sleep(600);
-  const settled = fs.readFileSync(file, 'utf8');
-  return settled;
 }
 
 /**
