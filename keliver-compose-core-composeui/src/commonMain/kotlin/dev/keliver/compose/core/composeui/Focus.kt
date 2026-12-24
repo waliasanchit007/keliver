@@ -99,7 +99,7 @@ private fun direction(value: Int): FocusDirection = when (value) {
   else -> FocusDirection.Enter
 }
 
-internal object FocusRequesterRemote : RemoteDispatcher<FocusRequester> {
+internal object FocusRequesterRemote : RemoteDispatcher<FocusRequester>, WaitsForShownContent {
   override fun read(state: FocusRequester, member: Int): JsonElement? = null
 
   override suspend fun invoke(state: FocusRequester, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
@@ -128,7 +128,7 @@ internal object FocusRequesterRemote : RemoteDispatcher<FocusRequester> {
   }
 }
 
-internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
+internal object FocusManagerRemote : RemoteDispatcher<FocusManager>, WaitsForShownContent {
   override fun read(state: FocusManager, member: Int): JsonElement? = null
 
   override suspend fun invoke(state: FocusManager, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {

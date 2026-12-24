@@ -27,15 +27,18 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.widget.compose.LocalContentShown
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -74,6 +77,13 @@ public interface RemoteDispatcher<S> {
     Float.NaN
   }
 }
+
+/**
+ * A dispatcher whose commands need the content on show: focus. Under a cached frame the live tree is composed but hidden
+ * and refuses focus (`FrameHandOff`), so a command run then would be lost and still reported as done. [RemoteHost] holds
+ * such a command until [LocalContentShown] is true, then runs it once and acknowledges it.
+ */
+internal interface WaitsForShownContent
 
 /**
  * MS4-51b slice 2a (design §37.1): the remote objects a root's widgets have bound, by the guest's id, for the per-frame forms
@@ -170,11 +180,18 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
       onDispose(unregister)
     }
   }
+  // Read only for a dispatcher that waits, so no other state's widget recomposes when a cached frame goes.
+  val shown by rememberUpdatedState(dispatcher !is WaitsForShownContent || LocalContentShown.current)
   val started = remember { mutableSetOf<Int>() }
   started.retainAll(wire.commands.mapTo(HashSet()) { it.seq })
   for (command in wire.commands) {
     key(command.seq) {
       LaunchedEffect(Unit) {
+        // Held, not dropped: a command the guest takes back while it waits is cancelled here with its slot.
+        if (!shown) {
+          snapshotFlow { shown }.first { it }
+          withFrameNanos { } // the frame that showed the content is applied: its focus rules are gone
+        }
         if (!started.add(command.seq)) return@LaunchedEffect
         val outcome = try {
           var commandFailure: String? = null
