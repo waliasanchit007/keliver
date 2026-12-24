@@ -6,7 +6,7 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 
 **Depend on:** `dev.keliver:keliver-compose-calls`. Always present.
 
-210 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. 16 more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
+211 Compose value types a screen may construct and pass to a widget or modifier. They are recorded in the guest and replayed on the host, so they work with Compose's own spelling. 15 more exist in the catalog's data but are declared unsupported (see each group's *Not supported* section), so they are not listed. The everyday values (`Color`, `dp`, `Arrangement`, `Alignment`, `TextStyle`, `MaterialTheme`, …) are on the *Value mirrors* page.
 
 ## Values
 
@@ -268,6 +268,14 @@ Transitions, strokes and the other Compose value types a widget or modifier take
 - `PaddingValues(horizontal: Dp = …, vertical: Dp = …)`
 - `PaddingValues(start: Dp = …, top: Dp = …, end: Dp = …, bottom: Dp = …)`
 - `PaddingValues.Zero`
+
+### `WindowInsets`
+
+`import dev.keliver.calls.compose.foundation.layout.WindowInsets`
+
+- `WindowInsets()`
+- `WindowInsets(left: Dp = …, top: Dp = …, right: Dp = …, bottom: Dp = …)`
+- `WindowInsets(left: Int = …, top: Int = …, right: Int = …, bottom: Int = …)`
 
 ### `WindowInsetsSides`
 

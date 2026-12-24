@@ -112,6 +112,7 @@ import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
 import dev.keliver.compose.foundation.text.input.TextObfuscationMode
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.RectangleShape
+import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.text.input.KeyboardType
 import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextOverflow
@@ -559,11 +560,13 @@ public fun TopAppBar(
   navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenTopAppBar1(
@@ -571,6 +574,7 @@ public fun TopAppBar(
     navigationIcon = { navigationIcon() },
     actions = { RowScopeInstance.actions() },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     colors = if (colors == default_colors) null else colors,
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
@@ -578,19 +582,6 @@ public fun TopAppBar(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun TopAppBar(
-  title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
-  expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
-  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
 @androidx.compose.runtime.Composable
@@ -603,12 +594,14 @@ public fun Scaffold(
   floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = FabPosition.End,
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_floatingActionButtonPosition = FabPosition.End
   val default_containerColor = MaterialTheme.colorScheme.background
   val default_contentColor = contentColorFor(containerColor)
+  val default_contentWindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
   androidx.compose.runtime.SideEffect { contentValues.settle() }
   GenScaffold1(
@@ -619,6 +612,7 @@ public fun Scaffold(
     floatingActionButtonPosition = if (floatingActionButtonPosition == default_floatingActionButtonPosition) null else dev.keliver.compose.internal.callRecordWire(floatingActionButtonPosition),
     containerColor = if (containerColor == default_containerColor) null else containerColor,
     contentColor = if (contentColor == default_contentColor) null else contentColor,
+    contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets,
     content = { content(contentValues) },
     contentPadding = contentValues.handle,
     contentPaddingReport = contentValues.reporter(),
@@ -626,21 +620,6 @@ public fun Scaffold(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun Scaffold(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  topBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  bottomBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  snackbarHost: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  floatingActionButton: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = FabPosition.End,
-  containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
-  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
-  contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @androidx.compose.runtime.Composable
@@ -2463,11 +2442,13 @@ public fun CenterAlignedTopAppBar(
   navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenCenterAlignedTopAppBar1(
@@ -2475,6 +2456,7 @@ public fun CenterAlignedTopAppBar(
     navigationIcon = { navigationIcon() },
     actions = { RowScopeInstance.actions() },
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     colors = if (colors == default_colors) null else colors,
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
@@ -2482,19 +2464,6 @@ public fun CenterAlignedTopAppBar(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun CenterAlignedTopAppBar(
-  title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
-  expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
-  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @androidx.compose.runtime.Composable
@@ -2505,12 +2474,14 @@ public fun MediumTopAppBar(
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   collapsedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.MediumAppBarCollapsedHeight,
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.MediumAppBarExpandedHeight,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_collapsedHeight = TopAppBarDefaults.MediumAppBarCollapsedHeight
   val default_expandedHeight = TopAppBarDefaults.MediumAppBarExpandedHeight
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenMediumTopAppBar1(
@@ -2519,6 +2490,7 @@ public fun MediumTopAppBar(
     actions = { RowScopeInstance.actions() },
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     colors = if (colors == default_colors) null else colors,
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
@@ -2526,20 +2498,6 @@ public fun MediumTopAppBar(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun MediumTopAppBar(
-  title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
-  collapsedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.MediumAppBarCollapsedHeight,
-  expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.MediumAppBarExpandedHeight,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
-  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
 @androidx.compose.runtime.Composable
@@ -2550,12 +2508,14 @@ public fun LargeTopAppBar(
   actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
   collapsedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.LargeAppBarCollapsedHeight,
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.LargeAppBarExpandedHeight,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight
   val default_expandedHeight = TopAppBarDefaults.LargeAppBarExpandedHeight
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val default_colors = TopAppBarDefaults.topAppBarColors()
   val scrollBehaviorWire = scrollBehavior?.remote?.bind()
   GenLargeTopAppBar1(
@@ -2564,6 +2524,7 @@ public fun LargeTopAppBar(
     actions = { RowScopeInstance.actions() },
     collapsedHeight = if (collapsedHeight == default_collapsedHeight) null else collapsedHeight,
     expandedHeight = if (expandedHeight == default_expandedHeight) null else expandedHeight,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     colors = if (colors == default_colors) null else colors,
     scrollBehavior = scrollBehaviorWire,
     scrollBehaviorReport = scrollBehavior?.let { it::onHostReport },
@@ -2572,20 +2533,6 @@ public fun LargeTopAppBar(
   )
 }
 
-@Deprecated("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun LargeTopAppBar(
-  title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  navigationIcon: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit = {},
-  collapsedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.LargeAppBarCollapsedHeight,
-  expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.LargeAppBarExpandedHeight,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
-  scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
-
 /** [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
 @androidx.compose.runtime.Composable
 public fun BottomAppBar(
@@ -2596,12 +2543,14 @@ public fun BottomAppBar(
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   tonalElevation: dev.keliver.compose.ui.unit.Dp = BottomAppBarDefaults.ContainerElevation,
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = BottomAppBarDefaults.ContentPadding,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = BottomAppBarDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
   val default_tonalElevation = BottomAppBarDefaults.ContainerElevation
   val default_contentPadding = BottomAppBarDefaults.ContentPadding
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenBottomAppBar1(
     actions = { RowScopeInstance.actions() },
     floatingActionButton = { floatingActionButton?.let { f -> f() } },
@@ -2610,23 +2559,11 @@ public fun BottomAppBar(
     contentColor = if (contentColor == default_contentColor) null else contentColor,
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun BottomAppBar(
-  actions: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  floatingActionButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  containerColor: dev.keliver.compose.ui.graphics.Color = BottomAppBarDefaults.containerColor,
-  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = BottomAppBarDefaults.ContainerElevation,
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = BottomAppBarDefaults.ContentPadding,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
 @androidx.compose.runtime.Composable
@@ -2636,6 +2573,7 @@ public fun BottomAppBar(
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   tonalElevation: dev.keliver.compose.ui.unit.Dp = BottomAppBarDefaults.ContainerElevation,
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = BottomAppBarDefaults.ContentPadding,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -2643,28 +2581,18 @@ public fun BottomAppBar(
   val default_contentColor = contentColorFor(containerColor)
   val default_tonalElevation = BottomAppBarDefaults.ContainerElevation
   val default_contentPadding = BottomAppBarDefaults.ContentPadding
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenBottomAppBar2(
     containerColor = if (containerColor == default_containerColor) null else containerColor,
     contentColor = if (contentColor == default_contentColor) null else contentColor,
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { RowScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun BottomAppBar(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  containerColor: dev.keliver.compose.ui.graphics.Color = BottomAppBarDefaults.containerColor,
-  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = BottomAppBarDefaults.ContainerElevation,
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = BottomAppBarDefaults.ContentPadding,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design bottom navigation bar](https://m3.material.io/components/navigation-bar/overview) Navigation bars offer a persistent and convenient way to switch between primary destinations in an app. */
 @androidx.compose.runtime.Composable
@@ -2673,32 +2601,24 @@ public fun NavigationBar(
   containerColor: dev.keliver.compose.ui.graphics.Color = NavigationBarDefaults.containerColor,
   contentColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.contentColorFor(containerColor),
   tonalElevation: dev.keliver.compose.ui.unit.Dp = NavigationBarDefaults.Elevation,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = NavigationBarDefaults.containerColor
   val default_contentColor = MaterialTheme.colorScheme.contentColorFor(containerColor)
   val default_tonalElevation = NavigationBarDefaults.Elevation
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenNavigationBar1(
     containerColor = if (containerColor == default_containerColor) null else containerColor,
     contentColor = if (contentColor == default_contentColor) null else contentColor,
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { RowScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun NavigationBar(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  containerColor: dev.keliver.compose.ui.graphics.Color = NavigationBarDefaults.containerColor,
-  contentColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.contentColorFor(containerColor),
-  tonalElevation: dev.keliver.compose.ui.unit.Dp = NavigationBarDefaults.Elevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design bottom navigation rail](https://m3.material.io/components/navigation-rail/overview) Navigation rails provide access to primary destinations in apps when using tablet and desktop screens. */
 @androidx.compose.runtime.Composable
@@ -2707,32 +2627,24 @@ public fun NavigationRail(
   containerColor: dev.keliver.compose.ui.graphics.Color = NavigationRailDefaults.ContainerColor,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   header: (@androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit)? = null,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = NavigationRailDefaults.ContainerColor
   val default_contentColor = contentColorFor(containerColor)
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenNavigationRail1(
     containerColor = if (containerColor == default_containerColor) null else containerColor,
     contentColor = if (contentColor == default_contentColor) null else contentColor,
     header = { header?.let { f -> f(ColumnScopeInstance) } },
     headerPresent = header != null,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { ColumnScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun NavigationRail(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  containerColor: dev.keliver.compose.ui.graphics.Color = NavigationRailDefaults.ContainerColor,
-  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
-  header: (@androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit)? = null,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material Design navigation rail item. */
 @androidx.compose.runtime.Composable
@@ -2771,11 +2683,13 @@ public fun WideNavigationRail(
   shape: dev.keliver.compose.ui.graphics.Shape = WideNavigationRailDefaults.shape,
   colors: dev.keliver.compose.material3.WideNavigationRailColors = WideNavigationRailDefaults.colors(),
   header: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = WideNavigationRailDefaults.shape
   val default_colors = WideNavigationRailDefaults.colors()
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val stateWire = state.remote.bind()
   GenWideNavigationRail1(
     state = stateWire,
@@ -2784,13 +2698,14 @@ public fun WideNavigationRail(
     colors = if (colors == default_colors) null else colors,
     header = { header?.let { f -> f() } },
     headerPresent = header != null,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'windowInsets': its default: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'arrangement': its default: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'arrangement': its default: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun WideNavigationRail(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -2798,10 +2713,10 @@ public fun WideNavigationRail(
   shape: dev.keliver.compose.ui.graphics.Shape = WideNavigationRailDefaults.shape,
   colors: dev.keliver.compose.material3.WideNavigationRailColors = WideNavigationRailDefaults.colors(),
   header: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   arrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical = TODO("unreachable"),
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'arrangement': its default: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'arrangement': its default: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material Design wide navigation rail item. */
 @androidx.compose.runtime.Composable
@@ -3065,6 +2980,7 @@ public fun ModalDrawerSheet(
   drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
   drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
   drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -3072,28 +2988,18 @@ public fun ModalDrawerSheet(
   val default_drawerContainerColor = DrawerDefaults.modalContainerColor
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.ModalDrawerElevation
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenModalDrawerSheet1(
     drawerShape = if (drawerShape == default_drawerShape) null else drawerShape,
     drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { ColumnScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun ModalDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = DrawerDefaults.shape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Content inside of a modal navigation drawer. */
 @androidx.compose.runtime.Composable
@@ -3104,6 +3010,7 @@ public fun ModalDrawerSheet(
   drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
   drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
   drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -3111,6 +3018,7 @@ public fun ModalDrawerSheet(
   val default_drawerContainerColor = DrawerDefaults.modalContainerColor
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.ModalDrawerElevation
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val drawerStateWire = drawerState.remote.bind()
   GenModalDrawerSheet2(
     drawerState = drawerStateWire,
@@ -3119,24 +3027,12 @@ public fun ModalDrawerSheet(
     drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { ColumnScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun ModalDrawerSheet(
-  drawerState: dev.keliver.compose.material3.DrawerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = DrawerDefaults.shape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Content inside of a dismissible navigation drawer. */
 @androidx.compose.runtime.Composable
@@ -3146,34 +3042,25 @@ public fun DismissibleDrawerSheet(
   drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
   drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
   drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_drawerContainerColor = DrawerDefaults.standardContainerColor
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.DismissibleDrawerElevation
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenDismissibleDrawerSheet1(
     drawerShape = drawerShape,
     drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { ColumnScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DismissibleDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Content inside of a dismissible navigation drawer. */
 @androidx.compose.runtime.Composable
@@ -3184,12 +3071,14 @@ public fun DismissibleDrawerSheet(
   drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
   drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
   drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_drawerContainerColor = DrawerDefaults.standardContainerColor
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.DismissibleDrawerElevation
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   val drawerStateWire = drawerState.remote.bind()
   GenDismissibleDrawerSheet2(
     drawerState = drawerStateWire,
@@ -3198,24 +3087,12 @@ public fun DismissibleDrawerSheet(
     drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { ColumnScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DismissibleDrawerSheet(
-  drawerState: dev.keliver.compose.material3.DrawerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Content inside of a permanent navigation drawer. */
 @androidx.compose.runtime.Composable
@@ -3225,34 +3102,25 @@ public fun PermanentDrawerSheet(
   drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
   drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
   drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.PermanentDrawerElevation,
+  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_drawerContainerColor = DrawerDefaults.standardContainerColor
   val default_drawerContentColor = contentColorFor(drawerContainerColor)
   val default_drawerTonalElevation = DrawerDefaults.PermanentDrawerElevation
+  val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenPermanentDrawerSheet1(
     drawerShape = drawerShape,
     drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
     drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
     drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
+    windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
     content = { ColumnScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun PermanentDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.PermanentDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** Material Design navigation drawer item. */
 @androidx.compose.runtime.Composable
@@ -3684,9 +3552,11 @@ public object TopAppBarDefaults : dev.keliver.compose.material3.TopAppBarScrollB
     return dev.keliver.compose.material3.TopAppBarColors(dev.keliver.compose.wire.DefaultsCall(15, args))
   }
 
-  @Deprecated("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val windowInsets: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** A reference: the host reads `TopAppBarDefaults.windowInsets` where the widget renders. */
+  public val windowInsets: dev.keliver.compose.foundation.layout.WindowInsets
+    @androidx.compose.runtime.Composable
+    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+    get() = dev.keliver.compose.foundation.layout.hostDefaultsInsets("TopAppBarDefaults.windowInsets")
 }
 
 /** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */

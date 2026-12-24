@@ -18,6 +18,7 @@ package dev.keliver.compose.ui.unit
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.decodeOrElse
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -25,6 +26,10 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The guest mirror of `androidx.compose.ui.unit.IntSize`. Gate B-e: what animation specs name
@@ -57,6 +62,11 @@ public data class IntOffset(public val x: Int, public val y: Int) {
 
 private val intPair = ListSerializer(Int.serializer())
 
+/** `[a,b]`; any other form is [instead], never a throw (a newer guest's). */
+@OptIn(KeliverGeneratedApi::class)
+private fun <T> decodeIntPair(decoder: Decoder, what: String, instead: T, make: (Int, Int) -> T): T =
+  decodeOrElse(what, (decoder as JsonDecoder).decodeJsonElement(), { j -> make(j.jsonArray[0].jsonPrimitive.int, j.jsonArray[1].jsonPrimitive.int) }, { instead })
+
 /** [IntSize] as `[w,h]`. For the wire only: opt-in. */
 @KeliverGeneratedApi
 public object IntSizeSerializer : KSerializer<IntSize> {
@@ -66,10 +76,7 @@ public object IntSizeSerializer : KSerializer<IntSize> {
     encoder.encodeSerializableValue(intPair, listOf(value.width, value.height))
   }
 
-  override fun deserialize(decoder: Decoder): IntSize {
-    val (w, h) = decoder.decodeSerializableValue(intPair)
-    return IntSize(w, h)
-  }
+  override fun deserialize(decoder: Decoder): IntSize = decodeIntPair(decoder, "IntSize", IntSize.Zero, ::IntSize)
 }
 
 /** [IntOffset] as `[x,y]`. For the wire only: opt-in. */
@@ -81,8 +88,5 @@ public object IntOffsetSerializer : KSerializer<IntOffset> {
     encoder.encodeSerializableValue(intPair, listOf(value.x, value.y))
   }
 
-  override fun deserialize(decoder: Decoder): IntOffset {
-    val (x, y) = decoder.decodeSerializableValue(intPair)
-    return IntOffset(x, y)
-  }
+  override fun deserialize(decoder: Decoder): IntOffset = decodeIntPair(decoder, "IntOffset", IntOffset.Zero, ::IntOffset)
 }

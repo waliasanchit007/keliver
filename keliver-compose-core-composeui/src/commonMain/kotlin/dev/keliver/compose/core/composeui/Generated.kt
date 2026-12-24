@@ -29,12 +29,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.captionBarPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.mandatorySystemGesturesPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
@@ -43,10 +49,22 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredSizeIn
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.requiredWidthIn
+import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeGesturesPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemGesturesPadding
+import androidx.compose.foundation.layout.waterfallPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsEndWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsStartWidth
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -89,6 +107,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SegmentedButton as OnScopeSegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SliderDefaults
@@ -175,6 +194,7 @@ import dev.keliver.compose.core.modifier.GenBorder2
 import dev.keliver.compose.core.modifier.GenBorder3
 import dev.keliver.compose.core.modifier.GenBoxScopeAlign1
 import dev.keliver.compose.core.modifier.GenBoxScopeMatchParentSize1
+import dev.keliver.compose.core.modifier.GenCaptionBarPadding1
 import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskBorder1
 import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskClip1
 import dev.keliver.compose.core.modifier.GenClickable1
@@ -184,7 +204,10 @@ import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
 import dev.keliver.compose.core.modifier.GenColumnScopeWeight1
 import dev.keliver.compose.core.modifier.GenCombinedClickable1
 import dev.keliver.compose.core.modifier.GenCombinedClickable2
+import dev.keliver.compose.core.modifier.GenConsumeWindowInsets1
+import dev.keliver.compose.core.modifier.GenConsumeWindowInsets2
 import dev.keliver.compose.core.modifier.GenDefaultMinSize1
+import dev.keliver.compose.core.modifier.GenDisplayCutoutPadding1
 import dev.keliver.compose.core.modifier.GenFillMaxHeight1
 import dev.keliver.compose.core.modifier.GenFillMaxSize1
 import dev.keliver.compose.core.modifier.GenFillMaxWidth1
@@ -195,12 +218,15 @@ import dev.keliver.compose.core.modifier.GenHeight1
 import dev.keliver.compose.core.modifier.GenHeight2
 import dev.keliver.compose.core.modifier.GenHeightIn1
 import dev.keliver.compose.core.modifier.GenHorizontalScroll1
+import dev.keliver.compose.core.modifier.GenImePadding1
 import dev.keliver.compose.core.modifier.GenLazyGridItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxHeight1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxSize1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxWidth1
 import dev.keliver.compose.core.modifier.GenLazyStaggeredGridItemScopeAnimateItem1
+import dev.keliver.compose.core.modifier.GenMandatorySystemGesturesPadding1
+import dev.keliver.compose.core.modifier.GenNavigationBarsPadding1
 import dev.keliver.compose.core.modifier.GenOffset1
 import dev.keliver.compose.core.modifier.GenOffset2
 import dev.keliver.compose.core.modifier.GenOnFirstVisible1
@@ -224,6 +250,9 @@ import dev.keliver.compose.core.modifier.GenRequiredWidthIn1
 import dev.keliver.compose.core.modifier.GenRotate1
 import dev.keliver.compose.core.modifier.GenRowScopeAlign1
 import dev.keliver.compose.core.modifier.GenRowScopeWeight1
+import dev.keliver.compose.core.modifier.GenSafeContentPadding1
+import dev.keliver.compose.core.modifier.GenSafeDrawingPadding1
+import dev.keliver.compose.core.modifier.GenSafeGesturesPadding1
 import dev.keliver.compose.core.modifier.GenScale1
 import dev.keliver.compose.core.modifier.GenScale2
 import dev.keliver.compose.core.modifier.GenSelectable1
@@ -233,14 +262,23 @@ import dev.keliver.compose.core.modifier.GenShadow1
 import dev.keliver.compose.core.modifier.GenSize1
 import dev.keliver.compose.core.modifier.GenSize2
 import dev.keliver.compose.core.modifier.GenSizeIn1
+import dev.keliver.compose.core.modifier.GenStatusBarsPadding1
+import dev.keliver.compose.core.modifier.GenSystemBarsPadding1
+import dev.keliver.compose.core.modifier.GenSystemGesturesPadding1
 import dev.keliver.compose.core.modifier.GenToggleable1
 import dev.keliver.compose.core.modifier.GenToggleable2
 import dev.keliver.compose.core.modifier.GenTriStateToggleable1
 import dev.keliver.compose.core.modifier.GenTriStateToggleable2
 import dev.keliver.compose.core.modifier.GenVerticalScroll1
+import dev.keliver.compose.core.modifier.GenWaterfallPadding1
 import dev.keliver.compose.core.modifier.GenWidth1
 import dev.keliver.compose.core.modifier.GenWidth2
 import dev.keliver.compose.core.modifier.GenWidthIn1
+import dev.keliver.compose.core.modifier.GenWindowInsetsBottomHeight1
+import dev.keliver.compose.core.modifier.GenWindowInsetsEndWidth1
+import dev.keliver.compose.core.modifier.GenWindowInsetsPadding1
+import dev.keliver.compose.core.modifier.GenWindowInsetsStartWidth1
+import dev.keliver.compose.core.modifier.GenWindowInsetsTopHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
@@ -1913,6 +1951,8 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
   override val actions: ScopedChildren = ScopedChildren()
   private var p_expandedHeight: Any? = null
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_scrollBehavior: Any? = null
@@ -1924,6 +1964,7 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: TopAppBarDefaults.windowInsets
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
       val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.TopAppBar(
@@ -1932,6 +1973,7 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
         navigationIcon = { RevealNavigationIcon { this@ComposeUiGenTopAppBar1.navigationIcon.Render(null) } },
         actions = { this@ComposeUiGenTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -1956,6 +1998,8 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
   override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
   private var p_contentColor: Any? = null
   override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_contentWindowInsets: Any? = null
+  override fun contentWindowInsets(contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_contentWindowInsets != contentWindowInsets) { p_contentWindowInsets = contentWindowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   private var p_contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null
   override fun contentPaddingReport(contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?) { val asked = p_contentPaddingReport != null; p_contentPaddingReport = contentPaddingReport; if (asked != (contentPaddingReport != null)) version++ }
@@ -1968,6 +2012,7 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
       val floatingActionButtonPosition = (p_floatingActionButtonPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.FabPosition>() ?: FabPosition.End
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.background
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val contentWindowInsets = (p_contentWindowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: ScaffoldDefaults.contentWindowInsets
       androidx.compose.material3.Scaffold(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenScaffold1),
         topBar = { this@ComposeUiGenScaffold1.topBar.Render(null) },
@@ -1977,6 +2022,7 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
+        contentWindowInsets = contentWindowInsets,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenScaffold1.content.Render(null) } },
       )
     }
@@ -4596,6 +4642,8 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
   override val actions: ScopedChildren = ScopedChildren()
   private var p_expandedHeight: Any? = null
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_scrollBehavior: Any? = null
@@ -4607,6 +4655,7 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
     version
     run {
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.TopAppBarExpandedHeight
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: TopAppBarDefaults.windowInsets
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
       val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.CenterAlignedTopAppBar(
@@ -4615,6 +4664,7 @@ internal class ComposeUiGenCenterAlignedTopAppBar1 : GenCenterAlignedTopAppBar1<
         navigationIcon = { RevealNavigationIcon { this@ComposeUiGenCenterAlignedTopAppBar1.navigationIcon.Render(null) } },
         actions = { this@ComposeUiGenCenterAlignedTopAppBar1.actions.Render(this) },
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -4636,6 +4686,8 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
   override fun collapsedHeight(collapsedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_collapsedHeight != collapsedHeight) { p_collapsedHeight = collapsedHeight; version++ } }
   private var p_expandedHeight: Any? = null
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_scrollBehavior: Any? = null
@@ -4648,6 +4700,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
     run {
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.MediumAppBarExpandedHeight
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: TopAppBarDefaults.windowInsets
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
       val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.MediumTopAppBar(
@@ -4657,6 +4710,7 @@ internal class ComposeUiGenMediumTopAppBar1 : GenMediumTopAppBar1<@Composable (M
         actions = { this@ComposeUiGenMediumTopAppBar1.actions.Render(this) },
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -4678,6 +4732,8 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
   override fun collapsedHeight(collapsedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_collapsedHeight != collapsedHeight) { p_collapsedHeight = collapsedHeight; version++ } }
   private var p_expandedHeight: Any? = null
   override fun expandedHeight(expandedHeight: dev.keliver.compose.ui.unit.Dp?) { if (p_expandedHeight != expandedHeight) { p_expandedHeight = expandedHeight; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TopAppBarColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_scrollBehavior: Any? = null
@@ -4690,6 +4746,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
     run {
       val collapsedHeight = (p_collapsedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarCollapsedHeight
       val expandedHeight = (p_expandedHeight as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TopAppBarDefaults.LargeAppBarExpandedHeight
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: TopAppBarDefaults.windowInsets
       val colors = (p_colors as dev.keliver.compose.material3.TopAppBarColors?)?.toCompose() ?: TopAppBarDefaults.topAppBarColors()
       val scrollBehavior = (p_scrollBehavior as? dev.keliver.compose.remote.RemoteObjectWire)?.let { w_scrollBehavior -> handWrittenRemoteHost(w_scrollBehavior) { r -> (p_scrollBehaviorReport as? ((dev.keliver.compose.remote.RemoteReport) -> Unit))?.invoke(r) } as? androidx.compose.material3.TopAppBarScrollBehavior }
       androidx.compose.material3.LargeTopAppBar(
@@ -4699,6 +4756,7 @@ internal class ComposeUiGenLargeTopAppBar1 : GenLargeTopAppBar1<@Composable (Mod
         actions = { this@ComposeUiGenLargeTopAppBar1.actions.Render(this) },
         collapsedHeight = collapsedHeight,
         expandedHeight = expandedHeight,
+        windowInsets = windowInsets,
         colors = colors,
         scrollBehavior = scrollBehavior,
       )
@@ -4725,6 +4783,8 @@ internal class ComposeUiGenBottomAppBar1 : GenBottomAppBar1<@Composable (Modifie
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_contentPadding: Any? = null
   override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -4733,6 +4793,7 @@ internal class ComposeUiGenBottomAppBar1 : GenBottomAppBar1<@Composable (Modifie
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomAppBarDefaults.ContainerElevation
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: BottomAppBarDefaults.ContentPadding
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: BottomAppBarDefaults.windowInsets
       androidx.compose.material3.BottomAppBar(
         actions = { this@ComposeUiGenBottomAppBar1.actions.Render(this) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomAppBar1),
@@ -4741,6 +4802,7 @@ internal class ComposeUiGenBottomAppBar1 : GenBottomAppBar1<@Composable (Modifie
         contentColor = contentColor,
         tonalElevation = tonalElevation,
         contentPadding = contentPadding,
+        windowInsets = windowInsets,
       )
     }
   }
@@ -4761,6 +4823,8 @@ internal class ComposeUiGenBottomAppBar2 : GenBottomAppBar2<@Composable (Modifie
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_contentPadding: Any? = null
   override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -4770,12 +4834,14 @@ internal class ComposeUiGenBottomAppBar2 : GenBottomAppBar2<@Composable (Modifie
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: BottomAppBarDefaults.ContainerElevation
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: BottomAppBarDefaults.ContentPadding
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: BottomAppBarDefaults.windowInsets
       androidx.compose.material3.BottomAppBar(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBottomAppBar2),
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,
         contentPadding = contentPadding,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenBottomAppBar2.content.Render(this) },
       )
     }
@@ -4795,6 +4861,8 @@ internal class ComposeUiGenNavigationBar1 : GenNavigationBar1<@Composable (Modif
   override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
   private var p_tonalElevation: Any? = null
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -4803,11 +4871,13 @@ internal class ComposeUiGenNavigationBar1 : GenNavigationBar1<@Composable (Modif
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: NavigationBarDefaults.containerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.contentColorFor(containerColor)
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: NavigationBarDefaults.Elevation
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: NavigationBarDefaults.windowInsets
       androidx.compose.material3.NavigationBar(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenNavigationBar1),
         containerColor = containerColor,
         contentColor = contentColor,
         tonalElevation = tonalElevation,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenNavigationBar1.content.Render(this) },
       )
     }
@@ -4828,6 +4898,8 @@ internal class ComposeUiGenNavigationRail1 : GenNavigationRail1<@Composable (Mod
   override val header: ScopedChildren = ScopedChildren()
   private var p_headerPresent: Boolean? = null
   override fun headerPresent(headerPresent: kotlin.Boolean) { if (p_headerPresent != headerPresent) { p_headerPresent = headerPresent; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -4835,11 +4907,13 @@ internal class ComposeUiGenNavigationRail1 : GenNavigationRail1<@Composable (Mod
     run {
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: NavigationRailDefaults.ContainerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: NavigationRailDefaults.windowInsets
       androidx.compose.material3.NavigationRail(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenNavigationRail1),
         containerColor = containerColor,
         contentColor = contentColor,
         header = if (p_headerPresent == true) ({ this@ComposeUiGenNavigationRail1.header.Render(this) }) else null,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenNavigationRail1.content.Render(this) },
       )
     }
@@ -4913,6 +4987,8 @@ internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composa
   override val header: ScopedChildren = ScopedChildren()
   private var p_headerPresent: Boolean? = null
   override fun headerPresent(headerPresent: kotlin.Boolean) { if (p_headerPresent != headerPresent) { p_headerPresent = headerPresent; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -4921,6 +4997,7 @@ internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composa
       val state = GeneratedRemoteObjects.hostWideNavigationRailState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.WideNavigationRailState
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: WideNavigationRailDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.WideNavigationRailColors?)?.toCompose() ?: WideNavigationRailDefaults.colors()
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: WideNavigationRailDefaults.windowInsets
       h_state = state
       androidx.compose.material3.WideNavigationRail(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenWideNavigationRail1),
@@ -4928,6 +5005,7 @@ internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composa
         shape = shape,
         colors = colors,
         header = if (p_headerPresent == true) ({ this@ComposeUiGenWideNavigationRail1.header.Render(null) }) else null,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenWideNavigationRail1.content.Render(null) },
       )
     }
@@ -5472,6 +5550,8 @@ internal class ComposeUiGenModalDrawerSheet1 : GenModalDrawerSheet1<@Composable 
   override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
   private var p_drawerTonalElevation: Any? = null
   override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -5481,12 +5561,14 @@ internal class ComposeUiGenModalDrawerSheet1 : GenModalDrawerSheet1<@Composable 
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.modalContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
       val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.ModalDrawerElevation
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: DrawerDefaults.windowInsets
       androidx.compose.material3.ModalDrawerSheet(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenModalDrawerSheet1),
         drawerShape = drawerShape,
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenModalDrawerSheet1.content.Render(this) },
       )
     }
@@ -5516,6 +5598,8 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
   override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
   private var p_drawerTonalElevation: Any? = null
   override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -5526,6 +5610,7 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.modalContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
       val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.ModalDrawerElevation
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: DrawerDefaults.windowInsets
       h_drawerState = drawerState
       androidx.compose.material3.ModalDrawerSheet(
         drawerState = drawerState,
@@ -5534,6 +5619,7 @@ internal class ComposeUiGenModalDrawerSheet2 : GenModalDrawerSheet2<@Composable 
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenModalDrawerSheet2.content.Render(this) },
       )
     }
@@ -5555,6 +5641,8 @@ internal class ComposeUiGenDismissibleDrawerSheet1 : GenDismissibleDrawerSheet1<
   override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
   private var p_drawerTonalElevation: Any? = null
   override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -5564,12 +5652,14 @@ internal class ComposeUiGenDismissibleDrawerSheet1 : GenDismissibleDrawerSheet1<
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
       val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.DismissibleDrawerElevation
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: DrawerDefaults.windowInsets
       androidx.compose.material3.DismissibleDrawerSheet(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDismissibleDrawerSheet1),
         drawerShape = drawerShape,
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenDismissibleDrawerSheet1.content.Render(this) },
       )
     }
@@ -5599,6 +5689,8 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
   override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
   private var p_drawerTonalElevation: Any? = null
   override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -5609,6 +5701,7 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
       val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.DismissibleDrawerElevation
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: DrawerDefaults.windowInsets
       h_drawerState = drawerState
       androidx.compose.material3.DismissibleDrawerSheet(
         drawerState = drawerState,
@@ -5617,6 +5710,7 @@ internal class ComposeUiGenDismissibleDrawerSheet2 : GenDismissibleDrawerSheet2<
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenDismissibleDrawerSheet2.content.Render(this) },
       )
     }
@@ -5638,6 +5732,8 @@ internal class ComposeUiGenPermanentDrawerSheet1 : GenPermanentDrawerSheet1<@Com
   override fun drawerContentColor(drawerContentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_drawerContentColor != drawerContentColor) { p_drawerContentColor = drawerContentColor; version++ } }
   private var p_drawerTonalElevation: Any? = null
   override fun drawerTonalElevation(drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_drawerTonalElevation != drawerTonalElevation) { p_drawerTonalElevation = drawerTonalElevation; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -5647,12 +5743,14 @@ internal class ComposeUiGenPermanentDrawerSheet1 : GenPermanentDrawerSheet1<@Com
       val drawerContainerColor = (p_drawerContainerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: DrawerDefaults.standardContainerColor
       val drawerContentColor = (p_drawerContentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(drawerContainerColor)
       val drawerTonalElevation = (p_drawerTonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DrawerDefaults.PermanentDrawerElevation
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: DrawerDefaults.windowInsets
       androidx.compose.material3.PermanentDrawerSheet(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPermanentDrawerSheet1),
         drawerShape = drawerShape,
         drawerContainerColor = drawerContainerColor,
         drawerContentColor = drawerContentColor,
         drawerTonalElevation = drawerTonalElevation,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenPermanentDrawerSheet1.content.Render(this) },
       )
     }
@@ -6141,6 +6239,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
   init {
+    connectWireMismatches()
     ScopeChain.need(androidx.compose.animation.AnimatedVisibilityScope::class, androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class, androidx.compose.material3.carousel.CarouselItemScope::class)
   }
 
@@ -6347,6 +6446,25 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenOnPlaced1(value: @Composable (Modifier) -> Unit, modifier: GenOnPlaced1) {}
   override fun GenOnVisibilityChanged1(value: @Composable (Modifier) -> Unit, modifier: GenOnVisibilityChanged1) {}
   override fun GenOnFirstVisible1(value: @Composable (Modifier) -> Unit, modifier: GenOnFirstVisible1) {}
+  override fun GenWindowInsetsPadding1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsPadding1) {}
+  override fun GenConsumeWindowInsets1(value: @Composable (Modifier) -> Unit, modifier: GenConsumeWindowInsets1) {}
+  override fun GenConsumeWindowInsets2(value: @Composable (Modifier) -> Unit, modifier: GenConsumeWindowInsets2) {}
+  override fun GenWindowInsetsTopHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsTopHeight1) {}
+  override fun GenWindowInsetsBottomHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsBottomHeight1) {}
+  override fun GenWindowInsetsStartWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsStartWidth1) {}
+  override fun GenWindowInsetsEndWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWindowInsetsEndWidth1) {}
+  override fun GenStatusBarsPadding1(value: @Composable (Modifier) -> Unit, modifier: GenStatusBarsPadding1) {}
+  override fun GenNavigationBarsPadding1(value: @Composable (Modifier) -> Unit, modifier: GenNavigationBarsPadding1) {}
+  override fun GenSystemBarsPadding1(value: @Composable (Modifier) -> Unit, modifier: GenSystemBarsPadding1) {}
+  override fun GenImePadding1(value: @Composable (Modifier) -> Unit, modifier: GenImePadding1) {}
+  override fun GenSafeDrawingPadding1(value: @Composable (Modifier) -> Unit, modifier: GenSafeDrawingPadding1) {}
+  override fun GenSafeContentPadding1(value: @Composable (Modifier) -> Unit, modifier: GenSafeContentPadding1) {}
+  override fun GenSafeGesturesPadding1(value: @Composable (Modifier) -> Unit, modifier: GenSafeGesturesPadding1) {}
+  override fun GenDisplayCutoutPadding1(value: @Composable (Modifier) -> Unit, modifier: GenDisplayCutoutPadding1) {}
+  override fun GenCaptionBarPadding1(value: @Composable (Modifier) -> Unit, modifier: GenCaptionBarPadding1) {}
+  override fun GenWaterfallPadding1(value: @Composable (Modifier) -> Unit, modifier: GenWaterfallPadding1) {}
+  override fun GenSystemGesturesPadding1(value: @Composable (Modifier) -> Unit, modifier: GenSystemGesturesPadding1) {}
+  override fun GenMandatorySystemGesturesPadding1(value: @Composable (Modifier) -> Unit, modifier: GenMandatorySystemGesturesPadding1) {}
   override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}
   override fun ExtraPress(value: @Composable (Modifier) -> Unit, modifier: ExtraPress) {}
   override fun ExtraDrawBehind(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawBehind) {}
@@ -6467,6 +6585,25 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenOnPlaced1 -> run { val handle = e.onPlaced; val report = rememberHostWords(owner); m.onPlaced(onPlaced = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnVisibilityChanged1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; val report = rememberHostWords(owner); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { a -> report.send(handle, HostWords.of(a)) }) }
         is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenWindowInsetsPadding1 -> run { val insets = e.insets.toCompose(); m.windowInsetsPadding(insets = insets) }
+        is GenConsumeWindowInsets1 -> run { val insets = e.insets.toCompose(); m.consumeWindowInsets(insets = insets) }
+        is GenConsumeWindowInsets2 -> run { val paddingValues = e.paddingValues.toCompose(); m.consumeWindowInsets(paddingValues = paddingValues) }
+        is GenWindowInsetsTopHeight1 -> run { val insets = e.insets.toCompose(); m.windowInsetsTopHeight(insets = insets) }
+        is GenWindowInsetsBottomHeight1 -> run { val insets = e.insets.toCompose(); m.windowInsetsBottomHeight(insets = insets) }
+        is GenWindowInsetsStartWidth1 -> run { val insets = e.insets.toCompose(); m.windowInsetsStartWidth(insets = insets) }
+        is GenWindowInsetsEndWidth1 -> run { val insets = e.insets.toCompose(); m.windowInsetsEndWidth(insets = insets) }
+        is GenStatusBarsPadding1 -> m.statusBarsPadding()
+        is GenNavigationBarsPadding1 -> m.navigationBarsPadding()
+        is GenSystemBarsPadding1 -> m.systemBarsPadding()
+        is GenImePadding1 -> m.imePadding()
+        is GenSafeDrawingPadding1 -> m.safeDrawingPadding()
+        is GenSafeContentPadding1 -> m.safeContentPadding()
+        is GenSafeGesturesPadding1 -> m.safeGesturesPadding()
+        is GenDisplayCutoutPadding1 -> m.displayCutoutPadding()
+        is GenCaptionBarPadding1 -> m.captionBarPadding()
+        is GenWaterfallPadding1 -> m.waterfallPadding()
+        is GenSystemGesturesPadding1 -> m.systemGesturesPadding()
+        is GenMandatorySystemGesturesPadding1 -> m.mandatorySystemGesturesPadding()
         is GenCarouselItemScopeMaskClip1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
           if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }

@@ -43,6 +43,11 @@ kotlin {
   }
 }
 
+// UnknownFormsAreNeverThrownTest reads the lock's form names: declare it, or an edit of it leaves the test UP-TO-DATE.
+tasks.matching { it.name == 'jvmTest' }.configureEach {
+  inputs.file(rootProject.file('keliver-compose-generator/values.lock.json'))
+}
+
 // GeneratedDefaults.kt (the `*Defaults` mirrors and factory-made types) is written by
 // :keliver-compose-generator:generateComposeApi and compared byte for byte: no spotless.
 afterEvaluate {

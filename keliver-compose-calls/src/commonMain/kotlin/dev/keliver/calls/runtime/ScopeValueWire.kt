@@ -205,8 +205,7 @@ private fun pathEffectRecord(v: PathEffect): PathEffectRecord {
   return when (p.kind) {
     "corner" -> PathEffectRecord.cornerPathEffect(p.radius)
     "chain" -> PathEffectRecord.chainPathEffect(pathEffectRecord(p.outer!!), pathEffectRecord(p.inner!!))
-    // Design §46: the dash is call 960 (values level 4); a host below that level refuses the bundle (the manifest names the level).
-    else -> PathEffectRecord.dashPathEffect(*p.intervals.toFloatArray(), phase = p.phase)
+    else -> refuse("a dashPathEffect", "the recorded calls have no form for a dash yet (its FloatArray does not cross); cornerPathEffect and chainPathEffect do")
   }
 }
 

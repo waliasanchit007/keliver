@@ -1398,8 +1398,8 @@ Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enu
   host needs the answer at once): passing one is a compile error, not a message.
 - `SnackbarHost`'s `snackbar` slot is the host's: it takes a `SnackbarData`, which has no mirror, so a guest cannot theme its
   snackbars (owner decision 7). `showSnackbar(message, actionLabel, withDismissAction)` crosses; `SnackbarVisuals` and `duration` do not.
-- Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only (no `WindowInsets` mirror, Gate B part b).
-  Passing one is the error overload.
+- ~~Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only~~ — FIXED: a guest describes window insets and the
+  host's Compose resolves them (design §46, U78). Reading an inset as a number is still a compile error.
 
 Plan: docs/MS4_PLAN.md, "MS4-18's remainder".
 
@@ -4037,3 +4037,14 @@ in all; the `DrawScope` placeholder's removal must precede the freeze). DECIDED 
 `GraphicsLayerScope.shape`, `.blendMode`, `.colorFilter`, `.renderEffect` and `SemanticsPropertyReceiver.shape`. Nothing that compiles today with Compose's imports sets them (they take record types); the fix is the values type.
 Adding values-typed OVERLOADS of the functions is no way out either: the defaulted record parameters make `drawCircle(Color.Red)` ambiguous (design §45.5, "Why added overloads are wrong").
 A styled `VisualTransformation.filter` result (syntax highlighting) is refused at RUNTIME, where `TransformedText` is returned, not at compile time.
+
+### U78. Window insets and the font scale: what a guest can write, what stays a compile error, what a host does not send — built in `feat/window-insets` (design §46; found 2026-12-23, the everyday-screens review)
+
+The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowInsets(top = 8.dp)`, `only`, `union`, `add`, `exclude`, the `*Defaults` insets) and the host's own Compose resolves them, so consumption and the keyboard's animation are Compose's and cost no message per frame. **A Scaffold does not consume the insets it turns into padding** (Compose's own sample: "consume insets as scaffold doesn't do it by default"): write `Modifier.padding(inner).consumeWindowInsets(inner)` before an `imePadding()` or a `systemBarsPadding()`, as in Compose.
+- **`asPaddingValues()`** is a described `PaddingValues` (`contentPadding = WindowInsets.navigationBars.asPaddingValues()`), resolved by the host with Compose's own function, so it ignores consumption as Compose's does. Its numbers cannot be read in a guest: reading one (`calculateTopPadding()`) throws with the reason.
+- **Still a compile error, with its reason:** reading an inset as a number (`getLeft`, `getTop`, `getRight`, `getBottom` with a density) and `asPaddingValues(density)`.
+- **A name this host does not know** (a newer guest's inset name or form, or a kind inside another value) is reported once and harmless (zero insets), never thrown (§46).
+- **Not generated:** `onConsumedWindowInsetsChanged`, `recalculateWindowInsets`, `fitInside`/`fitOutside` (rulers), `MutableWindowInsets`, `WindowInsetsAnimation`, `WindowInsetsRulers`: error stubs as before.
+- **`fontScale`:** `UiConfiguration.fontScale` and `LocalDensity.current.fontScale` are the host's (Android's views host, `RedwoodContent` and `TreehouseContent` send it); **the iOS `RedwoodUIView` (the non-Compose view host) sends 1.0, and so does the web's `RedwoodHTMLElementView`**, because UIKit has no one number for it (`UIFontMetrics` scales per text style). A Compose iOS host sends Compose's. The `sp` conversions (`TextUnit.toPx()`, `Dp.toSp()`, …) are compile errors: Android 14 and later scale text non-linearly, so `sp * fontScale` is not the host's own number.
+- **`LocalDensity` is an object, not a `ProvidableCompositionLocal`:** `LocalDensity.current` works; `LocalDensity provides …` is a compile error (a guest-provided density would change only what the guest reads).
+- **A sheet's `contentWindowInsets`** is a composable lambda in Compose: the guest runs it in composition (it only describes) and sends the description.

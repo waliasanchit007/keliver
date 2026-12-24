@@ -153,6 +153,7 @@ class FrameRecorderTest {
     rules: RecordingRules = this.rules,
     policy: HiddenEntryPolicy = HiddenEntryPolicy.NothingHidden,
     reports: Map<Int, Set<Int>> = emptyMap(),
+    sessionCurrent: () -> Boolean = { true },
   ) = FrameRecorder(
     rules = rules,
     store = store,
@@ -165,6 +166,7 @@ class FrameRecorderTest {
     writer = writer,
     reportEvents = reports,
     listener = reasons,
+    sessionCurrent = sessionCurrent,
   ).also { it.listeningProvided() }
 
   /** A batch, the adapter, the layout pass (here: immediate), and the decision. */
@@ -500,6 +502,46 @@ class FrameRecorderTest {
     val recorder = recorder(openStore(session = false))
     recorder.feed(screen(ready = true))
     assertThat(recorder.skippedFor()).isEqualTo("noSession")
+  }
+
+  // ---- the session moved on (user A's content never lands for B)
+
+  @Test fun aSlowFetchThatBecomesReadyAfterTheSessionChangedRecordsNothing() {
+    var current = true
+    val recorder = recorder(sessionCurrent = { current })
+    recorder.feed(screen(ready = false))
+    current = false // session(B) while the content of A still loads
+    recorder.feed(ready())
+    assertThat(recorder.skippedFor()).isEqualTo("sessionChanged")
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun aSignOutWhileLoadingRecordsNothing() {
+    var current = true
+    val recorder = recorder(sessionCurrent = { current })
+    current = false // signed out before the first batch of the screen arrives
+    recorder.feed(screen(ready = true))
+    assertThat(recorder.skippedFor()).isEqualTo("sessionChanged")
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun aWriteQueuedBeforeTheChangeAndRunAfterItWritesNothing() {
+    var current = true
+    val queued = mutableListOf<() -> Unit>()
+    writer = FrameWriteExecutor { queued += it }
+    val recorder = recorder(sessionCurrent = { current })
+    recorder.feed(screen(ready = true))
+    assertThat(queued.size).isEqualTo(1)
+    current = false
+    queued.single()()
+    assertThat(recorder.skippedFor()).isEqualTo("sessionChanged")
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun theSameUserAgainChangesNothing() {
+    val recorder = recorder(sessionCurrent = { true })
+    recorder.feed(screen(ready = true))
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
   }
 
   @Test fun aFrameOverTheCapIsSkipped() {
