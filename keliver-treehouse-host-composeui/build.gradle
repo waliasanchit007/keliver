@@ -53,6 +53,12 @@ kotlin {
         implementation libs.androidx.activity.compose
       }
     }
+    // The guest's back swipe against a real UINavigationController.
+    iosTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
     // TreehouseContent's back gate (NF5 H0), with Compose UI headless on the desktop JVM.
     jvmTest {
       kotlin.srcDir(hostTemplateLineSource)
