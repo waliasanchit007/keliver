@@ -1052,7 +1052,9 @@ for variant in "jvm-block|kotlin {\n  jvm {\n    compilerOptions {}\n  }\n}" "so
   [ "$rc" = 0 ] && [ -f "$APPW/host-android/build.gradle" ] && ok "M3: a composeui module with $vn is accepted by the Android host" \
     || bad "M3: composeui with $vn (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 done
-printf '%s' "$(cd "$APPT" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1)" | grep -q "Add jvm() explicitly" \
+out="$(cd "$APPT" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1)"
+# Not a pipe: under pipefail, grep -q stopping at its line could end the writer with SIGPIPE and fail a matching check.
+grep -q "Add jvm() explicitly" <<<"$out" \
   && ok "M3: the refusal says the fix (add jvm() explicitly)" || bad "M3: the refusal does not say the fix"
 # L2: the detection's own failure is not "no components": a crash inside it (the self-test hook) exits 2 through main's handler.
 KELIVER_APP_COMPONENTS_SELFTEST_CRASH=1 python3 "$ROOT/scripts/keliver-app-components.py" detect "$APPC" > /dev/null 2>"$DISP/crash.err"; [ "$?" = 2 ] && grep -q "crash requested" "$DISP/crash.err" \
