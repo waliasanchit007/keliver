@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.*
+import dev.keliver.compose.core.composeui.harmlessModifier
 import dev.keliver.compose.material3overlays.modifier.GenExposedDropdownMenuBoxScopeExposedDropdownSize1
 import dev.keliver.compose.material3overlays.modifier.GenExposedDropdownMenuBoxScopeMenuAnchor1
 import dev.keliver.compose.material3overlays.widget.GenAlertDialog1
@@ -713,11 +714,11 @@ private object KeliverComposeMaterial3OverlaysScopedModifiers : ScopedModifierHa
     return when (e) {
       is GenExposedDropdownMenuBoxScopeMenuAnchor1 -> run {
         val receiver = nearestScope(scope, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope
-        if (receiver == null) { reportMissingModifierScope("ExposedDropdownMenuBoxScope.menuAnchor", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope); m } else with(receiver) { run { val type = e.type.replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m; val enabled = e.enabled; m.menuAnchor(type = type, enabled = enabled) } }
+        if (receiver == null) { reportMissingModifierScope("ExposedDropdownMenuBoxScope.menuAnchor", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope); m } else with(receiver) { run { val type = e.type.replayAs<androidx.compose.material3.ExposedDropdownMenuAnchorType>() ?: return@run m; val enabled = e.enabled; harmlessModifier(m, "menuAnchor") { m.menuAnchor(type = type, enabled = enabled) } } }
       }
       is GenExposedDropdownMenuBoxScopeExposedDropdownSize1 -> run {
         val receiver = nearestScope(scope, androidx.compose.material3.ExposedDropdownMenuBoxScope::class) as? androidx.compose.material3.ExposedDropdownMenuBoxScope
-        if (receiver == null) { reportMissingModifierScope("ExposedDropdownMenuBoxScope.exposedDropdownSize", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope); m } else with(receiver) { run { val matchAnchorWidth = e.matchAnchorWidth; m.exposedDropdownSize(matchAnchorWidth = matchAnchorWidth) } }
+        if (receiver == null) { reportMissingModifierScope("ExposedDropdownMenuBoxScope.exposedDropdownSize", "androidx.compose.material3.ExposedDropdownMenuBoxScope", scope); m } else with(receiver) { run { val matchAnchorWidth = e.matchAnchorWidth; harmlessModifier(m, "exposedDropdownSize") { m.exposedDropdownSize(matchAnchorWidth = matchAnchorWidth) } } }
       }
       else -> null
     }

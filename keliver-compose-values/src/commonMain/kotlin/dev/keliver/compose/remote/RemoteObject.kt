@@ -29,9 +29,11 @@ import dev.keliver.compose.perframe.PerFrameProbes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
@@ -48,9 +50,15 @@ import kotlinx.serialization.json.floatOrNull
  * number (the host runs each once), [member] the command's lock tag, [args] its arguments by
  * parameter name, in each type's wire form.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonIgnoreUnknownKeys // Whatever Json reads it: a released app cannot be patched, and a later line may add a key.
 @dev.keliver.compose.wire.KeliverGeneratedApi
-public data class RemoteCommand(val seq: Int, val member: Int, val args: JsonObject)
+public data class RemoteCommand(
+  val seq: Int,
+  val member: Int,
+  val args: JsonObject,
+)
 
 /**
  * What the guest sends the host as its widget's property (the state's binding):
@@ -65,7 +73,9 @@ public data class RemoteCommand(val seq: Int, val member: Int, val args: JsonObj
  * - [restore]: the tags of the fields the guest saves for process death. The host reports these once
  *   the state has been still ([RemoteReport.settled]), not on every frame.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonIgnoreUnknownKeys
 public data class RemoteObjectWire(
   val id: String,
   val type: Int,
@@ -81,7 +91,9 @@ public data class RemoteObjectWire(
  * [failed] (the message), and the commands Compose cancelled (an interrupted scroll) in [cancelled].
  * [settled] carries the restorable fields' values after the state has been still.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonIgnoreUnknownKeys
 public data class RemoteReport(
   val fields: Map<Int, JsonElement> = emptyMap(),
   val done: Map<Int, JsonElement> = emptyMap(),

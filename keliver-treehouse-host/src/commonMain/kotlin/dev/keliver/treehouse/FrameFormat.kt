@@ -134,7 +134,7 @@ internal object FrameFormat {
   private const val MAGIC = "KLVF"
   private const val MAX_HEADER_BYTES = 16 * 1024
 
-  val json: Json = Json
+  val json: Json = Json { ignoreUnknownKeys = true }
 
   /** The most of a file [parseHeaderOnly] can need: magic, version, length and the largest header. */
   const val HEADER_PREFIX_BYTES: Long = 4L + 1 + 4 + MAX_HEADER_BYTES

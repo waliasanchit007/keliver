@@ -134,8 +134,8 @@ public class AnimatedRef(
  */
 @KeliverGeneratedApi
 public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.AnimatedRef") {
-  /** An id no animation has: the host takes the value it is sent, without animating. */
-  override fun harmless(): AnimatedRef = AnimatedRef(-1, null)
+  /** An id no animation has, with a `snap`: the host takes the value it is sent, without animating. */
+  override fun harmless(): AnimatedRef = AnimatedRef(-1, AnimationSpecWire(buildJsonObject { put("snap", 0) }))
   override fun toJson(value: AnimatedRef): JsonElement = buildJsonObject {
     put("id", value.id)
     value.spec?.let { put("spec", it.json) }

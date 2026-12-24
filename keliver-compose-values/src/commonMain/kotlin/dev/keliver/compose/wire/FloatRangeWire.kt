@@ -35,8 +35,8 @@ import kotlinx.serialization.json.jsonPrimitive
 @Immutable
 @Serializable(with = FloatRangeWire.Codec::class)
 public class FloatRangeWire(public val start: Float, public val endInclusive: Float) {
-  /** The range this wire stands for (`start..endInclusive`). */
-  public fun toRange(): ClosedFloatingPointRange<Float> = start..endInclusive
+  /** The range this wire stands for (`start..endInclusive`). An end below the start is the start: Compose's sliders refuse an empty range. */
+  public fun toRange(): ClosedFloatingPointRange<Float> = start..if (endInclusive < start) start else endInclusive
 
   // Compared by the bounds only (Kotlin's own float ranges also call two empty ranges equal, which this does not: the host only
   // uses equality to see that a property changed).

@@ -202,6 +202,33 @@ internal object FrameWindow {
   )
 }
 
+/** Whether a step of a series is an OPEN (a detail comes on screen): `open`, B-3's aimed `open-prep`, the quick re-tap's `open-re`. */
+internal fun isOpenStep(bench: String): Boolean = bench == "open" || bench == "open-prep" || bench == "open-re"
+
+/**
+ * What the guest still did AFTER a back's own frame (`n_after*`, README section 4): keliver-nav tells a popped entry's content of its
+ * park one frame later, so the shell composes when the list is already on screen. The work did not go away; these fields say how
+ * long it is and when it ends. [fields] gets every guest frame that started between the back's UP and the reading: the FIRST is the
+ * back's own (it composes the list), the others are what was left after it.
+ */
+internal object BackFrames {
+  /** A frame at least this long is work a tap could meet; shorter ones (the tell itself, an empty frame) do not move `n_afterEndUs`. */
+  const val LONG_US = 8_000L
+
+  fun fields(frames: List<FrameLog.Frame>, upUs: Long): Map<String, Long> {
+    val own = frames.firstOrNull() ?: return emptyMap()
+    val after = frames.drop(1)
+    return linkedMapOf(
+      "n_afterOwnUs" to own.durUs,
+      "n_afterFrames" to after.size.toLong(),
+      "n_afterMaxUs" to (after.maxOfOrNull { it.durUs } ?: 0L),
+      "n_afterSumUs" to after.sumOf { it.durUs },
+      // From the UP to the end of the last long frame; 0: none was long.
+      "n_afterEndUs" to (after.lastOrNull { it.durUs >= LONG_US }?.let { it.endUs - upUs } ?: 0L),
+    )
+  }
+}
+
 /**
  * B1's "call + emit" PER CALL: each preparation call the guest's listener reported (its end on the wall clock in ms, its length in
  * ms) is looked up in the [FrameLog] as the frame that held it, and that frame's duration is the call's call + emit. A frame that
