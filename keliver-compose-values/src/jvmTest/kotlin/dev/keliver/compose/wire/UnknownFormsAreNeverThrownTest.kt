@@ -45,7 +45,27 @@ class UnknownFormsAreNeverThrownTest {
     "[]",
   )
 
-  private fun serializers(): List<KSerializer<*>> {
+  /**
+   * The compiler's serializers ([serializers] skips them: they read a wire object's keys themselves, strictly unless the
+   * class says otherwise). Every one must ignore an unknown key under whatever Json reads it. A new class fails here.
+   */
+  private val generated: Map<String, String> = mapOf(
+    "remote.RemoteCommand" to """{"seq":1,"member":1,"args":{},"zzKey":1}""",
+    "remote.RemoteObjectWire" to """{"id":"a","type":1,"init":{},"observed":[],"commands":[{"seq":1,"member":1,"args":{},"zzKey":1}],"zzKey":1}""",
+    "remote.RemoteReport" to """{"zzKey":1}""",
+  )
+
+  @Test fun everyGeneratedSerializerIgnoresAnUnknownKey() {
+    val found = classes()
+      .filter { it.name.endsWith("\$\$serializer") }
+      .map { c -> c.declaredFields.first { it.name == "INSTANCE" }.apply { isAccessible = true }.get(null) as KSerializer<*> }
+      .filter { !it.descriptor.isInline }
+      .associateBy { it.descriptor.serialName.removePrefix("dev.keliver.compose.") }
+    assertTrue(found.keys == generated.keys, "generated serializers: ${found.keys}, listed: ${generated.keys}")
+    for ((name, json) in generated) Json.decodeFromString(found.getValue(name), json)
+  }
+
+  private fun classes(): List<Class<*>> {
     val source = File(JsonCodec::class.java.protectionDomain.codeSource.location.toURI())
     val names = if (source.isDirectory) {
       source.walkTopDown().filter { it.extension == "class" }.map { it.relativeTo(source).path }.toList()
@@ -56,6 +76,11 @@ class UnknownFormsAreNeverThrownTest {
       .map { it.removeSuffix(".class").replace(File.separatorChar, '.').replace('/', '.') }
       .filter { it.startsWith("dev.keliver.compose.") }
       .map { Class.forName(it, false, javaClass.classLoader) }
+      .toList()
+  }
+
+  private fun serializers(): List<KSerializer<*>> {
+    return classes()
       .filter { KSerializer::class.java.isAssignableFrom(it) && !it.name.endsWith("\$\$serializer") }
       .mapNotNull { c -> c.fields.plus(c.declaredFields).firstOrNull { it.name == "INSTANCE" }?.apply { isAccessible = true }?.get(null) }
       .map { it as KSerializer<*> }

@@ -159,6 +159,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.PopupProperties
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.composeui.asLineHeight
+import dev.keliver.compose.core.composeui.harmlessModifier
+import dev.keliver.compose.core.composeui.keptWithin
+import dev.keliver.compose.core.composeui.tabIndexWithin
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDraggable
@@ -563,7 +567,7 @@ internal class ComposeUiGenFlowRow1 : GenFlowRow1<@Composable (Modifier) -> Unit
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.Top
       val itemVerticalAlignment = (p_itemVerticalAlignment as dev.keliver.compose.ui.Alignment.Vertical?)?.toCompose() ?: Alignment.Top
       val maxItemsInEachRow = (p_maxItemsInEachRow as kotlin.Int?) ?: Int.MAX_VALUE
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
       androidx.compose.foundation.layout.FlowRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenFlowRow1),
         horizontalArrangement = horizontalArrangement,
@@ -603,7 +607,7 @@ internal class ComposeUiGenFlowColumn1 : GenFlowColumn1<@Composable (Modifier) -
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.Start
       val itemHorizontalAlignment = (p_itemHorizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.Start
       val maxItemsInEachColumn = (p_maxItemsInEachColumn as kotlin.Int?) ?: Int.MAX_VALUE
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
       androidx.compose.foundation.layout.FlowColumn(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenFlowColumn1),
         verticalArrangement = verticalArrangement,
@@ -650,8 +654,8 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText1.frameHooks?.dispose() } }
       if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText1.hooks().composed(text.toString()) }
@@ -725,11 +729,11 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
       val letterSpacing = (p_letterSpacing as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
       val textDecoration = (p_textDecoration as dev.keliver.compose.ui.text.style.TextDecoration?)?.toCompose()
       val textAlign = (p_textAlign as dev.keliver.compose.ui.text.style.TextAlign?)?.toCompose()
-      val lineHeight = (p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
+      val lineHeight = ((p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified).asLineHeight()
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText1.frameHooks?.dispose() } }
@@ -816,11 +820,11 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
       val letterSpacing = (p_letterSpacing as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
       val textDecoration = (p_textDecoration as dev.keliver.compose.ui.text.style.TextDecoration?)?.toCompose()
       val textAlign = (p_textAlign as dev.keliver.compose.ui.text.style.TextAlign?)?.toCompose()
-      val lineHeight = (p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
+      val lineHeight = ((p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified).asLineHeight()
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText2.frameHooks?.dispose() } }
@@ -885,8 +889,8 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
-      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText2.frameHooks?.dispose() } }
       if (frameListening?.isListening == true) SideEffect { this@ComposeUiGenBasicText2.hooks().composed(text.toString()) }
@@ -3478,7 +3482,7 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
       val onValueChange = (p_onValueChange as ((kotlin.Float) -> Unit)?) ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
-      val steps = (p_steps as kotlin.Int?) ?: 0
+      val steps = ((p_steps as kotlin.Int?) ?: 0).coerceAtLeast(0)
       val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
       val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
       androidx.compose.material3.Slider(
@@ -3524,11 +3528,11 @@ internal class ComposeUiGenRangeSlider1 : GenRangeSlider1<@Composable (Modifier)
       val onValueChange = (p_onValueChange as ((dev.keliver.compose.wire.FloatRangeWire) -> Unit)?)?.let { send -> { a: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> -> send(dev.keliver.compose.wire.FloatRangeWire(a.start, a.endInclusive)) } } ?: { _ -> }
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val valueRange = (p_valueRange as dev.keliver.compose.wire.FloatRangeWire?)?.toRange() ?: 0f..1f
-      val steps = (p_steps as kotlin.Int?) ?: 0
+      val steps = ((p_steps as kotlin.Int?) ?: 0).coerceAtLeast(0)
       val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
       val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
       androidx.compose.material3.RangeSlider(
-        value = value,
+        value = value.keptWithin(valueRange),
         onValueChange = onValueChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRangeSlider1),
         enabled = enabled,
@@ -3999,8 +4003,8 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
-      val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
@@ -4106,8 +4110,8 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
-      val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
@@ -4437,8 +4441,8 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
       val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val keyboardActions = rememberHostKeyboardActions(p_keyboardActions as dev.keliver.compose.wire.KeyboardActionsWire?) { code -> p_keyboardActionsEvent?.invoke(code) }
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
-      val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
-      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val maxLines = ((p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE).coerceAtLeast(1)
+      val minLines = ((p_minLines as kotlin.Int?) ?: 1).coerceIn(1, maxLines)
       val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val cursorBrush = (p_cursorBrush as dev.keliver.compose.ui.graphics.Brush?)?.toCompose() ?: SolidColor(Color.Black)
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
@@ -5209,7 +5213,7 @@ internal class ComposeUiGenPrimaryTabRow1 : GenPrimaryTabRow1<@Composable (Modif
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
       androidx.compose.material3.PrimaryTabRow(
-        selectedTabIndex = selectedTabIndex,
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPrimaryTabRow1),
         containerColor = containerColor,
         contentColor = contentColor,
@@ -5243,7 +5247,7 @@ internal class ComposeUiGenSecondaryTabRow1 : GenSecondaryTabRow1<@Composable (M
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContainerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContentColor
       androidx.compose.material3.SecondaryTabRow(
-        selectedTabIndex = selectedTabIndex,
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecondaryTabRow1),
         containerColor = containerColor,
         contentColor = contentColor,
@@ -6552,93 +6556,93 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
   for ((e, pending) in paired) {
     m = androidx.compose.runtime.key(e::class) {
       when (e) {
-        is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentSize(align = align, unbounded = unbounded) }
-        is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentWidth(align = align, unbounded = unbounded) }
-        is GenWrapContentHeight1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentHeight(align = align, unbounded = unbounded) }
-        is GenRequiredSize1 -> run { val size = e.size.toCompose(); m.requiredSize(size = size) }
-        is GenRequiredSize2 -> run { val width = e.width.toCompose(); val height = e.height.toCompose(); m.requiredSize(width = width, height = height) }
-        is GenRequiredWidth1 -> run { val width = e.width.toCompose(); m.requiredWidth(width = width) }
-        is GenRequiredHeight1 -> run { val height = e.height.toCompose(); m.requiredHeight(height = height) }
-        is GenRequiredWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.requiredWidth(intrinsicSize = intrinsicSize) }
-        is GenRequiredHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.requiredHeight(intrinsicSize = intrinsicSize) }
-        is GenRequiredSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); m.requiredSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) }
-        is GenRequiredWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.requiredWidthIn(min = min, max = max) }
-        is GenRequiredHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.requiredHeightIn(min = min, max = max) }
-        is GenSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); m.sizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) }
-        is GenWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.widthIn(min = min, max = max) }
-        is GenHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.heightIn(min = min, max = max) }
-        is GenDefaultMinSize1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); m.defaultMinSize(minWidth = minWidth, minHeight = minHeight) }
-        is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.width(intrinsicSize = intrinsicSize) }
-        is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.height(intrinsicSize = intrinsicSize) }
-        is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) }
-        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val handle = e.onClick; m.selectable(selected = selected, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenSelectableGroup1 -> m.selectableGroup()
-        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val handle = e.onValueChange; m.toggleable(value = value, enabled = enabled, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val handle = e.onClick; m.triStateToggleable(state = state, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenFocusable1 -> run { val enabled = e.enabled; m.focusable(enabled = enabled) }
-        is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); m.padding(all = all) }
-        is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); m.padding(horizontal = horizontal, vertical = vertical) }
-        is GenPadding3 -> run { val start = e.start.toCompose(); val top = e.top.toCompose(); val end = e.end.toCompose(); val bottom = e.bottom.toCompose(); m.padding(start = start, top = top, end = end, bottom = bottom) }
-        is GenPadding4 -> run { val paddingValues = e.paddingValues.toCompose(); m.padding(paddingValues = paddingValues) }
-        is GenSize1 -> run { val size = e.size.toCompose().animated(pending, "size"); m.size(size = size) }
-        is GenSize2 -> run { val width = e.width.toCompose().animated(pending, "width"); val height = e.height.toCompose().animated(pending, "height"); m.size(width = width, height = height) }
-        is GenWidth1 -> run { val width = e.width.toCompose().animated(pending, "width"); m.width(width = width) }
-        is GenHeight1 -> run { val height = e.height.toCompose().animated(pending, "height"); m.height(height = height) }
-        is GenFillMaxWidth1 -> run { val fraction = e.fraction; m.fillMaxWidth(fraction = fraction) }
-        is GenFillMaxHeight1 -> run { val fraction = e.fraction; m.fillMaxHeight(fraction = fraction) }
-        is GenFillMaxSize1 -> run { val fraction = e.fraction; m.fillMaxSize(fraction = fraction) }
-        is GenBackground1 -> run { val color = e.color.toCompose().animated(pending, "color"); val shape = e.shape.toCompose(); m.background(color = color, shape = shape) }
-        is GenBackground2 -> run { val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); val alpha = e.alpha; m.background(brush = brush, shape = shape, alpha = alpha) }
-        is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, color = color, shape = shape) }
-        is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.border(border = border, shape = shape) }
-        is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, brush = brush, shape = shape) }
-        is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) }
-        is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
-        is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
-        is GenClip1 -> run { val shape = e.shape.toCompose(); m.clip(shape = shape) }
-        is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); m.alpha(alpha = alpha) }
-        is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
-        is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); m.offset(x = x, y = y) }
-        is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.offset(offset) }
-        is GenAbsoluteOffset1 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.absoluteOffset(offset) }
-        is GenRotate1 -> run { val degrees = e.degrees.animated(pending, "degrees"); m.rotate(degrees = degrees) }
-        is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); m.scale(scale = scale) }
-        is GenScale2 -> run { val scaleX = e.scaleX; val scaleY = e.scaleY; m.scale(scaleX = scaleX, scaleY = scaleY) }
-        is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
-        is GenAnimateContentSize2 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); val alignment = e.alignment.toCompose(); m.animateContentSize(animationSpec = animationSpec, alignment = alignment) }
-        is GenFocusTarget1 -> m.focusTarget()
-        is GenFocusGroup1 -> m.focusGroup()
-        is GenOnSizeChanged1 -> run { val handle = e.onSizeChanged; val report = rememberHostWords(owner); m.onSizeChanged(onSizeChanged = { a -> report.send(handle, HostWords.of(a)) }) }
-        is GenOnGloballyPositioned1 -> run { val handle = e.onGloballyPositioned; val report = rememberHostWords(owner); m.onGloballyPositioned(onGloballyPositioned = { a -> report.send(handle, HostWords.of(a)) }) }
-        is GenOnPlaced1 -> run { val handle = e.onPlaced; val report = rememberHostWords(owner); m.onPlaced(onPlaced = { a -> report.send(handle, HostWords.of(a)) }) }
-        is GenOnVisibilityChanged1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; val report = rememberHostWords(owner); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { a -> report.send(handle, HostWords.of(a)) }) }
-        is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenWindowInsetsPadding1 -> run { val insets = e.insets.toCompose(); m.windowInsetsPadding(insets = insets) }
-        is GenConsumeWindowInsets1 -> run { val insets = e.insets.toCompose(); m.consumeWindowInsets(insets = insets) }
-        is GenConsumeWindowInsets2 -> run { val paddingValues = e.paddingValues.toCompose(); m.consumeWindowInsets(paddingValues = paddingValues) }
-        is GenWindowInsetsTopHeight1 -> run { val insets = e.insets.toCompose(); m.windowInsetsTopHeight(insets = insets) }
-        is GenWindowInsetsBottomHeight1 -> run { val insets = e.insets.toCompose(); m.windowInsetsBottomHeight(insets = insets) }
-        is GenWindowInsetsStartWidth1 -> run { val insets = e.insets.toCompose(); m.windowInsetsStartWidth(insets = insets) }
-        is GenWindowInsetsEndWidth1 -> run { val insets = e.insets.toCompose(); m.windowInsetsEndWidth(insets = insets) }
-        is GenStatusBarsPadding1 -> m.statusBarsPadding()
-        is GenNavigationBarsPadding1 -> m.navigationBarsPadding()
-        is GenSystemBarsPadding1 -> m.systemBarsPadding()
-        is GenImePadding1 -> m.imePadding()
-        is GenSafeDrawingPadding1 -> m.safeDrawingPadding()
-        is GenSafeContentPadding1 -> m.safeContentPadding()
-        is GenSafeGesturesPadding1 -> m.safeGesturesPadding()
-        is GenDisplayCutoutPadding1 -> m.displayCutoutPadding()
-        is GenCaptionBarPadding1 -> m.captionBarPadding()
-        is GenWaterfallPadding1 -> m.waterfallPadding()
-        is GenSystemGesturesPadding1 -> m.systemGesturesPadding()
-        is GenMandatorySystemGesturesPadding1 -> m.mandatorySystemGesturesPadding()
+        is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentSize") { m.wrapContentSize(align = align, unbounded = unbounded) } }
+        is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentWidth") { m.wrapContentWidth(align = align, unbounded = unbounded) } }
+        is GenWrapContentHeight1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentHeight") { m.wrapContentHeight(align = align, unbounded = unbounded) } }
+        is GenRequiredSize1 -> run { val size = e.size.toCompose(); harmlessModifier(m, "requiredSize") { m.requiredSize(size = size) } }
+        is GenRequiredSize2 -> run { val width = e.width.toCompose(); val height = e.height.toCompose(); harmlessModifier(m, "requiredSize") { m.requiredSize(width = width, height = height) } }
+        is GenRequiredWidth1 -> run { val width = e.width.toCompose(); harmlessModifier(m, "requiredWidth") { m.requiredWidth(width = width) } }
+        is GenRequiredHeight1 -> run { val height = e.height.toCompose(); harmlessModifier(m, "requiredHeight") { m.requiredHeight(height = height) } }
+        is GenRequiredWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "requiredWidth") { m.requiredWidth(intrinsicSize = intrinsicSize) } }
+        is GenRequiredHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "requiredHeight") { m.requiredHeight(intrinsicSize = intrinsicSize) } }
+        is GenRequiredSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); harmlessModifier(m, "requiredSizeIn") { m.requiredSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
+        is GenRequiredWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "requiredWidthIn") { m.requiredWidthIn(min = min, max = max) } }
+        is GenRequiredHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "requiredHeightIn") { m.requiredHeightIn(min = min, max = max) } }
+        is GenSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); harmlessModifier(m, "sizeIn") { m.sizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) } }
+        is GenWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "widthIn") { m.widthIn(min = min, max = max) } }
+        is GenHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); harmlessModifier(m, "heightIn") { m.heightIn(min = min, max = max) } }
+        is GenDefaultMinSize1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); harmlessModifier(m, "defaultMinSize") { m.defaultMinSize(minWidth = minWidth, minHeight = minHeight) } }
+        is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "width") { m.width(intrinsicSize = intrinsicSize) } }
+        is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "height") { m.height(intrinsicSize = intrinsicSize) } }
+        is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; harmlessModifier(m, "aspectRatio") { m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) } }
+        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val handle = e.onClick; harmlessModifier(m, "selectable") { m.selectable(selected = selected, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenSelectableGroup1 -> harmlessModifier(m, "selectableGroup") { m.selectableGroup() }
+        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val handle = e.onValueChange; harmlessModifier(m, "toggleable") { m.toggleable(value = value, enabled = enabled, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val handle = e.onClick; harmlessModifier(m, "triStateToggleable") { m.triStateToggleable(state = state, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenFocusable1 -> run { val enabled = e.enabled; harmlessModifier(m, "focusable") { m.focusable(enabled = enabled) } }
+        is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); harmlessModifier(m, "padding") { m.padding(all = all) } }
+        is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); harmlessModifier(m, "padding") { m.padding(horizontal = horizontal, vertical = vertical) } }
+        is GenPadding3 -> run { val start = e.start.toCompose(); val top = e.top.toCompose(); val end = e.end.toCompose(); val bottom = e.bottom.toCompose(); harmlessModifier(m, "padding") { m.padding(start = start, top = top, end = end, bottom = bottom) } }
+        is GenPadding4 -> run { val paddingValues = e.paddingValues.toCompose(); harmlessModifier(m, "padding") { m.padding(paddingValues = paddingValues) } }
+        is GenSize1 -> run { val size = e.size.toCompose().animated(pending, "size"); harmlessModifier(m, "size") { m.size(size = size) } }
+        is GenSize2 -> run { val width = e.width.toCompose().animated(pending, "width"); val height = e.height.toCompose().animated(pending, "height"); harmlessModifier(m, "size") { m.size(width = width, height = height) } }
+        is GenWidth1 -> run { val width = e.width.toCompose().animated(pending, "width"); harmlessModifier(m, "width") { m.width(width = width) } }
+        is GenHeight1 -> run { val height = e.height.toCompose().animated(pending, "height"); harmlessModifier(m, "height") { m.height(height = height) } }
+        is GenFillMaxWidth1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxWidth") { m.fillMaxWidth(fraction = fraction) } }
+        is GenFillMaxHeight1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxHeight") { m.fillMaxHeight(fraction = fraction) } }
+        is GenFillMaxSize1 -> run { val fraction = e.fraction; harmlessModifier(m, "fillMaxSize") { m.fillMaxSize(fraction = fraction) } }
+        is GenBackground1 -> run { val color = e.color.toCompose().animated(pending, "color"); val shape = e.shape.toCompose(); harmlessModifier(m, "background") { m.background(color = color, shape = shape) } }
+        is GenBackground2 -> run { val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); val alpha = e.alpha; harmlessModifier(m, "background") { m.background(brush = brush, shape = shape, alpha = alpha) } }
+        is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "border") { m.border(width = width, color = color, shape = shape) } }
+        is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "border") { m.border(border = border, shape = shape) } }
+        is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "border") { m.border(width = width, brush = brush, shape = shape) } }
+        is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; harmlessModifier(m, "clickable") { m.clickable(enabled = enabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) } }
+        is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; harmlessModifier(m, "horizontalScroll") { m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }.pressScrollContainer(state = state, enabled = enabled, owner = owner) }
+        is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; harmlessModifier(m, "verticalScroll") { m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }.pressScrollContainer(state = state, enabled = enabled, owner = owner) }
+        is GenClip1 -> run { val shape = e.shape.toCompose(); harmlessModifier(m, "clip") { m.clip(shape = shape) } }
+        is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); harmlessModifier(m, "alpha") { m.alpha(alpha = alpha) } }
+        is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); harmlessModifier(m, "shadow") { m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) } }
+        is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); harmlessModifier(m, "offset") { m.offset(x = x, y = y) } }
+        is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); harmlessModifier(m, "offset") { m.offset(offset) } }
+        is GenAbsoluteOffset1 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); harmlessModifier(m, "absoluteOffset") { m.absoluteOffset(offset) } }
+        is GenRotate1 -> run { val degrees = e.degrees.animated(pending, "degrees"); harmlessModifier(m, "rotate") { m.rotate(degrees = degrees) } }
+        is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); harmlessModifier(m, "scale") { m.scale(scale = scale) } }
+        is GenScale2 -> run { val scaleX = e.scaleX; val scaleY = e.scaleY; harmlessModifier(m, "scale") { m.scale(scaleX = scaleX, scaleY = scaleY) } }
+        is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); harmlessModifier(m, "animateContentSize") { m.animateContentSize(animationSpec = animationSpec) } }
+        is GenAnimateContentSize2 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); val alignment = e.alignment.toCompose(); harmlessModifier(m, "animateContentSize") { m.animateContentSize(animationSpec = animationSpec, alignment = alignment) } }
+        is GenFocusTarget1 -> harmlessModifier(m, "focusTarget") { m.focusTarget() }
+        is GenFocusGroup1 -> harmlessModifier(m, "focusGroup") { m.focusGroup() }
+        is GenOnSizeChanged1 -> run { val handle = e.onSizeChanged; val report = rememberHostWords(owner); harmlessModifier(m, "onSizeChanged") { m.onSizeChanged(onSizeChanged = { a -> report.send(handle, HostWords.of(a)) }) } }
+        is GenOnGloballyPositioned1 -> run { val handle = e.onGloballyPositioned; val report = rememberHostWords(owner); harmlessModifier(m, "onGloballyPositioned") { m.onGloballyPositioned(onGloballyPositioned = { a -> report.send(handle, HostWords.of(a)) }) } }
+        is GenOnPlaced1 -> run { val handle = e.onPlaced; val report = rememberHostWords(owner); harmlessModifier(m, "onPlaced") { m.onPlaced(onPlaced = { a -> report.send(handle, HostWords.of(a)) }) } }
+        is GenOnVisibilityChanged1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; val report = rememberHostWords(owner); harmlessModifier(m, "onVisibilityChanged") { m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { a -> report.send(handle, HostWords.of(a)) }) } }
+        is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; harmlessModifier(m, "onFirstVisible") { m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenWindowInsetsPadding1 -> run { val insets = e.insets.toCompose(); harmlessModifier(m, "windowInsetsPadding") { m.windowInsetsPadding(insets = insets) } }
+        is GenConsumeWindowInsets1 -> run { val insets = e.insets.toCompose(); harmlessModifier(m, "consumeWindowInsets") { m.consumeWindowInsets(insets = insets) } }
+        is GenConsumeWindowInsets2 -> run { val paddingValues = e.paddingValues.toCompose(); harmlessModifier(m, "consumeWindowInsets") { m.consumeWindowInsets(paddingValues = paddingValues) } }
+        is GenWindowInsetsTopHeight1 -> run { val insets = e.insets.toCompose(); harmlessModifier(m, "windowInsetsTopHeight") { m.windowInsetsTopHeight(insets = insets) } }
+        is GenWindowInsetsBottomHeight1 -> run { val insets = e.insets.toCompose(); harmlessModifier(m, "windowInsetsBottomHeight") { m.windowInsetsBottomHeight(insets = insets) } }
+        is GenWindowInsetsStartWidth1 -> run { val insets = e.insets.toCompose(); harmlessModifier(m, "windowInsetsStartWidth") { m.windowInsetsStartWidth(insets = insets) } }
+        is GenWindowInsetsEndWidth1 -> run { val insets = e.insets.toCompose(); harmlessModifier(m, "windowInsetsEndWidth") { m.windowInsetsEndWidth(insets = insets) } }
+        is GenStatusBarsPadding1 -> harmlessModifier(m, "statusBarsPadding") { m.statusBarsPadding() }
+        is GenNavigationBarsPadding1 -> harmlessModifier(m, "navigationBarsPadding") { m.navigationBarsPadding() }
+        is GenSystemBarsPadding1 -> harmlessModifier(m, "systemBarsPadding") { m.systemBarsPadding() }
+        is GenImePadding1 -> harmlessModifier(m, "imePadding") { m.imePadding() }
+        is GenSafeDrawingPadding1 -> harmlessModifier(m, "safeDrawingPadding") { m.safeDrawingPadding() }
+        is GenSafeContentPadding1 -> harmlessModifier(m, "safeContentPadding") { m.safeContentPadding() }
+        is GenSafeGesturesPadding1 -> harmlessModifier(m, "safeGesturesPadding") { m.safeGesturesPadding() }
+        is GenDisplayCutoutPadding1 -> harmlessModifier(m, "displayCutoutPadding") { m.displayCutoutPadding() }
+        is GenCaptionBarPadding1 -> harmlessModifier(m, "captionBarPadding") { m.captionBarPadding() }
+        is GenWaterfallPadding1 -> harmlessModifier(m, "waterfallPadding") { m.waterfallPadding() }
+        is GenSystemGesturesPadding1 -> harmlessModifier(m, "systemGesturesPadding") { m.systemGesturesPadding() }
+        is GenMandatorySystemGesturesPadding1 -> harmlessModifier(m, "mandatorySystemGesturesPadding") { m.mandatorySystemGesturesPadding() }
         is GenCarouselItemScopeMaskClip1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
-          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); m.maskClip(shape = shape) } }
+          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); harmlessModifier(m, "maskClip") { m.maskClip(shape = shape) } } }
         }
         is GenCarouselItemScopeMaskBorder1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
-          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskBorder", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.maskBorder(border = border, shape = shape) } }
+          if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskBorder", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "maskBorder") { m.maskBorder(border = border, shape = shape) } } }
         }
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
@@ -6676,18 +6680,18 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
   var m = this
   for (e in elements) {
     m = when {
-      e is GenRowScopeWeight1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { run { val weight = e.weight; val fill = e.fill; m.weight(weight = weight, fill = fill) } }
-      e is GenRowScopeAlign1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { run { val alignment = e.alignment.toCompose(); m.align(alignment = alignment) } }
-      e is GenColumnScopeWeight1 && scope is androidx.compose.foundation.layout.ColumnScope -> with(scope) { run { val weight = e.weight; val fill = e.fill; m.weight(weight = weight, fill = fill) } }
-      e is GenColumnScopeAlign1 && scope is androidx.compose.foundation.layout.ColumnScope -> with(scope) { run { val alignment = e.alignment.toCompose(); m.align(alignment = alignment) } }
-      e is GenBoxScopeAlign1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { run { val alignment = e.alignment.toCompose(); m.align(alignment = alignment) } }
-      e is GenBoxScopeMatchParentSize1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { m.matchParentSize() }
-      e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxSize(fraction = fraction) } }
-      e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxWidth(fraction = fraction) } }
-      e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxHeight(fraction = fraction) } }
-      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
-      e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
-      e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } }
+      e is GenRowScopeWeight1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { run { val weight = e.weight; val fill = e.fill; harmlessModifier(m, "weight") { m.weight(weight = weight, fill = fill) } } }
+      e is GenRowScopeAlign1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { run { val alignment = e.alignment.toCompose(); harmlessModifier(m, "align") { m.align(alignment = alignment) } } }
+      e is GenColumnScopeWeight1 && scope is androidx.compose.foundation.layout.ColumnScope -> with(scope) { run { val weight = e.weight; val fill = e.fill; harmlessModifier(m, "weight") { m.weight(weight = weight, fill = fill) } } }
+      e is GenColumnScopeAlign1 && scope is androidx.compose.foundation.layout.ColumnScope -> with(scope) { run { val alignment = e.alignment.toCompose(); harmlessModifier(m, "align") { m.align(alignment = alignment) } } }
+      e is GenBoxScopeAlign1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { run { val alignment = e.alignment.toCompose(); harmlessModifier(m, "align") { m.align(alignment = alignment) } } }
+      e is GenBoxScopeMatchParentSize1 && scope is androidx.compose.foundation.layout.BoxScope -> with(scope) { harmlessModifier(m, "matchParentSize") { m.matchParentSize() } }
+      e is GenLazyItemScopeFillParentMaxSize1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxSize") { m.fillParentMaxSize(fraction = fraction) } } }
+      e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxWidth") { m.fillParentMaxWidth(fraction = fraction) } } }
+      e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; harmlessModifier(m, "fillParentMaxHeight") { m.fillParentMaxHeight(fraction = fraction) } } }
+      e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
+      e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
+      e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
       else -> ScopedModifiers.apply(e, scope, m)
     }
   }

@@ -4901,6 +4901,34 @@ Built before the freeze because a host must know a call to replay it: what is on
 
 **Edge to edge (the 0.5 line's hosts).** DEVICE_HOST.md, "Edge to edge": the templates no longer pad the root, one switch brings it back.
 
+**What a host cannot read is harmless (`fix/harmless-rest`, the review of #579).** Before the freeze, since each needs a new host:
+- **Unknown keys.** `RemoteCommand`, `RemoteObjectWire` and `RemoteReport` carry `@JsonIgnoreUnknownKeys`, and the host's own `Json`
+  defaults (`HostProtocol`, the frame store, `CachedFrameContent`, the guest adapters) ignore them, as Zipline's does.
+  `UnknownFormsAreNeverThrownTest` lists the compiler's serializers and fails on a new one.
+- **Unreadable.** An animated reference is a `snap` (no animation); a role is no role, for a screen reader too.
+- **Unknown names** (arrangement, content scale, blend mode, filter quality, text alignment and overflow): the default, reported once.
+- **Numbers out of range.** A corner percent is clamped to 0..100, a negative corner or padding to zero; `maxLines`, `minLines`
+  and `steps` to what Compose accepts; a modifier whose factory refuses its numbers (a zero weight or aspect ratio, a negative
+  padding) is left out and reported (`harmlessModifier`). `OutOfRangeValuesTest` is the table. NaN and infinity as a plain `Float`
+  do not cross the wire (the guest's encoder refuses them).
+  Also: a NaN or infinite `sp` or `em` is unspecified and so is a negative line height; a gradient of fewer than two
+  colours, or a radial one with no radius above zero, is a solid colour, and stops that do not match the colours are dropped;
+  a slider range that ends before it starts is empty at its start; a repeat of fewer than one iteration runs once; and a
+  remembered state's arguments are kept in Compose's range (indexes, pages, steps and counts not negative, the page offset in
+  -0.5..0.5, hour and minute in range, a date outside the picker's years is no date, §47). A value the guest's own class refuses in its
+  constructor (`GridCells.Adaptive(0.dp)`, a line height ratio of 2) is refused in the host's decoder too, which draws the
+  harmless value. The list comes from trying values, so it is not a proof that no number is left.
+  A range slider's value is kept inside its `valueRange` and its state inside 0..1; a date range's end without a start, or before
+  it, is dropped; a repeat of zero length (finite or infinite) holds the value; a tab index is kept at 0 or more, and at the last
+  tab when every child of the row is a `Tab`. These are Compose's own declarations only: an app component's parameters are passed
+  as sent (its `maxLines = 0` means what the app says).
+- **Repeated lazy keys.** Compose throws on a key used twice. The host keeps the first item's key and keys a later one by its place,
+  and reports it once: a server list with a repeated id draws every row, where native Compose would crash.
+- **The canvas** reports a value it could not read, `IntSize` and `IntOffset` included.
+- **Limits.** A tab index past the last tab of a row with a child that is not a `Tab` (an app component that draws tabs, a `Box`)
+  still throws, as in Compose. An unknown key is ignored, so a key that is added is safe; a key whose meaning **changes** must raise
+  the level (the three remote wire classes are not in `FormsLockTest`).
+
 ## 47. Windows of screens that are not shown, `Dialog` and `Popup`, dates that cannot be picked (`feat/windows-and-dates`, KNOWN_BUGS U85, U86)
 
 **Locks, one raise each:** core 33 to 34, material3-overlays 6 to 7, material3-pickers 2 to 3.

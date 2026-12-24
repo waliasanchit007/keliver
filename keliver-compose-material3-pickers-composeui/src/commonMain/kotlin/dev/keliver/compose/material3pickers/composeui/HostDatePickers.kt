@@ -64,11 +64,9 @@ internal fun rememberHostDatePickerState(wire: RemoteObjectWire): DatePickerStat
 internal fun rememberHostDateRangePickerState(wire: RemoteObjectWire): DateRangePickerState {
   val a = remember(wire.id) { HostDateArguments(wire.init) }
   val start = a.date("initialSelectedStartDateMillis")
-  val end = a.date("initialSelectedEndDateMillis")
   return rememberDateRangePickerState(
     initialSelectedStartDateMillis = start,
-    // Compose refuses an end without a start, and one before it.
-    initialSelectedEndDateMillis = end?.takeIf { start != null && start <= it },
+    initialSelectedEndDateMillis = a.endAfter(start, "initialSelectedEndDateMillis"),
     initialDisplayedMonthMillis = a.displayedMonth,
     yearRange = a.years,
     initialDisplayMode = a.displayMode,
@@ -109,6 +107,12 @@ private class HostDateArguments(private val init: JsonObject) {
     val millis = (json as? JsonPrimitive)?.longOrNull
     // Before the calendar's arithmetic, so a number of any size is only compared.
     return millis?.takeIf { it in MILLIS && CivilDate.of(it).year in years } ?: unreadable(name, json)
+  }
+
+  /** The date argument [name] as the end of a range from [start]: Compose refuses an end without a start, and one before it. */
+  fun endAfter(start: Long?, name: String): Long? {
+    val end = date(name) ?: return null
+    return end.takeIf { start != null && start <= it } ?: unreadable(name, JsonPrimitive(end))
   }
 
   private fun <T> unreadable(name: String, json: JsonElement): T? {

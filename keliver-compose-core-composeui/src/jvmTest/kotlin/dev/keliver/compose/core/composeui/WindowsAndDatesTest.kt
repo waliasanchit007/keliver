@@ -426,14 +426,14 @@ class WindowsAndDatesTest {
   @Test fun anArgumentTheHostCannotUseIsReportedAndHarmless() {
     val reported = mutableListOf<String>()
     val sink = WireMismatches.sink
-    fun host(type: Int, init: String, check: (Any) -> Unit) = runComposeUiTest {
+    fun host(type: Int, init: String, reports: Int = 1, check: (Any) -> Unit) = runComposeUiTest {
       WireMismatches.reset()
       reported.clear()
       val wire = RemoteObjectWire("d", type, Json.parseToJsonElement(init) as JsonObject, emptyList(), emptyList())
       var real: Any? = null
       setContent { real = PickersRemoteObjects.host(wire) { } }
       idle()
-      assertEquals(1, reported.size, "$init: $reported")
+      assertEquals(reports, reported.size, "$init: $reported")
       check(real!!)
     }
     WireMismatches.sink = { reported += it }
@@ -448,8 +448,13 @@ class WindowsAndDatesTest {
         }
       }
       host(1, """{"selectableDates":{"rule":"weekdays"}}""") { assertFalse((it as DatePickerState).selectableDates.isSelectableDate(monday)) }
-      host(2, """{"initialSelectedStartDateMillis":"x","initialSelectedEndDateMillis":$monday}""") {
+      // The start and the end it leaves alone; an end with no start; an end before its start, which keeps the start.
+      host(2, """{"initialSelectedStartDateMillis":"x","initialSelectedEndDateMillis":$monday}""", reports = 2) {
         assertEquals(null, (it as DateRangePickerState).selectedEndDateMillis)
+      }
+      host(2, """{"initialSelectedEndDateMillis":$monday}""") { assertEquals(null, (it as DateRangePickerState).selectedEndDateMillis) }
+      host(2, """{"initialSelectedStartDateMillis":$monday,"initialSelectedEndDateMillis":${day(2023, 4, 2)}}""") {
+        assertEquals(monday to null, (it as DateRangePickerState).selectedStartDateMillis to it.selectedEndDateMillis)
       }
     } finally {
       WireMismatches.sink = sink

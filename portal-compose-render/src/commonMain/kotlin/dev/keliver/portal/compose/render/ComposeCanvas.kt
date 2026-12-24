@@ -490,6 +490,26 @@ internal class CanvasArgs(
     val json = lit.s ?: return null
     if (json == "null") return null
     // A value whose JSON the guest's codec cannot read (a state's handle, say) is reported and left to the stub's default.
+    // A serializer that is not a JsonCodec (IntSize) gives a harmless value and reports it: the canvas says so too.
+    return reportingUnread(name) { decodeStrictly(name, codec, json) }
+  }
+
+  @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+  private fun <T> reportingUnread(name: String, decode: () -> T): T {
+    val before = dev.keliver.compose.wire.WireMismatches.sink
+    val said = mutableListOf<String>()
+    dev.keliver.compose.wire.WireMismatches.reset() // Each message is reported once per process; the canvas wants it on every draw.
+    dev.keliver.compose.wire.WireMismatches.sink = { said += it }
+    try {
+      return decode()
+    } finally {
+      dev.keliver.compose.wire.WireMismatches.sink = before
+      said.forEach { env.problem("$owner: `$name` could not be read from the document: $it") }
+    }
+  }
+
+  @Suppress("UNCHECKED_CAST")
+  private fun <T> decodeStrictly(name: String, codec: KSerializer<T>, json: String): T? {
     return try {
       // Review of #576: a static `Brush` the document keeps as written (`{"code":"Brush.…"}`) is read here, into the guest's own brush.
       if (codec === dev.keliver.compose.ui.graphics.BrushCodec) keptBrush(json)?.let { return it as T }

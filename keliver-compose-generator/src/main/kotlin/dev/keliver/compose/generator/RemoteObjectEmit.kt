@@ -813,6 +813,21 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   /** The visibility keyword of the registry's members: explicit in a public (based group's) registry. */
   private val vis get() = if (config.base != null) "public " else ""
 
+  /**
+   * A state factory's argument kept in the range Compose accepts (it throws while composing, and a released host cannot be
+   * patched). By parameter name: these are Compose's own. The date pickers' factories are hand-written and keep their own dates.
+   */
+  private fun inRange(name: String, value: String): String = when (name) {
+    "initialPage", "initialItem", "initialFirstVisibleItemIndex", "initialFirstVisibleItemScrollOffset", "steps", "pageCount", "itemCount" ->
+      "($value).coerceAtLeast(0)"
+    "initialPageOffsetFraction" -> "($value).coerceIn(-0.5f, 0.5f)"
+    "initialHour" -> "($value).coerceIn(0, 23)"
+    "initialMinute" -> "($value).coerceIn(0, 59)"
+    // The factory takes no `valueRange` over the wire, so a range slider state's is Compose's default, 0..1.
+    "activeRangeStart", "activeRangeEnd" -> "($value).coerceIn(0f, 1f)"
+    else -> value
+  }
+
   private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String, byHand: Boolean): String {
     val head = "  /** The real `$fq` for [wire] (class tag $typeTag), or null when [wire] is another class. */\n" +
       "  @Composable\n  ${vis}fun ${creatorName(sn)}(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): $fq? {\n    if (wire.type != $typeTag) return null\n    return "
@@ -822,12 +837,16 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     if (byHand) {
       return head + "key(wire.id) {\n      val state = rememberHost$sn(wire)\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
     }
+    // A range slider state's end is not before its start.
+    val rangeStart = ps.sent.firstOrNull { it.name == "activeRangeStart" }
+      ?.let { inRange(it.name, decodeInit(it.type, "wire.init[\"${it.name}\"]", ps.defaults[it.name])) }
     val args = ps.sent.joinToString(",\n            ") { p ->
       if (isSupplier(p.type)) {
         val t = p.type.arguments.single().type!!
-        "${p.name} = { ${decodeInit(t, "init.value[\"${p.name}\"]", null)} }"
+        "${p.name} = { ${inRange(p.name, decodeInit(t, "init.value[\"${p.name}\"]", null))} }"
       } else {
-        "${p.name} = ${decodeInit(p.type, "wire.init[\"${p.name}\"]", ps.defaults[p.name])}"
+        val kept = inRange(p.name, decodeInit(p.type, "wire.init[\"${p.name}\"]", ps.defaults[p.name]))
+        "${p.name} = ${if (p.name == "activeRangeEnd" && rangeStart != null) "maxOf($kept, $rangeStart)" else kept}"
       }
     }
     // Keyed by the guest's id: a binding that receives another proxy of the same class gets its own state (and its own commands).

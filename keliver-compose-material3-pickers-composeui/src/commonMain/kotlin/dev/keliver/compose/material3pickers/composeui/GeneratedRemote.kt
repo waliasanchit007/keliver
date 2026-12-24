@@ -161,8 +161,8 @@ public object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberTimePickerState(
-            initialHour = (wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialMinute = (wire.init["initialMinute"] as? JsonPrimitive)?.intOrNull ?: 0
+            initialHour = ((wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 23),
+            initialMinute = ((wire.init["initialMinute"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 59)
       )
       RemoteHost(wire, state, TimePickerStateRemote, report)
       state
