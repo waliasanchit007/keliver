@@ -845,6 +845,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
     && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
     && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] \
+    && grep -q 'catch (e: dev.keliver.capabilities.HostHttpFailed)' "$KT/RequestPolicyTest.kt" \
+    && grep -q '"failed (HostHttpFailed)" in it' "$KT/HostPrefetchTest.kt" \
     && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/main/kotlin/com/example/demo/host/KeliverHost.kt" \
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
     && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \

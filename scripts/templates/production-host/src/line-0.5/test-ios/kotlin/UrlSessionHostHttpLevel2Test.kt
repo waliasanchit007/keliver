@@ -120,10 +120,11 @@ class UrlSessionHostHttpLevel2Test {
   @Test fun aTextBodyArrivesAsUtf8WithTheContentTypeTheGuestWrote() {
     fun contentTypes(sent: String) = sent.substringBefore("\r\n\r\n").split("\r\n")
       .filter { it.startsWith("Content-Type:", ignoreCase = true) }.map { it.substringAfter(':').trim() }
-    for (contentType in listOf("application/json", "text/plain; charset=iso-8859-1", null)) {
-      send(HttpRequest("POST", "/notes", headers = contentType?.let { mapOf("content-type" to it) }.orEmpty(), body = "né"))
+    // One body that is not ASCII: LocalServer counts characters, so it waits its 5 s for the byte it thinks is missing.
+    for ((contentType, body) in listOf("application/json" to "n", "text/plain; charset=iso-8859-1" to "né", null to "n")) {
+      send(HttpRequest("POST", "/notes", headers = contentType?.let { mapOf("content-type" to it) }.orEmpty(), body = body))
       val sent = server.requests.last()
-      assertEquals("né", sent.substringAfter("\r\n\r\n"))
+      assertEquals(body, sent.substringAfter("\r\n\r\n"))
       // A body with no type goes out with an empty one: left alone, NSURLSession would call it a form's. Android sends no line.
       assertEquals(listOf(contentType.orEmpty()), contentTypes(sent))
     }
