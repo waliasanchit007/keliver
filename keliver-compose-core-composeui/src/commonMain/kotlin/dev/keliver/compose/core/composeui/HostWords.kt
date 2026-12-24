@@ -43,7 +43,7 @@ internal class HostValue(val words: IntArray, val merge: EventReportMerge?)
 /** The words of a host value, in the layouts the guest's `dev.keliver.compose.internal.HostWords` reads. */
 internal object HostWords {
   /** A change (`onVisibilityChanged`): the guest gets each one, so an element that came and went was seen (§47). */
-  fun of(value: Boolean): HostValue = HostValue(intArrayOf(if (value) 1 else 0), merge = EventReportMerge.Newest)
+  fun of(value: Boolean): HostValue = HostValue(intArrayOf(if (value) 1 else 0), merge = null)
 
   fun of(size: IntSize): HostValue = HostValue(intArrayOf(size.width, size.height), EventReportMerge.Newest)
 
