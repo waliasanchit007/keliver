@@ -13,13 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(androidx.compose.runtime.InternalComposeApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.RedwoodCodegenApi::class)
+@file:OptIn(androidx.compose.runtime.InternalComposeApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.compose.internal
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
-import androidx.compose.runtime.Composition
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
@@ -27,20 +26,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.keliver.compose.ComponentRerun
-import dev.keliver.compose.LocalComponentRerun
+import androidx.compose.runtime.tooling.CompositionGroup
 import dev.keliver.compose.ui.focus.FocusManagerProxy
 import dev.keliver.compose.ui.platform.PlatformCommandsProxy
 
 /**
  * A guest composition's channels (design §45.8): the commands of `LocalFocusManager` and of the platform locals, which have no
  * widget of their own. ONE scope per composition (keyed by its composer) holds both proxies, each made when a screen asks for
- * it, and ONE widget carries their wires ([carrier]: the one that watches, [ChannelHolder.watches]).
+ * it, and ONE widget carries their wires: the one that watches ([ChannelHolder.watches]).
  *
  * A proxy is released once no screen asks for it and it has nothing to send, and the scope with the last of them, so that no
  * widget goes on paying; a disposed composition releases everything, its commands with it.
  */
-internal class ChannelScope(val key: Any, private val composition: Composition) {
+internal class ChannelScope(val composer: Composer) {
   var focus: FocusManagerProxy? = null
     private set
   var platform: PlatformCommandsProxy? = null
@@ -48,22 +46,11 @@ internal class ChannelScope(val key: Any, private val composition: Composition) 
   private var focusUsers = 0
   private var platformUsers = 0
 
-  /** The claim of the widget carrying the wires now (plain: set in composition, cleared when it leaves). */
-  var carrier: Claim? = null
-
-  /** Read by the watcher, written when the carrier leaves and when a proxy comes or goes. */
+  /** Read by the watcher, written when a proxy comes or goes. */
   var epoch: Int by mutableIntStateOf(0)
 
   /** Said once for this composition: a host without `keliver.focus@1`. */
   var missingFeatureSaid = false
-
-  /** This composition's, set by whoever asks for a channel; null when its root provides none (then every widget watches). */
-  var rerun: ComponentRerun? = null
-
-  /** No widget watches this composition's channels while one is asked for: every component runs once more, and the first does. */
-  fun rerunComponents() {
-    if (!composition.isDisposed) rerun?.all()
-  }
 
   fun focusProxy(): FocusManagerProxy = focus ?: FocusManagerProxy().also {
     focus = it
@@ -99,7 +86,7 @@ internal class ChannelScope(val key: Any, private val composition: Composition) 
 
   /** Drops what nothing uses and nothing waits on; a command whose screen is gone waits on nothing. */
   fun release() {
-    val disposed = composition.isDisposed
+    val disposed = composer.composition.isDisposed
     var changed = false
     focus?.remote?.let {
       it.purgeDead()
@@ -123,93 +110,96 @@ internal class ChannelScope(val key: Any, private val composition: Composition) 
       epoch++
     }
   }
-
-  /** A widget's claim to carry its composition's wires. */
-  class Claim(private val scope: ChannelScope) : RememberObserver {
-    override fun onRemembered() {}
-    override fun onForgotten() = leave()
-    override fun onAbandoned() = leave()
-
-    private fun leave() {
-      if (scope.carrier === this) {
-        scope.carrier = null
-        scope.epoch++
-      }
-      if (scope.composition.isDisposed) scope.release()
-    }
-  }
 }
 
 /** The channel scopes of the guest's compositions. Reset between tests with [reset]. */
 internal object ChannelHolder {
-  // A plain map on purpose: this runs in a guest, and every composition of one guest runs on the guest's single dispatcher
+  // Plain maps on purpose: this runs in a guest, and every composition of one guest runs on the guest's single dispatcher
   // (Zipline's JS thread; a jvm test is one thread too), so access is confined to one thread. (`published` is snapshot
-  // state, as the stubs read it from their compositions.)
-  private val scopes = HashMap<Any, ChannelScope>()
+  // state, as a stub reads it from its composition.)
+  private val scopes = HashMap<Composer, ChannelScope>()
 
   /** The scopes some screen has asked a channel of (set once composed): the watcher of that composition reads this. */
-  val published = mutableStateMapOf<Any, ChannelScope>()
+  val published = mutableStateMapOf<Composer, ChannelScope>()
 
-  /** The watcher of each composition that has one. */
-  private val watchers = HashMap<Any, Watcher>()
+  /** Each composition's watcher: its [ChainGenerations], or [Nobody] since the watcher left. No entry: the next widget that runs. */
+  private val watchers = HashMap<Composer, Any>()
 
-  private class Watcher(val widget: Any) {
-    var everyWidget = false
-  }
+  private object Nobody
 
   /**
-   * Whether [widget] (its [ChainGenerations], one per widget with a modifier) watches the channels of the composition [key]: reads
-   * [published], and so runs again when a screen asks for a channel. ONE widget of each composition does, as the read costs
-   * more than all else a widget does for its chain. It is the first that composes while there is none: parents compose before
-   * their contents, so normally the outermost widget, which leaves last.
+   * Whether [widget] watches the channels of the composition [composer]: it reads [published], so it runs again when a screen
+   * asks for a channel, and carries the channels' wires. ONE widget of each composition does, as the read costs more than all
+   * else a widget does for its chain. It must be a widget the host draws whenever it draws the screen, so it is the first one of
+   * a pass that runs EVERY widget (parents run before their contents, so it is an outermost one): of the composition's first
+   * pass, or of [rerunWidgets].
    *
-   * When the watcher has left, the next widget to compose takes over. Until one does, nobody would see a channel come, or a
-   * channel already there has no carrier: then every component of the composition runs once more ([ComponentRerun]), and the
-   * first takes over ([publish], [watch]).
+   * When it leaves (a loading screen replaced by the content, a login that is popped), no widget takes over by running next:
+   * that could be a list row the user then scrolls away. If a channel is in use, every widget of the composition runs once more
+   * in the next frame; if none is, that happens when a screen next asks for one ([publish]).
    *
    * Called in composition; true must be followed by a remembered [watch].
    */
-  fun watches(key: Any, widget: Any): Boolean {
-    val watcher = watchers[key]
+  fun watches(composer: Composer, widget: ChainGenerations): Boolean {
+    val watcher = watchers[composer]
     if (watcher == null) {
-      watchers[key] = Watcher(widget)
-      return true
+      // Nobody is told when a composition whose watcher left earlier is disposed: its entry goes here, when another one starts.
+      watchers.keys.removeAll { it.composition.isDisposed }
+      watchers[composer] = widget
     }
-    return watcher.widget === widget || watcher.everyWidget
+    return watcher == null || watcher === widget
   }
 
-  /** The composition [key] has no [ComponentRerun]: each of its widgets subscribes for itself. */
-  fun everyWidgetWatches(key: Any) {
-    watchers[key]?.everyWidget = true
-  }
+  /** Remembered by the widget that watches: gives the watch back when the widget leaves. */
+  fun watch(composer: Composer, widget: ChainGenerations): RememberObserver = Watch(composer, widget)
 
-  /** Remembered by a widget that watches: gives the watch back when the widget leaves. */
-  fun watch(key: Any, widget: Any): RememberObserver = Watch(key, widget)
-
-  private class Watch(private val key: Any, private val widget: Any) : RememberObserver {
+  private class Watch(private val composer: Composer, private val widget: ChainGenerations) : RememberObserver {
     override fun onRemembered() {}
     override fun onForgotten() = leave()
     override fun onAbandoned() = leave()
 
     private fun leave() {
-      if (watchers[key]?.widget !== widget) return
-      watchers.remove(key)
-      published[key]?.rerunComponents()
+      if (watchers[composer] !== widget) return
+      if (composer.composition.isDisposed) {
+        watchers.remove(composer)
+        scopes[composer]?.release()
+      } else if (composer in published) {
+        rerunWidgets(composer)
+      } else {
+        watchers[composer] = Nobody
+      }
     }
   }
 
-  fun scope(composer: Composer): ChannelScope = scopes.getOrPut(composer) { ChannelScope(composer, composer.composition) }
+  /**
+   * Every widget of the composition [composer] with a modifier runs once more in its next frame, and the first of them watches.
+   * The generated widgets only: app code above and between them does not run. All of them and not the first alone, because the
+   * first may leave in that same frame.
+   */
+  private fun rerunWidgets(composer: Composer) {
+    watchers.remove(composer)
+    rerun(composer.compositionData.compositionGroups)
+  }
+
+  private fun rerun(groups: Iterable<CompositionGroup>) {
+    for (group in groups) {
+      for (slot in group.data) if (slot is ChainGenerations) slot.widget?.invalidate()
+      rerun(group.compositionGroups)
+    }
+  }
+
+  fun scope(composer: Composer): ChannelScope = scopes.getOrPut(composer) { ChannelScope(composer) }
 
   fun publish(scope: ChannelScope) {
-    scopes[scope.key] = scope
-    if (published[scope.key] === scope) return
-    published[scope.key] = scope
-    if (watchers[scope.key] == null) scope.rerunComponents()
+    scopes[scope.composer] = scope
+    if (published[scope.composer] === scope) return
+    published[scope.composer] = scope
+    if (watchers[scope.composer] === Nobody) rerunWidgets(scope.composer)
   }
 
   fun drop(scope: ChannelScope) {
-    if (scopes[scope.key] === scope) scopes.remove(scope.key)
-    if (published[scope.key] === scope) published.remove(scope.key)
+    if (scopes[scope.composer] === scope) scopes.remove(scope.composer)
+    if (published[scope.composer] === scope) published.remove(scope.composer)
   }
 
   fun reset() {
@@ -221,7 +211,7 @@ internal object ChannelHolder {
   /** How many compositions hold a channel (tests). */
   val size: Int get() = scopes.size
 
-  /** How many compositions have a watcher (tests). */
+  /** How many compositions have, or had, a watcher (tests). */
   val watched: Int get() = watchers.size
 }
 
@@ -230,7 +220,6 @@ internal object ChannelHolder {
 internal fun rememberFocusChannel(): FocusManagerProxy {
   val composer = currentComposer
   val scope = remember(composer) { ChannelHolder.scope(composer) }
-  scope.rerun = LocalComponentRerun.current
   val proxy = remember(scope) { scope.focusProxy() }
   remember(proxy) { ChannelUser(scope, focus = proxy, platform = null) }
   return proxy
@@ -240,7 +229,6 @@ internal fun rememberFocusChannel(): FocusManagerProxy {
 internal fun rememberPlatformChannel(): PlatformCommandsProxy {
   val composer = currentComposer
   val scope = remember(composer) { ChannelHolder.scope(composer) }
-  scope.rerun = LocalComponentRerun.current
   val proxy = remember(scope) { scope.platformProxy() }
   remember(proxy) { ChannelUser(scope, focus = null, platform = proxy) }
   return proxy

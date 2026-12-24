@@ -336,7 +336,7 @@ class StubRecompositionPinTest {
     assertEquals(STUBS_LAST_USER_LEFT, Probe.stubReport())
   }
 
-  /** The one case in which every widget reruns: nobody is subscribed any more, so each runs once and the first takes the channel. */
+  /** The one case in which every widget reruns: the only one subscribed has left, so each runs once and the first takes the channel. */
   @Test
   fun aCarrierThatLeavesRerunsTheOthersOnce() {
     Probe.reset()
@@ -345,13 +345,17 @@ class StubRecompositionPinTest {
       LocalHapticFeedback.current
       if (first > 0) Text("carrier")
       Text("static")
-      Row(Modifier) { Text("row") }
+      Row(Modifier) {
+        Probe.hit("row content")
+        Text("row")
+      }
     }
     repeat(4) { Probe.host.pump() }
     Probe.stubRuns.clear()
     first = 0
     repeat(4) { Probe.host.pump() }
     assertEquals(STUBS_CARRIER_LEFT, Probe.stubReport())
+    assertEquals(1, Probe.counts["row content"], "the app's own code does not run again")
   }
 
   private companion object {

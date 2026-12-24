@@ -179,7 +179,6 @@ private class WidgetRedwoodComposition<W : Any>(
         LocalOnBackPressedDispatcher provides onBackPressedDispatcher,
         LocalSaveableStateRegistry provides savedStateRegistry,
         LocalUiConfiguration provides uiConfiguration,
-        LocalComponentRerun provides rememberComponentRerun(),
         content = content,
       )
     }

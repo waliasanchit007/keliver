@@ -16,30 +16,31 @@
 @file:OptIn(
   androidx.compose.runtime.InternalComposeApi::class,
   dev.keliver.compose.wire.KeliverGeneratedApi::class,
-  dev.keliver.RedwoodCodegenApi::class,
 )
 
 package dev.keliver.compose.internal
 
 import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.BroadcastFrameClock
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.currentComposer
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.tooling.CompositionData
 import androidx.compose.runtime.tooling.CompositionGroup
 import dev.keliver.Modifier
-import dev.keliver.compose.LocalComponentRerun
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
-import dev.keliver.compose.rememberComponentRerun
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -77,20 +78,17 @@ class ModifierEventsCostTest {
 
   private fun groups(of: Iterable<CompositionGroup>): Int = of.sumOf { 1 + groups(it.compositionGroups) }
 
-  /** The first composition of [widgets] widgets with [chain]. [rerun]: its root provides a ComponentRerun, as Keliver's do. */
-  private fun TestScope.compose(widgets: Int, chain: Modifier, rerun: Boolean): Cost {
+  /** The first composition of [widgets] widgets with [chain]. */
+  private fun TestScope.compose(widgets: Int, chain: Modifier): Cost {
     val counted = Counted(chain)
     val recomposer = Recomposer(coroutineContext + BroadcastFrameClock())
     val composition = Composition(NoNodes(), recomposer)
     var reads = 0
     var data: CompositionData? = null
-    val content: @Composable () -> Unit = {
-      data = currentComposer.compositionData
-      repeat(widgets) { rememberModifierEvents(counted) }
-    }
     Snapshot.observe(readObserver = { reads++ }) {
       composition.setContent {
-        if (rerun) CompositionLocalProvider(LocalComponentRerun provides rememberComponentRerun(), content) else content()
+        data = currentComposer.compositionData
+        repeat(widgets) { rememberModifierEvents(counted) }
       }
     }
     val cost = Cost(groups(data!!.compositionGroups), counted.walks, reads)
@@ -101,8 +99,7 @@ class ModifierEventsCostTest {
   }
 
   /** What the widget number [nth] of a composition adds. */
-  private fun TestScope.widget(nth: Int, chain: Modifier, rerun: Boolean = true): Cost =
-    compose(nth, chain, rerun) - compose(nth - 1, chain, rerun)
+  private fun TestScope.widget(nth: Int, chain: Modifier): Cost = compose(nth, chain) - compose(nth - 1, chain)
 
   @AfterTest fun forget() = ChannelHolder.reset()
 
@@ -122,14 +119,33 @@ class ModifierEventsCostTest {
     assertEquals(1, widget(1, Modifier then Wire(1)).reads)
   }
 
-  /** A root that provides no ComponentRerun: nothing could run a widget again once the watcher has left, so each reads. */
-  @Test fun withoutARerunEveryWidgetReads() = runTest {
-    assertEquals(1, widget(2, Modifier then Wire(1), rerun = false).reads)
-  }
-
   /** Decided by the element's type: a source nobody reads yet is subscribed to, as its first reader must run the widget again. */
   @Test fun aSourceNobodyReadsIsReadByItsWidget() = runTest {
     val cost = widget(2, Modifier then interactionReport(MutableInteractionSource()))
     assertTrue(cost.reads > 0, "$cost")
+  }
+
+  /** The first widget left with no channel in use, so nobody was there to be told of the disposal: the next composition forgets it. */
+  @Test fun aDisposedCompositionWithoutAWatcherIsForgottenByTheNext() = runTest {
+    val clock = BroadcastFrameClock()
+    val recomposer = Recomposer(coroutineContext + clock)
+    val job = launch(UnconfinedTestDispatcher(testScheduler) + clock, CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
+    var first by mutableStateOf(true)
+    val composition = Composition(NoNodes(), recomposer)
+    composition.setContent {
+      if (first) rememberModifierEvents(Modifier)
+      rememberModifierEvents(Modifier)
+    }
+    first = false
+    Snapshot.sendApplyNotifications()
+    clock.sendFrame(0L)
+    testScheduler.runCurrent()
+    composition.dispose()
+    val next = Composition(NoNodes(), recomposer)
+    next.setContent { rememberModifierEvents(Modifier) }
+    assertEquals(1, ChannelHolder.watched, "the living one's")
+    next.dispose()
+    recomposer.cancel()
+    job.join()
   }
 }

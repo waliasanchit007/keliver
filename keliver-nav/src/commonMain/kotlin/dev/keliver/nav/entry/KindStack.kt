@@ -24,16 +24,13 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.KeliverScreenPresence
-import dev.keliver.compose.LocalComponentRerun
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.LocalHostSignals
 import dev.keliver.compose.LocalKeliverScreenPresence
-import dev.keliver.compose.rememberComponentRerun
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDiscardReason
 import dev.keliver.nav.KeliverNavDropReason
@@ -129,7 +126,7 @@ internal const val ORDINARY_EPOCH: Int = 1
  * Its effects release (R-release) after the bind's recomposition applied, from the `SideEffect` here, which
  * runs after every applied recomposition; at a park the entry reports that it composed the park.
  */
-@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverBackApi::class, RedwoodCodegenApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverBackApi::class)
 @Composable
 internal fun <R : Any> KindContent(
   controller: KindController<R>,
@@ -155,8 +152,6 @@ internal fun <R : Any> KindContent(
           LocalKeliverScreenPresence provides presence,
           LocalKeliverNavEntryShows provides entry.contentShows,
           LocalKeliverNavEntryVisit provides entry.contentVisit,
-          // This composition's own: the main composition's, in [context], runs only the main one's components again.
-          LocalComponentRerun provides rememberComponentRerun(),
         ) {
           // The screen's name is announced when the bound content goes live (B4e): only while a route is bound, never on the shell
           // or a parked entry (their route is null), so it is never read for them. Read here, so a title that changes is observed.
