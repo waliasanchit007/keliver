@@ -36,6 +36,9 @@ kotlin {
         implementation libs.jetbrains.compose.ui.test
         implementation libs.jetbrains.compose.foundation
         implementation libs.coil.core
+        // FrameReplayImageTest (NF5 A5): Coil's own NetworkFetcher, over a client that counts requests.
+        implementation libs.coil.network.okhttp
+        implementation libs.kotlinx.coroutines.core
         implementation rootProject.ext.skikoHostRuntime()
         implementation projects.keliverComposeCoilCompose
         implementation projects.keliverComposeCoreCompose

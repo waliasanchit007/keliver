@@ -60,10 +60,26 @@ those two numbers. This document does.
 
 ## What was built
 
-A prototype module, `keliver-compose-gatea-profile`. It is in the build only with
-`-Pkeliver.guestProfile`, never published, and not in CI's graph. It is one Kotlin/JS executable
+A bench module, `keliver-compose-bench`. (Until MS4-40 S2 it was `keliver-compose-gatea-profile` and composed the
+prototype's gate A group; it now composes the product's core group through the generated root's protocol, so a
+number measured before the move, on the prototype's 29 widgets, does not compare with one after it. Where
+this document names a command or a path of an older run, read the module's new name.) It is in the build only with
+`-Pkeliver.guestProfile` and never published; CI's Linux build runs its `jvmTest` (NF5 B1's host tests), not the
+profile. It is one Kotlin/JS executable
 that composes the three-way benchmark's screens headlessly. The screens (`ThreewayScreens.kt`) and
 data are copied in unchanged from `sample/threeway-guest`.
+
+**The core group measured slower at the move (MS4-40 S2): cause under investigation.**
+`:keliver-compose-bench:profileQuickJs`, 30 iterations after 3 warm-up pairs, 3 launches each, QuickJS 2026-06-04,
+on the Mac; step time in ms. "Before" is the prototype's group at `d5c7bb757`, "after" the core group.
+
+| | open | back | first |
+|---|---|---|---|
+| before (gatea) | 9.68 / 9.93 / 9.93 | 40.3 / 40.7 / 41.4 | 46.4 / 45.2 / 46.0 |
+| after (core) | 14.3 / 14.5 / 14.5 | 55.8 / 57.2 / 57.0 | 64.2 / 64.5 / 65.4 |
+
+"Open" is about 48% slower, "back" and "first" about 40%. The output has the same shape, but the batch hashes differ, so
+the wire differs too. Do not compare a number from before the move with one after it.
 
 | Part | Real, copied or stubbed |
 |---|---|
@@ -93,7 +109,7 @@ The three ways to run it:
 
 | Run | How | What it is good for |
 |---|---|---|
-| (a) Node, `--jitless --cpu-prof` | `:keliver-compose-gatea-profile:jsNodeProductionRun` (the Kotlin plugin's Node) | The call-tree shape. V8's interpreter is not QuickJS, so the shares are indicative |
+| (a) Node, `--jitless --cpu-prof` | `:keliver-compose-bench:jsNodeProductionRun` (the Kotlin plugin's Node) | The call-tree shape. V8's interpreter is not QuickJS, so the shares are indicative |
 | (b) Zipline's QuickJS on the JVM | `profileQuickJs`: loads the production `.zipline` bytecode the Zipline plugin compiles, module by module, through `Zipline.create` and `loadJsModule` | The phone's engine (QuickJS 2021-03-27, Zipline 1.28.0) on a faster CPU. Ratios matter, not milliseconds |
 | (c) Upstream QuickJS, Hermes CLI | **not done** | This session's shell could not run downloaded binaries. Section "The engine's core" uses published numbers instead |
 
@@ -1039,8 +1055,8 @@ sources identical to the tested ones):
 :zipline-bytecode:publishMavenPublicationToMavenLocal` (the compiler's two modules); then
 `./gradlew -I zipline-fork/zipline-fork/use-fork.init.gradle
 -PziplineForkRepo=<none | repo> [-PziplineForkLongAsBigInt] --no-daemon -Pkeliver.guestProfile
-:keliver-compose-gatea-profile:compileProductionExecutableKotlinJsZipline` and `wc -c
-keliver-compose-gatea-profile/build/zipline/Production/*` (47 modules and the manifest, source maps
+:keliver-compose-bench:compileProductionExecutableKotlinJsZipline` and `wc -c
+keliver-compose-bench/build/zipline/Production/*` (47 modules and the manifest, source maps
 on, as Keliver builds):
 
 | Engine | Bundle | Bytes | vs 1.28.0 |
@@ -1462,7 +1478,7 @@ heavy fresh open is 27.7 ms here (full bridge) against 30.77 ms in the earlier N
 10% lower; that is not explained (a different run day and a different step mix are the candidates),
 while the simple open (7.2–7.6 vs 7.68) and the backs (1.5–1.7 and 2.5 vs 1.44 and 2.46) agree.
 The 10-row window, the viewport-sized first window and press were not part of these runs. Rerun:
-`./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs
+`./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs
 "-PprofileArgs=serial=plain+0+1,warmup=8,iterations=40,replays=500,label=run" -PprofileOut=<dir>`.
 
 ## How to rerun it
@@ -1470,14 +1486,14 @@ The 10-row window, the viewport-sized first window and press were not part of th
 ```
 # from the repository root, JDK 17 (as every Gradle command here)
 # (b) Zipline's QuickJS: modes kotlinx (as shipped), direct, modcache, none; GC thresholds in MiB
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=modes=kotlinx+direct+modcache+none,gc=default+4+16+64,iterations=30,warmup=3,label=run1" \
   -PprofileOut=<scratch>/out/quickjs            # prints one "QJS …" line per run and a "QJS batches" line;
                                                 # JSON lines in <label>.jsonl; fails if any step's batch differs
 # (a) Node: timings (add -PprofileCpu for a .cpuprofile in <profileOut>/cpu), then the summary
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:jsNodeProductionRun -PprofileJitless \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jsNodeProductionRun -PprofileJitless \
   "-PprofileArgs=modes=kotlinx,iterations=200,warmup=3" -PprofileCpu -PprofileOut=<scratch>/out/cpu
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileSummary -PcpuProfile=<file.cpuprofile>
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileSummary -PcpuProfile=<file.cpuprofile>
 # NF1's retained back stack (the guest's `retain`): add retain=1 to profileArgs (QuickJS or Node)
 #   (2026-11-17, Zipline QuickJS on the Mac, profileQuickJs, guest only, 30 iterations:
 #    back 81.05 -> 2.44 ms median, 145 -> 0 creates, 94,817 -> 104 bytes. The host's work for a back
@@ -1493,11 +1509,11 @@ The 10-row window, the viewport-sized first window and press were not part of th
 #   one QJS NF3 line per run: openGuest, backGuest, press, viewportGuest, cancelledPressGuest, cancelGuest
 # memory growth per navigation ("Memory growth per navigation"): one JSON line per reading in
 #   <label>-<mode>.jsonl, a "QJS_MEM" line each on stdout; gcEvery=0 leaves collection to QuickJS
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=cycles=100,gcEvery=10,label=growth" -PprofileOut=<scratch>/out   # add retain=1, probeEvals=10
 # variants that need a library patch (apply, run, then `git checkout` the library):
 #   10-row window:        sample/threeway-guest/experiments/lazy-window-10.patch
-#   serializers once:     keliver-compose-gatea-profile/experiments/serializers-once.patch (codegen)
+#   serializers once:     keliver-compose-bench/experiments/serializers-once.patch (codegen)
 #   Long as BigInt:       -PprofileBigInt (Node, the 2026 qjs below, or profileQuickJs on NF2's fork)
 # (b2) NF2's Zipline fork ("NF2: the Zipline fork, step 1"): build it, publish it to a scratch repo, run
 bash scripts/zipline-fork.sh all <work>     # clone the tag, verify, patch, JNI library, qjs, asUintN check
@@ -1505,7 +1521,7 @@ bash scripts/zipline-fork.sh test <work> :zipline:jvmTest [-PziplineForkLongAsBi
 bash scripts/zipline-fork.sh jni <work> --warnings          # the -Wall review build
 # step 1b: the bytecode module's tests; RealBundleTest on a real bundle (after the production link below)
 bash scripts/zipline-fork.sh test <work> :zipline-bytecode:test :zipline-cli:test \
-  -PziplineBytecodeCorpus=$PWD/keliver-compose-gatea-profile/build/compileSync/js/main/productionExecutable/kotlin
+  -PziplineBytecodeCorpus=$PWD/keliver-compose-bench/build/compileSync/js/main/productionExecutable/kotlin
 bash scripts/zipline-fork.sh publish <work> <work>/m2   # zipline-jvm, zipline-bytecode, (step 2) Android: needs the NDK, (step 3) iOS on a Mac
 # step 2 ("NF2 step 2 (Android)"): the AAR, the device tests and the BigInt check on a device
 bash scripts/zipline-fork.sh android <work>                 # four ABIs, flags checked
@@ -1527,13 +1543,13 @@ bash scripts/zipline-fork.sh check-bigint-zipline <work>    # bigint-ops.js thro
 # the baseline (-PziplineForkRepo=none: 1.28.0), then the fork; [-PprofileBigInt] on the fork. Source maps
 # are on since step 1b (-PziplineForkNoSourceMaps turns them off, as step 1 measured)
 ./gradlew --no-daemon -I zipline-fork/zipline-fork/use-fork.init.gradle \
-  -PziplineForkRepo=<work>/m2 -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+  -PziplineForkRepo=<work>/m2 -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=modes=kotlinx+none,iterations=30,warmup=3,label=fork" -PprofileOut=<scratch>/out [-PprofileBigInt]
 # (c) other QuickJS builds ("The engine, measured"): build the engines, then run the bundle's JS in each
 zipline-fork/build-engines.sh <scratch>/engines        # downloads, patches, builds
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:compileProductionExecutableKotlinJs
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:compileProductionExecutableKotlinJs
 #   (add -PprofileBigInt for the BigInt bundle) and copy
-#   keliver-compose-gatea-profile/build/compileSync/js/main/productionExecutable/kotlin/*.js to <bundle dir>
+#   keliver-compose-bench/build/compileSync/js/main/productionExecutable/kotlin/*.js to <bundle dir>
 <scratch>/engines/build/q26fix-O2/qjs --std zipline-fork/run.js \
   <bundle dir> kotlinx 3 30 <label>                                            # modes: kotlinx, direct, modcache, none
 <scratch>/engines/build/q26fix-O2/qjs zipline-fork/bigint-ops.js   # compare with: node bigint-ops.js

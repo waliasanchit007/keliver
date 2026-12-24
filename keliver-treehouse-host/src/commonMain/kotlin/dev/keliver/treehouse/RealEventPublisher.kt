@@ -27,12 +27,18 @@ import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.host.ProtocolMismatchHandler
+import kotlin.concurrent.Volatile
 
 @OptIn(KeliverSchemaMismatchApi::class)
 internal class RealEventPublisher(
   listener: EventListener,
+  private val onZiplineClosed: (Zipline) -> Unit = {},
 ) : EventPublisher {
-  /** Non-null until this publisher is closed. */
+  /**
+   * Non-null until this publisher is closed. Volatile: a late call end or uncaught exception can
+   * read it off the Zipline dispatcher, where it is cleared.
+   */
+  @Volatile
   private var listener: EventListener? = listener
 
   override val ziplineEventListener: app.cash.zipline.EventListener = ZiplineEventListener()
@@ -100,11 +106,12 @@ internal class RealEventPublisher(
       zipline: Zipline,
       call: Call,
     ): Any? {
-      return listener!!.callStart(call)
+      // A suspending call can start or end after close(), as serviceLeaked() can: dropped.
+      return listener?.callStart(call)
     }
 
     override fun callEnd(zipline: Zipline, call: Call, result: CallResult, startValue: Any?) {
-      listener!!.callEnd(call, result, startValue)
+      listener?.callEnd(call, result, startValue)
     }
 
     override fun downloadStart(applicationName: String, url: String): Any? {
@@ -179,6 +186,7 @@ internal class RealEventPublisher(
     }
 
     override fun ziplineClosed(zipline: Zipline) {
+      onZiplineClosed(zipline)
       listener!!.codeUnloaded()
     }
   }
@@ -229,7 +237,8 @@ internal class RealEventPublisher(
   }
 
   override fun onUncaughtException(exception: Throwable) {
-    listener!!.uncaughtException(exception)
+    // After close() the listener has been told codeUnloaded(): nothing more is told.
+    listener?.uncaughtException(exception)
   }
 
   override fun close() {

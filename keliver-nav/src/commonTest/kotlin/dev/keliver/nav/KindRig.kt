@@ -40,6 +40,8 @@ internal class KindRig(
   /** The content of the ordinary `Plain` route (not a kind's). */
   plain: @Composable () -> Unit = { Leaf("other") },
   paneTitle: (() -> String)? = null,
+  /** What the app composes around the host: a test's composition locals. */
+  around: @Composable (@Composable () -> Unit) -> Unit = { it() },
   content: @Composable (KRoute.Profile?) -> Unit,
 ) {
   val probe = Probe()
@@ -81,10 +83,12 @@ internal class KindRig(
           }
         }
         if (hostShown) {
-          if (declareKinds) {
-            KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, kinds, screen)
-          } else {
-            KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
+          around {
+            if (declareKinds) {
+              KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, kinds, screen)
+            } else {
+              KeliverNavHost(nav, KeliverNavRetention(KFrame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
+            }
           }
         }
         if (prepareComposed) KeliverNavPrepare(nav, kind)
