@@ -28,7 +28,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 /**
  * The guest's `MaterialTheme`. A screen that provides no theme gets the host's: every value is a reference the host resolves
  * under its own theme (docs/COMPOSE_GENERATOR_DESIGN.md §7). Inside `MaterialTheme(colorScheme = …) { }` these are what that call
- * was given, as in Compose (§47).
+ * was given, as in Compose (§51).
  */
 public object MaterialTheme {
   public val colorScheme: ColorScheme

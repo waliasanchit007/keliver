@@ -41,7 +41,7 @@ private val baseline: List<TextStyle> = names.map { TextStyle.reference(BASELINE
 
 /**
  * The guest mirror of `androidx.compose.material3.Typography`, with Compose's constructor (a style left out is Material 3's own)
- * and `copy`. `MaterialTheme.typography` of a screen that provides no theme is the host's, a reference per style (design §7, §47).
+ * and `copy`. `MaterialTheme.typography` of a screen that provides no theme is the host's, a reference per style (design §7, §51).
  *
  * Wire: an object of the styles that are not the host's own: `{"bodyLarge":{"set":{"fontSize":"18sp"}}}`.
  */

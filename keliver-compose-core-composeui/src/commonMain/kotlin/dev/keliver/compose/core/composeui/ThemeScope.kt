@@ -50,7 +50,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.widget.compose.ProvideRootObjects
 
 /*
- * The host half of a guest's theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47): what the guest put around a part of its screen,
+ * The host half of a guest's theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51): what the guest put around a part of its screen,
  * provided with Compose's own MaterialTheme and locals, so every real function below reads it as it would natively.
  */
 

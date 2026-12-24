@@ -31,7 +31,7 @@ import kotlinx.serialization.json.jsonObject
 
 /**
  * The guest mirror of `androidx.compose.material3.Shapes`, with Compose's constructor (a shape left out is Material 3's own) and
- * `copy`. `MaterialTheme.shapes` of a screen that provides no theme is the host's, a reference per shape (design §7, §47).
+ * `copy`. `MaterialTheme.shapes` of a screen that provides no theme is the host's, a reference per shape (design §7, §51).
  *
  * Wire: an object of the shapes that are not the host's own: `{"medium":{"rr":[4,4,4,4]}}`.
  */

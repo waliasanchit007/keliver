@@ -80,7 +80,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * A guest themes part of its screen as Compose does (docs/COMPOSE_GENERATOR_DESIGN.md §47): the panels of `themescope/guest` differ from
+ * A guest themes part of its screen as Compose does (docs/COMPOSE_GENERATOR_DESIGN.md §51): the panels of `themescope/guest` differ from
  * `themescope/native` in their imports only (`SameSourceFilesTest`) and draw the same pixels, under a host theme that is not Material's
  * default, before and after the guest switches its own scheme. And the other half: a screen that uses none of it sends nothing.
  */

@@ -41,7 +41,7 @@ public class HostProvidedValue internal constructor(
 )
 
 /**
- * The guest half of a theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47): what `MaterialTheme.colorScheme`, `LocalContentColor.current`
+ * The guest half of a theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51): what `MaterialTheme.colorScheme`, `LocalContentColor.current`
  * and the others answer below it, with no message to the host. The widget that makes the host provide the same values is emitted by
  * the functions of keliver-compose-core-compose that call [Provide]; a screen that uses none of them reads the defaults here, which
  * are the host's own.

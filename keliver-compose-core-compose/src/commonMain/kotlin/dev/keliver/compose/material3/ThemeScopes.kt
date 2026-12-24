@@ -23,7 +23,7 @@ import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
- * As `androidx.compose.material3.MaterialTheme`: [content] with this theme (docs/COMPOSE_GENERATOR_DESIGN.md §47). The host calls
+ * As `androidx.compose.material3.MaterialTheme`: [content] with this theme (docs/COMPOSE_GENERATOR_DESIGN.md §51). The host calls
  * Compose's own around the same content, so a generated widget's defaults, a dialog and a nested theme follow it; `MaterialTheme.colorScheme`
  * and the others read it here. What is left out is the theme around the call, the host's own at the root.
  */

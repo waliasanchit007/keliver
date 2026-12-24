@@ -54,7 +54,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A theme around the navigation reaches a PREPARED screen (docs/COMPOSE_GENERATOR_DESIGN.md §47): it is composed by a composition of its
+ * A theme around the navigation reaches a PREPARED screen (docs/COMPOSE_GENERATOR_DESIGN.md §51): it is composed by a composition of its
  * own, ahead of use, and still reads the scope's values in the guest, and its widgets stand in the scope on the host.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverNavTestingApi::class)

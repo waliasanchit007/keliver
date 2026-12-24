@@ -555,7 +555,7 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
       val widget = widgets[index]
       key(widget) {
         if (widget is TransparentWidget) {
-          // §47: a theme scope. Its children stand where it stands: this slot's scope, and this window's input observer, are theirs.
+          // §51: a theme scope. Its children stand where it stands: this slot's scope, and this window's input observer, are theirs.
           widget.RenderThrough(scope, window)
         } else {
           val decoration = decorator?.decorate(widget.modifier) ?: Modifier

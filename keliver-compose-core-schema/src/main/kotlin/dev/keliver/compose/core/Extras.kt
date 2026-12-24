@@ -626,7 +626,7 @@ public data class ExtraRevealBack(
 )
 
 /*
- * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47), extras level 9. No host feature: the extras level gates it (§33.2).
+ * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51), extras level 9. No host feature: the extras level gates it (§33.2).
  */
 
 /**

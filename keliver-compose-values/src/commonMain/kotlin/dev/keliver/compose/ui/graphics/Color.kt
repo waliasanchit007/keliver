@@ -63,7 +63,7 @@ public value class Color(public val value: ULong) {
   internal val ownAlpha: Float get() = ((value shr 8) and 0xFFUL).toInt() / 255f
 
   /**
-   * What `LocalContentColor.current` answers a read inside a guest theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47): the colour the
+   * What `LocalContentColor.current` answers a read inside a guest theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51): the colour the
    * scope provided, kept in the reference's high bits ([contentColorReading]). Null for every other colour.
    */
   private val scopeValue: Color?

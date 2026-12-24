@@ -105,7 +105,10 @@ fun NestedPanel(dark: Boolean) {
   val outside = MaterialTheme.colorScheme.primary
   val outsideStyle = MaterialTheme.typography.titleMedium
   val outsideShape = MaterialTheme.shapes.medium
+  // The test's host theme has this primary: `contentColorFor` compares colours by value.
+  val hostsPrimary = Color(0xFF3E2723)
   Column {
+    Text("On the host's primary", Modifier.background(hostsPrimary), color = contentColorFor(hostsPrimary))
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = Color(0xFFB00020), secondary = MaterialTheme.colorScheme.tertiary)) {
       Button(onClick = {}) { Text("Host's, red") }
       Text("Second", color = MaterialTheme.colorScheme.secondary)

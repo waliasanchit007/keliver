@@ -190,7 +190,7 @@ public class TextStyle private constructor(
   public var wireProblems: List<String> = emptyList()
     internal set
 
-  // Design §47: `LocalTextStyle.current` inside a guest text-style scope. The host has the style (the wire carries the reference and the
+  // Design §51: `LocalTextStyle.current` inside a guest text-style scope. The host has the style (the wire carries the reference and the
   // stored fields only); a READ of a field this style does not set answers from what the scope provided, then from what it provided over.
   private var scopeStyle: TextStyle? = null
   private var scopeOuter: TextStyle? = null

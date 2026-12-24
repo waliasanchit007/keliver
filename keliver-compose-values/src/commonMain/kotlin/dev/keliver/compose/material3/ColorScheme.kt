@@ -13,15 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverGeneratedApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.material3
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.graphics.ColorRefs
+import dev.keliver.compose.ui.graphics.isSpecified
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.decodeOrElse
@@ -37,7 +40,7 @@ import kotlinx.serialization.json.jsonObject
  *
  * `MaterialTheme.colorScheme` of a screen that provides no theme is the host's: each role is a reference the host resolves
  * under its own theme (docs/COMPOSE_GENERATOR_DESIGN.md §7). Inside `MaterialTheme(colorScheme = …)` it is the scheme that was
- * given, so `MaterialTheme.colorScheme.copy(primary = Color.Red)` is the host's scheme with one role changed (§47).
+ * given, so `MaterialTheme.colorScheme.copy(primary = Color.Red)` is the host's scheme with one role changed (§51).
  *
  * Wire: an object of the roles that are not the host's own: `{"primary":4294901760}`.
  */
@@ -411,21 +414,25 @@ private val contentRoles: List<Pair<Int, Int>> = listOf(
   "tertiaryFixedDim" to "onTertiaryFixed",
 ).map { (role, on) -> ColorRefs.roles.indexOf(role) to ColorRefs.roles.indexOf(on) }
 
-private val contentRoleOf: Map<Int, Int> = contentRoles.toMap()
-
 /**
  * As `androidx.compose.material3.ColorScheme.contentColorFor`: the scheme's "on" colour for one of its colours, else
  * [Color.Unspecified] (not `LocalContentColor.current`, which only the top-level [contentColorFor] falls back to).
  *
- * On the host's own scheme the colours are references, so a literal colour that happens to equal the host's is not matched (the
- * guest does not hold the host's theme); on a scheme the guest made, colours are compared as Compose compares them.
+ * Colours are compared by value, as Compose compares them: a reference to the host's theme has the value the host's theme snapshot
+ * holds (design §44), so a literal that equals a theme colour is matched, and of two roles with one value the first of Compose's order
+ * decides. A host that sends no snapshot leaves its colours unknown: there a reference matches the same reference only.
  */
 @Stable
 public fun ColorScheme.contentColorFor(backgroundColor: Color): Color {
-  val on = if (this === ColorScheme.Host) {
-    if (backgroundColor.isReference && backgroundColor.ownAlpha == 1f) contentRoleOf[backgroundColor.referenceIndex - ColorRefs.FIRST_ROLE] else null
-  } else {
-    contentRoles.firstOrNull { (role, _) -> roles[role] == backgroundColor }?.second
-  }
-  return if (on == null) Color.Unspecified else roles[on]
+  // The baseline is what a read answers from when the host sent no theme: it says nothing about the host's colours.
+  val background = if (ThemeSnapshotState.current !== ThemeSnapshot.Baseline) backgroundColor.valueOrNull() else null
+  val on = contentRoles.firstOrNull { (role, _) -> roles[role] == backgroundColor || (background != null && roles[role].valueOrNull() == background) }
+  return if (on == null) Color.Unspecified else roles[on.second]
+}
+
+/** The colour itself, a theme reference's from the host's snapshot; null for `Unspecified` and for a translucent reference (no theme colour is one). */
+private fun Color.valueOrNull(): Int? = when {
+  !isReference -> if (isSpecified) argb else null
+  ownAlpha == 1f -> themeArgbOrNull()
+  else -> null
 }

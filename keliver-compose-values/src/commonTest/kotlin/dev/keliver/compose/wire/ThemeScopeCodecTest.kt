@@ -45,7 +45,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
-/** The theme scope's values (docs/COMPOSE_GENERATOR_DESIGN.md §47): their wire, what an older host does with a newer one, and the reads. */
+/** The theme scope's values (docs/COMPOSE_GENERATOR_DESIGN.md §51): their wire, what an older host does with a newer one, and the reads. */
 class ThemeScopeCodecTest {
   private val reported = mutableListOf<String>()
   private val sink = WireMismatches.sink
@@ -158,14 +158,14 @@ class ThemeScopeCodecTest {
     assertNotEquals(root, inner)
   }
 
-  @Test fun contentColorForMatchesByNameOnTheHostsSchemeAndByValueOnTheGuests() {
+  @Test fun contentColorForMatchesByNameWithoutAHostsThemeAndByValueOnTheGuests() {
     val host = ColorScheme.Host
     assertEquals(host.onPrimary, host.contentColorFor(host.primary))
     assertEquals(host.onSurface, host.contentColorFor(host.surfaceContainerHigh))
     assertEquals(host.onPrimaryFixed, host.contentColorFor(host.primaryFixedDim))
     assertEquals(Color.Unspecified, host.contentColorFor(host.primary.copy(alpha = 0.5f)))
     assertEquals(Color.Unspecified, host.contentColorFor(host.onPrimary))
-    assertEquals(Color.Unspecified, host.contentColorFor(Color(0xFF6750A4)), "a literal is not matched with the host's theme")
+    assertEquals(Color.Unspecified, host.contentColorFor(Color(0xFF6750A4)), "no host sent a theme here, so a literal is not matched with it")
     val dark = darkColorScheme()
     assertEquals(dark.onPrimary, dark.contentColorFor(Color(0xFFD0BCFF)), "a literal is, in a scheme the guest made")
     assertEquals(host.onError, host.copy(primary = Color.Red).contentColorFor(host.error))

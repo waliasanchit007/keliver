@@ -207,7 +207,7 @@ class ExtrasLockTest {
   }
 
   /**
-   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47) is the extras level 9 addition: one new widget (511), so nothing level 8
+   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51) is the extras level 9 addition: one new widget (511), so nothing level 8
    * locked moved. Its values are typed, so a changed type is refused; their own forms are the codecs' (`ThemeScopeCodecTest`).
    */
   @Test fun theThemeScopeIsLockedAtLevelNine() {

@@ -4900,3 +4900,44 @@ Built before the freeze because a host must know a call to replay it: what is on
 **Gating.** `asPaddingValues()` and the new names arrive with this item's core level (33), which every bundle built from these libraries declares, so a host below it refuses the bundle. A later new name is harmless on an older host (zero, reported) and, for the inset grammar, a raised form version (§45.3, `window-insets`) raises a values level.
 
 **Edge to edge (the 0.5 line's hosts).** DEVICE_HOST.md, "Edge to edge": the templates no longer pad the root, one switch brings it back.
+
+## 51. A guest themes part of a screen (`feat/theme-scope`)
+
+`MaterialTheme(colorScheme = …) { }`, `ProvideTextStyle`, `CompositionLocalProvider(LocalContentColor provides …) { }`, `lightColorScheme(…)`: without them an ordinary `AppTheme { }` did not compile in a guest, and no 0.5.0 host could have provided a theme later. **A lock change: the extras from level 8 to 9, one new widget (tag 511).**
+
+**One host widget with children, `ExtraThemeScope`.** The guest never applies a theme itself (a Button sets its own content colour inside it, a dialog is a window of its own), so the scope is a widget and the host provides its values with Compose's own `MaterialTheme` and `CompositionLocalProvider`. Every real function below reads them as it would natively: nested scopes, a dialog's window and a prepared screen's own composition included. All its fields are optional:
+
+| Field | From |
+|---|---|
+| `materialTheme`, `colorScheme`, `typography`, `shapes` | `MaterialTheme(…)`; a null is the theme around the scope. `materialTheme` alone makes the host call Compose's `MaterialTheme`, which also sets the text style to `bodyLarge`, the ripple and the selection colours |
+| `contentColor` | `LocalContentColor provides …` |
+| `textStyle`, `textStyleMerges` | `LocalTextStyle provides …` (replaces), `ProvideTextStyle` (merges) |
+| `minimumInteractiveComponentSize` | `LocalMinimumInteractiveComponentSize provides …` |
+
+**It adds no layout.** `ScopedChildren` renders a `TransparentWidget`'s children as its own: `Modifier.weight` in a scope is the Row's, and the window's input observer passes through.
+
+**What a reference means (decided).** On the wire `colorScheme.*`, `typography.*` and `shapes.*` always name the HOST's own theme, at any depth: the outermost scope keeps it (`LocalHostTheme`) and the converters resolve there. Otherwise a colour captured outside a scope and used inside it (`val c = MaterialTheme.colorScheme.primary; MaterialTheme(other) { Text(color = c) }`) would change its meaning. Inside a scope the guest's `MaterialTheme.colorScheme.primary` is the scheme's own entry, a literal or a reference, so nothing depends on where it is resolved. `LocalContentColor` and `LocalTextStyle` stay references resolved where the widget renders, because only the host knows a Button's.
+
+**The guest's classes.** `ColorScheme`, `Typography` and `Shapes` were objects of references and are now classes with Compose's constructors, `copy` and structural equality; `lightColorScheme`, `darkColorScheme`, `Typography()` and `Shapes()` hold Material's values (compared with Compose's in `ThemeScopeTest`). A `Typography()` style is a `baselineTypography.<name>` reference with its numbers, since Material's styles hold fields that do not cross. A screen that provides nothing holds the host's instance, whose entries are the references it always sent.
+
+**Reads take no round trip.** `MaterialTheme.*` reads a composition local of the guest. `LocalContentColor.current` and `LocalTextStyle.current` in a scope are the same references with the provided value inside them, for reads only: `luminance()`, `fontSize` and `copy` answer from it, and it is never sent. `contentColorFor` compares by value as Compose does, a reference by the host's theme snapshot (§44).
+
+**`CompositionLocalProvider` keeps Compose's import.** `LocalContentColor provides c` cannot be a `ProvidedValue` (that would stay in the guest), so it is a `HostProvidedValue`, and core-compose adds an overload to Compose's own package that takes both kinds in one call: the app's own locals are provided in the guest, the host's by the widget.
+
+**A screen that uses none of it** sends no scope and the same bytes as before (`aScreenThatThemesNothingSendsNothing`). Its host asks one static local per theme reference it resolves.
+
+**On an older or a newer host.** The level gate refuses a bundle that uses the scope on a host below extras level 9. Inside the values, a colour role this host does not know, a style, a corner or a colour it cannot read is reported once and leaves the host theme's own; the others stand.
+
+**Compile errors with their reason:** `providesDefault` and `providesComputed` on the three locals (the guest does not know the value they start from).
+
+**What an app author must write that Compose does not have: nothing.** Only the imports change, as everywhere.
+
+**Limits.**
+| Limit | Why |
+|---|---|
+| `val c = LocalContentColor.current` captured outside a scope and used inside it is the inner one | it is a reference to the place that renders it; the same was already true through a Button |
+| a `*Defaults` colour or style captured outside and used inside likewise | the host evaluates it where it is used |
+| `fontFamily`, `fontStyle` and the like of a style that is a theme reference read as unset | the snapshot holds the five fields of §44 |
+| `LocalRippleConfiguration` is not provided | it needs a wire form of `RippleAlpha` |
+| the deprecated `ColorScheme` constructors (29 and 36 roles) are absent, so a call of one does not compile | Compose deprecates them for the 48-role one |
+| the portal shows a scope as code it does not edit | the recognizer does not know these calls |

@@ -25,7 +25,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.jvm.JvmName
 
 /*
- * `CompositionLocalProvider(LocalContentColor provides …) { }` in a guest (docs/COMPOSE_GENERATOR_DESIGN.md §47). `LocalContentColor`,
+ * `CompositionLocalProvider(LocalContentColor provides …) { }` in a guest (docs/COMPOSE_GENERATOR_DESIGN.md §51). `LocalContentColor`,
  * `LocalTextStyle` and `LocalMinimumInteractiveComponentSize` are the HOST's locals: their `provides` makes a [HostProvidedValue], and
  * these overloads have the host provide it too. They are in Compose's own package because a screen's import is Compose's own
  * (`androidx.compose.runtime.CompositionLocalProvider`, the guest's real runtime): it resolves here only when a value is not a
