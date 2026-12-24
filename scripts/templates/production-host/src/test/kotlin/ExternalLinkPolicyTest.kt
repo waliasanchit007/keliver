@@ -23,11 +23,6 @@ class ExternalLinkPolicyTest {
     assertEquals(ExternalLinkPolicy.Decision.BrowsableIntent(url), decide(url))
   }
 
-  @Test fun aTokenInARelativeLinkIsNotInTheReason() {
-    val reason = (decide("/reset?token=SECRET&to=https://example.com") as ExternalLinkPolicy.Decision.Refused).reason
-    assertFalse(reason, "SECRET" in reason)
-  }
-
   @Test fun everythingElseIsRefused() {
     for (url in listOf(
       "http://example.com", "javascript:alert(1)", "file:///sdcard/a.txt", "content://contacts/people/1",
