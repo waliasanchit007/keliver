@@ -11,6 +11,11 @@ package @@PACKAGE@@
 // rotated: then it is the NEXT key's public half, and the host trusts bundles
 // signed by either key (docs/KEY_ROTATION.md).
 //
+// PORTAL_DEBUG_PUBLIC_KEY_HEX (optional, empty by default) is for a production key
+// of its own (docs/DEVICE_HOST.md): the development store's keys/ed25519.pub,
+// which a DEBUG binary then trusts INSTEAD of the two keys above, to run your
+// relay's bundles. A release binary never reads it, and does not contain it.
+//
 // CHANNEL is the release channel this host takes from bundles/index.json,
 // besides stable (W4.4): e.g. beta for testers. Lower-case letters, digits and '-'.
 // A bundle signed for other channels only is refused, whatever the index says.
@@ -68,6 +73,7 @@ internal const val CRASH_THRESHOLD: Int = 2
 internal const val CRASH_WINDOW_MILLIS: Long = 10_000L
 internal const val PORTAL_PUBLIC_KEY_HEX: String = "@@KEY_HEX@@"
 internal const val PORTAL_NEXT_PUBLIC_KEY_HEX: String = ""
+internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = ""
 internal const val BUNDLE_SERVER: String = "@@BUNDLE_SERVER@@"
 internal const val API_BASE_URL: String = "@@API_BASE_URL@@"
 internal const val CHANNEL: String = "@@CHANNEL@@"

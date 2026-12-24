@@ -132,6 +132,14 @@ unset KOTLIN_VERSION
 grep -rl '@@' "$H" >/dev/null 2>&1 && bad "an unsubstituted @@placeholder@@ remains" || ok "no placeholder left"
 grep -q "PORTAL_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$KEY")\"" "$K/HostConfig.kt" \
   && ok "HostConfig.kt embeds exactly the store's public key" || bad "the embedded key differs"
+# The development store's key for DEBUG binaries: empty by default, read by one line, behind
+# Platform.isDebugBinary. (--build below searches a release framework for it.)
+grep -qx 'internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = ""' "$K/HostConfig.kt" \
+  && [ "$(grep -rhF 'PORTAL_DEBUG_PUBLIC_KEY_HEX' "$K/MainViewController.kt" | grep -vE '^ *//|log\(')" = '  val debugKey = if (kotlin.native.Platform.isDebugBinary) PORTAL_DEBUG_PUBLIC_KEY_HEX else ""' ] \
+  && [ "$(grep -rlF 'PORTAL_DEBUG_PUBLIC_KEY_HEX' "$H/src" | wc -l | tr -d ' ')" = 2 ] \
+  && grep -q "configValue('PORTAL_DEBUG_PUBLIC_KEY_HEX')" "$H/build.gradle" \
+  && ok "debug key: PORTAL_DEBUG_PUBLIC_KEY_HEX is empty as scaffolded, checked by the build, and read only by a debug binary" \
+  || bad "debug key: PORTAL_DEBUG_PUBLIC_KEY_HEX is missing, unchecked, or read outside the debug binary's line"
 grep -q "BUNDLE_SERVER: String = \"$SERVER\"" "$K/HostConfig.kt" && grep -q 'API_BASE_URL: String = "https://api.example.com/v1"' "$K/HostConfig.kt" \
   && ok "the servers are recorded in HostConfig.kt" || bad "HostConfig.kt servers"
 grep -q '^package com.example.demo.host$' "$K/MainViewController.kt" && grep -q '^PRODUCT_BUNDLE_IDENTIFIER=com.example.demo.host$' "$H/Configuration/Config.xcconfig" \
@@ -793,6 +801,29 @@ PY
       && [ "$rc_env" != 0 ] && grep -q "must not ship the debug link" "$DISP/release-dl-env.log" \
       && ok "ED3: checkReleaseUrls refuses the debug link's URL type and KELIVER_DEBUG_LINK=YES (and passes the same Info.plist without them)" \
       || bad "ED3: checkReleaseUrls and the debug link: clean rc=$rc_clean, URL type rc=$rc_plist, KELIVER_DEBUG_LINK rc=$rc_env"
+    # The debug key: a release framework does not contain it, a debug one does. HostConfig.kt still
+    # has the https:// servers here. The app's key is in both, so the search sees keys.
+    sed -i.bak "s/^internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"\"$/internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"$(tr -d '[:space:]' < "$OTHER")\"/" "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
+    ( cd "$APP" && env SRCROOT="$DISP" INFOPLIST_FILE=clean-info.plist ./gradlew --console=plain -p host-ios \
+        linkReleaseFrameworkIosSimulatorArm64 linkDebugFrameworkIosSimulatorArm64 > "$DISP/debugkey-link.log" 2>&1 ); rc=$?
+    fws="$H/build/bin/iosSimulatorArm64"
+    # Kotlin/Native keeps a string as UTF-16: searched for in that form and as ASCII.
+    found="$(python3 - "$KEY" "$OTHER" "$fws/releaseFramework/KeliverHost.framework/KeliverHost" "$fws/debugFramework/KeliverHost.framework/KeliverHost" <<'PY'
+import sys
+keys = [open(p).read().strip().lower() for p in sys.argv[1:3]]
+for path in sys.argv[3:5]:
+    data = open(path, 'rb').read()
+    print(*[int(k.encode('utf-16-le') in data or k.encode('ascii') in data) for k in keys], end=' ')
+PY
+)"
+    [ "$rc" = 0 ] && [ "$found" = "1 0 1 1 " ] \
+      && ok "debug key: the release framework does not contain it (it has the app's key); the debug framework has it" \
+      || bad "debug key: link rc=$rc, (release app, release debug, debug app, debug debug) = ${found:-none}: $(grep -E 'What went wrong|^e: ' -A2 "$DISP/debugkey-link.log" | head -4 | tr '\n' ' ')"
+    # A debug key that is not a key fails the BUILD.
+    sed -i.bak 's/PORTAL_DEBUG_PUBLIC_KEY_HEX: String = "[0-9a-f]*"/PORTAL_DEBUG_PUBLIC_KEY_HEX: String = "garbage"/' "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
+    ( cd "$APP" && ./gradlew --console=plain -p host-ios checkHostConfig > "$DISP/bad-debugkey.log" 2>&1 ); rc=$?
+    [ "$rc" != 0 ] && grep -q "PORTAL_DEBUG_PUBLIC_KEY_HEX must be empty or a 64-hex-digit" "$DISP/bad-debugkey.log" \
+      && ok "debug key: a malformed one fails the build" || bad "debug key: a malformed one did not fail the build (rc=$rc)"
     cp "$DISP/HostConfig.kt.keep" "$K/HostConfig.kt"
     wired=0
     for link in linkReleaseFrameworkIosArm64 linkReleaseFrameworkIosSimulatorArm64; do

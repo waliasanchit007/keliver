@@ -657,6 +657,22 @@ grep -q "KELIVER_PUBLIC_KEY_HEX'.*portalKeyLines\[0\]" "$L/build.gradle" && grep
   && ! grep -q 'assets.open' "$LK/KeliverHost.kt" \
   && ok "the host trusts the checked key compiled into BuildConfig, never the merged assets (another asset of that name cannot replace it)" \
   || bad "the host still reads its key from the merged assets"
+# The development store's key for DEBUG builds: an optional file outside assets, its BuildConfig
+# fields inside the debug build type alone. (--build below checks what a release holds.)
+debug_key_wired() { # <build.gradle>
+  grep -q "^def debugPortalKey = file('src/debug/keliver/portal_ed25519.pub')$" "$1" \
+    && sed -n '/^  buildTypes {$/,/^  buildFeatures/p' "$1" | sed -n '/^    debug {/,/^    }$/p' > "$DISP/debug-type.txt" \
+    && grep -q "'KELIVER_PUBLIC_KEY_HEX', .*debugKeyLines\[0\]" "$DISP/debug-type.txt" \
+    && grep -q "'KELIVER_NEXT_PUBLIC_KEY_HEX', .*debugKeyLines\[1\]" "$DISP/debug-type.txt" \
+    && [ "$(grep -c "buildConfigField .*debugKeyLines" "$1")" = 2 ] \
+    && grep -q "buildConfigField 'boolean', 'KELIVER_DEBUG_KEY', 'false'" "$1" \
+    && grep -q "inputs.files(debugPortalKey)" "$1"
+}
+debug_key_wired "$H/build.gradle" && debug_key_wired "$L/build.gradle" \
+  && [ ! -e "$H/src/debug/keliver" ] && [ ! -e "$L/src/debug/keliver" ] \
+  && grep -q 'if (BuildConfig.KELIVER_DEBUG_KEY && config.publicKeyHex == BuildConfig.KELIVER_PUBLIC_KEY_HEX) {' "$LK/KeliverHost.kt" \
+  && ok "debug key: the optional src/debug/keliver/portal_ed25519.pub reaches the debug build type's BuildConfig only, is checked, and is logged; none is scaffolded" \
+  || bad "debug key: src/debug/keliver/portal_ed25519.pub is not wired to the debug build type alone"
 grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q '^    claim(cacheName)' "$LK/KeliverHost.kt" \
   && ok "a second host for the same key fails in create(), not later in start()" || bad "the per-key claim is not in create()"
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
@@ -687,6 +703,10 @@ if [ "$BUILD" = 1 ]; then
     fi
     grep -E '^systemProp\.javax\.net\.ssl\.trustStore' "$HOME/.gradle/gradle.properties" > "$GRADLE_USER_HOME/gradle.properties" 2>/dev/null || true
     printf 'sdk.dir=%s\n' "$SDK" > "$H/local.properties"
+    # The development store's key for the debug build ($OTHER, not the app's key): the debug build
+    # holds it and the release build below does not.
+    KEYHEX="$(tr -d '[:space:]' < "$KEY")"; DEVHEX="$(tr -d '[:space:]' < "$OTHER")"
+    mkdir -p "$H/src/debug/keliver"; cp "$OTHER" "$H/src/debug/keliver/portal_ed25519.pub"
     ( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug > "$DISP/assemble.log" 2>&1 ); rc=$?
     if [ "$rc" = 0 ]; then
       apk="$(find "$H/build/outputs/apk" -name '*.apk' | head -1)"
@@ -698,6 +718,11 @@ if [ "$BUILD" = 1 ]; then
       grep -q ' AndroidManifest.xml$' "$DISP/apk-listing.txt" && ok "the APK has a manifest" || bad "the APK has no manifest"
       find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + | grep -q 'KELIVER_UPDATES = "live"' \
         && ok "the debug build, keliver.updates empty, takes live updates" || bad "the debug build's KELIVER_UPDATES is not live"
+      find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + > "$DISP/debug-buildconfig.txt"
+      grep -q "KELIVER_PUBLIC_KEY_HEX = \"$DEVHEX\"" "$DISP/debug-buildconfig.txt" && ! grep -q "$KEYHEX" "$DISP/debug-buildconfig.txt" \
+        && grep -q 'KELIVER_DEBUG_KEY = true' "$DISP/debug-buildconfig.txt" \
+        && ok "debug key: the debug build trusts src/debug/keliver/portal_ed25519.pub, not the app's key, and packages no asset of it" \
+        || bad "debug key: the debug BuildConfig: $(grep -E 'KELIVER_(NEXT_)?PUBLIC|KELIVER_DEBUG' "$DISP/debug-buildconfig.txt" | tr '\n' ' ')"
     else
       bad "assembleDebug failed (rc=$rc): $(grep -E '^e: |What went wrong' -A2 "$DISP/assemble.log" | head -6 | tr '\n' ' ')"
     fi
@@ -759,6 +784,16 @@ if [ "$BUILD" = 1 ]; then
       grep -q 'boolean DEBUG = false' "$DISP/release-buildconfig.txt" && grep -q 'KELIVER_UPDATES = "on-resume"' "$DISP/release-buildconfig.txt" \
         && ok "debug surfaces: a release build has DEBUG false, and keliver.updates=live becomes on-resume there" \
         || bad "debug surfaces: the release BuildConfig: $(grep -E 'DEBUG|KELIVER_UPDATES' "$DISP/release-buildconfig.txt" | tr '\n' ' ')"
+      # The app's key is found in the release's code (the search sees keys); the debug build's is nowhere.
+      unzip -p "$rel_apk" 'classes*.dex' > "$DISP/release-dex.bin"
+      unzip -l "$rel_apk" > "$DISP/release-listing.txt" 2>&1
+      unzip -p "$rel_apk" > "$DISP/release-every-entry.bin"
+      grep -q "KELIVER_PUBLIC_KEY_HEX = \"$KEYHEX\"" "$DISP/release-buildconfig.txt" && ! grep -q "$DEVHEX" "$DISP/release-buildconfig.txt" \
+        && grep -q 'KELIVER_DEBUG_KEY = false' "$DISP/release-buildconfig.txt" \
+        && grep -aq "$KEYHEX" "$DISP/release-dex.bin" && ! grep -aq "$DEVHEX" "$DISP/release-dex.bin" \
+        && ! grep -aq "$DEVHEX" "$DISP/release-every-entry.bin" && ! grep -q 'src/debug' "$DISP/release-listing.txt" \
+        && ok "debug key: the release build's BuildConfig and APK do not hold it (they hold the app's key)" \
+        || bad "debug key: a release build holds the debug key, or not the app's"
       "$aapt2" dump xmltree --file AndroidManifest.xml "$rel_apk" > "$DISP/release-manifest.txt" 2>&1
       cat > "$DISP/manifest-exposed.py" <<'PY'
 import re, sys
@@ -839,6 +874,16 @@ PY
     else
       ok "baseline profile: on AGP $agp keliver.hostBaselineProfile=false configures and merges (this host library version carries no profile, so there was nothing to remove)"
     fi
+    # A debug key that is not a key fails the BUILD too; without the file the debug build trusts the app's.
+    printf 'garbage\n' > "$H/src/debug/keliver/portal_ed25519.pub"
+    ( cd "$APP" && ./gradlew --console=plain -p host-android preDebugBuild > "$DISP/bad-debugkey.log" 2>&1 ); rc=$?
+    [ "$rc" != 0 ] && grep -q "src/debug/keliver/portal_ed25519.pub is not a 64-hex-digit Ed25519 public key" "$DISP/bad-debugkey.log" \
+      && ok "debug key: a malformed one fails the build, naming the file" || bad "debug key: a malformed one did not fail the build (rc=$rc)"
+    rm -rf "$H/src/debug/keliver"
+    ( cd "$APP" && ./gradlew --console=plain -p host-android generateDebugBuildConfig > "$DISP/no-debugkey.log" 2>&1 ); rc=$?
+    find "$H/build/generated/source/buildConfig/debug" -name BuildConfig.java -exec cat {} + > "$DISP/debug-buildconfig.txt"
+    [ "$rc" = 0 ] && grep -q "KELIVER_PUBLIC_KEY_HEX = \"$KEYHEX\"" "$DISP/debug-buildconfig.txt" && grep -q 'KELIVER_DEBUG_KEY = false' "$DISP/debug-buildconfig.txt" \
+      && ok "debug key: without the file a debug build trusts the app's key" || bad "debug key: the debug build without the file (rc=$rc)"
     # A key that is not a key fails the BUILD.
     printf 'garbage\n' > "$H/src/main/assets/keliver/portal_ed25519.pub"
     ( cd "$APP" && ./gradlew --console=plain -p host-android assembleDebug > "$DISP/assemble-badkey.log" 2>&1 ); rc=$?

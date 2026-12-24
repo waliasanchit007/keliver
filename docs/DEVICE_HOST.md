@@ -749,11 +749,22 @@ signing key off developers' machines:
   private half (`KELIVER_SIGNING_KEY_FILE`), with `--public-key-file <dir>/ed25519.pub`.
 - Scaffold the hosts with `--public-key-file <dir>/ed25519.pub`. An app already in a
   store moves to the new key by a rotation (`KEY_ROTATION.md`).
-- Such a host refuses your relay's bundles. For development, Android's debug build can
-  trust the store's key: put its `keys/ed25519.pub` in
-  `src/debug/assets/keliver/portal_ed25519.pub`, which replaces the file under
-  `src/main` in debug builds only. On iOS, set `PORTAL_PUBLIC_KEY_HEX` to it for the
-  time you work against the relay, and never commit that.
+- Such a host refuses your relay's bundles. For development, a debug build can trust the
+  store's PUBLIC key (`keys/ed25519.pub`, never `ed25519.priv`) instead, without touching
+  what a release embeds:
+  - Android: put it in `src/debug/keliver/portal_ed25519.pub` of the host module
+    (`host-android/`, or `keliver-host/` when embedded). The file is optional, outside
+    assets and not packaged; it is read and checked as the one under `src/main`, and
+    goes into `BuildConfig` of the `debug` build type only (of your app's build types
+    that fall back to `debug`, too, for the embedded module). A malformed one fails the
+    build.
+  - iOS: set `PORTAL_DEBUG_PUBLIC_KEY_HEX` in `HostConfig.kt` (empty by default). Only
+    a debug binary reads it (`Platform.isDebugBinary`); a release binary does not contain
+    it. A malformed one fails the build.
+
+  A debug build that uses it trusts that key INSTEAD of the app's (so it refuses
+  production bundles), with a cache and rollback floor of its own, and logs one line
+  saying so. Release builds are unchanged.
 
 **Rolling back** is therefore publishing again, never serving an older index:
 `keliver-publish --republish <v>` publishes v`<v>`'s unchanged modules as a new

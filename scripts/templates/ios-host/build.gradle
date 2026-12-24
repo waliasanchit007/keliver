@@ -52,6 +52,15 @@ def checkHostConfig = tasks.register('checkHostConfig') {
     if (next && next.equalsIgnoreCase(key)) {
       throw new GradleException("HostConfig.kt: PORTAL_NEXT_PUBLIC_KEY_HEX is PORTAL_PUBLIC_KEY_HEX again; it must be the NEXT key of a rotation, or empty.")
     }
+    // The development store's key, which only a debug binary trusts (docs/DEVICE_HOST.md); empty by default.
+    def debugKey = configValue('PORTAL_DEBUG_PUBLIC_KEY_HEX')
+    if (debugKey == null) {
+      throw new GradleException("HostConfig.kt has no PORTAL_DEBUG_PUBLIC_KEY_HEX line. Add " +
+        "`internal const val PORTAL_DEBUG_PUBLIC_KEY_HEX: String = \"\"` (empty: debug binaries trust this app's key).")
+    }
+    if (debugKey && !(debugKey ==~ /[0-9a-fA-F]{64}/)) {
+      throw new GradleException("HostConfig.kt: PORTAL_DEBUG_PUBLIC_KEY_HEX must be empty or a 64-hex-digit Ed25519 public key (the development store's keys/ed25519.pub).")
+    }
     if (server == null || !(server ==~ url)) {
       throw new GradleException("HostConfig.kt: BUNDLE_SERVER must be an http:// or https:// URL with no user@, query, fragment or '\$' (got '$server').")
     }

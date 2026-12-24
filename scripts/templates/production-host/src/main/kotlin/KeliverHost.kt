@@ -965,6 +965,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       return
     }
     trust as ProductionTrust.Verified
+    // Only a debug build's BuildConfig can hold that key (build.gradle).
+    if (BuildConfig.KELIVER_DEBUG_KEY && config.publicKeyHex == BuildConfig.KELIVER_PUBLIC_KEY_HEX) {
+      Log.w(TAG, "a debug build: it trusts the key in src/debug/keliver/portal_ed25519.pub, not this app's key")
+    }
     Log.d(TAG, "verifying manifests with portal-ed25519 ${trust.publicKeyHex.take(8)}…${trust.publicKeysHex.getOrNull(1)?.let { " and the next key ${it.take(8)}…" } ?: ""}; updates ${config.updates.name.lowercase().replace('_', '-')}")
     // Each key under its own name, and the first under portal-ed25519 too (W8,
     // BundleIndex.kt: trustedSignatures).

@@ -1589,9 +1589,18 @@ internal fun debugCheckForUpdateName(): String = "${NSBundle.mainBundle.bundleId
 /** The view controller your Xcode app shows (MainViewControllerKt.MainViewController()): Keliver's screen. */
 public fun MainViewController(): UIViewController = Keliver.viewController()
 
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
 private suspend fun startHost(): HostState {
+  // A debug binary with PORTAL_DEBUG_PUBLIC_KEY_HEX set trusts that key instead of the app's two.
+  // Nothing else reads it, so a release binary does not contain it.
+  val debugKey = if (kotlin.native.Platform.isDebugBinary) PORTAL_DEBUG_PUBLIC_KEY_HEX else ""
   // Decided BEFORE any fetch: no valid key, no network, no bundle.
-  val trust = decideProductionTrust(PORTAL_PUBLIC_KEY_HEX, PORTAL_NEXT_PUBLIC_KEY_HEX)
+  val trust = if (debugKey.isEmpty()) {
+    decideProductionTrust(PORTAL_PUBLIC_KEY_HEX, PORTAL_NEXT_PUBLIC_KEY_HEX)
+  } else {
+    log("a debug binary: it trusts PORTAL_DEBUG_PUBLIC_KEY_HEX (HostConfig.kt), not this app's key")
+    decideProductionTrust(debugKey)
+  }
   if (trust is ProductionTrust.Refused) {
     log("refusing to load: ${trust.message}")
     return HostState.Message("Refusing to load", trust.message)
