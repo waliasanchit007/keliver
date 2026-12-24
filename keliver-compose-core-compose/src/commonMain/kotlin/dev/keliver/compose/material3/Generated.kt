@@ -4291,10 +4291,6 @@ public fun Label(label: Any?, modifier: Any? = null, interactionSource: Any? = n
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `MaterialTheme` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun MaterialTheme(colorScheme: Any?, shapes: Any? = null, typography: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `ModalWideNavigationRail` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hideOnCollapse: Any? = null, collapsedShape: Any? = null, expandedShape: Any? = null, colors: Any? = null, header: Any? = null, expandedHeaderTopPadding: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, expandedProperties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
@@ -4302,10 +4298,6 @@ public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hi
 @Deprecated("Keliver: `PrimaryScrollableTabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PrimaryScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null, scrollState: Any? = null, containerColor: Any? = null, contentColor: Any? = null, edgePadding: Any? = null, indicator: Any? = null, divider: Any? = null, minTabWidth: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ProvideTextStyle` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4358,18 +4350,6 @@ public fun TriStateCheckbox(state: Any?, onClick: Any?, checkmarkStroke: Any?, o
 @Deprecated("Keliver: `VerticalDragHandle` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun VerticalDragHandle(modifier: Any? = null, sizes: Any? = null, colors: Any? = null, shapes: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `contentColorFor` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun contentColorFor(backgroundColor: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `darkColorScheme` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun darkColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `lightColorScheme` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun lightColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `minimumInteractiveComponentSize` (modifier in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -4431,11 +4411,6 @@ public val LocalAbsoluteTonalElevation: Any?
 @Deprecated("Keliver: `LocalMinimumInteractiveComponentEnforcement` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalMinimumInteractiveComponentEnforcement: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalMinimumInteractiveComponentSize` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalMinimumInteractiveComponentSize: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LocalRippleConfiguration` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)

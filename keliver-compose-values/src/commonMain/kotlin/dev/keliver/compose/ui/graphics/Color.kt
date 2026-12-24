@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.ui.graphics
 
@@ -22,6 +22,7 @@ import androidx.compose.runtime.Stable
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.ui.ThemeSnapshot
 import kotlin.jvm.JvmInline
 import kotlin.math.pow
@@ -92,7 +93,7 @@ public value class Color(public val value: ULong) {
    * The sRGB ARGB int the host's theme snapshot holds for this reference (a state read, so a recording that reads it is made again when
    * the theme changes), or null: not a reference, or a name the snapshot lacks. For the recorded draw members, which send literal colours.
    */
-  @dev.keliver.compose.wire.KeliverGeneratedApi
+  @KeliverGeneratedApi
   public fun themeArgbOrNull(): Int? {
     if (!isReference) return null
     scopeValue?.let { return it.themeArgbOrNull() ?: it.argb }

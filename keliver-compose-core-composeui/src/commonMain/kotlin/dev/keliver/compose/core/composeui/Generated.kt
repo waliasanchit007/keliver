@@ -284,6 +284,7 @@ import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.compose.core.widget.ExtraSharedTransitionLayout
 import dev.keliver.compose.core.widget.ExtraShimmer
 import dev.keliver.compose.core.widget.ExtraSlotPlaceholder
+import dev.keliver.compose.core.widget.ExtraThemeScope
 import dev.keliver.compose.core.widget.GenAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenAssistChip1
 import dev.keliver.compose.core.widget.GenBadge1
@@ -6317,6 +6318,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraSharedTransitionLayout(): ExtraSharedTransitionLayout<@Composable (Modifier) -> Unit> = ComposeUiExtraSharedTransitionLayout()
   override fun ExtraContentEpoch(): ExtraContentEpoch<@Composable (Modifier) -> Unit> = ComposeUiExtraContentEpoch()
   override fun ExtraEntrySection(): ExtraEntrySection<@Composable (Modifier) -> Unit> = ComposeUiExtraEntrySection()
+  override fun ExtraThemeScope(): ExtraThemeScope<@Composable (Modifier) -> Unit> = ComposeUiExtraThemeScope()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}

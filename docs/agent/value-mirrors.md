@@ -200,7 +200,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `CheckboxDefaults` — object
 - `ChipColors` — class
 - `ChipElevation` — class
-- `ColorScheme` — object
+- `ColorScheme` — class
 - `DatePickerColors` — class
 - `DatePickerDefaults` — object
 - `DatePickerFormatter` — class
@@ -212,6 +212,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `FilterChipDefaults` — object
 - `FloatingActionButtonDefaults` — object
 - `FloatingActionButtonElevation` — class
+- `HostProvidedValue` — class
 - `IconButtonColors` — class
 - `IconButtonDefaults` — object
 - `IconToggleButtonColors` — class
@@ -219,6 +220,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `ListItemColors` — class
 - `ListItemDefaults` — object
 - `LocalContentColor` — object
+- `LocalMinimumInteractiveComponentSize` — object
 - `LocalTextStyle` — object
 - `MaterialTheme` — object
 - `MenuDefaults` — object
@@ -244,7 +246,7 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `SegmentedButtonDefaults` — object
 - `SelectableChipColors` — class
 - `SelectableChipElevation` — class
-- `Shapes` — object
+- `Shapes` — class
 - `SliderColors` — class
 - `SliderDefaults` — object
 - `SnackbarDefaults` — object
@@ -261,11 +263,13 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 - `TooltipDefaults` — object
 - `TopAppBarColors` — class
 - `TopAppBarDefaults` — object
-- `Typography` — object
+- `Typography` — class
 - `WideNavigationRailColors` — class
 - `WideNavigationRailDefaults` — object
 - `WideNavigationRailItemDefaults` — object
 - `contentColorFor` — extension function on `ColorScheme`; function
+- `darkColorScheme` — function
+- `lightColorScheme` — function
 
 ### `import dev.keliver.compose.material3.carousel.*`
 

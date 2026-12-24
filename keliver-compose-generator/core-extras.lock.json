@@ -1,7 +1,7 @@
 {
   "group": "core-extras",
   "key": "extras",
-  "level": 8,
+  "level": 9,
   "widgets": {
     "500": {
       "name": "ExtraShimmer",
@@ -275,6 +275,66 @@
           "name": "content",
           "type": "",
           "since": 5,
+          "default": false
+        }
+      }
+    },
+    "511": {
+      "name": "ExtraThemeScope",
+      "since": 9,
+      "members": {
+        "property:1": {
+          "name": "materialTheme",
+          "type": "kotlin.Boolean",
+          "since": 9,
+          "default": true
+        },
+        "property:2": {
+          "name": "colorScheme",
+          "type": "dev.keliver.compose.material3.ColorScheme?",
+          "since": 9,
+          "default": true
+        },
+        "property:3": {
+          "name": "typography",
+          "type": "dev.keliver.compose.material3.Typography?",
+          "since": 9,
+          "default": true
+        },
+        "property:4": {
+          "name": "shapes",
+          "type": "dev.keliver.compose.material3.Shapes?",
+          "since": 9,
+          "default": true
+        },
+        "property:5": {
+          "name": "contentColor",
+          "type": "dev.keliver.compose.ui.graphics.Color?",
+          "since": 9,
+          "default": true
+        },
+        "property:6": {
+          "name": "textStyle",
+          "type": "dev.keliver.compose.ui.text.TextStyle?",
+          "since": 9,
+          "default": true
+        },
+        "property:7": {
+          "name": "textStyleMerges",
+          "type": "kotlin.Boolean",
+          "since": 9,
+          "default": true
+        },
+        "property:8": {
+          "name": "minimumInteractiveComponentSize",
+          "type": "dev.keliver.compose.ui.unit.Dp?",
+          "since": 9,
+          "default": true
+        },
+        "children:1": {
+          "name": "content",
+          "type": "",
+          "since": 9,
           "default": false
         }
       }
