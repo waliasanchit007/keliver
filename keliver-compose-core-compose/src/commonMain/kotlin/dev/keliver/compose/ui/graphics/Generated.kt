@@ -164,7 +164,7 @@ public fun prepareTransformationMatrix(matrix: Any?, pivotX: Any?, pivotY: Any?,
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberGraphicsLayer(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: takeOrElse is not in the generated API. Use `if (value.isSpecified) value else other`.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `takeOrElse { … }` is not in the generated API (K12). Use `if (value.isSpecified) value else other`.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.Color.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 

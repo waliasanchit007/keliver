@@ -2896,6 +2896,9 @@ public final class dev/keliver/calls/compose/ui/text/input/ImeOptions$Companion 
 	public final fun getDefault ()Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
 }
 
+public abstract interface annotation class dev/keliver/calls/compose/ui/text/input/KeliverGuestVisualTransformation : java/lang/annotation/Annotation {
+}
+
 public final class dev/keliver/calls/compose/ui/text/input/KeyboardCapitalization : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization$Companion;

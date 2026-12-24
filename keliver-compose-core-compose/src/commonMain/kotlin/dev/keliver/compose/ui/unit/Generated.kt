@@ -45,11 +45,11 @@ public fun Velocity(x: Any?, y: Any?): Nothing = throw UnsupportedOperationExcep
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: takeOrElse is not in the generated API. Use `if (value.isSpecified) value else other`.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `takeOrElse { … }` is not in the generated API (K12). Use `if (value.isSpecified) value else other`.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.Dp.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: takeOrElse is not in the generated API. Use `if (value.isSpecified) value else other`.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `takeOrElse { … }` is not in the generated API (K12). Use `if (value.isSpecified) value else other`.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.TextUnit.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 

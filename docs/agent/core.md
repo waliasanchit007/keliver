@@ -552,7 +552,7 @@ These names exist in the guest so that using one fails to compile with a message
 
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
-- `takeOrElse`: takeOrElse is not in the generated API. Use `if (value.isSpecified) value else other`.
+- `takeOrElse`: 'block': `takeOrElse { … }` is not in the generated API (K12). Use `if (value.isSpecified) value else other`.
 
 ### Parameter types that do not cross
 

@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-calls>
+open annotation class dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation : kotlin/Annotation { // dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation|null[0]
+    constructor <init>() // dev.keliver.calls.compose.ui.text.input/KeliverGuestVisualTransformation.<init>|<init>(){}[0]
+}
+
 open annotation class dev.keliver.calls.runtime/InternalCallApi : kotlin/Annotation { // dev.keliver.calls.runtime/InternalCallApi|null[0]
     constructor <init>() // dev.keliver.calls.runtime/InternalCallApi.<init>|<init>(){}[0]
 }
