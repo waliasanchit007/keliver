@@ -43,7 +43,13 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
  */
 public sealed interface InteractionSource
 
-/** Compose's `MutableInteractionSource`: one a widget or a modifier takes (see [InteractionSource]). */
+/**
+ * Compose's `MutableInteractionSource`: one a widget or a modifier takes (see [InteractionSource]).
+ *
+ * One source given to several elements joins their states **in the guest**: it is pressed while any of them is, as in Compose.
+ * On the host each element has its own source, so they do not draw each other's interactions as Compose's would: a `Switch`
+ * that shares its row's source does not grow its thumb while the row is pressed. Draw such a change from the state read here.
+ */
 public sealed interface MutableInteractionSource : InteractionSource
 
 /** The bits of a reported state: the same numbers the host sends. */
