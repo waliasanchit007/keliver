@@ -23,5 +23,4 @@ import androidx.compose.runtime.Composable
  * argument out of its call, so Compose's own default applies. A screen's `null` and a screen's own slot are the other two cases.
  */
 @KeliverGeneratedApi
-@Suppress("ktlint")
 public val HostDefaultSlot: @Composable () -> Unit = {}

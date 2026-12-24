@@ -51,11 +51,17 @@ import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageExplicit as Gu
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsDefaults as GuestSlotsDefaults
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsExplicit as GuestSlotsExplicit
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsFailing as GuestSlotsFailing
+import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithoutModel as GuestWithoutModel
+import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithoutModelFallbackNull as GuestWithoutModelFallbackNull
+import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithoutModelOwnFallback as GuestWithoutModelOwnFallback
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageDefaults as NativeDefaults
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageExplicit as NativeExplicit
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsDefaults as NativeSlotsDefaults
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsExplicit as NativeSlotsExplicit
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsFailing as NativeSlotsFailing
+import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithoutModel as NativeWithoutModel
+import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithoutModelFallbackNull as NativeWithoutModelFallbackNull
+import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithoutModelOwnFallback as NativeWithoutModelOwnFallback
 import dev.keliver.compose.core.composeui.ComposeUiKeliverComposeCoreWidgetFactory
 import dev.keliver.compose.core.composeui.ScopedChildren
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
@@ -114,9 +120,18 @@ class CoilSameSourceTest {
     Sample("AsyncImage(placeholder,error)#explicit", { NativeSlotsExplicit() }, { GuestSlotsExplicit() }),
     // The loader fails this model, so the error painter is drawn (the other samples load the fake image).
     Sample("AsyncImage(placeholder,error)#failing", { NativeSlotsFailing() }, { GuestSlotsFailing() }),
+    // MS4-08: without a model Coil asks no loader and draws the fallback: the error painter when it is left out, nothing for a null.
+    Sample("AsyncImage(placeholder,error)#no model", { NativeWithoutModel() }, { GuestWithoutModel() }),
+    Sample("AsyncImage(placeholder,error)#no model, fallback null", { NativeWithoutModelFallbackNull() }, { GuestWithoutModelFallbackNull() }),
+    Sample("AsyncImage(placeholder,error)#no model, own fallback", { NativeWithoutModelOwnFallback() }, { GuestWithoutModelOwnFallback() }),
   )
 
-  private fun expectedModelOf(id: String) = if (id.endsWith("#failing")) MISSING_MODEL else IMAGE_MODEL
+  /** The models the loader should see for [id]. */
+  private fun expectedModelsOf(id: String): Set<String> = when {
+    "#no model" in id -> emptySet()
+    id.endsWith("#failing") -> setOf(MISSING_MODEL)
+    else -> setOf(IMAGE_MODEL)
+  }
 
   @BeforeTest fun installFakeImageLoader() {
     SingletonImageLoader.setUnsafe(
@@ -137,7 +152,7 @@ class CoilSameSourceTest {
       // The request the loader saw: the same model, once or more, on both sides, and the sample's own (a guest that dropped or
       // mangled the URL would otherwise still match on a loader that answers anything).
       if (o.nativeRequests != o.guestRequests) problems += "$id: requests native ${o.nativeRequests}, guest ${o.guestRequests}"
-      if (o.nativeRequests.isEmpty() || o.nativeRequests.toSet() != setOf(expectedModelOf(id))) problems += "$id: the loader should see only ${expectedModelOf(id)}, saw ${o.nativeRequests}"
+      if (o.nativeRequests.toSet() != expectedModelsOf(id)) problems += "$id: the loader should see only ${expectedModelsOf(id)}, saw ${o.nativeRequests}"
       // The picture shows what the sample is about (a sample that draws only the background proves nothing).
       problems += shows(id, o.nativeColours)
       println("coil same-source: $id: ${o.pixels} differing pixels, description ${o.guestDescription}, requests ${o.guestRequests.toSet()}")
@@ -147,6 +162,9 @@ class CoilSameSourceTest {
 
   /** What the native picture of [id] must contain, in the fake's and the painters' own colours. */
   private fun shows(id: String, colours: Set<Color>): List<String> = when {
+    id.endsWith("#no model") -> listOfNotNull("$id: the fallback left out is the error painter, which is not drawn".takeIf { ERROR_COLOUR !in colours })
+    id.endsWith("fallback null") -> listOfNotNull("$id: something is drawn for a null fallback: $colours".takeIf { colours.size != 1 })
+    id.endsWith("own fallback") -> listOfNotNull("$id: the fallback's colour is not drawn alone".takeIf { FALLBACK_COLOUR !in colours || ERROR_COLOUR in colours })
     id.endsWith("#failing") -> listOfNotNull(
       "$id: the error painter's colour is not drawn".takeIf { ERROR_COLOUR !in colours },
       "$id: the fake image is drawn although the load failed".takeIf { RED in colours || GREEN in colours },
@@ -344,6 +362,7 @@ class CoilSameSourceTest {
     // The samples' ColorPainters (samples/{guest,native}/CoilSamples.kt).
     val PLACEHOLDER_COLOUR = Color(0xFF999999)
     val ERROR_COLOUR = Color(0xFFCC3333)
+    val FALLBACK_COLOUR = Color(0xFF3366CC)
 
     /**
      * Answers ONLY [IMAGE_MODEL], with one 60 x 40 bitmap, its left half [RED] and its right half [GREEN] (so
