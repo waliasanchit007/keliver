@@ -18,7 +18,6 @@ package dev.keliver.compose.core.composeui.baselines.native
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,7 +77,6 @@ fun AlignPanel(aligned: Boolean) {
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun FlowPanel(aligned: Boolean) {

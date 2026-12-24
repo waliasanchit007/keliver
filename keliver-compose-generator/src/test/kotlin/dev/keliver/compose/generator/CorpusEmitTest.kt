@@ -150,7 +150,8 @@ class CorpusEmitTest {
       // pass it (`colors = SwitchDefaults.colors(...)`, no longer its own default): partial to full: 284 full, 10 partial.
       // Brush crossing (core level 32): background(brush), border(width, brush) and scale(x, y) join, with a representative gradient: 287 full.
       // Window insets (core level 33, §46): the 18 inset modifiers join (full), and the widgets' `windowInsets` get a representative argument.
-      listOf(306, 10, 0, 20),
+      // Baselines (core level 34, §49): alignByBaseline, alignBy, two paddingFromBaseline and two paddingFrom join (full): 312.
+      listOf(312, 10, 0, 20),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

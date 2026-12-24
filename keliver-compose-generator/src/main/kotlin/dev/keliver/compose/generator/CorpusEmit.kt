@@ -449,6 +449,11 @@ class CorpusEmitter(
   private fun label(decl: DeclInfo): String = decl.spec.substringAfterLast('.').let { s -> ((decl.owner ?: decl.widgetReceiver?.simpleName)?.let { "$it." } ?: "") + decl.name + s.substringAfter('(', "").let { "($it" } }
     .replace("androidx.compose.", "")
 
+  /** Whether a call without the optional parameters fits [other] as well: the same name and parameters, optional ones of other types. */
+  private fun DeclInfo.twinOf(other: DeclInfo): Boolean = pkg == other.pkg && name == other.name && owner == other.owner && receiver == other.receiver &&
+    params.any { it.hasDefault } && params.size == other.params.size &&
+    params.zip(other.params).all { (a, b) -> a.name == b.name && a.hasDefault == b.hasDefault && (a.hasDefault || a.type == b.type) }
+
   /** The sample of [decl] with [params] as arguments; null with the reason when it cannot be written. */
   private fun write(decl: DeclInfo, mode: String, wanted: List<Classified>, extraImports: Set<String> = emptySet(), override: Map<String, Arg> = emptyMap()): Pair<Sample?, String> {
     val args = mutableListOf<Pair<String, Arg>>()
@@ -500,7 +505,10 @@ class CorpusEmitter(
       }
       val crossing = p.params.filter { it.kind != ParamKind.DROP }
       val required = crossing.filter { !it.param.hasDefault }
-      val (defaults, why) = write(decl, "defaults", required)
+      // Two overloads that differ in the type of their optional parameters only (`paddingFrom` in Dp and in TextUnit, §49): a call with
+      // the required ones alone fits both, in Compose too, so the defaults sample gives the first optional one.
+      val needed = if (generated.any { it.decl !== decl && it.decl.twinOf(decl) }) required + crossing.first { it.param.hasDefault } else required
+      val (defaults, why) = write(decl, "defaults", needed)
       if (defaults == null) {
         rows += Row(api, kind, Support.NONE, emptyList(), why)
         continue

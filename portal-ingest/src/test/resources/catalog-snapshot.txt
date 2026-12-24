@@ -153,6 +153,9 @@ core dev.keliver.compose.foundation.layout.Row#3
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.foundation.layout.RowScope.align#13
   alignment: vertical
+core dev.keliver.compose.foundation.layout.RowScope.alignBy#96
+  alignmentLine: horizontalAlignmentLine
+core dev.keliver.compose.foundation.layout.RowScope.alignByBaseline#95
 core dev.keliver.compose.foundation.layout.RowScope.weight#12
   weight: float (doc)
   fill: boolean = true (doc)
@@ -205,6 +208,20 @@ core dev.keliver.compose.foundation.layout.padding#3
   bottom: dp = 0.dp
 core dev.keliver.compose.foundation.layout.padding#4
   paddingValues: paddingValues
+core dev.keliver.compose.foundation.layout.paddingFrom#99
+  alignmentLine: alignmentLine (doc)
+  before: dp = Dp.Unspecified (doc)
+  after: dp = Dp.Unspecified (doc)
+core dev.keliver.compose.foundation.layout.paddingFrom#100
+  alignmentLine: alignmentLine (doc)
+  before: textUnit = TextUnit.Unspecified (doc)
+  after: textUnit = TextUnit.Unspecified (doc)
+core dev.keliver.compose.foundation.layout.paddingFromBaseline#97
+  top: dp = Dp.Unspecified
+  bottom: dp = Dp.Unspecified
+core dev.keliver.compose.foundation.layout.paddingFromBaseline#98
+  top: textUnit = TextUnit.Unspecified
+  bottom: textUnit = TextUnit.Unspecified
 core dev.keliver.compose.foundation.layout.requiredHeight#42
   height: dp
 core dev.keliver.compose.foundation.layout.requiredHeight#44

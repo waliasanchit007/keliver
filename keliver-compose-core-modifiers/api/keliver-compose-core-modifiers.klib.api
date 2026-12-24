@@ -555,6 +555,38 @@ abstract interface dev.keliver.compose.core.modifier/GenPadding4 : dev.keliver/M
         abstract fun <get-paddingValues>(): dev.keliver.compose.foundation.layout/PaddingValues // dev.keliver.compose.core.modifier/GenPadding4.paddingValues.<get-paddingValues>|<get-paddingValues>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenPaddingFrom1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenPaddingFrom1|null[0]
+    abstract val after // dev.keliver.compose.core.modifier/GenPaddingFrom1.after|{}after[0]
+        abstract fun <get-after>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenPaddingFrom1.after.<get-after>|<get-after>(){}[0]
+    abstract val alignmentLine // dev.keliver.compose.core.modifier/GenPaddingFrom1.alignmentLine|{}alignmentLine[0]
+        abstract fun <get-alignmentLine>(): dev.keliver.compose.wire/CallRecordWire // dev.keliver.compose.core.modifier/GenPaddingFrom1.alignmentLine.<get-alignmentLine>|<get-alignmentLine>(){}[0]
+    abstract val before // dev.keliver.compose.core.modifier/GenPaddingFrom1.before|{}before[0]
+        abstract fun <get-before>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenPaddingFrom1.before.<get-before>|<get-before>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenPaddingFrom2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenPaddingFrom2|null[0]
+    abstract val after // dev.keliver.compose.core.modifier/GenPaddingFrom2.after|{}after[0]
+        abstract fun <get-after>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.core.modifier/GenPaddingFrom2.after.<get-after>|<get-after>(){}[0]
+    abstract val alignmentLine // dev.keliver.compose.core.modifier/GenPaddingFrom2.alignmentLine|{}alignmentLine[0]
+        abstract fun <get-alignmentLine>(): dev.keliver.compose.wire/CallRecordWire // dev.keliver.compose.core.modifier/GenPaddingFrom2.alignmentLine.<get-alignmentLine>|<get-alignmentLine>(){}[0]
+    abstract val before // dev.keliver.compose.core.modifier/GenPaddingFrom2.before|{}before[0]
+        abstract fun <get-before>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.core.modifier/GenPaddingFrom2.before.<get-before>|<get-before>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenPaddingFromBaseline1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenPaddingFromBaseline1|null[0]
+    abstract val bottom // dev.keliver.compose.core.modifier/GenPaddingFromBaseline1.bottom|{}bottom[0]
+        abstract fun <get-bottom>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenPaddingFromBaseline1.bottom.<get-bottom>|<get-bottom>(){}[0]
+    abstract val top // dev.keliver.compose.core.modifier/GenPaddingFromBaseline1.top|{}top[0]
+        abstract fun <get-top>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenPaddingFromBaseline1.top.<get-top>|<get-top>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenPaddingFromBaseline2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenPaddingFromBaseline2|null[0]
+    abstract val bottom // dev.keliver.compose.core.modifier/GenPaddingFromBaseline2.bottom|{}bottom[0]
+        abstract fun <get-bottom>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.core.modifier/GenPaddingFromBaseline2.bottom.<get-bottom>|<get-bottom>(){}[0]
+    abstract val top // dev.keliver.compose.core.modifier/GenPaddingFromBaseline2.top|{}top[0]
+        abstract fun <get-top>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.core.modifier/GenPaddingFromBaseline2.top.<get-top>|<get-top>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenRequiredHeight1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredHeight1|null[0]
     abstract val height // dev.keliver.compose.core.modifier/GenRequiredHeight1.height|{}height[0]
         abstract fun <get-height>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredHeight1.height.<get-height>|<get-height>(){}[0]
@@ -621,6 +653,13 @@ abstract interface dev.keliver.compose.core.modifier/GenRowScopeAlign1 : dev.kel
     abstract val alignment // dev.keliver.compose.core.modifier/GenRowScopeAlign1.alignment|{}alignment[0]
         abstract fun <get-alignment>(): dev.keliver.compose.ui/Alignment.Vertical // dev.keliver.compose.core.modifier/GenRowScopeAlign1.alignment.<get-alignment>|<get-alignment>(){}[0]
 }
+
+abstract interface dev.keliver.compose.core.modifier/GenRowScopeAlignBy1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenRowScopeAlignBy1|null[0]
+    abstract val alignmentLine // dev.keliver.compose.core.modifier/GenRowScopeAlignBy1.alignmentLine|{}alignmentLine[0]
+        abstract fun <get-alignmentLine>(): dev.keliver.compose.wire/CallRecordWire // dev.keliver.compose.core.modifier/GenRowScopeAlignBy1.alignmentLine.<get-alignmentLine>|<get-alignmentLine>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRowScopeAlignByBaseline1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenRowScopeAlignByBaseline1|null[0]
 
 abstract interface dev.keliver.compose.core.modifier/GenRowScopeWeight1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenRowScopeWeight1|null[0]
     abstract val fill // dev.keliver.compose.core.modifier/GenRowScopeWeight1.fill|{}fill[0]

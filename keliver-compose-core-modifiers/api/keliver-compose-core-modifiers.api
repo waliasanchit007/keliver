@@ -389,6 +389,28 @@ public abstract interface class dev/keliver/compose/core/modifier/GenPadding4 : 
 	public abstract fun getPaddingValues ()Ldev/keliver/compose/foundation/layout/PaddingValues;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenPaddingFrom1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAfter-2cwfqtY ()F
+	public abstract fun getAlignmentLine ()Ldev/keliver/compose/wire/CallRecordWire;
+	public abstract fun getBefore-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenPaddingFrom2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAfter-AVA18sc ()J
+	public abstract fun getAlignmentLine ()Ldev/keliver/compose/wire/CallRecordWire;
+	public abstract fun getBefore-AVA18sc ()J
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenPaddingFromBaseline1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBottom-2cwfqtY ()F
+	public abstract fun getTop-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenPaddingFromBaseline2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBottom-AVA18sc ()J
+	public abstract fun getTop-AVA18sc ()J
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenRequiredHeight1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getHeight-2cwfqtY ()F
 }
@@ -437,6 +459,13 @@ public abstract interface class dev/keliver/compose/core/modifier/GenRotate1 : d
 
 public abstract interface class dev/keliver/compose/core/modifier/GenRowScopeAlign1 : dev/keliver/Modifier$ScopedElement {
 	public abstract fun getAlignment ()Ldev/keliver/compose/ui/Alignment$Vertical;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRowScopeAlignBy1 : dev/keliver/Modifier$ScopedElement {
+	public abstract fun getAlignmentLine ()Ldev/keliver/compose/wire/CallRecordWire;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRowScopeAlignByBaseline1 : dev/keliver/Modifier$ScopedElement {
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenRowScopeWeight1 : dev/keliver/Modifier$ScopedElement {

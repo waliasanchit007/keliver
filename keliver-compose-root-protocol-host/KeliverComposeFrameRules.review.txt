@@ -269,6 +269,8 @@ KeliverComposeCore: modifier OnVisibilityChanged
 KeliverComposeCore: modifier OnVisibilityChanged.minDurationMs: kotlin.Long
 KeliverComposeCore: modifier OnVisibilityChanged.minFractionVisible: kotlin.Float
 KeliverComposeCore: modifier Padding x4
+KeliverComposeCore: modifier PaddingFrom x2
+KeliverComposeCore: modifier PaddingFromBaseline x2
 KeliverComposeCore: modifier RequiredHeight x2
 KeliverComposeCore: modifier RequiredHeightIn
 KeliverComposeCore: modifier RequiredSize x2
@@ -277,6 +279,8 @@ KeliverComposeCore: modifier RequiredWidth x2
 KeliverComposeCore: modifier RequiredWidthIn
 KeliverComposeCore: modifier Rotate
 KeliverComposeCore: modifier RowScopeAlign
+KeliverComposeCore: modifier RowScopeAlignBy
+KeliverComposeCore: modifier RowScopeAlignByBaseline
 KeliverComposeCore: modifier RowScopeWeight
 KeliverComposeCore: modifier SafeContentPadding
 KeliverComposeCore: modifier SafeDrawingPadding

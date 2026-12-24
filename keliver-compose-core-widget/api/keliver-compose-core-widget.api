@@ -1726,6 +1726,10 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenPadding2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding2;)V
 	public abstract fun GenPadding3 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding3;)V
 	public abstract fun GenPadding4 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding4;)V
+	public abstract fun GenPaddingFrom1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPaddingFrom1;)V
+	public abstract fun GenPaddingFrom2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPaddingFrom2;)V
+	public abstract fun GenPaddingFromBaseline1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPaddingFromBaseline1;)V
+	public abstract fun GenPaddingFromBaseline2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPaddingFromBaseline2;)V
 	public abstract fun GenPermanentDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenPermanentDrawerSheet1;
 	public abstract fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
 	public abstract fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
