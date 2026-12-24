@@ -171,8 +171,7 @@ class GuestStateHostTest {
     }
   }
 
-  private inner class Session(name: String, dispatchers: TreehouseDispatchers, appScope: CoroutineScope) :
-    CodeSession<GuestService>(dispatchers, Publisher(name), appScope, GuestService(name)) {
+  private inner class Session(name: String, dispatchers: TreehouseDispatchers, appScope: CoroutineScope) : CodeSession<GuestService>(dispatchers, Publisher(name), appScope, GuestService(name)) {
     override val hostProtocol: HostProtocol get() = error("the guest sends no changes")
     override val guestProtocolVersion: RedwoodVersion get() = hostRedwoodVersion
 

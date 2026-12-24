@@ -41,6 +41,11 @@ public final class dev/keliver/treehouse/composeui/FrameHandOffKt {
 	public static final fun FrameHandOff (Ldev/keliver/treehouse/composeui/FrameHandOff;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/keliver/treehouse/composeui/GuestStateSaverKt {
+	public static final fun getLocalGuestStateOwner ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun rememberBroughtBack (Landroidx/compose/runtime/Composer;I)Z
+}
+
 public final class dev/keliver/treehouse/composeui/HandOffReason : java/lang/Enum {
 	public static final field Discarded Ldev/keliver/treehouse/composeui/HandOffReason;
 	public static final field FrameTimeout Ldev/keliver/treehouse/composeui/HandOffReason;

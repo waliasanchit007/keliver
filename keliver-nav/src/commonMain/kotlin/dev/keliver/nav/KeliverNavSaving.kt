@@ -107,18 +107,16 @@ internal fun <R : Any> navControllerSaver(
 @Composable
 internal fun <A> KindScreen(content: @Composable (A?) -> Unit, route: A?) {
   val registry = LocalSaveableStateRegistry.current
-  if (registry == null) {
-    content(route)
-    return
-  }
-  val placed = remember(registry) { PlacedStateRegistry(registry) }
-  // The place, in the form of a key: what Compose itself would save this call's state under.
-  CompositionLocalProvider(LocalSaveableStateRegistry provides placed.placeProbe) {
-    rememberSaveable { mutableIntStateOf(0) }
-  }
-  DisposableEffect(placed) {
-    val places = placed.register()
-    onDispose { places.unregister() }
+  val placed = remember(registry) { registry?.let { PlacedStateRegistry(it) } }
+  if (placed != null) {
+    // The place, in the form of a key: what Compose itself would save this call's state under.
+    CompositionLocalProvider(LocalSaveableStateRegistry provides placed.placeProbe) {
+      rememberSaveable { mutableIntStateOf(0) }
+    }
+    DisposableEffect(placed) {
+      val places = placed.register()
+      onDispose { places.unregister() }
+    }
   }
   CompositionLocalProvider(LocalSaveableStateRegistry provides placed) {
     content(route)
