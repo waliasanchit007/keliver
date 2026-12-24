@@ -16,7 +16,9 @@
 package @@PACKAGE@@
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -25,11 +27,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -68,6 +77,7 @@ import dev.keliver.treehouse.RecordingRules
 import dev.keliver.treehouse.RetainedNavigation
 import dev.keliver.treehouse.SchemaMismatch
 import dev.keliver.treehouse.StateSnapshot
+import dev.keliver.treehouse.StoredFrame
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.CachedFrameContent
@@ -77,6 +87,7 @@ import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.treehouse.composeui.readCachedFrameResult
 import dev.keliver.widget.WidgetSystem
 import kotlin.concurrent.Volatile
+import okio.ByteString.Companion.encodeUtf8
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -156,6 +167,8 @@ internal fun <A : AppService> KeliverTreehouseContent(
   modifier: Modifier,
   dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit>,
   backEnabled: Boolean,
+  /** The screen's encoded `KeliverRoute` (its first frame is its own, 5.1); the 0.5 line's screen passes it. */
+  route: String? = null,
 ) {
   val frames = if (HostFeatures.cachedFrames && backEnabled) KeliverCachedFrames.installed else null
   // NF5 B3b: the content on show tells its guest the app is in front or not and when the system warns about memory (a touch is
@@ -170,7 +183,7 @@ internal fun <A : AppService> KeliverTreehouseContent(
     if (frames == null) {
       LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
     } else {
-      CachedFirstFrame(frames, widgetSystem, modifier) { gate, observer, tap ->
+      CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
         LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
       }
     }
@@ -197,6 +210,9 @@ private fun KeliverHostSignals(signals: HostSignals) {
     lifecycle.addObserver(observer)
     onDispose { lifecycle.removeObserver(observer) }
   }
+  // iOS: UIKit's own enter-background and enter-foreground too (once per transition; appInFront sends only a change), so the guest
+  // learns of the background whichever lifecycle the hosted view controller reports. Nothing on Android.
+  PlatformAppBackground(onBackground = { signals.appInFront(false) }, onForeground = { signals.appInFront(true) })
   PlatformMemorySignals(signals)
 }
 
@@ -258,6 +274,17 @@ private fun <A : AppService> LiveTreehouseContent(
 /** This start's mode (`StartChoice.mode`, StartPolicy.kt), as the cached first frame's start table reads it (docs/SHOW_BEFORE_COMPUTE.md 2.8). */
 internal enum class FrameStartMode { CacheFirst, Parallel, NetworkFirst }
 
+/**
+ * `StartChoice.mode`'s [wireName][String] (StartPolicy.kt's `KeliverStartPolicy.wireName`) as the start table reads it; null for a name
+ * this table does not know, which is no frame (never a guess).
+ */
+internal fun frameStartModeOf(wireName: String): FrameStartMode? = when (wireName) {
+  "cache-first" -> FrameStartMode.CacheFirst
+  "parallel" -> FrameStartMode.Parallel
+  "network-first" -> FrameStartMode.NetworkFirst
+  else -> null
+}
+
 /** What the start's lookup has said (2.8): nothing yet, the cached release confirmed (`SHOW_CACHED`), another release named (`LOAD_NAMED`), or failed. */
 internal sealed interface FrameLookup {
   data object Pending : FrameLookup
@@ -301,6 +328,9 @@ internal fun frameCanShow(mode: FrameStartMode, lookup: FrameLookup, cached: Fra
   FrameStartMode.NetworkFirst -> lookup is FrameLookup.Pending || (lookup is FrameLookup.Named && lookup.manifestSha256 == cached.manifestSha256)
 }
 
+/** The app's own components' names by wire tag (key 100): empty here; the app-components scaffolder replaces this line with the app's. */
+internal fun appComponentNames(): Map<Int, String> = emptyMap()
+
 /**
  * The recorder's rules from the generated root's `KeliverComposeFrameRules` (docs/SHOW_BEFORE_COMPUTE.md, "The product
  * groups' rules"): core, coil, the values lock and icons-core, and the pickers and overlays groups the root includes.
@@ -329,6 +359,10 @@ internal fun lineRecordingRules(): RecordingRules = RecordingRules(
   textPathModifierProperties = Rules.textPathModifierProperties,
   reportEvents = Rules.reportEvents,
   reportModifierHandles = Rules.reportModifierHandles,
+  // The app's own components are not in the root's rules (their tags are the app's: key 100): `appComponentNames()`, which
+  // keliver-app-components.py fills from the app's lock files, names them in a debug skip line. Words only; nothing decides on them.
+  notReplayableWidgetNames = Rules.notReplayableWidgetNames + appComponentNames(),
+  notReplayableModifierNames = Rules.notReplayableModifierNames,
 )
 
 /**
@@ -352,13 +386,173 @@ internal class CachedFrameWiring(
   val rules: RecordingRules = lineRecordingRules(),
   /** Where the encode and the store write run: off the main thread (a tests' host passes `FrameWriteExecutor.Inline`). */
   val writer: FrameWriteExecutor = BackgroundWriter,
+  /** The clock of the hand-off's limits (monotonic milliseconds); a test injects its own. */
+  val nowMillis: () -> Long = frameMonotonicMillis(),
 ) {
+  /**
+   * The session counter: raised by [KeliverCachedFrames.session] BEFORE anything else it does (the store's deletion, the mode's clearing) whenever
+   * the account is first told or changes. A recorder captures it when it is made; it records and writes only while it is unchanged
+   * (the ready edge, the frame's capture, the writer, the store's own write), and a frame read under one value is not drawn under another.
+   * Any thread.
+   */
+  @Volatile var sessionEpoch: Long = 0
+    private set
+
+  /** The account is about to be told or changed: everything captured under the old value is another user's from here on. */
+  fun sessionChanging() {
+    sessionEpoch += 1
+  }
+
+  /**
+   * The one question the recorder, the store's write and the read of a frame ask: may something captured when the counter was [epoch]
+   * still be saved or shown? No once the user changed under a running guest ([KeliverCachedFrames.savedFramesOff]: until the guest starts
+   * again), and, as a second line, not if the counter moved since. Any thread.
+   */
+  fun frameAllowed(epoch: Long): Boolean = !KeliverCachedFrames.savedFramesOff && sessionEpoch == epoch
+
   /** This start's mode and what its lookup said; set by the host as they happen (main thread). */
   var startMode: FrameStartMode? by mutableStateOf(null)
   var lookup: FrameLookup by mutableStateOf(FrameLookup.Pending)
 
   /** What `codeLoadSuccess` loaded (the manifest it verified, not preferences): the recorder's key, and the frame's last check (2.8). */
   var loadedRelease: FrameRelease? by mutableStateOf(null)
+
+  /** The code of this start failed to load or crashed ([KeliverCachedFrames.loadFailed]): a frame goes, and today's unavailable shows (2.7). */
+  var stopped: Boolean by mutableStateOf(false)
+
+  /** The frame left the loading screen by its own limit or a mismatch: the screen of the running app draws no frame either (one frame per start). */
+  var endedWhileLoading: Boolean by mutableStateOf(false)
+
+  /**
+   * When the frame was first drawn in this start (monotonic milliseconds; null: not yet), so its limit (2.7) runs once from there across
+   * the loading screen and the running screen, never twice. Main thread.
+   */
+  var frameShownMillis: Long? = null
+    private set
+
+  /** "Loading…" was announced to screen readers in this start (the frame itself has no semantics): once per start, across both screens. */
+  var loadingAnnounced: Boolean = false
+
+  /**
+   * The frame's composition is committed (the loading screen's or the running screen's; called from a `SideEffect`, after the change is
+   * applied and before the draw): the first call of a start stamps the time and reports `shown`.
+   */
+  fun frameShown() = guarded("shown", Unit) {
+    if (frameShownMillis == null) {
+      frameShownMillis = nowMillis()
+      report("shown")
+    }
+  }
+
+  /** What is left of the one frame limit, from the frame's first draw (all of it before any frame was drawn). */
+  fun frameLimitLeftMillis(): Long {
+    val shown = frameShownMillis ?: return LINE_FRAME_LIMIT_MILLIS
+    return (LINE_FRAME_LIMIT_MILLIS - (nowMillis() - shown)).coerceAtLeast(0)
+  }
+
+  // Replaced, never changed in place: the host's start (any thread) clears it while a composition (main) fills it.
+  @Volatile private var storedFrames: Map<String, StoredFrame?> = emptyMap()
+
+  /**
+   * The stored frame of [route] for the cached release, read once per start (the loading screen and the running app's screen share it).
+   * A read that fails is no frame. Main thread.
+   */
+  fun storedFor(route: String?): StoredFrame? {
+    val name = route ?: ""
+    val epoch = sessionEpoch
+    if (!frameAllowed(epoch)) return null
+    if (storedFrames.containsKey(name)) return storedFrames[name]
+    val frame = guarded("read", null) {
+      val release = cachedRelease() ?: return@guarded null.also { report("miss:NoRelease") }
+      val key = keyFor(release).let { if (route == null) it else it.copy(route = route) }
+      when (val read = readCachedFrameResult(store, cacheName, key, StateSnapshot.Id(null))) {
+        is FrameRead.Hit -> read.frame.also { report("hit") }
+        is FrameRead.Miss -> null.also { report("miss:${read.reason}") }
+        null -> null
+      }
+    }
+    // The account changed while the store was read: that frame is the previous user's, and it is neither kept nor drawn.
+    if (!frameAllowed(epoch)) return null
+    storedFrames = storedFrames + (name to frame)
+    return frame
+  }
+
+  // The host's calls (KeliverCachedFrames forwards them; main thread). Each is guarded: a failure of any of them is today's start, never a
+  // frame that cannot be trusted: the start's mode is cleared, so no frame is drawn, and the live content records nothing it should not.
+
+  /** [cachedRelease], where the app's lookup of it failing is no frame (and today's start), never a crash in a composition. */
+  fun cachedReleaseOrNull(): FrameRelease? = guarded("release", null) { cachedRelease() }
+
+  /** The start's frame is over (shown and gone, or never to be): no frame for a screen opened later in the process (one frame per start). */
+  fun startOver() = guarded("over", Unit) { startMode = null }
+
+  /**
+   * The signed-in account changed (or the store failed to follow it): the frames already read into memory are another user's, this start's
+   * mode is cleared (no frame is drawn for the rest of it) and a frame on screen goes at once (its screen sees the mode go).
+   */
+  fun userChanged() = guarded("user", Unit) {
+    // Again, after the store followed: what was made while it did (under the counter [sessionChanging] left) is the old account's too.
+    sessionChanging()
+    startMode = null
+    storedFrames = emptyMap()
+    report("userChanged")
+  }
+
+  /** A start begins (`KeliverHost.start`): nothing of an earlier start's mode, lookup, release or frame carries over. */
+  fun beginStart() = guarded("begin", Unit) {
+    startMode = null
+    lookup = FrameLookup.Pending
+    loadedRelease = null
+    stopped = false
+    endedWhileLoading = false
+    frameShownMillis = null
+    loadingAnnounced = false
+    storedFrames = emptyMap()
+  }
+
+  /**
+   * `StartChoice.mode` ([modeWire] is its `wireName`), and whether crash rollback has a say in this start ([crashRollback]):
+   * a start that crash rollback decides never shows a frame, whatever its mode (the bundle it runs may be the one just set aside).
+   * [belowFloor]: the cached release is older than the rollback floor ([cachedBelowFloor]); the host refuses it (`codeLoadFailed`)
+   * moments later, but a frame of a rolled-back release is not shown even for that long.
+   */
+  fun startChosen(modeWire: String, crashRollback: Boolean, belowFloor: Boolean = false) = guarded("mode", Unit) {
+    startMode = if (crashRollback || belowFloor) null else frameStartModeOf(modeWire)
+  }
+
+  /** The lookup named the cached release (`SHOW_CACHED`), or `parallel`'s lookup failed (the cached release shows). */
+  fun lookupConfirmed() = guarded("lookup", Unit) { lookup = FrameLookup.Confirmed }
+
+  /** The lookup failed (and the cached release will show). */
+  fun lookupFailed() = guarded("lookup", Unit) { lookup = FrameLookup.Failed }
+
+  /** The lookup named a release ([manifestSha256]; null or empty: one that can match no frame). */
+  fun lookupNamed(manifestSha256: String?) = guarded("lookup", Unit) { lookup = FrameLookup.Named(manifestSha256 ?: "") }
+
+  /** `codeLoadSuccess`, for the app that shows: what it loaded, from the manifest it verified; null sha256 (none served): no identity, no frame. */
+  fun codeLoaded(sequence: Long?, manifestSha256: String?, moduleDigest: String) = guarded("loaded", Unit) {
+    loadedRelease = if (manifestSha256.isNullOrEmpty()) null else FrameRelease(sequence ?: 0, manifestSha256, moduleDigest)
+  }
+
+  /**
+   * `codeLoadSuccess` of a load from Zipline's cache, which reports no manifest URL and so records no sha256: the identity is the record's
+   * sha256 (what the cached bundle was filed under) with this manifest's own [sequence] and [moduleDigest]. A record that does not match what
+   * the cache really loaded therefore differs from the cached release, and the frame goes (2.8); no record is no identity.
+   */
+  fun codeLoadedFromCache(sequence: Long?, moduleDigest: String) = guarded("loaded", Unit) {
+    loadedRelease = cachedRelease()?.let { FrameRelease(sequence ?: 0, it.manifestSha256, moduleDigest) }
+  }
+
+  /** `codeLoadFailed` or a crash: the frame goes at once. */
+  fun loadFailed() = guarded("failed", Unit) { stopped = true }
+
+  private inline fun <T> guarded(what: String, fallback: T, body: () -> T): T = try {
+    body()
+  } catch (failure: Throwable) {
+    startMode = null
+    runCatching { report("failed:$what") }
+    fallback
+  }
 
   private companion object {
     val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -367,23 +561,72 @@ internal class CachedFrameWiring(
 }
 
 /**
- * The app's installation of the cached first frame (NF5 A5), one per process, from the host's own start code (HostApp.kt);
- * docs/DEVICE_HOST.md has the snippet. [session] is the app's login state: call it at every start and on every login or logout,
- * together with `discardPrefetched()` (decision 3). Until one of [install]'s `accounts` modes has opened the store, it refuses
- * every read and write (fail closed, 2.9).
+ * The cached first frame's one object in a host, installed once per process by the host itself when [HostFeatures.cachedFrames] is
+ * on (`KeliverHost.create`, `Keliver.shared`): the app author writes none of it. [session] is the app's login state, reached through
+ * `KeliverHost.session(id)` (Android) and `Keliver.shared.session(id:)` (iOS), which replace `discardPrefetched()` (decision 3): call
+ * it at every start and on every login or logout. Until one of [install]'s `accounts` modes has opened the store, it refuses every read
+ * and write (fail closed, 2.9). The hooks below are the host's own calls (`KeliverHost.start`, `codeLoadSuccess`, ...); every one is a
+ * no-op while nothing is installed, and a failure inside one is today's start (no frame), never a wrong screen.
  */
 internal object KeliverCachedFrames {
   @Volatile var installed: CachedFrameWiring? = null
     private set
 
-  fun install(wiring: CachedFrameWiring, accounts: FrameAccounts) {
-    wiring.store.open(accounts)
+  fun install(wiring: CachedFrameWiring, accounts: FrameAccounts, open: (FrameStore, FrameAccounts) -> Unit = { store, mode -> store.open(mode) }) {
+    open(wiring.store, accounts)
     installed = wiring
   }
 
-  /** The signed-in account (null: signed out). Frames of any other session are deleted before this returns. */
-  fun session(id: String?) {
-    installed?.store?.session(id)
+  /** Forgets the installed wiring: for tests that install one per case (a host installs once per process). */
+  fun uninstall() {
+    installed = null
+    sessionSeen = false
+    sessionId = null
+    guestStarted = false
+    savedFramesOff = false
+  }
+
+  // The account the host was last told of (hosts call [session] under their own lock).
+  @Volatile private var sessionSeen = false
+  @Volatile private var sessionId: String? = null
+
+  // THE RULE: once the user changes under a guest this process started, nothing is recorded or shown from a saved frame until the guest
+  // starts again ([beginStart]: the next process start, or a start() that makes a new guest). The guest's memory may hold the old user's
+  // data, and no window is small enough to close one by one.
+  @Volatile private var guestStarted = false
+
+  /** True from such a change until the next [beginStart] ([CachedFrameWiring.frameAllowed]). */
+  @Volatile var savedFramesOff = false
+    private set
+
+  /**
+   * The host's `session(id)` (the signed-in account; null: signed out; [store]: the host's store when no wiring is installed yet, null while
+   * the switch is off, when nothing is touched). Frames of any other session are deleted before this returns; a CHANGE of account also
+   * clears the frames already read into memory and this start's mode, and a frame on screen goes at once. A failure of the store
+   * does the same (fail closed) and is reported, never thrown. Returns whether the host must drop its prefetched responses: on the
+   * first call of the process too (a response fetched before the host knew who was signed in may be another user's), and on every change.
+   */
+  fun session(id: String?, store: FrameStore? = null, follow: (FrameStore, String?) -> Unit = { target, account -> target.session(account) }): Boolean {
+    val seen = sessionSeen
+    val changed = seen && sessionId != id
+    val wiring = installed
+    // A change under a running guest, and also a first call after the guest started (whose it was is not known): the flag first,
+    // before the store is asked to follow or does any file work, then the counter. A first call before the guest starts changes nothing.
+    val underGuest = guestStarted && (changed || !seen)
+    if (underGuest) savedFramesOff = true
+    if (!seen || changed) wiring?.sessionChanging()
+    sessionSeen = true
+    sessionId = id
+    // Before the store's file work, so a frame on screen goes at once ([CachedFrameWiring.userChanged] again after it).
+    if (changed || underGuest) wiring?.startMode = null
+    try {
+      (wiring?.store ?: store)?.let { follow(it, id) }
+      if (changed || underGuest) wiring?.userChanged()
+    } catch (failure: Throwable) {
+      runCatching { wiring?.userChanged() }
+      runCatching { wiring?.report("failed:session") }
+    }
+    return !seen || changed
   }
 
   /** The app changed data on a native screen (D12): the frames of [route] go. */
@@ -391,7 +634,225 @@ internal object KeliverCachedFrames {
     val wiring = installed ?: return
     wiring.store.clearRoute(wiring.cacheName, route)
   }
+
+  /** `KeliverHost.start()` begins a start: a new guest, so what the last one's user change switched off is on again. */
+  fun beginStart() {
+    guestStarted = true
+    savedFramesOff = false
+    installed?.beginStart()
+  }
+
+  /** The start table's decision (`StartChoice.mode.wireName`; [crashRollback]: crash rollback has a say in this start). */
+  fun startChosen(modeWire: String, crashRollback: Boolean, belowFloor: Boolean = false) {
+    installed?.startChosen(modeWire, crashRollback, belowFloor)
+  }
+
+  fun lookupConfirmed() {
+    installed?.lookupConfirmed()
+  }
+
+  fun lookupFailed() {
+    installed?.lookupFailed()
+  }
+
+  fun lookupNamed(manifestSha256: String?) {
+    installed?.lookupNamed(manifestSha256)
+  }
+
+  /** The release the app that SHOWS loaded (`codeLoadSuccess`, with the sha256 of the manifest bytes Zipline verified). */
+  fun codeLoaded(sequence: Long?, manifestSha256: String?, moduleDigest: String) {
+    installed?.codeLoaded(sequence, manifestSha256, moduleDigest)
+  }
+
+  fun codeLoadedFromCache(sequence: Long?, moduleDigest: String) {
+    installed?.codeLoadedFromCache(sequence, moduleDigest)
+  }
+
+  /** The code failed to load, or crashed. */
+  fun loadFailed() {
+    installed?.loadFailed()
+  }
 }
+
+/**
+ * Who knows the signed-in account (`FrameAccounts`): `HOST`, the safe default. The store refuses every read and write until the app's code
+ * calls `KeliverHost.session(id)` (Android) or `Keliver.shared.session(id:)` (iOS), so an app that never does gets no frames. An app with no
+ * accounts changes this to `FrameAccounts.NONE` (one line, here); then nothing is called.
+ */
+internal val LINE_FRAME_ACCOUNTS: FrameAccounts = FrameAccounts.HOST
+
+/**
+ * The cached release's identity as the host's last-good record names it (written at a network load, H0): null when it records no manifest
+ * sha256 or module digest (no identity, no frame); a manifest with no sequence is 0, as [CachedFrameWiring.codeLoaded] files it.
+ */
+internal fun recordedFrameRelease(manifestSha256: String?, sequence: Long?, moduleDigest: String?): FrameRelease? =
+  if (manifestSha256.isNullOrEmpty() || moduleDigest.isNullOrEmpty()) null else FrameRelease(sequence ?: 0, manifestSha256, moduleDigest)
+
+/**
+ * The host's one call to install the cached first frame (once per process; Android: `KeliverHost.run`, iOS: the start's setup). A no-op
+ * when [HostFeatures.cachedFrames] is off, when no [store] could be made, or when one is already installed; a failure inside is no
+ * frame (reported as `failed:install`), never a failed start. The key's route part is the screen's ([CachedFirstFrame]); its
+ * variant is empty (an app with a guest-held theme or language names it in the guest, 5.1: not wired here).
+ */
+internal fun installCachedFrames(
+  store: FrameStore?,
+  cacheName: String,
+  engine: String,
+  configuration: () -> String,
+  cachedRelease: () -> FrameRelease?,
+  contentVisible: () -> Boolean,
+  report: (String) -> Unit,
+  /** The off switch ([HostFeatures.cachedFrames]); a test passes its own. */
+  enabled: Boolean = HostFeatures.cachedFrames,
+  /** [LINE_FRAME_ACCOUNTS]; a test passes its own. */
+  accounts: FrameAccounts = LINE_FRAME_ACCOUNTS,
+  /** Opens the store; a test passes one that fails. */
+  open: (FrameStore, FrameAccounts) -> Unit = { target, mode -> target.open(mode) },
+) {
+  if (!enabled || store == null || KeliverCachedFrames.installed != null) return
+  try {
+    KeliverCachedFrames.install(
+      CachedFrameWiring(
+        store = store,
+        cacheName = cacheName,
+        keyFor = { FrameKey(it, engine, LINE_WIDGET_VERSION, LINE_SCHEMA_HASH, "", configuration(), "") },
+        cachedRelease = cachedRelease,
+        contentVisible = contentVisible,
+        report = report,
+      ),
+      accounts,
+      open,
+    )
+  } catch (failure: Throwable) {
+    runCatching { report("failed:install") }
+  }
+}
+
+/** What a screen reader hears while the frame is up: today's loading screen's own text (the frame has no semantics, and the live tree beneath it none either). */
+internal const val LOADING_ANNOUNCEMENT = "Loading…"
+
+/**
+ * "Loading…" for TalkBack and VoiceOver while a cached frame is up, once per start (the frame is dead and silent, so a person who cannot see
+ * it would hear nothing for up to 5 s): a one-point polite live region. Nothing is drawn, and nothing takes a touch.
+ */
+@Composable
+private fun FrameLoadingAnnouncement(wiring: CachedFrameWiring) {
+  val announce = remember(wiring) { !wiring.loadingAnnounced.also { wiring.loadingAnnounced = true } }
+  if (announce) {
+    Box(
+      Modifier.size(1.dp).semantics {
+        liveRegion = LiveRegionMode.Polite
+        contentDescription = LOADING_ANNOUNCEMENT
+      },
+    )
+  }
+}
+
+/** The frame's one limit after its first draw (2.7); equal to the hand-off's own default, which the library keeps internal (a test pins the two together). */
+internal const val LINE_FRAME_LIMIT_MILLIS: Long = 5_000
+
+/** The key's widget version: the line's widget system. */
+internal const val LINE_WIDGET_VERSION = "0.5.0"
+
+/**
+ * The key's schema part (5.1): a digest of the generated root's frame rules, which derive from the schemas' tag locks, so a release
+ * whose widgets or properties changed in any way a frame could show never reads a frame an older host wrote.
+ */
+internal val LINE_SCHEMA_HASH: String by lazy {
+  listOf(
+    Rules.replayableWidgets, Rules.replayableModifiers, Rules.atOriginWidgets, Rules.atOriginModifiers,
+    Rules.blockingWidgetProperties, Rules.blockingModifierProperties, Rules.textWidgetProperties, Rules.textModifierProperties,
+    Rules.neverCachedWidgetProperties, Rules.neverCachedModifierProperties, Rules.urlWidgetProperties, Rules.urlModifierProperties,
+    Rules.positionKeyWidgetProperties, Rules.positionKeyModifierProperties, Rules.knownWidgetProperties, Rules.knownModifierProperties,
+    Rules.textPathWidgetProperties, Rules.textPathModifierProperties, Rules.reportEvents, Rules.reportModifierHandles,
+  ).joinToString("|").encodeUtf8().sha256().hex()
+}
+
+/**
+ * Whether the cached release (its recorded [sequence]; none recorded is 0, as the frame's identity files it) is below the rollback [floor],
+ * so the host will refuse it. An unreadable floor is `Long.MAX_VALUE` (refuse all): below.
+ */
+internal fun cachedBelowFloor(sequence: Long?, floor: Long): Boolean = (sequence ?: 0) < floor
+
+/**
+ * The key's locale part from the configuration's locales and the process default: one when they agree, both when they differ (a per-app
+ * language that only one of them carries is another key, never the old language's frame).
+ */
+internal fun frameLocaleKey(configured: String, process: String): String = if (configured == process) configured else "$configured|$process"
+
+/** A monotonic clock in milliseconds from now: the wiring's default [CachedFrameWiring.nowMillis] (a test passes its own). */
+internal fun frameMonotonicMillis(): () -> Long {
+  val origin = TimeSource.Monotonic.markNow()
+  return { origin.elapsedNow().inWholeMilliseconds }
+}
+
+/**
+ * The cached first frame on the host's loading screen (NF5 A5; the host calls this where it shows `Loading`): drawn alone, before the
+ * host's state is `Running`, when the start table allows it ([frameMayShow]: `parallel` shows it at once, while the lookup runs;
+ * `cache-first` and a named lookup under `network-first` are `Running` already, and draw it in [CachedFirstFrame]). It is dead: no
+ * touch, no focus, no semantics (the hand-off's own cover), so no input goes to a frame whose widgets have no code behind them. It
+ * leaves for [fallback] (today's loading screen) at its limit, when the lookup names another release, when the code failed, and
+ * whenever a step failed ([CachedFrameWiring.startMode] cleared). With no frame, [fallback] is all there is.
+ */
+@Composable
+internal fun KeliverLoadingFrame(
+  widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
+  route: String?,
+  fallback: @Composable () -> Unit,
+) = LoadingFrameOf(if (HostFeatures.cachedFrames) KeliverCachedFrames.installed else null, widgetSystem, route, fallback)
+
+/** [KeliverLoadingFrame] over a given wiring (null: none installed, or the switch is off): the host tests' seam. */
+@Composable
+internal fun LoadingFrameOf(
+  wiring: CachedFrameWiring?,
+  widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
+  route: String?,
+  fallback: @Composable () -> Unit,
+) {
+  if (wiring == null) return fallback()
+  val mode = wiring.startMode
+  val lookup = wiring.lookup
+  val stopped = wiring.stopped
+  val ended = wiring.endedWhileLoading
+  val epoch = remember(wiring, mode) { wiring.sessionEpoch }
+  val cached = remember(wiring, mode) { if (mode == null) null else wiring.cachedReleaseOrNull() }
+  val stored = remember(wiring, mode, route) { if (mode == null || cached == null) null else wiring.storedFor(route) }
+  if (mode == null || cached == null || stored == null || stopped || ended || !wiring.frameAllowed(epoch) || !frameMayShow(mode, lookup, cached, cached)) return fallback()
+  val state = remember(wiring) {
+    FrameHandOff(
+      nowMillis = wiring.nowMillis,
+      frameLimitMillis = wiring.frameLimitLeftMillis(),
+      onHandOff = {
+        wiring.report("loadingHandOff:${it.name}")
+        wiring.endedWhileLoading = true
+      },
+    )
+  }
+  FrameHandOff(
+    state = state,
+    frame = {
+      SideEffect { wiring.frameShown() }
+      FrameLoadingAnnouncement(wiring)
+      CachedFrameContent(
+        frame = stored,
+        widgetSystem = widgetSystem,
+        hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
+        guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
+        modifier = Modifier.drawnWhileAllowed(wiring, epoch),
+        handOff = state,
+      )
+    },
+    live = { fallback() },
+    modifier = Modifier.fillMaxSize(),
+  )
+}
+
+/**
+ * The saved frame, filling its place, and drawn only while [CachedFrameWiring.frameAllowed]: asked again in the draw pass, so a user
+ * change between the composition that put the frame up and its draw (from any thread) shows nothing of it.
+ */
+private fun Modifier.drawnWhileAllowed(wiring: CachedFrameWiring, epoch: Long): Modifier =
+  fillMaxSize().drawWithContent { if (wiring.frameAllowed(epoch)) drawContent() }
 
 /**
  * The content on show under a cached frame (NF5 A5): the A6 arm's wiring, as the template builds it. The stored frame is read
@@ -399,84 +860,106 @@ internal object KeliverCachedFrames {
  * [FrameRecorder] (the generated rules) stores the next start's frame at its `ready` edge. A launch with no stored frame composes
  * the live content alone (A4b's 2c), still recording; so does a start whose [CachedFrameWiring.startMode] is not set or whose table has ruled the
  * frame out ([frameCanShow]), and nothing is recorded until [CachedFrameWiring.loadedRelease] is set. The frame goes at `ready`, at a limit, on a crash, when the lookup names
- * another release under `parallel` (option (c)) and when `codeLoadSuccess` loaded another release than the frame's.
+ * another release under `parallel` (option (c)), when `codeLoadSuccess` loaded another release than the frame's and when the code failed.
+ * [route] is the screen's encoded `KeliverRoute` (its frame is its own: the key's route part); null: the key as [CachedFrameWiring.keyFor] gives it.
+ * A frame the loading screen ([KeliverLoadingFrame]) already showed counts its time there against the same limit, and one that already left it is not drawn again.
  */
 @Composable
 internal fun CachedFirstFrame(
   wiring: CachedFrameWiring,
   widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
   modifier: Modifier,
+  route: String? = null,
   live: @Composable (backEnabled: Boolean, observer: FrameObserver, tap: FrameTap) -> Unit,
 ) {
-  val late = remember(wiring) { LateHostedWidgets() }
-  val recorder = remember(wiring) {
+  // The recorder follows the route (a re-delivered deep link changes it): a frame is filed under the route of the screen that drew it.
+  val late = remember(wiring, route) { LateHostedWidgets() }
+  // The account this screen's recorder and frame belong to: captured with them, before anything is read or recorded.
+  val epoch = remember(wiring, route) { wiring.sessionEpoch }
+  val recorder = remember(wiring, route) {
     FrameRecorder(
+      sessionCurrent = { wiring.frameAllowed(epoch) },
       rules = wiring.rules,
       store = wiring.store,
       cacheName = wiring.cacheName,
       // The release of the code that drew the frame (2.8): what `codeLoadSuccess` loaded. Never the cached one's (a newer release's
       // frame filed under the older identity): until `loadedRelease` is set nothing is recorded (the gate below), so the fallback is unreachable.
-      key = { wiring.keyFor(wiring.loadedRelease ?: FrameRelease(0, "", "")) },
+      key = { wiring.keyFor(wiring.loadedRelease ?: FrameRelease(0, "", "")).let { if (route == null) it else it.copy(route = route) } },
       widgets = late,
       entryPolicy = HiddenEntryPolicy.NothingHidden,
       navigation = RetainedNavigation.NeverNavigated,
-      contentVisible = { wiring.loadedRelease != null && wiring.contentVisible() },
+      contentVisible = { wiring.loadedRelease != null && !wiring.stopped && wiring.contentVisible() },
       writer = wiring.writer,
       listener = object : FrameRecorderListener {
         override fun written(bytes: Int) = wiring.report("written:$bytes")
 
-        override fun writeSkipped(reason: String) = wiring.report("skipped:$reason")
+        // The skip line is a Debug host's log line (the host's `report` is `Log.d` under `BuildConfig.DEBUG`): the widget in words, after the fixed word.
+        override fun writeSkipped(reason: String) = wiring.report("skipped:${wiring.rules.describeSkip(reason)}")
       },
     )
   }
   val recordingTap = remember(recorder) { RecordingFrameTap(recorder, late) }
   // The frame, read once per start: the release the cached bundle was recorded as names its key (2.8, "No identity recorded means no frame").
-  val stored = remember(wiring) {
-    val release = wiring.cachedRelease() ?: return@remember null.also { wiring.report("miss:NoRelease") }
-    when (val read = readCachedFrameResult(wiring.store, wiring.cacheName, wiring.keyFor(release), StateSnapshot.Id(null))) {
-      is FrameRead.Hit -> read.frame.also { wiring.report("hit") }
-      is FrameRead.Miss -> null.also { wiring.report("miss:${read.reason}") }
-      null -> null
-    }
-  }
+  val stored = remember(wiring, route) { wiring.storedFor(route) }
   // Decided once per start (a hand-off that began later would recompose the live content): no frame, or the start table cannot allow
-  // the frame (no mode yet: every start until the host sets `startMode`; or a table that has already ruled it out) is no hand-off.
+  // the frame (no mode yet: every start until the host sets `startMode`; or a table that has already ruled it out), or the loading screen
+  // already ended it, is no hand-off.
   val handOff = remember(wiring, stored) {
-    stored != null && wiring.startMode != null && frameCanShow(wiring.startMode!!, wiring.lookup, wiring.cachedRelease())
+    stored != null && !wiring.stopped && !wiring.endedWhileLoading && wiring.startMode != null &&
+      frameCanShow(wiring.startMode!!, wiring.lookup, wiring.cachedReleaseOrNull())
   }
   if (!handOff || stored == null) {
+    // One frame per start: this screen was the start's, and it has none (or the table ruled it out): a screen opened later gets none.
+    SideEffect { wiring.startOver() }
     // The live content alone (A4b's 2c), recording: nothing is hidden and every tap reaches it.
     live(true, recorder, recordingTap)
     return
   }
   val state = remember(wiring) {
-    val origin = TimeSource.Monotonic.markNow()
-    FrameHandOff(nowMillis = { origin.elapsedNow().inWholeMilliseconds }, onHandOff = { wiring.report("handOff:${it.name}") })
+    FrameHandOff(
+      nowMillis = wiring.nowMillis,
+      frameLimitMillis = wiring.frameLimitLeftMillis(),
+      onHandOff = {
+        wiring.report("handOff:${it.name}")
+        wiring.startOver() // one frame per start
+      },
+    )
   }
-  val tap = remember(state) { CompositeFrameTap(recordingTap, state) }
+  val tap = remember(state, recordingTap) { CompositeFrameTap(recordingTap, state) }
   val mode = wiring.startMode
   val lookup = wiring.lookup
-  val cached = wiring.cachedRelease()
+  val cached = wiring.cachedReleaseOrNull()
   val frameRelease = remember(wiring) { cached }
   // Option (c): a lookup that names another release drops the frame in the frame it arrives (nothing of that release is drawn while it is up).
   LaunchedEffect(lookup, mode) {
     if (mode == FrameStartMode.Parallel && lookup is FrameLookup.Named) state.releaseMismatch()
+  }
+  // The mode went (the account changed, or a step failed): no frame may stay up, a frame on screen goes at once.
+  LaunchedEffect(mode) {
+    if (mode == null) state.discarded()
   }
   // codeLoadSuccess: the loaded release is not the frame's (a lost record, a pinned manifest): the frame goes (2.8).
   val loaded = wiring.loadedRelease
   LaunchedEffect(loaded) {
     if (loaded != null && frameRelease != null && loaded != frameRelease) state.releaseMismatch()
   }
+  // The code failed to load or crashed: the frame goes, and today's unavailable shows (2.7).
+  val stopped = wiring.stopped
+  LaunchedEffect(stopped) {
+    if (stopped) state.guestStopped()
+  }
   FrameHandOff(
     state = state,
     frame = {
-      if (mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
+      if (wiring.frameAllowed(epoch) && mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
+        SideEffect { wiring.frameShown() }
+        FrameLoadingAnnouncement(wiring)
         CachedFrameContent(
           frame = stored,
           widgetSystem = widgetSystem,
           hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
-          guestVersion = RedwoodVersion("0.5.0"),
-          modifier = Modifier.fillMaxSize(),
+          guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
+          modifier = Modifier.drawnWhileAllowed(wiring, epoch),
           handOff = state,
         )
       }

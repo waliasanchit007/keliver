@@ -34,7 +34,9 @@ keliverAppComponents {
   }
 }
 EOF
-  printf '{}\n' > "$app/components/keliver-app.lock.json"
+  # The two locks, as far as the host's debug log reads them: the group's key (100) and one widget by its source name (tag 1).
+  printf '{ "group": "demo", "level": 1, "widgets": { "com.example.demo/StyledText(text:kotlin.String)": { "tag": 1, "name": "GenStyledText1" } } }\n' > "$app/components/keliver-app.lock.json"
+  printf '{ "group": "demo-root", "level": 1, "dependencies": { "com.example.demo.schema.DemoComponents": { "tag": 100, "since": 1 } } }\n' > "$app/components/keliver-app-root.lock.json"
   # The host renderers' module: consumable by both hosts (jvm() for the JVM and Android consumers, the iOS targets).
   printf "apply plugin: 'org.jetbrains.kotlin.multiplatform'\n\nkotlin {\n  jvm()\n  iosArm64()\n  iosSimulatorArm64()\n}\n" > "$app/composeui/build.gradle"
   printf 'apply plugin: '"'"'org.jetbrains.kotlin.multiplatform'"'"'\napply plugin: '"'"'dev.keliver.generator.protocol.host'"'"'\n\nredwoodSchema {\n  source = projects.rootSchema\n  type = '"'"'com.example.demo.root.DemoRoot'"'"'\n}\n' > "$app/root-protocol-host/build.gradle"

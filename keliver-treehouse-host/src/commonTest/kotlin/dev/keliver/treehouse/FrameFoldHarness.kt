@@ -115,17 +115,20 @@ fun testRecordingRules(
   textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
   reportEvents: Map<Int, Set<Int>> = emptyMap(),
   reportModifierHandles: Map<Int, Set<String>> = emptyMap(),
+  notReplayableWidgetNames: Map<Int, String> = emptyMap(),
+  notReplayableModifierNames: Map<Int, String> = emptyMap(),
 ): RecordingRules = RecordingRules(
   replayableWidgets, replayableModifiers, atOriginWidgets, atOriginModifiers,
   blockingWidgetProperties, blockingModifierProperties, textWidgetProperties, textModifierProperties,
   neverCachedWidgetProperties, neverCachedModifierProperties, urlWidgetProperties, urlModifierProperties,
   positionKeyWidgetProperties, positionKeyModifierProperties, knownWidgetProperties, knownModifierProperties,
   textPathWidgetProperties, textPathModifierProperties, reportEvents, reportModifierHandles,
+  notReplayableWidgetNames, notReplayableModifierNames,
 )
 
 /**
  * THE shared helper: [RecordingRules] from the root's generated `KeliverComposeFrameRules` (the product groups'
- * union), all 19 lists. A test that records frames uses this and never names the lists itself.
+ * union), every list. A test that records frames uses this and never names the lists itself.
  */
 fun productRecordingRules(): RecordingRules = RecordingRules(
   replayableWidgets = ProductFrameRules.replayableWidgets,
@@ -148,6 +151,8 @@ fun productRecordingRules(): RecordingRules = RecordingRules(
   textPathModifierProperties = ProductFrameRules.textPathModifierProperties,
   reportEvents = ProductFrameRules.reportEvents,
   reportModifierHandles = ProductFrameRules.reportModifierHandles,
+  notReplayableWidgetNames = ProductFrameRules.notReplayableWidgetNames,
+  notReplayableModifierNames = ProductFrameRules.notReplayableModifierNames,
 )
 
 /** A fold with nothing hidden and no measurement (each string keeps its own lines), said out loud. */

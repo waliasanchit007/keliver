@@ -300,6 +300,8 @@ class DefaultsMirror(
     val source = src.property(ownerFq, name) ?: return Member.Unsupported(ownerFq, name, "no source for $name")
     return when {
       source.composableGetter && type.fq in REFERENCE_TYPES && !type.nullable -> Member.Reference(ownerFq, name, type)
+      // §46: a window inset of the host (`TopAppBarDefaults.windowInsets`) is a value that names the member: the host reads Compose's own.
+      TypeMap.windowInsetsEnabled && type.fq == TypeMap.WINDOW_INSETS && !type.nullable -> Member.Reference(ownerFq, name, type, composable = source.composableGetter)
       // MS4-45c: a constant shape (`PullToRefreshDefaults.shape`) is a reference too: the host reads Compose's own member by name.
       !source.composableGetter && type.fq == "androidx.compose.ui.graphics.Shape" && !type.nullable -> Member.Reference(ownerFq, name, type, composable = false)
       !source.composableGetter && type.fq in SNAPSHOT_TYPES && !type.nullable ->

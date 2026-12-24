@@ -144,6 +144,8 @@ class CorpusEmitter(
           arg("{ item { $boxes }; item { $boxes } }", *boxesImports.toTypedArray())
         }
       }
+      // §46: a sheet's `contentWindowInsets` lambda returns insets, not content.
+      if (TypeMap.isInsetsLambda(t)) return arg("{ WindowInsets(0) }", "androidx.compose.foundation.layout.WindowInsets")
       if (t.composable) {
         // A content slot gets boxes (arrangement, alignment) and a Text (the content colour shows in it);
         // Scaffold's content takes its padding, so the bars' sizes show.
@@ -167,6 +169,11 @@ class CorpusEmitter(
       }
       if (t.functionReturn?.fq != "kotlin.Unit") return null
       return arg("${lambdaHead(t.functionParams.size)}}")
+    }
+    // §46: an explicit window inset (the modifiers' required one, and the explicit form of a widget's), so the corpus draws the described path
+    // as well as the host's default; the harness injects none, so native and guest agree on its size alone.
+    if (t.fq == TypeMap.WINDOW_INSETS) {
+      return arg("WindowInsets(4.dp, 2.dp, 4.dp, 2.dp)", TypeMap.WINDOW_INSETS, "androidx.compose.ui.unit.dp")
     }
     remotes[t.fq]?.let { return rememberRemote(t.fq) }
     // MS4-17: `TextFieldState` is a hand-written remote object: the guest has the same-named `rememberTextFieldState()`.
@@ -284,6 +291,11 @@ class CorpusEmitter(
         "androidx.compose.material.icons.filled.Info",
       )
       "androidx.compose.ui.graphics.ColorFilter" -> arg("ColorFilter.tint(Color(0xFF3366CC))", "androidx.compose.ui.graphics.ColorFilter", "androidx.compose.ui.graphics.Color")
+      "androidx.compose.ui.graphics.Brush" -> arg(
+        "Brush.horizontalGradient(listOf(Color(0xFF3366CC), Color(0xFFCC6633)))",
+        "androidx.compose.ui.graphics.Brush",
+        "androidx.compose.ui.graphics.Color",
+      )
       "androidx.compose.ui.semantics.Role" -> arg("Role.Button", "androidx.compose.ui.semantics.Role")
       "androidx.compose.foundation.layout.IntrinsicSize" -> arg("IntrinsicSize.Min", "androidx.compose.foundation.layout.IntrinsicSize")
       "androidx.compose.ui.state.ToggleableState" -> arg("ToggleableState.On", "androidx.compose.ui.state.ToggleableState")

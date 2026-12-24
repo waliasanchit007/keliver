@@ -171,6 +171,12 @@ public abstract interface class dev/keliver/compose/core/modifier/GenBackground1
 	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenBackground2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAlpha ()F
+	public abstract fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenBorder1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getColor-G4xQfSE ()J
 	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
@@ -182,11 +188,20 @@ public abstract interface class dev/keliver/compose/core/modifier/GenBorder2 : d
 	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenBorder3 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBrush ()Ldev/keliver/compose/ui/graphics/Brush;
+	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+	public abstract fun getWidth-2cwfqtY ()F
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeAlign1 : dev/keliver/Modifier$ScopedElement {
 	public abstract fun getAlignment ()Ldev/keliver/compose/ui/Alignment;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenBoxScopeMatchParentSize1 : dev/keliver/Modifier$ScopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenCaptionBarPadding1 : dev/keliver/Modifier$UnscopedElement {
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenCarouselItemScopeMaskBorder1 : dev/keliver/Modifier$ScopedElement {
@@ -216,9 +231,20 @@ public abstract interface class dev/keliver/compose/core/modifier/GenColumnScope
 	public abstract fun getWeight ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenConsumeWindowInsets1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getInsets ()Ldev/keliver/compose/foundation/layout/WindowInsets;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenConsumeWindowInsets2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getPaddingValues ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenDefaultMinSize1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getMinHeight-2cwfqtY ()F
 	public abstract fun getMinWidth-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenDisplayCutoutPadding1 : dev/keliver/Modifier$UnscopedElement {
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenFillMaxHeight1 : dev/keliver/Modifier$UnscopedElement {
@@ -262,6 +288,9 @@ public abstract interface class dev/keliver/compose/core/modifier/GenHorizontalS
 	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenImePadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyGridItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
 	public abstract fun getFadeInSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
 	public abstract fun getFadeInSpecIsDefault ()Z
@@ -299,6 +328,12 @@ public abstract interface class dev/keliver/compose/core/modifier/GenLazyStagger
 	public abstract fun getFadeOutSpecIsDefault ()Z
 	public abstract fun getPlacementSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
 	public abstract fun getPlacementSpecIsDefault ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenMandatorySystemGesturesPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenNavigationBarsPadding1 : dev/keliver/Modifier$UnscopedElement {
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenOffset1 : dev/keliver/Modifier$UnscopedElement {
@@ -409,8 +444,22 @@ public abstract interface class dev/keliver/compose/core/modifier/GenRowScopeWei
 	public abstract fun getWeight ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenSafeContentPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenSafeDrawingPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenSafeGesturesPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenScale1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getScale ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenScale2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getScaleX ()F
+	public abstract fun getScaleY ()F
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenSelectable1 : dev/keliver/Modifier$UnscopedElement {
@@ -449,6 +498,15 @@ public abstract interface class dev/keliver/compose/core/modifier/GenSizeIn1 : d
 	public abstract fun getMinWidth-2cwfqtY ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenStatusBarsPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenSystemBarsPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenSystemGesturesPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenToggleable1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getOnValueChange ()I
@@ -467,6 +525,9 @@ public abstract interface class dev/keliver/compose/core/modifier/GenVerticalScr
 	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenWaterfallPadding1 : dev/keliver/Modifier$UnscopedElement {
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenWidth1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getWidth-2cwfqtY ()F
 }
@@ -478,6 +539,26 @@ public abstract interface class dev/keliver/compose/core/modifier/GenWidth2 : de
 public abstract interface class dev/keliver/compose/core/modifier/GenWidthIn1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getMax-2cwfqtY ()F
 	public abstract fun getMin-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWindowInsetsBottomHeight1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getInsets ()Ldev/keliver/compose/foundation/layout/WindowInsets;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWindowInsetsEndWidth1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getInsets ()Ldev/keliver/compose/foundation/layout/WindowInsets;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWindowInsetsPadding1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getInsets ()Ldev/keliver/compose/foundation/layout/WindowInsets;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWindowInsetsStartWidth1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getInsets ()Ldev/keliver/compose/foundation/layout/WindowInsets;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWindowInsetsTopHeight1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getInsets ()Ldev/keliver/compose/foundation/layout/WindowInsets;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenWrapContentHeight1 : dev/keliver/Modifier$UnscopedElement {

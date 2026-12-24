@@ -15,7 +15,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.FrameCachePolicy
 import dev.keliver.compose.FrameContent
 import dev.keliver.compose.cachedFrame
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.asHostHttp
@@ -56,7 +56,7 @@ private object GuestStats : ThreewayGuestStats {
 private class ThreewayAppServiceImpl : ThreewayAppService {
   override val appLifecycle: StandardAppLifecycle = StandardAppLifecycle(
     // As shipped unless the run asks for a protocol experiment (ProtocolExperiments.kt).
-    protocolWidgetSystemFactory = ExperimentWidgetSystemFactory(KeliverComposeGateAProtocolWidgetSystemFactory) { experiments },
+    protocolWidgetSystemFactory = ExperimentWidgetSystemFactory(KeliverComposeProtocolWidgetSystemFactory) { experiments },
     json = Json,
     widgetVersion = 1U,
   )
@@ -73,12 +73,9 @@ private class ThreewayAppServiceImpl : ThreewayAppService {
         // `retain` (NF1): the list stays composed under the detail (RetainedStack.kt); `retainhost`:
         // the same in the host's retained container, whose system back the host shows itself.
         // `prepared` (NF3): keliver-nav's prepared stack; with `press`, the host's press signal too.
-        // `r1prep` (NF5 R1): the next open's detail prepared in the host's container (RevealStack.kt);
-        // the host's `reveal` and `idlemeasure` act on it, and the guest ignores them.
         // `b1` (NF5 B1's A12 kit): a shell or the detail composed hidden on the host's command (B1Kit.kt).
         val stack = when {
           "b1" in experiments -> B1KitStack
-          "r1prep" in experiments -> RevealThreewayStack
           "prepared" in experiments -> PressPreparedThreewayStack
           "retainhost" in experiments -> RetainedHostThreewayStack
           "retain" in experiments -> RetainedThreewayStack

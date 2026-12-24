@@ -666,6 +666,26 @@ class CallRecordEmitter(
     // TextFieldValue (design §45.2, item 6): the class and its encoder (`textFieldValueWire`, calls 647 with 530/531) are written by hand
     // in keliver-compose-core-compose, beside the hand AnnotatedString it holds, which this module cannot see; nothing is generated.
     if (fq == "androidx.compose.ui.text.input.TextFieldValue") return ""
+    // AnnotatedString (design §45.5): the class is hand-written in keliver-compose-values (the generated calls see it there). It crosses
+    // as the call the host already replays for a plain text (lock tag of `AnnotatedString(text)`, 495); annotated text (spans, paragraph
+    // styles, links, string annotations) has no call that carries it, so the encoder refuses it, loudly, as `textFieldValueWire` does.
+    if (fq == "androidx.compose.ui.text.AnnotatedString") {
+      val guest = ADOPTED_GUEST_TYPES.getValue(fq)
+      val plain = order.filter { it.returns == fq && it.kind == Kind.CTOR }.single { it.params.map { p -> p.name } == listOf("text", "annotations") }
+      return buildString {
+        appendLine("/** The guest's `AnnotatedString` is `$guest` (hand-written): a plain text crosses as the call the host replays (lock tag ${entries.getValue(plain).tag}); annotated text is refused. */")
+        appendLine("@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)")
+        appendLine("internal fun annotatedStringWire(value: $guest): kotlinx.serialization.json.JsonElement {")
+        appendLine("  require(!value.hasAnnotations()) {")
+        appendLine("    \"Keliver: an AnnotatedString with annotations (spans, paragraph styles, links) cannot cross to the host here (a semantics text, a drawn text): it carries plain text only; a Text widget takes the annotated string\"")
+        appendLine("  }")
+        appendLine("  return dev.keliver.calls.runtime.CallRecord(${entries.getValue(plain).tag}, kotlinx.serialization.json.buildJsonObject { put(\"text\", kotlinx.serialization.json.JsonPrimitive(value.text)) }).toJson()")
+        appendLine("}")
+        appendLine("/** \"Not passed\", for a nullable parameter whose default is not null: a fresh instance, compared by identity, never sent (M3). */")
+        appendLine("internal val NotPassedAnnotatedString: $guest = $guest(\"\")")
+        appendLine()
+      }
+    }
     require(fq == "androidx.compose.ui.text.TextRange") { "adopted type $fq has no guest support written" }
     val guest = ADOPTED_GUEST_TYPES.getValue(fq)
     val producers = order.filter { it.returns == fq }
@@ -785,6 +805,9 @@ class CallRecordEmitter(
         } else {
           val ctorBacked = order.any { it.kind == Kind.CTOR && it.returns == fq && it.params.any { p -> p.name == prop.name } }
           val why = if (ctorBacked) "constructor-backed, but its default or its types do not cross" else "computed by Compose on the host"
+          // An ERROR reader is outside the API dumps (`@KeliverErrorStub`): making it readable later (a computed value the host
+          // sends back) would otherwise change a dumped getter, a break after the freeze.
+          out.appendLine("  @dev.keliver.compose.KeliverErrorStub")
           out.appendLine("  @Deprecated(\"Keliver: `$name.${prop.name}` is not readable in the guest: this value is a recorded call ($why).\", level = DeprecationLevel.ERROR)")
           out.appendLine("  public val ${prop.name}: Nothing get() = error(\"call-recorded\")")
           stubCount++
@@ -1178,4 +1201,7 @@ val ADOPTED_GUEST_TYPES: Map<String, String> = mapOf(
   "androidx.compose.ui.text.TextRange" to "dev.keliver.compose.ui.text.TextRange",
   // Hand-written in keliver-compose-core-compose (it holds the guest's AnnotatedString); crosses as calls 646/647 (design §45.2).
   "androidx.compose.ui.text.input.TextFieldValue" to "dev.keliver.compose.ui.text.input.TextFieldValue",
+  // Hand-written in keliver-compose-values (design §45.5): the semantics text, the recorded drawText and the call records that take
+  // an AnnotatedString take the class a screen gets. Plain text crosses as call 495; annotated text is refused.
+  "androidx.compose.ui.text.AnnotatedString" to "dev.keliver.compose.ui.text.AnnotatedString",
 )

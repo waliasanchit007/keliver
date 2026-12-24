@@ -9917,7 +9917,7 @@
     },
     "androidx.compose.ui.text.AnnotatedString": {
       "kind": "call-record",
-      "guest": "dev.keliver.calls.compose.ui.text.AnnotatedString",
+      "guest": "dev.keliver.compose.ui.text.AnnotatedString",
       "interface": false,
       "producers": [
         {

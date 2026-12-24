@@ -26,9 +26,11 @@ import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.toCompact
+import dev.keliver.compose.wire.unknownForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
@@ -63,7 +65,8 @@ public abstract class PaddingValues internal constructor() {
   public fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = if (layoutDirection == LayoutDirection.Ltr) end else start
 
   override fun equals(other: Any?): Boolean =
-    other is PaddingValues && other !is HostPaddingValues && other.start == start && other.top == top && other.end == end && other.bottom == bottom
+    other is PaddingValues && other !is HostPaddingValues && other !is InsetsPaddingValues &&
+      other.start == start && other.top == top && other.end == end && other.bottom == bottom
   override fun hashCode(): Int = listOf(start, top, end, bottom).hashCode()
 }
 
@@ -84,17 +87,43 @@ public fun PaddingValues(start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, botto
 
 @OptIn(KeliverGeneratedApi::class)
 public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose.PaddingValues") {
-  // A host-resolved handle is a number (the guest's handle); values are `[s,t,e,b]`.
-  override fun toJson(value: PaddingValues): JsonElement = if (value is HostPaddingValues) {
-    JsonPrimitive(value.handle)
-  } else {
-    JsonArray(listOf(value.start, value.top, value.end, value.bottom).map { JsonPrimitive(it.value.toCompact()) })
+  override fun harmless(): PaddingValues = PaddingValuesImpl(0.dp, 0.dp, 0.dp, 0.dp)
+
+  // A host-resolved handle is a number (the guest's handle); values are `[s,t,e,b]`; a window inset's padding is `{"ins":insets}`.
+  override fun toJson(value: PaddingValues): JsonElement = when (value) {
+    is HostPaddingValues -> JsonPrimitive(value.handle)
+    is InsetsPaddingValues -> JsonObject(mapOf("ins" to WindowInsetsCodec.toJson(value.insets)))
+    else -> JsonArray(listOf(value.start, value.top, value.end, value.bottom).map { JsonPrimitive(it.value.toCompact()) })
   }
-  override fun fromJson(json: JsonElement): PaddingValues = if (json is JsonArray) {
-    json.map { Dp(it.jsonPrimitive.float) }.let { PaddingValuesImpl(it[0], it[1], it[2], it[3]) }
-  } else {
-    HostPaddingValues(json.jsonPrimitive.int)
+  override fun fromJson(json: JsonElement): PaddingValues = when (json) {
+    is JsonArray -> json.map { Dp(it.jsonPrimitive.float) }.let { PaddingValuesImpl(it[0], it[1], it[2], it[3]) }
+    is JsonObject -> json["ins"]?.let { InsetsPaddingValues(WindowInsetsCodec.fromJson(it)) }
+      ?: unknownForm("a PaddingValues form `${json.keys.firstOrNull().orEmpty().take(16)}`", PaddingValuesImpl(0.dp, 0.dp, 0.dp, 0.dp))
+    else -> HostPaddingValues(json.jsonPrimitive.int)
   }
+}
+
+private const val INSETS_PADDING_READ: String =
+  "Keliver: the numbers of `WindowInsets.asPaddingValues()` are the host's (and the keyboard animates them), so a guest cannot read them. " +
+    "Pass the PaddingValues on (`contentPadding = …`, `Modifier.padding(…)`, `consumeWindowInsets(…)`). To add to one side " +
+    "(`calculateBottomPadding() + 16.dp`), add to the insets instead: `insets.add(WindowInsets(bottom = 16.dp)).asPaddingValues()`."
+
+/**
+ * `WindowInsets.asPaddingValues()` (design §46): a padding the guest only passes on. The host resolves [insets] with Compose's own
+ * `asPaddingValues()` where it applies it. Reading a number of it in the guest throws with the reason: a silent zero would draw
+ * a different screen.
+ */
+@Stable
+@KeliverGeneratedApi
+public class InsetsPaddingValues(public val insets: WindowInsets) : PaddingValues() {
+  override val start: Dp get() = error(INSETS_PADDING_READ)
+  override val top: Dp get() = error(INSETS_PADDING_READ)
+  override val end: Dp get() = error(INSETS_PADDING_READ)
+  override val bottom: Dp get() = error(INSETS_PADDING_READ)
+
+  override fun equals(other: Any?): Boolean = other is InsetsPaddingValues && other.insets == insets
+  override fun hashCode(): Int = insets.hashCode()
+  override fun toString(): String = "InsetsPaddingValues($insets)"
 }
 
 /**

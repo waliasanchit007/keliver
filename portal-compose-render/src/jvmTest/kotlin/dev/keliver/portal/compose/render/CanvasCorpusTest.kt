@@ -119,19 +119,19 @@ class CanvasCorpusTest {
     // portal-ingest keeps all six as written. The same elevations, a different wire.
     // MS4-17e/f: S375 before four new samples were generated ahead of it (CardDefaults.outlinedCardElevation's sample).
     // MS4-20c (PR #528): S379 before the three `animateItem` explicit samples were generated ahead of it (the list's is S098).
-    "GeneratedCorpus.kt:S382" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
+    "Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.outlinedCardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)" to "factory arguments equal to the default: elided by the guest, kept as written by ingest",
     // MS4-20c (§36.2): the editor canvas draws `animateItem`'s default specs (as it does `animateContentSize`'s, Gate B-e); the compiled
     // sample sends its tweens. The specs are read and kept in the document, not drawn.
-    "GeneratedCorpus.kt:S098" to "animateItem specs: the canvas draws the stub's default springs (Gate B-e), the compiled sample sends its tweens",
+    "LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit" to "animateItem specs: the canvas draws the stub's default springs (Gate B-e), the compiled sample sends its tweens",
     // MS4-29f: ingest reads `animateContentSize(animationSpec = tween(300))` now, but the generated renderer takes the stub's default for an
     // animation spec by design (the canvas draws the start state: the emitter's "animation spec (Gate B-e)" rule), so the canvas sends the
     // default spring where the compiled sample sends the tween. Exact cause: the spec is read and kept in the document, not drawn.
-    "GeneratedCorpus.kt:S008" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
-    "GeneratedCorpus.kt:S010" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
+    "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
+    "animateContentSize(animationSpec,finishedListener)#explicit" to "animationSpec: the canvas draws the stub's default spring (Gate B-e), the compiled sample sends its tween",
     // MS4-29 (slot parameter): S287's content now reads and draws, so its one remaining difference shows: Scaffold's
     // `floatingActionButtonPosition = FabPosition.Center` is read by ingest and kept in the document, but the generated renderer sends the
     // stub's default (`FabPosition.End`, tag 6) for that parameter, as it does for every call record it has no codec for.
-    "GeneratedCorpus.kt:S287" to "floatingActionButtonPosition: the canvas sends the stub's default FabPosition.End, the compiled sample sends Center (tag 6)",
+    "Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)#explicit" to "floatingActionButtonPosition: the canvas sends the stub's default FabPosition.End, the compiled sample sends Center (tag 6)",
   )
 
   private fun generated(file: String, entries: List<CorpusEntry>): List<Sample> {
@@ -358,7 +358,7 @@ class CanvasCorpusTest {
     File("build/canvas-corpus-diff").deleteRecursively()
     val all = corpus()
     val outcomes = all.map { run(it) }
-    val unequal = outcomes.filter { it.equal == false && "${it.sample.file}:${it.sample.function}" !in exempt }
+    val unequal = outcomes.filter { it.equal == false && it.sample.id !in exempt }
     // The totals, one line, re-recorded from one run when a slice moves them.
     val byCause = outcomes.groupingBy { if (it.cause == "drawn") (if (it.equal == true) "drawn and equal" else "drawn, exempt or unequal") else it.cause }.eachCount().toSortedMap()
     val summary = "${outcomes.size} samples: $byCause"
@@ -406,6 +406,10 @@ class CanvasCorpusTest {
     // ScaffoldScreen, ScaffoldArithmetic and M3ScaffoldComplete read their padding but stay RawCode on their next cause. RawCode 298 -> 293,
     // drawn and equal 242 -> 246, exempt 4 -> 5.
     // MS4-51b (PR #523): + 1 hand sample (PerFrameTriplePanel, per-frame lambdas: RawCode).
-    const val EXPECTED_TOTALS = "622 samples: {K11 event=1, RawCode=294, drawn and equal=246, drawn, exempt or unequal=5, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=4}"
+    // Review of #576: + 4 samples (the brush modifiers' defaults and explicit ones): the canvas reads a kept static `Brush.…Gradient(…)` (BrushSource)
+    // and draws it, so all four draw and equal (246 -> 250), 626 samples. The exemptions are keyed by the sample's id, which does not shift.
+    // Window insets (design §46): 19 samples join. A `WindowInsets` argument is kept as written and the canvas does not evaluate it
+    // (it draws without it and reports it), so those count as "unreadable value" (4 -> 22).
+    const val EXPECTED_TOTALS = "645 samples: {K11 event=1, RawCode=294, drawn and equal=252, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=22}"
   }
 }

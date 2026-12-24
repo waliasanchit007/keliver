@@ -12,9 +12,21 @@ import androidx.compose.runtime.Composable
 @Suppress("UNUSED_PARAMETER")
 internal fun PlatformRevealBack(enabled: Boolean, content: @Composable () -> Unit) = content()
 
-internal fun platformScreenChanged() = Unit
+/** The app's lifecycle is the only background signal here (as on Android): nothing is watched. */
+@Composable
+@Suppress("UNUSED_PARAMETER")
+internal fun PlatformAppBackground(onBackground: () -> Unit, onForeground: () -> Unit = {}) = Unit
+
+/** How often a screen reader was told the screen changed: the tests count it (a real host posts UIKit's notification). */
+internal var screenChangedPosts: Int = 0
+
+internal fun platformScreenChanged() {
+  screenChangedPosts++
+}
 
 internal const val PLATFORM_REVEAL_MARKS: Boolean = false
+
+internal const val PLATFORM_MEASURES_SHIFT: Boolean = false
 
 @Suppress("UNUSED_PARAMETER")
 internal fun platformRevealMark(name: String, kind: String, detail: String?) = Unit

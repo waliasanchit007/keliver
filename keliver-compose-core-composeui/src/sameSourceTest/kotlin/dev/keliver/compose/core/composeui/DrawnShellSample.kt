@@ -18,7 +18,6 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import dev.keliver.calls.compose.ui.text.drawText
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import dev.keliver.compose.ui.semantics.contentDescription
 import dev.keliver.compose.ui.semantics.onClick
 import dev.keliver.compose.ui.semantics.semantics
 import dev.keliver.compose.ui.semantics.testTag
+import dev.keliver.compose.ui.text.drawText
 import dev.keliver.compose.ui.unit.dp
 
 /** The words the sample's guest draws and describes: `Shell` must not keep any of them (`drawnTextSecrets`). */
@@ -44,6 +44,7 @@ internal val drawnTextSecrets = listOf("SECRETDRAWN", "SECRETDESC", "SECRETTAG",
  * one carries a content description, a test tag and a click action. Not in `samples/guest`: that directory holds exactly the files
  * the portal's ingest test checks.
  */
+@OptIn(dev.keliver.compose.KeliverExperimentalApi::class) // `drawText` without a TextMeasurer is Keliver's own (design §45.6)
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun DrawnAndDescribedBoxes(withText: Boolean = true) {

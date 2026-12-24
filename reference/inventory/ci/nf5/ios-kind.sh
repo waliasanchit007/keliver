@@ -69,22 +69,35 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       # NF5 B4f: the host's own counts (KeliverReveal.kt): one line on the host's console (stdout, through the template's
       # consoleLine; NOT NSLog, which crashes with a Kotlin string) when the app goes to the background; another app in front
       # is what sends it there. It is in the console file this launch wrote; read as text, as the Android row does (K7).
-      xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 3
+      # The host hears the background from UIKit's notification and from the lifecycle (KeliverReveal.kt, once per change), which come
+      # when the transition ends, seconds after `simctl launch` returns on a loaded runner: wait for the line (30 s), not a fixed 3 s.
+      xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1
+      for _ in $(seq 1 30); do grep -q 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" && break; sleep 1; done
       grep 'KeliverReveal: reveal:' "$EV/nf5-kind.console.txt" > "$EV/nf5-kind-reveal-counts.txt" 2>&1
       NF5_LINE="$(grep -o 'reveal: live=.*' "$EV/nf5-kind-reveal-counts.txt" | tail -1)"
-      # The Debug host also writes one timing mark per report, at the report itself (KeliverRevealMarks.kt): the proof when the
-      # summary line is missing (2026-12-23, run 51110986935: four live marks, and the app was never sent to the background).
-      if [ -z "$NF5_LINE" ]; then
-        nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
-        NF5_LIVE="$(nf5_marks revealLive_item_)"
-        NF5_LINE="reveal: live=$NF5_LIVE (from the marks) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout)"
-        [ "$(nf5_marks 'revealDeclined.*otherKind')" = 0 ] || NF5_LINE="$NF5_LINE declined[item:otherKind]"
-        echo "$NF5_LINE" >> "$EV/nf5-kind-reveal-counts.txt"
-      fi
+      # The Debug host also writes one timing mark per report, at the report itself (KeliverRevealMarks.kt). They go to the evidence
+      # as INFORMATION ONLY: a missing summary line is a failure (2026-12-23, run 51110986935: four live marks, no summary line
+      # after the app went to the background), and the marks must not turn it green.
+      nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
+      echo "marks (information only): live=$(nf5_marks revealLive_item_) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout) shiftProbe=$(nf5_marks shiftProbe) shifts=$(nf5_marks layoutShift_)" > "$EV/nf5-kind-reveal-marks.txt"
       if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
         ok "NF5-K7: the host's counts: $NF5_LINE"
       else
         bad "NF5-K7: the host's counts line is missing or wrong (want live>=1, timeout=0 cancelTimeout=0, no declined[item:otherKind]): '${NF5_LINE:-none}' (nf5-kind-reveal-counts.txt)"
+      fi
+      # NF5 B2 (I4b, gate B-8; park and dispose counts, B-9): as the Android row's K8. The Debug host measures the shell's largest move
+      # in dp (a Debug host: it writes ` shiftProbe=on`). "Not measured" is said only when the host has no probe; a probe host that
+      # reported a live reveal and no `shift=` is a FAILURE.
+      SHIFT_MAXDP="$(echo "$NF5_LINE" | grep -o 'maxdp=[0-9.]*' | tail -1 | cut -d= -f2)"
+      PARKS="$(echo "$NF5_LINE" | grep -o 'parked=[0-9]* disposed=[0-9]* removedShown=[0-9]*' | tail -1)"
+      if ! echo "$NF5_LINE" | grep -q ' shiftProbe=on'; then
+        ok "NF5-K8: layout shift not measured: this host build has no probe (no shiftProbe=on in the line); ${PARKS:-no parks counted}"
+      elif [ -z "$SHIFT_MAXDP" ]; then
+        bad "NF5-K8: a measuring host (shiftProbe=on) reported a live reveal and no shift= in the line: '$NF5_LINE'"
+      elif awk -v d="$SHIFT_MAXDP" 'BEGIN { exit !(d <= 1.0) }'; then
+        ok "NF5-K8: the shell moved at most ${SHIFT_MAXDP} dp (B-8: at most 1 dp); ${PARKS:-no parks counted}"
+      else
+        bad "NF5-K8: the shell moved ${SHIFT_MAXDP} dp between the reveal's frame and the data's (B-8: at most 1 dp): '$NF5_LINE'"
       fi
       kill "$NF5_PID" 2>/dev/null; wait "$NF5_PID" 2>/dev/null
     else

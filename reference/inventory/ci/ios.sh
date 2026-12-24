@@ -264,6 +264,14 @@ if [ "$LIBRARIES" = local-maven ]; then
     || { bad "local-maven: host-ios/settings.gradle: $LM_ERROR"; exit 1; }
 fi
 CFG="$(find "$APP/host-ios/src/iosMain/kotlin" -name HostConfig.kt | head -1)"
+# The 0.5 line's host is edge to edge; the ported screens (portal-migrate's output) handle no window insets, so this route
+# takes the documented switch back to the padded root (docs/DEVICE_HOST.md, "Edge to edge"), as prepare.sh does on Android.
+if [ "$LIBRARIES" = local-maven ]; then
+  sed -i.bak 's/^internal const val PAD_ROOT: Boolean = false$/internal const val PAD_ROOT: Boolean = true/' "$CFG" \
+    && rm "$CFG.bak" && grep -qx 'internal const val PAD_ROOT: Boolean = true' "$CFG" \
+    && ok "local-maven: host-ios keeps the padded root (PAD_ROOT) for the ported screens" \
+    || { bad "local-maven: PAD_ROOT could not be set"; exit 1; }
+fi
 grep -q "PORTAL_PUBLIC_KEY_HEX: String = \"$PUB\"" "$CFG" \
   && ok "P1: HostConfig.kt embeds this app's public key (${PUB:0:8}…)" || bad "P1: the embedded key is not this app's"
 # W6 (V2): this host reports to the relay (a template without REPORT_URL,

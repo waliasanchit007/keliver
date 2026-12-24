@@ -69,18 +69,12 @@ private fun chipColors(status: String): Pair<Color, Color> = when (status) {
 /**
  * How the app stacks its screens: [keys] bottom to top, the last one shown, each composed by
  * [content]. [onBack] goes back one screen (the stack calls it for a system back press). [next] is
- * the key the next open will show (NF5 R1: the [Item] of the row the bench's driver taps next), or
- * null; only a stack that [preparesNext] uses it.
+ * the key the next open will show (the [Item] of the row the bench's driver taps next), or null;
+ * only a stack that prepares screens ahead of their open (NF5 B1's kit) uses it.
  */
 interface ThreewayStack {
   @Composable
   fun Show(keys: List<Any>, next: Any?, onBack: () -> Unit, content: @Composable (Any) -> Unit)
-
-  /**
-   * NF5 R1 (`r1prep`): whether this stack composes [Show]'s `next` ahead of its open, hidden. The
-   * app then records per open whether the open's item was that one (`n_nextHit`, 1 or 0).
-   */
-  val preparesNext: Boolean get() = false
 
   /**
    * NF3: what a list row adds so a press on it prepares the screen it opens ([key], the row's
@@ -94,7 +88,7 @@ interface ThreewayStack {
 private object ListKey
 
 /**
- * NF5 R1 (`r1prep`): true inside a detail that a stack keeps composed and hidden ahead of its open.
+ * True inside a detail that a stack keeps composed and hidden ahead of its open (B1's kit, core's).
  * Such a detail does not report `composed`: the guest host keeps one report per change batch, the
  * last, so a hidden detail recomposed in a back's batch would hide the list's report. Dynamic, so a
  * change recomposes only the detail's reader, never the whole detail.
@@ -158,7 +152,6 @@ fun ThreewayApp(
     val open: (Item) -> Unit = remember {
       { opened ->
         marks.mark(NAV_BASE + nav + 1, "click")
-        if (stack.preparesNext) marks.mark(NAV_BASE + nav + 1, "n_nextHit", if (opened == nextOpen()) 1L else 0L)
         frameMark(NAV_BASE + nav + 1)
         nav += 1
         selected = opened

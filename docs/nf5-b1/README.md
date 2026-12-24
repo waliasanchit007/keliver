@@ -28,8 +28,8 @@ on a phone. The Mac numbers are converted with ratios 12 to 30.
 
 No published API changes. Everything is in test or prototype source sets.
 
-- **The guest half** (`keliver-compose-gatea-composeui/src/b1Guest/kotlin`, compiled into that
-  module's `jvmTest` and into the guest profile's `jsMain`):
+- **The guest half** (`keliver-compose-bench/src/b1Guest/kotlin` since MS4-40 S2, compiled into
+  that module's `jvmTest` and its `jsMain`):
   - `EntryComposition`: an entry's content composed by its OWN `Recomposer`, with a
     `PausableComposition` whose applier is the main composition's Redwood applier moved down to the
     entry's node (`EntryApplier`). The recomposer's effect context is a `HeldDispatcher`, so effects

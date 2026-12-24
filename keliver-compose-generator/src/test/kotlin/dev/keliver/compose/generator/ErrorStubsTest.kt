@@ -355,15 +355,16 @@ class ErrorStubsTest {
    * `sp` conversions are `@Deprecated(level = ERROR)` members with Keliver's message, not a bare "Unresolved reference". The real
    * file is compiled with small fixtures for `Dp` and `TextUnit`.
    */
-  @Test fun theGuestDensitysFontScaleAndSpConversionsFailWithKelivers() {
+  @Test fun theGuestDensitysSpConversionsFailWithKelivers() {
     val source = File(valuesRoot, "dev/keliver/compose/ui/unit/Density.kt").readText().lines().filter { !it.startsWith("package ") }.joinToString("\n")
     val fakes = "\nclass Dp(val value: Float)\nclass TextUnit\n"
-    val snippets = listOf("val a = fontScale", "val b = TextUnit().toPx()", "val c = TextUnit().roundToPx()", "val d = Dp(1f).toSp()")
+    // `fontScale` itself is the host's (UiConfiguration.fontScale, §46) and compiles; the `sp` conversions do not.
+    val snippets = listOf("val a: Float = fontScale", "val b = TextUnit().toPx()", "val c = TextUnit().roundToPx()", "val d = Dp(1f).toSp()", "val e = TextUnit().toDp()")
     val text = "package snippets\nimport dev.keliver.compose.ui.unit.*\n" +
       snippets.withIndex().joinToString("\n") { (i, s) -> "fun Density.s$i() { $s }" } + "\n"
     withStubsCompiled(text, mapOf("dev.keliver.compose.ui.unit" to source + fakes), reserved = setOf("dev.keliver.compose.ui.unit.Dp", "dev.keliver.compose.ui.unit.TextUnit", "dev.keliver.compose.ui.unit.Density")) { errors, _ ->
       assertEquals(4, errors.size, errors.toString())
-      assertTrue(errors.all { "Keliver: " in it && "font scale" in it }, errors.toString())
+      assertTrue(errors.all { "Keliver: " in it && "non-linearly" in it }, errors.toString())
     }
   }
 

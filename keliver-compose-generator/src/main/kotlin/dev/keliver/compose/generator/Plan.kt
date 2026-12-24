@@ -215,6 +215,11 @@ class Config(
    */
   val perFrameBindings: Boolean = false,
   /**
+   * §46: `WindowInsets` is a mirrored type of this group: the guest describes an inset (`keliver-compose-values`' class), the host's Compose
+   * resolves it. Only for a group whose guest module sees the values module (core and the groups based on it); the gatea profile's does not.
+   */
+  val windowInsets: Boolean = false,
+  /**
    * MS4-51b slice 2a (design §37.1): the remote objects' members that are per-frame inputs, each
    * `<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>` (a `Float` field by its name, or a no-argument `Float` function
    * that is a field in disguise by `name()`, as `requireOffset()`): the field's domain and usual range, which the probe

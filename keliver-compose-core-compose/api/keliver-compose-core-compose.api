@@ -155,7 +155,7 @@ public final class dev/keliver/compose/core/compose/GenBasicText2Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenBasicTextField1Kt {
-	public static final fun GenBasicTextField1 (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenBasicTextField1 (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenBasicTextField2Kt {
@@ -163,11 +163,11 @@ public final class dev/keliver/compose/core/compose/GenBasicTextField2Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenBottomAppBar1Kt {
-	public static final fun GenBottomAppBar1-Pp9ysXA (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenBottomAppBar1-Lgv8gpk (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenBottomAppBar2Kt {
-	public static final fun GenBottomAppBar2-gJdrLcg (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenBottomAppBar2-JApIgcc (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenBox1Kt {
@@ -205,7 +205,7 @@ public abstract interface class dev/keliver/compose/core/compose/GenCarouselItem
 }
 
 public final class dev/keliver/compose/core/compose/GenCenterAlignedTopAppBar1Kt {
-	public static final fun GenCenterAlignedTopAppBar1-khMtfJc (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenCenterAlignedTopAppBar1-4zTFwk8 (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenCheckbox1Kt {
@@ -235,11 +235,11 @@ public final class dev/keliver/compose/core/compose/GenColumnScopeAnimatedVisibi
 }
 
 public final class dev/keliver/compose/core/compose/GenDismissibleDrawerSheet1Kt {
-	public static final fun GenDismissibleDrawerSheet1-RWfisSM (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenDismissibleDrawerSheet1-zjnWq7w (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenDismissibleDrawerSheet2Kt {
-	public static final fun GenDismissibleDrawerSheet2-Pp9ysXA (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenDismissibleDrawerSheet2-Lgv8gpk (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenDismissibleNavigationDrawer1Kt {
@@ -377,7 +377,7 @@ public final class dev/keliver/compose/core/compose/GenLargeFloatingActionButton
 }
 
 public final class dev/keliver/compose/core/compose/GenLargeTopAppBar1Kt {
-	public static final fun GenLargeTopAppBar1-ish3sFY (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenLargeTopAppBar1-za5EBn4 (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenLazyColumn1Kt {
@@ -436,15 +436,15 @@ public final class dev/keliver/compose/core/compose/GenListItem1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenMediumTopAppBar1Kt {
-	public static final fun GenMediumTopAppBar1-ish3sFY (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenMediumTopAppBar1-za5EBn4 (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenModalDrawerSheet1Kt {
-	public static final fun GenModalDrawerSheet1-RWfisSM (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenModalDrawerSheet1-zjnWq7w (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenModalDrawerSheet2Kt {
-	public static final fun GenModalDrawerSheet2-Pp9ysXA (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenModalDrawerSheet2-Lgv8gpk (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenModalNavigationDrawer1Kt {
@@ -463,7 +463,7 @@ public final class dev/keliver/compose/core/compose/GenMultiChoiceSegmentedButto
 }
 
 public final class dev/keliver/compose/core/compose/GenNavigationBar1Kt {
-	public static final fun GenNavigationBar1-CFPFdHA (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenNavigationBar1-gJdrLcg (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenNavigationDrawerItem1Kt {
@@ -471,7 +471,7 @@ public final class dev/keliver/compose/core/compose/GenNavigationDrawerItem1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenNavigationRail1Kt {
-	public static final fun GenNavigationRail1-C45nods (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenNavigationRail1-9ZUTbds (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function3;ZLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenNavigationRailItem1Kt {
@@ -511,7 +511,7 @@ public final class dev/keliver/compose/core/compose/GenOutlinedTextField2Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenPermanentDrawerSheet1Kt {
-	public static final fun GenPermanentDrawerSheet1-RWfisSM (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenPermanentDrawerSheet1-zjnWq7w (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenPermanentNavigationDrawer1Kt {
@@ -557,7 +557,7 @@ public final class dev/keliver/compose/core/compose/GenRowScopeNavigationBarItem
 }
 
 public final class dev/keliver/compose/core/compose/GenScaffold1Kt {
-	public static final fun GenScaffold1-7yZzEBI (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenScaffold1-x4rbzTc (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenSecondaryTabRow1Kt {
@@ -659,7 +659,7 @@ public abstract interface class dev/keliver/compose/core/compose/GenTextFieldLab
 }
 
 public final class dev/keliver/compose/core/compose/GenTopAppBar1Kt {
-	public static final fun GenTopAppBar1-khMtfJc (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenTopAppBar1-4zTFwk8 (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenTriStateCheckbox1Kt {
@@ -675,7 +675,7 @@ public final class dev/keliver/compose/core/compose/GenVerticalPager1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenWideNavigationRail1Kt {
-	public static final fun GenWideNavigationRail1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenWideNavigationRail1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenWideNavigationRailItem1Kt {
@@ -717,12 +717,18 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genAspectRatio1 (Ldev/keliver/Modifier;FZ)Ldev/keliver/Modifier;
 	public static synthetic fun genAspectRatio1$default (Ldev/keliver/Modifier;FZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genBackground1-QuFs9y8 (Ldev/keliver/Modifier;JLdev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public static final fun genBackground2 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/ui/graphics/Shape;F)Ldev/keliver/Modifier;
 	public static final fun genBorder1-d8MENVA (Ldev/keliver/Modifier;FJLdev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun genBorder2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public static final fun genBorder3-knN5DQg (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public static final fun genCaptionBarPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genClickable1 (Ldev/keliver/Modifier;ZI)Ldev/keliver/Modifier;
 	public static synthetic fun genClickable1$default (Ldev/keliver/Modifier;ZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genClip1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
+	public static final fun genConsumeWindowInsets1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun genConsumeWindowInsets2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;)Ldev/keliver/Modifier;
 	public static final fun genDefaultMinSize1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
+	public static final fun genDisplayCutoutPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genFillMaxHeight1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genFillMaxSize1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genFillMaxWidth1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -735,6 +741,9 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genHeightIn1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genHorizontalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZ)Ldev/keliver/Modifier;
 	public static synthetic fun genHorizontalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genImePadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun genMandatorySystemGesturesPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun genNavigationBarsPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genOffset1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genOffset2 (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/PerFrameForm;)Ldev/keliver/Modifier;
 	public static final fun genOnFirstVisible1 (Ldev/keliver/Modifier;JFI)Ldev/keliver/Modifier;
@@ -756,7 +765,11 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genRequiredWidth2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Ldev/keliver/Modifier;
 	public static final fun genRequiredWidthIn1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genRotate1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
+	public static final fun genSafeContentPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun genSafeDrawingPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun genSafeGesturesPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genScale1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
+	public static final fun genScale2 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genSelectable1 (Ldev/keliver/Modifier;ZZI)Ldev/keliver/Modifier;
 	public static synthetic fun genSelectable1$default (Ldev/keliver/Modifier;ZZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genSelectableGroup1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
@@ -764,15 +777,24 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genSize1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genSize2-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genSizeIn1-7ZStQlM (Ldev/keliver/Modifier;FFFF)Ldev/keliver/Modifier;
+	public static final fun genStatusBarsPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun genSystemBarsPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun genSystemGesturesPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genToggleable1 (Ldev/keliver/Modifier;ZZI)Ldev/keliver/Modifier;
 	public static synthetic fun genToggleable1$default (Ldev/keliver/Modifier;ZZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genTriStateToggleable1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZI)Ldev/keliver/Modifier;
 	public static synthetic fun genTriStateToggleable1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genVerticalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZ)Ldev/keliver/Modifier;
 	public static synthetic fun genVerticalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genWaterfallPadding1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun genWidth1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genWidth2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Ldev/keliver/Modifier;
 	public static final fun genWidthIn1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
+	public static final fun genWindowInsetsBottomHeight1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun genWindowInsetsEndWidth1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun genWindowInsetsPadding1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun genWindowInsetsStartWidth1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun genWindowInsetsTopHeight1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
 	public static final fun genWrapContentHeight1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Vertical;Z)Ldev/keliver/Modifier;
 	public static synthetic fun genWrapContentHeight1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Vertical;ZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genWrapContentSize1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment;Z)Ldev/keliver/Modifier;
@@ -1069,8 +1091,12 @@ public final class dev/keliver/compose/foundation/layout/GeneratedKt {
 	public static final fun absoluteOffset (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
 	public static final fun aspectRatio (Ldev/keliver/Modifier;FZ)Ldev/keliver/Modifier;
 	public static synthetic fun aspectRatio$default (Ldev/keliver/Modifier;FZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun captionBarPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun consumeWindowInsets (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;)Ldev/keliver/Modifier;
+	public static final fun consumeWindowInsets (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
 	public static final fun defaultMinSize-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static synthetic fun defaultMinSize-0deQnt4$default (Ldev/keliver/Modifier;FFILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun displayCutoutPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun fillMaxHeight (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static synthetic fun fillMaxHeight$default (Ldev/keliver/Modifier;FILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun fillMaxSize (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -1081,6 +1107,9 @@ public final class dev/keliver/compose/foundation/layout/GeneratedKt {
 	public static final fun height-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun heightIn-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static synthetic fun heightIn-0deQnt4$default (Ldev/keliver/Modifier;FFILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun imePadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun mandatorySystemGesturesPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun navigationBarsPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun offset (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
 	public static final fun offset-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static synthetic fun offset-0deQnt4$default (Ldev/keliver/Modifier;FFILjava/lang/Object;)Ldev/keliver/Modifier;
@@ -1102,14 +1131,26 @@ public final class dev/keliver/compose/foundation/layout/GeneratedKt {
 	public static final fun requiredWidth-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun requiredWidthIn-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static synthetic fun requiredWidthIn-0deQnt4$default (Ldev/keliver/Modifier;FFILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun safeContentPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun safeDrawingPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun safeGesturesPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun size-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun size-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun sizeIn-7ZStQlM (Ldev/keliver/Modifier;FFFF)Ldev/keliver/Modifier;
 	public static synthetic fun sizeIn-7ZStQlM$default (Ldev/keliver/Modifier;FFFFILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun statusBarsPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun systemBarsPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun systemGesturesPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun waterfallPadding (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public static final fun width (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Ldev/keliver/Modifier;
 	public static final fun width-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun widthIn-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static synthetic fun widthIn-0deQnt4$default (Ldev/keliver/Modifier;FFILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun windowInsetsBottomHeight (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun windowInsetsEndWidth (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun windowInsetsPadding (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun windowInsetsStartWidth (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
+	public static final fun windowInsetsTopHeight (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/WindowInsets;)Ldev/keliver/Modifier;
 	public static final fun wrapContentHeight (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Vertical;Z)Ldev/keliver/Modifier;
 	public static synthetic fun wrapContentHeight$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment$Vertical;ZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun wrapContentSize (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/Alignment;Z)Ldev/keliver/Modifier;
@@ -1130,10 +1171,6 @@ public abstract interface class dev/keliver/compose/foundation/layout/RowScope {
 public final class dev/keliver/compose/foundation/layout/RowScopeInstance : dev/keliver/compose/foundation/layout/RowScope {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/RowScopeInstance;
-}
-
-public final class dev/keliver/compose/foundation/layout/WindowInsets {
-	public static final field $stable I
 }
 
 public final class dev/keliver/compose/foundation/lazy/ComposableSingletons$LazyDslKt {
@@ -1442,8 +1479,8 @@ public final class dev/keliver/compose/foundation/text/ComposableSingletons$Gene
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/ComposableSingletons$GeneratedKt;
 	public fun <init> ()V
 	public final fun getLambda$-301955454$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1044762906$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$225530128$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1403177580$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1938358657$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/keliver/compose/foundation/text/GeneratedKt {
@@ -1453,8 +1490,8 @@ public final class dev/keliver/compose/foundation/text/GeneratedKt {
 	public static final fun BasicText-swMLvw8 (Ljava/lang/String;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;IZIILdev/keliver/compose/ui/graphics/ColorProducer;Ldev/keliver/compose/foundation/text/TextAutoSize;Landroidx/compose/runtime/Composer;II)V
 	public static final fun BasicTextField (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ldev/keliver/Modifier;ZZLdev/keliver/compose/foundation/text/input/InputTransformation;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/input/KeyboardActionHandler;Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/ui/graphics/Brush;Ldev/keliver/compose/foundation/text/input/OutputTransformation;Ldev/keliver/compose/foundation/text/input/TextFieldDecorator;Ldev/keliver/compose/foundation/ScrollState;Landroidx/compose/runtime/Composer;III)V
 	public static final fun BasicTextField (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/input/KeyboardActionHandler;Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;Ldev/keliver/compose/foundation/ScrollState;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/calls/compose/ui/text/input/VisualTransformation;Ldev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun BasicTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/calls/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/ui/graphics/Brush;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
-	public static final fun BasicTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/calls/compose/ui/text/input/VisualTransformation;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/foundation/text/InlineTextContent {
@@ -1465,7 +1502,6 @@ public final class dev/keliver/compose/foundation/text/InlineTextContent {
 }
 
 public final class dev/keliver/compose/foundation/text/InlineTextContentKt {
-	public static final field INLINE_CONTENT_TAG Ljava/lang/String;
 	public static final fun appendInlineContent (Ldev/keliver/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Ljava/lang/String;)V
 	public static synthetic fun appendInlineContent$default (Ldev/keliver/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
 }
@@ -1689,31 +1725,19 @@ public final class dev/keliver/compose/material3/ComposableSingletons$GeneratedK
 	public fun <init> ()V
 	public final fun getLambda$-1288522267$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1368179110$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1417855855$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-151864269$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1577793943$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1597373780$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1612116942$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1711566823$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1834493094$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-187656897$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-2065712081$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-2066132169$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-236302645$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-430049213$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-574655019$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-588673192$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-683734962$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-856439862$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1318721143$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1416858768$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$1487836751$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1538671623$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1822839735$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$276876999$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$30590476$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$373618188$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$506274263$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$695810725$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 }
 
@@ -1760,8 +1784,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun Badge-VOo-yJo (Ldev/keliver/Modifier;JJLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun BadgedBox (Lkotlin/jvm/functions/Function3;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun BottomAppBar-17YSCDs (Ldev/keliver/Modifier;JJFLdev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun BottomAppBar-d-CJgMQ (Lkotlin/jvm/functions/Function3;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;JJFLdev/keliver/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
-	public static final fun BottomAppBar-gjWB--U (Ldev/keliver/Modifier;JJFLdev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun BottomAppBar-y_dUu1Q (Lkotlin/jvm/functions/Function3;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;JJFLdev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Button (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Button (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -1769,7 +1791,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun Card (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/CardColors;Ldev/keliver/compose/material3/CardElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Card (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/CardColors;Ldev/keliver/compose/material3/CardElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun CenterAlignedTopAppBar-fdD0nnI (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FLdev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
-	public static final fun CenterAlignedTopAppBar-tBYRzuQ (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FLdev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Checkbox (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Checkbox (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun CircularProgressIndicator-7aecjVI (Ldev/keliver/Modifier;JFJIFLandroidx/compose/runtime/Composer;II)V
@@ -1777,8 +1798,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun CircularProgressIndicator-rrBLJqo (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JFJFLandroidx/compose/runtime/Composer;II)V
 	public static final fun CircularProgressIndicator-xJZgfGU (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JFJIFLandroidx/compose/runtime/Composer;II)V
 	public static final fun DismissibleDrawerSheet-UCKnjcE (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun DismissibleDrawerSheet-d-CJgMQ (Ldev/keliver/compose/material3/DrawerState;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun DismissibleDrawerSheet-srwKUH8 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DismissibleDrawerSheet-y_dUu1Q (Ldev/keliver/compose/material3/DrawerState;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun DismissibleNavigationDrawer (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/DrawerState;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ElevatedAssistChip (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Landroidx/compose/runtime/Composer;II)V
@@ -1822,7 +1841,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun LargeFloatingActionButton-eJkOgGQ (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJLdev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun LargeFloatingActionButton-vrciWD4 (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJLdev/keliver/compose/material3/FloatingActionButtonElevation;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun LargeTopAppBar-QELIfQo (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FFLdev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
-	public static final fun LargeTopAppBar-qObiY6Q (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FFLdev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
 	public static final fun LeadingIconTab-b7DfBj0 (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZJJLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun LeadingIconTab-xrS-M7c (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZJJLandroidx/compose/runtime/Composer;II)V
 	public static final fun LinearProgressIndicator-0_ZYPJs (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;JJFLandroidx/compose/runtime/Composer;II)V
@@ -1831,21 +1849,16 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun LinearProgressIndicator-cqPajkY (Ldev/keliver/Modifier;JJIFLandroidx/compose/runtime/Composer;II)V
 	public static final fun ListItem-FjEeBo0 (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/material3/ListItemColors;FFLandroidx/compose/runtime/Composer;II)V
 	public static final fun MediumTopAppBar-QELIfQo (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FFLdev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MediumTopAppBar-qObiY6Q (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FFLdev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ModalDrawerSheet-UCKnjcE (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun ModalDrawerSheet-d-CJgMQ (Ldev/keliver/compose/material3/DrawerState;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun ModalDrawerSheet-srwKUH8 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ModalDrawerSheet-y_dUu1Q (Ldev/keliver/compose/material3/DrawerState;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ModalNavigationDrawer-PepH_J8 (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/DrawerState;ZJLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MultiChoiceSegmentedButtonRow-pYtO2bw (Ldev/keliver/Modifier;FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun NavigationBar-eBZR9cs (Ldev/keliver/Modifier;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationBar-gjWB--U (Ldev/keliver/Modifier;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationBarItem (Ldev/keliver/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/NavigationBarItemColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationBarItem (Ldev/keliver/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/NavigationBarItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationDrawerItem (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/NavigationDrawerItemColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationDrawerItem (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/NavigationDrawerItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationRail-CoMQfiA (Ldev/keliver/Modifier;JJLkotlin/jvm/functions/Function3;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun NavigationRail-pCQ4g8U (Ldev/keliver/Modifier;JJLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/NavigationRailItemColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/NavigationRailItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun OutlinedButton (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -1864,7 +1877,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun OutlinedTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/calls/compose/ui/text/input/VisualTransformation;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun OutlinedTextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/calls/compose/ui/text/input/VisualTransformation;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun PermanentDrawerSheet-UCKnjcE (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun PermanentDrawerSheet-srwKUH8 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;JJFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PermanentNavigationDrawer (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PrimaryTabRow-jNVyu5Y (ILdev/keliver/Modifier;JJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PrimaryTabRow-o6rlr3w (ILdev/keliver/Modifier;JJLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
@@ -1872,7 +1884,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun RadioButton (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/RadioButtonColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun RangeSlider (Lkotlin/ranges/ClosedFloatingPointRange;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILkotlin/jvm/functions/Function0;Ldev/keliver/compose/material3/SliderColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Scaffold--sKUPos (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/calls/compose/material3/FabPosition;JJLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun Scaffold-b7DfBj0 (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/calls/compose/material3/FabPosition;JJLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SecondaryTabRow-jNVyu5Y (ILdev/keliver/Modifier;JJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SecondaryTabRow-o6rlr3w (ILdev/keliver/Modifier;JJLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SecureTextField (Ldev/keliver/compose/foundation/text/input/TextFieldState;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/material3/TextFieldLabelPosition;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/foundation/text/input/InputTransformation;Ldev/keliver/calls/compose/foundation/text/input/TextObfuscationMode;CLdev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/input/KeyboardActionHandler;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;IIII)V
@@ -1916,12 +1927,11 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun TextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/calls/compose/ui/text/input/VisualTransformation;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/compose/foundation/interaction/MutableInteractionSource;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun TextField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/calls/compose/ui/text/input/VisualTransformation;Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/compose/foundation/text/KeyboardActions;ZIILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;IIII)V
 	public static final fun TopAppBar-fdD0nnI (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FLdev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
-	public static final fun TopAppBar-tBYRzuQ (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FLdev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TriStateCheckbox (Ldev/keliver/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TriStateCheckbox (Ldev/keliver/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun VerticalDivider-RVyi8y0 (Ldev/keliver/Modifier;FJLandroidx/compose/runtime/Composer;II)V
 	public static final fun WideNavigationRail (Ldev/keliver/Modifier;Ldev/keliver/compose/material3/WideNavigationRailState;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun WideNavigationRail (Ldev/keliver/Modifier;Ldev/keliver/compose/material3/WideNavigationRailState;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WideNavigationRail (Ldev/keliver/Modifier;Ldev/keliver/compose/material3/WideNavigationRailState;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WideNavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/Modifier;ZLdev/keliver/calls/compose/material3/NavigationItemIconPosition;Ldev/keliver/compose/material3/NavigationItemColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WideNavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/Modifier;ZLdev/keliver/calls/compose/material3/NavigationItemIconPosition;Ldev/keliver/compose/material3/NavigationItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static synthetic fun darkColorScheme$default (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Void;
@@ -2099,7 +2109,7 @@ public final class dev/keliver/compose/material3/TopAppBarDefaults : dev/keliver
 	public final fun getMediumFlexibleAppBarWithSubtitleExpandedHeight-2cwfqtY ()F
 	public final fun getMediumFlexibleAppBarWithoutSubtitleExpandedHeight-2cwfqtY ()F
 	public final fun getTopAppBarExpandedHeight-2cwfqtY ()F
-	public final fun getWindowInsets ()Ljava/lang/Void;
+	public final fun getWindowInsets (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/layout/WindowInsets;
 	public final fun topAppBarColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TopAppBarColors;
 	public final fun topAppBarColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarColors;
 }
@@ -2287,6 +2297,7 @@ public final class dev/keliver/compose/ui/draw/GeneratedKt {
 	public static final fun clip (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
 	public static final fun rotate (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun scale (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
+	public static final fun scale (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun shadow-dlDt3K4 (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Shape;ZJJ)Ldev/keliver/Modifier;
 	public static synthetic fun shadow-dlDt3K4$default (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Shape;ZJJILjava/lang/Object;)Ldev/keliver/Modifier;
 }
@@ -2411,6 +2422,7 @@ public final class dev/keliver/compose/ui/graphics/ColorProducer {
 
 public final class dev/keliver/compose/ui/graphics/RecordedGraphicsLayerKt {
 	public static final fun graphicsLayer (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
+	public static final fun graphicsLayer-9O4LS8M (Ldev/keliver/Modifier;FFFFFFFFFFLdev/keliver/calls/compose/ui/graphics/TransformOrigin;Ldev/keliver/compose/ui/graphics/Shape;ZJJLdev/keliver/calls/compose/ui/graphics/CompositingStrategy;ILdev/keliver/compose/ui/graphics/ColorFilter;Landroidx/compose/runtime/Composer;III)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/ui/input/nestedscroll/HostNestedScrollConnection : dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
@@ -2511,6 +2523,13 @@ public final class dev/keliver/compose/ui/layout/MeasurePolicy {
 	public static final field $stable I
 }
 
+public final class dev/keliver/compose/ui/platform/LocalDensity {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalDensity;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/unit/Density;
+	public final fun provides (Ljava/lang/Object;)Ljava/lang/Void;
+}
+
 public final class dev/keliver/compose/ui/platform/LocalFocusManager {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalFocusManager;
@@ -2602,98 +2621,6 @@ public final class dev/keliver/compose/ui/semantics/SemanticsKt {
 	public static final fun clearAndSetSemantics (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
 	public static final fun semantics (Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
 	public static synthetic fun semantics$default (Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/Modifier;
-}
-
-public final class dev/keliver/compose/ui/text/AnnotatedString : java/lang/CharSequence {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;)V
-	public final fun charAt (I)C
-	public fun equals (Ljava/lang/Object;)Z
-	public fun get (I)C
-	public fun getLength ()I
-	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public final fun length ()I
-	public final fun plus (Ldev/keliver/compose/ui/text/AnnotatedString;)Ldev/keliver/compose/ui/text/AnnotatedString;
-	public fun subSequence (II)Ldev/keliver/compose/ui/text/AnnotatedString;
-	public synthetic fun subSequence (II)Ljava/lang/CharSequence;
-	public fun toString ()Ljava/lang/String;
-	public final fun toWire (Ljava/util/List;)Ldev/keliver/compose/wire/AnnotatedStringWire;
-}
-
-public final class dev/keliver/compose/ui/text/AnnotatedString$Builder : java/lang/Appendable {
-	public static final field $stable I
-	public static final field UNSET I
-	public fun <init> ()V
-	public fun <init> (I)V
-	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun addLink (Ldev/keliver/compose/ui/text/LinkAnnotation$Clickable;II)V
-	public final fun addLink (Ldev/keliver/compose/ui/text/LinkAnnotation$Url;II)V
-	public final fun addStringAnnotation (Ljava/lang/String;Ljava/lang/String;II)V
-	public final fun addStyle (Ldev/keliver/compose/ui/text/ParagraphStyle;II)V
-	public final fun addStyle (Ldev/keliver/compose/ui/text/SpanStyle;II)V
-	public fun append (C)Ldev/keliver/compose/ui/text/AnnotatedString$Builder;
-	public synthetic fun append (C)Ljava/lang/Appendable;
-	public final fun append (Ldev/keliver/compose/ui/text/AnnotatedString;)V
-	public final fun append (Ldev/keliver/compose/ui/text/AnnotatedString;II)V
-	public fun append (Ljava/lang/CharSequence;)Ldev/keliver/compose/ui/text/AnnotatedString$Builder;
-	public synthetic fun append (Ljava/lang/CharSequence;)Ljava/lang/Appendable;
-	public fun append (Ljava/lang/CharSequence;II)Ldev/keliver/compose/ui/text/AnnotatedString$Builder;
-	public synthetic fun append (Ljava/lang/CharSequence;II)Ljava/lang/Appendable;
-	public final fun append (Ljava/lang/String;)V
-	public final fun getLength ()I
-	public final fun pop ()V
-	public final fun pop (I)V
-	public final fun pushLink (Ldev/keliver/compose/ui/text/LinkAnnotation;)I
-	public final fun pushStringAnnotation (Ljava/lang/String;Ljava/lang/String;)I
-	public final fun pushStyle (Ldev/keliver/compose/ui/text/ParagraphStyle;)I
-	public final fun pushStyle (Ldev/keliver/compose/ui/text/SpanStyle;)I
-	public final fun toAnnotatedString ()Ldev/keliver/compose/ui/text/AnnotatedString;
-}
-
-public final class dev/keliver/compose/ui/text/AnnotatedStringKt {
-	public static final fun AnnotatedString (Ljava/lang/String;Ldev/keliver/compose/ui/text/ParagraphStyle;)Ldev/keliver/compose/ui/text/AnnotatedString;
-	public static final fun AnnotatedString (Ljava/lang/String;Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/ParagraphStyle;)Ldev/keliver/compose/ui/text/AnnotatedString;
-	public static synthetic fun AnnotatedString$default (Ljava/lang/String;Ldev/keliver/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/text/ParagraphStyle;ILjava/lang/Object;)Ldev/keliver/compose/ui/text/AnnotatedString;
-	public static final fun buildAnnotatedString (Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/ui/text/AnnotatedString;
-	public static final fun withAnnotation (Ldev/keliver/compose/ui/text/AnnotatedString$Builder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun withLink (Ldev/keliver/compose/ui/text/AnnotatedString$Builder;Ldev/keliver/compose/ui/text/LinkAnnotation;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun withStyle (Ldev/keliver/compose/ui/text/AnnotatedString$Builder;Ldev/keliver/compose/ui/text/ParagraphStyle;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun withStyle (Ldev/keliver/compose/ui/text/AnnotatedString$Builder;Ldev/keliver/compose/ui/text/SpanStyle;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-}
-
-public abstract class dev/keliver/compose/ui/text/LinkAnnotation {
-	public static final field $stable I
-	public abstract fun getLinkInteractionListener ()Ldev/keliver/compose/ui/text/LinkInteractionListener;
-	public abstract fun getStyles ()Ldev/keliver/compose/ui/text/TextLinkStyles;
-}
-
-public final class dev/keliver/compose/ui/text/LinkAnnotation$Clickable : dev/keliver/compose/ui/text/LinkAnnotation {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ldev/keliver/compose/ui/text/TextLinkStyles;Ldev/keliver/compose/ui/text/LinkInteractionListener;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/compose/ui/text/TextLinkStyles;Ldev/keliver/compose/ui/text/LinkInteractionListener;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getLinkInteractionListener ()Ldev/keliver/compose/ui/text/LinkInteractionListener;
-	public fun getStyles ()Ldev/keliver/compose/ui/text/TextLinkStyles;
-	public final fun getTag ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/ui/text/LinkAnnotation$Url : dev/keliver/compose/ui/text/LinkAnnotation {
-	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ldev/keliver/compose/ui/text/TextLinkStyles;Ldev/keliver/compose/ui/text/LinkInteractionListener;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/keliver/compose/ui/text/TextLinkStyles;Ldev/keliver/compose/ui/text/LinkInteractionListener;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public fun getLinkInteractionListener ()Ldev/keliver/compose/ui/text/LinkInteractionListener;
-	public fun getStyles ()Ldev/keliver/compose/ui/text/TextLinkStyles;
-	public final fun getUrl ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/keliver/compose/ui/text/LinkInteractionListener {
-	public abstract fun onClick (Ldev/keliver/compose/ui/text/LinkAnnotation;)V
 }
 
 public final class dev/keliver/compose/ui/text/TextLayoutResult {

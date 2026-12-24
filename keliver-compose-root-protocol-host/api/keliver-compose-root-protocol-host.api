@@ -8,6 +8,8 @@ public final class dev/keliver/compose/root/protocol/host/KeliverComposeFrameRul
 	public final fun getKnownWidgetProperties ()Ljava/util/Map;
 	public final fun getNeverCachedModifierProperties ()Ljava/util/Map;
 	public final fun getNeverCachedWidgetProperties ()Ljava/util/Map;
+	public final fun getNotReplayableModifierNames ()Ljava/util/Map;
+	public final fun getNotReplayableWidgetNames ()Ljava/util/Map;
 	public final fun getPositionKeyModifierProperties ()Ljava/util/Map;
 	public final fun getPositionKeyWidgetProperties ()Ljava/util/Map;
 	public final fun getReplayableModifiers ()Ljava/util/Set;

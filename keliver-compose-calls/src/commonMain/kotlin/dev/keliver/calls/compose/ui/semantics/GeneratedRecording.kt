@@ -5,6 +5,7 @@ package dev.keliver.calls.compose.ui.semantics
 
 /** Guest mirror of `androidx.compose.ui.semantics.SemanticsPropertyReceiver` (MS4-22, G3): its calls are recorded, and the host replays them on its real `SemanticsPropertyReceiver`. */
 public interface SemanticsPropertyReceiver : dev.keliver.calls.runtime.ScopeRecording {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `SemanticsPropertyReceiver.set` is not recorded: it is generic.", level = DeprecationLevel.ERROR)
   public fun set(key: kotlin.Any? = null, value: kotlin.Any? = null): kotlin.Unit = error("not recorded")
 }

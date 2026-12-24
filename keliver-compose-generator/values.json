@@ -69,7 +69,22 @@
     "androidx.compose.material3.FabPosition",
     "androidx.compose.material3.NavigationItemIconPosition",
     "androidx.compose.material3.TooltipAnchorPosition",
+    "androidx.compose.ui.autofill.ContentDataType",
     "androidx.compose.ui.autofill.ContentType",
+    "androidx.compose.ui.graphics.ClipOp",
+    "androidx.compose.ui.graphics.CompositingStrategy",
+    "androidx.compose.ui.graphics.LayerOutsets",
+    "androidx.compose.ui.graphics.PaintingStyle",
+    "androidx.compose.ui.graphics.PathFillType",
+    "androidx.compose.ui.graphics.PathOperation",
+    "androidx.compose.ui.graphics.PointMode",
+    "androidx.compose.ui.graphics.TransformOrigin",
+    "androidx.compose.ui.graphics.VertexMode",
+    "androidx.compose.ui.semantics.CollectionInfo",
+    "androidx.compose.ui.semantics.CollectionItemInfo",
+    "androidx.compose.ui.semantics.InputTextSuggestionState",
+    "androidx.compose.ui.semantics.LiveRegionMode",
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo",
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.text.input.KeyboardCapitalization",
     "androidx.compose.ui.text.input.KeyboardType",
@@ -85,11 +100,13 @@
       "type": "androidx.compose.ui.graphics.Path",
       "kind": "builder",
       "factory": "androidx.compose.ui.graphics.Path",
+      "apiPackage": "true",
       "restarts": ["reset", "rewind"],
       "keepOnRestart": ["fillType"]
     },
     {
       "type": "androidx.compose.ui.graphics.drawscope.DrawTransform",
+      "apiPackage": "true",
       "hostValues": ["size"],
       "sizeChange": {
         "inset(left,top,right,bottom)": "androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
@@ -99,6 +116,11 @@
     },
     {
       "type": "androidx.compose.ui.graphics.drawscope.DrawScope",
+      "apiPackage": "true",
+      "companionConstants": {
+        "DefaultFilterQuality": "dev.keliver.compose.ui.graphics.FilterQuality = dev.keliver.compose.ui.graphics.FilterQuality.Low",
+        "DefaultBlendMode": "dev.keliver.compose.ui.graphics.BlendMode = dev.keliver.compose.ui.graphics.BlendMode.SrcOver"
+      },
       "hostValues": ["size"],
       "sizeChange": {
         "inset(left,top,right,bottom,block)": "androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
@@ -117,7 +139,8 @@
       }
     },
     {
-      "type": "androidx.compose.ui.graphics.drawscope.ContentDrawScope"
+      "type": "androidx.compose.ui.graphics.drawscope.ContentDrawScope",
+      "apiPackage": "true"
     },
     {
       "type": "androidx.compose.ui.graphics.GraphicsLayerScope",

@@ -12,6 +12,8 @@ import dev.keliver.compose.core.compose.GenBasicTextField1
 import dev.keliver.compose.core.compose.GenBasicTextField2
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextOverflow
@@ -171,6 +173,7 @@ public fun BasicTextField(
   maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
   visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
+  cursorBrush: dev.keliver.compose.ui.graphics.Brush = SolidColor(Color.Black),
   decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -178,6 +181,7 @@ public fun BasicTextField(
   val default_keyboardOptions = KeyboardOptions.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
   val default_visualTransformation = VisualTransformation.None
+  val default_cursorBrush = SolidColor(Color.Black)
   val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
   val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
   GenBasicTextField1(
@@ -194,13 +198,14 @@ public fun BasicTextField(
     maxLines = if (maxLines == default_maxLines) null else maxLines,
     minLines = minLines,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
+    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush,
     decorationBox = { decorationBox { dev.keliver.compose.extras.SlotPlaceholder("decorationBox") } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun BasicTextField(
   value: kotlin.String,
@@ -217,9 +222,9 @@ public fun BasicTextField(
   visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
   onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-  cursorBrush: dev.keliver.compose.ui.graphics.Brush = TODO("unreachable"),
+  cursorBrush: dev.keliver.compose.ui.graphics.Brush = SolidColor(Color.Black),
   decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
-): Unit = throw UnsupportedOperationException("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.")
+): Unit = throw UnsupportedOperationException("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** Placeholder: Compose's `TextAutoSize` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TextAutoSize private constructor()

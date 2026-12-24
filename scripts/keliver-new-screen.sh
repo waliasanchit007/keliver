@@ -74,6 +74,7 @@ import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.safeDrawingPadding
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
@@ -85,7 +86,7 @@ import dev.keliver.compose.ui.unit.sp
 @Composable
 fun ${NAME}Screen(b: ${NAME}ScreenBindings) {
   Column(
-    modifier = Modifier.fillMaxSize().padding(16.dp),
+    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Text(

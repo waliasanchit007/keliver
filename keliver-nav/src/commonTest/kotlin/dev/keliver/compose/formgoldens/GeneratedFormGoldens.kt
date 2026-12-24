@@ -29,4 +29,6 @@ internal object FormGoldens {
   const val SEMANTICS_ACTIONS: String = "[{\"k\":\"onClick\",\"l\":\"Open\"},{\"k\":\"customActions\",\"l\":\"Share \\\"it\\\"\",\"n\":true},{\"k\":\"fillableData\",\"t\":\"a\\u000ab\"}]"
   const val STYLE_WIRE_VERSION: Int = 1
   const val STYLE_WIRE: String = "{\"fontSize\":\"14sp\",\"fontWeight\":700}\n{\"textAlign\":3}"
+  const val WINDOW_INSETS_VERSION: Int = 1
+  const val WINDOW_INSETS: String = "{\"exclude\":[{\"add\":[{\"union\":[{\"only\":[\"ScaffoldDefaults.contentWindowInsets\",16]},{\"dp\":[1,0,0,0]}]},[1,2,3,4]]},\"ime\"]}\n{\"ins\":\"ime\"}"
 }

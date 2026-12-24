@@ -186,12 +186,14 @@ W dev.keliver.compose.material3.HorizontalDivider#22 [core]
   color: Color (Color)
 W dev.keliver.compose.material3.TopAppBar#23 [core] children
   expandedHeight: Dp (Dp)
+  windowInsets: Code (WindowInsets)
   colors: Code (TopAppBarColors)
   scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.Scaffold#30 [core] children
   floatingActionButtonPosition: Code (FabPosition)
   containerColor: Color (Color)
   contentColor: Color (Color)
+  contentWindowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.FloatingActionButton#31 [core] children events=onClick
   shape: Shape (Shape)
   containerColor: Color (Color)
@@ -519,6 +521,7 @@ W dev.keliver.compose.foundation.text.BasicTextField#34 [core] children events=o
   maxLines: Int (Int)
   minLines: Int (Int)
   visualTransformation: Code (VisualTransformation)
+  cursorBrush: Code (Brush)
   sample {value=Value}
 W dev.keliver.compose.animation.AnimatedVisibility#24 [core] children
   visible: Bool (Boolean)
@@ -540,16 +543,19 @@ W dev.keliver.compose.animation.AnimatedVisibility#26 [core] children
   sample {visible=false}
 W dev.keliver.compose.material3.CenterAlignedTopAppBar#82 [core] children
   expandedHeight: Dp (Dp)
+  windowInsets: Code (WindowInsets)
   colors: Code (TopAppBarColors)
   scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.MediumTopAppBar#83 [core] children
   collapsedHeight: Dp (Dp)
   expandedHeight: Dp (Dp)
+  windowInsets: Code (WindowInsets)
   colors: Code (TopAppBarColors)
   scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.LargeTopAppBar#84 [core] children
   collapsedHeight: Dp (Dp)
   expandedHeight: Dp (Dp)
+  windowInsets: Code (WindowInsets)
   colors: Code (TopAppBarColors)
   scrollBehavior: Code (TopAppBarScrollBehavior)
 W dev.keliver.compose.material3.BottomAppBar#85 [core] children
@@ -557,18 +563,22 @@ W dev.keliver.compose.material3.BottomAppBar#85 [core] children
   contentColor: Color (Color)
   tonalElevation: Dp (Dp)
   contentPadding: Code (PaddingValues)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.BottomAppBar#86 [core] children
   containerColor: Color (Color)
   contentColor: Color (Color)
   tonalElevation: Dp (Dp)
   contentPadding: Code (PaddingValues)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.NavigationBar#87 [core] children
   containerColor: Color (Color)
   contentColor: Color (Color)
   tonalElevation: Dp (Dp)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.NavigationRail#88 [core] children
   containerColor: Color (Color)
   contentColor: Color (Color)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.NavigationRailItem#89 [core] children events=onClick
   selected: Bool (Boolean)
   enabled: Bool (Boolean)
@@ -579,6 +589,7 @@ W dev.keliver.compose.material3.WideNavigationRail#114 [core] children
   state: Code (WideNavigationRailState)
   shape: Shape (Shape)
   colors: Code (WideNavigationRailColors)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.WideNavigationRailItem#115 [core] children events=onClick
   selected: Bool (Boolean)
   railExpanded: Bool (Boolean)
@@ -649,28 +660,33 @@ W dev.keliver.compose.material3.ModalDrawerSheet#103 [core] children
   drawerContainerColor: Color (Color)
   drawerContentColor: Color (Color)
   drawerTonalElevation: Dp (Dp)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.ModalDrawerSheet#104 [core] children
   drawerState: Code (DrawerState)
   drawerShape: Shape (Shape)
   drawerContainerColor: Color (Color)
   drawerContentColor: Color (Color)
   drawerTonalElevation: Dp (Dp)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.DismissibleDrawerSheet#105 [core] children
   drawerShape: Shape (Shape)
   drawerContainerColor: Color (Color)
   drawerContentColor: Color (Color)
   drawerTonalElevation: Dp (Dp)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.DismissibleDrawerSheet#106 [core] children
   drawerState: Code (DrawerState)
   drawerShape: Shape (Shape)
   drawerContainerColor: Color (Color)
   drawerContentColor: Color (Color)
   drawerTonalElevation: Dp (Dp)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.PermanentDrawerSheet#107 [core] children
   drawerShape: Shape (Shape)
   drawerContainerColor: Color (Color)
   drawerContentColor: Color (Color)
   drawerTonalElevation: Dp (Dp)
+  windowInsets: Code (WindowInsets)
 W dev.keliver.compose.material3.NavigationDrawerItem#108 [core] children events=onClick
   selected: Bool (Boolean)
   shape: Shape (Shape)
@@ -782,6 +798,7 @@ W dev.keliver.compose.material3.ModalBottomSheet#1 [material3-overlays] children
   contentColor: Color (Color)
   tonalElevation: Dp (Dp)
   scrimColor: Color (Color)
+  contentWindowInsets: Code (Function0)
 W dev.keliver.compose.material3.BottomSheetScaffold#2 [material3-overlays] children
   sheetPeekHeight: Dp (Dp)
   sheetMaxWidth: Dp (Dp)
@@ -819,6 +836,7 @@ W dev.keliver.compose.material3.SearchBar#7 [material3-overlays] children events
   shape: Shape (Shape)
   tonalElevation: Dp (Dp)
   shadowElevation: Dp (Dp)
+  windowInsets: Code (WindowInsets)
   sample {expanded=false}
 W dev.keliver.compose.material3.DockedSearchBar#8 [material3-overlays] children events=onExpandedChange
   expanded: Bool (Boolean)
@@ -967,12 +985,20 @@ M matchParentSize#17 .matchParentSize scopes=dev.keliver.compose.foundation.layo
 M background#18 .background
   color: Color (Color)
   shape: Shape (Shape)
+M background#73 .background
+  brush: Code (Brush)
+  shape: Shape (Shape)
+  alpha: Double (Float)
 M border#19 .border
   width: Dp (Dp)
   color: Color (Color)
   shape: Shape (Shape)
 M border#20 .border
   border: Code (BorderStroke)
+  shape: Shape (Shape)
+M border#74 .border
+  width: Dp (Dp)
+  brush: Code (Brush)
   shape: Shape (Shape)
 M clickable#21 .clickable
   enabled: Bool (Boolean)
@@ -1023,6 +1049,9 @@ M rotate#32 .rotate
   degrees: Double (Float)
 M scale#33 .scale
   scale: Double (Float)
+M scale#75 .scale
+  scaleX: Double (Float)
+  scaleY: Double (Float)
 M animateContentSize#34 .animateContentSize
   animationSpec: Code (FiniteAnimationSpec)
 M animateContentSize#35 .animateContentSize
@@ -1044,6 +1073,32 @@ M maskClip#69 .maskClip
 M maskBorder#70 .maskBorder
   border: Code (BorderStroke)
   shape: Shape (Shape)
+M windowInsetsPadding#76 .windowInsetsPadding
+  insets: Code (WindowInsets)
+M consumeWindowInsets#77 .consumeWindowInsets
+  insets: Code (WindowInsets)
+M consumeWindowInsets#78 .consumeWindowInsets
+  paddingValues: Code (PaddingValues)
+M windowInsetsTopHeight#79 .windowInsetsTopHeight
+  insets: Code (WindowInsets)
+M windowInsetsBottomHeight#80 .windowInsetsBottomHeight
+  insets: Code (WindowInsets)
+M windowInsetsStartWidth#81 .windowInsetsStartWidth
+  insets: Code (WindowInsets)
+M windowInsetsEndWidth#82 .windowInsetsEndWidth
+  insets: Code (WindowInsets)
+M statusBarsPadding#83 .statusBarsPadding
+M navigationBarsPadding#84 .navigationBarsPadding
+M systemBarsPadding#85 .systemBarsPadding
+M imePadding#86 .imePadding
+M safeDrawingPadding#87 .safeDrawingPadding
+M safeContentPadding#88 .safeContentPadding
+M safeGesturesPadding#89 .safeGesturesPadding
+M displayCutoutPadding#90 .displayCutoutPadding
+M captionBarPadding#91 .captionBarPadding
+M waterfallPadding#92 .waterfallPadding
+M systemGesturesPadding#93 .systemGesturesPadding
+M mandatorySystemGesturesPadding#94 .mandatorySystemGesturesPadding
 M menuAnchor#1 .menuAnchor scopes=dev.keliver.compose.material3.ExposedDropdownMenuBox#12
   type: Code (ExposedDropdownMenuAnchorType)
   enabled: Bool (Boolean)

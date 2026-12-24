@@ -1,0 +1,14 @@
+The 0.5 line's edit to the iOS host's iosApp/iOSApp.swift (NF5 A5): the comment names session(id:), which replaces discardPrefetched().
+See scripts/keliver-line-edits.py; the FIND text occurs exactly once in ios-host/iosApp/iOSApp.swift, or the scaffolder refuses.
+
+@@@FIND
+    // restore your session by then (before start() is the simple way to be sure), and call
+    // Keliver.shared.discardPrefetched() when the user signs in, signs out or changes. If your
+    // first screen establishes the session (a PIN, biometric or login screen), don't declare one.
+@@@WITH
+    // restore your session by then (before start() is the simple way to be sure), and call
+    // Keliver.shared.session(id: userId) at every start and when the user signs in, signs out (nil)
+    // or changes: it drops the prefetched responses (and the cached first frames) of another
+    // session. If your first screen establishes the session (a PIN, biometric or login screen),
+    // don't declare one.
+@@@END

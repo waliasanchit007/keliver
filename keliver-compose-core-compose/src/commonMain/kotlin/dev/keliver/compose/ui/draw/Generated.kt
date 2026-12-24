@@ -8,6 +8,7 @@ import dev.keliver.compose.core.compose.GenAlpha1Impl
 import dev.keliver.compose.core.compose.GenClip1Impl
 import dev.keliver.compose.core.compose.GenRotate1Impl
 import dev.keliver.compose.core.compose.GenScale1Impl
+import dev.keliver.compose.core.compose.GenScale2Impl
 import dev.keliver.compose.core.compose.GenShadow1Impl
 import dev.keliver.compose.ui.graphics.DefaultShadowColor
 import dev.keliver.compose.ui.graphics.RectangleShape
@@ -58,6 +59,14 @@ public fun dev.keliver.compose.ui.Modifier.scale(
   val animated_scale = dev.keliver.compose.internal.animated("scale", scale)
   return then(animated_scale).then(GenScale1Impl(scale = scale))
 }
+/** Scale the contents of the composable by the following scale factors along the horizontal and vertical axis respectively. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.scale(
+  scaleX: kotlin.Float,
+  scaleY: kotlin.Float,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenScale2Impl(scaleX = scaleX, scaleY = scaleY))
+}
 @Deprecated("Keliver: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->androidx.compose.ui.draw.DrawResult` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CacheDrawModifierNode(onBuildDrawCache: Any?): Nothing = throw UnsupportedOperationException()
@@ -97,10 +106,6 @@ public fun dev.keliver.compose.ui.Modifier.innerShadow(shape: Any?, shadow: Any?
 @Deprecated("Keliver: `paint` (modifier in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.paint(painter: Any?, sizeToIntrinsics: Any? = null, alignment: Any? = null, contentScale: Any? = null, alpha: Any? = null, colorFilter: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `scale` (modifier in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.scale(scaleX: Any?, scaleY: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `BlurredEdgeTreatment` (class in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

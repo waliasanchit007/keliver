@@ -9,7 +9,8 @@
 // src/b1Guest the spike's guest half, on the core group (MS4-40 S2; B2's keliver-nav replaces both).
 //
 // The bench: included in the build only with -Pkeliver.guestProfile (settings.gradle), never
-// published (no publishing(), no API dump), not part of CI's graph.
+// published (no publishing(), no API dump). Not part of CI's full graph; the Linux build runs its jvmTest in a step of
+// its own (ci.yml), with the property.
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsExec
 
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
@@ -31,8 +32,6 @@ def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1KitSections.kt'))
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1AnimRows.kt'))
   from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
-  // sample/threeway-guest is built on the prototype's package until MS4-40 S3 repoints it; here it is the core group's.
-  filter { line -> line.replace('dev.keliver.compose.gatea.compose.', 'dev.keliver.compose.core.compose.') }
   into(layout.buildDirectory.dir('threeway/kotlin'))
 }
 

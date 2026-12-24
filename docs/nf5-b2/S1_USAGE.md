@@ -198,6 +198,30 @@ entry; it is not parked afterwards).
   its producer but keeps its value, while `remember(id)` starts fresh in the same composition. State remembered with no
   route in its key survives the park.
 - Work that needs the item: `route?.let { LaunchedEffect(it) { … } }`.
+- **State that belongs to one visit but is not a function of the item: `rememberPerVisit {}`, `rememberSaveablePerVisit {}`**
+  (opt-in, `ExperimentalKeliverNavApi`; each is the Compose function of its name, made fresh at every bind and park;
+  `rememberSaveablePerVisit` takes Compose's `saver`). A parked entry is kept, so a plain `remember` holds what the user typed
+  and which row was expanded into the next item's visit; write one of these for exactly that (a search box, an expanded row). A
+  saved value comes back after process death as Compose's does (the visit that was live; restored whatever the inputs).
+  **When `remember(route?.id)` is enough:** state that is a function of the item
+  (`val order = remember(id) { mutableStateOf<Order?>(null) }`, above) is already fresh per item and says more; reach for the
+  helpers only where the key would be the visit and not the item (the same item opened twice in a row is two visits). A screen
+  that is not a kind's content, or is composed inline, has no visit, and each helper behaves exactly as `remember` and
+  `rememberSaveable` do, so a screen can use them without knowing whether it is prepared. Not needed by a screen that declares no
+  kind. They change a remembered value only, never the composition's identity, so no node is replaced.
+- **Lists in a prepared entry (what the host does today).** A guest `LazyColumn`'s scroll state lives on the HOST (the guest's
+  `LazyListState` is a mirror; the host's real state is `rememberLazyListState` inside the list's node). The node is kept while the
+  entry is parked, so before this change a list the user had scrolled to item 7 opened item 8 at item 7's position: a simple kind
+  does NOT refuse a list (nothing in keliver-nav or the host looked for one; the advice was only "use `remember(id)`"), and neither a
+  fresh guest state (the wire `(0, 0, no command)` is the same as a finger-scrolled one, so nothing is sent) nor a changed initial
+  value (the host's `rememberLazyListState` ignores it) would have moved it. **Now the host resets it at the park:** a kind
+  entry's content sees the entry's declared epoch as `LocalEntryVisit`, and `LazyListStateWire.toCompose` keys the remembered state
+  on it, so the list starts again at the wire's initial position at each bind and park (the entry is hidden at the park; within a
+  visit the epoch is constant and the position is left alone). Nothing for the author to write: a list is ordinary Compose, and there
+  is no helper (`rememberPerVisitLazyListState` was removed). An entry of no kind is never parked and is not touched. Limits: a
+  program-scrolled (`scrollToItem`) guest list that was moved by a command in visit 1 is back at the top on the host while the guest's
+  own state still holds that command; and a `LazyListState` the author holds in their own `remember` (not the wire's) is not reset
+  on the guest. Test: `EntryListResetTest` (core-composeui).
 - **The screen's name for a screen reader: the kind's `paneTitle`, or your own, not both.** `KeliverNavKind.simple(…, paneTitle = {
   "Order" }, …)` puts that title on the content root while a route is bound (never on the shell or a parked entry), and the screen
   reader announces it once per visit. A screen that also sets `Modifier.semantics { paneTitle = … }` on its own root (or a
@@ -300,11 +324,32 @@ after); the fix for both is not to mark that row.
 **Does not have yet:**
 - **The reveal's phone checks** (B4g): the iOS simulator's reveal, back and VoiceOver, and what TalkBack and VoiceOver say.
 - **Sections, `Slot`, a presenter and events, the list kind** (S2, S8): the heavy and list kinds.
-- **The per-visit helpers** (`rememberPerVisit`, `rememberSaveablePerVisit`, `rememberPerVisitLazyListState`): use `remember(id)`.
-- **The host's own park and dispose counts** (SHOW_BEFORE_COMPUTE 3.5): the entry's kind is on the wire since B4c (tag 520) but
-  `leaked` is not, and the container has no hook for an entry's insertion or removal (`ScopedChildren` is shared by every
-  container); see `DESIGN.md`, "S10 status" and B4f's. The guest's listener has both, and the reference app shows its counts as
-  a line of text in the prepared mode.
+- **An exact `leaked` at the host** (SHOW_BEFORE_COMPUTE 3.5): the host's park and dispose counts exist (below), but the wire
+  carries no dispose reason, so the host does not say `leaked`: it says what it saw, `removedShown` (a kind's entry removed while
+  `Shown` or `Retained`; a `replaceAll` that disposes a kind's entry reads the same). B-9 reads the guest listener's exact `leaked`
+  (`n_leaked`), not the host's `removedShown`. Exact at the host needs a dispose reason on `ExtraRetainedEntry` (a schema change and a lock
+  reset, about 0.5 day). The guest's listener has the exact flag.
+
+**Park and dispose counts of every kept entry, a screen of no kind included** (2026-12-23, NF5 B2): the retained container
+watches its entries (only when the host provides `LocalRevealReports`; the 0.5 templates do) and reports `nav.parked(kind)` when a
+kind's entry goes back to `Prepared`, and `nav.disposed(kind, detail)` when an entry leaves: `removedShown` (a kind's entry removed
+while shown: usually the park check failed, but the host cannot know, so it does not say `leaked`), `dropped` (a kind's entry removed while prepared or parked) or `popped` (an entry of no
+kind: such a screen is never parked, so every pop is one, and the ratio against `nav.parked` is B-9's). The template's one
+summary line at the background carries them: `reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=3 disposed=2 removedShown=1
+parked[item]=3 disposed[item:removedShown]=1 disposed[-:popped]=1` (`-`: no kind). Nothing for an app author to write.
+
+**I4b at the host: the shell's moves** (2026-12-23, NF5 B2; gate B-8): in a **Debug** host build only (the template's
+`PLATFORM_MEASURES_SHIFT`; a release or **benchmark** build measures nothing and pays one null check per drawn widget, so the NF5 frame
+and Perfetto readings carry no probe), the container records each widget's place, **relative to the container**, in the reveal's
+frame, and for 1.5 s after the reveal goes live (**one timer**, not a callback every frame) reports the largest move of a node that is
+in both and began inside the first viewport (the container's height), as `nav.layoutShift(kind, dp)`, once per live reveal. A finger on the
+container, or a reveal that does not go live, reports nothing (a scroll moves nodes for its own reason). The line carries
+` shiftProbe=on` (the host measures) and, per live reveal, ` shift=2 (dp 0.0 0.5) maxdp=0.5`; the kit's `NF5-K8` row
+(`reference/inventory/ci/nf5`, Android and iOS) shows it and fails above 1 dp (B-8), **fails when a host that says `shiftProbe=on`
+reported a live reveal and no `shift=`**, and says "not measured" only for a host build with no probe (the Android row installs the
+production host, which has none). What it does not see: a move after the window (data that arrives
+later than 1.5 s), and a node the guest replaces rather than keeps (a different widget is no "same node"). Nothing for an app author
+to write; the generated `assertShellLayoutStable` (S5) is the pre-device check of the same rule.
 - **Published tests**: `keliver-nav-testing` is not on Maven Central or the local-maven route, so an app's kind tests run only
   where the module is a project dependency.
 
