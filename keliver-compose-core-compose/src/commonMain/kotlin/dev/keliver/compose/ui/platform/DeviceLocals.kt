@@ -16,6 +16,7 @@
 package dev.keliver.compose.ui.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import dev.keliver.compose.LocalUiConfiguration
 import dev.keliver.compose.ui.text.intl.Locale
 import dev.keliver.compose.ui.text.intl.LocaleList
@@ -31,7 +32,8 @@ import dev.keliver.ui.LayoutDirection as HostLayoutDirection
 /** `LocalLocale.current`: the device's preferred language. */
 public object LocalLocale {
   public val current: Locale
-    @Composable get() = Locale.current
+    @Composable @ReadOnlyComposable
+    get() = Locale.current
 
   @Deprecated(NO_PROVIDES_LOCALE, level = DeprecationLevel.ERROR)
   public infix fun provides(value: Any?): Nothing = throw UnsupportedOperationException()
@@ -40,7 +42,8 @@ public object LocalLocale {
 /** `LocalLocaleList.current`: the device's languages, the preferred one first. */
 public object LocalLocaleList {
   public val current: LocaleList
-    @Composable get() = LocaleList.current
+    @Composable @ReadOnlyComposable
+    get() = LocaleList.current
 
   @Deprecated(NO_PROVIDES_LOCALE, level = DeprecationLevel.ERROR)
   public infix fun provides(value: Any?): Nothing = throw UnsupportedOperationException()
@@ -49,7 +52,8 @@ public object LocalLocaleList {
 /** `LocalLayoutDirection.current`: the direction the host lays the screen out in. */
 public object LocalLayoutDirection {
   public val current: LayoutDirection
-    @Composable get() = if (LocalUiConfiguration.current.layoutDirection == HostLayoutDirection.Rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    @Composable @ReadOnlyComposable
+    get() = if (LocalUiConfiguration.current.layoutDirection == HostLayoutDirection.Rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
   @Deprecated(
     "Keliver: a guest cannot provide a layout direction: the host lays the screen out in its own, so a provided one would change only what " +

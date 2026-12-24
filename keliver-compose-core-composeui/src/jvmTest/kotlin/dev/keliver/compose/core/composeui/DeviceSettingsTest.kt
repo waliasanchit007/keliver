@@ -24,7 +24,9 @@ import androidx.compose.animation.core.snap as nativeSnap
 import androidx.compose.animation.core.spring as nativeSpring
 import androidx.compose.animation.core.tween as nativeTween
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -105,6 +107,20 @@ class DeviceSettingsTest {
     settle(host)
     assertEquals(listOf("ar-EG", "ar", "ar-EG", "Rtl"), listOf("current", "local", "list", "direction").map { textOf(it) })
   }
+
+  /** An app's own `@ReadOnlyComposable` helper reads the three locals, as it reads Compose's: one that is not read-only does not compile here. */
+  @Test fun aReadOnlyHelperReadsTheLocals() = runComposeUiTest {
+    val host = guestOnHost(uiConfigurations = MutableStateFlow(UiConfiguration(languageTags = listOf("ar-EG", "en-GB"), layoutDirection = LayoutDirection.Rtl))) {
+      Column { Text(languagesAndDirection(), modifier = Modifier.guestTestTag("current")) }
+    }.also { hosts += it }
+    setContent { host.root.Render(null) }
+    settle(host)
+    assertEquals("ar 2 Rtl", textOf("current"))
+  }
+
+  @Composable
+  @ReadOnlyComposable
+  private fun languagesAndDirection(): String = "${LocalLocale.current.language} ${LocalLocaleList.current.size} ${LocalLayoutDirection.current}"
 
   /** A host built before the field: the undetermined language, not a wrong one, and never a throw. */
   @Test fun aHostThatSendsNoLanguageReadsUndetermined() = runComposeUiTest {
