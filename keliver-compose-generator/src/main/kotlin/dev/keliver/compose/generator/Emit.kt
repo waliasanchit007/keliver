@@ -1361,7 +1361,8 @@ class Emitter(
       if (interactive) body.append("  var clickSource: ExtraInteraction? = null\n")
       body.append("  for (e in elements) {\n")
       body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n")
-      if (interactive) body.append("    } else if (e is ExtraInteraction) {\n      clickSource = e\n")
+      // Target 0 only: a report for a part of a widget (1, 2) is never the next element's source, nor an element of its own.
+      if (interactive) body.append("    } else if (e is ExtraInteraction) {\n      if (e.target == 0) clickSource = e\n")
       body.append("    } else {\n")
       if (interactive) {
         body.append("      paired += Triple(e, animatedRefs, clickSource)\n      animatedRefs = emptyList()\n      clickSource = null\n    }\n  }\n")

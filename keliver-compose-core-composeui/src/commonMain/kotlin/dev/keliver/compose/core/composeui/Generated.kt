@@ -6684,7 +6684,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
     if (e is ExtraAnimated) {
       animatedRefs = animatedRefs + e
     } else if (e is ExtraInteraction) {
-      clickSource = e
+      if (e.target == 0) clickSource = e
     } else {
       paired += Triple(e, animatedRefs, clickSource)
       animatedRefs = emptyList()
