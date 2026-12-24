@@ -1839,6 +1839,7 @@
     <property name="connection" type="kotlin.String" />
   </modifier>
   <modifier tag="515" type="dev.keliver.compose.core.ExtraTransformable">
+    <property name="canPan" type="kotlin.Int" />
     <property name="enabled" type="kotlin.Boolean" />
     <property name="lockRotationOnZoomPan" type="kotlin.Boolean" />
     <property name="onEvent" type="kotlin.Int" />
