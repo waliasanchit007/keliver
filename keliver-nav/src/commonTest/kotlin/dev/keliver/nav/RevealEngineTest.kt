@@ -479,7 +479,9 @@ class RevealEngineTest {
   }
 
   /** The test frame as a container that runs the reveal, counting how often keliver-nav composes the stack through it. */
-  private class CountingRevealFrame : KeliverNavRevealFrame, KeliverNavKindFrame by KFrame {
+  private class CountingRevealFrame :
+    KeliverNavRevealFrame,
+    KeliverNavKindFrame by KFrame {
     /** One line per composition of the stack: the wire it was given. */
     val stacks = mutableListOf<String>()
 
