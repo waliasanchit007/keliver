@@ -15,6 +15,8 @@ internal object FormGoldens {
   const val DEFAULTS_CALL: String = "{\"f\":3,\"a\":{\"1\":4279983648,\"2\":2}}"
   const val ENTER_EXIT_TRANSITION_VERSION: Int = 1
   const val ENTER_EXIT_TRANSITION: String = "{\"enter\":[{\"fadeIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"alpha\":0}}],\"exit\":[{\"fadeOut\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"alpha\":0}}],\"z\":0,\"size\":null}"
+  const val IMAGE_VECTOR_VERSION: Int = 1
+  const val IMAGE_VECTOR: String = "\"Filled.Info\""
   const val KEYBOARD_ACTIONS_VERSION: Int = 1
   const val KEYBOARD_ACTIONS: String = "[3,1,2]"
   const val PER_FRAME_VERSION: Int = 2

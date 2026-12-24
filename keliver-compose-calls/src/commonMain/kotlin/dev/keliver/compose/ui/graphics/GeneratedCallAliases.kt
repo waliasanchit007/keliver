@@ -35,9 +35,6 @@ public fun LayerOutsets(
 /** Compose's `androidx.compose.ui.graphics.PaintingStyle` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias PaintingStyle = dev.keliver.calls.compose.ui.graphics.PaintingStyle
 
-/** Compose's `androidx.compose.ui.graphics.PathFillType` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
-public typealias PathFillType = dev.keliver.calls.compose.ui.graphics.PathFillType
-
 /** Compose's `androidx.compose.ui.graphics.PathOperation` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias PathOperation = dev.keliver.calls.compose.ui.graphics.PathOperation
 
