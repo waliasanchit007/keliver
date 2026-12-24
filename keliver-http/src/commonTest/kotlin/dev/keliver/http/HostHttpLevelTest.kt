@@ -149,7 +149,8 @@ class HostHttpLevelTest {
     GuestHostFeatures.source = { null }
     val provider = Provider()
     val refused = assertFailsWith<HostHttpFailed> { KeliverHttp(provider).getBytes("/photo") }
-    assertEquals(HostHttpFailureKind.Refused, refused.kind)
+    // It can be sent later, so it is not Refused.
+    assertEquals(HostHttpFailureKind.NotReady, refused.kind)
     assertContains(refused.message!!, "has not started the app yet")
     assertEquals(emptyList(), provider.received)
   }

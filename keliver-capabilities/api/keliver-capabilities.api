@@ -104,6 +104,7 @@ public final class dev/keliver/capabilities/HostHttpFailed$Companion {
 }
 
 public final class dev/keliver/capabilities/HostHttpFailureKind : java/lang/Enum {
+	public static final field NotReady Ldev/keliver/capabilities/HostHttpFailureKind;
 	public static final field Offline Ldev/keliver/capabilities/HostHttpFailureKind;
 	public static final field Other Ldev/keliver/capabilities/HostHttpFailureKind;
 	public static final field Refused Ldev/keliver/capabilities/HostHttpFailureKind;
@@ -118,10 +119,11 @@ public final class dev/keliver/capabilities/HostHttpFailureKind : java/lang/Enum
 public final class dev/keliver/capabilities/HostHttpKt {
 	public static final field HOST_HTTP_CAPABILITY Ljava/lang/String;
 	public static final field HOST_HTTP_CAPABILITY_2 Ljava/lang/String;
+	public static final field HOST_HTTP_DEFAULT_TIMEOUT_SECONDS I
 	public static final field HOST_HTTP_FEATURE_2 Ljava/lang/String;
 	public static final field HOST_HTTP_LEVEL I
 	public static final field HOST_HTTP_MAX_BODY_BYTES I
-	public static final field HOST_HTTP_TIMEOUT_SECONDS I
+	public static final field HOST_HTTP_MAX_TIMEOUT_SECONDS I
 }
 
 public final class dev/keliver/capabilities/HostHttpReplayException : java/lang/Exception {
@@ -214,6 +216,10 @@ public final class dev/keliver/capabilities/HostHttpResponse$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/keliver/capabilities/HostHttpTimeoutKt {
+	public static final fun withRequestTimeout-KLykuaI (JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class dev/keliver/capabilities/HttpPair {
 	public static final field Companion Ldev/keliver/capabilities/HttpPair$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
@@ -250,5 +256,14 @@ public final class dev/keliver/capabilities/RecordingHostAnalytics : dev/keliver
 	public final fun clear ()V
 	public final fun getEvents ()Ljava/util/List;
 	public fun track (Ldev/keliver/capabilities/AnalyticsEvent;)V
+}
+
+public final class dev/keliver/capabilities/RequestTimeout : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Ldev/keliver/capabilities/RequestTimeout$Key;
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getTimeout-UwyO8pc ()J
+}
+
+public final class dev/keliver/capabilities/RequestTimeout$Key : kotlin/coroutines/CoroutineContext$Key {
 }
 

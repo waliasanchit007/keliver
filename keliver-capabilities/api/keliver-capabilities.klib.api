@@ -11,6 +11,7 @@ open annotation class dev.keliver.capabilities/InternalKeliverGuestApi : kotlin/
 }
 
 final enum class dev.keliver.capabilities/HostHttpFailureKind : kotlin/Enum<dev.keliver.capabilities/HostHttpFailureKind> { // dev.keliver.capabilities/HostHttpFailureKind|null[0]
+    enum entry NotReady // dev.keliver.capabilities/HostHttpFailureKind.NotReady|null[0]
     enum entry Offline // dev.keliver.capabilities/HostHttpFailureKind.Offline|null[0]
     enum entry Other // dev.keliver.capabilities/HostHttpFailureKind.Other|null[0]
     enum entry Refused // dev.keliver.capabilities/HostHttpFailureKind.Refused|null[0]
@@ -264,6 +265,15 @@ final class dev.keliver.capabilities/RecordingHostAnalytics : dev.keliver.capabi
     final fun track(dev.keliver.capabilities/AnalyticsEvent) // dev.keliver.capabilities/RecordingHostAnalytics.track|track(dev.keliver.capabilities.AnalyticsEvent){}[0]
 }
 
+final class dev.keliver.capabilities/RequestTimeout : kotlin.coroutines/AbstractCoroutineContextElement { // dev.keliver.capabilities/RequestTimeout|null[0]
+    constructor <init>(kotlin.time/Duration) // dev.keliver.capabilities/RequestTimeout.<init>|<init>(kotlin.time.Duration){}[0]
+
+    final val timeout // dev.keliver.capabilities/RequestTimeout.timeout|{}timeout[0]
+        final fun <get-timeout>(): kotlin.time/Duration // dev.keliver.capabilities/RequestTimeout.timeout.<get-timeout>|<get-timeout>(){}[0]
+
+    final object Key : kotlin.coroutines/CoroutineContext.Key<dev.keliver.capabilities/RequestTimeout> // dev.keliver.capabilities/RequestTimeout.Key|null[0]
+}
+
 open class dev.keliver.capabilities/HostHttpFailed : kotlin/Exception { // dev.keliver.capabilities/HostHttpFailed|null[0]
     constructor <init>(dev.keliver.capabilities/HostHttpFailureKind, kotlin/String) // dev.keliver.capabilities/HostHttpFailed.<init>|<init>(dev.keliver.capabilities.HostHttpFailureKind;kotlin.String){}[0]
 
@@ -291,11 +301,15 @@ final const val dev.keliver.capabilities/HOST_HTTP_CAPABILITY // dev.keliver.cap
     final fun <get-HOST_HTTP_CAPABILITY>(): kotlin/String // dev.keliver.capabilities/HOST_HTTP_CAPABILITY.<get-HOST_HTTP_CAPABILITY>|<get-HOST_HTTP_CAPABILITY>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_CAPABILITY_2 // dev.keliver.capabilities/HOST_HTTP_CAPABILITY_2|{}HOST_HTTP_CAPABILITY_2[0]
     final fun <get-HOST_HTTP_CAPABILITY_2>(): kotlin/String // dev.keliver.capabilities/HOST_HTTP_CAPABILITY_2.<get-HOST_HTTP_CAPABILITY_2>|<get-HOST_HTTP_CAPABILITY_2>(){}[0]
+final const val dev.keliver.capabilities/HOST_HTTP_DEFAULT_TIMEOUT_SECONDS // dev.keliver.capabilities/HOST_HTTP_DEFAULT_TIMEOUT_SECONDS|{}HOST_HTTP_DEFAULT_TIMEOUT_SECONDS[0]
+    final fun <get-HOST_HTTP_DEFAULT_TIMEOUT_SECONDS>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_DEFAULT_TIMEOUT_SECONDS.<get-HOST_HTTP_DEFAULT_TIMEOUT_SECONDS>|<get-HOST_HTTP_DEFAULT_TIMEOUT_SECONDS>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_FEATURE_2 // dev.keliver.capabilities/HOST_HTTP_FEATURE_2|{}HOST_HTTP_FEATURE_2[0]
     final fun <get-HOST_HTTP_FEATURE_2>(): kotlin/String // dev.keliver.capabilities/HOST_HTTP_FEATURE_2.<get-HOST_HTTP_FEATURE_2>|<get-HOST_HTTP_FEATURE_2>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_LEVEL // dev.keliver.capabilities/HOST_HTTP_LEVEL|{}HOST_HTTP_LEVEL[0]
     final fun <get-HOST_HTTP_LEVEL>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_LEVEL.<get-HOST_HTTP_LEVEL>|<get-HOST_HTTP_LEVEL>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES // dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES|{}HOST_HTTP_MAX_BODY_BYTES[0]
     final fun <get-HOST_HTTP_MAX_BODY_BYTES>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES.<get-HOST_HTTP_MAX_BODY_BYTES>|<get-HOST_HTTP_MAX_BODY_BYTES>(){}[0]
-final const val dev.keliver.capabilities/HOST_HTTP_TIMEOUT_SECONDS // dev.keliver.capabilities/HOST_HTTP_TIMEOUT_SECONDS|{}HOST_HTTP_TIMEOUT_SECONDS[0]
-    final fun <get-HOST_HTTP_TIMEOUT_SECONDS>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_TIMEOUT_SECONDS.<get-HOST_HTTP_TIMEOUT_SECONDS>|<get-HOST_HTTP_TIMEOUT_SECONDS>(){}[0]
+final const val dev.keliver.capabilities/HOST_HTTP_MAX_TIMEOUT_SECONDS // dev.keliver.capabilities/HOST_HTTP_MAX_TIMEOUT_SECONDS|{}HOST_HTTP_MAX_TIMEOUT_SECONDS[0]
+    final fun <get-HOST_HTTP_MAX_TIMEOUT_SECONDS>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_MAX_TIMEOUT_SECONDS.<get-HOST_HTTP_MAX_TIMEOUT_SECONDS>|<get-HOST_HTTP_MAX_TIMEOUT_SECONDS>(){}[0]
+
+final suspend fun <#A: kotlin/Any?> dev.keliver.capabilities/withRequestTimeout(kotlin.time/Duration, kotlin.coroutines/SuspendFunction1<kotlinx.coroutines/CoroutineScope, #A>): #A // dev.keliver.capabilities/withRequestTimeout|withRequestTimeout(kotlin.time.Duration;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>){0§<kotlin.Any?>}[0]

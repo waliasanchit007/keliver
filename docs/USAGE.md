@@ -1266,7 +1266,7 @@ read `queryPairs()`, `headerPairs()` and `bodyBytes()` (not `query`,
 `responseOf`, which gives text or bytes as the guest asked and writes the
 header names in lower case. The adapter above reads the whole answer before
 it returns; a limit on its size and on its time is yours to add (the
-scaffolded hosts stop at 10 MiB and at 60 s). Throw
+scaffolded hosts stop at 10 MiB and at 10 minutes, and keep no cookies). Throw
 `HostHttpFailed(kind, reason)` for a request that got no answer, with no URL
 in the reason and no cause, and the guest can tell the kinds apart; whatever
 else you throw reaches it as `Other`.
@@ -1403,15 +1403,28 @@ try {
     state.value = Loaded(api.list(filter = null))
 } catch (e: HostHttpFailed) { // dev.keliver.capabilities
     state.value = when (e.kind) {
-        HostHttpFailureKind.Offline, HostHttpFailureKind.Timeout -> Retry
+        HostHttpFailureKind.Offline, HostHttpFailureKind.Timeout,
+        HostHttpFailureKind.NotReady -> Retry
         else -> Broken // Tls, TooLarge, Refused, Other, and any kind added later
     }
 }
 ```
 
-A whole request takes at most 60 s. For less, use an ordinary coroutine
-timeout, `withTimeout(5.seconds) { http.get(…) }`: it stops the request
-itself, as closing the screen does. [`DEVICE_HOST.md`](DEVICE_HOST.md#what-hosthttp-carries)
+After `Offline` or `Timeout` the request may have reached the server: send a
+POST again only when doing it twice is safe.
+
+A whole request gets 60 s. To give one longer (a big upload) or shorter, wrap
+the call, as you would set Ktor's per-request `timeout`:
+
+```kotlin
+withRequestTimeout(5.minutes) { // dev.keliver.capabilities
+    http.postBytes<Saved>("/videos", video)
+}
+```
+
+Each request inside has the whole time, up to the host's limit (10 minutes in
+the scaffolded hosts). `withTimeout` still ends the whole block and stops the
+request, as closing the screen does. [`DEVICE_HOST.md`](DEVICE_HOST.md#what-hosthttp-carries)
 has the kinds and limits in full. (A host of the 0.4 line names no kind: all
 but its refusals read as `Other`.)
 

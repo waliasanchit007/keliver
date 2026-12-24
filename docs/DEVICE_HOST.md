@@ -1439,19 +1439,20 @@ What the 0.5 line's hosts do, the same on Android (`OkHttpHostHttp`) and iOS (`N
 
 | | Both hosts |
 |---|---|
-| A text body | sent as the UTF-8 bytes the guest made, with the `Content-Type` the guest wrote, unchanged (`KeliverHttp`'s `post` and `put` write `application/json`). When it wrote none, none is added; iOS then sends the header with no value, because NSURLSession would otherwise call the body a form's |
+| A text body | sent as the UTF-8 bytes the guest made, with the `Content-Type` the guest wrote, unchanged (`KeliverHttp`'s `post` and `put` write `application/json`). A body of either kind for which it wrote none goes out as `application/octet-stream` |
+| Cookies | a host keeps none: an answer's `Set-Cookie` reaches the guest (without `requestHeaders`), which may send `Cookie` itself. A cookie jar in an `OkHttpClient` of your own is your choice, for Android only |
 | An answer's text | read in the charset of the byte order mark it begins with, which is dropped; else in the one its `Content-Type` names; else, or when the phone does not know that charset, as UTF-8 |
 | An answer in bytes | as the server sent it, byte order mark included |
 | An answer's header names | in lower case (`HttpResponse.header("ETag")` finds one in any case); a header sent several times is one value joined with ", ", and each `Set-Cookie` is kept as well (`headerValues("Set-Cookie")`), when the host hands cookies back at all (`RequestPolicy`, below) |
 | A request's headers | a name must be a token and a value printable ASCII or tabs; anything else is refused, not altered (percent-encode it) |
 | Also refused | a path with `.` or `..` segments or a backslash, a method that is not a word, a GET or HEAD with a body |
 | Size | 10 MiB each way (`HOST_HTTP_MAX_BODY_BYTES`), counted in the body's bytes; a larger answer fails as soon as it passes the limit and is not kept in memory; nothing is cut |
-| Time | 60 s for a whole request (`HOST_HTTP_TIMEOUT_SECONDS`), your own client's retries and `requestHeaders` included; without a client of your own, also 30 s in which nothing arrives |
-| A cancelled call | the request is stopped: a screen that closes, or `withTimeout(5.seconds) { http.get(…) }`, which is also how one request gets a shorter limit |
+| Time | a guest waits 60 s for a whole request (`HOST_HTTP_DEFAULT_TIMEOUT_SECONDS`, in `keliver-http`), or as long as it says: `withRequestTimeout(5.minutes) { … }`. A host allows 10 minutes at most (`HOST_HTTP_MAX_TIMEOUT_SECONDS`), your own client's retries and `requestHeaders` included; without a client of your own, also 30 s in which nothing arrives |
+| A cancelled call | the request is stopped: a screen that closes, or `withTimeout`, which ends the whole block it surrounds |
 | No answer | `HostHttpFailed` with a kind (next table) |
 
 Your host may pass a lower `maxBodyBytes` or `timeout` to either class, never a higher one. The 0.4 line's hosts have neither limit, and
-none of the rest of this table.
+none of the rest of this table. A guest that calls the Zipline service itself, without `keliver-http`, has only the host's limits.
 
 A request that gets no answer throws `HostHttpFailed` (`dev.keliver.capabilities`) in the guest, from `KeliverHttp` and from `HostHttp` alike. An
 answer with an error status is an answer, not this.
@@ -1459,11 +1460,14 @@ answer with an error status is an answer, not this.
 | `kind` | When | Android | iOS (`NSURLErrorDomain`) |
 |---|---|---|---|
 | `Offline` | the server was not reached, or the connection was lost before the whole answer came | `UnknownHostException`, `SocketException` (`ConnectException` too), a connection closed during the answer | -1003 to -1006, -1009, -1018 to -1020 |
-| `Timeout` | no whole answer in time | `SocketTimeoutException`, the 60 s | -1001, the 60 s |
+| `Timeout` | no whole answer in time | `SocketTimeoutException`, the guest's limit, the host's | -1001, the guest's limit, the host's |
 | `Tls` | no secure connection: a certificate that is not trusted or has expired | `SSLHandshakeException`, `SSLPeerUnverifiedException` | -1200 to -1206 |
 | `TooLarge` | a body over the size limit, either way | the size rule | the size rule |
-| `Refused` | never sent: `RequestPolicy`, a rule of the table above, a host too old for the request, cleartext the app does not allow | the rules, `UnknownServiceException` | the rules, -1022 |
+| `Refused` | never sent, and it never will be: `RequestPolicy`, a rule of the table above, a host too old for the request, cleartext the app does not allow | the rules, `UnknownServiceException` | the rules, -1022 |
+| `NotReady` | not sent: the host has not started the app yet, so what it can serve is not known (a level 2 request only). The same request can succeed afterwards | said by the guest | said by the guest |
 | `Other` | anything else: a kind from a newer host, a host that names none (the 0.4 line's), an exception from your own interceptor | | |
+
+After `Offline` or `Timeout` the request may have reached the server: a POST may have been applied, so send it again only when that is safe.
 
 The message is `HostHttp <kind>: <reason>` and names no URL, header or body (in a debug build a policy's refusal names the path). It is what
 crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and its guest reads the same kind.

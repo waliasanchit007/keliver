@@ -107,7 +107,8 @@ class OkHttpHostHttpLevel2Test {
       send(HttpRequest("POST", "/notes", headers = contentType?.let { mapOf("content-type" to it) }.orEmpty(), body = "né"))
       val request = sent()
       assertEquals("né", request.body!!.utf8())
-      assertEquals(listOfNotNull(contentType), request.headers.values("Content-Type"))
+      // A body with no type is bytes of no type, and says so, the same on iOS.
+      assertEquals(listOf(contentType ?: "application/octet-stream"), request.headers.values("Content-Type"))
     }
     answer()
     send(HttpRequest("POST", "/notes/refresh"))

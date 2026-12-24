@@ -172,7 +172,8 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
     val body = requestBody?.toRequestBody(contentType?.toMediaTypeOrNull())
 @@@WITH
     // As bytes: from a String, OkHttp encodes in the charset the type names, and adds one to a type that names none.
-    val body = request.bodyBytes()?.toRequestBody(mediaType)
+    val bytes = request.bodyBytes()
+    val body = bytes?.toRequestBody(mediaType)
 @@@END
 
 @@@FIND
@@ -180,6 +181,8 @@ withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } 
 @@@WITH
       headers.forEach { (k, v) -> header(k, v) }
       checked.repeatedHeaders.forEach { addHeader(it.name, it.value) }
+      // A body with no type is bytes of no type, and says so, as on iOS.
+      if (contentType == null && bytes != null) header("Content-Type", "application/octet-stream")
 @@@END
 
 @@@FIND

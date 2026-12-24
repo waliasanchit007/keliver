@@ -123,7 +123,7 @@ private fun HttpRequest.checkHostServes(features: (() -> Set<String>?)?) {
   if (level <= 1 || features == null) return
   val declared = features()
     ?: throw HostHttpFailed(
-      HostHttpFailureKind.Refused,
+      HostHttpFailureKind.NotReady,
       "the $method was not sent: the host has not started the app yet, so it is not known whether it can serve ${needs()}",
     )
   if (HOST_HTTP_FEATURE_2 !in declared) {

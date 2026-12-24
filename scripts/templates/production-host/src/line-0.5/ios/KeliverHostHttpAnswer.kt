@@ -48,11 +48,19 @@ internal class HostHttpAnswer(val status: Int, val headers: List<Pair<String, St
  * Sends [request] in [session]. No redirect is followed. An answer over [maxBytes] fails, and is logged: at its
  * Content-Length, or as soon as more arrives, so it is never held in memory. No answer is a [HostHttpFailed].
  */
-internal suspend fun sendForAnswer(session: NSURLSession, request: NSURLRequest, maxBytes: Int): HostHttpAnswer =
+internal suspend fun sendForAnswer(
+  session: NSURLSession,
+  request: NSURLRequest,
+  maxBytes: Int,
+  log: (String) -> Unit = ::consoleLine,
+): HostHttpAnswer =
   suspendCancellableCoroutine { continuation ->
     val task = session.dataTaskWithRequest(request)
     // Of this task alone, over the session's own delegate.
     task.delegate = AnswerDelegate(maxBytes, bodyless = request.HTTPMethod == "HEAD") { answer ->
+      // A request its caller cancelled (the guest's, or the host's time limit, which logs its own line) also ends in an
+      // error here (NSURLErrorCancelled): not one to log.
+      if (continuation.isActive) answer.exceptionOrNull()?.let { log("KeliverHost: ${it.message}") }
       continuation.resumeWith(answer)
     }
     continuation.invokeOnCancellation { task.cancel() }
@@ -108,7 +116,6 @@ private class AnswerDelegate(
       else -> null
     }
     if (failure != null) {
-      consoleLine("KeliverHost: ${failure.message}")
       done(Result.failure(failure))
     } else {
       val headers = answered!!.allHeaderFields.entries.map { (k, v) -> k.toString() to v.toString() }

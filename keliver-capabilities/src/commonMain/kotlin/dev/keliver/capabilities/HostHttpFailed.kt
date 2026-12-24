@@ -20,10 +20,13 @@ package dev.keliver.capabilities
  * an older guest reads as [Other]: give a `when` over these an `else`.
  */
 public enum class HostHttpFailureKind(internal val wireName: String) {
-  /** The server was not reached, or the connection was lost before the whole answer came. */
+  /**
+   * The server was not reached, or the connection was lost before the whole answer came. In the second case the request
+   * may have arrived: a POST may have been applied.
+   */
   Offline("offline"),
 
-  /** No whole answer came in time. */
+  /** No whole answer came in time. The request may have arrived all the same: a POST may have been applied. */
   Timeout("timeout"),
 
   /** No secure connection could be made: the server's certificate is not trusted, or has expired. */
@@ -34,6 +37,12 @@ public enum class HostHttpFailureKind(internal val wireName: String) {
 
   /** Not sent, and the same request never will be: this host's rules do not allow it, or the host is too old for it. */
   Refused("refused"),
+
+  /**
+   * Not sent: the host has not started the app yet, so it is not known whether it can serve the request. The same
+   * request can succeed once it has.
+   */
+  NotReady("notReady"),
 
   /** Anything else, a failure from a host that names no kind included. */
   Other("other"),

@@ -138,9 +138,8 @@ throw HostHttpFailed(HostHttpFailureKind.Other, "the API base and the path make 
 @@@WITH
       request.bodyBytes()?.let { bytes ->
         setHTTPBody(bytes.toNSData())
-        // NSURLSession calls a body with no type a form's. With an empty one it sends `Content-Type:` and no value,
-        // where Android sends no line.
-        if (valueForHTTPHeaderField("Content-Type") == null) setValue("", forHTTPHeaderField = "Content-Type")
+        // A body with no type is bytes of no type, and says so, as on Android: left alone, NSURLSession calls it a form's.
+        if (valueForHTTPHeaderField("Content-Type") == null) setValue("application/octet-stream", forHTTPHeaderField = "Content-Type")
       }
 @@@END
 

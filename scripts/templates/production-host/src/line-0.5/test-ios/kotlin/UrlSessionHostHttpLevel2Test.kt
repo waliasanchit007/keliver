@@ -14,9 +14,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import platform.Foundation.NSError
 import platform.Foundation.NSThread
+import platform.Foundation.NSURLSession
+import platform.Foundation.NSURLSessionConfiguration
+import platform.Foundation.NSURLSessionDelegateProtocol
+import platform.darwin.NSObject
 
 /**
  * `keliver.hostHttp@2` on iOS, the same cases as the Android host's OkHttpHostHttpLevel2Test: every field of a request reaches the
@@ -127,8 +138,9 @@ class UrlSessionHostHttpLevel2Test {
       send(HttpRequest("POST", "/notes", headers = contentType?.let { mapOf("content-type" to it) }.orEmpty(), body = body))
       val sent = server.requests.last()
       assertEquals(body, sent.substringAfter("\r\n\r\n"))
-      // A body with no type goes out with an empty one: left alone, NSURLSession would call it a form's. Android sends no line.
-      assertEquals(listOf(contentType.orEmpty()), contentTypes(sent))
+      // A body with no type is bytes of no type, and says so, the same on Android: left alone, NSURLSession would call it
+      // a form's.
+      assertEquals(listOf(contentType ?: "application/octet-stream"), contentTypes(sent))
     }
     send(HttpRequest("POST", "/notes/refresh"))
     assertEquals(emptyList(), contentTypes(server.requests.last()))
@@ -206,6 +218,36 @@ class UrlSessionHostHttpLevel2Test {
     assertEquals(emptyList(), cookiesSent())
     get("/me", mapOf("Cookie" to "sid=2"))
     assertEquals(listOf("Cookie: sid=2"), cookiesSent())
+  }
+
+  @Test fun aCancelledCallStopsTheRequestAndLogsNothing() {
+    // Far longer than the waits below: only a stopped request lets the session finish.
+    server.respond = {
+      NSThread.sleepForTimeInterval(20.0)
+      ""
+    }
+    val invalidated = CompletableDeferred<Unit>()
+    val session = NSURLSession.sessionWithConfiguration(
+      configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration,
+      delegate = object : NSObject(), NSURLSessionDelegateProtocol {
+        override fun URLSession(session: NSURLSession, didBecomeInvalidWithError: NSError?) {
+          invalidated.complete(Unit)
+        }
+      },
+      delegateQueue = null,
+    )
+    val logged = mutableListOf<String>()
+    runBlocking {
+      val call = launch(Dispatchers.Default) {
+        sendForAnswer(session, getRequest("http://127.0.0.1:${server.port}/api/items", 30.0), 1000) { logged += it }
+      }
+      withTimeout(5.seconds) { while (server.requests.isEmpty()) delay(10.milliseconds) }
+      call.cancelAndJoin()
+      // Invalid once every task has ended and its delegate has been told.
+      session.finishTasksAndInvalidate()
+      withTimeout(5.seconds) { invalidated.await() }
+    }
+    assertEquals(emptyList(), logged)
   }
 
   @Test fun theSizeAHeadAnswerNamesIsNotItsOwn() {
