@@ -52,11 +52,14 @@ class BasedGroupTest {
     assertFalse("import dev.keliver.compose.foundation.layout.ColumnScopeInstance" in pickers)
   }
 
-  /** An error stub's parameter of a type the base declares keeps it (`FocusRequester`); one the base lacks is `Any?` (`DialogProperties`). */
-  @Test fun anErrorStubTypesAParameterByWhatTheBaseDeclares() {
+  /**
+   * A parameter of a type the base declares keeps it: `FocusRequester`, and `DialogProperties` since the values module has it (design §47;
+   * it was `Any?`, "a type the base lacks", which the next test still covers).
+   */
+  @Test fun aParameterIsTypedByWhatTheBaseDeclares() {
     assertTrue("focusRequester: dev.keliver.compose.ui.focus.FocusRequester? = null," in pickers)
-    assertTrue("properties: Any? = null," in pickers)
-    assertFalse("dev.keliver.compose.ui.window.DialogProperties" in pickers)
+    assertTrue(Regex("""properties: [\w.]*\bDialogProperties\b""").containsMatchIn(pickers))
+    assertFalse("properties: Any? = null," in pickers)
   }
 
   /**

@@ -150,7 +150,9 @@ class CorpusEmitTest {
       // pass it (`colors = SwitchDefaults.colors(...)`, no longer its own default): partial to full: 284 full, 10 partial.
       // Brush crossing (core level 32): background(brush), border(width, brush) and scale(x, y) join, with a representative gradient: 287 full.
       // Window insets (core level 33, §46): the 18 inset modifiers join (full), and the widgets' `windowInsets` get a representative argument.
-      listOf(306, 10, 0, 20),
+      // Dialog and the two Popups (core level 34, §47) join, full (3); a Popup takes a position provider, so the four
+      // TooltipDefaults.remember*PositionProvider factories are sampled in core now and no longer exempt: 313 full, 16 none.
+      listOf(313, 10, 0, 16),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -409,9 +411,13 @@ class CorpusEmitTest {
       val remote = file.readText()
       val messages = Regex("Keliver: `(\\w+)\\(\\)` cannot be constructed in a guest.*?Use `(\\w+)\\(\\)`").findAll(remote).map { it.groupValues[1] to it.groupValues[2] }.toList()
       total += messages.size
+      // A factory the config lists in `handWrittenFactories` is in a hand-written file of the same package (DatePickers.kt).
+      val byHand = file.parentFile.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && !it.name.startsWith("Generated") }.map { it.readText() }
       for ((cls, factory) in messages) {
-        assertTrue(Regex("public fun $factory\\(.*\\): $cls \\{").containsMatchIn(remote), "$cls: `$factory` is not its factory (${file.name})")
-        assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
+        val declaration = Regex("public fun $factory\\([^{]*\\): $cls \\{")
+        val source = (listOf(remote) + byHand).firstOrNull { declaration.containsMatchIn(it) }
+        assertTrue(source != null, "$cls: `$factory` is not its factory (${file.name})")
+        assertTrue("return remember(remote) { $cls(remote) }" in source, "$cls: the factory constructs through the primary constructor")
       }
     }
     assertEquals(17, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")

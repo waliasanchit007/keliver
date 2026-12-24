@@ -60,6 +60,7 @@ import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavHostFrame
 import dev.keliver.nav.KeliverNavRetainedStack
 import dev.keliver.nav.KeliverNavRetention
+import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.LocalContentShown
 import kotlin.test.Test
@@ -71,7 +72,7 @@ import kotlinx.serialization.json.JsonObject
  * is not open, asks the guest for nothing, and is back, with what it held, when the screen is shown (`GeneratedWindow`). Every generated
  * window, against each of the three ways a screen is there without being shown.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class, KeliverFrameWidgetApi::class)
 class HiddenWindowsTest {
   private val core = ComposeUiKeliverComposeCoreWidgetFactory()
   private val overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory()
