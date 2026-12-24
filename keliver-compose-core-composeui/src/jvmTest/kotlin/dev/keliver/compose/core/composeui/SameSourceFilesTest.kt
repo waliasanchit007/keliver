@@ -47,7 +47,8 @@ class SameSourceFilesTest {
 
   /**
    * The iOS simulator app's copy of the sample data (GateBSampleData) is the tests' data, in the same
-   * order. The app is still the prototype's (keliver-compose-gatea-sample-guest); MS4-40 moves it.
+   * order. The app draws the core group (MS4-40 S3); its module keeps the prototype's name until S5 renames it.
+   * The file is a declared input of this task (build.gradle).
    */
   @Test fun simulatorAppDataIsTheTestData() {
     val copy = File("../keliver-compose-gatea-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gatea/sample/GateBSamples.kt")

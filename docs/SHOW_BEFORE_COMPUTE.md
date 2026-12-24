@@ -1088,7 +1088,7 @@ navigation, `Pending` until its content lands, and then drawn in its content's f
 click is in the ack's own batch, `e_ack` is still e+2 (the epoch right after the cancel, L1), the
 host applies e+3 with it, so `Cancelled` ends, and item 8 is drawn, in the frame item 8's content is
 applied (a batch later if its content lags: `Pending` until then): no extra frame either way.
-**Correction (S6, round 6):** this holds when the entry the cancel parked has composed its park before item 8's click; with no frame between cancel and click (one task) the park has not composed, so keliver-nav composes item 8 **fresh** (S1's rule for a park that has not composed) and disposes the revealed entry, and the ack lists the revealed entry at e+2 all the same; item 8 is then a plain navigation to a new entry, not `(Shown, e+3)` of the revealed one. B4's I13 timed test must cover both orders.
+**With no frame between cancel and click** (one task; corrected in S6, round 6, and again 2026-12-24): the park has not composed when item 8's click runs, so the click composes it first and then binds the same entry at e+3 (nf5-b2/DESIGN.md 2.3); the ack still lists it at e+2. Until 2026-12-24 keliver-nav composed item 8 fresh here and disposed the revealed entry; it still does when the park's check finds a leak: item 8 is then a plain navigation to a new entry. B4's I13 timed test covers both orders.
 
 **If the revealed entry disappears** while `Revealed` or `Binding` (M2: the guest dropped it on
 memory pressure or in the background, reset its navigation on a logout, or the click bound a fresh
@@ -2948,24 +2948,27 @@ Engines:
 
 ### Commands
 
+The commands use today's names: `keliver-compose-bench` was `keliver-compose-gatea-profile` (MS4-40 S2) and now
+composes the core group, so its numbers do not compare with the ones recorded above.
+
 ```
 W=<this worktree>; OUT=<scratch dir>
 # (B), QuickJS 2021 (also writes $OUT/nf5-stock-list-wire.json)
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=nf5=fresh+rebind+shown,heavy=0+1,warmup=10,iterations=40,label=nf5-stock" -PprofileOut=$OUT
 # (B), QuickJS 2026 with Long as BigInt
-./gradlew --no-daemon -I keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+./gradlew --no-daemon -I zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<scratch fork repo, 1.28.0-q20260604> -PprofileBigInt -Pkeliver.guestProfile \
-  :keliver-compose-gatea-profile:profileQuickJs \
+  :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=nf5=fresh+rebind+shown,heavy=0+1,warmup=10,iterations=40,label=nf5-bigint" -PprofileOut=$OUT
 # (B), items that differ in structure (table B2), QuickJS 2021, run twice
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=nf5=fresh+rebind+shown,heavy=1+2,warmup=10,iterations=40,label=nf5-varied-stock" -PprofileOut=$OUT
 # cross-check of the "fresh" baseline: today's retained stack
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=modes=kotlinx,retain=1,warmup=10,iterations=40,label=retain-stock" -PprofileOut=$OUT
 # (A), the host's replay of the list
-./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*CachedFrameReplayBenchmark' \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jvmTest --tests '*CachedFrameReplayBenchmark' \
   -Dkeliver.nf5.wire=$OUT/nf5-stock-list-wire.json -Dkeliver.nf5.measured=40
 ```
 
@@ -3210,7 +3213,7 @@ bash scripts/zipline-fork.sh publish $W $FORK
   -PkeliverComposePrototype -DRELEASE_SIGNING_ENABLED=false
 # the sample on the fork, Long as BigInt (its own wrapper)
 (cd sample && ./gradlew --no-daemon \
-  -I ../keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+  -I ../zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=$FORK -PziplineForkLongAsBigInt \
   :host-android:assembleBenchmark :benchmarks:assembleBenchmark \
   -Dmaven.repo.local=$M2 -PkeliverComposePrototype)

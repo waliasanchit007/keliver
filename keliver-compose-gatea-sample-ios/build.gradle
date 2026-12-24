@@ -11,7 +11,14 @@ apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'app.cash.zipline' // rewrites the host's zipline.take/bind
 
-def samples = rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/native')
+// The native copies of the three samples from the core group (MS4-40 S3): copied, not a srcDir, because the core
+// module's sample directory holds more than these three (their panels need more groups).
+def samples = tasks.register('copyNativeSamples', Sync) {
+  from(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')) {
+    include 'SampleCard.kt', 'SampleOrders.kt', 'ItemDetail.kt'
+  }
+  into(layout.buildDirectory.dir('samples/native/kotlin'))
+}
 
 // The scratch public key the guest signs with, as a Kotlin constant.
 def keyDir = file("$buildDir/generated/gatebKey/kotlin")
@@ -48,13 +55,12 @@ kotlin {
       kotlin.srcDir(keyDir)
       dependencies {
         implementation projects.keliverComposeGateaSampleGuest
-        implementation projects.keliverComposeGateaComposeui
+        implementation projects.keliverComposeCoreComposeui
+        implementation projects.keliverComposeRootComposeui
+        implementation projects.keliverComposeIconsExtendedComposeui // the samples' Receipt and ChevronRight
         implementation projects.keliverTreehouseHost
         implementation projects.keliverTreehouseHostComposeui
-        implementation projects.keliverComposeGateaProtocolHost
-        implementation projects.keliverMaterialComposeui
-        implementation projects.keliverLayoutComposeui
-        implementation projects.keliverLazylayoutComposeui
+        implementation projects.keliverComposeRootProtocolHost
         implementation projects.keliverLeakDetector
         implementation libs.zipline
         implementation libs.zipline.loader
@@ -64,7 +70,7 @@ kotlin {
         implementation libs.jetbrains.compose.material.icons.core
         implementation libs.jetbrains.compose.material.icons.extended
         implementation libs.jetbrains.compose.ui
-        implementation libs.coil.compose.full
+        implementation libs.jetbrains.compose.ui.tooling.preview // the native copies' @Preview
         implementation libs.kotlinx.coroutines.core
         implementation libs.okio
       }

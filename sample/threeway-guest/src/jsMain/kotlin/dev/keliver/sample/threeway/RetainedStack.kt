@@ -24,8 +24,8 @@ import dev.keliver.compose.extras.pressSignal
 import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.offset
-import dev.keliver.compose.gatea.compose.ExtraRetained
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.compose.ExtraRetained
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.ui.unit.dp
@@ -41,7 +41,7 @@ import dev.keliver.nav.prepareOnPress
 
 // The guest's `retain` experiment (NF1, docs/PLAN_2026-11.md WS7): keliver-nav's retained stack with
 // a frame built from the generated API's own widgets. `retainhost`: the same stack in the host's
-// retained container (gate A's ExtraRetained), whose system back the host shows in the frame of the
+// retained container (core's ExtraRetained), whose system back the host shows in the frame of the
 // press. Guest only: the native copy of ThreewayScreens.kt never sees this file.
 
 /**
@@ -82,7 +82,7 @@ internal object RetainedThreewayStack : ThreewayStack {
 }
 
 /**
- * The host's retained container (gate A's `ExtraRetained`): the host shows the last entry, hides
+ * The host's retained container (core's `ExtraRetained`): the host shows the last entry, hides
  * the others (not laid out or drawn, no input, focus or semantics), and goes back on its own.
  */
 internal object GateAHostFrame : KeliverNavHostFrame {
@@ -144,7 +144,7 @@ internal object PressPreparedThreewayStack : ThreewayStack {
 }
 
 /**
- * NF3: gate A's press signal (`ExtraPress`) for keliver-nav. With it provided as
+ * NF3: core's press signal (`ExtraPress`) for keliver-nav. With it provided as
  * `LocalKeliverNavPress`, `prepareOnPress` on a host that declares [PRESS_HOST_FEATURE] composes the
  * screen a row opens while the finger is down.
  */
