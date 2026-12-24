@@ -33,6 +33,7 @@ import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 
 /**
  * NF5 A4b (review M6): the REAL wiring of [FrameTap] in the content's binding, with the in-process
@@ -210,6 +211,39 @@ class FrameTapWiringTest {
     tester.sendFrame()
     content.awaitContent(2)
     assertThat((view.views.single() as ButtonValue).text).isEqualTo("This is TreehouseTesterTestHappyPathStep2")
+    treehouseApp.stop()
+    treehouseApp.close()
+  }
+
+  /**
+   * The system's back is not an event of a widget, but a report does not pass it either: what was reported before it reaches the
+   * guest before it, and what is reported after it, after it. (Without the seal the newer report takes the older one's place, and
+   * the guest's back handler runs with a position that was reported after the press.)
+   */
+  @Test fun aReportDoesNotPassTheSystemsBack() = runTest {
+    val tester = TreehouseTester(this)
+    val treehouseApp = tester.loadApp()
+    val content = tester.content(treehouseApp)
+    val view = tester.view()
+    var reports = false
+    view.frameTap = object : FrameTap {
+      override fun eventSink(delegate: UiEventSink): UiEventSink = UiEventSink { delegate.sendEvent(if (reports) StateReport(it) else it) }
+    }
+    content.bind(view)
+    content.awaitContent(1)
+    (view.views.single() as TextInputValue).onChange!!.invoke("SystemBackTestLog")
+    tester.sendFrame()
+    content.awaitContent(2)
+    val back = view.onBackPressedDispatcher as FakeOnBackPressedDispatcher
+    while (back.callbacks.isEmpty()) yield()
+
+    reports = true
+    val textInput = view.views.single() as TextInputValue
+    textInput.onChange!!.invoke("older")
+    textInput.onChange!!.invoke("before")
+    back.onBack()
+    textInput.onChange!!.invoke("after")
+    assertThat(List(3) { tester.hostApi.takeMessage() }).isEqualTo(listOf("before", "back", "after"))
     treehouseApp.stop()
     treehouseApp.close()
   }

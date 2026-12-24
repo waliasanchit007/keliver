@@ -531,6 +531,8 @@ private class ViewContentCodeBinding<A : AppService>(
     val cancellableJob = bindingScope.launch(dispatchers.zipline) {
       val onBackPressedCallback = object : OnBackPressedCallback(onBackPressedCallbackService.isEnabled.value) {
         override fun handleOnBackPressed() {
+          // On the UI dispatcher, as an event is: a report after the press does not take the place of one from before it.
+          eventBridge.seal()
           bindingScope.launch(dispatchers.zipline) {
             onBackPressedCallbackService.handleOnBackPressed()
           }
@@ -649,6 +651,11 @@ private class EventBridge(
     // After cancel() no task runs any more: nothing would take the event off the waiting list.
     if (ziplineDispatcher == null || bindingScope == null) return
     events.event(uiEvent)
+  }
+
+  /** Something that is not an event goes to the guest now (the system's back): no later report passes it ([SupersedingEvents.seal]). */
+  fun seal() {
+    events.seal()
   }
 
   /** The events of one [EventBatch], in the order they were sent, in a single task: no guest frame can run between them. */
