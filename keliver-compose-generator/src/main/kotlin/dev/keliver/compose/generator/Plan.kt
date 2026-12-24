@@ -437,7 +437,7 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = par
   // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
   params.filter { it.kind == ParamKind.SLOT }.flatMap { c ->
     listOfNotNull(
-      "${c.param.name}.present".takeIf { c.present },
+      c.presentWireName.takeIf { c.present },
       "${c.param.name}.padding".takeIf { c.slotArg == SlotArg.PADDING },
       "${c.param.name}.paddingReport".takeIf { c.slotArg == SlotArg.PADDING },
       "${c.param.name}.constraints".takeIf { c.slotArg == SlotArg.CONSTRAINTS },

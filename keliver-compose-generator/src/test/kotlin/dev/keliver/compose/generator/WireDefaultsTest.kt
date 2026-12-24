@@ -112,6 +112,20 @@ class WireDefaultsTest {
     assertEquals(emptyList(), again.lateSynthetic)
   }
 
+  /** MS4-08: never sent reads as null, "the screen left the slot out". The old two-state tag stays reserved. */
+  @Test fun aThreeStateSlotFlagAnExistingEntryGainsLaterIsAnAppend() {
+    val d = decl(DeclKind.WIDGET, "Sheet", ParamInfo("dragHandle", string, false))
+    val old = LockBuilder(Lock("g")).apply { widget(d, listOf("dragHandle"), listOf("dragHandle.present")) }.build()
+    val next = LockBuilder(old)
+    val entry = next.widget(d, listOf("dragHandle"), listOf("dragHandle.passed"))
+    assertEquals(emptyList(), next.lateSynthetic)
+    assertEquals(mapOf("dragHandle" to 1, "dragHandle.present" to 2, "dragHandle.passed" to 3), entry.params)
+    assertEquals(old.level + 1, next.build().level)
+    // Beside a counter, the counter alone is refused.
+    val mixed = LockBuilder(old).apply { widget(d, listOf("dragHandle"), listOf("dragHandle.passed", "dragHandle.answered")) }
+    assertTrue("synthetic dragHandle.answered:" in mixed.lateSynthetic.single(), mixed.lateSynthetic.toString())
+  }
+
   @Test fun aLateValuesFieldWithoutAComposeDefaultIsRefused() {
     val existing = ValuesEntry(tag = 7, since = 1, wire = mapOf("a" to 1))
     assertEquals(null, lateRequiredFields("producer", "k", existing, listOf("a", "b"), required = setOf("a")))

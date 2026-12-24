@@ -163,6 +163,48 @@ Why not every combination: Kotlin can only use a default by leaving the argument
 text, so "pass it only when present" for n parameters is 2ⁿ call sites. Case 2 covers almost all
 of them with one call site.
 
+### 5.1 An explicit null is not the default: case 3 as built (MS4-08, `feat/ms4-08-null-params`)
+
+**The parameters.** Every nullable parameter of the product groups whose default is not `null` was listed; those whose explicit
+`null` did not cross are the scope, and nothing beyond them is built.
+
+| Function | Parameter | An explicit `null` before | Now |
+|---|---|---|---|
+| `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip`, `OutlinedIconToggleButton` | `border` | compile error (so was a value) | no border, as in Compose |
+| `DatePicker`, `DateRangePicker` | `title`, `headline` | compile error (so was a slot) | no title or headline |
+| `ModalBottomSheet` | `dragHandle` | compile error (so was a slot) | no handle |
+| `BottomSheetScaffold` | `sheetDragHandle` | compile error (so was a slot) | no handle |
+| coil's `AsyncImage` | `fallback` (default `error`) | compile error (so was a painter) | nothing is drawn without a model |
+| `KeyboardOptions.copy` | `autoCorrectEnabled`, `showKeyboardOnFocus` | **silently kept the receiver's value** | cleared |
+| `Button`, `ElevatedButton`, `FilledTonalButton`, `OutlinedButton`, `OutlinedIconButton`, the chips | `elevation`, `border` where the guest can write the default | crossed (`ExplicitNull`) | unchanged |
+| `animateItem` | the three specs | crossed (§36.2) | unchanged |
+| `clickable`, `combinedClickable`, `selectable`, `toggleable`, `triStateToggleable` | `role`, `onClickLabel`, `onLongClickLabel` | crossed (§46b); their default is `null`, so an explicit `null` is the default | unchanged |
+
+**How** (`splitHostOnlyDefaults` in `Plan.kt`). The guest's default becomes a stand-in no screen passes, so the three states are told
+apart where the stub is called; the wire says "left out" with a null, which is also what a bundle that never sends the field means
+(U67).
+
+- **A border**: `HostDefaultBorderStroke`, as `HostDefaultWindowInsets` is for insets (§46). It is sent as null and the host evaluates
+  Compose's own text (`AssistChipDefaults.assistChipBorder(enabled)`); a screen's `null` is `BorderStroke.ExplicitNull`.
+- **A slot**: `HostDefaultSlot`, and the slot's "present" flag is nullable: null left out, false an explicit `null`, true a slot. The
+  host's call is split (`when { p_titlePresent == null && p_headlinePresent == null -> DatePicker(…) … }`), because the default
+  names Compose's internals (`DatePickerTitlePadding`). A call site passes a slot or leaves it out for as long as it lives (a `null` is
+  passed), so a widget never moves from one branch to another and keeps its state. At most two slots per function; a third stops the
+  generator with the reason. In the lock the flag is `<slot>.passed`, not the two-state `<slot>.present`: a widget that already had
+  the old one keeps its tag reserved and gains the new one, a compatible append (never sent = left out).
+- **A painter** (`fallback`): the guest can write the default, so only the explicit `null` needed a form, `{"null":1}`
+  (`Painter.ExplicitNull`).
+- **A `Boolean?` of a recorded `copy`**: a Boolean has no stand-in, so the guest has one overload per combination of the two that is
+  passed (four). The wire is unchanged: absent, or JSON null, which the host's replay already read.
+
+**What still differs from Compose.** `KeyboardOptions.copy(x, null)` with a positional literal `null` does not compile (it fits two
+of the overloads); name the argument. An app component with such a parameter is still refused by its plugin. In the visual editor a
+slot given `null` is raw code. The parameters whose default the guest cannot write and which are NOT nullable (`cursorBrush`,
+`flingBehavior`, `strokeCap`, `SegmentedButton`'s `border` and `icon`, …) are a compile error as before: there is no explicit null to tell apart.
+
+**Checked by** `ExplicitNullTest` (core-composeui's same-source set: left out, `null` and a value for each, and a `null` that becomes a
+slot while the picker lives), `CoilSameSourceTest`, `CallRecordsTest` and the generator's `HostOnlyDefaultsTest`.
+
 ## 6. Value codecs (written by hand, once)
 
 Each mirror type has one `@Serializable(with = …)` serializer (guest and host) and one host
@@ -620,7 +662,7 @@ a Gate B item. Results: [`GATE_A_VERDICT.md`](GATE_A_VERDICT.md).
 - **Modifiers.** A nullable modifier parameter is left out of the stub (Redwood's modifier
   serializers cannot take one); an expression default in a modifier travels as the value plus an
   `…IsDefault` flag rather than as `null`.
-- **Defaults.** Case 3 (§5, the presence split) is not implemented; no Gate A parameter needed it.
+- **Defaults.** Case 3 (§5, the presence split) was not implemented here; no Gate A parameter needed it. MS4-08 built it (§5.1).
 - **Error stubs for the rest of an included package (MS4-07, done for `core`).** A group's config
   lists `includePackages`; `ErrorStubs.kt` writes a stub for every public declaration of those
   packages that the group does not generate (functions, properties, classes; the members of a
@@ -1491,8 +1533,8 @@ the alpha.
   - A `*Defaults` function that returns Unit draws (`DatePickerDefaults.DatePickerTitle`). It is an error stub
     ("a composable that draws, not a value"), not a factory of `kotlin.Unit`.
   - A slot whose default the guest cannot write (`DatePicker`'s `title = { DatePickerDefaults.DatePickerTitle(…) }`)
-    is dropped: the generated function has no such parameter, the host draws Compose's default, and passing one is the
-    error stub with the reason. A guest's own title needs MS4-08's presence split.
+    was dropped: the generated function had no such parameter, the host drew Compose's default, and passing one was the
+    error stub with the reason. MS4-08's presence split carries it now (§5.1).
   - A factory default that names a member of its own owner (`yearSelectionSkeleton = YearMonthSkeleton`) is
     snapshotted (`"yMMMM"`), as a non-public token is.
   - Corpus: a factory call equal to the default is left out of the explicit sample (`colors = SwitchDefaults.colors()`),

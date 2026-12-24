@@ -529,6 +529,17 @@ data class Classified(
    * null for "not passed", and the host then leaves the argument out of its call.
    */
   val hostDefaultSlot: Boolean get() = present && param.defaultText == TypeMap.SLOT_DEFAULT
+
+  /**
+   * The flag's name in the lock. The three-state flag has a name of its own, so an entry that recorded the two-state one keeps that tag
+   * for it: one tag never means two things.
+   */
+  val presentWireName: String get() = param.name + if (hostDefaultSlot) PASSED_SUFFIX else ".present"
+
+  companion object {
+    /** Ends the lock name of a three-state flag ([hostDefaultSlot]); null, which is also "never sent", means "not passed". */
+    const val PASSED_SUFFIX: String = ".passed"
+  }
 }
 
 private val literalPatterns = listOf(

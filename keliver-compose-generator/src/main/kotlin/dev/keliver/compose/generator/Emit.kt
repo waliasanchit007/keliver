@@ -220,7 +220,7 @@ class Emitter(
               append("  @Children($tag) val $n: ${childScope(t)?.let { scopeMarker(it) + "." } ?: ""}() -> Unit,\n")
               // MS4-09: a nullable slot's "present" flag, a padding slot's handle, a constraints slot's event.
               // MS4-08: null is "not passed" where only the host knows the slot's default.
-              if (c.present) append("  @Property(${p.getValue("$n.present")}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean${if (c.hostDefaultSlot) "?" else ""},\n")
+              if (c.present) append("  @Property(${p.getValue(c.presentWireName)}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean${if (c.hostDefaultSlot) "?" else ""},\n")
               if (c.slotArg == SlotArg.PADDING) {
                 append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
                 // The host's padding after layout, sent only when the guest reads a value (HostPaddingValues.reporter).
