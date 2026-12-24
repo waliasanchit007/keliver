@@ -27,10 +27,12 @@ import platform.Foundation.NSUUID
 class IosSqlHostTest {
   private val files = NSFileManager.defaultManager
   private val support = NSTemporaryDirectory().trimEnd('/') + "/keliver-sql-${NSUUID().UUIDString}"
+  private val running = "$support-running"
   private val excluded = "$support/$NOT_BACKED_UP"
 
   @AfterTest fun cleanUp() {
     files.removeItemAtPath(support, error = null)
+    files.removeItemAtPath(running, error = null)
   }
 
   private fun isExcludedFromBackup(path: String): Boolean = memScoped {
@@ -65,12 +67,17 @@ class IosSqlHostTest {
     assertFalse(isExcludedFromBackup("$support/portal-app.db"))
   }
 
-  /** An app updated from a host that kept it in Application Support itself, with a write-ahead log still beside it. */
+  /**
+   * An app updated from a host that kept it in Application Support itself, and that was killed with the
+   * write still in its write-ahead log. The files are a copy: a connection that is still open in this
+   * process would hold the ones that move, which no app update does.
+   */
   @Test
   fun anEarlierDatabaseMovesWithWhatItHolds() {
-    val earlier = IosSqlHost(directory = support, backUp = true)
+    val earlier = IosSqlHost(directory = running, backUp = true)
     runBlocking { earlier.execute("PRAGMA journal_mode=WAL", emptyList()) }
     earlier.write("kept")
+    assertTrue(files.copyItemAtPath(running, toPath = support, error = null))
     assertTrue("portal-app.db-wal" in names(support), names(support).toString())
     assertEquals(listOf(SqlRow(listOf("kept"))), IosSqlHost(directory = support, backUp = false).read())
     assertEquals(listOf(NOT_BACKED_UP), names(support))
