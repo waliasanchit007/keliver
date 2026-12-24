@@ -1727,7 +1727,7 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
     }
     "dev.keliver.compose.ui.window.Popup#128" -> {
       val alignment = a.value("alignment", dev.keliver.compose.ui.AlignmentCodec) ?: (Alignment.TopStart)
-      val offset = a.value("offset", dev.keliver.compose.ui.unit.IntOffsetCodec) ?: (IntOffset(0, 0))
+      val offset = a.value("offset", dev.keliver.compose.ui.unit.IntOffsetSerializer) ?: (IntOffset(0, 0))
       val properties = a.value("properties", dev.keliver.compose.ui.window.PopupPropertiesCodec) ?: (PopupProperties())
       dev.keliver.compose.ui.window.Popup(
         alignment = alignment,
