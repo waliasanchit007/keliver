@@ -51,6 +51,7 @@ package @@PACKAGE@@
 import app.cash.zipline.loader.ZiplineHttpClient
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -78,6 +79,30 @@ internal const val LOOKUP_BUDGET_MILLIS = 10_000L
  * them; anything larger is refused rather than held in memory.
  */
 internal const val MAX_INDEX_BYTES = 1L shl 20
+
+/**
+ * The largest file of a bundle (a manifest or a module) a host downloads, counted after
+ * decompression, and refused while it arrives: Zipline checks a file only once all of it is in
+ * memory, so without this a server could end the app at every start. A production module is well
+ * under 1 MiB and a host downloads four at a time. keliver-publish and the relay refuse to publish
+ * a larger one.
+ */
+internal const val MAX_DOWNLOAD_BYTES = 16L shl 20
+
+/** The largest manifest a host reads: it is parsed here before Zipline has verified it, so it is held to less. */
+internal const val MAX_MANIFEST_BYTES = 1L shl 20
+
+/**
+ * How long one manifest, and one module, may take to arrive in all. A read timeout never trips on a
+ * server that trickles bytes, and the fall-back to the cached bundle runs only on a failure. A
+ * manifest is a few KiB; a module's time allows a slow phone network, where four share the line (a
+ * module that did arrive stays in Zipline's cache for the next try).
+ */
+internal const val MANIFEST_BUDGET_MILLIS = 20_000L
+internal const val MODULE_BUDGET_MILLIS = 90_000L
+
+/** Why a download past [maxBytes] is refused. */
+internal fun tooLarge(url: String, maxBytes: Long): String = "download refused: $url is larger than $maxBytes bytes"
 
 /**
  * The base channel. An entry without a channel is on it, and every host takes it:
@@ -580,7 +605,9 @@ internal fun manifestPathOk(path: String): Boolean =
  * the host started). Both checks run on the
  * very bytes Zipline then verifies and loads, so there is no second fetch to
  * differ from the first. They only ever refuse: a sequence read here is not yet
- * verified, so it never raises the floor. Every other download is unchanged.
+ * verified, so it never raises the floor. Every other download is only held to its
+ * time ([MANIFEST_BUDGET_MILLIS], [MODULE_BUDGET_MILLIS]); [delegate], each host's
+ * own client, holds every one to [MAX_DOWNLOAD_BYTES] as it arrives.
  *
  * [crash] (WS6) refuses a set-aside sequence there too. [pinLocal] serves the
  * bundle crash rollback goes back to from this install's own copy, not the network.
@@ -659,9 +686,12 @@ internal class ManifestPinningHttpClient(
       engineProblem(manifestEngine(kept.manifest), engine)?.let { throw IOException(it) }
       return kept.manifest.encodeUtf8().also { served = served + (url to it) }
     }
-    val body = delegate.download(url, requestHeaders)
+    val budget = if (url in this.pinned) MANIFEST_BUDGET_MILLIS else MODULE_BUDGET_MILLIS
+    val body = withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }
+      ?: throw IOException("download timed out: $url did not arrive within $budget ms")
     val pinned = pinned
     if (url in pinned) {
+      if (body.size > MAX_MANIFEST_BYTES) throw IOException(tooLarge(url, MAX_MANIFEST_BYTES))
       val sha256 = pinned[url]
       if (sha256 != null) {
         val actual = body.sha256().hex()
@@ -757,6 +787,8 @@ internal fun reportReason(outcome: String, detail: String): String {
     // MS4-23: a generated group (or level) this host does not render, or a malformed keliver.compose.
     "compose refused" in d -> "compose-missing"
     "engine refused" in d -> "engine"
+    // A file past MAX_DOWNLOAD_BYTES (or a manifest past MAX_MANIFEST_BYTES); one out of time is "network", below.
+    "download refused" in d -> "too-large"
     "signature" in d || "verif" in d -> "signature"
     "lookup failed" in d || "nothing is cached" in d -> "lookup-failed"
     listOf("timeout", "timed out", "connect", "unreachable", "resolve", "unknownhost", "network", "offline", "reset").any { it in d } -> "network"

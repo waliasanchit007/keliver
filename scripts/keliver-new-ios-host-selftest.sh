@@ -151,6 +151,15 @@ grep -q '/bundles/index.json"' "$K/MainViewController.kt" && grep -q 'status == 
   && grep -q 'ManifestPinningHttpClient(NSURLSessionZiplineHttpClient(), manifestUrl, manifestSha256, floor, crash, hostEngine)' "$K/MainViewController.kt" \
   && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
+# What the bundle server may send: every Zipline download is counted as it arrives (bytes after gzip), and the shared
+# pinning client holds each to its time and a manifest to less.
+grep -q 'task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes)) { continuation.resumeWith(it) }' "$K/IosHttp.kt" \
+  && grep -q '  private val maxBytes: Long = MAX_DOWNLOAD_BYTES,' "$K/IosHttp.kt" \
+  && grep -q 'withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }' "$K/BundleIndex.kt" \
+  && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "$K/BundleIndex.kt" \
+  && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/BundleDownloadTest.kt" ] \
+  && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \
+  || bad "a bundle's downloads are not bounded"
 # W2: one host per process (Keliver), started once; every view controller only observes it.
 grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (started) return' "$K/MainViewController.kt" \
   && grep -q 'public fun MainViewController(): UIViewController = Keliver.viewController()' "$K/MainViewController.kt" \

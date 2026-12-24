@@ -572,7 +572,8 @@ that opens (on Android also by a screen that comes back to the front).
   (the line's `HostFeatures.kt`); the 0.4 line never sends it.
 - **Reasons**, a fixed set: `sha256-mismatch`, `below-floor`, `set-aside`
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
-  below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
+  below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
+  `too-large`, `signature`, `lookup-failed`, `network`, `config`, `exception` (for
   `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. A relay older than the host refuses an
@@ -650,6 +651,14 @@ Keliver.shared.onReport = { _ in
 **Measured:** both platforms' CI checks that the reports reach a URL (V1:
 exactly one `loaded`, then one `update-applied`, from one install, with no
 failure reported and only the eight fields).
+
+**What the bundle server may send** (both hosts). Zipline checks a file's hash and signature
+only once all of it is in memory, so the host bounds each download before that: a manifest to
+1 MiB and 20 s in all, a module to 16 MiB and 90 s in all, counted after decompression and
+refused while it arrives (`MAX_MANIFEST_BYTES`, `MAX_DOWNLOAD_BYTES`, `MANIFEST_BUDGET_MILLIS`
+and `MODULE_BUDGET_MILLIS` in `BundleIndex.kt`). A download past either fails the load, so the
+host falls back to the last good bundle like after any failed download (reported as `too-large`
+or `network`). `keliver-publish` and the relay refuse to publish a file over those sizes.
 
 **Rollback protection.** Every bundle `keliver-publish` or the relay publishes
 carries its sequence inside the signed manifest (`metadata.keliver.sequence`).

@@ -230,6 +230,19 @@ class StaticPublishTest {
     assertRefusedAndNothingWritten("signed manifest says") { publishStatic(altered, site, app.publicHex, init = true) }
   }
 
+  /** Hosts refuse a file past their limit while it downloads, so such a bundle is never published. */
+  @Test
+  fun aFileLargerThanHostsDownloadIsRefused() {
+    assertEquals(hosttemplate.MAX_DOWNLOAD_BYTES, MAX_MODULE_BYTES)
+    assertEquals(hosttemplate.MAX_MANIFEST_BYTES, MAX_MANIFEST_BYTES)
+    val large = output("large")
+    java.io.RandomAccessFile(File(large, "lib.zipline"), "rw").use { it.setLength(MAX_MODULE_BYTES + 1) }
+    assertRefusedAndNothingWritten("hosts refuse one over $MAX_MODULE_BYTES") { publishStatic(large, site, app.publicHex, init = true) }
+    val manifest = output("large-manifest")
+    File(manifest, "manifest.zipline.json").appendText(" ".repeat(MAX_MANIFEST_BYTES.toInt()))
+    assertRefusedAndNothingWritten("hosts refuse one over $MAX_MANIFEST_BYTES") { publishStatic(manifest, site, app.publicHex, init = true) }
+  }
+
   @Test
   fun aModuleUrlOutsideTheBundleIsRefused() {
     val out = output("escape")

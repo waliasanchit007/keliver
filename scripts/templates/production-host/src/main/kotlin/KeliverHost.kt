@@ -113,7 +113,6 @@ import app.cash.zipline.ZiplineService
 import app.cash.zipline.loader.DefaultFreshnessCheckerNotFresh
 import app.cash.zipline.loader.FreshnessChecker
 import app.cash.zipline.loader.ManifestVerifier
-import app.cash.zipline.loader.asZiplineHttpClient
 import coil3.ImageLoader
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.leaks.LeakDetector
@@ -468,7 +467,7 @@ sealed interface KeliverUpdateCheck {
  * per tag; the host ignored it);
  * [source] is network or cache (or null). [reason] is a fixed category
  * (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape, bridge-bind,
- * engine, signature, lookup-failed, network, config, exception, other; for crash-rollback
+ * engine, too-large, signature, lookup-failed, network, config, exception, other; for crash-rollback
  * what runs instead: previous-good, newer-bundle or app-view; for schema-mismatch,
  * schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so
@@ -1010,7 +1009,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       // A PARALLEL start confirms the cache against that same sha256, so what it shows is what it
       // compared with the index; a cache-first start shows nothing other than the recorded bytes either.
       val recordedSha256 = prefs.stringOrNull(lastGoodShaKey(cacheName))
-      val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, recordedSha256, floor, crash, hostEngine) { servedBridges }
+      val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),lastGood, recordedSha256, floor, crash, hostEngine) { servedBridges }
       // One factory (so one Zipline cache) for this start's apps: the cached one, and each one a
       // newer release loads in (the one a PARALLEL lookup names, or an update).
       val factory = appFactory(verifier, cacheName, http)
@@ -1081,7 +1080,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       latest != null -> {
         Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
         reportSetAside(startStep, CRASH_TO_NEWER)
-        val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine) { servedBridges }
+        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine) { servedBridges }
         // A failed load falls back to the cached last good bundle, if there is one (W5).
         startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, latest.manifestUrl, DefaultFreshnessCheckerNotFresh, lookup, fallback = lastGood)
       }
@@ -1089,7 +1088,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         Log.w(TAG, "crash rollback: sequence ${crash.setAside()} is set aside; starting from sequence ${back.sequence}, the newest that proved healthy on this install (its kept manifest)")
         reportSetAside(startStep, crashGoingBackTo(back.sequence))
         // From Zipline's cache when it holds that bundle; otherwise from the kept manifest, never the network.
-        val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), back.manifestUrl, null, floor, crash, hostEngine) { servedBridges }
+        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),back.manifestUrl, null, floor, crash, hostEngine) { servedBridges }
         http.pinLocal(back)
         startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, back.manifestUrl, AcceptCachedBundle(floor, crash, servedBridges, hostEngine), lookup, fallback = null)
       }
@@ -1111,7 +1110,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         // Guarded too: when the cache is refused or empty, Zipline goes on to fetch
         // lastGood from the network, and a lookup that failed proves nothing about
         // that server (it may have failed the lookup on purpose).
-        val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, null, floor, crash, hostEngine) { servedBridges }
+        val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),lastGood, null, floor, crash, hostEngine) { servedBridges }
         startTreehouse(prefs, appFactory(verifier, cacheName, http), cacheName, floorNames, okhttp, http, apiBase, lastGood, AcceptCachedBundle(floor, crash, servedBridges, hostEngine), lookup, fallback = null)
       }
       else -> {

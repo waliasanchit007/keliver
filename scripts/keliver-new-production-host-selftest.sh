@@ -163,13 +163,22 @@ grep -A2 '^    if (!held) makeTheHosts()$' "$M" | grep -q '^    app.start()$' \
   && ok "M3: the code load starts when the host starts, not when the first screen asks" \
   || bad "M3: the host does not start the code load at host start"
 grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code == 404' "$M" \
-  && grep -q 'ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine)' "$M" \
+  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine)' "$M" \
   && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
+# What the bundle server may send: every Zipline download goes through the bounded client (bytes after gzip), and the
+# shared pinning client holds each to its time and a manifest to less.
+! grep -q 'asZiplineHttpClient' "$M" && [ "$(grep -c 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), ' "$M")" = 4 ] \
+  && grep -q 'if (source.request(maxBytes + 1)) throw IOException(tooLarge(url, maxBytes))' "${M%/*}/BundleDownloads.kt" \
+  && grep -q 'withTimeoutOrNull(budget) { delegate.download(url, requestHeaders) }' "${M%/*}/BundleIndex.kt" \
+  && grep -q 'if (body.size > MAX_MANIFEST_BYTES)' "${M%/*}/BundleIndex.kt" \
+  && [ -f "$H/src/test/kotlin/com/example/demo/host/BundleDownloadsTest.kt" ] \
+  && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \
+  || bad "a bundle's downloads are not bounded"
 # W4.2: the rollback floor is read per key, guards the network load and the cache
 # start, and rises only from a verified successful load.
 grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine)' "$M" \
-  && grep -q 'ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, null, floor, crash, hostEngine)' "$M" \
+  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),lastGood, null, floor, crash, hostEngine)' "$M" \
   && grep -q 'putLong(floorKey(it), sequence)' "$M" && grep -q 'prefs.raiseFloor(floorNames, sequence)' "$M" \
   && grep -q 'edit().apply { lower.forEach { putLong(floorKey(it), sequence) } }.commit()' "$M" \
   && grep -q 'floorAcross(cacheNames.map { floor(it) })' "$M" && grep -q 'val floor = { prefs.floor(floorNames) }' "$M" \
@@ -500,7 +509,7 @@ SP="${M%/*}/StartPolicy.kt"
   && grep -q 'Log.i(TAG, choice.logLine(policy))' "$M" \
   && [ "$(grep -c 'recordStartOverride(.*, it)' "$M")" -ge 3 ] \
   && grep -q '          held.drop()' "$M" \
-  && grep -q 'val http = ManifestPinningHttpClient(okhttp.asZiplineHttpClient(), lastGood, recordedSha256, floor, crash, hostEngine) { servedBridges }' "$M" \
+  && grep -q 'val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),lastGood, recordedSha256, floor, crash, hostEngine) { servedBridges }' "$M" \
   && grep -q 'afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)' "$M" \
   && grep -A1 'held.retryFromNetwork(retryAfterShownCache(step, latest?.manifestUrl, latest?.manifestSha256))' "$M" | grep -q '          held.show()' \
   && grep -q '      } else if (retryFromNetwork != null && step !is CrashStep.SetAside) {' "$M" \

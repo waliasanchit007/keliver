@@ -324,6 +324,7 @@ internal fun sha256Hex(bytes: ByteArray): String =
 internal fun staticOutputProblem(output: File, publicKeyHex: String, authenticOnly: Boolean = false): String? {
   val manifestFile = File(output, "manifest.zipline.json")
   if (!manifestFile.isFile) return "no manifest.zipline.json in $output"
+  bundleSizeProblem(output)?.let { return it }
   val manifestJson = manifestFile.readText()
   checkSignatures(manifestJson, publicKeyHex, authenticOnly).problem?.let { return it }
   val modules = runCatching { Json.parseToJsonElement(manifestJson) as JsonObject }.getOrNull()
@@ -342,6 +343,21 @@ internal fun staticOutputProblem(output: File, publicKeyHex: String, authenticOn
     if (actual != expected) return "module $id: $url has sha256 $actual, but the signed manifest says $expected"
   }
   return null
+}
+
+/**
+ * The largest manifest, and the largest other file, a host downloads (the hosts' BundleIndex.kt:
+ * MAX_MANIFEST_BYTES and MAX_DOWNLOAD_BYTES; StaticPublishTest holds them together).
+ */
+internal const val MAX_MANIFEST_BYTES = 1L shl 20
+internal const val MAX_MODULE_BYTES = 16L shl 20
+
+/** Why the bundle in [dir] has a manifest or a module that every host would refuse as too large, or null. */
+internal fun bundleSizeProblem(dir: File): String? = dir.walkTopDown().filter {
+  it.isFile && (it.extension == "zipline" || it.name == "manifest.zipline.json")
+}.firstNotNullOfOrNull { f ->
+  val max = if (f.name == "manifest.zipline.json") MAX_MANIFEST_BYTES else MAX_MODULE_BYTES
+  if (f.length() > max) "${f.name} is ${f.length()} bytes, and hosts refuse one over $max" else null
 }
 
 /** The index in [bundlesDir], or an empty format-1 index when there is none. Refuses one it can't read. */
