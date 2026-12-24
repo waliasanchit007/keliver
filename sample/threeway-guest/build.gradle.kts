@@ -54,13 +54,16 @@ kotlin {
       }
     }
     val jsMain by getting {
-      // NF5 B1's spike guest code (EntryComposition), for the A12 kit (B1Kit.kt; docs/nf5-b1/README.md).
-      kotlin.srcDir(rootDir.resolve("../keliver-compose-gatea-composeui/src/b1Guest/kotlin"))
+      // NF5 B1's spike guest code (EntryComposition), for the A12 kit (B1Kit.kt; docs/nf5-b1/README.md): on the core
+      // group, as the bench compiles it.
+      kotlin.srcDir(rootDir.resolve("../keliver-compose-bench/src/b1Guest/kotlin"))
+      // The press signal the retained stack sends (core-compose marks it experimental).
+      languageSettings.optIn("dev.keliver.compose.KeliverExperimentalApi")
       dependencies {
         implementation(libs.keliver.compose)
         implementation(libs.keliver.treehouse.guest)
-        implementation("dev.keliver:keliver-compose-gatea-compose:${libs.versions.keliver.get()}")
-        implementation("dev.keliver:keliver-compose-gatea-protocol-guest:${libs.versions.keliver.get()}")
+        implementation("dev.keliver:keliver-compose-core-compose:${libs.versions.keliver.get()}")
+        implementation("dev.keliver:keliver-compose-root-protocol-guest:${libs.versions.keliver.get()}")
         // The `retain` experiment's retained stack (RetainedStack.kt).
         implementation("dev.keliver:keliver-nav:${libs.versions.keliver.get()}")
       }
