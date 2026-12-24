@@ -316,8 +316,13 @@ class HiddenWindowsTest {
   }
 
   /** The request waits with the window it is for: it is made when the window is there again, once, and never on the screen above. */
-  @Test fun aFocusRequestIntoAHiddenScreensDialogWaits() = runComposeUiTest {
-    var keys by mutableStateOf(listOf("list", "detail"))
+  @Test fun aFocusRequestIntoAHiddenScreensDialogWaits() = focusRequestIntoADialog(hidden = true)
+
+  /** The control of the one above: the same request while the dialog's screen is shown. */
+  @Test fun aFocusRequestIntoAShownScreensDialog() = focusRequestIntoADialog(hidden = false)
+
+  private fun focusRequestIntoADialog(hidden: Boolean) = runComposeUiTest {
+    var keys by mutableStateOf(listOf("list"))
     val field = GuestFocusRequester()
     val focus = mutableListOf<Boolean>()
     val host = guestOnHost {
@@ -339,12 +344,18 @@ class HiddenWindowsTest {
     }
     setContent { CorpusTheme { host.root.Render(null) } }
     sync()
+    if (hidden) {
+      keys = listOf("list", "detail")
+      sync()
+      onNodeWithText("detail screen").assertExists()
+    }
     runOnIdle { field.requestFocus() }
     sync()
-    onNodeWithText("detail screen").assertExists()
-    assertEquals(false, true in focus, "its dialog is not open")
-    keys = listOf("list")
-    sync()
+    if (hidden) {
+      assertEquals(false, true in focus, "its dialog is not open")
+      keys = listOf("list")
+      sync()
+    }
     assertEquals(true, focus.last(), "focused once the dialog is there: $focus")
     assertEquals(1, focus.count { it }, "once: $focus")
     host.close()
