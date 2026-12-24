@@ -19,7 +19,6 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.core.composeui.api.ComposeApi as CoreApi
 import dev.keliver.compose.core.composeui.api.ExtrasApi as CoreExtrasApi
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
@@ -147,8 +146,8 @@ internal object ThreewayGuest {
   /**
    * [core] (NF5 B5, `x=core`): the production groups. The core guest's bundle (assets/threewaycore), the generated root's host
    * protocol, and the features this host declares as the 0.5 template does (its HostFeatures.kt: the retained container's
-   * entry states and core's generated levels), plus `keliver.nav.reveal@1` when the run says `reveal`. The prototype's bundle,
-   * protocol and features otherwise.
+   * entry states and core's generated levels), plus `keliver.nav.reveal@1` when the run says `reveal`. Otherwise the
+   * three-way guest's bundle and the features its experiments name; the protocol is the generated root's either way.
    */
   fun create(context: Context, scope: CoroutineScope, core: Boolean = false): TreehouseApp<ThreewayAppService> {
     val factory = TreehouseAppFactory(
@@ -160,14 +159,14 @@ internal object ThreewayGuest {
       cacheName = if (core) "keliver-threeway-core-zipline" else "keliver-threeway-zipline",
       stateStore = MemoryStateStore(),
       leakDetector = LeakDetector.none(),
-      hostProtocolFactory = if (core) KeliverComposeHostProtocol.Factory else KeliverComposeGateAHostProtocol.Factory,
+      hostProtocolFactory = KeliverComposeHostProtocol.Factory,
     )
     val spec = object : TreehouseApp.Spec<ThreewayAppService>() {
       override val name = if (core) "keliver-threeway-core" else "keliver-threeway"
       override val manifestUrl = MutableStateFlow(if (core) CORE_MANIFEST_URL else MANIFEST_URL)
       override val serializersModule = EmptySerializersModule()
 
-      // NF3 `press`: the host's press signal (gate A's ExtraPress, which this host's widget system
+      // NF3 `press`: the host's press signal (core's ExtraPress, which this host's widget system
       // answers), declared so the guest's rows send it (D2: a guest sends it only to a host that
       // declares it). NF5 A6 `cachedframe`: the cached first frame (the guest's list then carries
       // its marker; A6CachedFrame.kt records and draws it). Read when the app starts: [experiments]

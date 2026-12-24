@@ -171,13 +171,11 @@ if (composePrototype) {
     for (type in routeBuildTypes) {
       add("${type}Implementation", project(":threeway-guest"))
       add("${type}Implementation", project(":gateb-guest"))
-      add("${type}Implementation", "dev.keliver:keliver-compose-gatea-composeui:$keliverVersion")
-      add("${type}Implementation", "dev.keliver:keliver-compose-gatea-protocol-host:$keliverVersion")
-      // NF5 B5: the production host's pieces (scripts/templates/production-host's line-0.5 dependencies), for `x=core`.
+      // The production host's pieces (scripts/templates/production-host's line-0.5 dependencies): every route draws with
+      // the core group (MS4-40 S3).
       add("${type}Implementation", "dev.keliver:keliver-compose-root-composeui:$keliverVersion")
       add("${type}Implementation", "dev.keliver:keliver-compose-root-protocol-host:$keliverVersion")
       add("${type}Implementation", "dev.keliver:keliver-compose-core-composeui:$keliverVersion")
-      add("${type}Implementation", "dev.keliver:keliver-material-composeui:$keliverVersion")
       add("${type}Implementation", "org.jetbrains.compose.material3:material3:1.9.0")
       add("${type}Implementation", "org.jetbrains.compose.animation:animation:${libs.versions.composeMultiplatform.get()}")
     }

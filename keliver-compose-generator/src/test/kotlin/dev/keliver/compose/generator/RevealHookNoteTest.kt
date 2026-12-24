@@ -43,10 +43,10 @@ class RevealHookNoteTest {
   }
 
   @Test
-  fun theCheckedInCoreConfigHasTheHookAndGateaDoesNot() {
+  fun theCheckedInCoreConfigHasTheHookAndTheFrozenFixtureDoesNot() {
     val core = loadConfig(java.io.File("core.json"))
-    val gatea = loadConfig(java.io.File("gatea.json"))
+    val rich = loadConfig(fixture("rich.json"))
     assertEquals(true, "RevealsPrepared" in core.extraModifiers)
-    assertEquals(false, "RevealsPrepared" in gatea.extraModifiers)
+    assertEquals(false, "RevealsPrepared" in rich.extraModifiers)
   }
 }

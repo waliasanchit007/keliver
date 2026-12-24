@@ -69,7 +69,7 @@ class HostBaselineProfileTest {
     "dev.keliver.sample.host.threeway.ThreewayActivity",
     "dev.keliver.someapp.MainActivity",
     "dev.keliver.material.composeui.ComposeUiButton",
-    "dev.keliver.compose.gatea.composeui.GeneratedKt",
+    "dev.keliver.compose.core.composeui.GeneratedKt",
     "kotlinx.serialization.cbor.Cbor",
   )
 

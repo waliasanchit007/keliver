@@ -9,14 +9,15 @@
 # or draw; if a widget was unknown; or if any sample's native and guest screenshots differ by a
 # pixel or in size.
 #
-# Self-contained, from this checkout, prototype modules only (nothing is published):
+# Self-contained, from this checkout, this checkout's modules only (nothing is published):
 #   1. builds the same-source samples as a SIGNED Zipline guest bundle
 #      (keliver-compose-gatea-sample-guest; a scratch Ed25519 key in its build dir) and a
 #      Kotlin-only iOS simulator app (keliver-compose-gatea-sample-ios) that trusts that key and
-#      registers the generated gatea renderers (Gradle, with -Pkeliver.gatebIos);
+#      registers the core group's generated renderers (Gradle, with -Pkeliver.gatebIos; the module names
+#      keep "gatea" until MS4-40 S5 renames them);
 #   2. serves the bundle from 127.0.0.1:PORT (default 8494; never 8077, 8096 or 8478);
 #   3. CREATES a simulator (newest iOS runtime, an iPhone), with --with-tests first runs
-#      :keliver-compose-gatea-composeui:iosSimulatorArm64Test on it, then boots it, fixes its
+#      :keliver-compose-core-composeui's same-source test (*SameSourceTest) on it, then boots it, fixes its
 #      status bar, installs the app;
 #   4. for each sample (orders, card, item: Gate B-d's ItemDetail) launches the app twice — the screen drawn by native
 #      Compose, and the same file loaded from the signed bundle through the real protocol into the
@@ -140,11 +141,11 @@ UDID="$(xcrun simctl create "keliver-gateb-$$" "$DEVTYPE" "$RUNTIME")" || fail "
 echo "$NAME: created simulator $UDID (${DEVNAME//_/ }, $RUNTIME)"
 
 if [ "$TESTS" = 1 ]; then
-  echo "$NAME: :keliver-compose-gatea-composeui:iosSimulatorArm64Test on it (log in $OUT/logs/ios-test.log)"
+  echo "$NAME: :keliver-compose-core-composeui:iosSimulatorArm64Test (*SameSourceTest) on it (log in $OUT/logs/ios-test.log)"
   ( cd "$ROOT" && ./gradlew --console=plain -Pkeliver.iosTestDevice="$UDID" -DRELEASE_SIGNING_ENABLED=false \
-      :keliver-compose-gatea-composeui:iosSimulatorArm64Test ) > "$OUT/logs/ios-test.log" 2>&1 \
+      :keliver-compose-core-composeui:iosSimulatorArm64Test --tests '*SameSourceTest' ) > "$OUT/logs/ios-test.log" 2>&1 \
     || { tail -40 "$OUT/logs/ios-test.log" >&2; fail "the iOS same-source test failed"; }
-  cp -R "$ROOT/keliver-compose-gatea-composeui/build/gate-ios/iosSimulatorArm64Test" "$OUT/ios-test-captures" 2>/dev/null || true
+  cp -R "$ROOT/keliver-compose-core-composeui/build/gate-ios/iosSimulatorArm64Test" "$OUT/ios-test-captures" 2>/dev/null || true
   xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
 fi
 
