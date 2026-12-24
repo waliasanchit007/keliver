@@ -38,7 +38,8 @@ class PlacesEmitTest {
   @Test fun aLibrarysSlotIsAPlaceOnBothSides() {
     val (guest, host) = emit("androidx.compose.material3", sharedRuntime = true)
     assertTrue("content = { dev.keliver.compose.wire.PlaceSlot(\"Probe.content\") { content() } }," in guest, guest)
-    assertTrue("tint = tint.atThisPlace()," in guest, guest)
+    assertTrue("tint = tint.atThisPlace(here)," in guest, guest)
+    assertTrue("  val here = androidx.compose.runtime.currentComposer\n  GenProbe" in guest, guest)
     assertTrue("content = { this@ComposeUiGenProbe1.content.RenderPlace(null, window = false) }," in host, host)
     // Another library's slot has its whole name, so it is never taken for a material3 slot whose text style is known.
     val (other, _) = emit("dev.example.widgets", sharedRuntime = true)
@@ -48,7 +49,8 @@ class PlacesEmitTest {
   @Test fun aSlotOfComposesOwnLayoutsIsNone() {
     val (guest, host) = emit("androidx.compose.foundation.layout", sharedRuntime = true)
     assertTrue("content = { content() }," in guest, guest)
-    assertTrue("tint = tint.atThisPlace()," in guest, guest)
+    assertTrue("tint = tint.atThisPlace(here)," in guest, guest)
+    assertTrue("  val here = androidx.compose.runtime.currentComposer\n  GenProbe" in guest, guest)
     assertTrue("content = { this@ComposeUiGenProbe1.content.Render(null) }," in host, host)
   }
 

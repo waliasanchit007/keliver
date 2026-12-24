@@ -75,6 +75,9 @@ const val GENERATED_DEFAULTS = "GeneratedDefaults.kt"
 /** The editor interpreter's dispatcher file (MS4-41, G0): calls each group's interpreter in order. */
 const val EDITOR_DISPATCHER = "Generated.kt"
 
+/** The stub's own composer, for its values that may be from another place (`Color.atThisPlace(here)`, design §51). */
+private const val HERE = "  val here = androidx.compose.runtime.currentComposer\n"
+
 /** Compose's own packages whose widgets draw their slots with the colour and text style around them (design §51, "Places"). */
 private val PLAIN_SLOT_PACKAGES = listOf("androidx.compose.foundation", "androidx.compose.ui", "androidx.compose.animation", "androidx.compose.runtime")
 
@@ -565,13 +568,21 @@ class Emitter(
   /** Whether a value of type [t] may mean something else in another place (`Place.kt`'s `isPlaced`). */
   private fun isPlaced(t: TypeRef): Boolean = places && (t.fq in TypeMap.placed || TypeMap.isPlacedDefaults(t))
 
-  /** [expr], a value of a widget's parameter, as the widget says it from where it is; [expr] itself for a type that has no place. */
+  /**
+   * [expr], a value of a widget's parameter, as the widget says it from where it is; [expr] itself for a type that has no place. The code
+   * around it declares `here` ([HERE]) when it holds one: a composable read in a branch would add a slot-table group to every widget.
+   */
   private fun atThisPlace(t: TypeRef, expr: String, nullable: Boolean, pkg: String, imports: MutableSet<String>): String {
     if (!isPlaced(t)) return expr
     generatedApiPkgs += pkg
     imports += "dev.keliver.compose.wire.atThisPlace"
-    val call = "$expr${if (nullable) "?." else "."}atThisPlace"
-    return if (TypeMap.isPlacedDefaults(t)) "$call { ${mirrorFq(t.fq)}(it) }" else "$call()"
+    val call = "$expr${if (nullable) "?." else "."}atThisPlace(here)"
+    return if (TypeMap.isPlacedDefaults(t)) "$call { ${mirrorFq(t.fq)}(it) }" else call
+  }
+
+  /** Puts [HERE] at [start] when what was appended since asks for it ([atThisPlace]). */
+  private fun StringBuilder.declareHere(start: Int) {
+    if (indexOf(".atThisPlace(here)", start) >= 0) insert(start, HERE)
   }
 
   /**
@@ -648,6 +659,7 @@ class Emitter(
         else -> {}
       }
     }
+    val widgetCall = length
     append("  ${sent(p)}(\n")
     for (c in p.wire) {
       val n = c.param.name
@@ -762,6 +774,7 @@ class Emitter(
     }
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
+    declareHere(widgetCall)
   }
 
   private fun modifierStub(p: Plan.Generated, imports: MutableSet<String>, member: Boolean): String = buildString {
@@ -2015,6 +2028,7 @@ class Emitter(
     }
     // Only the arguments that differ from their defaults travel; the host evaluates the rest (§5).
     append("): $ret {\n  val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()\n")
+    val puts = length
     for (c in f.params) {
       val n = c.param.name
       // MS4-17h (§40): a call record travels as the record the guest's mirror holds, as a widget's parameter does (§30).
@@ -2028,6 +2042,7 @@ class Emitter(
       append(if (default == null) "  $put\n" else "  if ($n != ($default)) $put\n")
     }
     append("  return $make($recorded(${f.entry!!.tag}, args))\n}")
+    declareHere(puts)
   }
 
   /** The host half: each factory-made type calls the real factory; references resolve by name. */

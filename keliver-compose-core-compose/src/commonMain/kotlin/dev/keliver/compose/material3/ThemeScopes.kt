@@ -18,6 +18,7 @@
 package dev.keliver.compose.material3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.currentComposer
 import dev.keliver.compose.core.compose.ExtraThemeScope
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -40,7 +41,8 @@ public fun MaterialTheme(
   val type = typography.takeIf { it != MaterialTheme.typography }
   val corners = shapes.takeIf { it != MaterialTheme.shapes }
   // What is sent is read by the host around the scope, what is provided is what the author wrote.
-  ExtraThemeScope(materialTheme = true, colorScheme = scheme?.atThisPlace(), typography = type?.atThisPlace(), shapes = corners) {
+  val here = currentComposer
+  ExtraThemeScope(materialTheme = true, colorScheme = scheme?.atThisPlace(here), typography = type?.atThisPlace(here), shapes = corners) {
     GuestThemeScope.Provide(
       isTheme = true,
       colorScheme = scheme,
@@ -59,7 +61,7 @@ public fun MaterialTheme(
 /** As `androidx.compose.material3.ProvideTextStyle`: [content] with [value] merged over `LocalTextStyle.current`. */
 @Composable
 public fun ProvideTextStyle(value: TextStyle, content: @Composable () -> Unit) {
-  ExtraThemeScope(textStyle = value.atThisPlace(), textStyleMerges = true) {
+  ExtraThemeScope(textStyle = value.atThisPlace(currentComposer), textStyleMerges = true) {
     GuestThemeScope.Provide(
       isTheme = false,
       colorScheme = null,

@@ -45,7 +45,7 @@ public object SlotTextStyles {
       "Button.content", "ElevatedButton.content", "FilledTonalButton.content", "OutlinedButton.content", "TextButton.content",
       "FloatingActionButton.content", "SmallFloatingActionButton.content", "LargeFloatingActionButton.content",
       "ExtendedFloatingActionButton.content", "ExtendedFloatingActionButton.text", "ExtendedFloatingActionButton.icon",
-      "SegmentedButton.label", "SegmentedButton.icon", "DropdownMenuItem.text", "DropdownMenuItem.leadingIcon", "DropdownMenuItem.trailingIcon",
+      "SegmentedButton.label","DropdownMenuItem.text", "DropdownMenuItem.leadingIcon", "DropdownMenuItem.trailingIcon",
       "AlertDialog.confirmButton", "AlertDialog.dismissButton",
     ),
     merged { it.titleLarge } to listOf("TopAppBar.title", "CenterAlignedTopAppBar.title"),

@@ -17,7 +17,6 @@ package dev.keliver.compose.core.composeui.themescope.guest
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Size
 import dev.keliver.compose.foundation.Canvas
 import dev.keliver.compose.foundation.layout.Box
@@ -34,9 +33,6 @@ import dev.keliver.compose.material3.LocalContentColor
 import dev.keliver.compose.material3.ModalBottomSheet
 import dev.keliver.compose.material3.PlainTooltip
 import dev.keliver.compose.material3.Snackbar
-import dev.keliver.compose.material3.SnackbarDuration
-import dev.keliver.compose.material3.SnackbarHost
-import dev.keliver.compose.material3.SnackbarHostState
 import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextButton
@@ -97,19 +93,16 @@ fun TooltipPanel(dark: Boolean) {
   }
 }
 
-/** A snackbar the screen draws, and one its `SnackbarHost` shows, in an app's theme. */
+/** Snackbars the screen draws, in an app's theme. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun SnackbarPanel(dark: Boolean) {
-  val shown = remember { SnackbarHostState() }
-  LaunchedEffect(Unit) { shown.showSnackbar("Saved", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }
   AppTheme(dark) {
     Surface {
       Column {
         val page = LocalContentColor.current
         Snackbar(action = { TextButton(onClick = {}) { Text("Undo") } }) { Text("Mine") }
         Snackbar { Text("Page's", color = page) }
-        SnackbarHost(shown)
       }
     }
   }

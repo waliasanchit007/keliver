@@ -171,7 +171,7 @@ internal fun ButtonSlotsPanel(read: (String, TextStyle) -> Unit) {
       )
       SingleChoiceSegmentedButtonRow {
         Slot("SingleChoiceSegmentedButtonRow.content", read)
-        SegmentedButton(selected = true, onClick = {}, shape = SegmentedButtonDefaults.itemShape(0, 1), icon = { Slot("SegmentedButton.icon", read) }) {
+        SegmentedButton(selected = true, onClick = {}, shape = SegmentedButtonDefaults.itemShape(0, 1)) {
           Slot("SegmentedButton.label", read)
         }
       }

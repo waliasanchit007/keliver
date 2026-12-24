@@ -52,7 +52,8 @@ private fun ProvideAll(values: List<Any>, content: @Composable () -> Unit) {
   val contentColor = host.lastOrNull { it.contentColor != null }?.contentColor
   val textStyle = host.lastOrNull { it.textStyle != null }?.textStyle
   val size = host.lastOrNull { it.minimumInteractiveComponentSize != null }?.minimumInteractiveComponentSize
-  ExtraThemeScope(contentColor = contentColor?.atThisPlace(), textStyle = textStyle?.atThisPlace(), minimumInteractiveComponentSize = size) {
+  val here = currentComposer
+  ExtraThemeScope(contentColor = contentColor?.atThisPlace(here), textStyle = textStyle?.atThisPlace(here), minimumInteractiveComponentSize = size) {
     GuestThemeScope.Provide(
       isTheme = false,
       colorScheme = null,

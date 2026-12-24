@@ -50,7 +50,7 @@ import dev.keliver.compose.ui.platform.PlatformCommandsProxy
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.Place
 import dev.keliver.compose.wire.RecordingPlace
-import dev.keliver.compose.wire.currentPlace
+import dev.keliver.compose.wire.placeIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -507,6 +507,7 @@ public inline fun placedElement(isPlaced: Boolean, crossinline make: (Place?) ->
 /** Replaces the elements of [modifier] that depend on where it is used ([ModifierPlacedElement], [ModifierSharedElement]); almost no chain has one. */
 @Composable
 private fun resolvePlaceDependent(modifier: Modifier = Modifier): Modifier {
+  val composer = currentComposer
   var placed = false
   var shared = false
   modifier.forEach {
@@ -516,7 +517,7 @@ private fun resolvePlaceDependent(modifier: Modifier = Modifier): Modifier {
   if (!placed && !shared) return modifier
   var resolved = modifier
   if (placed) {
-    val place = currentPlace()
+    val place = placeIn(composer)
     var out: Modifier = Modifier
     modifier.forEach { out = out then (if (it is ModifierPlacedElement) it.resolve(place) else it) }
     resolved = out
@@ -575,7 +576,8 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     if (it is ModifierRemoteElement) hasRemote = true
     if (it is ModifierInteractionElement) (interactions ?: ArrayList<ModifierInteractionElement>(1).also { l -> interactions = l }) += it
   }
-  val place = if (hasRecorded) currentPlace() else null
+  val composer = currentComposer
+  val place = if (hasRecorded) placeIn(composer) else null
   var guestConnection: ModifierGuestConnectionElement? = null
   modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
   guestConnection?.let { e ->
