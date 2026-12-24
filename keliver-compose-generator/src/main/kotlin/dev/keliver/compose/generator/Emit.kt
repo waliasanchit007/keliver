@@ -1205,7 +1205,7 @@ class Emitter(
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
-          ParamKind.SLOT -> body.append("        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name }, imports)},\n")
+          ParamKind.SLOT -> body.append("        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n")
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
               // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
@@ -1235,7 +1235,7 @@ class Emitter(
       if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
         // With the place the guest counts for the slot, as the widget's own lambda has (§51).
         val wrapped = w.called.first { it.kind == ParamKind.SLOT && it.param.name == "content" }
-        body.append("      else ${slotRender(w, wrapped, cls, "null", window = false, imports)}\n")
+        body.append("      else ${slotRender(w, wrapped, cls, "null", window = false)}\n")
       }
       for (c in lazyParams) {
         val n = c.param.name
@@ -1553,19 +1553,18 @@ class Emitter(
    * The call that draws slot [c]'s children. A slot the guest counts as a place ([slotPlace]) is one here too; a window's slot has its
    * children observe the host's input (`ScopedChildren.Render`), as the window is a root of its own.
    */
-  private fun slotRender(p: Plan.Generated, c: Classified, cls: String, scope: String, window: Boolean, imports: MutableSet<String>): String {
+  private fun slotRender(p: Plan.Generated, c: Classified, cls: String, scope: String, window: Boolean): String {
     val children = "this@$cls.${c.param.name}"
     if (slotPlace(p, c) == null) return "$children.Render($scope${if (window) ", window = true" else ""})"
-    imports += "dev.keliver.compose.core.composeui.RenderPlace"
     return "$children.RenderPlace($scope, window = $window)"
   }
 
-  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified, hostedStates: List<String>, imports: MutableSet<String>): String {
+  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified, hostedStates: List<String>): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
-    val plain = slotRender(p, c, cls, scope, isWindow(p), imports)
+    val plain = slotRender(p, c, cls, scope, isWindow(p))
     val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
     val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted

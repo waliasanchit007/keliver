@@ -47,6 +47,7 @@ import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.compose.ui.focus.FocusManagerProxy
 import dev.keliver.compose.ui.platform.PlatformCommandsProxy
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.Place
 import dev.keliver.compose.wire.RecordingPlace
 import dev.keliver.compose.wire.currentPlace

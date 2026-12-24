@@ -111,7 +111,7 @@ class ScopeReceiverTest {
     assertTrue("internal object TooltipScopeInstance : TooltipScope" in guest)
     val overlays = File("../keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt").readText()
     val box = overlays.substringAfter("internal class ComposeUiGenTooltipBox1 ").substringBefore("\n}\n")
-    assertTrue("if (positionProvider != null)" in box && "else this@ComposeUiGenTooltipBox1.content.Render(null)" in box, box.takeLast(600))
+    assertTrue("if (positionProvider != null)" in box && "else this@ComposeUiGenTooltipBox1.content.RenderPlace(null, window = false)" in box, box.takeLast(600))
   }
 
   /**
