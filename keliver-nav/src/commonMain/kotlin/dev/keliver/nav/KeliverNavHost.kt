@@ -30,9 +30,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.structuralEqualityPolicy
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.NestedSavedState
 import dev.keliver.nav.entry.KindContentHost
 import dev.keliver.nav.entry.KindDriver
 import dev.keliver.nav.entry.KindEntryEmit
@@ -216,7 +218,13 @@ public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind
 }
 
 @Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
-@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
+@OptIn(
+  ExperimentalKeliverNavApi::class,
+  ExperimentalKeliverHostFeaturesApi::class,
+  InternalComposeApi::class,
+  KeliverNavTestingApi::class,
+  RedwoodCodegenApi::class,
+)
 @Composable
 private fun <R : Any> KeliverNavHostImpl(
   controller: KeliverNavController<R>,
@@ -318,7 +326,7 @@ private fun <R : Any> KeliverNavHostImpl(
       stateHolder.SaveableStateProvider(top.id) {
         // A nested host retains only if its screen provides defaults again (see KeliverNavDefaults).
         CompositionLocalProvider(LocalKeliverNavEntry provides top, LocalKeliverNavDefaults provides null) {
-          content(top.route)
+          NestedSavedState { content(top.route) }
         }
       }
     } else {
@@ -337,7 +345,7 @@ private fun <R : Any> KeliverNavHostImpl(
           } else {
             stateHolder.SaveableStateProvider(entry.id) {
               CompositionLocalProvider(LocalKeliverNavEntry provides entry, LocalKeliverNavDefaults provides null) {
-                content(entry.route)
+                NestedSavedState { content(entry.route) }
               }
             }
           }

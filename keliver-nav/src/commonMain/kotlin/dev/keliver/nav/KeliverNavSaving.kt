@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(RedwoodCodegenApi::class)
+
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
@@ -24,6 +26,8 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.LocalMovedSavedState
 import kotlin.reflect.KType
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -106,8 +110,10 @@ internal fun <R : Any> navControllerSaver(
  */
 @Composable
 internal fun <A> KindScreen(route: A?, content: @Composable (A?) -> Unit) {
-  val registry = LocalSaveableStateRegistry.current
+  // A kind's screen in a back stack within another kind's: its own place says how it moved, the outer screen's move included.
+  val registry = LocalSaveableStateRegistry.current.let { if (it is MovedStateRegistry) it.registry else it }
   val placed = remember(registry) { registry?.let { PlacedStateRegistry(it) } }
+  val moved = placed?.moved ?: NotMoved
   if (placed != null) {
     // The place, in the form of a key: what Compose itself would save this call's state under.
     CompositionLocalProvider(LocalSaveableStateRegistry provides placed.placeProbe) {
@@ -118,9 +124,19 @@ internal fun <A> KindScreen(route: A?, content: @Composable (A?) -> Unit) {
       onDispose { places.unregister() }
     }
   }
-  CompositionLocalProvider(LocalSaveableStateRegistry provides placed) {
+  CompositionLocalProvider(LocalSaveableStateRegistry provides placed, LocalMovedSavedState provides moved) {
     content(route)
   }
+}
+
+private val NotMoved: (SaveableStateRegistry) -> SaveableStateRegistry = { it }
+
+/** A registry within a screen (a list's row, a nested back stack's entry) whose place is as [find] knows it. */
+private class MovedStateRegistry(
+  val registry: SaveableStateRegistry,
+  private val find: (SaveableStateRegistry, String) -> Any?,
+) : SaveableStateRegistry by registry {
+  override fun consumeRestored(key: String): Any? = find(registry, key)
 }
 
 /**
@@ -155,11 +171,17 @@ internal class PlacedStateRegistry(private val entry: SaveableStateRegistry) : S
     override fun performSave(): Map<String, List<Any?>> = emptyMap()
   }
 
-  override fun consumeRestored(key: String): Any? {
-    entry.consumeRestored(key)?.let { return it }
+  /** For the registries within the screen: their keys moved with it. */
+  val moved: (SaveableStateRegistry) -> SaveableStateRegistry =
+    if (oldPlaces.isEmpty()) NotMoved else { registry -> MovedStateRegistry(registry, ::find) }
+
+  override fun consumeRestored(key: String): Any? = find(entry, key)
+
+  private fun find(registry: SaveableStateRegistry, key: String): Any? {
+    registry.consumeRestored(key)?.let { return it }
     val now = place ?: return null
     for (old in oldPlaces) {
-      for (candidate in keysFromPlace(key, now, old)) entry.consumeRestored(candidate)?.let { return it }
+      for (candidate in keysFromPlace(key, now, old)) registry.consumeRestored(candidate)?.let { return it }
     }
     return null
   }

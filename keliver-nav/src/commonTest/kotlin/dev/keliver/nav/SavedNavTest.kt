@@ -23,6 +23,9 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.NestedSavedState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -47,7 +50,7 @@ internal sealed interface SRoute {
 }
 
 /** A back stack and what its screens saved, after the guest is thrown away and made again (a rotation, a process death). */
-@OptIn(ExperimentalKeliverNavApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, RedwoodCodegenApi::class)
 class SavedNavTest {
   /** What each screen holds, by route: the last composition's. */
   private val typed = mutableMapOf<String, MutableState<String>>()
@@ -56,7 +59,19 @@ class SavedNavTest {
   private fun ItemScreen(id: Int?) {
     Leaf("item $id")
     typed["item $id"] = rememberSaveable { mutableStateOf("") }
+    // What keeps state in registries of its own within the screen: a list's row, and a back stack (tabs, a flow) with a second entry.
+    rememberSaveableStateHolder().SaveableStateProvider("row") {
+      NestedSavedState { typed["row of $id"] = rememberSaveable { mutableStateOf("") } }
+    }
+    val steps = rememberKeliverNavController<SRoute>(SRoute.Home)
+    stepsOf[id] = steps
+    KeliverNavHost(steps) { route ->
+      Leaf("step")
+      typed["step $route of $id"] = rememberSaveable { mutableStateOf("") }
+    }
   }
+
+  private val stepsOf = mutableMapOf<Int?, KeliverNavController<SRoute>>()
 
   private val itemKind = KeliverNavKind.simple<SRoute, SRoute.Item>(id = "item") { route -> ItemScreen(route?.id) }
 
@@ -175,6 +190,37 @@ class SavedNavTest {
     third.h.settle()
     assertNotNull(nav.entries.last().kindEntry, "prepared again once the calling screen is back")
     assertEquals("", typed.getValue("item 8").value)
+    third.h.close()
+  }
+
+  /** And what is in a registry within that screen: a lazy list's row, a back stack of its own, on top and covered. */
+  @Test
+  fun aBoundKindsRowsAndInnerBackStackComeBackToo() = runTest {
+    val step = SRoute.Page(1)
+    val first = Life(this, prepare = true)
+    first.h.settle(20)
+    nav.navigate(SRoute.Item(7))
+    first.h.settle()
+    assertNotNull(nav.entries.last().kindEntry)
+    typed.getValue("row of 7").value = "in a row"
+    typed.getValue("step ${SRoute.Home} of 7").value = "the first step"
+    stepsOf.getValue(7).navigate(step)
+    first.h.settle()
+    typed.getValue("step $step of 7").value = "the second step"
+    val saved = first.end()
+    typed.clear()
+
+    val second = Life(this, saved, prepare = true)
+    assertNull(nav.entries.last().kindEntry, "composed inline, at another place")
+    assertEquals("in a row", typed.getValue("row of 7").value)
+    assertEquals(listOf(SRoute.Home, step), stepsOf.getValue(7).backstack)
+    assertEquals("the second step", typed.getValue("step $step of 7").value)
+    // Saved again before anybody went back to the first step.
+    val third = Life(this, second.end(), prepare = true)
+    assertEquals("in a row", typed.getValue("row of 7").value)
+    stepsOf.getValue(7).pop()
+    third.h.settle()
+    assertEquals("the first step", typed.getValue("step ${SRoute.Home} of 7").value)
     third.h.close()
   }
 
