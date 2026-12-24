@@ -32,5 +32,13 @@ internal interface EventPublisher {
 
   fun onUncaughtException(exception: Throwable)
 
+  /** What this code session runs, once its manifest has loaded: what a saved state is matched against. */
+  @KeliverGuestStateApi
+  val guestBundle: GuestBundle? get() = null
+
+  fun guestStateNotRestored(reason: String) {}
+
+  fun guestStateNotSaved(reason: String) {}
+
   fun close()
 }

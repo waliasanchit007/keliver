@@ -71,6 +71,8 @@ kotlin {
         implementation projects.keliverComposeCoilComposeui
         implementation projects.keliverComposeCallsComposeui
         implementation libs.coil.compose.full
+        // SavedStateTest runs a real guest's `rememberSaveable` through this content.
+        implementation projects.keliverTreehouseGuest
       }
     }
   }
