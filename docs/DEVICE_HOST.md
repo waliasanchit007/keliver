@@ -1427,18 +1427,47 @@ A guest's request travels to the host as one `HttpRequest` and the answer comes 
 | 2 | `keliver.hostHttp@2` | a body in bytes, an answer in bytes, a query name or a header that comes more than once, each `Set-Cookie` of an answer | the 0.5 line |
 
 - **Nothing is dropped silently.** An older host would ignore a field it does not know, so the guest asks before it sends: a level 2
-  request to a host that does not declare `keliver.hostHttp@2` is not sent, and the call throws `HostHttpNotSentException` with what the
-  request needs and which feature is missing. A request says its own level too, and a 0.5 host refuses one above its own ("HostHttp
-  refused: …"). A request that uses nothing of level 2 is written exactly as before.
-- **Adding a field later is a new level**: a new feature name, a new `HOST_HTTP_LEVEL`, and the hosts that serve it. `HostHttpLevelsTest`
-  (and `SqlLevelsTest`, for the SQL service) fails when a field is added without one.
-- **Size: 10 MiB each way** (`HOST_HTTP_MAX_BODY_BYTES`), counted in the body's bytes. A larger request is refused before it is sent, a
-  larger answer fails as soon as it passes the limit (`the answer is larger than … bytes`) and is not kept in memory; nothing is cut.
-  Your host may pass a lower `maxBodyBytes` to `OkHttpHostHttp` or `NSURLSessionHostHttp`, never a higher one. The 0.4 line's hosts have no limit.
-- **Header names of an answer are in lower case on both platforms** (`HttpResponse.header("ETag")` finds one in any case). A header the
-  server sent several times is one value joined with ", "; cookies cannot be split again after that, so each `Set-Cookie` is kept as
-  well (`headerValues("Set-Cookie")`), when the host hands cookies back at all (`RequestPolicy`, below).
-- **A text answer** is read in the charset its `Content-Type` names on Android, and as UTF-8 on iOS. Ask for bytes when it matters.
+  request to a host that does not declare `keliver.hostHttp@2` is not sent, and the call throws `HostHttpFailed` (kind `Refused`) with what
+  the request needs and which feature is missing. A request says its own level too, and a 0.5 host refuses one above its own. A request
+  that uses nothing of level 2 is written exactly as before.
+- **How it may grow.** A new field of a request or an answer is a new level: a new feature name, a new `HOST_HTTP_LEVEL`, and the hosts that
+  serve it. No field is removed, renamed or given another meaning, so a newer guest works with an older host as far as that host's level
+  goes, and an older guest works with a newer host in full. A new failure kind needs no level: an older guest reads it as `Other`.
+  `HostHttpLevelsTest` (and `SqlLevelsTest`, for the SQL service) fails when a field is added without a level.
+
+What the 0.5 line's hosts do, the same on Android (`OkHttpHostHttp`) and iOS (`NSURLSessionHostHttp`):
+
+| | Both hosts |
+|---|---|
+| A text body | sent as the UTF-8 bytes the guest made, with the `Content-Type` the guest wrote, unchanged (`KeliverHttp`'s `post` and `put` write `application/json`). When it wrote none, none is added; iOS then sends the header with no value, because NSURLSession would otherwise call the body a form's |
+| An answer's text | read in the charset of the byte order mark it begins with, which is dropped; else in the one its `Content-Type` names; else, or when the phone does not know that charset, as UTF-8 |
+| An answer in bytes | as the server sent it, byte order mark included |
+| An answer's header names | in lower case (`HttpResponse.header("ETag")` finds one in any case); a header sent several times is one value joined with ", ", and each `Set-Cookie` is kept as well (`headerValues("Set-Cookie")`), when the host hands cookies back at all (`RequestPolicy`, below) |
+| A request's headers | a name must be a token and a value printable ASCII or tabs; anything else is refused, not altered (percent-encode it) |
+| Also refused | a path with `.` or `..` segments or a backslash, a method that is not a word, a GET or HEAD with a body |
+| Size | 10 MiB each way (`HOST_HTTP_MAX_BODY_BYTES`), counted in the body's bytes; a larger answer fails as soon as it passes the limit and is not kept in memory; nothing is cut |
+| Time | 60 s for a whole request (`HOST_HTTP_TIMEOUT_SECONDS`), your own client's retries and `requestHeaders` included; without a client of your own, also 30 s in which nothing arrives |
+| A cancelled call | the request is stopped: a screen that closes, or `withTimeout(5.seconds) { http.get(…) }`, which is also how one request gets a shorter limit |
+| No answer | `HostHttpFailed` with a kind (next table) |
+
+Your host may pass a lower `maxBodyBytes` or `timeout` to either class, never a higher one. The 0.4 line's hosts have neither limit, and
+none of the rest of this table.
+
+A request that gets no answer throws `HostHttpFailed` (`dev.keliver.capabilities`) in the guest, from `KeliverHttp` and from `HostHttp` alike. An
+answer with an error status is an answer, not this.
+
+| `kind` | When | Android | iOS (`NSURLErrorDomain`) |
+|---|---|---|---|
+| `Offline` | the server was not reached, or the connection was lost before the whole answer came | `UnknownHostException`, `SocketException` (`ConnectException` too), a connection closed during the answer | -1003 to -1006, -1009, -1018 to -1020 |
+| `Timeout` | no whole answer in time | `SocketTimeoutException`, the 60 s | -1001, the 60 s |
+| `Tls` | no secure connection: a certificate that is not trusted or has expired | `SSLHandshakeException`, `SSLPeerUnverifiedException` | -1200 to -1206 |
+| `TooLarge` | a body over the size limit, either way | the size rule | the size rule |
+| `Refused` | never sent: `RequestPolicy`, a rule of the table above, a host too old for the request, cleartext the app does not allow | the rules, `UnknownServiceException` | the rules, -1022 |
+| `Other` | anything else: a kind from a newer host, a host that names none (the 0.4 line's), an exception from your own interceptor | | |
+
+The message is `HostHttp <kind>: <reason>` and names no URL, header or body (in a debug build a policy's refusal names the path). It is what
+crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and its guest reads the same kind.
+
 - **The policy sees no difference**: `RequestPolicy`, the dropped headers and the credentials rules hold for repeated headers and for
   bytes as for the rest. A prefetched answer (`KeliverPrefetch`) is text, so a level 2 request never takes one.
 - **The name** is `HOST_HTTP_SERVICE` (`"HostHttp"`, `dev.keliver.http`) in the hosts, in guests and in your own host.
@@ -1449,8 +1478,10 @@ The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_ST
 `keliver.hostStorage@1`: a guest writes `KeliverStorage(zipline.take<HostStorage>(HOST_STORAGE_SERVICE))` and has key-value storage, with no host
 code to add. It is one table, `keliver_storage`, in the guest's own SQL database (`HostSqlDriver`), on purpose: there is no second
 file, so **whatever holds for that database holds for storage**, its place, its deletion and whether it is in the phone's backup. A guest's
-own SQL can read that table; do not create one of the same name. A value is stored as plain text: encrypt what must not be readable on the
-device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
+own SQL can read that table; do not create one of the same name. If your SQL drops it, its values are gone and the next call makes it
+again. A value (and a key) is at most **1 MiB** of UTF-8 (`HOST_STORAGE_MAX_VALUE_BYTES`) on both platforms: a larger one fails with
+"HostStorage refused: the value is … bytes, over the limit of 1048576", and the old value stays. A value is stored as plain text: encrypt
+what must not be readable on the device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
 
 ## 3. Your own production iOS host
 
@@ -1782,9 +1813,11 @@ for byte):
 
   A refused request fails in the guest with "HostHttp refused: …" and is
   logged (the path only in a debug build); nothing reaches the network.
-  The guest cannot catch it by type: Zipline hands it a `ZiplineException`
-  whose message carries the host's text, so look for "HostHttp refused: " in
-  it (the reference app's `device/Main.kt` does, for X11).
+  A guest on `keliver-http` 0.5 catches `HostHttpFailed` with the kind `Refused`
+  ("What HostHttp carries"). An older guest, or one that calls the service
+  itself, gets Zipline's `ZiplineException`, whose message carries the host's
+  text: look for "HostHttp refused: " in it (the reference app's
+  `device/Main.kt` does, for X11).
   Without a policy every path under the API base is allowed, as before: an
   app embedding Keliver screens should set one. Redirects are never followed
   and the method-override and path-override headers (`X-HTTP-Method-Override`,

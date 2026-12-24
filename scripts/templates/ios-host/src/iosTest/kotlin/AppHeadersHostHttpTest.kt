@@ -343,7 +343,7 @@ internal class LocalServer {
       val end = text.indexOf("\r\n\r\n")
       if (end >= 0) {
         val length = Regex("(?i)\r\ncontent-length: *(\\d+)").find(text.substring(0, end))?.groupValues?.get(1)?.toInt() ?: 0
-        if (text.length - end - 4 >= length) break
+        if (text.substring(end + 4).encodeToByteArray().size >= length) break
       }
     }
     val request = raw.toString()

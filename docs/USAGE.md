@@ -1244,7 +1244,7 @@ class KtorHostHttpProvider(
     private val baseUrl: String,
 ) : HostHttpProvider {
     override suspend fun execute(request: HttpRequest): HttpResponse {
-        request.servingRefusal()?.let { why -> error("HostHttp refused: $why") }
+        request.servingRefusal()?.let { throw it }
         val rs = client.request(baseUrl + request.path) {
             method = HttpMethod.parse(request.method)
             request.queryPairs().forEach { (k, v) -> parameter(k, v) }
@@ -1265,8 +1265,11 @@ read `queryPairs()`, `headerPairs()` and `bodyBytes()` (not `query`,
 `headers` and `body`, which hold only a part), and answer with
 `responseOf`, which gives text or bytes as the guest asked and writes the
 header names in lower case. The adapter above reads the whole answer before
-it returns; a limit on its size is yours to add (the scaffolded hosts stop at
-10 MiB).
+it returns; a limit on its size and on its time is yours to add (the
+scaffolded hosts stop at 10 MiB and at 60 s). Throw
+`HostHttpFailed(kind, reason)` for a request that got no answer, with no URL
+in the reason and no cause, and the guest can tell the kinds apart; whatever
+else you throw reaches it as `Other`.
 
 Bind it in your `TreehouseApp.Spec.bindServices`, under the name every guest
 takes it by, `HOST_HTTP_SERVICE` (`"HostHttp"`):
@@ -1373,8 +1376,8 @@ answer.headerValues("Set-Cookie")    // each cookie, where the host hands cookie
 
 - **They need a host from 0.5.0 on** (host feature `keliver.hostHttp@2`). An
   older host would drop these fields without a word, so the guest does not
-  send the request: it throws `HostHttpNotSentException`, whose message names
-  the field and the feature. A bundle that cannot do without them says so for
+  send the request: it throws `HostHttpFailed` (kind `Refused`), whose message
+  names the field and the feature. A bundle that cannot do without them says so for
   the whole app with `HostHttp@2` in `capabilities.txt`, and is then offered
   only to hosts that have it; a screen that can asks
   `KeliverHostFeatures.HOST_HTTP_2 in LocalHostFeatures.current`.
@@ -1392,8 +1395,25 @@ for non-2xx responses. Adopters who want to inspect 4xx / 5xx without
 exceptions can use `http.requestRaw(HttpRequest(...))` which returns the
 raw `HttpResponse` with the status code visible.
 
-Network errors (DNS failure, connection refused, timeout) propagate as
-Kotlin exceptions through Zipline.
+A request that got no answer at all throws `HostHttpFailed`, and its `kind`
+says why, the same on Android and iOS:
+
+```kotlin
+try {
+    state.value = Loaded(api.list(filter = null))
+} catch (e: HostHttpFailed) { // dev.keliver.capabilities
+    state.value = when (e.kind) {
+        HostHttpFailureKind.Offline, HostHttpFailureKind.Timeout -> Retry
+        else -> Broken // Tls, TooLarge, Refused, Other, and any kind added later
+    }
+}
+```
+
+A whole request takes at most 60 s. For less, use an ordinary coroutine
+timeout, `withTimeout(5.seconds) { http.get(…) }`: it stops the request
+itself, as closing the screen does. [`DEVICE_HOST.md`](DEVICE_HOST.md#what-hosthttp-carries)
+has the kinds and limits in full. (A host of the 0.4 line names no kind: all
+but its refusals read as `Other`.)
 
 #### When to write a per-endpoint `HostXxxProvider` instead
 
@@ -1459,6 +1479,8 @@ iOS: a table named `keliver_storage` in the guest's own SQL database, so it is
 kept, deleted and backed up (or not) as that database is. They declare the host
 feature `keliver.hostStorage@1`; a bundle that cannot do without storage lists
 `HostStorage@1` in its `capabilities.txt`. The 0.4 line's hosts do not bind it.
+A value is at most 1 MiB of UTF-8 (`HOST_STORAGE_MAX_VALUE_BYTES`); `set` fails
+with a message that says so, and the old value stays.
 
 iOS adopters: same pattern with `NSUserDefaults.standard`. Encryption,
 migrations, and key-namespacing all stay in the host adapter — the
