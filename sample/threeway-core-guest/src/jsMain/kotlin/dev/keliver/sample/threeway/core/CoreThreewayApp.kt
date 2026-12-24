@@ -340,7 +340,6 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
   val env = remember(api, marks, mode) { Env(marks, api, mode.fetch, back) }
   val rows = remember(mode) { MarkedRows(if (mode.reveal) kind else null) }
 
-  BackHandler(enabled = controller.canPop) { back() }
   ReportListComposed(nav, controller, marks)
 
   val defaults = remember(mode) { if (mode.retained) KeliverNavDefaults(hostFrame = CoreKeliverNavFrame) else null }
@@ -363,6 +362,8 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
     } else {
       KeliverNavHost(controller, content = content)
     }
+    // After the host, so that it wins over the host's own pop: the kit's back rows need back()'s marks and counters.
+    BackHandler(enabled = controller.canPop) { back() }
   }
 }
 
