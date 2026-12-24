@@ -19,6 +19,11 @@ public final class dev/keliver/storage/HostStorage$Companion$Adapter : app/cash/
 	public fun ziplineFunctions (Lkotlinx/serialization/modules/SerializersModule;)Ljava/util/List;
 }
 
+public final class dev/keliver/storage/HostStorageKt {
+	public static final field HOST_STORAGE_CAPABILITY Ljava/lang/String;
+	public static final field HOST_STORAGE_SERVICE Ljava/lang/String;
+}
+
 public final class dev/keliver/storage/KeliverStorage {
 	public fun <init> (Ldev/keliver/storage/HostStorage;Lkotlinx/serialization/json/Json;)V
 	public synthetic fun <init> (Ldev/keliver/storage/HostStorage;Lkotlinx/serialization/json/Json;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

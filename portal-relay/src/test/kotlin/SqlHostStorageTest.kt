@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package hostline_0_5_http
+package hosthttptemplate
 
 import dev.keliver.portal.sql.HostSqlDriver
 import dev.keliver.portal.sql.SqlRow

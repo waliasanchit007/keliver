@@ -27,3 +27,8 @@ final class dev.keliver.storage/KeliverStorage { // dev.keliver.storage/KeliverS
     final suspend inline fun <#A1: reified kotlin/Any?> get(kotlin/String): #A1? // dev.keliver.storage/KeliverStorage.get|get(kotlin.String){0§<kotlin.Any?>}[0]
     final suspend inline fun <#A1: reified kotlin/Any?> set(kotlin/String, #A1?) // dev.keliver.storage/KeliverStorage.set|set(kotlin.String;0:0?){0§<kotlin.Any?>}[0]
 }
+
+final const val dev.keliver.storage/HOST_STORAGE_CAPABILITY // dev.keliver.storage/HOST_STORAGE_CAPABILITY|{}HOST_STORAGE_CAPABILITY[0]
+    final fun <get-HOST_STORAGE_CAPABILITY>(): kotlin/String // dev.keliver.storage/HOST_STORAGE_CAPABILITY.<get-HOST_STORAGE_CAPABILITY>|<get-HOST_STORAGE_CAPABILITY>(){}[0]
+final const val dev.keliver.storage/HOST_STORAGE_SERVICE // dev.keliver.storage/HOST_STORAGE_SERVICE|{}HOST_STORAGE_SERVICE[0]
+    final fun <get-HOST_STORAGE_SERVICE>(): kotlin/String // dev.keliver.storage/HOST_STORAGE_SERVICE.<get-HOST_STORAGE_SERVICE>|<get-HOST_STORAGE_SERVICE>(){}[0]

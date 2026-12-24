@@ -12,11 +12,17 @@ abstract interface dev.keliver.http/HostHttpProvider : app.cash.zipline/ZiplineS
     final object Companion // dev.keliver.http/HostHttpProvider.Companion|null[0]
 }
 
+final class dev.keliver.http/HostHttpNotSentException : kotlin/IllegalStateException { // dev.keliver.http/HostHttpNotSentException|null[0]
+    constructor <init>(kotlin/String) // dev.keliver.http/HostHttpNotSentException.<init>|<init>(kotlin.String){}[0]
+}
+
 final class dev.keliver.http/HttpRequest { // dev.keliver.http/HttpRequest|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String? = ...) // dev.keliver.http/HttpRequest.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<dev.keliver.capabilities/HttpPair> = ..., kotlin.collections/List<dev.keliver.capabilities/HttpPair> = ..., kotlin/Boolean = ...) // dev.keliver.http/HttpRequest.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?;kotlin.String?;kotlin.collections.List<dev.keliver.capabilities.HttpPair>;kotlin.collections.List<dev.keliver.capabilities.HttpPair>;kotlin.Boolean){}[0]
 
     final val body // dev.keliver.http/HttpRequest.body|{}body[0]
         final fun <get-body>(): kotlin/String? // dev.keliver.http/HttpRequest.body.<get-body>|<get-body>(){}[0]
+    final val bodyBase64 // dev.keliver.http/HttpRequest.bodyBase64|{}bodyBase64[0]
+        final fun <get-bodyBase64>(): kotlin/String? // dev.keliver.http/HttpRequest.bodyBase64.<get-bodyBase64>|<get-bodyBase64>(){}[0]
     final val headers // dev.keliver.http/HttpRequest.headers|{}headers[0]
         final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.http/HttpRequest.headers.<get-headers>|<get-headers>(){}[0]
     final val method // dev.keliver.http/HttpRequest.method|{}method[0]
@@ -25,13 +31,26 @@ final class dev.keliver.http/HttpRequest { // dev.keliver.http/HttpRequest|null[
         final fun <get-path>(): kotlin/String // dev.keliver.http/HttpRequest.path.<get-path>|<get-path>(){}[0]
     final val query // dev.keliver.http/HttpRequest.query|{}query[0]
         final fun <get-query>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.http/HttpRequest.query.<get-query>|<get-query>(){}[0]
+    final val repeatedHeaders // dev.keliver.http/HttpRequest.repeatedHeaders|{}repeatedHeaders[0]
+        final fun <get-repeatedHeaders>(): kotlin.collections/List<dev.keliver.capabilities/HttpPair> // dev.keliver.http/HttpRequest.repeatedHeaders.<get-repeatedHeaders>|<get-repeatedHeaders>(){}[0]
+    final val repeatedQuery // dev.keliver.http/HttpRequest.repeatedQuery|{}repeatedQuery[0]
+        final fun <get-repeatedQuery>(): kotlin.collections/List<dev.keliver.capabilities/HttpPair> // dev.keliver.http/HttpRequest.repeatedQuery.<get-repeatedQuery>|<get-repeatedQuery>(){}[0]
+    final val wantsBytes // dev.keliver.http/HttpRequest.wantsBytes|{}wantsBytes[0]
+        final fun <get-wantsBytes>(): kotlin/Boolean // dev.keliver.http/HttpRequest.wantsBytes.<get-wantsBytes>|<get-wantsBytes>(){}[0]
+
+    final var level // dev.keliver.http/HttpRequest.level|{}level[0]
+        final fun <get-level>(): kotlin/Int // dev.keliver.http/HttpRequest.level.<get-level>|<get-level>(){}[0]
 
     final fun component1(): kotlin/String // dev.keliver.http/HttpRequest.component1|component1(){}[0]
     final fun component2(): kotlin/String // dev.keliver.http/HttpRequest.component2|component2(){}[0]
     final fun component3(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.http/HttpRequest.component3|component3(){}[0]
     final fun component4(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.http/HttpRequest.component4|component4(){}[0]
     final fun component5(): kotlin/String? // dev.keliver.http/HttpRequest.component5|component5(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String? = ...): dev.keliver.http/HttpRequest // dev.keliver.http/HttpRequest.copy|copy(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?){}[0]
+    final fun component6(): kotlin/String? // dev.keliver.http/HttpRequest.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<dev.keliver.capabilities/HttpPair> // dev.keliver.http/HttpRequest.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.keliver.capabilities/HttpPair> // dev.keliver.http/HttpRequest.component8|component8(){}[0]
+    final fun component9(): kotlin/Boolean // dev.keliver.http/HttpRequest.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<dev.keliver.capabilities/HttpPair> = ..., kotlin.collections/List<dev.keliver.capabilities/HttpPair> = ..., kotlin/Boolean = ...): dev.keliver.http/HttpRequest // dev.keliver.http/HttpRequest.copy|copy(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?;kotlin.String?;kotlin.collections.List<dev.keliver.capabilities.HttpPair>;kotlin.collections.List<dev.keliver.capabilities.HttpPair>;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.http/HttpRequest.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.http/HttpRequest.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.http/HttpRequest.toString|toString(){}[0]
@@ -48,26 +67,37 @@ final class dev.keliver.http/HttpRequest { // dev.keliver.http/HttpRequest|null[
     final object Companion { // dev.keliver.http/HttpRequest.Companion|null[0]
         final val $childSerializers // dev.keliver.http/HttpRequest.Companion.$childSerializers|{}$childSerializers[0]
 
+        final fun of(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin/ByteArray? = ..., kotlin/Boolean = ...): dev.keliver.http/HttpRequest // dev.keliver.http/HttpRequest.Companion.of|of(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.ByteArray?;kotlin.Boolean){}[0]
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.http/HttpRequest> // dev.keliver.http/HttpRequest.Companion.serializer|serializer(){}[0]
     }
 }
 
 final class dev.keliver.http/HttpResponse { // dev.keliver.http/HttpResponse|null[0]
-    constructor <init>(kotlin/Int, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.keliver.http/HttpResponse.<init>|<init>(kotlin.Int;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    constructor <init>(kotlin/Int, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String? = ..., kotlin.collections/List<dev.keliver.capabilities/HttpPair> = ...) // dev.keliver.http/HttpResponse.<init>|<init>(kotlin.Int;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?;kotlin.collections.List<dev.keliver.capabilities.HttpPair>){}[0]
 
     final val body // dev.keliver.http/HttpResponse.body|{}body[0]
         final fun <get-body>(): kotlin/String // dev.keliver.http/HttpResponse.body.<get-body>|<get-body>(){}[0]
+    final val bodyBase64 // dev.keliver.http/HttpResponse.bodyBase64|{}bodyBase64[0]
+        final fun <get-bodyBase64>(): kotlin/String? // dev.keliver.http/HttpResponse.bodyBase64.<get-bodyBase64>|<get-bodyBase64>(){}[0]
     final val headers // dev.keliver.http/HttpResponse.headers|{}headers[0]
         final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.http/HttpResponse.headers.<get-headers>|<get-headers>(){}[0]
+    final val repeatedHeaders // dev.keliver.http/HttpResponse.repeatedHeaders|{}repeatedHeaders[0]
+        final fun <get-repeatedHeaders>(): kotlin.collections/List<dev.keliver.capabilities/HttpPair> // dev.keliver.http/HttpResponse.repeatedHeaders.<get-repeatedHeaders>|<get-repeatedHeaders>(){}[0]
     final val status // dev.keliver.http/HttpResponse.status|{}status[0]
         final fun <get-status>(): kotlin/Int // dev.keliver.http/HttpResponse.status.<get-status>|<get-status>(){}[0]
 
+    final fun bytes(): kotlin/ByteArray // dev.keliver.http/HttpResponse.bytes|bytes(){}[0]
     final fun component1(): kotlin/Int // dev.keliver.http/HttpResponse.component1|component1(){}[0]
     final fun component2(): kotlin/String // dev.keliver.http/HttpResponse.component2|component2(){}[0]
     final fun component3(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.http/HttpResponse.component3|component3(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): dev.keliver.http/HttpResponse // dev.keliver.http/HttpResponse.copy|copy(kotlin.Int;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun component4(): kotlin/String? // dev.keliver.http/HttpResponse.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.keliver.capabilities/HttpPair> // dev.keliver.http/HttpResponse.component5|component5(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/String? = ..., kotlin.collections/List<dev.keliver.capabilities/HttpPair> = ...): dev.keliver.http/HttpResponse // dev.keliver.http/HttpResponse.copy|copy(kotlin.Int;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?;kotlin.collections.List<dev.keliver.capabilities.HttpPair>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.http/HttpResponse.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.http/HttpResponse.hashCode|hashCode(){}[0]
+    final fun header(kotlin/String): kotlin/String? // dev.keliver.http/HttpResponse.header|header(kotlin.String){}[0]
+    final fun headerValues(kotlin/String): kotlin.collections/List<kotlin/String> // dev.keliver.http/HttpResponse.headerValues|headerValues(kotlin.String){}[0]
+    final fun text(): kotlin/String // dev.keliver.http/HttpResponse.text|text(){}[0]
     final fun toString(): kotlin/String // dev.keliver.http/HttpResponse.toString|toString(){}[0]
 
     final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.http/HttpResponse> { // dev.keliver.http/HttpResponse.$serializer|null[0]
@@ -94,19 +124,30 @@ final class dev.keliver.http/KeliverHttp { // dev.keliver.http/KeliverHttp|null[
     final val provider // dev.keliver.http/KeliverHttp.provider|{}provider[0]
         final fun <get-provider>(): dev.keliver.http/HostHttpProvider // dev.keliver.http/KeliverHttp.provider.<get-provider>|<get-provider>(){}[0]
 
-    final fun unwrap(dev.keliver.http/HttpResponse): dev.keliver.http/HttpResponse // dev.keliver.http/KeliverHttp.unwrap|unwrap(dev.keliver.http.HttpResponse){}[0]
+    final suspend fun deleteUnit(kotlin/String, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...) // dev.keliver.http/KeliverHttp.deleteUnit|deleteUnit(kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){}[0]
     final suspend fun deleteUnit(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.keliver.http/KeliverHttp.deleteUnit|deleteUnit(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final suspend fun getBytes(kotlin/String, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...): kotlin/ByteArray // dev.keliver.http/KeliverHttp.getBytes|getBytes(kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){}[0]
+    final suspend fun getBytes(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): kotlin/ByteArray // dev.keliver.http/KeliverHttp.getBytes|getBytes(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
     final suspend fun requestRaw(dev.keliver.http/HttpRequest): dev.keliver.http/HttpResponse // dev.keliver.http/KeliverHttp.requestRaw|requestRaw(dev.keliver.http.HttpRequest){}[0]
+    final suspend fun send(dev.keliver.http/HttpRequest): dev.keliver.http/HttpResponse // dev.keliver.http/KeliverHttp.send|send(dev.keliver.http.HttpRequest){}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?> post(kotlin/String, #A1, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...): #B1 // dev.keliver.http/KeliverHttp.post|post(kotlin.String;0:0;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
     final suspend inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?> post(kotlin/String, #A1, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): #B1 // dev.keliver.http/KeliverHttp.post|post(kotlin.String;0:0;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?> put(kotlin/String, #A1, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...): #B1 // dev.keliver.http/KeliverHttp.put|put(kotlin.String;0:0;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
     final suspend inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?> put(kotlin/String, #A1, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): #B1 // dev.keliver.http/KeliverHttp.put|put(kotlin.String;0:0;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?> delete(kotlin/String, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...): #A1 // dev.keliver.http/KeliverHttp.delete|delete(kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){0§<kotlin.Any?>}[0]
     final suspend inline fun <#A1: reified kotlin/Any?> delete(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): #A1 // dev.keliver.http/KeliverHttp.delete|delete(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){0§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?> get(kotlin/String, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...): #A1 // dev.keliver.http/KeliverHttp.get|get(kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){0§<kotlin.Any?>}[0]
     final suspend inline fun <#A1: reified kotlin/Any?> get(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): #A1 // dev.keliver.http/KeliverHttp.get|get(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){0§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?> postBytes(kotlin/String, kotlin/ByteArray, kotlin/String = ..., kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...): #A1 // dev.keliver.http/KeliverHttp.postBytes|postBytes(kotlin.String;kotlin.ByteArray;kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){0§<kotlin.Any?>}[0]
     final suspend inline fun <#A1: reified kotlin/Any?> postEmpty(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): #A1 // dev.keliver.http/KeliverHttp.postEmpty|postEmpty(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){0§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?> putBytes(kotlin/String, kotlin/ByteArray, kotlin/String = ..., kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> = ...): #A1 // dev.keliver.http/KeliverHttp.putBytes|putBytes(kotlin.String;kotlin.ByteArray;kotlin.String;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){0§<kotlin.Any?>}[0]
     final suspend inline fun <#A1: reified kotlin/Any?> putEmpty(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): #A1 // dev.keliver.http/KeliverHttp.putEmpty|putEmpty(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){0§<kotlin.Any?>}[0]
 
     final object Companion { // dev.keliver.http/KeliverHttp.Companion|null[0]
         final val JSON_CONTENT_TYPE // dev.keliver.http/KeliverHttp.Companion.JSON_CONTENT_TYPE|{}JSON_CONTENT_TYPE[0]
             final fun <get-JSON_CONTENT_TYPE>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.keliver.http/KeliverHttp.Companion.JSON_CONTENT_TYPE.<get-JSON_CONTENT_TYPE>|<get-JSON_CONTENT_TYPE>(){}[0]
+
+        final fun withJsonContentType(kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> // dev.keliver.http/KeliverHttp.Companion.withJsonContentType|withJsonContentType(kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>){}[0]
     }
 }
 
@@ -119,4 +160,17 @@ final class dev.keliver.http/KeliverHttpException : kotlin/Exception { // dev.ke
         final fun <get-status>(): kotlin/Int // dev.keliver.http/KeliverHttpException.status.<get-status>|<get-status>(){}[0]
 }
 
+final const val dev.keliver.http/HOST_HTTP_SERVICE // dev.keliver.http/HOST_HTTP_SERVICE|{}HOST_HTTP_SERVICE[0]
+    final fun <get-HOST_HTTP_SERVICE>(): kotlin/String // dev.keliver.http/HOST_HTTP_SERVICE.<get-HOST_HTTP_SERVICE>|<get-HOST_HTTP_SERVICE>(){}[0]
+
+final fun (dev.keliver.capabilities/HostHttpRequest).dev.keliver.http/toHttpRequest(): dev.keliver.http/HttpRequest // dev.keliver.http/toHttpRequest|toHttpRequest@dev.keliver.capabilities.HostHttpRequest(){}[0]
+final fun (dev.keliver.capabilities/HostHttpResponse).dev.keliver.http/toHttpResponse(): dev.keliver.http/HttpResponse // dev.keliver.http/toHttpResponse|toHttpResponse@dev.keliver.capabilities.HostHttpResponse(){}[0]
 final fun (dev.keliver.http/HostHttpProvider).dev.keliver.http/asHostHttp(): dev.keliver.capabilities/HostHttp // dev.keliver.http/asHostHttp|asHostHttp@dev.keliver.http.HostHttpProvider(){}[0]
+final fun (dev.keliver.http/HttpRequest).dev.keliver.http/bodyBytes(): kotlin/ByteArray? // dev.keliver.http/bodyBytes|bodyBytes@dev.keliver.http.HttpRequest(){}[0]
+final fun (dev.keliver.http/HttpRequest).dev.keliver.http/headerPairs(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> // dev.keliver.http/headerPairs|headerPairs@dev.keliver.http.HttpRequest(){}[0]
+final fun (dev.keliver.http/HttpRequest).dev.keliver.http/queryPairs(): kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>> // dev.keliver.http/queryPairs|queryPairs@dev.keliver.http.HttpRequest(){}[0]
+final fun (dev.keliver.http/HttpRequest).dev.keliver.http/responseOf(kotlin/Int, kotlin.collections/List<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin/ByteArray, kotlin/Function0<kotlin/String> = ...): dev.keliver.http/HttpResponse // dev.keliver.http/responseOf|responseOf@dev.keliver.http.HttpRequest(kotlin.Int;kotlin.collections.List<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.ByteArray;kotlin.Function0<kotlin.String>){}[0]
+final fun (dev.keliver.http/HttpRequest).dev.keliver.http/servingRefusal(kotlin/Int = ...): kotlin/String? // dev.keliver.http/servingRefusal|servingRefusal@dev.keliver.http.HttpRequest(kotlin.Int){}[0]
+final fun (dev.keliver.http/HttpRequest).dev.keliver.http/toHostHttpRequest(): dev.keliver.capabilities/HostHttpRequest // dev.keliver.http/toHostHttpRequest|toHostHttpRequest@dev.keliver.http.HttpRequest(){}[0]
+final fun (dev.keliver.http/HttpResponse).dev.keliver.http/toHostHttpResponse(): dev.keliver.capabilities/HostHttpResponse // dev.keliver.http/toHostHttpResponse|toHostHttpResponse@dev.keliver.http.HttpResponse(){}[0]
+final fun dev.keliver.http/splitSetCookie(kotlin/String): kotlin.collections/List<kotlin/String> // dev.keliver.http/splitSetCookie|splitSetCookie(kotlin.String){}[0]

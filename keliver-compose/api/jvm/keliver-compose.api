@@ -99,7 +99,9 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field CACHED_FRAME_1 Ljava/lang/String;
 	public static final field FOCUS_1 Ljava/lang/String;
 	public static final field FRAME_SCOPE_1 Ljava/lang/String;
+	public static final field HOST_HTTP_2 Ljava/lang/String;
 	public static final field HOST_SIGNALS_1 Ljava/lang/String;
+	public static final field HOST_STORAGE_1 Ljava/lang/String;
 	public static final field INSTANCE Ldev/keliver/compose/KeliverHostFeatures;
 	public static final field NAV_RETAINED_CONTAINER_1 Ljava/lang/String;
 	public static final field NAV_RETAINED_CONTAINER_2 Ljava/lang/String;

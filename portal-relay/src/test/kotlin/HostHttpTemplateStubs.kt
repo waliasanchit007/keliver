@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package hostline_0_5_http
+package hosthttptemplate
 
 /** What the Android host's OkHttpHostHttp.kt takes from the rest of the host (KeliverHost.kt) and from the Android build. */
 internal const val TAG: String = "KeliverHost"

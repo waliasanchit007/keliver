@@ -59,7 +59,8 @@ class HostFeaturesTest {
 
   /** keliver-http asks here whether the host serves bytes, and an author writes nothing for it. */
   @OptIn(InternalKeliverGuestApi::class)
-  @Test fun theGuestsServiceLibrariesReadTheSameFeaturesOnceTheHostStartedTheApp() {
+  @Test
+  fun theGuestsServiceLibrariesReadTheSameFeaturesOnceTheHostStartedTheApp() {
     val lifecycle = lifecycle()
     val source = GuestHostFeatures.source!!
     assertThat(source()).isNull()
