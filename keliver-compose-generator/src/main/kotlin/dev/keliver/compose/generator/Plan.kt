@@ -133,6 +133,13 @@ class Config(
    */
   val handWrittenRemoteObjects: List<String> = emptyList(),
   /**
+   * [remoteObjects] whose `remember*` factory is written by hand, on both sides (`DatePickerState`: its `selectableDates` is a guest
+   * interface whose answers are computed ahead). Everything else of the class is generated: the proxy, the tags (`<Name>Tags`, which
+   * the guest's factory uses), the host's dispatcher and creator. The creator calls `rememberHost<Name>(wire)` of the group's host
+   * package. The lock records every parameter of Compose's factory.
+   */
+  val handWrittenFactories: List<String> = emptyList(),
+  /**
    * MS4-47 slice 2 (design §41): `<pkg>.<Owner>:<supertype fq>` entries. The guest's `object <Owner>` (a `*Defaults` object) is written by
    * this group's guest, as an owner of object-member widgets is (§32: one object cannot be declared in two modules), and implements the
    * hand-written interface `<supertype>`, whose members have bodies (`TopAppBarDefaults.pinnedScrollBehavior`, which needs the guest's

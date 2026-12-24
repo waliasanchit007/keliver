@@ -47,8 +47,7 @@ public interface SelectableDates {
 }
 
 /** `DatePickerDefaults.AllDates`: every date and year. The guest sends nothing for it. */
-@KeliverGeneratedApi
-public object AllSelectableDates : SelectableDates {
+internal object AllSelectableDates : SelectableDates {
   override fun toString(): String = "DatePickerDefaults.AllDates"
 }
 

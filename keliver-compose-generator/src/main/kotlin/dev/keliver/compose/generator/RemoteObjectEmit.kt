@@ -124,7 +124,45 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     return k.takeIf { it.kind == ClassKind.ENUM_CLASS && it.visibility == Visibility.PUBLIC && it.kmEnumEntries.isNotEmpty() }
   }
 
-  private fun crosses(t: KmType): Boolean = (fqOf(t) in prims && t.arguments.isEmpty()) || enumOf(t) != null
+  /**
+   * A type a non-null field crosses as that is neither a primitive nor an enum. Each text takes the expression it converts; the two
+   * decoders give null for a form they cannot read (the guest then reads [zero], the host fails the command).
+   */
+  private class ValueForm(
+    val guestType: String,
+    val zero: String,
+    val encodeGuest: (String) -> String,
+    val decodeGuest: (String) -> String,
+    val encodeHost: (String) -> String,
+    val decodeHost: (String) -> String,
+  )
+
+  private val valueForms = mapOf(
+    "kotlin.ranges.IntRange" to ValueForm(
+      guestType = "kotlin.ranges.IntRange",
+      zero = "kotlin.ranges.IntRange.EMPTY",
+      encodeGuest = { "dev.keliver.compose.remote.RemoteValues.encode($it)" },
+      decodeGuest = { "dev.keliver.compose.remote.RemoteValues.intRange($it)" },
+      encodeHost = { "dev.keliver.compose.remote.RemoteValues.encode($it)" },
+      decodeHost = { "dev.keliver.compose.remote.RemoteValues.intRange($it)" },
+    ),
+    // A value class of named constants, not an enum: it crosses as its `toString()`, the constant's name.
+    "androidx.compose.material3.DisplayMode" to ValueForm(
+      guestType = "dev.keliver.compose.material3.DisplayMode",
+      zero = "dev.keliver.compose.material3.DisplayMode.Picker",
+      encodeGuest = { "kotlinx.serialization.json.JsonPrimitive($it.toString())" },
+      decodeGuest = { "dev.keliver.compose.material3.DisplayMode.named(($it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull)" },
+      encodeHost = { "kotlinx.serialization.json.JsonPrimitive($it.toString())" },
+      decodeHost = {
+        "listOf(androidx.compose.material3.DisplayMode.Picker, androidx.compose.material3.DisplayMode.Input)" +
+          ".firstOrNull { m -> m.toString() == ($it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }"
+      },
+    ),
+  )
+
+  private fun formOf(t: KmType): ValueForm? = valueForms[fqOf(t)]?.takeIf { !t.isNullable && t.arguments.isEmpty() }
+
+  private fun crosses(t: KmType): Boolean = (fqOf(t) in prims && t.arguments.isEmpty()) || enumOf(t) != null || formOf(t) != null
 
   /** The enums the guest declares (fq to entries), filled as the guest's text names them. */
   private val usedEnums = linkedMapOf<String, List<String>>()
@@ -208,9 +246,11 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private fun isSupplier(t: KmType): Boolean =
     fqOf(t) == "kotlin.Function0" && t.arguments.singleOrNull()?.type?.let(::crosses) == true
 
-  private fun guestTypeOf(t: KmType): String = (if (enumOf(t) != null) guestEnum(t) else fqOf(t)!!) + if (t.isNullable) "?" else ""
+  private fun guestTypeOf(t: KmType): String =
+    formOf(t)?.guestType ?: ((if (enumOf(t) != null) guestEnum(t) else fqOf(t)!!) + if (t.isNullable) "?" else "")
 
   private fun encodeGuest(t: KmType, v: String): String {
+    formOf(t)?.let { return it.encodeGuest(v) }
     val value = if (enumOf(t) != null) "$v${if (t.isNullable) "?" else ""}.name" else v
     return if (t.isNullable) "if ($v == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive($value)" else "kotlinx.serialization.json.JsonPrimitive($value)"
   }
@@ -226,6 +266,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private var enumInitial: Map<String, String> = emptyMap()
 
   private fun decodeGuest(t: KmType, j: String, initial: Boolean = false): String {
+    formOf(t)?.let { return "${it.decodeGuest(j)} ?: ${it.zero}" }
     if (enumOf(t) != null) {
       val read = "$j?.jsonPrimitive?.contentOrNull?.let { n -> ${enumByName(t, "n")} }"
       val first = enumInitial[typeKey(t)].takeIf { initial }?.let { "${guestEnum(t)}.$it" } ?: "${guestEnum(t)}.entries.first()"
@@ -237,6 +278,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   }
 
   private fun decodeHost(t: KmType, j: String): String {
+    formOf(t)?.let { return "${it.decodeHost(j)} ?: run { reportFailure(\"unknown ${shortType(t)} \${$j}\"); return null }" }
     if (enumOf(t) != null) {
       val fq = fqOf(t)!!
       val read = if (t.isNullable) {
@@ -251,6 +293,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   }
 
   private fun encodeHost(t: KmType, v: String): String {
+    formOf(t)?.let { return it.encodeHost(v) }
     val e = enumOf(t) != null
     return when {
       t.isNullable -> "$v?.let { kotlinx.serialization.json.JsonPrimitive(it${if (e) ".name" else ""}) } ?: kotlinx.serialization.json.JsonNull"
@@ -355,7 +398,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
     }
     val pkg = packageOf(fq)
-    for (p in factoryParams(pkg, factory).sent) {
+    for (p in if (fq in config.handWrittenFactories) factory!!.valueParameters else factoryParams(pkg, factory).sent) {
       out["@init.${p.name}"] = if (isSupplier(p.type)) "()->" + typeKey(p.type.arguments.single().type!!) else typeKey(p.type)
     }
     // MS4-51b slice 2a: a per-frame member's domain and usual range are wire (the probe ladders over them).
@@ -403,6 +446,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val ctor = factoryName == "<init>"
       val factory = if (ctor) null else factoryOf(fq, factoryName)
       require(!ctor || restore.isEmpty()) { "$spec: a constructor-made state has no factory arguments to restore" }
+      val byHand = fq in config.handWrittenFactories
+      require(!byHand || (!ctor && restore.isEmpty())) { "$spec: a hand-written factory restores its arguments itself, and has a `remember*` function" }
       val entry = lock.remote(fq, crossing.map { it.key }, wireTypes(fq, crossing, factory))
       val tag = { m: Member -> entry.params.getValue(m.key) }
       val factoryFunction = factory?.name ?: "remember${simple(fq)}"
@@ -435,10 +480,15 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         val m = members.first { it.key == member }
         "r.perFrame(${tag(m)}, dev.keliver.compose.remote.PerFrameField(\"$sn.$member\", ${r.lo}f, ${r.hi}f, ${r.usualLo}f, ${r.usualHi}f))"
       }
-      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines)
+      if (byHand) {
+        require(perFrameLines.isEmpty()) { "$spec: a hand-written factory has no per-frame fields yet" }
+        guestTags(g, sn, entry.tag, factoryFunction, members, tag)
+      } else {
+        guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines)
+      }
       hostBodies += hostDispatcher(fq, sn, members, tag, commands)
       creatorBranches += "    ${entry.tag} -> ${creatorName(sn)}(wire, report)\n"
-      registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg)
+      registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg, byHand)
     }
     // The enums the proxies name (a state's value, a command's result, a factory's argument), written once each, last: a
     // command's own members above name them in guest text, and the stub emitter skips names this file declares.
@@ -496,7 +546,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   ).joinToString("") { "import $it\n" }
 
   private fun guestClass(g: StringBuilder, fq: String, sn: String, typeTag: Int, members: List<Member>, tag: (Member) -> Int, factoryName: String) {
-    g.append("/**\n * The guest's proxy of the host's `$fq`: a field is read from the host's last report (and observed from its\n * first read), a command is sent to the host. Created by the factory below. Class tag $typeTag.\n */\n")
+    g.append("/**\n * The guest's proxy of the host's `$fq`: a field is read from the host's last report (and observed from its\n * first read), a command is sent to the host. Created by ${if (fq in config.handWrittenFactories) "`$factoryName`" else "the factory below"}. Class tag $typeTag.\n */\n")
     g.append("@Stable\npublic class $sn(public val remote: RemoteObject) {\n")
     // MS4-07: `$sn()` in a guest cannot work (the state lives on the host): a compile error that names the factory.
     g.append("  @Deprecated(\"Keliver: `$sn()` cannot be constructed in a guest: the state lives on the host. Use `$factoryName()` (a composable that creates it).\", level = DeprecationLevel.ERROR)\n")
@@ -555,6 +605,14 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         }
       }
     }
+    g.append("}\n\n")
+  }
+
+  /** The lock's tags of a class whose factory is written by hand, for that factory (config `handWrittenFactories`). */
+  private fun guestTags(g: StringBuilder, sn: String, typeTag: Int, factoryName: String, members: List<Member>, tag: (Member) -> Int) {
+    g.append("/** The lock's tags of `$sn`: the class's own, and its fields'. `$factoryName` is written by hand and uses them. */\n")
+    g.append("internal object ${sn}Tags {\n  const val TYPE: Int = $typeTag\n")
+    for (m in members.filter { it.kind == Member.Kind.OBSERVED }) g.append("  const val ${m.name}: Int = ${tag(m)}\n")
     g.append("}\n\n")
   }
 
@@ -698,10 +756,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     }
     val enumArguments = members.any { m ->
       when (m.kind) {
-        Member.Kind.SETTER -> enumOf(propertyType(fq, m.name)) != null
+        Member.Kind.SETTER -> propertyType(fq, m.name).let { enumOf(it) != null || formOf(it) != null }
         Member.Kind.AWAITED, Member.Kind.UNAWAITED -> {
           val (owner, f) = commands.getValue(m.key)
-          paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false).sent.any { enumOf(it.type) != null }
+          paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false).sent.any { enumOf(it.type) != null || formOf(it.type) != null }
         }
         else -> false
       }
@@ -734,6 +792,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
 
   /** A factory argument read from the guest's `init`, never throwing: a missing or mistyped one is the factory's default. */
   private fun decodeInit(t: KmType, j: String, default: String?): String {
+    require(formOf(t) == null) { "a factory argument of type ${shortType(t)}: list its class in handWrittenFactories" }
     if (enumOf(t) != null) {
       // Host side: the Compose enum itself, by name, else its first entry (an argument the guest did not send).
       val fq = fqOf(t)!!
@@ -754,11 +813,14 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   /** The visibility keyword of the registry's members: explicit in a public (based group's) registry. */
   private val vis get() = if (config.base != null) "public " else ""
 
-  private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String): String {
+  private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String, byHand: Boolean): String {
     val head = "  /** The real `$fq` for [wire] (class tag $typeTag), or null when [wire] is another class. */\n" +
       "  @Composable\n  ${vis}fun ${creatorName(sn)}(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): $fq? {\n    if (wire.type != $typeTag) return null\n    return "
     if (ctor) {
       return head + "key(wire.id) {\n      val state = androidx.compose.runtime.remember { $fq() }\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
+    }
+    if (byHand) {
+      return head + "key(wire.id) {\n      val state = rememberHost$sn(wire)\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
     }
     val args = ps.sent.joinToString(",\n            ") { p ->
       if (isSupplier(p.type)) {

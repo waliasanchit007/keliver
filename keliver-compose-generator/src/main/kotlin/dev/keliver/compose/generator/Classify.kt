@@ -355,9 +355,16 @@ object TypeMap {
 
   /**
    * Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. `Density` (MS4-51b) is
-   * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37).
+   * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37). `SelectableDates` and `DisplayMode`
+   * are arguments of the date pickers' hand-written factories.
    */
-  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Density")
+  val handWritten: Set<String> = setOf(
+    "androidx.compose.ui.unit.IntSize",
+    "androidx.compose.ui.unit.IntOffset",
+    "androidx.compose.ui.unit.Density",
+    "androidx.compose.material3.SelectableDates",
+    "androidx.compose.material3.DisplayMode",
+  )
 
   /** Parameter types an animated reference can stand for (`animate*AsState`, Gate B-e). */
   val animatable: Set<String> = setOf("kotlin.Float", "androidx.compose.ui.unit.Dp", "androidx.compose.ui.graphics.Color")
