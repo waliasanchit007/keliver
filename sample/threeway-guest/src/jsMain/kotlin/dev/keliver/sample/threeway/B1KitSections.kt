@@ -10,7 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.nf5.b1.B1Env
