@@ -320,6 +320,7 @@ class WindowsAndDatesTest {
       Snapshot.sendApplyNotifications()
       host.pump(++frame * 16_000_000L)
     }
+
     // The months of the newest answer that crossed: one character each.
     fun months() = Regex("""\\*"s\\*":\\*"([^"\\]+)""").findAll(host.wire.joinToString("\n")).last().groupValues[1].length
     try {

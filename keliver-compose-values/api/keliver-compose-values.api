@@ -1674,6 +1674,23 @@ public final class dev/keliver/compose/material3/ChipElevation$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/keliver/compose/material3/CivilDate {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/CivilDate$Companion;
+	public static final field MILLIS_PER_DAY J
+	public fun <init> (III)V
+	public final fun getDay ()I
+	public final fun getMonth ()I
+	public final fun getMonthIndex ()I
+	public final fun getYear ()I
+}
+
+public final class dev/keliver/compose/material3/CivilDate$Companion {
+	public final fun epochDayOfMonth (I)J
+	public final fun of (J)Ldev/keliver/compose/material3/CivilDate;
+	public final fun ofEpochDay (J)Ldev/keliver/compose/material3/CivilDate;
+}
+
 public final class dev/keliver/compose/material3/ColorScheme {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/ColorScheme;
@@ -1740,13 +1757,13 @@ public final class dev/keliver/compose/material3/DatePickerDefaults {
 	public final fun colors-Tc-IRLo (JJJJJJJJJJJJJJJJJJJJJJJJLdev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;IIII)Ldev/keliver/compose/material3/DatePickerColors;
 	public final fun dateFormatter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/compose/material3/DatePickerFormatter;
 	public static synthetic fun dateFormatter$default (Ldev/keliver/compose/material3/DatePickerDefaults;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/material3/DatePickerFormatter;
-	public final fun getAllDates ()Ljava/lang/Void;
+	public final fun getAllDates ()Ldev/keliver/compose/material3/SelectableDates;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getTonalElevation-2cwfqtY ()F
 	public final fun getYearAbbrMonthDaySkeleton ()Ljava/lang/String;
 	public final fun getYearMonthSkeleton ()Ljava/lang/String;
 	public final fun getYearMonthWeekdayDaySkeleton ()Ljava/lang/String;
-	public final fun getYearRange ()Ljava/lang/Void;
+	public final fun getYearRange ()Lkotlin/ranges/IntRange;
 }
 
 public final class dev/keliver/compose/material3/DatePickerFormatter : dev/keliver/compose/wire/DefaultsValue {
@@ -1770,6 +1787,25 @@ public final class dev/keliver/compose/material3/DateRangePickerDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/DateRangePickerDefaults;
 	public final fun DateRangePickerHeadline ([Ljava/lang/Object;)Ljava/lang/Void;
 	public final fun DateRangePickerTitle ([Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/DisplayMode {
+	public static final field Companion Ldev/keliver/compose/material3/DisplayMode$Companion;
+	public static final synthetic fun box-impl (I)Ldev/keliver/compose/material3/DisplayMode;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class dev/keliver/compose/material3/DisplayMode$Companion {
+	public final fun getInput-3KmWY7w ()I
+	public final fun getPicker-3KmWY7w ()I
+	public final fun named-rKPDt18 (Ljava/lang/String;)Ldev/keliver/compose/material3/DisplayMode;
 }
 
 public final class dev/keliver/compose/material3/DividerDefaults {
@@ -2254,6 +2290,51 @@ public final class dev/keliver/compose/material3/SelectableChipElevation$Codec :
 public final class dev/keliver/compose/material3/SelectableChipElevation$Companion {
 	public final fun getExplicitNull ()Ldev/keliver/compose/material3/SelectableChipElevation;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/keliver/compose/material3/SelectableDates {
+	public fun isSelectableDate (J)Z
+	public fun isSelectableYear (I)Z
+}
+
+public final class dev/keliver/compose/material3/SelectableDatesAnswer {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/SelectableDatesAnswer$Companion;
+	public fun <init> (Ljava/util/List;ILjava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirstMonth ()I
+	public final fun getMonths ()Ljava/util/List;
+	public final fun getYears ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isSelectableDate (J)Z
+	public final fun isSelectableYear (I)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/material3/SelectableDatesAnswer$Companion {
+	public final fun getNone ()Ldev/keliver/compose/material3/SelectableDatesAnswer;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/SelectableDatesAnswerCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/SelectableDatesAnswerCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/material3/SelectableDatesAnswer;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/material3/SelectableDatesAnswer;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/material3/SelectableDatesQuestions {
+	public static final field $stable I
+	public static final field REACH I
+	public fun <init> (Ldev/keliver/compose/material3/SelectableDates;Lkotlin/ranges/IntRange;I)V
+	public final fun askMore (I)V
+	public final fun getAnswer ()Ldev/keliver/compose/material3/SelectableDatesAnswer;
+	public final fun getAnswered ()I
+	public final fun isDone ()Z
+	public final fun publish ()V
 }
 
 public final class dev/keliver/compose/material3/Shapes {
@@ -2762,6 +2843,13 @@ public final class dev/keliver/compose/remote/RemoteRestore {
 
 public final class dev/keliver/compose/remote/RemoteRestore$Companion {
 	public final fun getSaver ()Landroidx/compose/runtime/saveable/Saver;
+}
+
+public final class dev/keliver/compose/remote/RemoteValues {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/remote/RemoteValues;
+	public final fun encode (Lkotlin/ranges/IntRange;)Lkotlinx/serialization/json/JsonElement;
+	public final fun intRange (Lkotlinx/serialization/json/JsonElement;)Lkotlin/ranges/IntRange;
 }
 
 public abstract interface class dev/keliver/compose/ui/Alignment {
@@ -4637,6 +4725,34 @@ public final class dev/keliver/compose/ui/unit/TextUnitType$Companion {
 	public final fun getUnspecified-tqtlrow ()I
 }
 
+public final class dev/keliver/compose/ui/window/DialogProperties {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/window/DialogProperties$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZ)V
+	public synthetic fun <init> (ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDismissOnBackPress ()Z
+	public final fun getDismissOnClickOutside ()Z
+	public final fun getUsePlatformDefaultWidth ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/window/DialogProperties$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/window/DialogPropertiesCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/window/DialogPropertiesCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/window/DialogProperties;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/ui/window/DialogProperties;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public final class dev/keliver/compose/ui/window/PopupPositionProvider : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/window/PopupPositionProvider$Companion;
@@ -4651,6 +4767,35 @@ public final class dev/keliver/compose/ui/window/PopupPositionProvider$Codec : d
 public final class dev/keliver/compose/ui/window/PopupPositionProvider$Companion {
 	public final fun getExplicitNull ()Ldev/keliver/compose/ui/window/PopupPositionProvider;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/window/PopupProperties {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/window/PopupProperties$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZZ)V
+	public synthetic fun <init> (ZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClippingEnabled ()Z
+	public final fun getDismissOnBackPress ()Z
+	public final fun getDismissOnClickOutside ()Z
+	public final fun getFocusable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/ui/window/PopupProperties$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/window/PopupPropertiesCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/window/PopupPropertiesCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/window/PopupProperties;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/ui/window/PopupProperties;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/wire/AnnotatedStringWire {

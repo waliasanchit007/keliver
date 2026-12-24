@@ -40,6 +40,7 @@
     <property tag="11" name="titleContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="12" name="textContentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="13" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="14" name="properties" type="dev.keliver.compose.ui.window.DialogProperties?" />
     <property tag="15" name="dismissButtonPresent" type="kotlin.Boolean" />
     <property tag="16" name="iconPresent" type="kotlin.Boolean" />
     <property tag="17" name="titlePresent" type="kotlin.Boolean" />
@@ -53,6 +54,7 @@
     <children tag="7" name="text" />
   </widget>
   <widget tag="4" type="dev.keliver.compose.material3overlays.GenBasicAlertDialog1">
+    <property tag="3" name="properties" type="dev.keliver.compose.ui.window.DialogProperties?" />
     <event tag="1" name="onDismissRequest" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="4" name="content" />
@@ -60,6 +62,7 @@
   <widget tag="5" type="dev.keliver.compose.material3overlays.GenDropdownMenu1">
     <property tag="1" name="expanded" type="kotlin.Boolean" />
     <property tag="5" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
+    <property tag="6" name="properties" type="dev.keliver.compose.ui.window.PopupProperties?" />
     <property tag="7" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="8" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="9" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />

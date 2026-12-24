@@ -83,6 +83,8 @@ class GeneratorTest {
     assertEquals("dev.keliver.compose.ui.graphics.ColorCodec", codecFq("dev.keliver.compose.ui.graphics.Color"))
     assertEquals("dev.keliver.compose.ui.HorizontalAlignmentCodec", codecFq("dev.keliver.compose.ui.Alignment.Horizontal"))
     assertEquals("dev.keliver.compose.foundation.layout.VerticalArrangementCodec", codecFq("dev.keliver.compose.foundation.layout.Arrangement.Vertical"))
+    // The editor's canvas did not compile with Popup's `offset`: this type has a serializer, and no codec.
+    assertEquals("dev.keliver.compose.ui.unit.IntOffsetSerializer", codecFq("dev.keliver.compose.ui.unit.IntOffset"))
   }
 
   @Test fun editorMetadataHasWhatED0Reads() {

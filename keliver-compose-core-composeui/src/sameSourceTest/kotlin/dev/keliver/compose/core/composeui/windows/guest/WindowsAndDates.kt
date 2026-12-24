@@ -42,6 +42,7 @@ import dev.keliver.compose.ui.window.Popup
 import dev.keliver.compose.ui.window.PopupProperties
 
 /** A photo viewer: a dialog as wide and as tall as the window. */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun FullWidthViewer() {
   Text("the page")

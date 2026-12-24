@@ -234,6 +234,10 @@ public final class dev/keliver/compose/core/compose/GenColumnScopeAnimatedVisibi
 	public static final fun GenColumnScopeAnimatedVisibility1 (ZLdev/keliver/compose/animation/EnterTransition;Ldev/keliver/compose/animation/ExitTransition;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/keliver/compose/core/compose/GenDialog1Kt {
+	public static final fun GenDialog1 (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/core/compose/GenDismissibleDrawerSheet1Kt {
 	public static final fun GenDismissibleDrawerSheet1-zjnWq7w (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -516,6 +520,14 @@ public final class dev/keliver/compose/core/compose/GenPermanentDrawerSheet1Kt {
 
 public final class dev/keliver/compose/core/compose/GenPermanentNavigationDrawer1Kt {
 	public static final fun GenPermanentNavigationDrawer1 (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/GenPopup1Kt {
+	public static final fun GenPopup1 (Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/unit/IntOffset;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/GenPopup2Kt {
+	public static final fun GenPopup2 (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenPrimaryTabRow1Kt {
@@ -2656,5 +2668,11 @@ public final class dev/keliver/compose/ui/text/input/TextFieldValueKt {
 	public static final fun getTextAfterSelection (Ldev/keliver/compose/ui/text/input/TextFieldValue;I)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun getTextBeforeSelection (Ldev/keliver/compose/ui/text/input/TextFieldValue;I)Ldev/keliver/compose/ui/text/AnnotatedString;
 	public static final fun textFieldValueWire (Ldev/keliver/compose/ui/text/input/TextFieldValue;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/window/GeneratedKt {
+	public static final fun Dialog (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Popup (Ldev/keliver/compose/ui/Alignment;Ldev/keliver/compose/ui/unit/IntOffset;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Popup (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/PopupProperties;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 

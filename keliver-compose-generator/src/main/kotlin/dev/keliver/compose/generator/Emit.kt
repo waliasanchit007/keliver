@@ -2141,13 +2141,17 @@ class Emitter(
 
 /**
  * The hand-written codec of a mirror type (keliver-compose-values): `<Simple>Codec` beside it, or
- * `<Inner><Outer>Codec` for a nested type (`Alignment.Horizontal` → `HorizontalAlignmentCodec`).
+ * `<Inner><Outer>Codec` for a nested type (`Alignment.Horizontal` → `HorizontalAlignmentCodec`). The two integer pairs
+ * (`IntSize`, `IntOffset`) have a plain `<Simple>Serializer`.
  */
 fun codecFq(mirror: String): String {
   val pkg = packageOf(mirror)
   val classes = mirror.removePrefix("$pkg.").split('.')
-  return "$pkg." + (if (classes.size == 2) classes[1] + classes[0] else classes.last()) + "Codec"
+  val suffix = if (mirror in integerPairs) "Serializer" else "Codec"
+  return "$pkg." + (if (classes.size == 2) classes[1] + classes[0] else classes.last()) + suffix
 }
+
+private val integerPairs = setOf("dev.keliver.compose.ui.unit.IntSize", "dev.keliver.compose.ui.unit.IntOffset")
 
 /**
  * MS4-12: why a modifier's event may not take an argument, or null when it may. Only

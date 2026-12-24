@@ -25,19 +25,20 @@ public final class dev/keliver/compose/material3pickers/GenDatePicker1 {
 }
 
 public final class dev/keliver/compose/material3pickers/GenDatePickerDialog1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component10 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function0;
 	public final fun component4 ()Z
 	public final fun component5 ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun component6-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun component7 ()Ldev/keliver/compose/material3/DatePickerColors;
-	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun component8 ()Ldev/keliver/compose/ui/window/DialogProperties;
 	public final fun component9 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-vK2sEn4 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/material3pickers/GenDatePickerDialog1;
-	public static synthetic fun copy-vK2sEn4$default (Ldev/keliver/compose/material3pickers/GenDatePickerDialog1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/material3pickers/GenDatePickerDialog1;
+	public final fun copy-ESgW46E (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/material3pickers/GenDatePickerDialog1;
+	public static synthetic fun copy-ESgW46E$default (Ldev/keliver/compose/material3pickers/GenDatePickerDialog1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/material3pickers/GenDatePickerDialog1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getColors ()Ldev/keliver/compose/material3/DatePickerColors;
 	public final fun getConfirmButton ()Lkotlin/jvm/functions/Function0;
@@ -46,6 +47,7 @@ public final class dev/keliver/compose/material3pickers/GenDatePickerDialog1 {
 	public final fun getDismissButtonPresent ()Z
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnDismissRequest ()Lkotlin/jvm/functions/Function0;
+	public final fun getProperties ()Ldev/keliver/compose/ui/window/DialogProperties;
 	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getTonalElevation-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public fun hashCode ()I
@@ -113,21 +115,22 @@ public final class dev/keliver/compose/material3pickers/GenTimePicker1 {
 }
 
 public final class dev/keliver/compose/material3pickers/GenTimePickerDialog1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
-	public final fun component10 ()Lkotlin/jvm/functions/Function1;
+	public final fun component10-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
 	public final fun component11 ()Lkotlin/jvm/functions/Function1;
+	public final fun component12 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function0;
-	public final fun component4 ()Lkotlin/jvm/functions/Function0;
-	public final fun component5 ()Z
-	public final fun component6 ()Lkotlin/jvm/functions/Function0;
-	public final fun component7 ()Z
-	public final fun component8 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component9-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun copy-0wIdi4Q (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/material3pickers/GenTimePickerDialog1;
-	public static synthetic fun copy-0wIdi4Q$default (Ldev/keliver/compose/material3pickers/GenTimePickerDialog1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/material3pickers/GenTimePickerDialog1;
+	public final fun component4 ()Ldev/keliver/compose/ui/window/DialogProperties;
+	public final fun component5 ()Lkotlin/jvm/functions/Function0;
+	public final fun component6 ()Z
+	public final fun component7 ()Lkotlin/jvm/functions/Function0;
+	public final fun component8 ()Z
+	public final fun component9 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun copy-YIRxtCg (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/material3pickers/GenTimePickerDialog1;
+	public static synthetic fun copy-YIRxtCg$default (Ldev/keliver/compose/material3pickers/GenTimePickerDialog1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/material3pickers/GenTimePickerDialog1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getConfirmButton ()Lkotlin/jvm/functions/Function0;
 	public final fun getContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
@@ -138,6 +141,7 @@ public final class dev/keliver/compose/material3pickers/GenTimePickerDialog1 {
 	public final fun getModeToggleButtonPresent ()Z
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnDismissRequest ()Lkotlin/jvm/functions/Function0;
+	public final fun getProperties ()Ldev/keliver/compose/ui/window/DialogProperties;
 	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getTitle ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I

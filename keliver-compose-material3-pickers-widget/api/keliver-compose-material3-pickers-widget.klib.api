@@ -27,6 +27,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/
     abstract fun dismissButtonPresent(kotlin/Boolean) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.dismissButtonPresent|dismissButtonPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun properties(dev.keliver.compose.ui.window/DialogProperties?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.properties|properties(dev.keliver.compose.ui.window.DialogProperties?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
 }
@@ -72,6 +73,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/
     abstract fun modeToggleButtonPresent(kotlin/Boolean) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.modeToggleButtonPresent|modeToggleButtonPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun properties(dev.keliver.compose.ui.window/DialogProperties?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.properties|properties(dev.keliver.compose.ui.window.DialogProperties?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
 }
 

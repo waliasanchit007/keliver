@@ -284,6 +284,13 @@ public abstract interface class dev/keliver/compose/core/widget/GenColumnScopeAn
 	public abstract fun visible (Z)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenDialog1 : dev/keliver/widget/Widget {
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun properties (Ldev/keliver/compose/ui/window/DialogProperties;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenDismissibleDrawerSheet1 : dev/keliver/widget/Widget {
 	public abstract fun drawerContainerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun drawerContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
@@ -1077,6 +1084,23 @@ public abstract interface class dev/keliver/compose/core/widget/GenPermanentNavi
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenPopup1 : dev/keliver/widget/Widget {
+	public abstract fun alignment (Ldev/keliver/compose/ui/Alignment;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun offset (Ldev/keliver/compose/ui/unit/IntOffset;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun properties (Ldev/keliver/compose/ui/window/PopupProperties;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenPopup2 : dev/keliver/widget/Widget {
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun popupPositionProvider (Ldev/keliver/compose/ui/window/PopupPositionProvider;)V
+	public abstract fun properties (Ldev/keliver/compose/ui/window/PopupProperties;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenPrimaryTabRow1 : dev/keliver/widget/Widget {
 	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
@@ -1638,6 +1662,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenConsumeWindowInsets1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenConsumeWindowInsets1;)V
 	public abstract fun GenConsumeWindowInsets2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenConsumeWindowInsets2;)V
 	public abstract fun GenDefaultMinSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
+	public abstract fun GenDialog1 ()Ldev/keliver/compose/core/widget/GenDialog1;
 	public abstract fun GenDismissibleDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet1;
 	public abstract fun GenDismissibleDrawerSheet2 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet2;
 	public abstract fun GenDismissibleNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenDismissibleNavigationDrawer1;
@@ -1728,6 +1753,8 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenPadding4 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding4;)V
 	public abstract fun GenPermanentDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenPermanentDrawerSheet1;
 	public abstract fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
+	public abstract fun GenPopup1 ()Ldev/keliver/compose/core/widget/GenPopup1;
+	public abstract fun GenPopup2 ()Ldev/keliver/compose/core/widget/GenPopup2;
 	public abstract fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
 	public abstract fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
 	public abstract fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
