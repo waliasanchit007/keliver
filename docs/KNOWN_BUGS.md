@@ -4059,3 +4059,12 @@ The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowIns
 - **`fontScale`:** `UiConfiguration.fontScale` and `LocalDensity.current.fontScale` are the host's (Android's views host, `RedwoodContent` and `TreehouseContent` send it); **the iOS `RedwoodUIView` (the non-Compose view host) sends 1.0, and so does the web's `RedwoodHTMLElementView`**, because UIKit has no one number for it (`UIFontMetrics` scales per text style). A Compose iOS host sends Compose's. The `sp` conversions (`TextUnit.toPx()`, `Dp.toSp()`, …) are compile errors: Android 14 and later scale text non-linearly, so `sp * fontScale` is not the host's own number.
 - **`LocalDensity` is an object, not a `ProvidableCompositionLocal`:** `LocalDensity.current` works; `LocalDensity provides …` is a compile error (a guest-provided density would change only what the guest reads).
 - **A sheet's `contentWindowInsets`** is a composable lambda in Compose: the guest runs it in composition (it only describes) and sends the description.
+
+### U88. Sticky headers and grid spans: where they still differ from Compose — OPEN, RECORDED (built in `feat/sticky-and-span`, 2026-12-25; design §47)
+
+`stickyHeader` (lists and grids) and `span` (grids and staggered grids) are ordinary Compose code in a guest, and the host's own Compose sticks and places. What differs:
+- **A fling past more than 32 headers on one side** composes the first eight and those nearest its end: while it passes the others, the header's place shows the list's placeholder (never another section's header). A finger that drags past more than four headers before the guest answers one report sees the same for a moment.
+- **`maxLineSpan` in a grid with `GridCells.Adaptive` or `FixedSize`** is the host's to know. Until the first layout is reported it is a large number, so `GridItemSpan(maxLineSpan)` is a whole line at once, and arithmetic on it (`GridItemSpan(maxLineSpan / 2)`) is right one round trip later, and again after the width changes. `GridCells.Fixed` is exact from the first frame.
+- **`contentType` is accepted and not sent**, as for every lazy item: the host reuses item slots without it.
+- **A stored frame (NF5)** draws a list's first rows and does not stick a header: it is replaced by the live list.
+- **The portal's editor** keeps a `stickyHeader { }` block, and an item with `span = …`, as code (the canvas says it does not draw it).
