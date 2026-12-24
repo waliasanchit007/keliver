@@ -699,6 +699,11 @@ class Emitter(
             // MS4-17c (§30): a range event arrives as its bounds; the guest's lambda takes Kotlin's own range.
             c.param.type.functionParams.singleOrNull()?.let { TypeMap.isFloatRange(it) } == true ->
               "    $n = { w -> $n(w.toRange()) },\n"
+            // §50: a library's value arrives as what a guest can use of it; a null handler asks the host for nothing.
+            c.param.type.functionParams.singleOrNull()?.fq?.let { it in TypeMap.eventValues } == true -> {
+              val call = "{ w -> w.toEventValue<${guestType(c.param.type.functionParams.single())}>()?.let($n) }"
+              if (c.param.type.nullable) "    $n = if ($n == null) null else ($call),\n" else "    $n = $call,\n"
+            }
             else -> "    $n = $n,\n"
           },
         )
@@ -1930,6 +1935,10 @@ class Emitter(
   // The editor's canvas (ED0, docs/ED0_SPIKE.md): an interpreter from a recognised document node to
   // the generated guest stubs, so the canvas draws through the generated renderers as a device does.
 
+  /** §50: an optional event that carries a library's value (`onSuccess`): the canvas has no value to give it, and takes the stub's default. */
+  private fun leftOutOfTheCanvas(c: Classified): Boolean =
+    c.kind == ParamKind.EVENT && c.param.hasDefault && c.param.type.functionParams.any { it.fq in TypeMap.eventValues }
+
   /**
    * `portal-compose-render`'s `GeneratedEditorRender_<Group>.kt` (this group's own file; a generated
    * dispatcher, [editorDispatcher], calls each group's): one branch per widget overload and per modifier, each
@@ -1949,7 +1958,8 @@ class Emitter(
         // and a carousel's have other scopes (and ingest has no span or page nodes for them yet): not drawn, and reported.
         w.params.any { it.kind == ParamKind.LAZY && lazyScopeOf(it.param.type)?.scope != TypeMap.LAZY_LIST_SCOPE } -> "lazy grid, pager or carousel"
         // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
-        w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
+        // (One with a default is left out instead, `onSuccess = null`: the canvas draws the image without it, §50.)
+        w.params.any { it.kind == ParamKind.EVENT && !leftOutOfTheCanvas(it) && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
         // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
         // (A nullable one, `scrollBehavior = null`, is drawn without it: the canvas takes the stub's default.)
         w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable } -> "remote state"
@@ -1997,7 +2007,7 @@ class Emitter(
               else -> lambda
             }}"
           }
-          ParamKind.EVENT -> args += "$n = a.action${t.functionParams.size}(\"$n\")"
+          ParamKind.EVENT -> if (!leftOutOfTheCanvas(c)) args += "$n = a.action${t.functionParams.size}(\"$n\")"
           // A list's content: the document's `item { }` / `items(…) { }` blocks, run against the guest's own LazyListScope.
           ParamKind.LAZY -> args += "$n = { slots.lazyList(this) }"
           ParamKind.VALUE -> {

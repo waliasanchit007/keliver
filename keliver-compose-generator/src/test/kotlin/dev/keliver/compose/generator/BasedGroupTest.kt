@@ -93,10 +93,20 @@ class BasedGroupTest {
     assertTrue("public fun SearchBar(\n  inputField:" in overlays || "fun SearchBar(\n  inputField" in overlays, "the generated overload stays")
   }
 
-  /** Coil's own library types are not in Compose's mirror space, so coil keeps its placeholders. */
-  @Test fun coilKeepsThePlaceholdersOfItsOwnPackage() {
+  /** §50: a library's value that an event carries (`eventValues`) crosses as its wire class, both ways only when the screen passes a handler. */
+  @Test fun coilsStatesCrossAsTheirWireAndHaveNoPlaceholder() {
     val coil = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()
-    assertTrue("public class AsyncImagePainter private constructor()" in coil)
+    assertFalse("class AsyncImagePainter" in coil, "the guest's own AsyncImagePainter is written by hand")
+    val success = "if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>()?.let(onSuccess) })"
+    assertTrue("    onSuccess = $success,\n" in coil, coil)
+    assertTrue("    onState = if (onState == null) null else (" in coil, coil)
+    val schema = File("../keliver-compose-coil-schema/src/main/kotlin/dev/keliver/compose/coil/Generated.kt").readText()
+    assertTrue("val onSuccess: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?" in schema, schema)
+    val host = File("../keliver-compose-coil-composeui/src/commonMain/kotlin/dev/keliver/compose/coil/composeui/Generated.kt").readText()
+    assertTrue("{ a: coil3.compose.AsyncImagePainter.State.Success -> send(a.toWire()) }" in host, host)
+    // The canvas has no state to give them, and still draws the image.
+    val canvas = File("../portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render/GeneratedEditorRender_Coil.kt").readText()
+    assertTrue("\"dev.keliver.coil3.compose.AsyncImage#2\" -> {" in canvas && "onSuccess" !in canvas && "K11 event" !in canvas, canvas)
   }
 
   /** A `*Defaults` function that returns Unit draws (DatePicker's default `title`): it is an error stub, not a factory of `kotlin.Unit`. */

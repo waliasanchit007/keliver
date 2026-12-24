@@ -11,12 +11,12 @@
     "coveredBy": [
       {
         "spec": "coil3.compose.AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)",
-        "by": "keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader that answers one model and fails the rest, so the error painter is drawn too; the callbacks and fallback do not cross)",
+        "by": "keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader that answers one model and fails the rest, so the error painter is drawn too; its image-state tests compare what the callbacks are given; fallback does not cross)",
         "samples": ["AsyncImage(placeholder,error)#defaults", "AsyncImage(placeholder,error)#explicit", "AsyncImage(placeholder,error)#failing"]
       },
       {
         "spec": "coil3.compose.AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)",
-        "by": "keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader; transform and onState do not cross)",
+        "by": "keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader; its image-state tests compare what onState is given; transform does not cross)",
         "samples": ["AsyncImage#defaults", "AsyncImage#explicit"]
       }
     ]
@@ -28,7 +28,14 @@
       {"param": "clipToBounds", "rule": "NotData", "why": "whether an image clips to its bounds: style"}
     ]
   },
-  "typeMessages": {
-    "coil3.compose.AsyncImagePainter.State": "image-loading state callbacks are Gate B."
-  }
+  "eventValues": {
+    "coil3.compose.AsyncImagePainter.State": "dev.keliver.compose.wire.ImageStateWire",
+    "coil3.compose.AsyncImagePainter.State.Loading": "dev.keliver.compose.wire.ImageStateWire",
+    "coil3.compose.AsyncImagePainter.State.Success": "dev.keliver.compose.wire.ImageStateWire",
+    "coil3.compose.AsyncImagePainter.State.Error": "dev.keliver.compose.wire.ImageStateWire"
+  },
+  "extraStubs": [
+    {"name": "coil3.compose.rememberAsyncImagePainter", "params": ["model", "placeholder", "error", "fallback", "onLoading", "onSuccess", "onError", "contentScale", "filterQuality"], "message": "the painter that loads an image lives on the host, so a guest cannot hold it or read its state flow. Use AsyncImage: it takes the same model, placeholder and error painters, and its onState, onLoading, onSuccess and onError give the state (docs/COMPOSE_GENERATOR_DESIGN.md §50)."},
+    {"name": "coil3.compose.SubcomposeAsyncImage", "params": ["model", "contentDescription", "modifier", "loading", "success", "error", "onLoading", "onSuccess", "onError", "alignment", "contentScale", "alpha", "colorFilter", "filterQuality", "clipToBounds", "content"], "message": "its slots are composed on the host while it measures, and the guest runs a message away. Put an AsyncImage in a Box and draw your loading or error content over it from its onState (docs/COMPOSE_GENERATOR_DESIGN.md §50)."}
+  ]
 }

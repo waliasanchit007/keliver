@@ -181,6 +181,8 @@ class Config(
    * of the enum, which a remote object of the group declares ([remoteObjects]: the same rule as a state's enum field, G2).
    */
   val eventEnums: List<String> = emptyList(),
+  /** §50: a library's value an event carries → the class of keliver-compose-values that carries it ([TypeMap.eventValues]). */
+  val eventValues: Map<String, String> = emptyMap(),
   /**
    * MS4-17 (H1): declarations (`TextField(value: String, onValueChange, …)`) whose renderer keeps the field's text
    * on the host and reconciles it with the guest's `value` (core-composeui's `TextValueReconciler.kt`), because the

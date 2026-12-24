@@ -46,13 +46,19 @@ import coil3.request.ErrorResult
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageCallbacks as GuestCallbacks
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageDefaults as GuestDefaults
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageExplicit as GuestExplicit
+import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageOnState as GuestOnState
+import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithAMark as GuestWithAMark
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsDefaults as GuestSlotsDefaults
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsExplicit as GuestSlotsExplicit
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsFailing as GuestSlotsFailing
+import dev.keliver.compose.coil.composeui.samples.native.AsyncImageCallbacks as NativeCallbacks
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageDefaults as NativeDefaults
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageExplicit as NativeExplicit
+import dev.keliver.compose.coil.composeui.samples.native.AsyncImageOnState as NativeOnState
+import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithAMark as NativeWithAMark
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsDefaults as NativeSlotsDefaults
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsExplicit as NativeSlotsExplicit
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsFailing as NativeSlotsFailing
@@ -63,8 +69,10 @@ import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.Change
+import dev.keliver.protocol.Event
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolRedwoodComposition
 import dev.keliver.protocol.guest.guestRedwoodVersion
@@ -191,6 +199,71 @@ class CoilSameSourceTest {
     assertTrue(ERROR_COLOUR in failing.nativeColours)
   }
 
+  // ---- an image's state (§50) -------------------------------------------------------------------------------------------
+
+  private fun states(
+    model: String,
+    native: @Composable (String, MutableList<String>) -> Unit,
+    guest: @Composable (String, MutableList<String>) -> Unit,
+  ): List<String> {
+    val nativeLog = mutableListOf<String>()
+    val guestLog = mutableListOf<String>()
+    renderPair({ native(model, nativeLog) }, { guest(model, guestLog) })
+    assertEquals(nativeLog, guestLog, "$model: the same states with the same values, in order")
+    return guestLog
+  }
+
+  @Test fun onStateIsGivenTheStatesCoilGives() {
+    assertEquals(listOf("loading", "success 60x40"), states(IMAGE_MODEL, { m, log -> NativeOnState(m, log) }, { m, log -> GuestOnState(m, log) }).takeLast(2))
+    val failed = states(MISSING_MODEL, { m, log -> NativeOnState(m, log) }, { m, log -> GuestOnState(m, log) })
+    assertEquals("error the fake loader answers only $IMAGE_MODEL, not $MISSING_MODEL", failed.last())
+  }
+
+  @Test fun onLoadingOnSuccessAndOnErrorAreCalledAsCoilCallsThem() {
+    assertEquals(listOf("loading", "success 60"), states(IMAGE_MODEL, { m, log -> NativeCallbacks(m, log) }, { m, log -> GuestCallbacks(m, log) }))
+    assertEquals(2, states(MISSING_MODEL, { m, log -> NativeCallbacks(m, log) }, { m, log -> GuestCallbacks(m, log) }).size)
+  }
+
+  @Test fun whatAScreenDrawsFromTheStateIsNatives() {
+    val loaded = renderPair({ NativeWithAMark(IMAGE_MODEL) }, { GuestWithAMark(IMAGE_MODEL) })
+    assertEquals(0, loaded.pixels)
+    assertTrue(PLACEHOLDER_COLOUR !in loaded.nativeColours, "the loading mark is gone")
+    val failed = renderPair({ NativeWithAMark(MISSING_MODEL) }, { GuestWithAMark(MISSING_MODEL) })
+    assertEquals(0, failed.pixels)
+    assertTrue(ERROR_COLOUR in failed.nativeColours, "the error mark is drawn")
+  }
+
+  @Test fun noStateCrossesUnlessTheScreenAsks() {
+    assertEquals(0, renderPair({ NativeDefaults() }, { GuestDefaults() }).events, "an image without handlers sends nothing")
+    assertEquals(0, renderPair({ NativeSlotsFailing() }, { GuestSlotsFailing() }).events)
+    assertTrue(renderPair({ NativeOnState(IMAGE_MODEL, mutableListOf()) }, { GuestOnState(IMAGE_MODEL, mutableListOf()) }).events in 1..3)
+  }
+
+  /** What an event looks like on its way to the guest: a test of a newer host changes it. */
+  private var onTheWire: (String) -> String = { it }
+
+  @Test fun aStateOfANewerHostIsReportedAndCallsNoHandler() {
+    val reports = mutableListOf<String>()
+    val before = WireMismatches.sink
+    WireMismatches.sink = { reports += it }
+    onTheWire = { it.replace("\"loading\"", "\"warming\"") }
+    try {
+      val guestLog = mutableListOf<String>()
+      renderPair({ NativeOnState(IMAGE_MODEL, mutableListOf()) }, { GuestOnState(IMAGE_MODEL, guestLog) })
+      assertEquals(listOf("success 60x40"), guestLog.filter { it != "empty" }, "the states it knows still arrive")
+      assertTrue(reports.any { "warming" in it }, "said: $reports")
+    } finally {
+      WireMismatches.sink = before
+    }
+  }
+
+  /** The guest copy of the state samples differs in its imports only. */
+  @Test fun theStateSamplesDifferOnlyInImports() {
+    fun body(side: String) = java.io.File("src/jvmTest/kotlin/dev/keliver/compose/coil/composeui/samples/$side/ImageStateSamples.kt")
+      .readLines().filterNot { it.startsWith("import ") || it.startsWith("package ") }
+    assertEquals(body("native"), body("guest"))
+  }
+
   private class Outcome(
     val pixels: Int,
     val nativeHash: Int,
@@ -199,6 +272,8 @@ class CoilSameSourceTest {
     val guestDescription: List<String>?,
     val nativeRequests: List<String>,
     val guestRequests: List<String>,
+    /** The events the host sent the guest. */
+    val events: Int,
   )
 
   private fun renderPair(native: @Composable () -> Unit, guest: @Composable () -> Unit): Outcome {
@@ -239,6 +314,7 @@ class CoilSameSourceTest {
           guestDescription,
           nativeRequests,
           FakeImages.requests.toList(),
+          host.events(),
         )
       } finally {
         host.close()
@@ -267,7 +343,7 @@ class CoilSameSourceTest {
     return colours
   }
 
-  private class GuestOnHost(val root: ScopedChildren, private val guestAdapter: DefaultGuestProtocolAdapter, private val hostAdapter: HostProtocolAdapter<@Composable (Modifier) -> Unit>, private val protocol: KeliverComposeHostProtocol, private val clock: BroadcastFrameClock, private val close: () -> Unit) {
+  private class GuestOnHost(val root: ScopedChildren, private val guestAdapter: DefaultGuestProtocolAdapter, private val hostAdapter: HostProtocolAdapter<@Composable (Modifier) -> Unit>, private val protocol: KeliverComposeHostProtocol, private val clock: BroadcastFrameClock, val events: () -> Int, private val close: () -> Unit) {
     fun pump(frameTimeNanos: Long = 0L) {
       clock.sendFrame(frameTimeNanos)
       val changes = guestAdapter.takeChanges()
@@ -298,6 +374,7 @@ class CoilSameSourceTest {
       uiConfigurations = MutableStateFlow(UiConfiguration()),
     )
     val root = ScopedChildren()
+    var events = 0
     val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
     val hostAdapter = HostProtocolAdapter(
       guestVersion = guestRedwoodVersion,
@@ -316,11 +393,14 @@ class CoilSameSourceTest {
           }
         },
       ),
-      eventSink = { event -> guestAdapter.sendEvent(event.toProtocol()) },
+      eventSink = { event ->
+        events++
+        guestAdapter.sendEvent(Json.decodeFromString(Event.serializer(), onTheWire(Json.encodeToString(Event.serializer(), event.toProtocol()))))
+      },
       leakDetector = LeakDetector.none(),
     )
     composition.setContent(content)
-    return GuestOnHost(root, guestAdapter, hostAdapter, protocol, clock) {
+    return GuestOnHost(root, guestAdapter, hostAdapter, protocol, clock, { events }) {
       composition.cancel()
       scope.cancel()
     }.also { it.pump() }
