@@ -2948,24 +2948,27 @@ Engines:
 
 ### Commands
 
+The commands use today's names: `keliver-compose-bench` was `keliver-compose-gatea-profile` (MS4-40 S2) and now
+composes the core group, so its numbers do not compare with the ones recorded above.
+
 ```
 W=<this worktree>; OUT=<scratch dir>
 # (B), QuickJS 2021 (also writes $OUT/nf5-stock-list-wire.json)
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=nf5=fresh+rebind+shown,heavy=0+1,warmup=10,iterations=40,label=nf5-stock" -PprofileOut=$OUT
 # (B), QuickJS 2026 with Long as BigInt
-./gradlew --no-daemon -I keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+./gradlew --no-daemon -I zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<scratch fork repo, 1.28.0-q20260604> -PprofileBigInt -Pkeliver.guestProfile \
-  :keliver-compose-gatea-profile:profileQuickJs \
+  :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=nf5=fresh+rebind+shown,heavy=0+1,warmup=10,iterations=40,label=nf5-bigint" -PprofileOut=$OUT
 # (B), items that differ in structure (table B2), QuickJS 2021, run twice
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=nf5=fresh+rebind+shown,heavy=1+2,warmup=10,iterations=40,label=nf5-varied-stock" -PprofileOut=$OUT
 # cross-check of the "fresh" baseline: today's retained stack
-./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs \
   "-PprofileArgs=modes=kotlinx,retain=1,warmup=10,iterations=40,label=retain-stock" -PprofileOut=$OUT
 # (A), the host's replay of the list
-./gradlew :keliver-compose-gatea-composeui:jvmTest --tests '*CachedFrameReplayBenchmark' \
+./gradlew -Pkeliver.guestProfile :keliver-compose-bench:jvmTest --tests '*CachedFrameReplayBenchmark' \
   -Dkeliver.nf5.wire=$OUT/nf5-stock-list-wire.json -Dkeliver.nf5.measured=40
 ```
 
@@ -3210,7 +3213,7 @@ bash scripts/zipline-fork.sh publish $W $FORK
   -PkeliverComposePrototype -DRELEASE_SIGNING_ENABLED=false
 # the sample on the fork, Long as BigInt (its own wrapper)
 (cd sample && ./gradlew --no-daemon \
-  -I ../keliver-compose-gatea-profile/engine/zipline-fork/use-fork.init.gradle \
+  -I ../zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=$FORK -PziplineForkLongAsBigInt \
   :host-android:assembleBenchmark :benchmarks:assembleBenchmark \
   -Dmaven.repo.local=$M2 -PkeliverComposePrototype)

@@ -41,8 +41,8 @@ class PerGroupTest {
     fun file(path: String) = File(dir, path)
 
     init {
-      for (name in listOf("core", "coil", "gatea")) {
-        File(name + ".lock.json").copyTo(file("$name.lock.json"), overwrite = true)
+      for (name in listOf("core", "coil", "rich")) {
+        configFile("$name.lock.json").copyTo(file("$name.lock.json"), overwrite = true)
       }
     }
 
@@ -50,9 +50,9 @@ class PerGroupTest {
       val own = when (group) {
         "core" -> listOf("--out-values", file("values").path, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
         else -> listOf("--factories-lock", file("core.lock.json").path)
-      } + (if (group == "coil") listOf("--base-guest", BASE_GUEST) else emptyList()) + (if (group == "gatea") listOf("--out-editor-render", file("render").path) else emptyList())
+      } + (if (group == "coil") listOf("--base-guest", BASE_GUEST) else emptyList()) + (if (group == "rich") listOf("--out-editor-render", file("render").path) else emptyList())
       return listOf(
-        "--config", File("$group.json").absolutePath,
+        "--config", configFile("$group.json").absolutePath,
         "--lock", file("$group.lock.json").path,
         "--out-schema", file("$group/schema").path,
         "--out-guest", file("$group/guest").path,
@@ -141,13 +141,13 @@ class PerGroupTest {
   @Test fun theEditorInterpreterIsOneFilePerGroupAndAGeneratedDispatcher() {
     val t = newTree()
     assertEquals(emptyList(), run(t, "core"))
-    assertEquals(emptyList(), run(t, "gatea"))
+    assertEquals(emptyList(), run(t, "rich"))
     val render = "render/${EDITOR_RENDER_PACKAGE.replace('.', '/')}"
-    val own = t.file("$render/${editorRenderFile("gatea")}")
-    assertEquals("GeneratedEditorRender_Gatea.kt", own.name)
+    val own = t.file("$render/${editorRenderFile("rich")}")
+    assertEquals("GeneratedEditorRender_Rich.kt", own.name)
     val text = own.readText()
-    assertTrue("internal fun renderGeneratedGatea(type: String" in text, text.take(400))
-    assertTrue("internal fun applyGeneratedGatea(m: Modifier" in text)
+    assertTrue("internal fun renderGeneratedRich(type: String" in text, text.take(400))
+    assertTrue("internal fun applyGeneratedRich(m: Modifier" in text)
     assertFalse("internal fun renderGenerated(" in text, "the group's file names the group; the dispatcher has the plain names")
 
     // The dispatcher is not the group's: the group's run and check leave it alone.
@@ -155,17 +155,17 @@ class PerGroupTest {
       parentFile.mkdirs()
       writeText("// the dispatcher")
     }
-    assertEquals(emptyList(), run(t, "gatea", check = true))
-    assertEquals(emptyList(), run(t, "gatea"))
+    assertEquals(emptyList(), run(t, "rich", check = true))
+    assertEquals(emptyList(), run(t, "rich"))
     assertEquals("// the dispatcher", dispatcher.readText())
 
-    val (path, generated) = editorDispatcher(listOf("gatea", "core"), EDITOR_RENDER_PACKAGE)
+    val (path, generated) = editorDispatcher(listOf("rich", "core"), EDITOR_RENDER_PACKAGE)
     assertEquals("${EDITOR_RENDER_PACKAGE.replace('.', '/')}/Generated.kt", path)
-    assertTrue("renderGeneratedGatea(type, a, modifier, slots) ||\n  renderGeneratedCore(type, a, modifier, slots)" in generated, generated)
-    assertTrue("applyGeneratedGatea(m, key, a, scopes) ?:\n  applyGeneratedCore(m, key, a, scopes)" in generated, generated)
+    assertTrue("renderGeneratedRich(type, a, modifier, slots) ||\n  renderGeneratedCore(type, a, modifier, slots)" in generated, generated)
+    assertTrue("applyGeneratedRich(m, key, a, scopes) ?:\n  applyGeneratedCore(m, key, a, scopes)" in generated, generated)
   }
 
-  @Test fun anotherGroupsFileInTheSharedEditorRenderRootIsNeitherTouchedNorReportedByGatea() {
+  @Test fun anotherGroupsFileInTheSharedEditorRenderRootIsNeitherTouchedNorReportedByRich() {
     val t = newTree()
     assertEquals(emptyList(), run(t, "core"))
     val render = "render/${EDITOR_RENDER_PACKAGE.replace('.', '/')}"
@@ -173,36 +173,36 @@ class PerGroupTest {
       parentFile.mkdirs()
       writeText("// core's interpreter")
     }
-    assertEquals(emptyList(), run(t, "gatea"))
+    assertEquals(emptyList(), run(t, "rich"))
     assertEquals("// core's interpreter", other.readText())
-    assertEquals(emptyList(), run(t, "gatea", check = true))
+    assertEquals(emptyList(), run(t, "rich", check = true))
     assertEquals("// core's interpreter", other.readText())
-    assertTrue(t.file("$render/${editorRenderFile("gatea")}").exists())
+    assertTrue(t.file("$render/${editorRenderFile("rich")}").exists())
   }
 
   @Test fun theDispatcherCheckReportsAnInterpreterNoListedGroupWrites() {
     val t = newTree()
     val render = t.file("render")
     val dir = File(render, EDITOR_RENDER_PACKAGE.replace('.', '/')).apply { mkdirs() }
-    val (path, text) = editorDispatcher(listOf("gatea"), EDITOR_RENDER_PACKAGE)
+    val (path, text) = editorDispatcher(listOf("rich"), EDITOR_RENDER_PACKAGE)
     val dispatcher = File(render, path).apply { writeText(text) }
-    File(dir, editorRenderFile("gatea")).writeText("// gatea")
-    assertEquals(emptyList(), editorDispatcherProblems(listOf("gatea"), render, dispatcher, text))
+    File(dir, editorRenderFile("rich")).writeText("// rich")
+    assertEquals(emptyList(), editorDispatcherProblems(listOf("rich"), render, dispatcher, text))
     val leftover = File(dir, editorRenderFile("gone")).apply { writeText("// left behind") }
-    assertEquals(listOf("$leftover is stale (no listed group writes it)"), editorDispatcherProblems(listOf("gatea"), render, dispatcher, text))
+    assertEquals(listOf("$leftover is stale (no listed group writes it)"), editorDispatcherProblems(listOf("rich"), render, dispatcher, text))
     // Listing that group makes the file its own.
-    val (_, both) = editorDispatcher(listOf("gatea", "gone"), EDITOR_RENDER_PACKAGE)
+    val (_, both) = editorDispatcher(listOf("rich", "gone"), EDITOR_RENDER_PACKAGE)
     dispatcher.writeText(both)
-    assertEquals(emptyList(), editorDispatcherProblems(listOf("gatea", "gone"), render, dispatcher, both))
+    assertEquals(emptyList(), editorDispatcherProblems(listOf("rich", "gone"), render, dispatcher, both))
   }
 
   @Test fun aKeyTwoGroupsBothAnswerIsAnErrorNotAFirstWins() {
     val t = newTree()
     val dir = File(t.file("render"), EDITOR_RENDER_PACKAGE.replace('.', '/')).apply { mkdirs() }
-    File(dir, editorRenderFile("gatea")).writeText("  when (type) {\n    \"a.B#1\" -> {\n    }\n    \"a.C#2\" -> {\n    }\n  }\n")
+    File(dir, editorRenderFile("rich")).writeText("  when (type) {\n    \"a.B#1\" -> {\n    }\n    \"a.C#2\" -> {\n    }\n  }\n")
     File(dir, editorRenderFile("core")).writeText("  when (type) {\n    \"a.C#2\" -> {\n    }\n    \"x.Y#1\" -> {\n    }\n  }\n")
-    assertEquals(listOf("a.C#2: gatea, core"), editorRenderDuplicateKeys(listOf("gatea", "core"), dir))
-    assertEquals(emptyList(), editorRenderDuplicateKeys(listOf("gatea"), dir))
+    assertEquals(listOf("a.C#2: rich, core"), editorRenderDuplicateKeys(listOf("rich", "core"), dir))
+    assertEquals(emptyList(), editorRenderDuplicateKeys(listOf("rich"), dir))
     // The checked-in interpreter has none of its own.
     val checkedIn = File("../portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render")
     val product = listOf("core", "coil", "material3-pickers", "material3-overlays")

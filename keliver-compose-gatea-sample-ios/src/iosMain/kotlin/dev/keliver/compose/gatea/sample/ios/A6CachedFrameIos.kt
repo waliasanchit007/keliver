@@ -41,8 +41,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import app.cash.zipline.ZiplineManifest
 import dev.keliver.compose.ExperimentalKeliverBackApi
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Rules
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Rules
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.treehouse.CompositeFrameTap
 import dev.keliver.treehouse.FrameKey
@@ -264,7 +264,7 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
         CachedFrameContent(
           frame = stored,
           widgetSystem = frameWidgets,
-          hostProtocolFactory = KeliverComposeGateAHostProtocol.Factory,
+          hostProtocolFactory = KeliverComposeHostProtocol.Factory,
           guestVersion = GUEST_VERSION,
           modifier = Modifier.fillMaxSize(),
           handOff = state,
@@ -452,7 +452,7 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
     // Bench constants for the key's engine, widget version and schema, as the Android arm's.
     const val ENGINE = "quickjs-keliver.2"
     const val WIDGET_VERSION = "1"
-    const val SCHEMA_HASH = "gatea"
+    const val SCHEMA_HASH = "core"
     const val VARIANT = "default"
 
     /** HostProtocolAdapter does not read it. */

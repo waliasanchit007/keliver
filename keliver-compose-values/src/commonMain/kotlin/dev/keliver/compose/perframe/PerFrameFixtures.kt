@@ -23,7 +23,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /**
  * MS4-51b slice 2b (design §37.2): an animated input without a composition, for the QuickJS check of the probe
- * (`keliver-compose-gatea-profile`, `profileQuickJs perframe=1`), which runs the probe in the guest's real engine. It is
+ * (`keliver-compose-bench`, `profileQuickJs perframe=1`), which runs the probe in the guest's real engine. It is
  * what `animateFloatAsState`'s `State` is to the probe: a value that reads as its target, and a read the probe hooks. Not for
  * screens.
  */
