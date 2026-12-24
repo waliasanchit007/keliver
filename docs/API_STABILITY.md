@@ -9,6 +9,10 @@ across `0.x`. Every change to the public surface is intentional and reviewable
 (it's tracked on every build), but we do **not** promise source/binary
 compatibility until 1.0.
 
+This page is about the libraries' API. What hosts and over-the-air bundles send each other has its
+own rules: [`COMPATIBILITY_RULES.md`](COMPATIBILITY_RULES.md). An app's calls to its own native code:
+[`BRIDGES_HOWTO.md`](BRIDGES_HOWTO.md).
+
 ## What's tracked, and how
 
 The public API of every published `keliver-*` module is checked on each build by
