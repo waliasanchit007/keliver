@@ -263,6 +263,124 @@ class OwnIconCodecTest {
     assertEquals(1, ((open.root[0] as VectorGroup)[0] as VectorGroup).size)
   }
 
+  /** [text] is the placeholder, with one report that says [why], however often it is read. */
+  private fun refused(text: String, why: String) {
+    WireMismatches.reset()
+    reported.clear()
+    repeat(2) { assertEquals(ImageVectorCodec.UNREADABLE, read(text).name, text) }
+    assertEquals(1, reported.size, "$text: $reported")
+    assertTrue(why in reported.single() && "placeholder" in reported.single(), "$text: ${reported.single()}")
+  }
+
+  /** A newer guest's icon must not be drawn wrong in silence: what this host does not know is refused. */
+  @Test fun whatTheHostDoesNotKnowOnTheIconIsRefused() {
+    refused("""{"s":[24],"p":[],"z":1}""", "has a key this host does not know ('z')")
+    val values = mapOf(
+      "s" to listOf("""{"s":[24,24,24],"p":[]}""", """{"s":[24,24,24,24,24],"p":[]}"""),
+      "n" to listOf("""{"s":[24],"n":5,"p":[]}"""),
+      "b" to listOf("""{"s":[24],"b":999,"p":[]}""", """{"s":[24],"b":-1,"p":[]}""", """{"s":[24],"b":"3","p":[]}"""),
+      "m" to listOf("""{"s":[24],"m":2,"p":[]}""", """{"s":[24],"m":true,"p":[]}"""),
+      "t" to listOf(
+        """{"s":[24],"t":"x","p":[]}""",
+        """{"s":[24],"t":9999999999,"p":[]}""",
+        """{"s":[24],"t":-1,"p":[]}""",
+        """{"s":[24],"t":{"ref":"colorScheme.primary","q":1},"p":[]}""",
+        """{"s":[24],"t":{"ref":"colorScheme.primary","a":"1"},"p":[]}""",
+      ),
+    )
+    for ((key, texts) in values) for (text in texts) refused(text, "has a value this host does not know ('$key')")
+    refused("""{"s":["24"],"p":[]}""", "has a size that is not a number")
+    assertTrue(read("""{"s":[24],"b":28,"m":0,"t":{"ref":"colorScheme.primary","a":0.5},"p":[]}""").isOwn)
+    assertTrue(read("""{"s":[24],"t":"u","p":[]}""").isOwn)
+  }
+
+  @Test fun whatTheHostDoesNotKnowOnAGroupIsRefused() {
+    fun group(inside: String) = """{"s":[24],"p":[{$inside}]}"""
+    refused(group(""""g":[],"z":1"""), "has a key this host does not know ('z')")
+    refused(group(""""g":[],"d":"M0 0""""), "has a key this host does not know ('d')")
+    refused(group(""""g":[],"n":5"""), "has a value this host does not know ('n')")
+    refused(group(""""g":[],"clip":5"""), "has a value this host does not know ('clip')")
+    refused(group(""""g":[],"r":"3""""), "has a value ('r') that is not a number")
+    refused("""{"s":[24],"p":[5]}""", "has a part that is neither a path nor a group")
+    refused("""{"s":[24],"p":[null]}""", "has a part that is neither a path nor a group")
+  }
+
+  @Test fun whatTheHostDoesNotKnowOnAPathIsRefused() {
+    fun path(more: String) = """{"s":[24],"p":[{"d":"M0 0","s":4278190080,$more}]}"""
+    refused(path(""""z":1"""), "has a key this host does not know ('z')")
+    val values = mapOf(
+      "n" to """"n":5""",
+      "e" to """"e":2""",
+      "c" to """"c":99""",
+      "j" to """"j":-4""",
+    )
+    for ((key, more) in values) refused(path(more), "has a value this host does not know ('$key')")
+    refused("""{"s":[24],"p":[{"d":5}]}""", "has a value this host does not know ('d')")
+    refused(path(""""w":"2""""), "has a value ('w') that is not a number")
+    assertTrue(read(path(""""e":0,"c":2,"j":2,"w":-2,"fa":77,"mi":-1""")).isOwn, "a number is a number, whatever its size")
+  }
+
+  @Test fun whatTheHostDoesNotKnowOnABrushIsRefused() {
+    val stops = "null,[0,0],[1,1]"
+    val brushes = listOf(
+      """["z"]""",
+      """["l",[1,2],$stops,77]""",
+      """["l",[1,2],$stops,0,1]""",
+      """["l",[1,2],$stops]""",
+      """["l",[1,2],null,[0,0,0],[1,1],0]""",
+      """["r",[1,2],null,null,null,4]""",
+      """["r",[1,2],null,null,null,0,0]""",
+      """["w",[1,2],null,null,0]""",
+      """["s",1,2]""",
+      """["l",["x",2],$stops,0]""",
+      """["l",[{"ref":"colorScheme.primary","q":1},2],$stops,0]""",
+      "\"x\"",
+      "9999999999",
+      """{"ref":"colorScheme.primary","q":1}""",
+    )
+    for (brush in brushes) {
+      for (key in listOf("f", "s")) refused("""{"s":[24],"p":[{"d":"M0 0","$key":$brush}]}""", "has a value this host does not know ('$key')")
+    }
+    for (brush in listOf("""["l",[1,2],$stops,3]""", """["r",[1,2],[0,1],[2,2],3,0]""", """["w",[1,2],null,null]""", """["s",1]""", "1", "\"u\"")) {
+      assertTrue(read("""{"s":[24],"p":[{"d":"M0 0","f":$brush}]}""").isOwn, brush)
+    }
+  }
+
+  @Test fun aGradientNumberThatIsNotFiniteIsRefused() {
+    val brushes = listOf(
+      """["l",[1,2],null,["NaN",0],[1,1],0]""",
+      """["l",[1,2],null,[0,-1e400],[1,1],0]""",
+      """["l",[1,2],null,[0,0],[1e39,1],0]""",
+      """["l",[1,2],null,[0,0],[1,"Infinity"],0]""",
+      """["l",[1,2],[0,"NaN"],[0,0],[1,1],0]""",
+      """["l",[1,2],[0,1e400],[0,0],[1,1],0]""",
+      """["l",[1,2],[0,null],[0,0],[1,1],0]""",
+      """["r",[1,2],null,[1e400,0],4,0]""",
+      """["r",[1,2],null,null,"NaN",0]""",
+      """["r",[1,2],null,null,-1e400,0]""",
+      """["w",[1,2],null,[0,"NaN"]]""",
+      """["l",[{"ref":"colorScheme.primary","a":1e400},2],null,[0,0],[1,1],0]""",
+    )
+    for (brush in brushes) {
+      refused("""{"s":[24],"p":[{"d":"M0 0","f":$brush}]}""", "has a gradient with a number that is not finite")
+    }
+    // Null stays infinity.
+    assertTrue(read("""{"s":[24],"p":[{"d":"M0 0","f":["r",[1,2],null,[null,null],null,0]}]}""").isOwn)
+    assertEquals(1, reported.size, "nothing new")
+  }
+
+  @Test fun theColoursOfAnIconsGradientsHaveALimit() {
+    fun gradient(colors: Int) = """{"d":"M0 0","f":["l",[${List(colors) { "1" }.joinToString(",")}],null,[0,0],[1,1],0]}"""
+    refused("""{"s":[24],"p":[${gradient(1001)}]}""", "has more than 1000 gradient colours")
+    refused("""{"s":[24],"p":[${gradient(600)},${gradient(401)}]}""", "has more than 1000 gradient colours")
+    assertTrue(read("""{"s":[24],"p":[${gradient(600)},${gradient(400)}]}""").isOwn, "at the limit")
+  }
+
+  @Test fun anIconWithoutANameIsReportedByWhatItSays() {
+    read("""{"s":[24],"p":["M10 20v-6"],"z":1}""")
+    assertTrue("with no name" in reported.single() && "[24]" in reported.single() && "M10 20v-6" in reported.single(), reported.single())
+  }
+
   @Test fun theRootOfAHostsIconIsRefusedWithTheReason() {
     val e = assertFailsWith<UnsupportedOperationException> { ImageVector("Filled.Close").root }
     assertTrue("in the host" in e.message!!, e.message)
