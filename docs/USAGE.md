@@ -1233,37 +1233,63 @@ Reference adapter for Ktor:
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
+import dev.keliver.http.bodyBytes
+import dev.keliver.http.headerPairs
+import dev.keliver.http.queryPairs
+import dev.keliver.http.responseOf
+import dev.keliver.http.servingRefusal
 
 class KtorHostHttpProvider(
     private val client: HttpClient,
     private val baseUrl: String,
 ) : HostHttpProvider {
     override suspend fun execute(request: HttpRequest): HttpResponse {
+        request.servingRefusal()?.let { why -> error("HostHttp refused: $why") }
         val rs = client.request(baseUrl + request.path) {
             method = HttpMethod.parse(request.method)
-            request.query.forEach { (k, v) -> parameter(k, v) }
-            request.headers.forEach { (k, v) -> header(k, v) }
-            request.body?.let { setBody(it) }
+            request.queryPairs().forEach { (k, v) -> parameter(k, v) }
+            request.headerPairs().forEach { (k, v) -> header(k, v) }
+            request.bodyBytes()?.let { setBody(it) }
         }
-        return HttpResponse(
+        return request.responseOf(
             status = rs.status.value,
-            body = rs.bodyAsText(),
-            headers = rs.headers.entries().associate { (k, v) -> k to v.joinToString(",") },
+            headers = rs.headers.flattenEntries(),
+            body = rs.bodyAsBytes(),
         )
     }
 }
 ```
 
-Bind it in your `TreehouseApp.Spec.bindServices`:
+The five helpers are what make the adapter serve every field of a request:
+read `queryPairs()`, `headerPairs()` and `bodyBytes()` (not `query`,
+`headers` and `body`, which hold only a part), and answer with
+`responseOf`, which gives text or bytes as the guest asked and writes the
+header names in lower case. The adapter above reads the whole answer before
+it returns; a limit on its size is yours to add (the scaffolded hosts stop at
+10 MiB).
+
+Bind it in your `TreehouseApp.Spec.bindServices`, under the name every guest
+takes it by, `HOST_HTTP_SERVICE` (`"HostHttp"`):
 
 ```kotlin
 bindWithTimeout {
     zipline.bind<HostHttpProvider>(
-        "http",
+        HOST_HTTP_SERVICE,
         retain(KtorHostHttpProvider(httpClient, "https://api.example.com")),
     )
 }
 ```
+
+and declare what it serves, so that a guest may send bytes and repeated names:
+
+```kotlin
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+override val hostFeatures = setOf(HOST_HTTP_FEATURE_2) // dev.keliver.capabilities: "keliver.hostHttp@2"
+```
+
+Without that line a guest's plain requests work as before, and a request that
+needs level 2 is refused in the guest with a message that says so. The
+scaffolded production hosts of the 0.5 line have all of this already.
 
 **Auth, retries, timeouts, base URL** stay on your `HttpClient` (Ktor's
 `install(Auth)`, `install(HttpRequestRetry)`, etc.). The `keliver-http`
@@ -1327,6 +1353,37 @@ val updated: Quote = http.putEmpty("/quotes/1/touch")
 `deleteUnit` returns nothing on success; the typed `postEmpty<Res>` and
 `putEmpty<Res>` still parse a typed response body. All three throw
 `KeliverHttpException` on non-2xx, same as the body-having variants.
+
+#### Bytes, and names that come more than once
+
+```kotlin
+// ?tag=new&tag=short: a list of pairs instead of a map
+val tagged: List<Quote> = http.get("/quotes", listOf("tag" to "new", "tag" to "short"))
+
+// An image, a PDF, a protobuf: the bytes as the server sent them
+val photo: ByteArray = http.getBytes("/photos/1")
+val saved: Photo = http.postBytes("/photos", png, contentType = "image/png")
+
+// Any method, and the answer's headers
+val answer = http.requestRaw(HttpRequest.of("PATCH", "/photos/1", body = png, wantsBytes = true))
+answer.bytes()
+answer.header("ETag")                // whatever the case; the names in `headers` are lower case
+answer.headerValues("Set-Cookie")    // each cookie, where the host hands cookies back
+```
+
+- **They need a host from 0.5.0 on** (host feature `keliver.hostHttp@2`). An
+  older host would drop these fields without a word, so the guest does not
+  send the request: it throws `HostHttpNotSentException`, whose message names
+  the field and the feature. A bundle that cannot do without them says so for
+  the whole app with `HostHttp@2` in `capabilities.txt`, and is then offered
+  only to hosts that have it; a screen that can asks
+  `KeliverHostFeatures.HOST_HTTP_2 in LocalHostFeatures.current`.
+- **A body is at most 10 MiB** (`HOST_HTTP_MAX_BODY_BYTES`), in a request and
+  in an answer. Over it the call fails; nothing is cut. Bytes cross to the
+  guest as Base64, a third larger and held in memory whole, so a big file
+  belongs in a host service that hands the guest a path or a URL.
+- A map stays the usual way: a request made with maps and text is the same as
+  before on every host.
 
 #### Error handling
 
@@ -1394,8 +1451,14 @@ class DataStoreHostStorage(
 Bind in your `Spec.bindServices`:
 
 ```kotlin
-zipline.bind<HostStorage>("storage", retain(DataStoreHostStorage(dataStore)))
+zipline.bind<HostStorage>(HOST_STORAGE_SERVICE, retain(DataStoreHostStorage(dataStore)))
 ```
+
+The scaffolded production hosts of the 0.5 line bind it already, on Android and
+iOS: a table named `keliver_storage` in the guest's own SQL database, so it is
+kept, deleted and backed up (or not) as that database is. They declare the host
+feature `keliver.hostStorage@1`; a bundle that cannot do without storage lists
+`HostStorage@1` in its `capabilities.txt`. The 0.4 line's hosts do not bind it.
 
 iOS adopters: same pattern with `NSUserDefaults.standard`. Encryption,
 migrations, and key-namespacing all stay in the host adapter — the

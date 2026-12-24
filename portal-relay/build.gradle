@@ -216,6 +216,12 @@ def hostHttpTestSource = tasks.register('hostHttpTestSource') {
           text = text.replace(block[1], block[2])
         }
       }
+      if (source.name == 'AppClientHostHttpTest.kt') {
+        // Its last test is KeliverConfig's own check (KeliverHost.kt, which needs Android): only the scaffolded host's build runs it.
+        def cut = text.indexOf('  @Test fun anAppsClientNeedsAPolicy()')
+        if (cut < 0 || text.indexOf('@Test', cut + 10) >= 0) throw new GradleException("${source.name}: anAppsClientNeedsAPolicy is not its last test")
+        text = text.substring(0, cut).stripTrailing() + '\n}\n'
+      }
       new File(out, source.name).setText(text.replace('@@PACKAGE@@', 'hostline_0_5_http'), 'UTF-8')
     }
   }

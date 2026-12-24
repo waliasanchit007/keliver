@@ -224,6 +224,14 @@ the built-in sensitive keys and `redactedKeys` first, so a recorded
 `<redacted>` value matches. Duplicate requests replay in file order within one Live
 session; only a final entry marked `reuse: true` can repeat.
 
+An entry can hold what level 2 of the HTTP service carries
+([`DEVICE_HOST.md`](DEVICE_HOST.md), "What HostHttp carries"): a request's or an
+answer's bytes as `bodyBase64` in place of the text body, and
+`repeatedQuery`/`repeatedHeaders` as `[{"name": "tag", "value": "a"}, …]`. How a
+request was written does not matter for the match: `tag` in `query` and one `tag` in
+`repeatedQuery` are the same request. An answer is given in the form the request
+asked for (bytes or text), whichever the file holds. Bodies stay within 1 MiB here.
+
 The relay validates fixture paths, sizes, expiry, forbidden auth/cookie headers,
 and sensitive query/JSON keys. A miss returns 424 and never contacts a real
 server. `GET /http-fixtures` exposes catalog metadata; `POST /http-replay` is
@@ -278,7 +286,9 @@ relay, bounds bodies and headers, and redacts before returning, hashing,
 auditing, or writing. A form body (`application/x-www-form-urlencoded`, or a
 body shaped like `k=v&…`) is never redacted, so recording refuses one whose keys
 include a sensitive one (422 `form_body_with_sensitive_key`), and a fixture file
-whose request holds one does not load.
+whose request holds one does not load. Bytes have no keys to redact either, so
+recording refuses a request that sends or asks for them (422 `bytes_not_recorded`):
+write such an entry by hand, with a sample file's Base64.
 
 The result stays under `<httpFixturesDir>/.candidates/`. Inspect it carefully,
 then copy it to `<httpFixturesDir>/<fixture-set>.json` as an ordinary reviewed

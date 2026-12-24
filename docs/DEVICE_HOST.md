@@ -835,8 +835,8 @@ carry `constraints`:
   its `NAME`, `VERSION` and `SHAPE`, and a `bind` that calls the generated
   `bind` (on iOS with your callbacks and `scope.main`). A bad list (a name a
   bundle could not name, a version outside 1..999999999, a shape that is not
-  16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp`, or a name
-  starting with `Keliver`, which the host keeps for its own services such as
+  16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp` (on the 0.5
+  line `storage` too), or a name starting with `Keliver`, which the host keeps for its own services such as
   a debug build's `KeliverTrace`) is refused when it is set. In an embedded Android host
   (`--embed`), Zipline is the library's own dependency: your module will reach
   `scope.zipline`'s type through the contract module, which depends on Zipline
@@ -1401,6 +1401,42 @@ lines, when the screen also has a keyboard, are
 `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`
 (without `imePadding()` the keyboard covers the content; the 0.4 root padded for it). Without either, the screen's top and bottom sit under the system bars. An embedded module follows its app's own
 activity: the app decides whether it is edge to edge.
+
+### What HostHttp carries
+
+A guest's request travels to the host as one `HttpRequest` and the answer comes back as one `HttpResponse`. What a host can carry has a
+**level**, declared as a host feature:
+
+| Level | Declared as | What it adds | Hosts |
+|---|---|---|---|
+| 1 | nothing (every host) | method, path, one value per query name and header, a text body, a text answer | all |
+| 2 | `keliver.hostHttp@2` | a body in bytes, an answer in bytes, a query name or a header that comes more than once, each `Set-Cookie` of an answer | the 0.5 line |
+
+- **Nothing is dropped silently.** An older host would ignore a field it does not know, so the guest asks before it sends: a level 2
+  request to a host that does not declare `keliver.hostHttp@2` is not sent, and the call throws `HostHttpNotSentException` with what the
+  request needs and which feature is missing. A request says its own level too, and a 0.5 host refuses one above its own ("HostHttp
+  refused: …"). A request that uses nothing of level 2 is written exactly as before.
+- **Adding a field later is a new level**: a new feature name, a new `HOST_HTTP_LEVEL`, and the hosts that serve it. `HostHttpLevelsTest`
+  (and `SqlLevelsTest`, for the SQL service) fails when a field is added without one.
+- **Size: 10 MiB each way** (`HOST_HTTP_MAX_BODY_BYTES`), counted in the body's bytes. A larger request is refused before it is sent, a
+  larger answer fails as soon as it passes the limit (`the answer is larger than … bytes`) and is not kept in memory; nothing is cut.
+  Your host may pass a lower `maxBodyBytes` to `OkHttpHostHttp` or `NSURLSessionHostHttp`, never a higher one. The 0.4 line's hosts have no limit.
+- **Header names of an answer are in lower case on both platforms** (`HttpResponse.header("ETag")` finds one in any case). A header the
+  server sent several times is one value joined with ", "; cookies cannot be split again after that, so each `Set-Cookie` is kept as
+  well (`headerValues("Set-Cookie")`), when the host hands cookies back at all (`RequestPolicy`, below).
+- **A text answer** is read in the charset its `Content-Type` names on Android, and as UTF-8 on iOS. Ask for bytes when it matters.
+- **The policy sees no difference**: `RequestPolicy`, the dropped headers and the credentials rules hold for repeated headers and for
+  bytes as for the rest. A prefetched answer (`KeliverPrefetch`) is text, so a level 2 request never takes one.
+- **The name** is `HOST_HTTP_SERVICE` (`"HostHttp"`, `dev.keliver.http`) in the hosts, in guests and in your own host.
+
+### Storage for guests (the 0.5 line's hosts)
+
+The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_STORAGE_SERVICE` (`"storage"`), and declare
+`keliver.hostStorage@1`: a guest writes `KeliverStorage(zipline.take<HostStorage>(HOST_STORAGE_SERVICE))` and has key-value storage, with no host
+code to add. It is one table, `keliver_storage`, in the guest's own SQL database (`HostSqlDriver`), on purpose: there is no second
+file, so **whatever holds for that database holds for storage**, its place, its deletion and whether it is in the phone's backup. A guest's
+own SQL can read that table; do not create one of the same name. A value is stored as plain text: encrypt what must not be readable on the
+device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
 
 ## 3. Your own production iOS host
 
