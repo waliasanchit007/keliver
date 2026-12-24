@@ -1481,6 +1481,31 @@ The 10-row window, the viewport-sized first window and press were not part of th
 `./gradlew -Pkeliver.guestProfile :keliver-compose-bench:profileQuickJs
 "-PprofileArgs=serial=plain+0+1,warmup=8,iterations=40,replays=500,label=run" -PprofileOut=<dir>`.
 
+## The modifier chain's cost (2026-12-25)
+
+Every generated widget calls `rememberModifierEvents` for its modifier chain. The function had grown to 6 slot-table groups,
+5 walks over the chain and a snapshot read per widget, also for a chain that holds no event. It was most of what the core
+group cost more than the prototype's. An ordinary widget now pays 1 group, 1 walk and no read (`ModifierEventsCostTest`):
+
+- **One walk.** `chainContents` sorts the elements by type. A chain that holds nothing for the composition leaves the function
+  before the first block that takes a group.
+- **One watcher.** The read is of the composition's channels (`LocalFocusManager`, the platform locals). One widget per
+  composition makes it; design §45.8 says what happens when that widget leaves.
+
+Zipline's QuickJS on the Mac, 5 interleaved rounds of 30 iterations, a fresh engine each, medians of the thread's CPU time in
+ms. The prototype column is the same bench built on the prototype's group.
+
+| Step | before | one walk | and one watcher | change | prototype | gap before | gap left |
+|---|---|---|---|---|---|---|---|
+| open | 15.31 | 13.12 | 12.19 | −20% | 10.65 | 4.66 | 1.54 |
+| back | 59.27 | 52.39 | 49.39 | −17% | 43.45 | 15.82 | 5.94 |
+| first | 73.27 | 63.77 | 61.30 | −16% | 46.81 | 26.46 | 14.49 |
+| heavy open | 48.98 | 42.38 | 38.21 | −22% | 34.86 | 14.12 | 3.35 |
+| back from heavy | 61.08 | 54.23 | 49.00 | −20% | 44.23 | 16.85 | 4.77 |
+
+The three core builds sent the same batches (hash and bytes) for the first screen, the first open and the first back, on both
+details. Not measured: a phone. The bench tool (`compareBundles`, `-PbenchGroup`) is on the branch `spike/core-cost`.
+
 ## How to rerun it
 
 ```
