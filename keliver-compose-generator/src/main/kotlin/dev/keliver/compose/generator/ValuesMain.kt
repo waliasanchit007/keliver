@@ -65,6 +65,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
     }.orEmpty(),
     widgetAliases = strings("widgetAliases"),
     widgetAliasSkip = strings("widgetAliasSkip").toSet(),
+    notImplementable = o["notImplementable"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
   )
 }
 

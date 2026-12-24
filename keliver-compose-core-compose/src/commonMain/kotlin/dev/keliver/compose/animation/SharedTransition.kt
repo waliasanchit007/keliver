@@ -50,7 +50,7 @@ import kotlin.math.floor
   level = RequiresOptIn.Level.ERROR,
   message = "Keliver: a guest cannot implement SharedContentConfig, OverlayClip or PlaceholderSize: Compose calls them while it " +
     "lays out or draws a shared element (K13), and the guest answers a message later. Enable or disable an element by adding the " +
-    "modifier or not from guest state, clip with OverlayClip(shape) and size with PlaceholderSize.ContentSize or " +
+    "modifier or not from guest state, leave clipInOverlayDuringTransition out and size with PlaceholderSize.ContentSize or " +
     "PlaceholderSize.AnimatedSize. (docs/COMPOSE_GENERATOR_DESIGN.md §42.3)",
 )
 @Retention(AnnotationRetention.BINARY)
@@ -115,7 +115,7 @@ public interface SharedTransitionScope {
       get() = throw UnsupportedOperationException()
 
     @Deprecated(
-      "Keliver: `clipPathInOverlay` is a host Path the guest cannot read (design §42.3). Clip with OverlayClip(shape).",
+      "Keliver: `clipPathInOverlay` is a host Path the guest cannot read (design §42.3). Clip the element itself with Modifier.clip(shape).",
       level = DeprecationLevel.ERROR,
     )
     @dev.keliver.compose.KeliverErrorStub
@@ -177,7 +177,7 @@ public interface SharedTransitionScope {
   public fun rememberSharedContentState(key: Any, config: SharedContentConfig): SharedContentState = throw UnsupportedOperationException()
 
   @Deprecated(
-    "Keliver: `sharedBounds` is built in MS4-48 slice 2. Use sharedElement for an element that keeps its content (design §42).",
+    "Keliver: `sharedBounds` is not in the guest yet. Use sharedElement for an element that keeps its content (design §42).",
     level = DeprecationLevel.ERROR,
   )
   @dev.keliver.compose.KeliverErrorStub
@@ -185,26 +185,27 @@ public interface SharedTransitionScope {
     throw UnsupportedOperationException()
 
   @Deprecated(
-    "Keliver: `sharedElementWithCallerManagedVisibility` is built in MS4-48 slice 2 (design §42).",
+    "Keliver: `sharedElementWithCallerManagedVisibility` is not in the guest yet. Use sharedElement inside AnimatedVisibility or " +
+      "AnimatedContent, whose scope says when the element is visible (design §42).",
     level = DeprecationLevel.ERROR,
   )
   @dev.keliver.compose.KeliverErrorStub
   public fun Modifier.sharedElementWithCallerManagedVisibility(sharedContentState: Any?, visible: Any?, boundsTransform: Any? = null, placeholderSize: Any? = null, renderInOverlayDuringTransition: Any? = null, zIndexInOverlay: Any? = null, clipInOverlayDuringTransition: Any? = null): Modifier =
     throw UnsupportedOperationException()
 
-  @Deprecated("Keliver: `skipToLookaheadSize` is built in MS4-48 slice 2 (design §42).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `skipToLookaheadSize` is not in the guest yet. Leave it out (design §42).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun Modifier.skipToLookaheadSize(enabled: Any? = null): Modifier = throw UnsupportedOperationException()
 
-  @Deprecated("Keliver: `skipToLookaheadPosition` is built in MS4-48 slice 2 (design §42).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `skipToLookaheadPosition` is not in the guest yet. Leave it out (design §42).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun Modifier.skipToLookaheadPosition(enabled: Any? = null): Modifier = throw UnsupportedOperationException()
 
-  @Deprecated("Keliver: `renderInSharedTransitionScopeOverlay` is built in MS4-48 slice 2 (design §42).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `renderInSharedTransitionScopeOverlay` is not in the guest yet. Leave it out (design §42).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay: Any? = null, renderInOverlay: Any? = null): Modifier = throw UnsupportedOperationException()
 
-  @Deprecated("Keliver: `OverlayClip(shape)` is built in MS4-48 slice 2 (design §42).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `OverlayClip(shape)` is not in the guest yet. Leave clipInOverlayDuringTransition out (design §42).", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   @Suppress("ktlint:standard:function-naming")
   public fun OverlayClip(clipShape: Any?): Nothing = throw UnsupportedOperationException()
@@ -288,7 +289,7 @@ internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTra
     if (boundsTransform !== SharedTransitionDefaults.BoundsTransform) {
       return this.then(
         refused(
-          "Keliver: Modifier.sharedElement was given a boundsTransform of its own, which arrives in MS4-48 slice 2. It was left " +
+          "Keliver: Modifier.sharedElement was given a boundsTransform of its own, which does not cross to the host yet. It was left " +
             "out, so the element is not shared. Leave it out for Compose's default. (docs/COMPOSE_GENERATOR_DESIGN.md §42.3)",
         ),
       )
@@ -297,8 +298,8 @@ internal class SharedTransitionScopeImpl(private val sends: Boolean) : SharedTra
       return this.then(
         refused(
           "Keliver: Modifier.sharedElement was given a clipInOverlayDuringTransition the guest implemented, which cannot work: " +
-            "Compose calls it while it draws (K13). It was left out, so the element is not shared. Use OverlayClip(shape) " +
-            "(MS4-48 slice 2). (docs/COMPOSE_GENERATOR_DESIGN.md §42.3)",
+            "Compose calls it while it draws (K13). It was left out, so the element is not shared. Leave it out for " +
+            "Compose's default. (docs/COMPOSE_GENERATOR_DESIGN.md §42.3)",
         ),
       )
     }

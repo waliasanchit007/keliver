@@ -173,6 +173,65 @@ class SlotStubMessageTest {
     assertTrue("Transition.AnimatedContent" in text && "§36" in text, text)
   }
 
+  /** A guest cannot implement `VisualTransformation`, as a class or as a lambda: both say to format the text in onValueChange. */
+  @Test fun aVisualTransformationOfTheScreensOwnSaysToFormatInOnValueChange() {
+    val (okCode, okText) = compile(
+      """
+      import dev.keliver.compose.ui.text.input.PasswordVisualTransformation
+      import dev.keliver.compose.ui.text.input.VisualTransformation
+      fun good(hidden: Boolean): VisualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.OK, okCode, okText)
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.ui.text.AnnotatedString
+      import dev.keliver.compose.ui.text.input.VisualTransformation
+      class Phone : VisualTransformation
+      val phone = object : VisualTransformation { }
+      val card = VisualTransformation { text -> AnnotatedString(text.text) }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    for (line in 3..5) {
+      assertTrue(text.lines().any { "Snippet.kt:$line:" in it && "Format the text in onValueChange" in it }, "line $line: $text")
+    }
+  }
+
+  /** The guest's `rememberSwipeToDismissBoxState(initialValue)` hides no stub: each argument it lacks reaches the message. */
+  @Test fun swipeToDismissArgumentsTheGuestLacksReachTheMessage() {
+    val (okCode, okText) = compile(
+      """
+      import dev.keliver.compose.material3.SwipeToDismissBoxValue
+      import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
+      import androidx.compose.runtime.Composable
+      @Composable fun good() {
+        rememberSwipeToDismissBoxState()
+        rememberSwipeToDismissBoxState(SwipeToDismissBoxValue.Settled)
+        rememberSwipeToDismissBoxState(initialValue = SwipeToDismissBoxValue.Settled)
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.OK, okCode, okText)
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.material3.SwipeToDismissBoxValue
+      import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
+      import androidx.compose.runtime.Composable
+      @Composable fun bad() {
+        rememberSwipeToDismissBoxState(confirmValueChange = { true })
+        rememberSwipeToDismissBoxState(positionalThreshold = { it / 2 })
+        rememberSwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, { true })
+        rememberSwipeToDismissBoxState(initialValue = SwipeToDismissBoxValue.Settled, confirmValueChange = { true })
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    for (line in 5..8) {
+      assertTrue(text.lines().any { "Snippet.kt:$line:" in it && "onDismiss = { value" in it }, "line $line: $text")
+    }
+  }
+
   /**
    * Maintainer ruling on #351: an `innerPadding` handle that reaches the host where it has no padding for it
    * (stale, or out of its slot) never crashes the host: it is reported once and draws zero padding.
