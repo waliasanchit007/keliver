@@ -88,6 +88,11 @@ class UnknownFormTest {
     }
     assertEquals("""{"s":"success","w":60,"h":40}""", Json.encodeToString(ImageStateWire.Codec, ImageStateWire("success", 60, 40)))
     assertEquals(ImageStateWire("success", 60, 40), state("""{"s":"success","w":60,"h":40,"from":"disk"}"""))
+    // The number of its request, which a host built before the number leaves out.
+    val numbered = ImageStateWire("error", message = "HTTP 404", request = 3)
+    assertEquals("""{"s":"error","m":"HTTP 404","r":3}""", Json.encodeToString(ImageStateWire.Codec, numbered))
+    assertEquals(numbered, state("""{"s":"error","m":"HTTP 404","r":3}"""))
+    assertEquals(null, state("""{"s":"loading"}""").request)
     assertEquals(emptyList(), reported)
     assertEquals(ImageStateWire.UNKNOWN, state("""{"s":"warming"}""").state)
     assertEquals(ImageStateWire.UNKNOWN, state("""[1]""").state)

@@ -97,13 +97,18 @@ class BasedGroupTest {
   @Test fun coilsStatesCrossAsTheirWireAndHaveNoPlaceholder() {
     val coil = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()
     assertFalse("class AsyncImagePainter" in coil, "the guest's own AsyncImagePainter is written by hand")
-    val success = "if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>()?.let(onSuccess) })"
+    val success = "if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>(request_model)?.let(onSuccess) })"
     assertTrue("    onSuccess = $success,\n" in coil, coil)
     assertTrue("    onState = if (onState == null) null else (" in coil, coil)
     val schema = File("../keliver-compose-coil-schema/src/main/kotlin/dev/keliver/compose/coil/Generated.kt").readText()
     assertTrue("val onSuccess: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?" in schema, schema)
     val host = File("../keliver-compose-coil-composeui/src/commonMain/kotlin/dev/keliver/compose/coil/composeui/Generated.kt").readText()
-    assertTrue("{ a: coil3.compose.AsyncImagePainter.State.Success -> send(a.toWire()) }" in host, host)
+    assertTrue("{ a: coil3.compose.AsyncImagePainter.State.Success -> modelReports.send(a, send) }" in host, host)
+    // The number of the model's request: sent only for a handler, never stored in a frame, and null from a bundle built before it.
+    assertTrue("    modelRequest = if (onState == null) null else request_model,\n" in coil, coil)
+    assertTrue("    modelRequest = if (onLoading == null && onSuccess == null && onError == null) null else request_model,\n" in coil, coil)
+    assertEquals(2, Regex("@Property\\(\\d+\\) @NeverCached val modelRequest: kotlin.Int\\? = null,").findAll(schema).count(), schema)
+    assertTrue("val modelReports = rememberReports(model, p_modelRequest)" in host, host)
     // The canvas has no state to give them, and still draws the image.
     val canvas = File("../portal-compose-render/src/commonMain/kotlin/dev/keliver/portal/compose/render/GeneratedEditorRender_Coil.kt").readText()
     assertTrue("\"dev.keliver.coil3.compose.AsyncImage#2\" -> {" in canvas && "onSuccess" !in canvas && "K11 event" !in canvas, canvas)

@@ -117,6 +117,9 @@ val lockJson = Json {
 /** The tag reserved on every generated widget for the modifier-event channel (§8). */
 const val MODIFIER_EVENT_TAG = 1000
 
+/** The synthetic property that numbers a model's requests (`model.request`, §50): null, its default, when nobody asked for the states. */
+const val REQUEST_SUFFIX = ".request"
+
 class LockBuilder(
   private val old: Lock,
   /**
@@ -260,8 +263,10 @@ class LockBuilder(
       val newSynthetic = synthetic.filter { it !in existing.params }
       // A synthetic counter (`content.before`, `value.answered`, a report or event) an existing entry gains later: an older bundle
       // never sends it, and the schema declares it without a default (U67, the synthetic half). Refused here.
-      if (newSynthetic.isNotEmpty()) {
-        lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${newSynthetic.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
+      // (But for the one the schema gives a default, `null`: [REQUEST_SUFFIX].)
+      val counters = newSynthetic.filterNot { it.endsWith(REQUEST_SUFFIX) }
+      if (counters.isNotEmpty()) {
+        lateSynthetic += "${if (isWidget) "widget" else "modifier"} ${decl.key} (${existing.name}) synthetic ${counters.joinToString()}: a bookkeeping counter an existing entry gains later is one an older bundle never sends; the host's property has no default for it (a new overload is a new key)"
       }
       val params = existing.params + newSynthetic.associateWith { next++ }
       // A lock from before wire tracking: the entry's current wire shape is the one it was created with.

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
@@ -241,6 +243,9 @@ class CoilSameSourceTest {
   /** What an event looks like on its way to the guest: a test of a newer host changes it. */
   private var onTheWire: (String) -> String = { it }
 
+  /** The host's events that have not arrived yet; null when each arrives at once. */
+  private var held: MutableList<String>? = null
+
   @OptIn(KeliverGeneratedApi::class)
   @Test
   fun aStateOfANewerHostIsReportedAndCallsNoHandler() {
@@ -259,6 +264,130 @@ class CoilSameSourceTest {
       assertTrue(reports.any { "ImageStateWire" in it }, "said: $reports")
     } finally {
       WireMismatches.sink = before
+    }
+  }
+
+  // A model that changes in place while states of the one before are on their way (each model but IMAGE_MODEL fails, naming itself).
+
+  /** A screen of one image whose model the test changes: what its callbacks were given, and when the messages of the host arrive. */
+  private inner class OneImage(private val test: ComposeUiTest, first: String, private val guest: @Composable (String, MutableList<String>) -> Unit) {
+    private var model by mutableStateOf(first)
+    private val log = mutableListOf<String>()
+    private val host = guestOnHost { guest(model, log) }
+
+    init {
+      held = mutableListOf()
+      test.mainClock.autoAdvance = false
+      test.setContent { host.root.Render(null) }
+    }
+
+    /** The guest composes [next] and its changes reach the host, which has not drawn yet. */
+    fun change(next: String) {
+      model = next
+      Snapshot.sendApplyNotifications()
+      host.pump(test.mainClock.currentTime * 1_000_000)
+    }
+
+    /** The host draws, and its image loads or fails. */
+    fun draw() = repeat(SETTLE) {
+      test.mainClock.advanceTimeByFrame()
+      test.waitForIdle()
+    }
+
+    /** The host's messages arrive; what the callbacks were given of them. */
+    fun arrive(): List<String> {
+      val messages = held.orEmpty().toList()
+      held?.clear()
+      messages.forEach { host.arrive(it) }
+      return log.toList().also { log.clear() }
+    }
+
+    fun close() = host.close()
+  }
+
+  private fun oneImage(first: String, guest: @Composable (String, MutableList<String>) -> Unit, block: OneImage.() -> Unit) = runComposeUiTest {
+    val image = OneImage(this, first, guest)
+    try {
+      image.block()
+    } finally {
+      held = null
+      image.close()
+    }
+  }
+
+  private fun withEachKindOfHandler(test: (guest: @Composable (String, MutableList<String>) -> Unit) -> Unit) {
+    test { m, log -> GuestCallbacks(m, log) }
+    test { m, log -> GuestOnState(m, log) }
+  }
+
+  private fun List<String>.kinds() = filter { it != "empty" }.map { it.substringBefore(' ') }
+
+  @Test fun aLateStateOfTheModelBeforeIsNotGivenToTheNewOnes() = withEachKindOfHandler { guest ->
+    oneImage(MISSING_MODEL, guest) {
+      draw()
+      change(IMAGE_MODEL)
+      assertEquals(emptyList(), arrive(), "the error is the old model's")
+      draw()
+      assertEquals(listOf("loading", "success"), arrive().kinds())
+    }
+  }
+
+  @Test fun aModelThatChangesTwiceQuicklyGetsTheLastOnesStatesOnly() = withEachKindOfHandler { guest ->
+    oneImage(MISSING_MODEL, guest) {
+      draw()
+      change("fake://other")
+      change(IMAGE_MODEL)
+      assertEquals(emptyList(), arrive())
+      draw()
+      assertEquals(listOf("loading", "success"), arrive().kinds())
+      // The one between was drawn, and its states were on their way.
+      change("fake://other")
+      draw()
+      change(MISSING_MODEL)
+      draw()
+      val states = arrive()
+      assertEquals(listOf("loading", "error"), states.kinds())
+      assertTrue("not $MISSING_MODEL" in states.last(), states.last())
+    }
+  }
+
+  @Test fun aModelThatComesBackGetsTheStatesOfItsNewRequestOnly() = withEachKindOfHandler { guest ->
+    oneImage(IMAGE_MODEL, guest) {
+      draw()
+      change(MISSING_MODEL)
+      draw()
+      change(IMAGE_MODEL)
+      assertEquals(emptyList(), arrive(), "neither the first request's nor the second's")
+      draw()
+      assertEquals(listOf("loading", "success"), arrive().kinds())
+    }
+  }
+
+  /** The host draws after both changes: its image never stopped being the first, so Coil has nothing new to say, and the guest is waiting. */
+  @Test fun aModelThatComesBackBeforeTheHostDrewIsToldItsStatesAgain() = withEachKindOfHandler { guest ->
+    oneImage(IMAGE_MODEL, guest) {
+      draw()
+      assertEquals(listOf("loading", "success"), arrive().kinds())
+      val requests = FakeImages.requests.size
+      change(MISSING_MODEL)
+      change(IMAGE_MODEL)
+      draw()
+      assertEquals(listOf("loading", "success"), arrive().kinds())
+      assertEquals(requests, FakeImages.requests.size, "the image was not asked for again")
+      draw()
+      assertEquals(emptyList(), arrive(), "once")
+    }
+  }
+
+  /** A host built before the number sends states without one: each is given to the handler, as before. */
+  @Test fun aStateWithoutANumberIsGivenAsBefore() = withEachKindOfHandler { guest ->
+    onTheWire = { it.replace(Regex(",\"r\":[0-9]+"), "") }
+    oneImage(MISSING_MODEL, guest) {
+      draw()
+      assertEquals(listOf("loading", "error"), arrive().kinds())
+      change(IMAGE_MODEL)
+      draw()
+      assertEquals(listOf("loading", "success"), arrive().kinds())
     }
   }
 
@@ -348,7 +477,7 @@ class CoilSameSourceTest {
     return colours
   }
 
-  private class GuestOnHost(val root: ScopedChildren, private val guestAdapter: DefaultGuestProtocolAdapter, private val hostAdapter: HostProtocolAdapter<@Composable (Modifier) -> Unit>, private val protocol: KeliverComposeHostProtocol, private val clock: BroadcastFrameClock, val events: () -> Int, private val close: () -> Unit) {
+  private class GuestOnHost(val root: ScopedChildren, private val guestAdapter: DefaultGuestProtocolAdapter, private val hostAdapter: HostProtocolAdapter<@Composable (Modifier) -> Unit>, private val protocol: KeliverComposeHostProtocol, private val clock: BroadcastFrameClock, val events: () -> Int, val arrive: (String) -> Unit, private val close: () -> Unit) {
     fun pump(frameTimeNanos: Long = 0L) {
       clock.sendFrame(frameTimeNanos)
       val changes = guestAdapter.takeChanges()
@@ -380,6 +509,7 @@ class CoilSameSourceTest {
     )
     val root = ScopedChildren()
     var events = 0
+    val arrive: (String) -> Unit = { text -> guestAdapter.sendEvent(Json.decodeFromString(Event.serializer(), onTheWire(text))) }
     val protocol = KeliverComposeHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
     val hostAdapter = HostProtocolAdapter(
       guestVersion = guestRedwoodVersion,
@@ -400,12 +530,13 @@ class CoilSameSourceTest {
       ),
       eventSink = { event ->
         events++
-        guestAdapter.sendEvent(Json.decodeFromString(Event.serializer(), onTheWire(Json.encodeToString(Event.serializer(), event.toProtocol()))))
+        val text = Json.encodeToString(Event.serializer(), event.toProtocol())
+        held?.add(text) ?: arrive(text)
       },
       leakDetector = LeakDetector.none(),
     )
     composition.setContent(content)
-    return GuestOnHost(root, guestAdapter, hostAdapter, protocol, clock, { events }) {
+    return GuestOnHost(root, guestAdapter, hostAdapter, protocol, clock, { events }, arrive) {
       composition.cancel()
       scope.cancel()
     }.also { it.pump() }

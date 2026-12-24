@@ -410,12 +410,24 @@ fun wireNames(params: List<Classified>): List<String> =
   params.filter { it.kind == ParamKind.VALUE || it.kind == ParamKind.EVENT || it.kind == ParamKind.SLOT || it.kind == ParamKind.LAZY }
     .map { it.param.name }
 
+/**
+ * §50: the parameter whose loading the declaration's events report ([TypeMap.eventValues]: an image's `model`), or null. The guest numbers
+ * its requests (`model.request`), and an event carries the number back: one of an earlier model is dropped.
+ */
+fun requestParam(params: List<Classified>): Classified? =
+  params.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL }?.takeIf { params.any(::isEventValue) }
+
+/** Whether the parameter is an event that carries a library's value ([TypeMap.eventValues]). */
+fun isEventValue(c: Classified): Boolean =
+  c.kind == ParamKind.EVENT && c.param.type.functionParams.singleOrNull()?.let { it.fq in TypeMap.eventValues } == true
+
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
 fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = params.filter { it.kind == ParamKind.LAZY }
   .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
   // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
   listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
+  listOfNotNull(requestParam(params)?.let { it.param.name + REQUEST_SUFFIX }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
   // MS4-17d: IME-action handlers (design §30): the event the host's action comes back by.

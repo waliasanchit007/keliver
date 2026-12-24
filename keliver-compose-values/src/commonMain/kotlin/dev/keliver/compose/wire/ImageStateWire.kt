@@ -30,7 +30,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * (docs/COMPOSE_GENERATOR_DESIGN.md §50): what a guest can use of Coil's `AsyncImagePainter.State`. It crosses only when the
  * screen passes `onState`, `onLoading`, `onSuccess` or `onError`.
  *
- * Wire: `{"s":"loading"}`, `{"s":"success","w":60,"h":40}` (the image's own size in pixels), `{"s":"error","m":"HTTP 404"}`, `{"s":"empty"}`.
+ * Wire: `{"s":"loading","r":1}`, `{"s":"success","w":60,"h":40,"r":1}` (the image's own size in pixels),
+ * `{"s":"error","m":"HTTP 404","r":1}`, `{"s":"empty","r":1}`. `r` is the number the guest sent with the model (`modelRequest`): the
+ * guest drops a state of an earlier request, and takes one without a number, which an older host sends.
  * A key this side does not know is ignored; a state it does not know is [UNKNOWN], reported, and calls no handler.
  */
 @Immutable
@@ -42,11 +44,18 @@ public class ImageStateWire(
   public val height: Int = 0,
   /** Why an image failed, in the host's words. */
   public val message: String? = null,
+  /** Which of the guest's requests this is a state of; null when the guest gave it no number. */
+  public val request: Int? = null,
 ) {
   override fun equals(other: Any?): Boolean =
-    other is ImageStateWire && other.state == state && other.width == width && other.height == height && other.message == message
+    other is ImageStateWire &&
+      other.state == state &&
+      other.width == width &&
+      other.height == height &&
+      other.message == message &&
+      other.request == request
 
-  override fun hashCode(): Int = 31 * (31 * (31 * state.hashCode() + width) + height) + message.hashCode()
+  override fun hashCode(): Int = 31 * (31 * (31 * (31 * state.hashCode() + width) + height) + message.hashCode()) + request.hashCode()
   override fun toString(): String = "ImageStateWire(${Codec.toJson(this)})"
 
   public companion object {
@@ -70,6 +79,7 @@ public class ImageStateWire(
         put("h", JsonPrimitive(value.height))
       }
       value.message?.let { put("m", JsonPrimitive(it)) }
+      value.request?.let { put("r", JsonPrimitive(it)) }
     }
 
     override fun fromJson(json: JsonElement): ImageStateWire {
@@ -81,6 +91,7 @@ public class ImageStateWire(
         width = o["w"]?.jsonPrimitive?.int ?: 0,
         height = o["h"]?.jsonPrimitive?.int ?: 0,
         message = o["m"]?.jsonPrimitive?.contentOrNull,
+        request = o["r"]?.jsonPrimitive?.int,
       )
     }
   }
