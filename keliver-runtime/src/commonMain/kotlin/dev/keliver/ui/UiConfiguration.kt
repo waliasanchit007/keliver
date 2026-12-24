@@ -77,6 +77,25 @@ public class UiConfiguration(
    * default size, and a guest built before it never reads it.
    */
   public val fontScale: Double = 1.0,
+  /**
+   * The device's languages as BCP 47 tags (`hi-IN`), the preferred one first: what the guest's `Locale.current`,
+   * `LocaleList.current` and `LocalLocale.current` read. Empty from a host that does not send them (one built before this
+   * field): the guest then reads the undetermined language `und`.
+   */
+  public val languageTags: List<String> = emptyList(),
+  /**
+   * The device's 12 or 24-hour setting: true for 24 hours. Null when the host does not know it (a host built before this
+   * field, a desktop, a browser). Compose has no common name for it, so a guest reads it here:
+   * `UiConfiguration.current.is24Hour`.
+   */
+  public val is24Hour: Boolean? = null,
+  /**
+   * The host's `MotionDurationScale` (Android's "animator duration scale" and "remove animations" settings): what the
+   * duration of an animation is multiplied by. The guest's own `Animatable` runs at it, as Compose's does: 0 ends an animation
+   * at its first frame. The animations the host runs (`animate*AsState`, transitions) follow the setting themselves. 1, the
+   * normal speed, from a host that does not send it.
+   */
+  public val motionDurationScale: Double = 1.0,
 ) {
   public fun copy(
     darkMode: Boolean = this.darkMode,
@@ -87,6 +106,9 @@ public class UiConfiguration(
     layoutDirection: LayoutDirection = this.layoutDirection,
     theme: ThemeSnapshot? = this.theme,
     fontScale: Double = this.fontScale,
+    languageTags: List<String> = this.languageTags,
+    is24Hour: Boolean? = this.is24Hour,
+    motionDurationScale: Double = this.motionDurationScale,
   ): UiConfiguration = UiConfiguration(
     darkMode = darkMode,
     safeAreaInsets = safeAreaInsets,
@@ -96,10 +118,13 @@ public class UiConfiguration(
     layoutDirection = layoutDirection,
     theme = theme,
     fontScale = fontScale,
+    languageTags = languageTags,
+    is24Hour = is24Hour,
+    motionDurationScale = motionDurationScale,
   )
 
   /**
-   * The constructor of 0.4.1, before [theme] and [fontScale] existed. Hidden from source, kept in the binary so that a host
+   * The constructor of 0.4.1, before [theme] and the fields after it existed. Hidden from source, kept in the binary so that a host
    * compiled against 0.4.1 still links.
    */
   @Deprecated("Binary compatibility with 0.4.1; use the constructor with theme.", level = DeprecationLevel.HIDDEN)
@@ -110,9 +135,9 @@ public class UiConfiguration(
     viewportSize: Size? = null,
     density: Double = 1.0,
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
-  ) : this(darkMode, safeAreaInsets, viewInsets, viewportSize, density, layoutDirection, null, 1.0)
+  ) : this(darkMode, safeAreaInsets, viewInsets, viewportSize, density, layoutDirection, null, 1.0, emptyList(), null, 1.0)
 
-  /** `copy` of 0.4.1, before [theme] and [fontScale] existed: hidden from source, kept in the binary. */
+  /** `copy` of 0.4.1, before [theme] and the fields after it existed: hidden from source, kept in the binary. */
   @Deprecated("Binary compatibility with 0.4.1; use copy with theme.", level = DeprecationLevel.HIDDEN)
   public fun copy(
     darkMode: Boolean = this.darkMode,
@@ -130,6 +155,9 @@ public class UiConfiguration(
     layoutDirection = layoutDirection,
     theme = theme,
     fontScale = fontScale,
+    languageTags = languageTags,
+    is24Hour = is24Hour,
+    motionDurationScale = motionDurationScale,
   )
 
   public companion object

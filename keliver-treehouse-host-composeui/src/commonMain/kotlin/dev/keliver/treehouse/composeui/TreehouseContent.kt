@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.composeui.deviceSettings
 import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
@@ -232,6 +233,7 @@ private fun <A : AppService> GatedTreehouseContent(
 
   var viewportSize: Size? by remember { mutableStateOf(null) }
   val density = LocalDensity.current
+  val settings = deviceSettings()
   val uiConfiguration = UiConfiguration(
     darkMode = isSystemInDarkTheme(),
     safeAreaInsets = safeAreaInsets(),
@@ -244,6 +246,9 @@ private fun <A : AppService> GatedTreehouseContent(
     },
     theme = LocalThemeSnapshot.current,
     fontScale = density.fontScale.toDouble(),
+    languageTags = settings.languageTags,
+    is24Hour = settings.is24Hour,
+    motionDurationScale = settings.motionDurationScale,
   )
   // Read through updated state, not a key: a host that builds its tap inline (a new object when its
   // `live` lambda recomposes at the swap) must not unbind and rebind the content, which would restart the guest.

@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.hostMotionDurationScale
 import dev.keliver.compose.ui.unit.Dp
 import kotlin.math.cos
 import kotlin.math.exp
@@ -33,8 +35,9 @@ import kotlinx.coroutines.coroutineScope
  * B-e): `Animatable.animateTo` in a `LaunchedEffect` runs in the guest, on the frame clock the host
  * drives (`withFrameNanos`), and each frame's value is a new property or modifier value: one
  * change crosses the bridge per frame while it runs. Written by hand: tween (with the mirrored
- * easings), spring (the same closed form as Compose's SpringSimulation) and snap. Not mirrored:
- * decay, bounds, `animateDecay`, `MotionDurationScale`.
+ * easings), spring (the same closed form as Compose's SpringSimulation) and snap. It runs at the
+ * host's `MotionDurationScale` (design §47), as Compose's: 0 (the user turned animations off) ends it
+ * at its first frame. Not mirrored: decay, bounds, `animateDecay`.
  */
 
 /** The guest mirror of `androidx.compose.animation.core.AnimationVector`. */
@@ -147,6 +150,7 @@ public class Animatable<T, V : AnimationVector>(
     running?.cancel()
   }
 
+  @OptIn(RedwoodCodegenApi::class)
   public suspend fun animateTo(
     targetValue: T,
     animationSpec: AnimationSpec<T> = defaultSpringSpec,
@@ -168,8 +172,13 @@ public class Animatable<T, V : AnimationVector>(
       while (true) {
         val done = withFrameNanos { now ->
           if (start == Long.MIN_VALUE) start = now
-          val play = now - start
-          val (values, velocities, finished) = curve(play)
+          // Compose's `doAnimationFrameWithScale`: the scale is read at every frame, and at 0 the first frame is the last.
+          val scale = hostMotionDurationScale
+          val (values, velocities, finished) = when (scale) {
+            1f -> curve(now - start)
+            0f -> Triple(FloatArray(to.size) { to[it] }, FloatArray(to.size), true)
+            else -> curve(((now - start) / scale.toDouble()).toLong())
+          }
           @Suppress("UNCHECKED_CAST")
           value = typeConverter.convertFromVector(from.newVector(values) as V)
           velocityVector = velocities
