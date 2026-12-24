@@ -189,9 +189,8 @@ class CoilSameSourceTest {
 
   /** The loader answers only the sample's model: any other model is an error result, and every request is recorded. */
   @Test fun theFakeLoaderAnswersOnlyTheExpectedModelAndRecordsRequests() {
-    val before = FakeImages.requests.size
     val o = renderPair({ NativeDefaults() }, { GuestDefaults() })
-    assertTrue(FakeImages.requests.size > before, "the loader saw the requests")
+    assertEquals(setOf(IMAGE_MODEL), o.nativeRequests.toSet())
     assertEquals(setOf(IMAGE_MODEL), o.guestRequests.toSet())
     // A model the loader was not told to answer fails, and the error painter shows (the #failing sample).
     val failing = renderPair({ NativeSlotsFailing() }, { GuestSlotsFailing() })
@@ -243,12 +242,16 @@ class CoilSameSourceTest {
   private var onTheWire: (String) -> String = { it }
 
   @OptIn(KeliverGeneratedApi::class)
-  @Test fun aStateOfANewerHostIsReportedAndCallsNoHandler() {
+  @Test
+  fun aStateOfANewerHostIsReportedAndCallsNoHandler() {
     val reports = mutableListOf<String>()
     val before = WireMismatches.sink
     WireMismatches.reset()
-    WireMismatches.sink = { reports += it }
-    onTheWire = { it.replace("\"loading\"", "\"warming\"") }
+    onTheWire = {
+      // Here, not before: building the host in this process points the sink at the host's own channel.
+      WireMismatches.sink = { message -> reports += message }
+      it.replace("\"loading\"", "\"warming\"")
+    }
     try {
       val guestLog = mutableListOf<String>()
       renderPair({ NativeOnState(IMAGE_MODEL, mutableListOf()) }, { GuestOnState(IMAGE_MODEL, guestLog) })
