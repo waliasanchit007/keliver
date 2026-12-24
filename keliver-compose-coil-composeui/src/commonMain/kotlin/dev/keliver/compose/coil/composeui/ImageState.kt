@@ -39,9 +39,12 @@ internal class ImageReports {
 
   fun send(state: AsyncImagePainter.State, event: (ImageStateWire) -> Unit) {
     val wire = state.toWire(request)
-    if (state is AsyncImagePainter.State.Empty || state is AsyncImagePainter.State.Loading) told.clear()
-    // (Without an `onLoading` nothing says that a load began: a later end replaces the one before.)
-    told.removeAll { it.first.state == wire.state }
+    if (state is AsyncImagePainter.State.Empty || state is AsyncImagePainter.State.Loading) {
+      told.clear()
+    } else {
+      // Without an `onLoading` nothing says that a load began: an end replaces the one before, however that one ended.
+      told.removeAll { it.first.state == ImageStateWire.SUCCESS || it.first.state == ImageStateWire.ERROR }
+    }
     told += wire to event
     event(wire)
   }

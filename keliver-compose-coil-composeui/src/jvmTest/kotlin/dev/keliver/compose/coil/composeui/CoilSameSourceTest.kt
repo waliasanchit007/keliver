@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
@@ -37,14 +38,17 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import coil3.ColorImage
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.asImage
+import coil3.compose.AsyncImagePainter
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
+import coil3.request.ImageRequest
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import dev.keliver.Modifier as KeliverModifier
@@ -70,6 +74,7 @@ import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSyste
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
+import dev.keliver.compose.wire.ImageStateWire
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.WireMismatches
 import dev.keliver.leaks.LeakDetector
@@ -376,6 +381,32 @@ class CoilSameSourceTest {
       assertEquals(requests, FakeImages.requests.size, "the image was not asked for again")
       draw()
       assertEquals(emptyList(), arrive(), "once")
+    }
+  }
+
+  /**
+   * Coil may load the same model again (its size changed), and a screen without `onLoading` sends nothing that says so: the end of the new
+   * load replaces the end of the one before, so what is told again is one end, the last.
+   */
+  @Test fun onlyTheLastEndIsToldAgainWithoutAnOnLoading() {
+    val request = ImageRequest.Builder(PlatformContext.INSTANCE).data(IMAGE_MODEL).build()
+    val failed = AsyncImagePainter.State.Error(null, ErrorResult(null, request, IllegalStateException("no network")))
+    val loaded = AsyncImagePainter.State.Success(ColorPainter(Color.Red), SuccessResult(ColorImage(), request))
+    for ((first, last) in listOf(failed to loaded, loaded to failed)) {
+      val sent = mutableListOf<Pair<String, Int?>>()
+      val event = { wire: ImageStateWire ->
+        sent += wire.state to wire.request
+        Unit
+      }
+      val reports = ImageReports()
+      reports.show(IMAGE_MODEL, 1)
+      reports.send(first, event)
+      reports.send(last, event)
+      assertEquals(listOf(first.toWire(1).state to 1, last.toWire(1).state to 1), sent.toList())
+      sent.clear()
+      assertTrue(reports.show(IMAGE_MODEL, 3), "the model came back before the host drew")
+      reports.repeat()
+      assertEquals(listOf<Pair<String, Int?>>(last.toWire(3).state to 3), sent.toList())
     }
   }
 
