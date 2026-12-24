@@ -4037,6 +4037,16 @@ in all; the `DrawScope` placeholder's removal must precede the freeze). DECIDED 
 Adding values-typed OVERLOADS of the functions is no way out either: the defaulted record parameters make `drawCircle(Color.Red)` ambiguous (design §45.5, "Why added overloads are wrong").
 A styled `VisualTransformation.filter` result (syntax highlighting) is refused at RUNTIME, where `TransformedText` is returned, not at compile time.
 
+### U84. A bundle that finished loading after its app was closed crashed the process — FIXED in 0.5.0 (found 2026-12-23, CI run 51302504796, emulator)
+Under the start policy `parallel` the cached release finished loading 3 ms before the lookup named a newer one; the host closed the cached release's `TreehouseApp`; the loaded code then reached `createCodeSession` on the Zipline
+thread, which did `spec ?: error("closed")`: `IllegalStateException: closed`, uncaught, and the process died with an update waiting.
+**Who could meet it:** an app on the released 0.4.1 has the same library line, but the host templates of tools 0.3.18 and before never close a `TreehouseApp` (they start `network-first`), so only a host that calls `close()` itself while
+code is loading, in a window of a few milliseconds. The `parallel` start, which closes a losing app, is not in a released template.
+**Fixed:** late code is dropped quietly: its Zipline is closed on the Zipline thread and nothing is reported as a failure. The same fix covers what was found beside it: Ziplines the loader had sent to a cancelled collector
+(`stop`, `restart`, `close`) were never closed; `close()` shut the Zipline thread down before a load still finishing could close what it made (on iOS those tasks were dropped, so the QuickJS instance leaked); `start()` and `restart()`
+after `close()` threw (a crashed screen's restart button can outlive its app), and now do nothing; a call end or uncaught exception after a code session's publisher closed would have thrown.
+Tests: `ClosedAppLateCodeTest` (runs with `-PkeliverWithTestApp`).
+
 ### U78. Window insets and the font scale: what a guest can write, what stays a compile error, what a host does not send — built in `feat/window-insets` (design §46; found 2026-12-23, the everyday-screens review)
 
 The guest DESCRIBES window insets (`WindowInsets.statusBars`, `.ime`, `WindowInsets(top = 8.dp)`, `only`, `union`, `add`, `exclude`, the `*Defaults` insets) and the host's own Compose resolves them, so consumption and the keyboard's animation are Compose's and cost no message per frame. **A Scaffold does not consume the insets it turns into padding** (Compose's own sample: "consume insets as scaffold doesn't do it by default"): write `Modifier.padding(inner).consumeWindowInsets(inner)` before an `imePadding()` or a `systemBarsPadding()`, as in Compose.
