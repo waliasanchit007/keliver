@@ -329,7 +329,8 @@ public class ScrollState(public val initial: Int) {
 
 /** As `androidx.compose.foundation.rememberScrollState`: saved and restored with [ScrollState.Saver]. */
 @Composable
-public fun rememberScrollState(initial: Int = 0): ScrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(initial) }
+public fun rememberScrollState(initial: Int = 0): ScrollState =
+  rememberSaveable(LocalContentVisit.current, saver = ScrollState.Saver) { ScrollState(initial) }
 
 /** A programmatic scroll; [id] grows by one per command (never 0), so the host runs each once. */
 @Immutable

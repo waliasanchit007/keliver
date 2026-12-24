@@ -13,11 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverNavApi::class, KeliverExperimentalApi::class, RedwoodCodegenApi::class)
+@file:OptIn(ExperimentalKeliverNavApi::class, KeliverExperimentalApi::class, RedwoodCodegenApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.nav.core
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.KeliverExperimentalApi
@@ -30,10 +31,12 @@ import dev.keliver.compose.core.widget.ExtraRetained as ExtraRetainedWidget
 import dev.keliver.compose.core.widget.ExtraRetainedEntry as ExtraRetainedEntryWidget
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactoryOwner
 import dev.keliver.compose.extras.entryKindWire
+import dev.keliver.compose.foundation.LocalContentVisit
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.semantics.paneTitle
 import dev.keliver.compose.ui.semantics.semantics
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavEntryState
 import dev.keliver.nav.KeliverNavRevealEvents
@@ -137,7 +140,11 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
     val modifier = remember(paneTitle) {
       if (paneTitle == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().semantics { this.paneTitle = paneTitle }
     }
-    ExtraContentEpoch(epoch = epoch, modifier = modifier) { content() }
+    ExtraContentEpoch(epoch = epoch, modifier = modifier) {
+      // One instance serves item after item: prepared at 1, then two epochs a visit (bound at 2, parked at 3, bound at 4, ...).
+      // The number changes at the park, so the states remembered by it are made anew while nobody waits, never at the open.
+      CompositionLocalProvider(LocalContentVisit provides (epoch - 1) / 2, content = content)
+    }
   }
 }
 

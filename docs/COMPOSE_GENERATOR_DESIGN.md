@@ -4908,8 +4908,14 @@ frame; the first read of the offset ends that. The viewport event still moves th
 **What the host always sends.** Every bound list's `"r"` lists the fields as restorable, so the host sends them as soon as a scroll ends (`isScrollInProgress` turns false: a tap that
 stops a fling is a click that already reads where it stopped), once the list has been still for 300 ms after any other change (its layout, a raw delta), and once a frame after its
 first layout. A first read in a click handler or an effect therefore sees the last settled values, an unscrolled list's `canScrollForward` and `layoutInfo` included, and a newer
-viewport event replaces an unread index, offset or `canScrollBackward`. A scroll nobody watches costs one message when it stops. The host does not build the layout's JSON
-while a list nobody reads moves: the settled report watches Compose's `layoutInfo` object (`RemoteDispatcher.changeKey`) and encodes it once the list is still.
+viewport event replaces an unread index, offset or `canScrollBackward`.
+
+**While a scroll runs** the same values go out every 300 ms at most (`SETTLE_MILLIS`), so that a state that leaves in the middle of a fling comes back within 300 ms of travel of where it
+was, and a first read in a handler is as old at most. Only a running scroll starts that timer: a list that does not scroll sends nothing. A two second scroll nobody watches costs seven reports (six on the
+way and the one when it stops), each replaces an undelivered older one, and no composition of the guest runs for them: a field nobody reads has no reader to invalidate, and a field that is
+reported by less than its whole value (a `layoutInfo` whose offsets nobody reads) is left out on the way. When the last widget that shows a state leaves, the guest sets `isScrollInProgress` false
+itself (`RemoteObject.whenGone`), as Compose's is after the list is gone. The host builds the layout's JSON for those reports only: between them it watches Compose's `layoutInfo` object
+(`RemoteDispatcher.changeKey`).
 
 **When reports stop: they do not.** A field read by a composition, `derivedStateOf` or `snapshotFlow` is reported each frame it changes for the state's whole life. Compose has no public
 hook that says a state lost its last reader, so un-observing needs read tracking of our own (not done; no host change needed, so it can come after 0.5.0).
@@ -4917,17 +4923,23 @@ hook that says a state lost its last reader, so un-observing needs read tracking
 **A state that leaves and comes back, and two that take turns.** The list's `state` wire gains `"p"`: `[turn, index, offset]`, where the host's state starts when that is not the
 `"i"`, `"o"` it was made with. `rememberLazyWindow` works it out each time a list starts to show a state (`LazyListState.shownAt`): the position last reported, and which of the
 states shown at that place this is (0 for the first), so the host makes a new real state for each turn. An ordinary list never sends it. In a prepared kind's entry `"p"` counts for the visit it
-arrived in; the next visit starts at `"i"`, `"o"` as before. Grids and pagers need no such field: their object's id names the state and their factory
+arrived in; the next visit starts at `"i"`, `"o"` as before. That entry's composition is kept from one item to the next, so `rememberLazyListState` and `rememberScrollState` make a new state when the
+entry is parked (`LocalContentVisit`, given by `CoreKeliverNavFrame`; null everywhere else, where both are Compose's functions): a state hoisted above `if (loading) … else LazyColumn` opens the next item at
+the top (`EntryHoistedListTest`). The new state is made while the entry is hidden, so a bind makes none. Grids and pagers need no such field: their object's id names the state and their factory
 arguments carry the last position. `SwappedStatesTest` runs each case beside the same screen in Compose.
 
 **Reports are dropped, not queued.** On the host (`SupersedingEvents`) a report takes the place of the older undelivered one of the same widget, event and kind: a list's per-frame fields, its
 settled values (`SupersedableEventArg.supersedeKind`) and its viewport event (every `@Report` event of plain values: the generated host marks it) are three kinds. A report with `done`, `failed`
 or `cancelled` is always delivered.
 
-**The order between a report and a click.** The older report is dropped where it was and the newer one waits at the END of the queue, so what is delivered is what was sent, in the order it was
-sent, with only repeated reports missing: a viewport event never overtakes a field report or the other way round. An event that is always delivered (a click) closes every
-slot: what was said before it is not replaced any more, so its handler reads what the host had at the click, and what is said after it arrives after it. A viewport event closes none. So a click waits
+**The order between a report and a click.** The events wait in one list; a newer report drops the older one from it and stands last, so what is delivered is what was sent, in the order it was
+sent, with only repeated reports missing: a viewport event never overtakes a field report or the other way round. An event that is always delivered (a click) closes the list: what was said
+before it is not replaced any more, so its handler reads what the host had at the click, and what is said after it arrives after it. A viewport event closes nothing. So a click waits
 behind the event in flight and at most one report of each kind per state, however slow the guest or the drag.
+
+**A report keeps its place in the guest's queue.** Each waiting event has one task on the guest's thread, and a task delivers the first event that waits, not one of its own. A newer report takes over the
+task of the one it replaces instead of posting another at the end, so guest work posted in between (the frames of an animation of the guest's own) runs after it: a guest that is never idle still
+gets one report after each of its frames.
 
 **Cheaper reports (the wire, this level raise).** `RemoteObjectWire.thresholds` (tag -> values) makes the host report a numeric field only when it crosses one of them; every
 object of the wire (the command and the report too) ignores unknown keys from now on. No guest sets it yet (`RemoteObject.threshold`): a later guest that knows every reader of a field only compares
@@ -4991,8 +5003,9 @@ the place's own state and its reports are keyed on the guest's id, so each comes
 **Fields.** `value`, `maxValue`, `viewportSize` and the flags (`canScrollForward`, `canScrollBackward`, `isScrollInProgress`, `lastScrolledForward`,
 `lastScrolledBackward`) are four fields, so a reader of a flag pays only when one flips. A changed field is **one** event on the modifier's event (`ScrollStateWords.direct`:
 a non-negative `Int` with bit 15 set, which no handle has, naming the element's slot, the field and the value), and 0 are sent for an unchanged field. The settled values
-are sent once the state is first shown, as soon as a scroll ends, and 300 ms after any other change, so a first read in a handler is right. A field a composition reads is observed for
-the state's life. **A first read of an unwatched field during a scroll** answers the last settled value, so it is at most the scroll's length old; the KDoc
+are sent once the state is first shown, as soon as a scroll ends, every 300 ms while one runs, and 300 ms after any other change, so a first read in a handler is right. A two second scroll nobody
+watches is nine events: the value seven times and the flags when it starts and ends. A field a composition reads is observed for
+the state's life. **A first read of an unwatched field during a scroll** answers the last value sent, at most 300 ms old; the KDoc
 says so. These events are superseded as list reports are (`GeneratedUiEvent`: the same widget, slot and field), so a click never waits behind a backlog of them.
 
 **Commands.** `scrollTo`, `animateScrollTo(value, animationSpec)`, `scrollBy` and `animateScrollBy(value, animationSpec)` return when the host's call has, with

@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.foundation.LocalContentVisit
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.foundation.text.input.LazyListStateMembers
 import dev.keliver.compose.remote.RemoteObject
@@ -368,7 +369,7 @@ public class LazyListState(
 public fun rememberLazyListState(
   initialFirstVisibleItemIndex: Int = 0,
   initialFirstVisibleItemScrollOffset: Int = 0,
-): LazyListState = rememberSaveable(saver = LazyListState.Saver) {
+): LazyListState = rememberSaveable(LocalContentVisit.current, saver = LazyListState.Saver) {
   LazyListState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset)
 }
 
