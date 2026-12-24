@@ -258,6 +258,7 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
     val colors = a[1].jsonArray.map { ColorCodec.fromJson(it) }
     val stops = a[2].takeIf { it !is JsonNull }?.jsonArray?.map { it.jsonPrimitive.float }
     fun coord(e: JsonElement): Float? = if (e is JsonNull) null else e.jsonPrimitive.float
+
     // Two numbers, no fewer: the host reads both, in a frame.
     fun point(e: JsonElement): List<Float?> = e.jsonArray.let { listOf(coord(it[0]), coord(it[1])) }
     fun center(e: JsonElement): List<Float?> = if (e is JsonNull) emptyList() else point(e)

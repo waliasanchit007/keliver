@@ -138,7 +138,8 @@ public class ImageVector private constructor(
       ensureNotConsumed()
       check(open.size > 1) { "clearGroup without an addGroup" }
       val closed = open.removeAt(open.size - 1).toGroup()
-      open.last().children += closed
+      // `add`, not `+=`: a group is a list of its nodes, which `+=` would add in its place.
+      open.last().children.add(closed)
       return this
     }
 
@@ -159,21 +160,23 @@ public class ImageVector private constructor(
       trimPathOffset: Float = DefaultTrimPathOffset,
     ): Builder {
       ensureNotConsumed()
-      open.last().children += VectorPath(
-        name,
-        pathData,
-        pathFillType,
-        fill,
-        fillAlpha,
-        stroke,
-        strokeAlpha,
-        strokeLineWidth,
-        strokeLineCap,
-        strokeLineJoin,
-        strokeLineMiter,
-        trimPathStart,
-        trimPathEnd,
-        trimPathOffset,
+      open.last().children.add(
+        VectorPath(
+          name,
+          pathData,
+          pathFillType,
+          fill,
+          fillAlpha,
+          stroke,
+          strokeAlpha,
+          strokeLineWidth,
+          strokeLineCap,
+          strokeLineJoin,
+          strokeLineMiter,
+          trimPathStart,
+          trimPathEnd,
+          trimPathOffset,
+        ),
       )
       return this
     }

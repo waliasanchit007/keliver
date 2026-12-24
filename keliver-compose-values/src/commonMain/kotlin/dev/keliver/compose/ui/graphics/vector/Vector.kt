@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:Suppress("ktlint:standard:property-naming", "ktlint:standard:function-naming") // Compose's own names.
+
 package dev.keliver.compose.ui.graphics.vector
 
 import dev.keliver.compose.ui.graphics.BlendMode

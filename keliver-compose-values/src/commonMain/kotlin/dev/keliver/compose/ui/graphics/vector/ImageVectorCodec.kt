@@ -58,7 +58,7 @@ import kotlinx.serialization.json.put
  * An icon over the limits ([MAX_NODES], [MAX_DEPTH], [MAX_PATH_TEXT], [MAX_SIZE_DP]) or with a number no icon can have is
  * refused: the host draws its placeholder and says why, once.
  *
- * @form image-vector v1
+ * @form image-vector v2
  */
 public object ImageVectorCodec : JsonCodec<ImageVector>("dev.keliver.compose.ImageVector") {
   /** The name of an icon that could not be read. The decoder has said so already, so a host draws its placeholder in silence. */
