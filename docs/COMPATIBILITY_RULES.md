@@ -6,7 +6,7 @@ Store apps stay on people's phones. A bundle published today must run on a host 
 or that host must refuse it cleanly. Once `v0.5.0` is tagged, the generated locks are frozen and
 these rules hold for every change.
 
-Until then they may still be broken on purpose: the locks have `"frozen": false` and can be reset
+Until then they may still be broken on purpose: no lock says `"frozen": true` yet, and they can be reset
 (RELEASING.md, "Before the freeze"). No bundle carrying `keliver.compose` goes to a channel a 0.5
 host reads before the freeze.
 
@@ -27,11 +27,15 @@ the Kotlin libraries is [`API_STABILITY.md`](API_STABILITY.md). The design and r
 | A new field on an existing widget or modifier needs a default or a fallback. | `WireDefaults.kt` (`WireDefaultsTest`), with nine named exceptions from before the freeze. **Not for app components** |
 | A new property of a hand-written extra (tags 500 and up) needs a default, and may not lose it. | `ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`, `aMemberAddedLaterWithoutADefaultIsRefusedEvenWhenTheLockAlreadyHasIt` |
 | **Add no field under a level that already exists** (under `@1`, say). Anything new gets a higher level than the base branch has. | `scripts/keliver-lock-levels-check.py` in CI (self-test: `keliver-lock-levels-check-selftest.sh`). It refuses a new `since` at or below the base's level. **On a push to main it only reports after the merge** |
-| **A value's JSON never changes meaning without a new level.** A named form (`@form name vN`) needs a golden at its version, and a recorded golden cannot change. | `FormsLockTest`, `FormGoldensTest` (13 forms) |
+| **A value's JSON never changes meaning without a new level.** A named form (`@form name vN`) needs a golden at its version, and a recorded golden cannot change. | `FormsLockTest`; `FormGoldensTest`, `CoreFormGoldensTest`, `RevealFormGoldensTest` (14 forms) |
 | A JSON string member of an extra (511 `actions`, 505 `transition`) keeps its declared `@jsonShape` line. Add a new member instead. | `ExtrasLockTest.aChangeOfAJsonInStringMembersShapeIsRefused`. **It locks the comment text only.** It cannot see the encoder or decoder |
-| Any other JSON on the wire (for example `AnnotatedString`) only gains new keys. | **Nothing** beyond codec tests that you can edit together with the code |
+| Any other JSON on the wire (no `@form`, no `@jsonShape`) only gains new keys, each with a default. | **Nothing** beyond codec tests that you can edit together with the code |
 | A Zipline service between guest and host keeps its saved call ids. | `ziplineApiCheck` against each module's `api/zipline-api.toml` |
 | The protocol's `Change` types (`create`, `property`, `modifier`, `add`, `move`, `remove`) are not added to, renamed or reshaped. A host cannot decode a `Change` it does not know. | **Nothing refuses a new one.** `ProtocolTest.changes` pins the JSON of the existing ones, and `apiCheck` makes a new class visible in the `.api` dump. Extend through widgets, modifiers and properties instead |
+
+**If you must break one:** don't. Add a new entry (overload, extra, form version or service name)
+beside the old one, and keep the host drawing the old one. If that is impossible, stop and ask the
+owner: installed hosts and published bundles cannot be repaired.
 
 ## When a level goes up
 

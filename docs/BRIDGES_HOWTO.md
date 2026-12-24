@@ -100,7 +100,8 @@ fun CartPresenter(shop: ShopActions): CartBindings {
 }
 ```
 
-Your guest code (the part compiled into the bundle) gets the real object once, and passes it down:
+Your guest code (the part compiled into the bundle) gets the real object once, in its `Main.kt`
+(`import app.cash.zipline.Zipline`), and passes it to `CartPresenter(shop)`:
 
 ```kotlin
 private val shop: ShopActions by lazy { ShopActionsBridge.take(Zipline.get()) }
@@ -138,9 +139,15 @@ val keliver: KeliverHost by lazy {
 ```
 
 where `shopBinding` is the binding above. `it.main` runs your methods on the main thread, so
-they may touch UI. Binding happens each time code loads. A binding must bind its own name once;
+they may touch UI: move slow work off it yourself. Binding happens each time code loads. A binding must bind its own name once;
 if it throws or binds something else, the load fails (`bridge-bind`), and the last good bundle
 fails the same way. It is a bug in your app, fixed by a new store build.
+
+**When a call does not finish.** If the calling coroutine is cancelled (its screen is gone), the call
+times out, or new code replaces the bundle, your `suspend` function is cancelled; on iOS
+`call.onCancel` runs. `track` is not cancelled. If the app's process ends, the answer is lost. The 30
+seconds include time the person spends, so return from `share` once the sheet is open. The screen
+gets only your exception's class name; its message goes to the debug log.
 
 ### 4. The iOS host implements it
 
@@ -242,7 +249,7 @@ publish bundles that call it.
 
 ## Raise the version
 
-Change `version` in `@KeliverBridge` when you change the interface. The rules:
+Change `version` in `@KeliverBridge` when you change the interface or any type it uses. The rules:
 
 - Keep every existing function's signature. Only **add** functions.
 - A type may get a new field **with a default**.
