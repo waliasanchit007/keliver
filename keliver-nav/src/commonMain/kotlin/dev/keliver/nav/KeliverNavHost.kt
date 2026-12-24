@@ -27,14 +27,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.structuralEqualityPolicy
-import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
-import dev.keliver.compose.NestedSavedState
 import dev.keliver.nav.entry.KindContentHost
 import dev.keliver.nav.entry.KindDriver
 import dev.keliver.nav.entry.KindEntryEmit
@@ -204,6 +201,9 @@ public fun <R : Any> KeliverNavHost(
  * (`route?.let { LaunchedEffect(it) { … } }`), put "screen viewed" in `LaunchedOnceShown` (once per visit), and expect an
  * effect that outlives the visit to make the park check dispose the entry. When the preparation runs is the
  * [KeliverNavController.preparationGate]'s: the default is at once.
+ *
+ * After a rotation or a process death a screen that was prepared comes back with its `rememberSaveable` values and its inner
+ * [KeliverNavHost]s', but not with what a `rememberSaveableStateHolder` of the app's own held in it: the guest's log says so once.
  */
 @ExperimentalKeliverNavApi
 @Composable
@@ -218,13 +218,7 @@ public fun <R : Any> KeliverNavPrepare(controller: KeliverNavController<R>, kind
 }
 
 @Suppress("ktlint:compose:content-slot-reused") // A per-route factory, called per entry in its own state provider.
-@OptIn(
-  ExperimentalKeliverNavApi::class,
-  ExperimentalKeliverHostFeaturesApi::class,
-  InternalComposeApi::class,
-  KeliverNavTestingApi::class,
-  RedwoodCodegenApi::class,
-)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, InternalComposeApi::class, KeliverNavTestingApi::class)
 @Composable
 private fun <R : Any> KeliverNavHostImpl(
   controller: KeliverNavController<R>,
@@ -233,7 +227,7 @@ private fun <R : Any> KeliverNavHostImpl(
   kinds: KeliverNavKinds<R>?,
   content: @Composable (R) -> Unit,
 ) {
-  val stateHolder = rememberSaveableStateHolder()
+  val stateHolder = rememberEntryStateHolder()
   val currentEntryRetention by rememberUpdatedState(entryRetention)
 
   // NF5 B2: kinds are active only where the container can declare entry states: a retention with a kind frame (depth 1

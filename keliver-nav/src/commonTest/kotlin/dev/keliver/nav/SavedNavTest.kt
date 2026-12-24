@@ -24,8 +24,6 @@ import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import dev.keliver.RedwoodCodegenApi
-import dev.keliver.compose.NestedSavedState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -50,7 +48,7 @@ internal sealed interface SRoute {
 }
 
 /** A back stack and what its screens saved, after the guest is thrown away and made again (a rotation, a process death). */
-@OptIn(ExperimentalKeliverNavApi::class, RedwoodCodegenApi::class)
+@OptIn(ExperimentalKeliverNavApi::class)
 class SavedNavTest {
   /** What each screen holds, by route: the last composition's. */
   private val typed = mutableMapOf<String, MutableState<String>>()
@@ -59,10 +57,10 @@ class SavedNavTest {
   private fun ItemScreen(id: Int?) {
     Leaf("item $id")
     typed["item $id"] = rememberSaveable { mutableStateOf("") }
-    // What keeps state in registries of its own within the screen: a list's row, and a back stack (tabs, a flow) with a second entry.
-    rememberSaveableStateHolder().SaveableStateProvider("row") {
-      NestedSavedState { typed["row of $id"] = rememberSaveable { mutableStateOf("") } }
+    if (ownHolder) {
+      rememberSaveableStateHolder().SaveableStateProvider("tab") { typed["tab of $id"] = rememberSaveable { mutableStateOf("") } }
     }
+    // A back stack within the screen (tabs, a flow) with a second entry: each entry keeps its state in a registry of its own.
     val steps = rememberKeliverNavController<SRoute>(SRoute.Home)
     stepsOf[id] = steps
     KeliverNavHost(steps) { route ->
@@ -72,6 +70,13 @@ class SavedNavTest {
   }
 
   private val stepsOf = mutableMapOf<Int?, KeliverNavController<SRoute>>()
+
+  /** Whether [ItemScreen] keeps state in a `rememberSaveableStateHolder` of the app's own. */
+  private var ownHolder = false
+
+  /** What a developer reads in the guest's log about a holder that lost its content. */
+  private val losses = mutableListOf<String>()
+  private val holderLosses = HolderLosses { losses += it }
 
   private val itemKind = KeliverNavKind.simple<SRoute, SRoute.Item>(id = "item") { route -> ItemScreen(route?.id) }
 
@@ -93,7 +98,7 @@ class SavedNavTest {
 
   @Composable
   private fun App(registry: SaveableStateRegistry, prepare: Boolean) {
-    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+    CompositionLocalProvider(LocalSaveableStateRegistry provides registry, LocalHolderLosses provides holderLosses) {
       FeaturesProvided(Container2) {
         nav = rememberKeliverNavController<SRoute>(SRoute.Home)
         // A clock that stands still: no test depends on how fast the machine runs.
@@ -193,16 +198,15 @@ class SavedNavTest {
     third.h.close()
   }
 
-  /** And what is in a registry within that screen: a lazy list's row, a back stack of its own, on top and covered. */
+  /** And what is in a back stack of the screen's own, on top and covered. */
   @Test
-  fun aBoundKindsRowsAndInnerBackStackComeBackToo() = runTest {
+  fun aBoundKindsInnerBackStackComesBackToo() = runTest {
     val step = SRoute.Page(1)
     val first = Life(this, prepare = true)
     first.h.settle(20)
     nav.navigate(SRoute.Item(7))
     first.h.settle()
     assertNotNull(nav.entries.last().kindEntry)
-    typed.getValue("row of 7").value = "in a row"
     typed.getValue("step ${SRoute.Home} of 7").value = "the first step"
     stepsOf.getValue(7).navigate(step)
     first.h.settle()
@@ -212,16 +216,45 @@ class SavedNavTest {
 
     val second = Life(this, saved, prepare = true)
     assertNull(nav.entries.last().kindEntry, "composed inline, at another place")
-    assertEquals("in a row", typed.getValue("row of 7").value)
     assertEquals(listOf(SRoute.Home, step), stepsOf.getValue(7).backstack)
     assertEquals("the second step", typed.getValue("step $step of 7").value)
     // Saved again before anybody went back to the first step.
     val third = Life(this, second.end(), prepare = true)
-    assertEquals("in a row", typed.getValue("row of 7").value)
     stepsOf.getValue(7).pop()
     third.h.settle()
     assertEquals("the first step", typed.getValue("step ${SRoute.Home} of 7").value)
     third.h.close()
+    assertEquals(emptyList(), losses)
+  }
+
+  /** A known gap: Compose gives the content of an app's own holder a registry nothing can reach. The developer reads of it, once. */
+  @Test
+  fun anAppsOwnHolderInABoundKindsScreenIsReportedOnce() = runTest {
+    ownHolder = true
+    // Composed inline both times, as any screen: nothing is lost.
+    val first = Life(this)
+    nav.navigate(SRoute.Item(7))
+    first.h.settle()
+    typed.getValue("tab of 7").value = "in a tab"
+    val second = Life(this, first.end())
+    assertEquals("in a tab", typed.getValue("tab of 7").value)
+    second.h.close()
+    assertEquals(emptyList(), losses)
+
+    repeat(2) {
+      val prepared = Life(this, prepare = true)
+      prepared.h.settle(20)
+      nav.navigate(SRoute.Item(7))
+      prepared.h.settle()
+      assertNotNull(nav.entries.last().kindEntry)
+      typed.getValue("item 7").value = "a comment"
+      typed.getValue("tab of 7").value = "in a tab"
+      val after = Life(this, prepared.end(), prepare = true)
+      assertEquals("a comment", typed.getValue("item 7").value)
+      assertEquals("", typed.getValue("tab of 7").value, "found after all: take the gap out of docs/DEVICE_HOST.md")
+      after.h.close()
+    }
+    assertTrue("rememberSaveableStateHolder" in losses.single(), losses.single())
   }
 
   /** A prepared entry nobody opened, and a parked one, save nothing: they are made again when idle. */

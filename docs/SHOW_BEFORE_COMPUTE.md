@@ -1649,7 +1649,8 @@ show; a held HTTP call from a prepared entry reaches a fake host only after the 
   parked entry is not saved: it is prepared again as a new one would be, once the screen that calls
   `KeliverNavPrepare` is composed (when idle, under `KeliverNavIdle`). An entry that was bound to a
   prepared kind comes back composed inline, as an ordinary entry, with its state (`KindScreen` finds it
-  under the keys of the kind's own composition). (A) draws no frame for a restored binding (2.10).
+  under the keys of the kind's own composition). Not so what an app's own `rememberSaveableStateHolder`
+  in such a screen holds: a known gap, logged once per guest (`HolderLosses`). (A) draws no frame for a restored binding (2.10).
 - **What cannot be rebound is composed fresh.** A kind is rebindable only if the app declares it.
   Destinations with a text field, a web view or a media player should not be declared.
 - **Results and back.** `popWithResult` and `LaunchedOnResult` are unchanged.

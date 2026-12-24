@@ -13,21 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(RedwoodCodegenApi::class)
-
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import dev.keliver.RedwoodCodegenApi
-import dev.keliver.compose.LocalMovedSavedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.reflect.KType
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -112,7 +112,8 @@ internal fun <R : Any> navControllerSaver(
 internal fun <A> KindScreen(route: A?, content: @Composable (A?) -> Unit) {
   // A kind's screen in a back stack within another kind's: its own place says how it moved, the outer screen's move included.
   val registry = LocalSaveableStateRegistry.current.let { if (it is MovedStateRegistry) it.registry else it }
-  val placed = remember(registry) { registry?.let { PlacedStateRegistry(it) } }
+  val holderLosses = LocalHolderLosses.current
+  val placed = remember(registry) { registry?.let { PlacedStateRegistry(it, holderLosses) } }
   val moved = placed?.moved ?: NotMoved
   if (placed != null) {
     // The place, in the form of a key: what Compose itself would save this call's state under.
@@ -131,13 +132,76 @@ internal fun <A> KindScreen(route: A?, content: @Composable (A?) -> Unit) {
 
 private val NotMoved: (SaveableStateRegistry) -> SaveableStateRegistry = { it }
 
-/** A registry within a screen (a list's row, a nested back stack's entry) whose place is as [find] knows it. */
+/** How a registry within a prepared kind's screen finds what it saved at the screen's other place ([KindScreen] provides it). */
+private val LocalMovedSavedState: ProvidableCompositionLocal<(SaveableStateRegistry) -> SaveableStateRegistry> =
+  staticCompositionLocalOf { NotMoved }
+
+/** The [content] of an entry of [rememberEntryStateHolder]'s, which finds what it saved wherever its screen is composed. */
+@Composable
+internal fun NestedSavedState(content: @Composable () -> Unit) {
+  val registry = LocalSaveableStateRegistry.current
+  val moved = LocalMovedSavedState.current
+  // Always composed, moved or not: the keys of what is below depend on it.
+  CompositionLocalProvider(
+    LocalSaveableStateRegistry provides remember(registry, moved) { registry?.let(moved) },
+    content = content,
+  )
+}
+
+/** The holder of a back stack's entries, each in a [NestedSavedState]: what it saved is found, so [HolderLosses] has nothing to say. */
+@Composable
+internal fun rememberEntryStateHolder(): SaveableStateHolder {
+  val registry = LocalSaveableStateRegistry.current
+  var holder: SaveableStateHolder? = null
+  CompositionLocalProvider(LocalSaveableStateRegistry provides remember(registry) { registry?.let { EntryHolderRegistry(it) } }) {
+    holder = rememberSaveableStateHolder()
+  }
+  return holder!!
+}
+
+private class EntryHolderRegistry(private val registry: SaveableStateRegistry) : SaveableStateRegistry by registry {
+  override fun consumeRestored(key: String): Any? =
+    if (registry is MovableStateRegistry) registry.find(key, entryHolder = true) else registry.consumeRestored(key)
+}
+
+/** A registry whose screen is not always at one place in the composition. */
+internal interface MovableStateRegistry {
+  /** `consumeRestored`. [entryHolder]: for the holder of a back stack's entries ([rememberEntryStateHolder]). */
+  fun find(key: String, entryHolder: Boolean): Any?
+}
+
+/** A registry within a screen (a nested back stack's entry) that moved with the screen, as [placed] knows. */
 private class MovedStateRegistry(
   val registry: SaveableStateRegistry,
-  private val find: (SaveableStateRegistry, String) -> Any?,
-) : SaveableStateRegistry by registry {
-  override fun consumeRestored(key: String): Any? = find(registry, key)
+  private val placed: PlacedStateRegistry,
+) : SaveableStateRegistry by registry,
+  MovableStateRegistry {
+  override fun find(key: String, entryHolder: Boolean): Any? = placed.findIn(registry, key, entryHolder)
+
+  override fun consumeRestored(key: String): Any? = find(key, entryHolder = false)
 }
+
+/**
+ * Says once per guest that an app's own `rememberSaveableStateHolder` in a prepared kind's screen lost what is in it. The holder itself is
+ * found, but the values in it lie in registries Compose makes, under the keys of the screen's other place, and nothing lets them be found.
+ */
+internal class HolderLosses(private val report: (String) -> Unit) {
+  private var told = false
+
+  fun lost() {
+    if (told) return
+    told = true
+    report(
+      "what the rememberSaveableStateHolder of a prepared screen (KeliverNavPrepare) held is lost after a rotation or a process death; the " +
+        "screen's other rememberSaveable values came back. Keep it in the screen's own rememberSaveable, or do not prepare this screen",
+    )
+  }
+}
+
+private val guestHolderLosses = HolderLosses { println("keliver-nav: $it") }
+
+/** The guest's [HolderLosses]; a test provides its own. */
+internal val LocalHolderLosses: ProvidableCompositionLocal<HolderLosses> = staticCompositionLocalOf { guestHolderLosses }
 
 /**
  * [entry]'s registry (one back stack entry's), for a screen whose place in the composition is not always the same.
@@ -146,7 +210,11 @@ private class MovedStateRegistry(
  * of everything below it differ by one number, rotated (`k1 xor k2 = rotate(p1 xor p2, n)`, with n by the depth). So with the place where
  * the screen was saved and the place where it is now, the old key of every value is one of 64 candidates.
  */
-internal class PlacedStateRegistry(private val entry: SaveableStateRegistry) : SaveableStateRegistry by entry {
+internal class PlacedStateRegistry(
+  private val entry: SaveableStateRegistry,
+  private val holderLosses: HolderLosses,
+) : SaveableStateRegistry by entry,
+  MovableStateRegistry {
   private var place: String? = null
 
   /** Where this entry's screen was when its state was saved: the newest first, then the places of values no screen has asked for since. */
@@ -173,15 +241,22 @@ internal class PlacedStateRegistry(private val entry: SaveableStateRegistry) : S
 
   /** For the registries within the screen: their keys moved with it. */
   val moved: (SaveableStateRegistry) -> SaveableStateRegistry =
-    if (oldPlaces.isEmpty()) NotMoved else { registry -> MovedStateRegistry(registry, ::find) }
+    if (oldPlaces.isEmpty()) NotMoved else { registry -> MovedStateRegistry(registry, this) }
 
-  override fun consumeRestored(key: String): Any? = find(entry, key)
+  override fun consumeRestored(key: String): Any? = find(key, entryHolder = false)
 
-  private fun find(registry: SaveableStateRegistry, key: String): Any? {
+  override fun find(key: String, entryHolder: Boolean): Any? = findIn(entry, key, entryHolder)
+
+  /** What was saved in [registry]: this one's, or one within the screen. */
+  fun findIn(registry: SaveableStateRegistry, key: String, entryHolder: Boolean): Any? {
     registry.consumeRestored(key)?.let { return it }
     val now = place ?: return null
     for (old in oldPlaces) {
-      for (candidate in keysFromPlace(key, now, old)) registry.consumeRestored(candidate)?.let { return it }
+      for (candidate in keysFromPlace(key, now, old)) {
+        val found = registry.consumeRestored(candidate) ?: continue
+        if (!entryHolder && isStateHolder(found)) holderLosses.lost()
+        return found
+      }
     }
     return null
   }
@@ -189,6 +264,14 @@ internal class PlacedStateRegistry(private val entry: SaveableStateRegistry) : S
   private companion object {
     const val PLACES_KEY = "keliver.places"
     const val MAX_PLACES = 4
+
+    /**
+     * Whether [saved] is what Compose's `SaveableStateHolder` saves: for each thing it holds, the values below it under keys made from their
+     * place. A lazy list saves the same form with its place beside it, and finds its rows' values by that.
+     */
+    fun isStateHolder(saved: Any): Boolean = saved is Map<*, *> &&
+      saved.keys.none { it == PLACES_KEY } &&
+      saved.values.any { held -> held is Map<*, *> && held.any { (key, values) -> (key as? String)?.toLongOrNull(KEY_RADIX) != null && values is List<*> } }
   }
 }
 
