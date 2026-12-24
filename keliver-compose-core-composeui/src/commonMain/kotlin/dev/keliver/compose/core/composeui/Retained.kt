@@ -122,7 +122,9 @@ public val LocalRevealBackDispatcher: ProvidableCompositionLocal<HostBackDispatc
 
 /**
  * Whether the content is in a hidden entry of a retained stack ([ExtraRetained]). Host renderers
- * that animate on their own (the shimmer) stop while it is true, so a hidden entry costs no frames.
+ * that animate on their own (the shimmer) stop while it is true, so a hidden entry costs no frames, and
+ * the generated windows (a dialog, a sheet, a menu, a tooltip) are closed: they open when the entry is
+ * shown ([GeneratedWindow]).
  */
 public val LocalRetainedHidden: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 
@@ -831,7 +833,9 @@ private fun RetainedSlot(
     CompositionLocalProvider(
       LocalHostBackDispatcher provides if (unreachable) null else LocalHostBackDispatcher.current,
       LocalRevealBackDispatcher provides if (unreachable) null else LocalRevealBackDispatcher.current,
-      LocalRetainedHidden provides hidden,
+      // A stack nested in a hidden entry is hidden with it, also its shown entry; the same for an inert shell.
+      LocalRetainedHidden provides (hidden || LocalRetainedHidden.current),
+      LocalRetainedInert provides (inert || LocalRetainedInert.current),
       content = content,
     )
   }

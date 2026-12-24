@@ -510,7 +510,12 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   public fun Render(scope: Any?, window: Boolean) {
     // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections, and (MS4-51b
     // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
-    ProvideRootObjects { RenderScoped(scope, window = window) }
+    // A window's slot saves with the content around the window (`GeneratedWindow`), so it keeps its state while the window is closed.
+    if (window) {
+      WindowSlot { ProvideRootObjects { RenderScoped(scope, window = true) } }
+    } else {
+      ProvideRootObjects { RenderScoped(scope) }
+    }
   }
 
   @Composable

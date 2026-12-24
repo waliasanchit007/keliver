@@ -63,7 +63,14 @@ object TypeMap {
     "androidx.compose.foundation.pager.PageSize",
     // MS4-17d: a `TextFieldState` field's line limits (single line, or between a minimum and a maximum).
     "androidx.compose.foundation.text.input.TextFieldLineLimits",
+    // Dialog and Popup: how a window is dismissed and how wide it may be, and a popup's offset.
+    "androidx.compose.ui.window.DialogProperties",
+    "androidx.compose.ui.window.PopupProperties",
+    "androidx.compose.ui.unit.IntOffset",
   )
+
+  /** `TooltipBox`'s state: the renderer passes one that opens no tooltip while its screen is not shown (`rememberWindowTooltipState`). */
+  const val TOOLTIP_STATE = "androidx.compose.material3.TooltipState"
 
   /**
    * Generic Compose types sent as one non-generic wire class (Gate B-e): the guest writes Compose's

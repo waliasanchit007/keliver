@@ -1082,6 +1082,8 @@ class Emitter(
       // then, but a wrapper still draws what it wraps (the `else` below).
       val madeRequired = required.filter { it.param.type.fq in TypeMap.opaque && !it.param.type.nullable && w.called.any { c -> c.param.name == it.param.name } }
       if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
+      // Every window opens through the host runtime's one `GeneratedWindow`: not at all while its screen is not shown.
+      if (isWindow(w)) body.append("      GeneratedWindow {\n")
       if (scopeReceiver != null) {
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
         // A MEMBER of the scope class (MS4-17h, §40) is called as a member: no import.
@@ -1109,7 +1111,9 @@ class Emitter(
               "        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n"
             },
           )
-          ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
+          // A tooltip box draws its anchor in place, so it is no window; its tooltip is one, and Compose opens it by the state's `isVisible`.
+          ParamKind.VALUE, ParamKind.EVENT ->
+            body.append(if (c.param.type.fq == TypeMap.TOOLTIP_STATE) "        $n = rememberWindowTooltipState($n),\n" else "        $n = $n,\n")
           else -> {}
         }
       }
@@ -1120,8 +1124,10 @@ class Emitter(
         body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else $notListening,\n")
       }
       body.append("      )\n")
+      if (isWindow(w)) body.append("      }\n")
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
-      if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
+      // A window wraps nothing: its content is not the page's.
+      if (madeRequired.isNotEmpty() && !isWindow(w) && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
         body.append("      else this@$cls.content.Render(null)\n")
       }
       for (c in lazyParams) {
