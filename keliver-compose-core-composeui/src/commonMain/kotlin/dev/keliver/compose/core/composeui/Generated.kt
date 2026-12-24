@@ -157,6 +157,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.composeui.asLineHeight
 import dev.keliver.compose.core.composeui.harmlessModifier
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
@@ -721,7 +722,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
       val letterSpacing = (p_letterSpacing as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
       val textDecoration = (p_textDecoration as dev.keliver.compose.ui.text.style.TextDecoration?)?.toCompose()
       val textAlign = (p_textAlign as dev.keliver.compose.ui.text.style.TextAlign?)?.toCompose()
-      val lineHeight = (p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
+      val lineHeight = ((p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified).asLineHeight()
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)
@@ -812,7 +813,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
       val letterSpacing = (p_letterSpacing as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
       val textDecoration = (p_textDecoration as dev.keliver.compose.ui.text.style.TextDecoration?)?.toCompose()
       val textAlign = (p_textAlign as dev.keliver.compose.ui.text.style.TextAlign?)?.toCompose()
-      val lineHeight = (p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified
+      val lineHeight = ((p_lineHeight as dev.keliver.compose.ui.unit.TextUnit?)?.toCompose() ?: TextUnit.Unspecified).asLineHeight()
       val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = ((p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE).coerceAtLeast(1)

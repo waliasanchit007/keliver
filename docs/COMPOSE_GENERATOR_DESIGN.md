@@ -4911,4 +4911,11 @@ Built before the freeze because a host must know a call to replay it: what is on
   and `steps` to what Compose accepts; a modifier whose factory refuses its numbers (a zero weight or aspect ratio, a negative
   padding) is left out and reported (`harmlessModifier`). `OutOfRangeValuesTest` is the table. NaN and infinity as a plain `Float`
   do not cross the wire (the guest's encoder refuses them).
+  Also: a NaN or infinite `sp` or `em` is unspecified and so is a negative line height; a gradient of fewer than two
+  colours, or a radial one with no radius above zero, is a solid colour, and stops that do not match the colours are dropped;
+  a slider range that ends before it starts is empty at its start; a repeat of fewer than one iteration runs once; and a
+  remembered state's arguments are kept in Compose's range (indexes, pages, steps and counts not negative, the page offset in
+  -0.5..0.5, hour and minute in range, a date outside 1900..2100 is no date). A value the guest's own class refuses in its
+  constructor (`GridCells.Adaptive(0.dp)`, a line height ratio of 2) is refused in the host's decoder too, which draws the
+  harmless value. The list comes from trying values, so it is not a proof that no number is left.
 - **The canvas** reports a value it could not read, `IntSize` and `IntOffset` included.

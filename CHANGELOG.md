@@ -198,8 +198,8 @@ is reported once and a harmless value drawn (docs/COMPOSE_GENERATOR_DESIGN.md §
 
 **What a host cannot read is harmless.** Unknown keys of a wire object are ignored; unknown names and roles give a reported
 default or none; an unreadable animated reference does not animate; numbers Compose refuses (corner percent over 100,
-negative padding, zero weight, `maxLines = 0`, negative `steps`) are clamped or the modifier is left out; the canvas says
-what it could not read (§46).
+negative padding, zero weight, `maxLines = 0`, negative `steps`, a negative line height or list index, a one-colour
+gradient, a reversed slider range) are clamped, replaced or left out; the canvas says what it could not read (§46).
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
 1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2

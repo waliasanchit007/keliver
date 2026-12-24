@@ -17,8 +17,23 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import dev.keliver.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.VectorConverter
+import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.animateFloatAsState
+import dev.keliver.compose.animation.core.spring
+import dev.keliver.compose.animation.core.tween
+import dev.keliver.compose.foundation.lazy.rememberLazyListState
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.rememberPagerState
+import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.border
 import dev.keliver.compose.foundation.layout.Arrangement
@@ -35,13 +50,17 @@ import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.material3.RangeSlider
 import dev.keliver.compose.material3.Slider
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 /** Numbers out of range, which a bundle can send: the host clamps or ignores them, and never throws. */
 @OptIn(ExperimentalTestApi::class)
@@ -68,7 +87,45 @@ class OutOfRangeValuesTest {
     "negative minLines" to { Text("a", minLines = -1) },
     "minLines over maxLines" to { Text("a", minLines = 3, maxLines = 1) },
     "negative steps" to { Slider(value = 0.5f, onValueChange = {}, steps = -1) },
+    "a reversed slider range" to { Slider(value = 0.5f, onValueChange = {}, valueRange = 1f..0f) },
+    "an empty slider range" to { Slider(value = 0.5f, onValueChange = {}, valueRange = 1f..1f, steps = 3) },
+    "a reversed range slider" to { RangeSlider(value = 0.8f..0.2f, onValueChange = {}) },
+    "a negative line height" to { Text("a", lineHeight = (-4).sp) },
+    "a negative font size" to { Text("a", fontSize = (-4).sp) },
+    "a NaN font size" to { Text("a", fontSize = Float.NaN.sp) },
+    "a gradient of one colour" to { Box(Modifier.size(40.dp).background(Brush.linearGradient(listOf(Color.Red)))) },
+    "a gradient of no colour" to { Box(Modifier.size(40.dp).background(Brush.linearGradient(emptyList()))) },
+    "a negative gradient radius" to {
+      Box(Modifier.size(40.dp).background(Brush.radialGradient(listOf(Color.Red, Color.Blue), radius = -1f)))
+    },
+    "a zero gradient radius" to {
+      Box(Modifier.size(40.dp).background(Brush.radialGradient(listOf(Color.Red, Color.Blue), radius = 0f)))
+    },
+    // A negative line height in a `TextStyle`, a ratio out of range and `repeatable(0)` are refused by the guest's own classes,
+    // as by Compose's; the host's decoder builds the same classes, so it draws the harmless value.
+    "a spring of negative numbers" to { Animated(spring(dampingRatio = -1f, stiffness = -1f)) },
+    "a tween of negative times" to { Animated(tween(durationMillis = -5, delayMillis = -5)) },
+    "a negative first item" to { LazyColumn(state = rememberLazyListState(-1, -1)) { item { Text("a") } } },
+    "a page offset out of range" to {
+      HorizontalPager(rememberPagerState(initialPage = -1, initialPageOffsetFraction = 2f) { 2 }, Modifier.size(40.dp)) { Text("a") }
+    },
   )
+
+  @Composable
+  private fun Animated(spec: AnimationSpec<Float>) {
+    var target by remember { mutableFloatStateOf(0.5f) }
+    LaunchedEffect(Unit) { target = 1f }
+    val value by animateFloatAsState(target, spec)
+    Text("a", Modifier.alpha(value))
+  }
+
+  /** A repeat of fewer than one iteration, which only a newer guest can send: Compose refuses it when it starts to run. */
+  @Test fun aRepeatOfNoIterationsRuns() {
+    for (iterations in listOf(0, -1)) {
+      val wire = AnimationSpecWire(Json.parseToJsonElement("""{"repeat":[$iterations,{"snap":0},0,0,0]}"""))
+      composeSpec<Float>(wire) { null }.vectorize(Float.VectorConverter)
+    }
+  }
 
   @Test fun noNumberThrowsInTheHost() {
     val thrown = mutableListOf<String>()

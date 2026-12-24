@@ -1418,7 +1418,10 @@ class Emitter(
    * released host cannot be patched, so the host clamps what a bundle sent. `minLines` follows `maxLines` in every declaration.
    */
   private fun countRange(d: DeclInfo, t: TypeRef, n: String): String = when {
-    t.fq != "kotlin.Int" || config.group == "gatea" -> ""
+    config.group == "gatea" -> ""
+    // A negative line height throws in Compose's ParagraphStyle; letter spacing and the rest may be negative.
+    n == "lineHeight" && t.fq == "androidx.compose.ui.unit.TextUnit" -> ".asLineHeight()"
+    t.fq != "kotlin.Int" -> ""
     n == "maxLines" -> ".coerceAtLeast(1)"
     n == "minLines" -> if (d.params.takeWhile { it.name != n }.any { it.name == "maxLines" }) ".coerceIn(1, maxLines)" else ".coerceAtLeast(1)"
     n == "steps" -> ".coerceAtLeast(0)"
@@ -1495,7 +1498,10 @@ class Emitter(
           "val $n = $FRAME_REPLAY_IMAGE(${local.removePrefix("val $n = ")})"
         } else {
           // Parenthesised: `?:` binds looser than the suffix.
-          countRange(d, t, n).let { range -> if (range.isEmpty()) local else "val $n = (${local.removePrefix("val $n = ")})$range" }
+          countRange(d, t, n).let { range ->
+            if (range == ".asLineHeight()") imports += "dev.keliver.compose.core.composeui.asLineHeight"
+            if (range.isEmpty()) local else "val $n = (${local.removePrefix("val $n = ")})$range"
+          }
         }
       }
       ParamKind.EVENT -> {

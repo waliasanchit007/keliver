@@ -114,11 +114,17 @@ import dev.keliver.compose.wire.DefaultsValue
 public fun K_Dp.toCompose(): Dp = Dp(value)
 
 @RedwoodCodegenApi
-public fun K_TextUnit.toCompose(): TextUnit = when (type) {
-  K_TextUnitType.Sp -> value.sp
-  K_TextUnitType.Em -> value.em
+public fun K_TextUnit.toCompose(): TextUnit = when {
+  // NaN and infinity throw where text is measured.
+  !value.isFinite() -> TextUnit.Unspecified
+  type == K_TextUnitType.Sp -> value.sp
+  type == K_TextUnitType.Em -> value.em
   else -> TextUnit.Unspecified
 }
+
+/** A negative line height is unspecified (Compose refuses it); letter spacing and the like may be negative. */
+@RedwoodCodegenApi
+public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified && value < 0f) TextUnit.Unspecified else this
 
 @Composable
 @RedwoodCodegenApi
@@ -490,7 +496,8 @@ public fun K_ScrollStateWire.toCompose(): ScrollState {
  */
 @Composable
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
-  val state = rememberLazyListState(initialIndex, initialOffset)
+  // A negative index or offset throws in Compose's list state.
+  val state = rememberLazyListState(initialIndex.coerceAtLeast(0), initialOffset.coerceAtLeast(0))
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {
@@ -501,7 +508,8 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
     } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
       return@LaunchedEffect
     }
-    if (command.animated) state.animateScrollToItem(command.index, command.offset) else state.scrollToItem(command.index, command.offset)
+    val index = command.index.coerceAtLeast(0)
+    if (command.animated) state.animateScrollToItem(index, command.offset) else state.scrollToItem(index, command.offset)
   }
   return state
 }

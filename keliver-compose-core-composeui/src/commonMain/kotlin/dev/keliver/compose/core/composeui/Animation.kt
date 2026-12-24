@@ -160,7 +160,7 @@ private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): Anim
     }
   }
   is DecodedSpec.Repeatable -> repeatable(
-    d.iterations,
+    d.iterations.coerceAtLeast(1), // Compose refuses fewer.
     nested(d.animation, value),
     if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
     StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
