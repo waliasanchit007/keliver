@@ -4926,7 +4926,7 @@ What an ordinary screen writes and the guest lacked, though nothing new has to c
 
 **What an app author must write that Compose does not have: nothing.**
 
-**Differences to know.** `LocalWindowInfo` and `LocalConfiguration` give the space the host gives the guest, which is the window where the content fills it; both are zero until the host has measured it. None of the four can be provided (`provides` is a compile error): the host lays out and draws, so a provided value would change only what the guest reads.
+**Differences to know.** `LocalWindowInfo` and `LocalConfiguration` give the space the host gives the guest, which is the window where the content fills it; both are zero until the host has measured it. None of the four can be provided (`provides` is a compile error): the host lays out and draws, so a provided value would change only what the guest reads. `absolutePadding` reads the direction when the modifier is made: one kept in a `remember` or a top-level `val` keeps the direction it was made with.
 
 **Needs the host after all, costed.**
 | Item | Why | Cost |
@@ -4937,3 +4937,4 @@ What an ordinary screen writes and the guest lacked, though nothing new has to c
 | `BottomAppBarDefaults.bottomAppBarFabColor` and its siblings | the host resolves a member by the names it was built with | hours: a config entry, but only a host built with it resolves the name |
 | `TextMeasurer.measure` | the answer is synchronous | not possible; `drawText` and `onSizeChanged` cover the usual cases |
 | `onKeyEvent`, `onPreviewKeyEvent` | the handler answers at once whether it took the key | a described list of keys to take, about 1 day; a core level |
+| `LazyListState.canScrollForward`, `isScrollInProgress` (a LazyColumn's; the grids and the pager have them) | the list's viewport event does not carry them | two fields in the event; a compile error with its reason until then, as `layoutInfo`, `interactionSource` and `requestScrollToItem` |

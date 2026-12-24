@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.KeliverErrorStub
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.random.Random
@@ -42,6 +43,22 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
+private const val CAN_SCROLL_FORWARD: String =
+  "Keliver: not yet (0.5.x): the host does not report whether a LazyColumn can scroll further. " +
+    "Use canScrollBackward, or compare firstVisibleItemIndex with the number of items."
+
+private const val SCROLL_IN_PROGRESS: String =
+  "Keliver: not yet (0.5.x): the host scrolls a LazyColumn by itself and reports where it is, not that it is moving. " +
+    "Use firstVisibleItemIndex and firstVisibleItemScrollOffset, which follow the scroll."
+
+private const val LAYOUT_INFO: String =
+  "Keliver: a list's layoutInfo is its measured items, which live on the host. " +
+    "Use firstVisibleItemIndex, firstVisibleItemScrollOffset and canScrollBackward."
+
+private const val REQUEST_SCROLL: String =
+  "Keliver: the host lays the list out, so a scroll cannot be part of the guest's own frame. " +
+    "Use scrollToItem or animateScrollToItem in a coroutine."
+
 /**
  * The guest's handle on a host-owned `androidx.compose.foundation.lazy.LazyListState`
  * (docs/COMPOSE_GENERATOR_DESIGN.md §10). The host creates the real state where the list renders.
@@ -53,7 +70,8 @@ import kotlinx.serialization.json.put
  *   viewport, which the list reports when its first or last visible item changes (the same event
  *   moves the guest's window of composed items). The offset is as of that report, not every frame.
  *
- * Not mirrored: `layoutInfo`, `interactionSource`, `isScrollInProgress`, `requestScrollToItem`.
+ * Not mirrored, each a compile error with its reason: `canScrollForward`, `layoutInfo`,
+ * `isScrollInProgress`, `interactionSource`, `requestScrollToItem`.
  */
 @Stable
 public class LazyListState(
@@ -77,6 +95,31 @@ public class LazyListState(
     private set
 
   public val canScrollBackward: Boolean get() = firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 0
+
+  /** Compose's `LazyListState.canScrollForward`: the host knows it and does not report it yet. */
+  @Deprecated(CAN_SCROLL_FORWARD, level = DeprecationLevel.ERROR)
+  @KeliverErrorStub
+  public val canScrollForward: Boolean get() = throw UnsupportedOperationException()
+
+  /** Compose's `LazyListState.isScrollInProgress`: the host knows it and does not report it yet. */
+  @Deprecated(SCROLL_IN_PROGRESS, level = DeprecationLevel.ERROR)
+  @KeliverErrorStub
+  public val isScrollInProgress: Boolean get() = throw UnsupportedOperationException()
+
+  /** Compose's `LazyListState.layoutInfo`: the host's measured items, which a guest does not receive. */
+  @Deprecated(LAYOUT_INFO, level = DeprecationLevel.ERROR)
+  @KeliverErrorStub
+  public val layoutInfo: Nothing get() = throw UnsupportedOperationException()
+
+  /** Compose's `LazyListState.interactionSource`: the drags happen on the host. */
+  @Deprecated(SCROLL_IN_PROGRESS, level = DeprecationLevel.ERROR)
+  @KeliverErrorStub
+  public val interactionSource: Nothing get() = throw UnsupportedOperationException()
+
+  /** Compose's `LazyListState.requestScrollToItem`: a scroll in the same frame as the new items. */
+  @Deprecated(REQUEST_SCROLL, level = DeprecationLevel.ERROR)
+  @KeliverErrorStub
+  public fun requestScrollToItem(index: Int, scrollOffset: Int = 0): Nothing = throw UnsupportedOperationException()
 
   private var command: ScrollCommand? by mutableStateOf(null)
 

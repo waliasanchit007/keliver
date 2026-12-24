@@ -307,6 +307,7 @@ object Classify {
     return when {
       pkg.startsWith("androidx.compose.ui.node") -> names.getValue("Node")
       pkg.startsWith("androidx.compose.ui.input.pointer") || pkg.startsWith("androidx.compose.ui.input.rotary") -> names.getValue("pointerInput")
+      pkg.startsWith("androidx.compose.ui.input.key") -> names.getValue("onKeyEvent")
       pkg.startsWith("androidx.compose.ui.input.InputMode") -> names.getValue("LocalDensity")
       pkg.startsWith("androidx.compose.ui.UiMediaScope") -> names.getValue("mediaQuery")
       pkg.startsWith("androidx.compose.foundation.style") -> names.getValue("Style")
@@ -325,12 +326,19 @@ object Classify {
 
   /** A product error stub, by what its message says. */
   private fun stub(message: String): Bucket {
-    val m = message.lowercase()
+    val text = message.substringAfter("Keliver:").trim()
+    val m = text.lowercase()
     return when {
+      // "not yet" is work to do, whatever the reason beside it mentions (`alignBy`: the host measures).
+      m.startsWith("not yet") -> Bucket(SampleClass.Ms4, "stub: " + text.take(70))
+      "key handler" in m -> names.getValue("onKeyEvent")
+      // A buffer's functions are per-keystroke code, as when they had no stub.
+      "in `androidx.compose.foundation.text.input`)" in m ->
+        byPackage("androidx.compose.foundation.text.input", text.substringAfter('`').substringBefore('`'))
       "pointer" in m -> names.getValue("pointerInput")
       "custom measuring" in m || "custom layout" in m || "measure" in m -> names.getValue("Layout")
       "fling" in m || "overscroll" in m -> names.getValue("draggable")
-      else -> Bucket(SampleClass.Ms4, "stub: " + message.substringAfter("Keliver:").trim().take(70))
+      else -> Bucket(SampleClass.Ms4, "stub: " + text.take(70))
     }
   }
 
