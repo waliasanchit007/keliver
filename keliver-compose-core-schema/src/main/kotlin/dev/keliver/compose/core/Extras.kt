@@ -462,6 +462,11 @@ public data class ExtraTransformable(
   val lockRotationOnZoomPan: Boolean,
   val enabled: Boolean,
   val onEvent: Int,
+  /**
+   * `canPan`'s answers by direction (extras level 9, §49): the bits of `PanAnswers`, or -1 for always, what a guest without it
+   * sends. A bit is a yes, so every number can be read.
+   */
+  val canPan: Int = -1,
 )
 
 /**

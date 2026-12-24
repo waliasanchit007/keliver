@@ -44,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.keliver.compose.animation.core.AnimationSpecWire
@@ -53,6 +54,7 @@ import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraScrollable
 import dev.keliver.compose.core.modifier.ExtraTransformable
+import dev.keliver.compose.foundation.gestures.PanAnswers
 import dev.keliver.compose.foundation.text.input.AnchoredDraggableMembers
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.widget.compose.LocalRootObjects
@@ -187,7 +189,8 @@ internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: Genera
 /**
  * MS4-47 slice 2 (§41): the host's half of `Modifier.transformable`. Compose's own `transformable` runs the gesture; each
  * zoom, pan and rotation change reaches the guest as payload words (kind 0, then four floats of two 16-bit words each: exact) and
- * the handle; whether a transformation is in progress (kind 1, one word) is sent when it changes.
+ * the handle; whether a transformation is in progress (kind 1, one word) is sent when it changes. Compose asks `canPan` at a
+ * touch: the guest sent its answers in advance (§49), and they are read when asked, so new ones do not end a gesture.
  */
 @Composable
 internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: GeneratedWidget?): Modifier {
@@ -214,7 +217,9 @@ internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: Gene
   LaunchedEffect(state) {
     snapshotFlow { state.isTransformInProgress }.collect { send(1, intArrayOf(if (it) 1 else 0)) }
   }
-  return transformable(state = state, lockRotationOnZoomPan = p.lockRotationOnZoomPan, enabled = p.enabled)
+  val answers by rememberUpdatedState(p.canPan)
+  val canPan = remember<(Offset) -> Boolean> { { pan -> PanAnswers.answer(answers, pan) } }
+  return transformable(state = state, canPan = canPan, lockRotationOnZoomPan = p.lockRotationOnZoomPan, enabled = p.enabled)
 }
 
 /**
