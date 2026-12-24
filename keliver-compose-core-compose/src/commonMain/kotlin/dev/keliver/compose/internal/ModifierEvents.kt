@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
 
 package dev.keliver.compose.internal
 
@@ -33,13 +33,16 @@ import dev.keliver.Modifier
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
+import dev.keliver.compose.core.compose.ExtraPlatformCommandsImpl
+import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
-import dev.keliver.compose.ui.focus.FocusManagerHolder
 import dev.keliver.compose.ui.focus.FocusManagerProxy
+import dev.keliver.compose.ui.platform.PlatformCommandsProxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -360,7 +363,7 @@ internal object StaleModifierEvents {
  * Outside composition (a hand-written stub that has not moved to [rememberModifierEvents]) a remote
  * element's object is sent unbound, and an element that needs a host feature is sent as if the host had it.
  */
-public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = null)
+public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = emptyList())
 
 /**
  * The generated stubs' split (MS4-44), in the stub's composition: as [splitModifierEvents], and also
@@ -369,7 +372,7 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   recomposes this stub alone;
  * - leaves out the elements a host feature they need is missing for ([ModifierNeedsFeature]), and says so once;
  * - takes part in the guest composition's choice of the widget that carries its `FocusManager`
- *   (`FocusManagerHolder.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
+ *   (`ChannelScope.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
  */
 @Composable
 public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier =
@@ -461,18 +464,24 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   var hasScoped = false
   modifier.forEach { if (it is ModifierWordsEventElement && it.scopedLambda != null) hasScoped = true }
   val gestureScope = if (hasScoped) rememberCoroutineScope() else null
-  // The one state read every stub makes: null until a screen asks for LocalFocusManager.
-  // The scope is this composition's (its composer is the key), so two compositions of one guest each
-  // carry their own manager.
-  val scope = FocusManagerHolder.published[currentComposer]
+  // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier. The one
+  // state read every stub makes: null until a screen asks for one. The scope is this composition's (its composer is the key).
+  val scope = ChannelHolder.published[currentComposer]
   var manager: FocusManagerProxy? = null
+  // The platform commands need no host feature (the extras level gates them).
+  var platform: PlatformCommandsProxy? = null
   if (scope != null) {
-    scope.epoch // a carrier left: whoever composes next may take over
-    val claim = remember(scope) { FocusManagerHolder.Claim(scope) }
+    scope.epoch // a carrier left, or a channel came or went
+    val claim = remember(scope) { ChannelScope.Claim(scope) }
     if (scope.carrier == null) scope.carrier = claim
-    if (scope.carrier === claim) manager = scope.proxy
+    if (scope.carrier === claim) {
+      manager = scope.focus
+      platform = scope.platform
+      // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
+      SideEffect { scope.release() }
+    }
   }
-  if (!needsFeature && !hasRemote && manager == null) return split(modifier, features = null, append = null, scope = gestureScope, generations = generations)
+  if (!needsFeature && !hasRemote && manager == null && platform == null) return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   // The objects whose commands the focus feature carries (a host without it never acknowledges them).
@@ -487,14 +496,24 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     remotes += manager.remote
     focusRemotes += manager.remote
   }
+  if (platform != null) remotes += platform.remote
+  // A requester on a screen that is not seen holds its commands until it is (design §45.8).
+  val presence = if (focusRemotes.isNotEmpty()) LocalKeliverScreenPresence.current else null
   for (remote in remotes) {
     key(remote) {
+      if (remote.type == HandWrittenRemoteTypes.FocusRequester) {
+        remote.gateSource = { presence.gateNow() }
+      }
       remote.bind()
-      // A command waiting for a target that left composition must not run when the object is bound again.
-      // Only when the LAST widget the object is bound to leaves: one requester may be on several targets.
-      DisposableEffect(remote) {
-        remote.targetEntered()
-        onDispose { remote.targetLeft() }
+      // The channels (the focus manager's and the platform commands') have no target: a command waits for the next widget
+      // that carries them, and the host runs each once (design §45.8).
+      if (remote !== manager?.remote && remote !== platform?.remote) {
+        // A command waiting for a target that left composition must not run when the object is bound again.
+        // Only when the LAST widget the object is bound to leaves: one requester may be on several targets.
+        DisposableEffect(remote) {
+          remote.targetEntered()
+          onDispose { remote.targetLeft() }
+        }
       }
     }
   }
@@ -507,12 +526,16 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     for (remote in focusRemotes) DropCommandsOnce(remote)
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
-  val append = if (manager != null && focus) {
-    ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
+  val append = ArrayList<ModifierRemoteElement>(2)
+  if (manager != null && focus) {
+    append += ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
       ExtraFocusManagerImpl(manager = wire, onReport = handle)
     }, onFailed = manager.reports::say)
-  } else {
-    null
+  }
+  if (platform != null) {
+    append += ModifierRemoteElement(null, "PlatformCommands", platform.remote, factory = { wire, handle ->
+      ExtraPlatformCommandsImpl(commands = wire, onReport = handle)
+    }, onFailed = platform.reports::say)
   }
   return split(modifier, features, append, gestureScope, generations)
 }
@@ -564,12 +587,12 @@ private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
 private fun split(
   modifier: Modifier,
   features: Set<String>?,
-  append: ModifierRemoteElement?,
+  append: List<ModifierRemoteElement>,
   scope: CoroutineScope? = null,
   // U64 (6): null outside composition (splitModifierEvents keeps nothing between calls: every slot is generation 0 then).
   generations: ChainGenerations? = null,
 ): SplitModifier {
-  if (!chainHasEvents(modifier, append != null)) {
+  if (!chainHasEvents(modifier, append.isNotEmpty())) {
     generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
     return SplitModifier(modifier, null)
   }
@@ -625,12 +648,16 @@ private fun split(
           for (a in acks) {
             val seq = a shr 2
             when (a and 3) {
-              1 -> failed[seq] = "the host could not run the command (a focus target no element has taken yet?)"
+              1 -> {
+                val name = e.remote.memberOf(seq)?.let { m -> e.remote.memberNames?.invoke(m) }
+                failed[seq] = "the host could not run the command" + (if (name == null) "" else " `$name`") +
+                  " (a focus target no element has taken yet, or a keyboard, link, clipboard or haptic request this host refused?)"
+              }
               2 -> cancelled += seq
               else -> done[seq] = JsonNull
             }
           }
-          failed.values.firstOrNull()?.let(e.onFailed)
+          failed.values.forEach(e.onFailed)
           e.remote.onHostReport(RemoteReport(done = done, failed = failed, cancelled = cancelled))
         }
       },
@@ -682,7 +709,7 @@ private fun split(
       else -> e
     }
   }
-  if (append != null) out = out then remote(append)
+  for (e in append) out = out then remote(e)
   gens.finish(lambdas.size)
   return SplitModifier(out) { handle ->
     if (handle < 0) {

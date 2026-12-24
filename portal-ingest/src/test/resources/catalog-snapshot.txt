@@ -1045,6 +1045,17 @@ core dev.keliver.compose.material3.PermanentNavigationDrawer#102
   drawerContent: slot (doc)
   modifier: modifier (doc)
   content: slot (doc)
+core dev.keliver.compose.material3.PrimaryScrollableTabRow#127
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  scrollState: scrollState = rememberScrollState() (doc)
+  containerColor: color = TabRowDefaults.primaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.primaryContentColor (doc)
+  edgePadding: dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding (doc)
+  indicator: unsupported = @Composable { TabRowDefaults.PrimaryIndicator( Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = true), width = Dp.Unspecified, ) } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  minTabWidth: dp = TabRowDefaults.ScrollableTabRowMinTabWidth (doc)
+  tabs: slot (doc)
 core dev.keliver.compose.material3.PrimaryTabRow#90
   selectedTabIndex: int (doc)
   modifier: modifier (doc)
@@ -1080,6 +1091,26 @@ core dev.keliver.compose.material3.Scaffold#30
   contentColor: color = contentColorFor(containerColor) (doc)
   contentWindowInsets: windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets (doc)
   content: slot (doc)
+core dev.keliver.compose.material3.ScrollableTabRow#129
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  containerColor: color = TabRowDefaults.primaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.primaryContentColor (doc)
+  edgePadding: dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding (doc)
+  indicator: unsupported = @Composable { tabPositions -> TabRowDefaults.SecondaryIndicator( Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]) ) } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  tabs: slot (doc)
+core dev.keliver.compose.material3.SecondaryScrollableTabRow#128
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  scrollState: scrollState = rememberScrollState() (doc)
+  containerColor: color = TabRowDefaults.secondaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.secondaryContentColor (doc)
+  edgePadding: dp = TabRowDefaults.ScrollableTabRowEdgeStartPadding (doc)
+  indicator: unsupported = @Composable { TabRowDefaults.SecondaryIndicator( Modifier.tabIndicatorOffset(selectedTabIndex, matchContentSize = false) ) } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  minTabWidth: dp = TabRowDefaults.ScrollableTabRowMinTabWidth (doc)
+  tabs: slot (doc)
 core dev.keliver.compose.material3.SecondaryTabRow#91
   selectedTabIndex: int (doc)
   modifier: modifier (doc)
@@ -1268,6 +1299,14 @@ core dev.keliver.compose.material3.Tab#93
   unselectedContentColor: color = selectedContentColor (doc)
   interactionSource: unsupported = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
+core dev.keliver.compose.material3.TabRow#130
+  selectedTabIndex: int (doc)
+  modifier: modifier (doc)
+  containerColor: color = TabRowDefaults.primaryContainerColor (doc)
+  contentColor: color = TabRowDefaults.primaryContentColor (doc)
+  indicator: unsupported = @Composable { tabPositions -> if (selectedTabIndex < tabPositions.size) { TabRowDefaults.SecondaryIndicator( Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]) ) } } (doc)
+  divider: slot = @Composable { HorizontalDivider() } [optional] (doc)
+  tabs: slot (doc)
 core dev.keliver.compose.material3.Text#7
   text: string (doc)
   modifier: modifier (doc)
@@ -1473,6 +1512,8 @@ core dev.keliver.compose.ui.layout.onVisibilityChanged#67
   minFractionVisible: float = 1f (doc)
   viewportBounds: unsupported = null (doc)
   callback: event (doc)
+core dev.keliver.compose.ui.zIndex#95
+  zIndex: float
 material3-overlays dev.keliver.compose.material3.AlertDialog#3
   onDismissRequest: event (doc)
   confirmButton: slot (doc)

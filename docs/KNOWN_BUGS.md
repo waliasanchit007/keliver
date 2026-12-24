@@ -943,9 +943,10 @@ differs from Compose, each a compile error or a documented difference, not a sil
   host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire. Remedy, guest
   only and no wire change (the host treats ids as opaque): give each string version its own id range and drop a tap that
   carries an old id.
-- **A `Url` listener cannot open the URL from the guest.** Compose's usual pattern (a listener that logs, then calls
-  `LocalUriHandler.current.openUri`) does not compile in the guest: `LocalUriHandler` is an error stub there. A `Url` with no
-  listener is opened by the host.
+- **A `Url` listener opens the URL through the host (fixed by the platform locals, design §45.8).** Compose's usual pattern (a
+  listener that logs, then calls `LocalUriHandler.current.openUri`) compiles in the guest now: `openUri` is a command to the
+  host's own `LocalUriHandler`, so it runs a message after the tap (as the listener does) and an app's link allow-list applies.
+  A `Url` with no listener is opened by the host as before.
 - **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
   `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
   `onTextLayout`: error stubs (or missing) with the usual message.
@@ -1456,7 +1457,9 @@ as a request counter on the field's `keyboardActions`/`onKeyboardAction` wire an
 returns (docs/COMPOSE_GENERATOR_DESIGN.md §30). A `LocalFocusManager` command (`moveFocus`, `clearFocus`, MS4-44) in
 the same handler travels on another wire, so the host applies the two in tree order, not call order: a late default
 can run before or after the focus-manager command whatever order the handler wrote them in. The tree may also have
-changed by then (a removed field's default is lost, harmless since its focus clears). Workaround: do not mix a
+changed by then (a removed field's default is lost, harmless since its focus clears). The same holds between any two
+channels (design §45.8): `requestFocus()` and `keyboard?.hide()` in one handler are two objects, so the hide may run
+first; the platform commands keep their order among themselves only. Workaround: do not mix a
 default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
 defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
 

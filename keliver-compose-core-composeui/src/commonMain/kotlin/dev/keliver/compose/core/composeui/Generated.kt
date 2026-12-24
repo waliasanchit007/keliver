@@ -156,6 +156,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.asLineHeight
 import dev.keliver.compose.core.composeui.harmlessModifier
@@ -175,6 +176,7 @@ import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
+import dev.keliver.compose.core.modifier.ExtraPlatformCommands
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraRevealBack
@@ -277,6 +279,7 @@ import dev.keliver.compose.core.modifier.GenWindowInsetsTopHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
+import dev.keliver.compose.core.modifier.GenZIndex1
 import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraCrossfade
@@ -375,6 +378,7 @@ import dev.keliver.compose.core.widget.GenOutlinedTextField1
 import dev.keliver.compose.core.widget.GenOutlinedTextField2
 import dev.keliver.compose.core.widget.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.widget.GenPermanentNavigationDrawer1
+import dev.keliver.compose.core.widget.GenPrimaryScrollableTabRow1
 import dev.keliver.compose.core.widget.GenPrimaryTabRow1
 import dev.keliver.compose.core.widget.GenPullToRefreshBox1
 import dev.keliver.compose.core.widget.GenPullToRefreshDefaultsIndicator1
@@ -384,6 +388,8 @@ import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.widget.GenScaffold1
+import dev.keliver.compose.core.widget.GenScrollableTabRow1
+import dev.keliver.compose.core.widget.GenSecondaryScrollableTabRow1
 import dev.keliver.compose.core.widget.GenSecondaryTabRow1
 import dev.keliver.compose.core.widget.GenSecureTextField1
 import dev.keliver.compose.core.widget.GenSingleChoiceSegmentedButtonRow1
@@ -402,6 +408,7 @@ import dev.keliver.compose.core.widget.GenSwipeToDismissBox1
 import dev.keliver.compose.core.widget.GenSwitch1
 import dev.keliver.compose.core.widget.GenTab1
 import dev.keliver.compose.core.widget.GenTab2
+import dev.keliver.compose.core.widget.GenTabRow1
 import dev.keliver.compose.core.widget.GenText1
 import dev.keliver.compose.core.widget.GenText2
 import dev.keliver.compose.core.widget.GenTextButton1
@@ -5253,6 +5260,170 @@ internal class ComposeUiGenSecondaryTabRow1 : GenSecondaryTabRow1<@Composable (M
   }
 }
 
+/** Calls the real `androidx.compose.material3.PrimaryScrollableTabRow`. */
+internal class ComposeUiGenPrimaryScrollableTabRow1 : GenPrimaryScrollableTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_edgePadding: Any? = null
+  override fun edgePadding(edgePadding: dev.keliver.compose.ui.unit.Dp?) { if (p_edgePadding != edgePadding) { p_edgePadding = edgePadding; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  private var p_minTabWidth: Any? = null
+  override fun minTabWidth(minTabWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minTabWidth != minTabWidth) { p_minTabWidth = minTabWidth; version++ } }
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
+      val edgePadding = (p_edgePadding as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowEdgeStartPadding
+      val minTabWidth = (p_minTabWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowMinTabWidth
+      androidx.compose.material3.PrimaryScrollableTabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPrimaryScrollableTabRow1),
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = { this@ComposeUiGenPrimaryScrollableTabRow1.divider.Render(null) },
+        minTabWidth = minTabWidth,
+        tabs = { this@ComposeUiGenPrimaryScrollableTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SecondaryScrollableTabRow`. */
+internal class ComposeUiGenSecondaryScrollableTabRow1 : GenSecondaryScrollableTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_edgePadding: Any? = null
+  override fun edgePadding(edgePadding: dev.keliver.compose.ui.unit.Dp?) { if (p_edgePadding != edgePadding) { p_edgePadding = edgePadding; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  private var p_minTabWidth: Any? = null
+  override fun minTabWidth(minTabWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minTabWidth != minTabWidth) { p_minTabWidth = minTabWidth; version++ } }
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContentColor
+      val edgePadding = (p_edgePadding as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowEdgeStartPadding
+      val minTabWidth = (p_minTabWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowMinTabWidth
+      androidx.compose.material3.SecondaryScrollableTabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecondaryScrollableTabRow1),
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = { this@ComposeUiGenSecondaryScrollableTabRow1.divider.Render(null) },
+        minTabWidth = minTabWidth,
+        tabs = { this@ComposeUiGenSecondaryScrollableTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ScrollableTabRow`. */
+internal class ComposeUiGenScrollableTabRow1 : GenScrollableTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_edgePadding: Any? = null
+  override fun edgePadding(edgePadding: dev.keliver.compose.ui.unit.Dp?) { if (p_edgePadding != edgePadding) { p_edgePadding = edgePadding; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
+      val edgePadding = (p_edgePadding as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowEdgeStartPadding
+      androidx.compose.material3.ScrollableTabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenScrollableTabRow1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = { this@ComposeUiGenScrollableTabRow1.divider.Render(null) },
+        tabs = { this@ComposeUiGenScrollableTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.TabRow`. */
+internal class ComposeUiGenTabRow1 : GenTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
+      androidx.compose.material3.TabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTabRow1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        divider = { this@ComposeUiGenTabRow1.divider.Render(null) },
+        tabs = { this@ComposeUiGenTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.Tab`. */
 internal class ComposeUiGenTab1 : GenTab1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -6287,6 +6458,10 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenHorizontalCenteredHeroCarousel1(): GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalCenteredHeroCarousel1()
   override fun GenPrimaryTabRow1(): GenPrimaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryTabRow1()
   override fun GenSecondaryTabRow1(): GenSecondaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryTabRow1()
+  override fun GenPrimaryScrollableTabRow1(): GenPrimaryScrollableTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryScrollableTabRow1()
+  override fun GenSecondaryScrollableTabRow1(): GenSecondaryScrollableTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryScrollableTabRow1()
+  override fun GenScrollableTabRow1(): GenScrollableTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenScrollableTabRow1()
+  override fun GenTabRow1(): GenTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenTabRow1()
   override fun GenTab1(): GenTab1<@Composable (Modifier) -> Unit> = ComposeUiGenTab1()
   override fun GenTab2(): GenTab2<@Composable (Modifier) -> Unit> = ComposeUiGenTab2()
   override fun GenLeadingIconTab1(): GenLeadingIconTab1<@Composable (Modifier) -> Unit> = ComposeUiGenLeadingIconTab1()
@@ -6366,6 +6541,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenVerticalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenVerticalScroll1) {}
   override fun GenClip1(value: @Composable (Modifier) -> Unit, modifier: GenClip1) {}
   override fun GenAlpha1(value: @Composable (Modifier) -> Unit, modifier: GenAlpha1) {}
+  override fun GenZIndex1(value: @Composable (Modifier) -> Unit, modifier: GenZIndex1) {}
   override fun GenShadow1(value: @Composable (Modifier) -> Unit, modifier: GenShadow1) {}
   override fun GenOffset1(value: @Composable (Modifier) -> Unit, modifier: GenOffset1) {}
   override fun GenOffset2(value: @Composable (Modifier) -> Unit, modifier: GenOffset2) {}
@@ -6423,6 +6599,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraRevealsPrepared(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealsPrepared) {}
   override fun ExtraEntryKind(value: @Composable (Modifier) -> Unit, modifier: ExtraEntryKind) {}
   override fun ExtraRevealBack(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealBack) {}
+  override fun ExtraPlatformCommands(value: @Composable (Modifier) -> Unit, modifier: ExtraPlatformCommands) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -6493,6 +6670,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; harmlessModifier(m, "verticalScroll") { m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }.pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); harmlessModifier(m, "clip") { m.clip(shape = shape) } }
         is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); harmlessModifier(m, "alpha") { m.alpha(alpha = alpha) } }
+        is GenZIndex1 -> run { val zIndex = e.zIndex; harmlessModifier(m, "zIndex") { m.zIndex(zIndex = zIndex) } }
         is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); harmlessModifier(m, "shadow") { m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) } }
         is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); harmlessModifier(m, "offset") { m.offset(x = x, y = y) } }
         is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); harmlessModifier(m, "offset") { m.offset(offset) } }
@@ -6557,6 +6735,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraRevealsPrepared -> m.applyExtraRevealsPrepared(e, owner)
         is ExtraEntryKind -> m.applyExtraEntryKind(e, owner)
         is ExtraRevealBack -> m.applyExtraRevealBack(e, owner)
+        is ExtraPlatformCommands -> m.applyExtraPlatformCommands(e, owner)
         else -> m
       }
     }

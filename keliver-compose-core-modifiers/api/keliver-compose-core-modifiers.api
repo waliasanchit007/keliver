@@ -80,6 +80,11 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraOnFocusEv
 	public abstract fun getOnFocusEvent ()I
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraPlatformCommands : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getCommands ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public abstract fun getOnReport ()I
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraPress : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getOnCancel ()I
 	public abstract fun getOnPress ()I
@@ -574,5 +579,9 @@ public abstract interface class dev/keliver/compose/core/modifier/GenWrapContent
 public abstract interface class dev/keliver/compose/core/modifier/GenWrapContentWidth1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getAlign ()Ldev/keliver/compose/ui/Alignment$Horizontal;
 	public abstract fun getUnbounded ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenZIndex1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getZIndex ()F
 }
 

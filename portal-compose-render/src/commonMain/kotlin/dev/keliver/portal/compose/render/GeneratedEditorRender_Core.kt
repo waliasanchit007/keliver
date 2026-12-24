@@ -69,6 +69,7 @@ import dev.keliver.compose.foundation.layout.wrapContentHeight
 import dev.keliver.compose.foundation.layout.wrapContentSize
 import dev.keliver.compose.foundation.layout.wrapContentWidth
 import dev.keliver.compose.foundation.lazy.rememberLazyListState
+import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.selection.selectable
 import dev.keliver.compose.foundation.selection.selectableGroup
 import dev.keliver.compose.foundation.selection.toggleable
@@ -144,6 +145,7 @@ import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.zIndex
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
 @Composable
@@ -1496,6 +1498,72 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         tabs = { slots.Render("tabs", null) },
       )
     }
+    "dev.keliver.compose.material3.PrimaryScrollableTabRow#127" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContentColor)
+      val edgePadding = a.value("edgePadding", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowEdgeStartPadding)
+      val minTabWidth = a.value("minTabWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowMinTabWidth)
+      dev.keliver.compose.material3.PrimaryScrollableTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        minTabWidth = minTabWidth,
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
+    "dev.keliver.compose.material3.SecondaryScrollableTabRow#128" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.secondaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.secondaryContentColor)
+      val edgePadding = a.value("edgePadding", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowEdgeStartPadding)
+      val minTabWidth = a.value("minTabWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowMinTabWidth)
+      dev.keliver.compose.material3.SecondaryScrollableTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        minTabWidth = minTabWidth,
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
+    "dev.keliver.compose.material3.ScrollableTabRow#129" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContentColor)
+      val edgePadding = a.value("edgePadding", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowEdgeStartPadding)
+      dev.keliver.compose.material3.ScrollableTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
+    "dev.keliver.compose.material3.TabRow#130" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContentColor)
+      dev.keliver.compose.material3.TabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
     "dev.keliver.compose.material3.Tab#92" -> {
       val selected = a.bool("selected") ?: return a.missing("selected")
       val enabled = a.bool("enabled") ?: (true)
@@ -1806,6 +1874,7 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "verticalScroll#23" -> run { val state = a.value("state", dev.keliver.compose.foundation.ScrollStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); val reverseScrolling = a.bool("reverseScrolling") ?: (false); m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }
     "clip#24" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; m.clip(shape = shape) }
     "alpha#25" -> run { val alpha = a.float("alpha") ?: return null; m.alpha(alpha = alpha) }
+    "zIndex#95" -> run { val zIndex = a.float("zIndex") ?: return null; m.zIndex(zIndex = zIndex) }
     "shadow#26" -> run { val elevation = a.value("elevation", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); val clip = a.bool("clip") ?: (elevation > 0.dp); val ambientColor = a.value("ambientColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); val spotColor = a.value("spotColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
     "fillParentMaxSize#27" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxSize(fraction = fraction) } }
     "fillParentMaxWidth#28" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxWidth(fraction = fraction) } }

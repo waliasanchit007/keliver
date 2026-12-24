@@ -76,6 +76,7 @@ fun loadConfig(file: File): Config {
     defaultOverrides = strings("defaultOverrides"),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
+    enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),

@@ -176,6 +176,12 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
     key(command.seq) {
       LaunchedEffect(Unit) {
         if (!started.add(command.seq)) return@LaunchedEffect
+        // A channel's command may have run on the widget that carried it before (design §45.8): acknowledge, never re-run.
+        val once = dispatcher is OncePerChannel
+        if (once && !ChannelLedger.claim(wire.id, command.seq)) {
+          currentReport(ChannelLedger.outcome(wire.id, command.seq))
+          return@LaunchedEffect
+        }
         val outcome = try {
           var commandFailure: String? = null
           val result = dispatcher.invoke(state, command.member, command.args) { commandFailure = it }
@@ -192,6 +198,7 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
         } catch (e: Exception) {
           RemoteReport(failed = mapOf(command.seq to (e.message ?: e.toString())))
         }
+        if (once) ChannelLedger.finished(wire.id, command.seq, outcome)
         currentReport(outcome)
       }
     }
