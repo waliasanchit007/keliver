@@ -38,11 +38,9 @@ import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
 import dev.keliver.compose.core.compose.ExtraInteractionImpl
 import dev.keliver.compose.core.compose.ExtraPlatformCommandsImpl
+import dev.keliver.compose.foundation.interaction.InteractionSlot
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.foundation.interaction.readMask
-import dev.keliver.compose.foundation.interaction.release
-import dev.keliver.compose.foundation.interaction.report
-import dev.keliver.compose.foundation.interaction.reportCount
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
@@ -154,9 +152,6 @@ public fun widgetInteraction(source: MutableInteractionSource?): Modifier =
 
 /** `ExtraInteraction.target`: the element or the widget itself (1 and 2 are kept for a `RangeSlider`'s two thumbs, §46b). */
 private const val INTERACTION_SELF = 0
-
-/** One interaction element's place in a widget, stable while it is composed: what its reports are kept under. */
-private class InteractionSlot
 
 /** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
 public class BlockRecording(public val json: String, public val readSize: Boolean)
@@ -540,20 +535,25 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
       SideEffect { scope.release() }
     }
   }
-  // Design §46: each interaction element's slot. What a slot reported is released when the element leaves the chain (another
+  val plain = !needsFeature && !hasRemote && manager == null && platform == null
+  // A chain with no source leaves here, before the block below, which costs a slot-table group.
+  if (plain && interactions == null) {
+    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
+  }
+  // Design §46b: each interaction element's slot. What a slot reported is released when the element leaves the chain (another
   // source, the widget gone) or nobody reads the source any more.
-  var slots: ArrayList<Any>? = null
+  var slots: ArrayList<InteractionSlot>? = null
   interactions?.let { found ->
-    val made = ArrayList<Any>(found.size).also { slots = it }
+    val made = ArrayList<InteractionSlot>(found.size).also { slots = it }
     for (e in found) {
       key(e.source, e.widget) {
-        val slot = remember { InteractionSlot() }
+        val slot = remember { InteractionSlot(e.source) }
         made += slot
-        if (e.source.readMask != 0) DisposableEffect(slot) { onDispose { e.source.release(slot) } }
+        if (e.source.readMask != 0) DisposableEffect(slot) { onDispose { slot.release() } }
       }
     }
   }
-  if (!needsFeature && !hasRemote && manager == null && platform == null) {
+  if (plain) {
     return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations, slots = slots)
   }
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
@@ -668,7 +668,7 @@ private fun split(
   // U64 (6): null outside composition (splitModifierEvents keeps nothing between calls: every slot is generation 0 then).
   generations: ChainGenerations? = null,
   // Design §46: the slot of each interaction element, in chain order; null outside composition.
-  slots: List<Any>? = null,
+  slots: List<InteractionSlot>? = null,
 ): SplitModifier {
   if (!chainHasEvents(modifier, append.isNotEmpty())) {
     generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
@@ -792,17 +792,18 @@ private fun split(
       is ModifierInteractionElement -> {
         val ordinal = interactionIndex++
         val source = e.source
-        // Read in the stub's composition, as `reportCount` is: a reader that comes or goes, and each report taken, recompose it.
+        // Read in the stub's composition, as `reportCount` is: a reader that comes or goes, and each report this element took,
+        // recompose it.
         val mask = source.readMask
         if (mask == 0) {
           Modifier
         } else {
-          // Outside composition there is one slot: the chain's.
-          val slotKey = slots?.get(ordinal) ?: gens
-          val report = words { w -> source.report(slotKey, w.getOrElse(0) { 0 }) }
+          // Outside composition nothing keeps a slot: the element gets one of its own.
+          val place = slots?.get(ordinal) ?: InteractionSlot(source)
+          val report = words { w -> place.report(w.getOrElse(0) { 0 }) }
           val index = lambdas.size
           val provisional = gens.handleAt(index)
-          val ack = source.reportCount(slotKey)
+          val ack = place.reportCount
           var element = ExtraInteractionImpl(onState = provisional, mask = mask, ack = ack, target = INTERACTION_SELF)
           val handle = slot(source to "interaction", report)
           if (handle != provisional) element = ExtraInteractionImpl(onState = handle, mask = mask, ack = ack, target = INTERACTION_SELF)
