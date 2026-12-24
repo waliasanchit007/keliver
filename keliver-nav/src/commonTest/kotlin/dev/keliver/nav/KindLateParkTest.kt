@@ -184,6 +184,52 @@ class KindLateParkTest {
     }
   }
 
+  @Test
+  fun aKindDiscardedBeforeItsContentIsToldIsDisposedAndNothingWaitsForAFrame() = runTest {
+    val r = rig()
+    try {
+      r.open(7)
+      r.nav.pop()
+      r.h.frame()
+      assertTrue(r.nav.kindController.hasUntold())
+      r.nav.discard(r.kind)
+      r.h.settle()
+      assertFalse(r.nav.kindController.hasUntold())
+      assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump)
+      assertEquals(1, r.dropped().count { it.startsWith("dropped profile Discarded") }, "${r.dropped()}")
+      assertEquals(emptyList(), composed, "the content of a discarded entry composed")
+      assertEquals(listOf("run 7", "shown 7"), r.probe.log)
+      assertFalse(r.h.framesAsked, "the driver waits for no frame")
+      r.nav.navigate(KRoute.Profile(8))
+      r.h.settle()
+      assertEquals(listOf("run 7", "shown 7", "run 8", "shown 8"), r.probe.log, "the next tap composes fresh")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aHostThatLeavesBeforeTheContentIsToldDisposesItAndNothingWaitsForAFrame() = runTest {
+    val r = rig()
+    try {
+      r.open(7)
+      r.nav.pop()
+      r.h.frame()
+      assertTrue(r.nav.kindController.hasUntold())
+      r.hostShown = false
+      r.h.settle()
+      assertFalse(r.nav.kindController.hasUntold())
+      assertEquals("root", r.dump)
+      assertEquals(1, r.dropped().count { it.startsWith("dropped profile HostLeft") }, "${r.dropped()}")
+      assertEquals(emptyList(), composed, "the content of an entry whose host left composed")
+      assertEquals(listOf("run 7", "shown 7"), r.probe.log)
+      assertEquals(0, r.nav.kindController.leakedParks)
+      assertFalse(r.h.framesAsked, "the driver waits for no frame")
+    } finally {
+      r.close()
+    }
+  }
+
   /** Home, a profile and an order (a second kind) on the stack, both bound from prepared entries. */
   private fun TestScope.twoKinds(): KindRig {
     val order = KeliverNavKind.simple<KRoute, KRoute.Order>("order", { it as? KRoute.Order }) { route -> Leaf("order:${route?.id}") }

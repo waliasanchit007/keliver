@@ -15,6 +15,9 @@
  */
 package dev.keliver.nav
 
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.nav.entry.KindEntry
 import dev.keliver.nav.entry.KindPhase
 import dev.keliver.nav.entry.RevealEngine
@@ -472,6 +475,54 @@ class RevealEngineTest {
       assertEquals(pending, RevealWireCodec.text(engine.wire))
     } finally {
       s.r.close()
+    }
+  }
+
+  /** The test frame as a container that runs the reveal, counting how often keliver-nav composes the stack through it. */
+  private class CountingRevealFrame : KeliverNavRevealFrame, KeliverNavKindFrame by KFrame {
+    /** One line per composition of the stack: the wire it was given. */
+    val stacks = mutableListOf<String>()
+
+    @Composable
+    override fun RevealStack(backHandled: Int, onBack: (entryId: String) -> Unit, reveal: KeliverNavRevealStackParams, content: @Composable () -> Unit) {
+      stacks += reveal.wire.toString()
+      KFrame.HostStack(backHandled, onBack, content)
+    }
+  }
+
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  @Test
+  fun aRevealedOpenComposesTheStackOnce() = runTest {
+    // The answer is committed after the frame that carries it, which changes what the engine holds and not its words: the
+    // whole stack (every entry's call) must not be composed a second time for it. The host's own engine and wire, not a fake channel.
+    val frame = CountingRevealFrame()
+    val r = KindRig(
+      this,
+      features = Container2 + KeliverHostFeatures.NAV_REVEAL_1,
+      frame = frame,
+      content = { route -> Leaf("profile:${route?.id}") },
+    )
+    try {
+      r.prepare()
+      r.kind.noteRevealMark()
+      r.h.settle()
+      val engine = r.nav.kindController.reveal!!
+      val key = r.nav.kindController.prepared.single().nav.id.toString()
+      frame.stacks.clear()
+
+      engine.reveal(1, key)
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals(1, frame.stacks.size, "the open: ${frame.stacks}")
+      assertTrue("answers=," !in frame.stacks.single(), "that one composition carries the answer: ${frame.stacks}")
+      assertEquals(emptyList(), r.recorded.events.filter { it.startsWith("dropped") }, "bound, not composed fresh")
+
+      frame.stacks.clear()
+      r.nav.pop()
+      r.h.settle()
+      assertEquals(1, frame.stacks.size, "the back, the late tell of the park included: ${frame.stacks}")
+    } finally {
+      r.close()
     }
   }
 

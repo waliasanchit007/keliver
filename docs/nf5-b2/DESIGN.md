@@ -705,7 +705,9 @@ does **not** cover is 1.3's list, and T15 and `assertRebindEquivalent` are its t
 | "user input active", "memory pressure": **host → guest events** | the touch-down pause's wire | **B3's addition** (3.4) |
 
 Order (changed 2026-12-23): the stack first, the shown entry its last, then the prepared and parked entries. A bind and a
-park then move nothing (moving the list's groups cost a back most of its time: `docs/nf5-b5/BIND_GAP.md`). The host shows the
+park then move nothing of the stack's (moving the list's groups cost a back most of its time: `docs/nf5-b5/BIND_GAP.md`); with
+one prepared kind they send no move at all. With two, a bind or a park can still send a small `move` among the entries after the
+stack (the bound entry steps over the other kind's, a parked one comes after it): entries that are drawn nowhere. The host shows the
 entry declared `Shown` whatever the order, so a bundle with the earlier order draws the same. A container that reads no
 state (NF3's on an older host) still gets the prepared entry first. An entry's `(state, epoch)` is published by the **main** composition; its
 content by the skeleton's and the sections' compositions, in any order (I14). With `AllAtOnce` they share one
