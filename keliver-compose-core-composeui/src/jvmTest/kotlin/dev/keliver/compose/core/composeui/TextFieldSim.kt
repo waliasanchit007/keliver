@@ -139,6 +139,9 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
   private val frames = ArrayDeque<() -> Unit>()
   private var state = TextFieldValue("")
   private var drawn = TextFieldValue("")
+
+  /** The state as of the last draw: what a late guest draws next. */
+  private var landed = TextFieldValue("")
   private var answered = 0
   private var ownUndrawn = false
   private var last = Frame(state, 0, false)
@@ -210,10 +213,14 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
   }
 
   private fun draw() {
-    downlink += Frame(if (late) drawn else state, answered, ownUndrawn)
-    drawn = state
+    drawn = if (late) landed else state
+    landed = state
+    downlink += Frame(drawn, answered, ownUndrawn)
     ownUndrawn = false
   }
+
+  /** What the person last saw the app draw (what the host read). */
+  val seen: String get() = last.value.text
 
   /** The host reads one frame, or several at once. */
   fun hostStep(coalesce: Int = 0) {

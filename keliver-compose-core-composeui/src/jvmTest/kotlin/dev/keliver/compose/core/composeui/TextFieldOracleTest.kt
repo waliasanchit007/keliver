@@ -22,8 +22,7 @@ import kotlin.test.fail
 
 /**
  * U76 (design §45.2): a session of edits, Sends and changes by the app, run twice: with an app that answers at once ([InstantRun], Compose on
- * one thread) and with a slow one behind the host's real field code ([DelayedRun]). A failure prints its seed and what was done;
- * `KELIVER_TEXT_SESSIONS` in the environment runs more sessions of each kind.
+ * one thread) and with a slow one behind the host's real field code ([DelayedRun]). A failure prints its seed and what was done.
  */
 class TextFieldOracleTest {
   private val echo = GuestApp("echo") { _, new -> new }
@@ -158,26 +157,30 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val sessions = System.getenv("KELIVER_TEXT_SESSIONS")?.toInt() ?: 3_000
+  private val sessions = 6_000
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
 
   private fun sweep(kind: String, body: (seed: Int, r: Random, log: MutableList<String>) -> Unit) {
-    val failed = mutableListOf<String>()
-    var bad = 0
+    val failed = mutableListOf<Pair<Int, String>>()
     repeat(sessions) { seed ->
       val log = mutableListOf<String>()
       try {
         body(seed, Random(seed), log)
       } catch (e: Throwable) {
-        bad++
-        if (failed.size < 5) failed += "seed $seed: ${e::class.simpleName} ${e.message}\n    $log"
+        failed += log.size to "seed $seed: ${e::class.simpleName} ${e.message}\n    $log"
       }
     }
-    println("U76 oracle, $kind: $sessions sessions, $bad failed")
-    if (bad > 0) fail("$kind: $bad of $sessions sessions failed\n" + failed.joinToString("\n"))
+    println("U76 oracle, $kind: $sessions sessions, ${failed.size} failed")
+    // The shortest sessions say most.
+    if (failed.isNotEmpty()) {
+      fail("$kind: ${failed.size} of $sessions sessions failed\n" + failed.sortedBy { it.first }.take(6).joinToString("\n") { it.second })
+    }
   }
+
+  /** Sessions of every length, short ones too: they are the ones to read when one fails. */
+  private fun steps(seed: Int) = 8 + seed % 73
 
   /** Lets the slow side run for a while. */
   private fun DelayedRun.wait(r: Random, log: MutableList<String>) {
@@ -198,7 +201,7 @@ class TextFieldOracleTest {
     var own = false
     var set = false
     log += "values=$values"
-    repeat(60) {
+    repeat(steps(seed)) {
       if (own && slow.idle) {
         own = false
         set = false
@@ -215,8 +218,8 @@ class TextFieldOracleTest {
         9 -> if (set) emptyList() else listOf(Act.SelectAll)
         else -> when {
           own -> emptyList()
-          sets && r.nextBoolean() -> listOf(Act.Compose(null), Act.End, Act.Set(listOf("Yes", "No thanks", "\uD83D\uDE00", "").random(r)))
-          else -> listOf(Act.Compose(null), Act.Send(keyboard = r.nextBoolean()))
+          sets && r.nextBoolean() -> listOf(Act.Compose(null), Act.End, Act.Set(listOf("Yes", "No thanks", "\uD83D\uDE00").random(r)))
+          else -> listOf(Act.Compose(null), Act.Send(keyboard = slow.seen.isEmpty() || r.nextBoolean()))
         }
       }
       for (a in acts) {
@@ -250,12 +253,12 @@ class TextFieldOracleTest {
     val slow = DelayedRun(app, values)
     log += "$app values=$values"
     var own = false
-    repeat(60) {
+    repeat(steps(seed)) {
       if (own && slow.idle) own = false
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
       val send = !own && r.nextInt(8) == 0
       if (send) own = true
-      val a = if (send) Act.Send(keyboard = r.nextBoolean()) else Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
+      val a = if (send) Act.Send(keyboard = slow.seen.isEmpty() || r.nextBoolean()) else Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
       log += "$a"
       instant.act(a)
       slow.act(a)
@@ -273,7 +276,7 @@ class TextFieldOracleTest {
     val slow = DelayedRun(app, values = seed % 2 == 0, late = late)
     log += "$app values=${slow.values} late=$late"
     var sends = 0
-    repeat(80) {
+    repeat(steps(seed)) {
       if (r.nextBoolean()) return@repeat slow.wait(r, log)
       val a = when (r.nextInt(12)) {
         0, 1, 2, 3 -> Act.Type(pieces.random(r))

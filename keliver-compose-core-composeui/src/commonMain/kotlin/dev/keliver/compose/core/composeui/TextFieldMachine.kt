@@ -139,7 +139,7 @@ internal class TextFieldMachine(
     if (count < answered) return
     if (count > sent) sent = count
     val moved = count > answered
-    val event = events[count] ?: last
+    val event = events[count] ?: guest
     val g = label(value.text, event, moved)
     val settled = count >= sent && !merged
     if (settled && !(moved && late && g.text != event.text && dropped(g, event).isNotEmpty())) {
