@@ -452,7 +452,9 @@ public class TextStyle private constructor(
     @Stable public val Default: TextStyle = TextStyle()
 
     /** A reference to a host style by [name] (`"LocalTextStyle"`, `"typography.bodyLarge"`, …). */
-    public fun reference(name: String): TextStyle = TextStyle().also { it.reference = name }
+    public fun reference(name: String): TextStyle =
+      // With [Default]'s own parts, which nothing changes: a slot's `LocalTextStyle.current` makes one of these for every Button of a screen.
+      TextStyle(Default.spanStyle, Default.paragraphStyle).also { it.reference = name }
 
     /**
      * `LocalTextStyle.current` in [place], where the host decides the style: what crosses is the reference. [style] is what a read of a
