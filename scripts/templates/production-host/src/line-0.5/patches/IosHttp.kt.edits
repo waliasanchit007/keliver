@@ -13,7 +13,7 @@ import dev.keliver.http.responseOf
 import dev.keliver.http.servingRefusal
 import dev.keliver.http.splitSetCookie
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
-import dev.keliver.capabilities.HOST_HTTP_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
 import platform.Foundation.valueForHTTPHeaderField
@@ -48,12 +48,15 @@ import platform.Foundation.valueForHTTPHeaderField
   private val prefetched: PrefetchedRequests? = null,
   /** The largest body, in bytes, of a request or an answer: HOST_HTTP_MAX_BODY_BYTES or less. */
   private val maxBodyBytes: Int = HOST_HTTP_MAX_BODY_BYTES,
-  /** The longest a whole request may take: HOST_HTTP_TIMEOUT_SECONDS or less. */
-  private val timeout: Duration = HOST_HTTP_TIMEOUT_SECONDS.seconds,
+  /**
+   * The longest this host lets a whole request take: 10 minutes (HOST_HTTP_MAX_TIMEOUT_SECONDS) or less. A guest waits
+   * 60 s unless it asks for more (withRequestTimeout), and can ask for no more than this.
+   */
+  private val timeout: Duration = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds,
 ) : HostHttpProvider {
   init {
     require(maxBodyBytes in 1..HOST_HTTP_MAX_BODY_BYTES) { "maxBodyBytes $maxBodyBytes is not in 1..$HOST_HTTP_MAX_BODY_BYTES" }
-    require(timeout.isPositive() && timeout <= HOST_HTTP_TIMEOUT_SECONDS.seconds) { "timeout $timeout is not in 0..$HOST_HTTP_TIMEOUT_SECONDS s" }
+    require(timeout.isPositive() && timeout <= HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds) { "timeout $timeout is not in 0..$HOST_HTTP_MAX_TIMEOUT_SECONDS s" }
   }
 
 @@@END

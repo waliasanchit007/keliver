@@ -61,11 +61,18 @@ public const val HOST_HTTP_FEATURE_2: String = "keliver.hostHttp@2"
 public const val HOST_HTTP_MAX_BODY_BYTES: Int = 10 * 1024 * 1024
 
 /**
- * The longest a whole request may take in Keliver's hosts, in seconds, from the guest's call to the answer's last byte: a
- * server that sends its answer a few bytes at a time does not hold a screen for ever. The request is then stopped and
- * fails as [HostHttpFailureKind.Timeout]. A guest shortens it for one request with coroutines' `withTimeout`.
+ * How long a request sent through `keliver-http` waits for its whole answer, in seconds, unless it is given longer or
+ * shorter ([withRequestTimeout]): a server that sends its answer a few bytes at a time does not hold a screen for ever.
+ * The request is then stopped and fails as [HostHttpFailureKind.Timeout]. It is the guest's limit, so a later bundle
+ * may wait longer or shorter with the same host.
  */
-public const val HOST_HTTP_TIMEOUT_SECONDS: Int = 60
+public const val HOST_HTTP_DEFAULT_TIMEOUT_SECONDS: Int = 60
+
+/**
+ * The longest Keliver's hosts let a whole request take, in seconds (10 minutes), whatever the guest waits for. A host may
+ * set a lower limit of its own.
+ */
+public const val HOST_HTTP_MAX_TIMEOUT_SECONDS: Int = 600
 
 /**
  * Zipline-free HTTP transport used by guest repositories and presenters.

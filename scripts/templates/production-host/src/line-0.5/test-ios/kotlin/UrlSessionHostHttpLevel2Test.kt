@@ -1,5 +1,6 @@
 package @@PACKAGE@@
 
+import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.http.HttpRequest
@@ -12,6 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import platform.Foundation.NSThread
@@ -185,6 +187,12 @@ class UrlSessionHostHttpLevel2Test {
     val http = NSURLSessionHostHttp("http://127.0.0.1:${server.port}/api", timeout = 300.milliseconds)
     val why = failure(HostHttpFailureKind.Timeout) { runBlocking { http.execute(HttpRequest("GET", "/items")) } }
     assertEquals("HostHttp timeout: no whole answer within 300ms", why)
+  }
+
+  @Test fun theHostsLimitOnTimeMayBeTenMinutesAndNoMore() {
+    val base = "http://127.0.0.1:${server.port}/api"
+    NSURLSessionHostHttp(base, timeout = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds)
+    assertFailsWith<IllegalArgumentException> { NSURLSessionHostHttp(base, timeout = (HOST_HTTP_MAX_TIMEOUT_SECONDS + 1).seconds) }
   }
 
   @Test fun noCookieIsKeptAndTheGuestMaySendItsOwn() {

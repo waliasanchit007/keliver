@@ -19,6 +19,7 @@ package dev.keliver.http
 
 import app.cash.zipline.ZiplineException
 import dev.keliver.capabilities.GuestHostFeatures
+import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HOST_HTTP_FEATURE_2
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
 import dev.keliver.capabilities.HostHttp
@@ -27,6 +28,10 @@ import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
 import dev.keliver.capabilities.InternalKeliverGuestApi
+import dev.keliver.capabilities.RequestTimeout
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Adapt the production Zipline service to the pure capability consumed by
@@ -84,16 +89,19 @@ public fun HttpResponse.toHostHttpResponse(): HostHttpResponse = HostHttpRespons
 )
 
 /**
- * The one way out of a guest: refuses, before anything is sent, what the host would drop or refuse, and turns what the
- * host threw back into the [HostHttpFailed] it was.
+ * The one way out of a guest: refuses, before anything is sent, what the host would drop or refuse, stops a request that
+ * has had its time ([withRequestTimeout]'s, or [HOST_HTTP_DEFAULT_TIMEOUT_SECONDS]), and turns what the host threw back
+ * into the [HostHttpFailed] it was.
  */
 internal suspend fun HostHttpProvider.sendChecked(request: HttpRequest): HttpResponse {
   request.checkHostServes(GuestHostFeatures.source)
   request.bodyOver(HOST_HTTP_MAX_BODY_BYTES)?.let { why ->
     throw HostHttpFailed(HostHttpFailureKind.TooLarge, "the ${request.method} was not sent: $why")
   }
+  val limit = currentCoroutineContext()[RequestTimeout]?.timeout ?: HOST_HTTP_DEFAULT_TIMEOUT_SECONDS.seconds
   return try {
-    execute(request)
+    withTimeoutOrNull(limit) { execute(request) }
+      ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "the ${request.method} got no whole answer within $limit")
   } catch (e: ZiplineException) {
     throw HostHttpFailed.fromHostMessage(e.message) ?: unnamed(e)
   }

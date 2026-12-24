@@ -16,7 +16,8 @@
 package dev.keliver.http
 
 import app.cash.zipline.ZiplineService
-import dev.keliver.capabilities.HOST_HTTP_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HostHttpFailed
 
 /**
@@ -90,7 +91,10 @@ public interface HostHttpProvider : ZiplineService {
    *
    * Cancelling the guest's coroutine cancels this one: a host then stops its
    * network call too. Keliver's hosts give a whole exchange
-   * [HOST_HTTP_TIMEOUT_SECONDS] at most.
+   * [HOST_HTTP_MAX_TIMEOUT_SECONDS] at most. A guest waits less:
+   * `keliver-http` cancels after [HOST_HTTP_DEFAULT_TIMEOUT_SECONDS] unless
+   * `withRequestTimeout` says otherwise, and a direct call of this function has
+   * only the host's limit.
    */
   public suspend fun execute(request: HttpRequest): HttpResponse
 }

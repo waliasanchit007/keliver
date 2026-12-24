@@ -15,9 +15,10 @@
  */
 package dev.keliver.http
 
+import dev.keliver.capabilities.HOST_HTTP_DEFAULT_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
-import dev.keliver.capabilities.HOST_HTTP_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.withRequestTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -48,9 +49,19 @@ import kotlinx.serialization.json.Json
  * so does a body over [HOST_HTTP_MAX_BODY_BYTES].
  *
  * A request that got no answer (no network, too slow, refused by the host)
- * throws [HostHttpFailed], whose `kind` says why. The host's limit on time is
- * [HOST_HTTP_TIMEOUT_SECONDS]; a shorter one is an ordinary coroutine's,
- * `withTimeout(5.seconds) { http.get(…) }`, and it stops the request itself.
+ * throws [HostHttpFailed], whose `kind` says why. After `Offline` or `Timeout`
+ * it may have reached the server all the same: a POST may have been applied.
+ *
+ * Each request gets [HOST_HTTP_DEFAULT_TIMEOUT_SECONDS] for its whole answer;
+ * [withRequestTimeout] gives it longer or shorter, as Ktor's
+ * `timeout { requestTimeoutMillis = … }` does:
+ *
+ * ```
+ * withRequestTimeout(5.minutes) { http.postBytes<Saved>("/videos", video) }
+ * ```
+ *
+ * A large body needs longer: 10 MiB at 1 Mbit/s takes about 84 s. Cancelling the
+ * caller stops the request.
  *
  * Non-2xx responses raise [KeliverHttpException]; the raw 4xx / 5xx body is
  * still accessible via [requestRaw] if the adopter wants to handle status

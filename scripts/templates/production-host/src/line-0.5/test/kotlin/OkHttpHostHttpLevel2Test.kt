@@ -1,5 +1,6 @@
 package @@PACKAGE@@
 
+import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HostHttpRequest
@@ -27,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -179,6 +181,13 @@ class OkHttpHostHttpLevel2Test {
         call.cancelAndJoin()
         while (client.dispatcher.runningCallsCount() > 0) delay(10.milliseconds)
       }
+    }
+  }
+
+  @Test fun theHostsLimitOnTimeMayBeTenMinutesAndNoMore() {
+    OkHttpHostHttp(OkHttpClient(), server.url("/api/"), timeout = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds)
+    assertThrows(IllegalArgumentException::class.java) {
+      OkHttpHostHttp(OkHttpClient(), server.url("/api/"), timeout = (HOST_HTTP_MAX_TIMEOUT_SECONDS + 1).seconds)
     }
   }
 
