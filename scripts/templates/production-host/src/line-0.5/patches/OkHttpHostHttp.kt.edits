@@ -1,5 +1,6 @@
-The 0.5 line's edits to OkHttpHostHttp.kt: level 2 of the HTTP service (bytes, repeated query names and headers, a size limit both ways;
-docs/DEVICE_HOST.md, "What HostHttp carries"). HostFeatures.kt declares keliver.hostHttp@2 for it. The iOS host's are patches/IosHttp.kt.edits.
+The 0.5 line's edits to OkHttpHostHttp.kt: level 2 of the HTTP service (bytes, repeated query names and headers, a size limit both ways),
+failures with a kind, a limit on time, and a request that stops when its caller does (docs/DEVICE_HOST.md, "What HostHttp carries").
+HostFeatures.kt declares keliver.hostHttp@2 for it. The iOS host's are patches/IosHttp.kt.edits.
 Applied by scripts/keliver-line-edits.py; the 0.4 line's Keliver has none of these fields, and its host is unchanged.
 
 @@@FIND
@@ -11,17 +12,29 @@ import dev.keliver.http.queryPairs
 import dev.keliver.http.responseOf
 import dev.keliver.http.servingRefusal
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
+import dev.keliver.capabilities.HOST_HTTP_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HttpPair
-@@@END
-
-@@@FIND
-import okhttp3.Response
-
-@@@WITH
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
-import okio.IOException
-
+import java.io.EOFException
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.SocketException
+import java.net.UnknownHostException
+import java.net.UnknownServiceException
+import java.nio.ByteBuffer
+import java.nio.charset.Charset
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLKeyException
+import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLProtocolException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 @@@END
 
 @@@FIND
@@ -38,6 +51,11 @@ import okio.IOException
  * An answer's header names are in lower case, as on iOS, and their values are
  * joined with ", "; each `Set-Cookie` also stays on its own
  * (`HttpResponse.headerValues("set-cookie")`).
+ *
+ * A request that gets no answer throws a `HostHttpFailed` with a kind, the same
+ * as on iOS ([hostHttpFailed]); its message, which the guest gets, names no URL,
+ * header or body. A whole request takes [timeout] at most, your client's retries
+ * included, and stops when the guest's caller does.
  */
 @@@END
 
@@ -48,23 +66,35 @@ import okio.IOException
   private val prefetched: PrefetchedRequests? = null,
   /** The largest body, in bytes, of a request or an answer: HOST_HTTP_MAX_BODY_BYTES or less. */
   private val maxBodyBytes: Int = HOST_HTTP_MAX_BODY_BYTES,
+  /** The longest a whole request may take: HOST_HTTP_TIMEOUT_SECONDS or less. */
+  private val timeout: Duration = HOST_HTTP_TIMEOUT_SECONDS.seconds,
 ) : HostHttpProvider {
   init {
     require(maxBodyBytes in 1..HOST_HTTP_MAX_BODY_BYTES) { "maxBodyBytes $maxBodyBytes is not in 1..$HOST_HTTP_MAX_BODY_BYTES" }
+    require(timeout.isPositive() && timeout <= HOST_HTTP_TIMEOUT_SECONDS.seconds) { "timeout $timeout is not in 0..$HOST_HTTP_TIMEOUT_SECONDS s" }
   }
 
 @@@END
 
 @@@FIND
+    prefetched?.responseFor(request, checked.headers)?.let { return@withContext it }
     send(checked, request.body)
 @@@WITH
-    send(checked, request)
+    inTime { prefetched?.responseFor(request, checked.headers) ?: send(checked, request) }
 @@@END
 
 @@@FIND
 withContext(Dispatchers.IO) { send(check(request), null) }
 @@@WITH
-withContext(Dispatchers.IO) { send(check(request), request) }
+withContext(Dispatchers.IO) { check(request).let { inTime { send(it, request) } } }
+@@@END
+
+@@@FIND
+  private val client = client.newBuilder().followRedirects(false).followSslRedirects(false)
+@@@WITH
+  private val client = client.newBuilder().followRedirects(false).followSslRedirects(false)
+    // With no client of yours, the iOS host's idle limit; yours keeps its own.
+    .apply { if (!appOwnsCredentials) connectTimeout(30, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).writeTimeout(30, TimeUnit.SECONDS) }
 @@@END
 
 @@@FIND
@@ -78,8 +108,8 @@ withContext(Dispatchers.IO) { send(check(request), request) }
 @@@WITH
   private fun check(request: HttpRequest): Checked {
     request.servingRefusal(maxBodyBytes)?.let { why ->
-      Log.w(TAG, "HostHttp refused: $why")
-      throw HostHttpRefused("HostHttp refused: $why")
+      Log.w(TAG, "${why.message}")
+      throw why
     }
 @@@END
 
@@ -87,6 +117,17 @@ withContext(Dispatchers.IO) { send(check(request), request) }
       request.query.forEach { (k, v) -> addQueryParameter(k, v) }
 @@@WITH
       request.queryPairs().forEach { (k, v) -> addQueryParameter(k, v) }
+@@@END
+
+@@@FIND
+        // A path can carry ids: logged only in a debug build.
+        Log.w(TAG, "HostHttp refused: ${if (BuildConfig.DEBUG) why else "a request outside the app's RequestPolicy"}")
+        throw HostHttpRefused("HostHttp refused: $why")
+@@@WITH
+        // A path can carry ids: logged, and told to the guest, only in a debug build.
+        val refused = HostHttpRefused(if (BuildConfig.DEBUG) why else "a request outside the app's RequestPolicy")
+        Log.w(TAG, "${refused.message}")
+        throw refused
 @@@END
 
 @@@FIND
@@ -104,9 +145,16 @@ withContext(Dispatchers.IO) { send(check(request), request) }
 @@@END
 
 @@@FIND
+  /** Blocking: sends what [check] allowed. */
   private fun send(checked: Checked, requestBody: String?): HttpResponse {
 @@@WITH
-  private fun send(checked: Checked, request: HttpRequest): HttpResponse {
+  /** OkHttp's own timeouts are idle ones: a server that trickles bytes never trips them. */
+  private suspend fun inTime(exchange: suspend () -> HttpResponse): HttpResponse =
+    withTimeoutOrNull(timeout) { exchange() }
+      ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "no whole answer within $timeout").also { Log.w(TAG, "${it.message}") }
+
+  /** Sends what [check] allowed; a caller that is cancelled stops the request. */
+  private suspend fun send(checked: Checked, request: HttpRequest): HttpResponse {
 @@@END
 
 @@@FIND
@@ -120,8 +168,8 @@ withContext(Dispatchers.IO) { send(check(request), request) }
 @@@FIND
     val body = requestBody?.toRequestBody(contentType?.toMediaTypeOrNull())
 @@@WITH
-    val body = request.body?.toRequestBody(mediaType)
-      ?: request.bodyBytes()?.toRequestBody(mediaType)
+    // As bytes: from a String, OkHttp encodes in the charset the type names, and adds one to a type that names none.
+    val body = request.bodyBytes()?.toRequestBody(mediaType)
 @@@END
 
 @@@FIND
@@ -132,6 +180,7 @@ withContext(Dispatchers.IO) { send(check(request), request) }
 @@@END
 
 @@@FIND
+    return client.newCall(call).execute().use { response ->
       HttpResponse(
         status = response.code,
         body = response.body?.string().orEmpty(),
@@ -142,16 +191,28 @@ withContext(Dispatchers.IO) { send(check(request), request) }
     }
   }
 @@@WITH
-      val answer = bounded(response, method)
-      request.responseOf(
-        status = response.code,
-        headers = response.headers.filterNot { (name, _) -> appOwnsCredentials && name.lowercase() in RESPONSE_CREDENTIAL_HEADERS },
-        body = answer,
-        // As text it is read in the charset the answer names.
-        text = { answer.toResponseBody(response.body?.contentType()).string() },
-      )
+    val sent = client.newCall(call)
+    return suspendCancellableCoroutine { continuation ->
+      continuation.invokeOnCancellation { sent.cancel() }
+      // Blocking, so in a thread of its own: this coroutine then ends as soon as it is cancelled.
+      Dispatchers.IO.asExecutor().execute {
+        val answer = runCatching { sent.execute().use { read(it, request, method) } }
+        continuation.resumeWith(answer.recoverCatching { throw if (it is Exception) hostHttpFailed(it) else it })
+      }
     }
   }
+
+  private fun read(response: Response, request: HttpRequest, method: String): HttpResponse =
+    request.responseOf(
+      status = response.code,
+      headers = response.headers.filterNot { (name, _) -> appOwnsCredentials && name.lowercase() in RESPONSE_CREDENTIAL_HEADERS },
+      body = bounded(response, method),
+      decode = ::textIn,
+    )
+
+  /** [bytes] read in the charset an answer names, or null when Android does not know it or they are not in it. */
+  private fun textIn(charset: String, bytes: ByteArray): String? =
+    runCatching { Charset.forName(charset).newDecoder().decode(ByteBuffer.wrap(bytes)).toString() }.getOrNull()
 
   /** The answer's body, never holding more than [maxBodyBytes] of it. */
   private fun bounded(response: Response, method: String): ByteArray {
@@ -160,8 +221,34 @@ withContext(Dispatchers.IO) { send(check(request), request) }
     if ((method == "HEAD" || body.contentLength() <= maxBodyBytes) && !body.source().request(maxBodyBytes + 1L)) {
       return body.source().readByteArray()
     }
-    val why = "the answer is larger than $maxBodyBytes bytes"
-    Log.w(TAG, "HostHttp: $why")
-    throw IOException("HostHttp: $why")
+    throw HostHttpFailed(HostHttpFailureKind.TooLarge, "the answer is larger than $maxBodyBytes bytes").also { Log.w(TAG, "${it.message}") }
   }
+@@@END
+
+@@@FIND
+class HostHttpRefused(message: String) : IllegalArgumentException(message)
+@@@WITH
+class HostHttpRefused(why: String) : HostHttpFailed(HostHttpFailureKind.Refused, why.removePrefix("HostHttp refused: "))
+
+/**
+ * What [e], thrown by the client or by one of the app's interceptors, is to the guest: a kind, and [e]'s class. Its message
+ * may hold the URL, so it is only logged, in a debug build. The iOS host's kinds are KeliverHostHttpAnswer.kt's.
+ */
+internal fun hostHttpFailed(e: Exception): HostHttpFailed {
+  if (e is HostHttpFailed) return e
+  if (BuildConfig.DEBUG) Log.w(TAG, "HostHttp got no answer: $e")
+  val kind = when {
+    e is InterruptedIOException -> HostHttpFailureKind.Timeout
+    e is SSLHandshakeException || e is SSLPeerUnverifiedException || e is SSLProtocolException || e is SSLKeyException -> HostHttpFailureKind.Tls
+    // Cleartext that this app's network security config does not allow.
+    e is UnknownServiceException -> HostHttpFailureKind.Refused
+    e is UnknownHostException || e is SocketException || e is EOFException || e is SSLException -> HostHttpFailureKind.Offline
+    // OkHttp's words for a connection lost during the answer (HTTP/1 and HTTP/2).
+    e is IOException && LOST.any { e.message.orEmpty().startsWith(it) } -> HostHttpFailureKind.Offline
+    else -> HostHttpFailureKind.Other
+  }
+  return HostHttpFailed(kind, "no answer (${e.javaClass.simpleName})")
+}
+
+private val LOST = listOf("unexpected end of stream", "stream was reset")
 @@@END

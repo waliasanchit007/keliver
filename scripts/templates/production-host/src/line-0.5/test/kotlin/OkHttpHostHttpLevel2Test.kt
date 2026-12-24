@@ -1,12 +1,22 @@
 package @@PACKAGE@@
 
+import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HttpPair
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
 import dev.keliver.http.toHttpRequest
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -47,13 +57,14 @@ class OkHttpHostHttpLevel2Test {
     server.enqueue(MockResponse.Builder().code(200).body(body).apply { headers.forEach { (k, v) -> addHeader(k, v) } }.build())
   }
 
-  private fun failure(block: () -> Unit): String {
+  private fun failure(kind: HostHttpFailureKind, block: () -> Unit): String {
     try {
       block()
-    } catch (e: Exception) {
+    } catch (e: HostHttpFailed) {
+      assertEquals(e.message, kind, e.kind)
       return "${e.message}"
     }
-    fail("nothing was refused")
+    fail("nothing failed")
     return ""
   }
 
@@ -73,12 +84,109 @@ class OkHttpHostHttpLevel2Test {
   }
 
   @Test fun aTextAnswerIsReadInItsOwnCharset() {
-    val latin1 = MockResponse.Builder().code(200).addHeader("Content-Type", "text/plain; charset=iso-8859-1")
-      .body(Buffer().write("né".toByteArray(Charsets.ISO_8859_1)))
-    server.enqueue(latin1.build())
-    val response = send(HttpRequest("GET", "/name"))
-    assertEquals("né", response.body)
-    assertNull(response.bodyBase64)
+    fun read(contentType: String, body: ByteArray): String {
+      server.enqueue(MockResponse.Builder().code(200).addHeader("Content-Type", contentType).body(Buffer().write(body)).build())
+      return send(HttpRequest("GET", "/name")).also { assertNull(it.bodyBase64) }.body
+    }
+    assertEquals("né", read("text/plain; charset=iso-8859-1", byteArrayOf('n'.code.toByte(), -23)))
+    // One that only the platform knows.
+    assertEquals("5 €", read("text/plain; Charset=\"Windows-1252\"", byteArrayOf('5'.code.toByte(), ' '.code.toByte(), -128)))
+    // None named, and one nobody knows: UTF-8.
+    assertEquals("né", read("application/json", "né".toByteArray()))
+    assertEquals("né", read("text/plain; charset=x-none", "né".toByteArray()))
+    // A byte order mark is not text, and says more than the header.
+    assertEquals("{}", read("application/json", byteArrayOf(-17, -69, -65) + "{}".toByteArray()))
+    assertEquals("né", read("text/plain; charset=iso-8859-1", byteArrayOf(-1, -2) + "né".toByteArray(Charsets.UTF_16LE)))
+  }
+
+  @Test fun aTextBodyArrivesAsUtf8WithTheContentTypeTheGuestWrote() {
+    for (contentType in listOf("application/json", "text/plain; charset=iso-8859-1", null)) {
+      answer()
+      send(HttpRequest("POST", "/notes", headers = contentType?.let { mapOf("content-type" to it) }.orEmpty(), body = "né"))
+      val request = sent()
+      assertEquals("né", request.body!!.utf8())
+      assertEquals(listOfNotNull(contentType), request.headers.values("Content-Type"))
+    }
+    answer()
+    send(HttpRequest("POST", "/notes/refresh"))
+    assertNull(sent().headers["Content-Type"])
+  }
+
+  @Test fun whatThePlatformsWouldEachTreatInTheirOwnWayIsRefused() {
+    val refused = listOf(
+      HttpRequest("GET", "/a/../b"),
+      HttpRequest("G T", "/a"),
+      HttpRequest("GET", "/a", headers = mapOf("X-Name" to "Zoë")),
+      HttpRequest.of("GET", "/a", headers = listOf("X-Name" to "a", "X-Name" to "b\nc")),
+      HttpRequest("GET", "/a", headers = mapOf("X Name" to "a")),
+      HttpRequest("GET", "/a", body = "b"),
+    )
+    for (request in refused) {
+      val why = failure(HostHttpFailureKind.Refused) { send(request) }
+      assertTrue(why, listOf("/a", "Zoë", "X-Name", "X Name").none { it in why })
+    }
+    assertEquals(0, server.requestCount)
+  }
+
+  @Test fun aServerThatIsNotThereIsOffline() {
+    val http = http()
+    server.close()
+    val why = failure(HostHttpFailureKind.Offline) { send(HttpRequest("GET", "/secret"), http) }
+    assertTrue(why, "secret" !in why && "localhost" !in why && "127.0.0.1" !in why)
+  }
+
+  @Test fun eachFailureHasItsKindAndNoneOfItsText() {
+    val kinds = mapOf(
+      java.net.SocketTimeoutException(URL) to HostHttpFailureKind.Timeout,
+      java.io.InterruptedIOException(URL) to HostHttpFailureKind.Timeout,
+      java.net.UnknownHostException(URL) to HostHttpFailureKind.Offline,
+      java.net.ConnectException(URL) to HostHttpFailureKind.Offline,
+      java.net.SocketException(URL) to HostHttpFailureKind.Offline,
+      java.io.EOFException(URL) to HostHttpFailureKind.Offline,
+      java.net.ProtocolException("unexpected end of stream on $URL") to HostHttpFailureKind.Offline,
+      javax.net.ssl.SSLException(URL) to HostHttpFailureKind.Offline,
+      javax.net.ssl.SSLHandshakeException(URL) to HostHttpFailureKind.Tls,
+      javax.net.ssl.SSLPeerUnverifiedException(URL) to HostHttpFailureKind.Tls,
+      java.net.UnknownServiceException(URL) to HostHttpFailureKind.Refused,
+      java.io.IOException(URL) to HostHttpFailureKind.Other,
+      IllegalStateException(URL) to HostHttpFailureKind.Other,
+    )
+    for ((thrown, kind) in kinds) {
+      val failed = hostHttpFailed(thrown)
+      assertEquals("$thrown", kind, failed.kind)
+      assertTrue(failed.message, URL !in failed.message.orEmpty())
+      assertNull(failed.cause)
+    }
+    val refused = HostHttpRefused("no")
+    assertTrue(hostHttpFailed(refused) === refused)
+  }
+
+  @Test fun whatAnAppsInterceptorThrowsIsOther() {
+    val client = OkHttpClient.Builder().addInterceptor { error("a token") }.build()
+    val why = failure(HostHttpFailureKind.Other) { send(HttpRequest("GET", "/items"), OkHttpHostHttp(client, server.url("/api/"))) }
+    assertEquals("HostHttp other: no answer (IllegalStateException)", why)
+  }
+
+  @Test fun aCancelledCallStopsTheRequest() {
+    server.enqueue(MockResponse.Builder().code(200).headersDelay(20, TimeUnit.SECONDS).build())
+    val client = OkHttpClient()
+    val http = OkHttpHostHttp(client, server.url("/api/"))
+    runBlocking {
+      val call = CoroutineScope(Dispatchers.Default).launch { http.execute(HttpRequest("GET", "/items")) }
+      sent()
+      assertEquals(1, client.dispatcher.runningCallsCount())
+      withTimeout(5.seconds) {
+        call.cancelAndJoin()
+        while (client.dispatcher.runningCallsCount() > 0) delay(10.milliseconds)
+      }
+    }
+  }
+
+  @Test fun anAnswerThatTricklesInFailsAtTheLimit() {
+    server.enqueue(MockResponse.Builder().code(200).body("x".repeat(30)).throttleBody(1, 100, TimeUnit.MILLISECONDS).build())
+    val http = OkHttpHostHttp(OkHttpClient(), server.url("/api/"), timeout = 300.milliseconds)
+    val why = failure(HostHttpFailureKind.Timeout) { send(HttpRequest("GET", "/items"), http) }
+    assertEquals("HostHttp timeout: no whole answer within 300ms", why)
   }
 
   @Test fun repeatedQueryNamesAndHeadersAllGoOutInOrder() {
@@ -125,7 +233,7 @@ class OkHttpHostHttpLevel2Test {
   @Test fun aBodyOverTheLimitIsRefusedBeforeAnythingIsSent() {
     val limited = http(maxBodyBytes = 10)
     for (request in listOf(HttpRequest("POST", "/notes", body = "12345678901"), HttpRequest.of("POST", "/notes", body = ByteArray(11)))) {
-      assertEquals("HostHttp refused: the body is 11 bytes, over the limit of 10", failure { send(request, limited) })
+      assertEquals("HostHttp tooLarge: the body is 11 bytes, over the limit of 10", failure(HostHttpFailureKind.TooLarge) { send(request, limited) })
     }
     assertEquals(0, server.requestCount)
     answer()
@@ -137,7 +245,8 @@ class OkHttpHostHttpLevel2Test {
     answer("12345678901")
     server.enqueue(MockResponse.Builder().code(200).chunkedBody("12345678901", 3).build())
     repeat(2) {
-      assertEquals("HostHttp: the answer is larger than 10 bytes", failure { send(HttpRequest("GET", "/notes"), limited) })
+      val why = failure(HostHttpFailureKind.TooLarge) { send(HttpRequest("GET", "/notes"), limited) }
+      assertEquals("HostHttp tooLarge: the answer is larger than 10 bytes", why)
     }
     answer("1234567890")
     assertEquals("1234567890", send(HttpRequest("GET", "/notes"), limited).body)
@@ -150,7 +259,7 @@ class OkHttpHostHttpLevel2Test {
 
   @Test fun aRequestFromANewerKeliverIsRefusedAndNothingIsSent() {
     val newer = Json.decodeFromString(HttpRequest.serializer(), """{"method":"GET","path":"/items","level":3}""")
-    val why = failure { send(newer) }
+    val why = failure(HostHttpFailureKind.Refused) { send(newer) }
     assertTrue(why, "the request needs level 3 of the HTTP service, and this host has level 2" in why)
     assertEquals(0, server.requestCount)
   }
@@ -162,5 +271,10 @@ class OkHttpHostHttpLevel2Test {
     assertTrue(!prefetch.matches(same.copy(wantsBytes = true), emptyMap()))
     assertTrue(!prefetch.matches(same.copy(repeatedQuery = listOf(HttpPair("tag", "sale"))), emptyMap()))
     assertTrue(!prefetch.matches(same.copy(repeatedHeaders = listOf(HttpPair("X-Tag", "a"))), emptyMap()))
+  }
+
+  private companion object {
+    /** Stands for what an exception's own text may hold. */
+    const val URL = "https://api.example.com/items/7"
   }
 }

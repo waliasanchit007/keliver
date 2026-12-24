@@ -98,7 +98,7 @@ class RequestPolicyTest {
     try {
       runBlocking { http(p).execute(HttpRequest("GET", "x/../orders")) }
       fail("not refused")
-    } catch (e: IllegalArgumentException) {
+    } catch (e: Exception) {
       assertTrue(e.message, "not a plain relative path" in e.message.orEmpty())
     }
     assertEquals(0, server.requestCount)

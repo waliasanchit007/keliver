@@ -149,7 +149,8 @@ class HostPrefetchTest {
     val response = http.execute(guestsItems)
     assertEquals("fresh", response.body)
     assertEquals(1, server.requestCount)
-    assertTrue(logged.toString(), logged.any { "failed (IOException)" in it })
+    // The 0.5 line's host gives a failure a kind, in an exception of its own.
+    assertTrue(logged.toString(), logged.any { "failed (IOException)" in it || "failed (HostHttpFailed)" in it })
   }
 
   @Test fun aGuestRequestThatArrivesWhileThePrefetchIsInFlightWaitsForIt() = runBlocking {

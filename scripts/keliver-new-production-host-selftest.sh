@@ -838,7 +838,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
   # over the guest's own database, both by the libraries' names, with the line's own tests. The 0.4 line's files are byte for byte.
   KT="$APPF/host-android/src/test/kotlin/com/example/demo/host"
   [ -n "$PHL" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { why ->$' "${KF%/*}/OkHttpHostHttp.kt" \
-    && grep -q '^      request.queryPairs().forEach' "${KF%/*}/OkHttpHostHttp.kt" && grep -q '^      request.responseOf($' "${KF%/*}/OkHttpHostHttp.kt" \
+    && grep -q '^      request.queryPairs().forEach' "${KF%/*}/OkHttpHostHttp.kt" && grep -q '^ *request.responseOf($' "${KF%/*}/OkHttpHostHttp.kt" \
     && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
     && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, if (held)' "$KH" \
     && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)' "$KH" \
