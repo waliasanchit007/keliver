@@ -290,7 +290,10 @@ class StubRecompositionPinTest {
     const val STUBS_LAMBDA_PARAMETER = "{core.compose.GenButton1=3, core.compose.GenText1=4, material3.Button=3, material3.Text=4}"
     const val STUBS_CHANGED_MODIFIER = "{core.compose.GenBox1=1, core.compose.GenColumn1=3, core.compose.GenRow1=3, core.compose.GenText1=1, foundation.layout.Box=1, foundation.layout.Column=3, foundation.layout.Row=3, material3.Text=1}"
     const val STUBS_RECEIVER = "{animation.AnimatedVisibility=1, animation.ProvideScope=1, animation.WithAnimatedVisibilityScope=1, core.compose.GenAnimatedVisibility1=1, core.compose.GenRow1=1, core.compose.GenText1=3, foundation.layout.Row=1, material3.Text=3}"
-    const val STUBS_LAZY = "{core.compose.ExtraLazyItem=4, core.compose.GenLazyColumn1=3, core.compose.GenText1=5, foundation.lazy.Items=3, foundation.lazy.LazyColumn=3, material3.Text=5}"
+    // The list runs twice: the first pass and the new count (no pass for the host's first viewport report, which changes no
+    // row). `Item` is the list's own function around a row: three rows, then all four, since a new count is a new interval;
+    // the rows' content (`Text`) runs once each.
+    const val STUBS_LAZY = "{core.compose.ExtraLazyItem=4, core.compose.GenLazyColumn1=2, core.compose.GenText1=5, foundation.lazy.Item=7, foundation.lazy.Items=2, foundation.lazy.LazyColumn=2, material3.Text=5}"
 
     // A receiver lambda reading state restarts alone (the row's twice: once per value); the visibility's runs once.
     const val EXPECTED_RECEIVER = "{parent t=0=1, parent t=1=1, row receiver inner=0=1, row receiver inner=1=2, visibility receiver=1} 2 batches, 3030 chars, hash -930340530"
