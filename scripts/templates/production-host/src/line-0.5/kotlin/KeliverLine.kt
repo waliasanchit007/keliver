@@ -128,13 +128,13 @@ internal fun keliverLink(url: String): KeliverLink {
 internal fun keliverOpensThisApp(handlers: List<String?>, thisPackage: String): Boolean = thisPackage in handlers
 
 /** Android: how a link of a listed scheme is opened: as a VIEW link, in the browser, or not at all. */
-internal enum class KeliverView { Resolve, Browser, Refuse }
+internal enum class KeliverLinkView { Resolve, Browser, Refuse }
 
 /** A link that would open this app: an `https` or `http` one goes to the browser instead, any other is refused. */
-internal fun keliverView(scheme: String, handlers: List<String?>, thisPackage: String): KeliverView = when {
-  !keliverOpensThisApp(handlers, thisPackage) -> KeliverView.Resolve
-  scheme == "https" || scheme == "http" -> KeliverView.Browser
-  else -> KeliverView.Refuse
+internal fun keliverLinkView(scheme: String, handlers: List<String?>, thisPackage: String): KeliverLinkView = when {
+  !keliverOpensThisApp(handlers, thisPackage) -> KeliverLinkView.Resolve
+  scheme == "https" || scheme == "http" -> KeliverLinkView.Browser
+  else -> KeliverLinkView.Refuse
 }
 
 /**
