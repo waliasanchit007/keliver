@@ -23,27 +23,29 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 
 /**
  * `DateFormat.is24HourFormat`, as Compose's own time picker reads it. The setting is not in Android's `Configuration`, so
- * nothing recomposes when the user changes it: this watches the setting, as the platform's `TextClock` does.
+ * nothing recomposes when the user changes it: this watches the setting, as the platform's `TextClock` does. A user who never chose
+ * has the language's own clock, so it is read again with every new configuration too.
  */
 @Composable
 internal actual fun is24HourClock(): Boolean? {
   val context = LocalContext.current
-  var is24Hour by remember(context) { mutableStateOf(DateFormat.is24HourFormat(context)) }
+  var changes by remember { mutableIntStateOf(0) }
   DisposableEffect(context) {
     val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
       override fun onChange(selfChange: Boolean) {
-        is24Hour = DateFormat.is24HourFormat(context)
+        changes++
       }
     }
     context.contentResolver.registerContentObserver(Settings.System.getUriFor(Settings.System.TIME_12_24), false, observer)
     onDispose { context.contentResolver.unregisterContentObserver(observer) }
   }
-  return is24Hour
+  return remember(context, LocalConfiguration.current, changes) { DateFormat.is24HourFormat(context) }
 }

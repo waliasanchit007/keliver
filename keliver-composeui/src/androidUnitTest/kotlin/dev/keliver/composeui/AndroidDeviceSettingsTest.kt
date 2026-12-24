@@ -15,12 +15,14 @@
  */
 package dev.keliver.composeui
 
+import android.content.res.Configuration
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +49,33 @@ class AndroidDeviceSettingsTest {
 
     // The user changes it: the setting is not in Android's Configuration, so nothing but the observer says so.
     Settings.System.putString(resolver, Settings.System.TIME_12_24, "12")
+    ShadowLooper.idleMainLooper()
+    composeTestRule.waitForIdle()
+    assertThat(settings.is24Hour).isEqualTo(false)
+  }
+
+  /** A user who never chose a clock has the language's: an activity that handles the change itself keeps its context and its composition. */
+  @Test
+  fun aClockThatWasNeverChosenFollowsTheLanguage() {
+    val activity = composeTestRule.activity
+    Settings.System.putString(activity.contentResolver, Settings.System.TIME_12_24, null)
+    lateinit var settings: DeviceSettings
+    composeTestRule.setContent { settings = deviceSettings() }
+    composeTestRule.waitForIdle()
+    assertThat(settings.is24Hour).isEqualTo(false)
+
+    composeTestRule.runOnUiThread {
+      val german = Configuration(activity.resources.configuration).apply { setLocale(Locale.GERMANY) }
+      @Suppress("DEPRECATION")
+      activity.resources.updateConfiguration(german, activity.resources.displayMetrics)
+      activity.window.decorView.dispatchConfigurationChanged(german)
+    }
+    composeTestRule.waitForIdle()
+    assertThat(settings.languageTags).containsExactly("de-DE")
+    assertThat(settings.is24Hour).isEqualTo(true)
+
+    // The setting is still watched after the language changed.
+    Settings.System.putString(activity.contentResolver, Settings.System.TIME_12_24, "12")
     ShadowLooper.idleMainLooper()
     composeTestRule.waitForIdle()
     assertThat(settings.is24Hour).isEqualTo(false)
