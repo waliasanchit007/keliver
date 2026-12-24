@@ -186,6 +186,11 @@ public abstract interface class dev/keliver/nav/KeliverNavListener {
 	public fun reprepareStopped (Ldev/keliver/nav/KeliverNavKind;I)V
 }
 
+public final class dev/keliver/nav/KeliverNavPerVisitKt {
+	public static final fun rememberPerVisit ([Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ljava/lang/Object;
+	public static final fun rememberSaveablePerVisit ([Ljava/lang/Object;Landroidx/compose/runtime/saveable/Saver;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Ljava/lang/Object;
+}
+
 public final class dev/keliver/nav/KeliverNavPreparation {
 	public static final field $stable I
 	public fun <init> ()V

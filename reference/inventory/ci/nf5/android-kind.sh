@@ -67,6 +67,21 @@ if grep -qx "$NF5_ON" "$NF5_MAIN" && grep -qx "$NF5_REVEAL_ON" "$NF5_LOGIC"; the
         else
           bad "NF5-K7: the host's counts line is missing or wrong (want live>=1, timeout=0 cancelTimeout=0, no declined[item:otherKind]): '${NF5_LINE:-none}' (nf5-kind-reveal-counts.txt)"
         fi
+        # NF5 B2 (I4b, gate B-8; park and dispose counts, B-9): the shell's largest move between the reveal's frame and the data's, in dp,
+        # measured by a Debug host only (it writes ` shiftProbe=on`), and the parks against disposals of every kept entry. The move is
+        # bounded (at most 1 dp). "Not measured" is said only when the host build has no probe (no `shiftProbe=on`); a probe host that
+        # reported a live reveal (K7 wants one) and no `shift=` is a FAILURE.
+        SHIFT_MAXDP="$(echo "$NF5_LINE" | grep -o 'maxdp=[0-9.]*' | tail -1 | cut -d= -f2)"
+        PARKS="$(echo "$NF5_LINE" | grep -o 'parked=[0-9]* disposed=[0-9]* removedShown=[0-9]*' | tail -1)"
+        if ! echo "$NF5_LINE" | grep -q ' shiftProbe=on'; then
+          ok "NF5-K8: layout shift not measured: this host build has no probe (no shiftProbe=on in the line); ${PARKS:-no parks counted}"
+        elif [ -z "$SHIFT_MAXDP" ]; then
+          bad "NF5-K8: a measuring host (shiftProbe=on) reported a live reveal and no shift= in the line: '$NF5_LINE'"
+        elif awk -v d="$SHIFT_MAXDP" 'BEGIN { exit !(d <= 1.0) }'; then
+          ok "NF5-K8: the shell moved at most ${SHIFT_MAXDP} dp (B-8: at most 1 dp); ${PARKS:-no parks counted}"
+        else
+          bad "NF5-K8: the shell moved ${SHIFT_MAXDP} dp between the reveal's frame and the data's (B-8: at most 1 dp): '$NF5_LINE'"
+        fi
       else
         bad "NF5-K0: the kind's bundle did not publish: $(tail -2 "$EV/publish-nf5-kind.log" | tr '\n' ' ')"
       fi
