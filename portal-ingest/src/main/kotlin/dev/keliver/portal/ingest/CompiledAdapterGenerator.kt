@@ -148,7 +148,7 @@ object CompiledAdapterGenerator {
   private val IDENT = Regex("[A-Za-z_][A-Za-z0-9_]*")
 
   /** Function annotations a call does not have to satisfy. */
-  private val ALLOWED_ANNOTATIONS = setOf("Composable", "Suppress")
+  private val ALLOWED_ANNOTATIONS = setOf("Composable", "Suppress", "Preview", "PreviewLightDark")
 
   /** Kotlin's hard keywords: never usable as a bare identifier. */
   private val HARD_KEYWORDS = setOf(
