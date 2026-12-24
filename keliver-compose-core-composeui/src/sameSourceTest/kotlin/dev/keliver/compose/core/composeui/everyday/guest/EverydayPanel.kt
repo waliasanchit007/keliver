@@ -32,6 +32,7 @@ import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.material3.MaterialTheme
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.contentColorFor
+import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.platform.LocalLayoutDirection
@@ -77,7 +78,7 @@ fun EverydayPanel() {
     Box(Modifier.size(DpSize(120.dp, 40.dp)).background(Color.LightGray).absolutePadding(left = 30.dp, top = 4.dp, right = 6.dp, bottom = 2.dp)) {
       Box(Modifier.size(20.dp).background(Color.Red))
     }
-    Box(Modifier.size(120.dp, 40.dp).background(Color.Yellow)) {
+    Box(Modifier.size(120.dp, 40.dp).background(Color.Yellow), contentAlignment = Alignment.Center) {
       Box(Modifier.absoluteOffset(x = 25.dp, y = 5.dp).requiredSize(DpSize(16.dp, 24.dp)).background(Color.Blue))
     }
     Colors()

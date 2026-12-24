@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -77,7 +78,7 @@ fun EverydayPanel() {
     Box(Modifier.size(DpSize(120.dp, 40.dp)).background(Color.LightGray).absolutePadding(left = 30.dp, top = 4.dp, right = 6.dp, bottom = 2.dp)) {
       Box(Modifier.size(20.dp).background(Color.Red))
     }
-    Box(Modifier.size(120.dp, 40.dp).background(Color.Yellow)) {
+    Box(Modifier.size(120.dp, 40.dp).background(Color.Yellow), contentAlignment = Alignment.Center) {
       Box(Modifier.absoluteOffset(x = 25.dp, y = 5.dp).requiredSize(DpSize(16.dp, 24.dp)).background(Color.Blue))
     }
     Colors()

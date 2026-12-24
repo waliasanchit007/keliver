@@ -47,6 +47,7 @@ import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshBranching
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshIndicator
 import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete
 import dev.keliver.compose.core.composeui.samples.guest.M3SheetCommands
+import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarBeforeItsHost
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.guest.M3StringFields
@@ -188,6 +189,7 @@ class CanvasCorpusTest {
     hand("CarouselPanel.kt", "CarouselPanel", mapOf("kind" to 0)) { CarouselPanel(0) },
     hand("ContainersPanel.kt", "M3DrawerCommands") { M3DrawerCommands() },
     hand("ContainersPanel.kt", "M3SnackbarCommands") { M3SnackbarCommands() },
+    hand("ContainersPanel.kt", "M3SnackbarBeforeItsHost") { M3SnackbarBeforeItsHost() },
     hand("ContainersPanel.kt", "M3SnackbarDismissed") { M3SnackbarDismissed() },
     hand("ContainersPanel.kt", "M3SwipeToDismiss") { M3SwipeToDismiss() },
     hand("ContainersPanel.kt", "M3SwipeToDismissCallback") { M3SwipeToDismissCallback() },

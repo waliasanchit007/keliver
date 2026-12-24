@@ -33,8 +33,10 @@ import dev.keliver.ui.LayoutDirection
 /**
  * As Compose's `Modifier.absolutePadding`: [left] is left whatever the layout direction. The host pads start and end, which the guest
  * chooses by the host's direction; the composition that builds the modifier is composed again when the direction changes.
+ *
+ * Not `@Stable`, though Compose's is: Compose reads the direction at layout, this reads it here. With `@Stable` the compiler takes a call
+ * with constant arguments for a constant and skips the composable it is given to when only the direction changed.
  */
-@Stable
 @OptIn(RedwoodCodegenApi::class)
 public fun Modifier.absolutePadding(left: Dp = 0.dp, top: Dp = 0.dp, right: Dp = 0.dp, bottom: Dp = 0.dp): Modifier =
   if (hostLayoutDirection == LayoutDirection.Rtl) {
