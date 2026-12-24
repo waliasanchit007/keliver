@@ -108,15 +108,18 @@ What each step takes out of CI:
 
 The bench step stays until `keliver-nav`'s tests replace these. "Port" is a product test of the same rule, matched by
 name, not a line-by-line comparison; "none" means no product test was found. B2's sections (S2 of B2) are not in
-`keliver-nav`, so most of the guest half of the section tests has none. In the port column, `Host:` is a
-`core-composeui` test and the others are `keliver-nav`'s.
+`keliver-nav`, so most of the guest half of the section tests has none: port the ten section tests with B2's sections,
+and keep the bench step until then. The two pausable tests need no port (`keliver-nav` does not use
+`PausableComposition`). `onOneClock…` (two compositions on one frame clock share a batch) is not ported: the product
+does not rely on a shared batch, the host shows a bound entry only when both halves agree, in either order. In the
+port column, `Host:` is a `core-composeui` test and the others are `keliver-nav`'s.
 
 | Spike test | Port |
 |---|---|
 | **`B1EntryLifecycleTest` (7)** | |
 | `aKeyedEffectStartsAtTheBindAndStopsAtThePark` | `KindEntryLifecycleTest.aPreparedSimpleKindRunsNoEffectBeforeTheBind`, `aParkedSimpleKindRunsNothingUntilTheNextBind` |
 | `anEffectThatOutlivesTheVisitIsCaughtByTheParkCheck` | `ParkCheckTest.anUndispatchedFlowCollectorFromTheVisitDisposesTheEntry` |
-| `preparedEntriesRecomposeOnlyWhenTheyReadWhatChanges` | none |
+| `preparedEntriesRecomposeOnlyWhenTheyReadWhatChanges` | `KindEntryLifecycleTest.aPreparedEntryRecomposesOnlyWhenItReadsWhatChanged` |
 | `aCancelForAnUnknownTokenOnlyAcks` | `RevealEngineTest.aCancelForATokenThisGuestNeverSawChangesNothingAndStillAcks` |
 | `aCancelAfterTheGuestWentBackItselfOnlyAcks` | `RevealEngineTest.aCancelAfterAGuestSideBackAlreadyPoppedTheDetailChangesNothingAndAcks` |
 | `aCancelAfterAnOtherKindPushPopsIt` | `RevealEngineTest.aCancelAfterAnOtherKindPushPopsItAndAcksOnlyTheRevealedEntry` |
@@ -169,13 +172,13 @@ name, not a line-by-line comparison; "none" means no product test was found. B2'
 | `aSectionLambdaCapturingTheChromesIdClaimsTheNewEpochWithOldData` | none |
 | `i6AnEffectThatOutlivesTheVisitInOneSectionDisposesTheEntryOnlyOnceEveryCompositionComposedThePark` | none |
 | **`B1SubcompositionTest` (7)** | |
-| `pausableCompositionIsPublicApiAndPausesAtEveryRestartableCall` | none (`keliver-nav` does not use `PausableComposition`) |
-| `nothingIsAppliedUntilTheLastSlice` | none (same) |
-| `heldEffectsDoNotStartUntilReleasedAndSynchronousEffectsDo` | `HeldDispatcherTest.aNewDispatcherHoldsEveryTask`, `KindEffectsTest.produceStateCollectAsStateSnapshotFlowAndARememberedScopeLaunchWaitForTheBind` (the synchronous half: none) |
-| `aGuestLazyListInAHeldEntryNeedsNoEffect` | none |
-| `compositionLocalsReachTheSubCompositionAndFollowTheMain` | none |
-| `oneApplierTwoRecomposersEachOrderForced` | none |
-| `onOneClockTheSubCompositionsFrameAndTheMainsShareABatch` | none |
+| `pausableCompositionIsPublicApiAndPausesAtEveryRestartableCall` | not needed (`keliver-nav` does not use `PausableComposition`) |
+| `nothingIsAppliedUntilTheLastSlice` | not needed (same) |
+| `heldEffectsDoNotStartUntilReleasedAndSynchronousEffectsDo` | `HeldDispatcherTest.aNewDispatcherHoldsEveryTask`, `KindEffectsTest.produceStateCollectAsStateSnapshotFlowAndARememberedScopeLaunchWaitForTheBind` (both halves: `DisposableEffect` and `SideEffect` run at prepare time) |
+| `aGuestLazyListInAHeldEntryNeedsNoEffect` | Host: `KindEntryEpochTest.aGuestLazyListInAHeldEntryComposesItsFirstWindowWithoutAnEffect` |
+| `compositionLocalsReachTheSubCompositionAndFollowTheMain` | `KindEntryLifecycleTest.aCompositionLocalThatChangesReachesAPreparedEntry` |
+| `oneApplierTwoRecomposersEachOrderForced` | Host: `KindEntryEpochTest.stateFirstTheListStaysUntilTheContentsFrame`, `contentFirstTheBoundContentIsInertUntilTheStatesFrame` |
+| `onOneClockTheSubCompositionsFrameAndTheMainsShareABatch` | not ported (above) |
 
 ## 4. Slices and costs
 

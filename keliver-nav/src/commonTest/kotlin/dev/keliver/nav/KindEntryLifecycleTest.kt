@@ -81,6 +81,28 @@ class KindEntryLifecycleTest {
   }
 
   @Test
+  fun aPreparedEntryRecomposesOnlyWhenItReadsWhatChanged() = runTest {
+    // The controller's debug counter for a prepared entry that pays for changes it does not show (the spike's
+    // `preparedEntriesRecomposeOnlyWhenTheyReadWhatChanges`).
+    for (reads in listOf(false, true)) {
+      var ticker by mutableStateOf(0)
+      val r = KindRig(this) { _ -> Leaf(if (reads) "profile:$ticker" else "profile") }
+      try {
+        r.prepare()
+        r.h.settle()
+        val before = r.nav.kindController.preparedRecompositions()
+        repeat(3) {
+          ticker++
+          r.h.settle()
+        }
+        assertEquals(if (reads) 3L else 0L, r.nav.kindController.preparedRecompositions() - before, "reads=$reads")
+      } finally {
+        r.close()
+      }
+    }
+  }
+
+  @Test
   fun preparingTakesOneCallPerFrame() = runTest {
     val r = rig()
     try {
