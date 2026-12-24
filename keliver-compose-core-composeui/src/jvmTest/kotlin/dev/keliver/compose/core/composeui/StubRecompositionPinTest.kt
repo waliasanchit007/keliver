@@ -290,6 +290,7 @@ class StubRecompositionPinTest {
     const val STUBS_LAMBDA_PARAMETER = "{core.compose.GenButton1=3, core.compose.GenText1=4, material3.Button=3, material3.Text=4}"
     const val STUBS_CHANGED_MODIFIER = "{core.compose.GenBox1=1, core.compose.GenColumn1=3, core.compose.GenRow1=3, core.compose.GenText1=1, foundation.layout.Box=1, foundation.layout.Column=3, foundation.layout.Row=3, material3.Text=1}"
     const val STUBS_RECEIVER = "{animation.AnimatedVisibility=1, animation.ProvideScope=1, animation.WithAnimatedVisibilityScope=1, core.compose.GenAnimatedVisibility1=1, core.compose.GenRow1=1, core.compose.GenText1=3, foundation.layout.Row=1, material3.Text=3}"
+
     // The list runs twice: the first pass and the new count (no pass for the host's first viewport report, which changes no
     // row). `Item` is the list's own function around a row: three rows, then all four, since a new count is a new interval;
     // the rows' content (`Text`) runs once each.

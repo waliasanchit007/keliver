@@ -77,7 +77,7 @@ class LazyWindowScrollTest {
     }
 
     @Composable
-    private fun Screen(content:LazyListScope.() -> Unit) {
+    private fun Screen(content: LazyListScope.() -> Unit) {
       val state = remember { LazyListState() }
       window = rememberLazyWindow(state, content)
       compositions++
