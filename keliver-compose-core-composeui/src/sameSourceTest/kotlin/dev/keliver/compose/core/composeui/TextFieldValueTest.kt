@@ -412,20 +412,25 @@ class TextFieldValueTest {
     }
   }
 
-  // Every answer first shows the state before the event, and the new one a frame later.
+  // Every answer first shows the state before the event, and the new one with the guest's next frame, [hostFrames] of the host's later.
   private fun flowChat(test: ComposeUiTest.(host: GuestOnHost, tap: EventTap, frame: () -> Unit) -> Unit) {
     for (values in listOf(false, true)) {
-      sends.clear()
-      runComposeUiTest {
-        val later = FrameLater()
-        val text = MutableStateFlow(TextFieldValue(""))
-        val (host, tap) = open { FlowChat(values, text, later) }
-        val frame = {
-          pump(host, 1)
-          later.run()
+      for (hostFrames in listOf(1, 5)) {
+        sends.clear()
+        runComposeUiTest {
+          val later = FrameLater()
+          val text = MutableStateFlow(TextFieldValue(""))
+          val (host, tap) = open { FlowChat(values, text, later) }
+          mainClock.autoAdvance = false
+          val frame = {
+            host.pump()
+            repeat(hostFrames) { mainClock.advanceTimeByFrame() }
+            waitForIdle()
+            later.run()
+          }
+          repeat(3) { frame() }
+          test(host, tap, frame)
         }
-        repeat(3) { frame() }
-        test(host, tap, frame)
       }
     }
   }

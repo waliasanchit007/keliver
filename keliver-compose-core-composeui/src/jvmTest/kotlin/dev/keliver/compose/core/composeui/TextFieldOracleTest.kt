@@ -157,14 +157,14 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val sessions = 500_000
+  private val seeds = 0 until 1_000_000
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
 
   private fun sweep(kind: String, body: (seed: Int, r: Random, log: MutableList<String>) -> Unit) {
     val failed = mutableListOf<Pair<Int, String>>()
-    repeat(sessions) { seed ->
+    for (seed in seeds) {
       val log = mutableListOf<String>()
       try {
         body(seed, Random(seed), log)
@@ -172,10 +172,10 @@ class TextFieldOracleTest {
         failed += log.size to "seed $seed: ${e::class.simpleName} ${e.message}\n    $log"
       }
     }
-    println("U76 oracle, $kind: $sessions sessions, ${failed.size} failed")
+    println("U76 oracle, $kind: seeds $seeds, ${failed.size} failed")
     // The shortest sessions say most.
     if (failed.isNotEmpty()) {
-      fail("$kind: ${failed.size} of $sessions sessions failed\n" + failed.sortedBy { it.first }.take(6).joinToString("\n") { it.second })
+      fail("$kind: ${failed.size} of ${seeds.count()} sessions failed\n" + failed.sortedBy { it.first }.take(6).joinToString("\n") { it.second })
     }
   }
 
@@ -195,7 +195,7 @@ class TextFieldOracleTest {
   private fun chat(seed: Int, r: Random, log: MutableList<String>, late: Boolean, sets: Boolean) {
     val values = seed % 2 == 0
     val instant = InstantRun(echo, values)
-    val slow = DelayedRun(echo, values, late, log)
+    val slow = DelayedRun(echo, values, late, log, lag = 1 + seed / 2 % 6)
     // From the app's own change until everything has settled: a second one then is the stated limit (f), and a move or a deletion made
     // on what only the slow screen still shows is another intent than on the instant one.
     var own = false

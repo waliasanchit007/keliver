@@ -34,7 +34,8 @@ import androidx.compose.ui.text.input.TextFieldValue
  *    was, it was no rule but a text set once (a chip), and it is put into the field.
  * 7. A field changed by 5 or 6 is [merged]: it is sent only when the last event is answered, or right before another event of the field.
  * 8. A guest that shows an earlier text may be late (its state lands a frame after the event), not refusing: such an answer to the last event
- *    is adopted only [LATE_FRAMES] frames later, and a late guest takes away only what it had drawn.
+ *    is adopted only [LATE_FRAMES] frames later ([PROMPT_FRAMES] once it drew an event's own characters at once), and a late guest takes away
+ *    only what it had drawn.
  * 9. The caret stays beside the character it was beside; the composing region stays if all of its characters do.
  * 10. Texts are kept only for unanswered events, and the last one answered.
  */
@@ -114,6 +115,9 @@ internal class TextFieldMachine(
   /** The guest then drew the text it had lagged behind: it draws its state a frame late. */
   private var late = false
 
+  /** The guest drew an event's own characters with its answer to it. */
+  private var prompt = false
+
   /** The number of the last event sent before the field's own other event (a keyboard action), or -1. */
   private var actionAt = -1
 
@@ -190,6 +194,12 @@ internal class TextFieldMachine(
     val caughtUp = older && g.text != guest.text && (lagging || (wasSet && !echo)) && events[answered]?.text == g.text
     if (overtaken || foreign || caughtUp) late = true
     if (moved && echo && !older) late = false
+    // It drew characters that only this event brought: it draws its state with the answer.
+    if (late) {
+      prompt = false
+    } else if (moved && g.ids.any { it in event.set && it !in guest.set && events.none { e -> e.key in answered until count && it in e.value.set } }) {
+      prompt = true
+    }
     if (moved && (g.text != guest.text || mergedAt in answered + 1..count)) refused.clear()
     wasSet = moved && !behind && g.text.isNotEmpty() && strange(g, event)
     val action = if (moved && actionAt in answered..count) events[actionAt] else null
@@ -209,10 +219,10 @@ internal class TextFieldMachine(
     }
     if (merged && shownIds.contentEquals(last.ids)) merged = false
     if (count >= sent && (!merged || (!late && shown.text == g.text))) {
-      val oldText = g.text != shown.text && (behind || (late && moved && !echo))
+      val oldText = g.text != shown.text && (behind || (!prompt && moved && !echo))
       val oldSelection = values && moved && echo && value != agreed && (late || older)
       if (oldText || oldSelection) {
-        suspect = Suspect(value, g, event, LATE_FRAMES)
+        suspect = Suspect(value, g, event, if (prompt) PROMPT_FRAMES else LATE_FRAMES)
         if (oldText && !behind) doubt = doubt(g, event)
       } else {
         adopt(value, g, event, guest.set + (events[answered]?.takeIf { moved }?.set ?: emptySet()))
@@ -427,8 +437,11 @@ internal class TextFieldMachine(
   private companion object {
     const val NONE = -1
 
-    /** How long an answer that may be late waits. A refused character stays this much longer (rule 8). */
-    const val LATE_FRAMES = 2
+    /** How long an answer that may be late waits (rule 8): a busy guest can take several host frames to draw what landed. */
+    const val LATE_FRAMES = 8
+
+    /** The same, for a guest that has drawn an event's own characters with its answer: a refused character stays this much longer. */
+    const val PROMPT_FRAMES = 2
   }
 }
 

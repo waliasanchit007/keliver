@@ -136,7 +136,11 @@ internal class DelayedRun(
   private val late: Boolean = false,
   /** What crosses: `^n text` is an event, `vn text` a frame the host read and what the field then showed. */
   private val log: MutableList<String> = mutableListOf(),
+  /** How many of the host's frames a late state takes at most to be drawn: a busy guest draws less often than its host. */
+  private val lag: Int = 1,
 ) : FieldRun {
+  private var waited = 0
+
   private class Frame(val value: TextFieldValue, val answered: Int, val own: Boolean)
   private class Ime(val value: TextFieldValue)
 
@@ -227,6 +231,7 @@ internal class DelayedRun(
   }
 
   private fun draw() {
+    waited = 0
     drawn = if (late) landed else state
     landed = state
     downlink += Frame(drawn, answered, ownUndrawn)
@@ -247,10 +252,10 @@ internal class DelayedRun(
     log += "v${last.answered} '${last.value.text}' '${shown.text}'"
   }
 
-  /** The host's next frame. What a late guest had not drawn yet lands by then. */
+  /** The host's next frame. What a late guest had not drawn yet lands within [lag] of them. */
   fun frame() {
     shown
-    if (late && last.answered > 0 && downlink.isEmpty() && drawn != state) draw()
+    if (late && last.answered > 0 && downlink.isEmpty() && drawn != state && ++waited >= lag) draw()
     if (late && last.answered > 0) hostStep()
     val now = frames.toList()
     frames.clear()
