@@ -355,6 +355,10 @@ tasks.named('test') {
   inputs.files(fileTree(rootProject.file('keliver-compose-root-schema/src/main/kotlin'))).withPropertyName('rootSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-23 (design §33.2): ExtrasLockTest holds core-extras.lock.json (a *.json above) to core's schema API file.
   inputs.file(rootProject.file('keliver-compose-core-schema/keliver-api.xml')).withPropertyName('coreSchemaApi').withPathSensitivity(PathSensitivity.RELATIVE)
+  // ...and theHiddenEventTagsAreReserved reads the other groups' too.
+  ['coil', 'material3-pickers', 'material3-overlays'].each { g ->
+    inputs.file(rootProject.file("keliver-compose-${g}-schema/keliver-api.xml")).withPropertyName("schemaApi_${g.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
   // U67: ...and its sources, where the lock's defaults come from.
   inputs.files(fileTree(rootProject.file('keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core')) { include '*.kt' }).withPropertyName('coreSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
   // Design §45 (FormsLockTest): the sources whose KDoc names a form, read from the repository.

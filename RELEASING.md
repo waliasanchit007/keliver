@@ -27,6 +27,7 @@ other.
    From then on the generator refuses any removal or move out of a group, and `OptionalGroupMoveTest` and
    `ExtrasLockTest` check every lock against the copies. They pass vacuously while the folder holds no lock, but
    not once the freeze has started: a missing copy or flag then fails (`scripts/keliver-freeze-rehearsal.sh` shows it).
+   What may still change after it, and what never may, is one page: [`docs/COMPATIBILITY_RULES.md`](docs/COMPATIBILITY_RULES.md).
 3. Pre-gate locally:
    `./gradlew publishToMavenLocal -PkeliverVersion=X.Y.Z -DRELEASE_SIGNING_ENABLED=false`
    and `apiCheck`.
