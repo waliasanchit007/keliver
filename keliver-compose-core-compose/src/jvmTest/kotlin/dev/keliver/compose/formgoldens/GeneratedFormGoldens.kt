@@ -17,6 +17,8 @@ internal object FormGoldens {
   const val ENTER_EXIT_TRANSITION: String = "{\"enter\":[{\"fadeIn\":{\"spec\":{\"tween\":[100,0,\"linear\"]},\"alpha\":0}}],\"exit\":[{\"fadeOut\":{\"spec\":{\"tween\":[50,0,\"linear\"]},\"alpha\":0}}],\"z\":0,\"size\":null}"
   const val KEYBOARD_ACTIONS_VERSION: Int = 1
   const val KEYBOARD_ACTIONS: String = "[3,1,2]"
+  const val LAZY_RUNS_VERSION: Int = 1
+  const val LAZY_RUNS: String = "3,10*2,7\n0,1*2,2"
   const val PER_FRAME_VERSION: Int = 2
   const val PER_FRAME: String = "{\"v\":1,\"out\":[{\"k\":0.5}],\"fb\":[0.5]}\n{\"v\":2,\"in\":{\"anim\":{\"id\":1},\"t\":\"f\",\"to\":0.5},\"in2\":{\"anim\":{\"id\":2},\"t\":\"dp\",\"to\":2},\"out\":[{\"pass\":true}],\"fb\":[0.5]}"
   const val PER_FRAME_LAYER_VERSION: Int = 2

@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 36,
+  "level": 37,
   "nextWidgetTag": 131,
   "nextModifierTag": 102,
   "widgets": {
@@ -212,7 +212,11 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.sticky": 16,
+        "content.pinned": 17,
+        "content.spans": 18,
+        "content.lanes": 19
       },
       "since": 6,
       "wire": {
@@ -227,7 +231,11 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.sticky": 37,
+        "content.pinned": 37,
+        "content.spans": 37,
+        "content.lanes": 37
       }
     },
     "androidx.compose.foundation.lazy.grid/LazyVerticalGrid(columns:androidx.compose.foundation.lazy.grid.GridCells,modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.grid.LazyGridState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.grid.LazyGridScope.()->kotlin.Unit)": {
@@ -248,7 +256,11 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.sticky": 16,
+        "content.pinned": 17,
+        "content.spans": 18,
+        "content.lanes": 19
       },
       "since": 6,
       "wire": {
@@ -263,7 +275,11 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.sticky": 37,
+        "content.pinned": 37,
+        "content.spans": 37,
+        "content.lanes": 37
       }
     },
     "androidx.compose.foundation.lazy.staggeredgrid/LazyHorizontalStaggeredGrid(rows:androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalItemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.()->kotlin.Unit)": {
@@ -284,7 +300,8 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.spans": 16
       },
       "since": 6,
       "wire": {
@@ -299,7 +316,8 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.spans": 37
       }
     },
     "androidx.compose.foundation.lazy.staggeredgrid/LazyVerticalStaggeredGrid(columns:androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalItemSpacing:androidx.compose.ui.unit.Dp,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.()->kotlin.Unit)": {
@@ -320,7 +338,8 @@
         "content.before": 12,
         "content.after": 13,
         "content.viewport": 14,
-        "state.report": 15
+        "state.report": 15,
+        "content.spans": 16
       },
       "since": 6,
       "wire": {
@@ -335,7 +354,8 @@
         "content.before": 6,
         "content.after": 6,
         "content.viewport": 6,
-        "state.report": 6
+        "state.report": 6,
+        "content.spans": 37
       }
     },
     "androidx.compose.foundation.lazy/LazyColumn(modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.LazyListState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalAlignment:androidx.compose.ui.Alignment.Horizontal,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.LazyListScope.()->kotlin.Unit)": {
@@ -355,7 +375,9 @@
         "content.before": 11,
         "content.after": 12,
         "content.viewport": 13,
-        "content.scroll": 14
+        "content.scroll": 14,
+        "content.sticky": 15,
+        "content.pinned": 16
       },
       "since": 1,
       "wire": {
@@ -369,7 +391,9 @@
         "content.before": 1,
         "content.after": 1,
         "content.viewport": 1,
-        "content.scroll": 36
+        "content.scroll": 36,
+        "content.sticky": 37,
+        "content.pinned": 37
       }
     },
     "androidx.compose.foundation.lazy/LazyRow(modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.LazyListState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,verticalAlignment:androidx.compose.ui.Alignment.Vertical,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.LazyListScope.()->kotlin.Unit)": {
@@ -389,7 +413,9 @@
         "content.before": 11,
         "content.after": 12,
         "content.viewport": 13,
-        "content.scroll": 14
+        "content.scroll": 14,
+        "content.sticky": 15,
+        "content.pinned": 16
       },
       "since": 1,
       "wire": {
@@ -403,7 +429,9 @@
         "content.before": 1,
         "content.after": 1,
         "content.viewport": 1,
-        "content.scroll": 36
+        "content.scroll": 36,
+        "content.sticky": 37,
+        "content.pinned": 37
       }
     },
     "androidx.compose.foundation.pager/HorizontalPager(state:androidx.compose.foundation.pager.PagerState,modifier:androidx.compose.ui.Modifier,contentPadding:androidx.compose.foundation.layout.PaddingValues,pageSize:androidx.compose.foundation.pager.PageSize,beyondViewportPageCount:kotlin.Int,pageSpacing:androidx.compose.ui.unit.Dp,verticalAlignment:androidx.compose.ui.Alignment.Vertical,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,reverseLayout:kotlin.Boolean,key:((kotlin.Int)->kotlin.Any)?,pageNestedScrollConnection:androidx.compose.ui.input.nestedscroll.NestedScrollConnection,snapPosition:androidx.compose.foundation.gestures.snapping.SnapPosition,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,pageContent:@Composable androidx.compose.foundation.pager.PagerScope.(kotlin.Int)->kotlin.Unit)": {

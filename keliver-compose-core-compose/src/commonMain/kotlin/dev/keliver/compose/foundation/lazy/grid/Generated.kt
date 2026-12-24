@@ -34,7 +34,7 @@ public fun LazyVerticalGrid(
   val default_contentPadding = PaddingValues(0.dp)
   val default_verticalArrangement = if (!reverseLayout) Arrangement.Top else Arrangement.Bottom
   val stateWire = state.remote.bind()
-  val window_content = dev.keliver.compose.foundation.lazy.grid.rememberLazyGridWindow(state, content)
+  val window_content = dev.keliver.compose.foundation.lazy.grid.rememberLazyGridWindow(state, columns, content)
   GenLazyVerticalGrid1(
     columns = columns,
     state = stateWire,
@@ -48,6 +48,10 @@ public fun LazyVerticalGrid(
     contentBefore = window_content.before,
     contentAfter = window_content.after,
     contentViewport = window_content::onViewport,
+    contentSticky = window_content.sticky,
+    contentPinned = window_content.pinned,
+    contentSpans = window_content.spans,
+    contentLanes = window_content.lanes,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -86,7 +90,7 @@ public fun LazyHorizontalGrid(
   val default_contentPadding = PaddingValues(0.dp)
   val default_horizontalArrangement = if (!reverseLayout) Arrangement.Start else Arrangement.End
   val stateWire = state.remote.bind()
-  val window_content = dev.keliver.compose.foundation.lazy.grid.rememberLazyGridWindow(state, content)
+  val window_content = dev.keliver.compose.foundation.lazy.grid.rememberLazyGridWindow(state, rows, content)
   GenLazyHorizontalGrid1(
     rows = rows,
     state = stateWire,
@@ -100,6 +104,10 @@ public fun LazyHorizontalGrid(
     contentBefore = window_content.before,
     contentAfter = window_content.after,
     contentViewport = window_content::onViewport,
+    contentSticky = window_content.sticky,
+    contentPinned = window_content.pinned,
+    contentSpans = window_content.spans,
+    contentLanes = window_content.lanes,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -147,10 +155,6 @@ internal object LazyGridItemScopeInstance : LazyGridItemScope
 @DslMarker
 public annotation class LazyGridScopeMarker
 
-@Deprecated("Keliver: `GridItemSpan` (function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun GridItemSpan(currentLineSpan: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LazyGridPrefetchStrategy` (function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LazyGridPrefetchStrategy(nestedPrefetchItemCount: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -162,14 +166,6 @@ public fun LazyLayoutScrollScope(state: Any?, scrollScope: Any?): Nothing = thro
 @Deprecated("Keliver: `rememberLazyGridState` (composable function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberLazyGridState(initialFirstVisibleItemIndex: Any?, initialFirstVisibleItemScrollOffset: Any? = null, prefetchStrategy: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `GridItemSpan` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class GridItemSpan private constructor()
-
-@Deprecated("Keliver: `LazyGridItemSpanScope` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface LazyGridItemSpanScope
 
 @Deprecated("Keliver: `LazyGridPrefetchResultScope` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
