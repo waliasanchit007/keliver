@@ -28,6 +28,7 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.composeui.themescope.guest.AppTheme as GuestAppTheme
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedDefaultsPanel as GuestCapturedDefaultsPanel
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedInDialogPanel as GuestCapturedInDialogPanel
@@ -127,7 +130,11 @@ class ThemeScopeTest {
       mainClock.autoAdvance = false
       var isDark by mutableStateOf(false)
       val flow = MutableStateFlow(UiConfiguration())
-      val host = guest?.let { panel -> guestOnHost(uiConfigurations = flow) { panel(isDark) }.also { hosts += it } }
+      val host = guest?.let { panel ->
+        guestOnHost(uiConfigurations = flow) {
+          CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.RECORDED_DRAW_1)) { panel(isDark) }
+        }.also { hosts += it }
+      }
       setContent {
         MaterialTheme(colorScheme = hostColors, typography = hostTypography, shapes = hostShapes) {
           val snapshot = themeSnapshot()

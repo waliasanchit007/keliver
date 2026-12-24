@@ -118,8 +118,11 @@ public class Shadow(
 public sealed class Brush {
   internal abstract fun toJson(): JsonElement
 
+  /** The colours as they were read when this brush is [placed] (its JSON does not say where that was), else null. */
+  internal abstract val placedColors: List<Color>?
+
   /** Whether a colour of this brush means something else in another place (docs/COMPOSE_GENERATOR_DESIGN.md §51). */
-  internal abstract val placed: Boolean
+  internal val placed: Boolean get() = placedColors != null
 
   /** This [placed] brush as [use] sends it. */
   internal abstract fun inPlace(use: Place): Brush
@@ -192,10 +195,9 @@ public sealed class Brush {
     ): Brush = Gradient.sweep(colors, null, center)
   }
 
-  /** A gradient, by its description; [placedColors] are its colours when one of them is [placed] (the description does not say where). */
-  internal class Gradient private constructor(private val description: JsonArray, private val placedColors: List<Color>? = null) : Brush() {
+  /** A gradient, by its description. */
+  internal class Gradient private constructor(private val description: JsonArray, override val placedColors: List<Color>? = null) : Brush() {
     override fun toJson(): JsonElement = description
-    override val placed: Boolean get() = placedColors != null
     override fun inPlace(use: Place): Brush = Gradient(JsonArray(description.mapIndexed { i, part -> if (i == COLORS) colors(placedColors!!.map { it.at(use) }) else part }))
     override fun equals(other: Any?): Boolean = other is Gradient && other.description == description && other.placedColors == placedColors
     override fun hashCode(): Int = description.hashCode()
@@ -232,7 +234,7 @@ public sealed class Brush {
 @Immutable
 public class SolidColor(public val value: Color) : Brush() {
   override fun toJson(): JsonElement = JsonArray(listOf(JsonPrimitive("s"), ColorCodec.toJson(value)))
-  override val placed: Boolean get() = value.placed
+  override val placedColors: List<Color>? get() = if (value.placed) listOf(value) else null
   override fun inPlace(use: Place): Brush = SolidColor(value.inPlace(use))
   override fun equals(other: Any?): Boolean = other is SolidColor && other.value == value
   override fun hashCode(): Int = value.hashCode()
@@ -269,14 +271,16 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
     return if (p.kind == "s") SolidColor(p.colors.single()) else Brush.Gradient.of(json)
   }
 
-  /** [brush]'s description, for a host that builds Compose's brush from it. */
-  public fun parts(brush: Brush): Parts = parts(brush.toJson())
+  /** [brush]'s description, for a host that builds Compose's brush from it, and for a recorded draw, whose colours keep their place. */
+  public fun parts(brush: Brush): Parts = parts(brush.toJson(), brush.placedColors)
 
-  public fun parts(json: JsonElement): Parts {
+  public fun parts(json: JsonElement): Parts = parts(json, null)
+
+  private fun parts(json: JsonElement, read: List<Color>?): Parts {
     val a = json.jsonArray
     val kind = a[0].jsonPrimitive.content
-    if (kind == "s") return Parts(kind, listOf(ColorCodec.fromJson(a[1])), null, emptyList(), null, TileMode.Clamp)
-    val colors = a[1].jsonArray.map { ColorCodec.fromJson(it) }
+    if (kind == "s") return Parts(kind, read ?: listOf(ColorCodec.fromJson(a[1])), null, emptyList(), null, TileMode.Clamp)
+    val colors = read ?: a[1].jsonArray.map { ColorCodec.fromJson(it) }
     val stops = a[2].takeIf { it !is JsonNull }?.jsonArray?.map { it.jsonPrimitive.float }
     fun coord(e: JsonElement): Float? = if (e is JsonNull) null else e.jsonPrimitive.float
     return when (kind) {

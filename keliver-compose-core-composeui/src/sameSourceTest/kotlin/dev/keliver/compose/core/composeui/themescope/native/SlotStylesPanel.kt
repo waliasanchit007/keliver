@@ -114,7 +114,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** A typography whose styles are all different, and an outer style no role has: which one a slot is under shows in the size. */
+/**
+ * A typography whose styles are all different, and an outer style no role has: which one a slot is under shows in the size. The outer one sets
+ * what the roles leave out, so what a slot merges over shows too.
+ */
 @Composable
 internal fun SlotStylesTheme(content: @Composable () -> Unit) {
   MaterialTheme(
@@ -131,7 +134,7 @@ internal fun SlotStylesTheme(content: @Composable () -> Unit) {
       labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 12.sp),
     ),
   ) {
-    ProvideTextStyle(TextStyle(fontSize = 37.sp, fontStyle = FontStyle.Italic, letterSpacing = 3.sp)) { content() }
+    ProvideTextStyle(TextStyle(fontSize = 37.sp, fontWeight = FontWeight.Light, fontStyle = FontStyle.Italic, letterSpacing = 3.sp, lineHeight = 41.sp)) { content() }
   }
 }
 

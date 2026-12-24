@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 
 /** A sheet written in an app's theme is drawn in a window and has that theme; a colour of the page's is the page's in it. */
@@ -144,6 +145,7 @@ fun CapturedInDrawingPanel(dark: Boolean) {
         }
         Box(Modifier.size(24.dp).drawBehind { drawRect(page.copy(alpha = 0.5f)) })
         Box(Modifier.size(24.dp).drawBehind { drawRect(button) })
+        Box(Modifier.size(24.dp).drawBehind { drawRect(Brush.horizontalGradient(listOf(page, button))) })
       }
     }
   }

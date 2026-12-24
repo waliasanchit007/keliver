@@ -53,6 +53,7 @@ import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.graphics.Color as GuestColor
 import dev.keliver.compose.ui.unit.dp as guestDp
+import dev.keliver.compose.ui.unit.sp as guestSp
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -85,8 +86,10 @@ class PlacesTest {
       GuestSurface {
         GuestColumn {
           GuestText("a", color = GuestLocalContentColor.current)
-          GuestButton(onClick = {}) { GuestText("b", color = GuestLocalContentColor.current.copy(alpha = 0.5f), style = GuestLocalTextStyle.current) }
-          GuestCard(colors = GuestCardDefaults.cardColors()) {
+          GuestButton(onClick = {}) {
+            GuestText("b", color = GuestLocalContentColor.current.copy(alpha = 0.5f), style = GuestLocalTextStyle.current.copy(letterSpacing = 2.guestSp))
+          }
+          GuestCard(colors = GuestCardDefaults.cardColors(contentColor = GuestLocalContentColor.current)) {
             GuestText("c", color = GuestTheme.colorScheme.primary, style = GuestTheme.typography.titleLarge)
             GuestHorizontalDivider(color = GuestDividerDefaults.color)
           }
@@ -94,7 +97,8 @@ class PlacesTest {
       }
     }.also { hosts += it }
     val wire = host.wire.single()
-    assertTrue("""{"ref":"LocalContentColor"}""" in wire && """{"ref":"LocalTextStyle"}""" in wire && "DividerDefaults.color" in wire, wire)
+    // What is the parameter's default is not sent at all, so each one here is changed.
+    assertTrue("""{"ref":"LocalContentColor"""" in wire && """{"ref":"LocalTextStyle"""" in wire && """{"f":""" in wire, wire)
     assertFalse("\"up\"" in wire, wire)
   }
 

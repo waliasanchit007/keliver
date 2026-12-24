@@ -42,6 +42,7 @@ import dev.keliver.compose.material3.rememberModalBottomSheetState
 import dev.keliver.compose.material3.rememberTooltipState
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.drawBehind
+import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.unit.dp
 
 /** A sheet written in an app's theme is drawn in a window and has that theme; a colour of the page's is the page's in it. */
@@ -144,6 +145,7 @@ fun CapturedInDrawingPanel(dark: Boolean) {
         }
         Box(Modifier.size(24.dp).drawBehind { drawRect(page.copy(alpha = 0.5f)) })
         Box(Modifier.size(24.dp).drawBehind { drawRect(button) })
+        Box(Modifier.size(24.dp).drawBehind { drawRect(Brush.horizontalGradient(listOf(page, button))) })
       }
     }
   }
