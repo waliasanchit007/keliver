@@ -311,7 +311,7 @@ public class LazyListState(
     lastCommandId = (lastCommandId + 1).let { if (it == 0) 1 else it }
     commandOnObject = onObject
     if (onObject) ranCommand = lastCommandId
-    command =ScrollCommand(lastCommandId, index, scrollOffset, animated)
+    command = ScrollCommand(lastCommandId, index, scrollOffset, animated)
   }
 
   private suspend fun scroll(index: Int, scrollOffset: Int, animated: Boolean) {

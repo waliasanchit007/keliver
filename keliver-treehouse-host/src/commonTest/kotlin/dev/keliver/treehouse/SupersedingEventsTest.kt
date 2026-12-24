@@ -164,6 +164,7 @@ class SupersedingEventsTest {
   @Test
   fun aClickOnASlowDragWaitsBehindOneReportOfEachKindAndReadsWhatWasTrueWhenItWasMade() {
     val guest = SlowGuest()
+
     // A slow drag: each frame moves the offset (a field report) and every fourth one the window (a viewport event).
     fun drag(frames: IntRange) {
       for (frame in frames) {
