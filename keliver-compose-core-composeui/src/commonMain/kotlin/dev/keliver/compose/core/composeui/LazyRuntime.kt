@@ -31,10 +31,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.pager.PagerScope
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,12 +91,12 @@ private object PlaceholderItem
  * The one is the item that had the key at the last call ([holders]: key to list index), else the first. The list follows its first
  * visible row by key, so an earlier repeat that the window grows up to hold must not take the key from it.
  */
-private fun lazyKeys(items: List<*>, before: Int, holders: MutableMap<String, Int>): (Int) -> Any {
+private fun lazyKeys(items: LazyItems, holders: MutableMap<String, Int>): (Int) -> Any {
   val holder = HashMap<String, Int>()
   val byPlace = HashSet<Int>()
-  for (i in items.indices) {
-    val key = (items[i] as? ComposeUiExtraLazyItem)?.key ?: continue
-    val index = before + i
+  for (i in 0 until items.size) {
+    val key = items.child(i)?.key ?: continue
+    val index = items.indexOf(i)
     val other = holder[key]
     when {
       other == null -> holder[key] = index
@@ -108,52 +110,85 @@ private fun lazyKeys(items: List<*>, before: Int, holders: MutableMap<String, In
   holders.clear()
   holders.putAll(holder)
   if (byPlace.isNotEmpty()) reportMismatchOnce("a lazy list has two items with one key, where Compose throws; the others are keyed by their place")
-  return { index ->
-    (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key?.takeUnless { index in byPlace } ?: "\u0000$index"
-  }
+  return { index -> items.at(index)?.key?.takeUnless { index in byPlace } ?: "\u0000$index" }
 }
+
+private fun LazyItems.contentType(index: Int): Any = if (at(index) != null) GuestItem else PlaceholderItem
 
 /**
  * The items of a generated lazy list: [before] placeholders, the guest's window (each an
  * `ExtraLazyItem` whose children render in the real item scope, so `fillParentMaxWidth` and
- * several root composables behave as in Compose), then [after] placeholders.
+ * several root composables behave as in Compose), then [after] placeholders. The items the guest
+ * says stick (design §47) are the list's own `stickyHeader`s, wherever they are; those it composed
+ * outside the window ([LazyShape.pinnedItems]) are drawn among the placeholders.
  */
 internal fun LazyListScope.lazyWindow(window: ScopedChildren, before: Int, after: Int, host: LazyHost? = null) {
-  val items = window.widgets
-  items(
-    count = before + items.size + after,
-    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
-    contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
-  ) { index ->
-    val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
-    if (item != null) item.content.Render(this) else LazyPlaceholder(host)
-  }
+  val items = LazyItems(window.widgets, before, after, host?.shape)
+  val key = lazyKeys(items, host?.keyHolders ?: HashMap())
+  items.declare(
+    items = { from, count ->
+      items(count, key = { key(from + it) }, contentType = { items.contentType(from + it) }) {
+        val item = items.at(from + it)
+        if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+      }
+    },
+    sticky = { index ->
+      stickyHeader(key(index), items.contentType(index)) {
+        val item = items.at(index)
+        if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+      }
+    },
+  )
 }
 
-/** The items of a generated lazy grid (MS4-38), as a list's: the guest's window between placeholders. */
+/** The items of a generated lazy grid (MS4-38), as a list's: the guest's window between placeholders; with the spans the guest sent. */
 internal fun LazyGridScope.lazyWindow(window: ScopedChildren, before: Int, after: Int, host: LazyHost? = null) {
-  val items = window.widgets
-  items(
-    count = before + items.size + after,
-    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
-    contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
-  ) { index ->
-    val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
-    if (item != null) item.content.Render(this) else LazyPlaceholder(host)
-  }
+  val items = LazyItems(window.widgets, before, after, host?.shape)
+  val key = lazyKeys(items, host?.keyHolders ?: HashMap())
+  val shape = host?.shape?.takeIf { it.spans }
+  items.declare(
+    items = { from, count ->
+      items(
+        count,
+        key = { key(from + it) },
+        // Compose itself keeps a span within the line; 0 is the whole of it.
+        span = if (shape == null) null else { i -> GridItemSpan(shape.spanAt(from + i).takeIf { it > 0 } ?: maxLineSpan) },
+        contentType = { items.contentType(from + it) },
+      ) {
+        val item = items.at(from + it)
+        if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+      }
+    },
+    sticky = { index ->
+      stickyHeader(key(index), items.contentType(index)) {
+        val item = items.at(index)
+        if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+      }
+    },
+  )
 }
 
 /** The items of a generated staggered grid (MS4-38). */
 internal fun LazyStaggeredGridScope.lazyWindow(window: ScopedChildren, before: Int, after: Int, host: LazyHost? = null) {
-  val items = window.widgets
+  val items = LazyItems(window.widgets, before, after, host?.shape)
+  val key = lazyKeys(items, host?.keyHolders ?: HashMap())
+  val shape = host?.shape?.takeIf { it.spans }
   items(
-    count = before + items.size + after,
-    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
-    contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
+    count = items.total,
+    key = key,
+    contentType = { items.contentType(it) },
+    span = if (shape == null) null else { i -> staggeredSpan(shape.spanAt(i)) },
   ) { index ->
-    val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
+    val item = items.at(index)
     if (item != null) item.content.Render(this) else LazyPlaceholder(host)
   }
+}
+
+/** Compose has two staggered spans: the whole line (0) and one lane (1). */
+private fun staggeredSpan(span: Int): StaggeredGridItemSpan {
+  if (span == 0) return StaggeredGridItemSpan.FullLine
+  if (span > 1) reportMismatchOnce("a staggered grid: an item's span is neither one lane nor all of them; it takes one")
+  return StaggeredGridItemSpan.SingleLane
 }
 
 /**
@@ -227,8 +262,8 @@ private fun LazyPlaceholder(host: LazyHost?) {
  * the list's orientation, which the generator knows (a `LazyRow` passes false), so placeholders
  * are sized right from the first frame.
  */
-internal class LazyHost(internal val source: LazySource, internal val vertical: Boolean = true) {
-  constructor(state: LazyListState, vertical: Boolean = true) : this(ListSource(state), vertical)
+internal class LazyHost(internal val source: LazySource, internal val vertical: Boolean = true, internal val shape: LazyShape? = null) {
+  constructor(state: LazyListState, vertical: Boolean = true) : this(ListSource(state, null), vertical)
 
   /** The platform's default fling ([ScrollableDefaults.flingBehavior]), which [fling] runs unchanged. */
   internal var delegate: FlingBehavior? = null
@@ -262,16 +297,20 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
   internal val keyHolders = HashMap<String, Int>()
 
   /**
-   * The positions, among the guest's [windowSize] rows (placed after [before] placeholders), of the
-   * rows the list laid out: those in view, partly or wholly (NF5's "only what is shown"). Empty when
-   * none is. The guest's window reaches past the viewport; the list lays out only what it shows.
+   * The positions, among the guest's [children] (its window, placed after [before] placeholders, and
+   * the headers pinned on either side of it), of the window's rows the list laid out: those in view,
+   * partly or wholly (NF5's "only what is shown"). Empty when none is. The guest's window reaches past
+   * the viewport; the list lays out only what it shows. A frame is recorded at a list's origin, where
+   * no pinned header shows.
    */
-  internal fun laidOutPositions(before: Int, windowSize: Int): IntRange {
+  internal fun laidOutPositions(before: Int, children: Int): IntRange {
+    val pins = shape?.pinnedItems ?: LazyShape.NONE
+    val pinsBefore = pins.count { it < before }
     val visible = source.visible()
     val firstIndex = visible.firstOrNull()?.index ?: return IntRange.EMPTY
     val from = maxOf(firstIndex - before, 0)
-    val to = minOf(visible.last().index - before, windowSize - 1)
-    return if (to < from) IntRange.EMPTY else from..to
+    val to = minOf(visible.last().index - before, children - pins.size - 1)
+    return if (to < from) IntRange.EMPTY else from + pinsBefore..to + pinsBefore
   }
 
   /** Folds the visible guest rows into [itemExtentPx]: a running mean over distinct rows, so it settles. */
@@ -306,10 +345,9 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
       val fling = delegate ?: return initialVelocity
       val here = source.visible().let { (it.firstOrNull()?.index ?: 0) to (it.lastOrNull()?.index ?: 0) }
       // A fling that stays in this window (a short one) changes nothing: no prediction, no report.
-      // A grid's geometry is in lines (a line holds `lanes` items); the window is in items.
-      val lanes = source.lanes
+      // A grid's geometry is in lines; the window is in items.
       predicted = source.geometry()?.restingWindow(fling.flingDistance(initialVelocity))
-        ?.let { (first, last) -> first * lanes to minOf((last + 1) * lanes - 1, source.total - 1) }
+        ?.let { (first, last) -> source.firstOfLine(first) to source.firstOfLine(last + 1) - 1 }
         ?.takeIf { it != here }
       try {
         return with(fling) { performFling(initialVelocity) }
@@ -327,28 +365,31 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
 
 /** The [LazyHost] of a generated lazy list with [state]; [vertical] is false for a `LazyRow`. */
 @Composable
-internal fun rememberLazyHost(state: LazyListState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { ListSource(state) }
+internal fun rememberLazyHost(state: LazyListState, vertical: Boolean = true, shape: LazyShape? = null): LazyHost =
+  rememberLazyHost(state, vertical, shape) { ListSource(state, shape) }
 
 /** The host of a generated lazy grid (MS4-38); [vertical] is false for a `LazyHorizontalGrid`. */
 @Composable
-internal fun rememberLazyHost(state: LazyGridState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { GridSource(state, vertical) }
+internal fun rememberLazyHost(state: LazyGridState, vertical: Boolean = true, shape: LazyShape? = null): LazyHost =
+  rememberLazyHost(state, vertical, shape) { GridSource(state, vertical, shape) }
 
 /** The host of a generated staggered grid (MS4-38). */
 @Composable
-internal fun rememberLazyHost(state: LazyStaggeredGridState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { StaggeredSource(state, vertical) }
+internal fun rememberLazyHost(state: LazyStaggeredGridState, vertical: Boolean = true, shape: LazyShape? = null): LazyHost =
+  rememberLazyHost(state, vertical, shape) { StaggeredSource(state, vertical) }
 
 /** The host of a generated pager (MS4-38): its own snapping fling stays; its target page is the prediction. */
 @Composable
-internal fun rememberLazyHost(state: PagerState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { PagerSource(state) }
+internal fun rememberLazyHost(state: PagerState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical, null) { PagerSource(state) }
 
 /** The host of a generated Material 3 carousel (MS4-50b); its own fling stays. */
 @Composable
-internal fun rememberLazyHost(state: CarouselState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { CarouselSource(state) }
+internal fun rememberLazyHost(state: CarouselState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical, null) { CarouselSource(state) }
 
 @Composable
-private fun rememberLazyHost(key: Any, vertical: Boolean, source: () -> LazySource): LazyHost {
+private fun rememberLazyHost(key: Any, vertical: Boolean, shape: LazyShape?, source: () -> LazySource): LazyHost {
   val delegate = ScrollableDefaults.flingBehavior()
-  val host = remember(key, vertical) { LazyHost(source(), vertical).also { it.delegate = delegate } }
+  val host = remember(key, vertical, shape) { LazyHost(source(), vertical, shape).also { it.delegate = delegate } }
   SideEffect { host.delegate = delegate }
   return host
 }
@@ -371,8 +412,8 @@ internal interface LazySource {
   fun firstOffset(): Int
   val total: Int get() = 0
 
-  /** Items per line: a grid's lines, in a prediction. 1 for lists and for layouts with no line geometry. */
-  val lanes: Int get() = 1
+  /** The first item of [line] ([total] for one past the last): a grid's lines, in a prediction; elsewhere a line is an item. */
+  fun firstOfLine(line: Int): Int = minOf(line, total)
 
   /** A grid's or a pager's cells take their cross size from the layout: placeholders do not use the list's. */
   val cellular: Boolean get() = false
@@ -384,59 +425,70 @@ internal interface LazySource {
   fun geometry(): ListGeometry? = null
 }
 
-private class ListSource(private val state: LazyListState) : LazySource {
-  override fun visible() = state.layoutInfo.visibleItemsInfo.map { LazyLaid(it.index, it.index, it.offset, it.size, it.key, it.contentType) }
-  override fun range() = state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index?.let { it to v.last().index } }
+private class ListSource(private val state: LazyListState, private val shape: LazyShape?) : LazySource {
+  override fun visible() = inPlace(
+    state.layoutInfo.visibleItemsInfo.map { LazyLaid(it.index, it.index, it.offset, it.size, it.key, it.contentType) },
+    state.firstVisibleItemIndex,
+    state.layoutInfo.mainAxisItemSpacing,
+    shape,
+  )
+  override fun range() = visible().let { v -> v.firstOrNull()?.index?.let { it to v.last().index } }
   override fun firstOffset() = state.firstVisibleItemScrollOffset
   override val total: Int get() = state.layoutInfo.totalItemsCount
   override fun crossSize() = state.layoutInfo.viewportSize.height
-  override fun geometry() = state.layoutInfo.geometry()
+  override fun geometry() = state.layoutInfo.geometry(visible())
 }
 
-internal class GridSource(private val state: LazyGridState, private val vertical: Boolean) : LazySource {
+internal class GridSource(private val state: LazyGridState, private val vertical: Boolean, private val shape: LazyShape? = null) : LazySource {
   override val cellular get() = true
-  override fun visible() = state.layoutInfo.visibleItemsInfo.map {
-    LazyLaid(
-      it.index,
-      if (vertical) it.row else it.column,
-      if (vertical) it.offset.y else it.offset.x,
-      if (vertical) it.size.height else it.size.width,
-      it.key,
-      it.contentType,
-    )
-  }
-  override fun range() = state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index?.let { it to v.last().index } }
+  override fun visible() = inPlace(
+    state.layoutInfo.visibleItemsInfo.map {
+      LazyLaid(
+        it.index,
+        if (vertical) it.row else it.column,
+        if (vertical) it.offset.y else it.offset.x,
+        if (vertical) it.size.height else it.size.width,
+        it.key,
+        it.contentType,
+      )
+    },
+    state.firstVisibleItemIndex,
+    state.layoutInfo.mainAxisItemSpacing,
+    shape,
+  )
+  override fun range() = visible().let { v -> v.firstOrNull()?.index?.let { it to v.last().index } }
   override fun firstOffset() = state.firstVisibleItemScrollOffset
   override val total: Int get() = state.layoutInfo.totalItemsCount
 
-  /**
-   * The grid's lane count, from the layout and not from how wide the lines in view are: the first
-   * item of line L (L > 0) is item `L * lanes` (no spans: spans are deferred), so one visible line
-   * past the first gives the count even when the last, short line is alone in view. In line 0 only,
-   * the widest line in view is the count.
-   */
-  override val lanes: Int
-    get() {
-      val lines = visible().groupBy { it.line }
-      val fromLayout = lines.entries.firstOrNull { it.key > 0 }?.let { (line, items) -> items.minOf { it.index } / line }
-      return (fromLayout ?: lines.values.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
-    }
+  /** The cells of a line, from the layout itself; 0 before the first one. */
+  internal val cells: Int get() = state.layoutInfo.maxSpan
+
+  /** The first item of each line of a grid whose items span or stick; null when a line is simply [cells] items. */
+  private fun lineStarts(): IntArray? = shape?.takeIf { it.spans || it.sticks }?.lineStarts(total, cells.coerceAtLeast(1))
+
+  override fun firstOfLine(line: Int): Int {
+    val starts = lineStarts() ?: return minOf(line * cells.coerceAtLeast(1), total)
+    return if (line < starts.size) starts[line] else total
+  }
 
   override fun geometry(): ListGeometry? {
     val info = state.layoutInfo
     val laid = visible()
     if (laid.isEmpty() || info.totalItemsCount <= 0) return null
-    val lanes = lanes
-    val lines = laid.groupBy { it.line }.entries.sortedBy { it.key }.map { (line, items) ->
+    val starts = lineStarts()
+    // A header's own line number is not kept while it sticks, so with headers a line is found from its items.
+    fun lineOf(item: LazyLaid): Int = starts?.find(item.index)?.let { if (it < 0) -it - 2 else it } ?: item.line
+    val lines = laid.groupBy(::lineOf).entries.sortedBy { it.key }.map { (line, items) ->
       LaidItem(line, items.minOf { it.offset }, items.maxOf { it.size })
     }
+    val cells = cells.coerceAtLeast(1)
     return ListGeometry(
       items = lines,
       viewportStart = info.viewportStartOffset,
       viewportEnd = info.viewportEndOffset,
       afterPadding = info.afterContentPadding,
       spacing = info.mainAxisItemSpacing,
-      totalItems = (info.totalItemsCount + lanes - 1) / lanes,
+      totalItems = starts?.size ?: ((info.totalItemsCount + cells - 1) / cells),
     )
   }
 }
@@ -548,10 +600,10 @@ internal class ListGeometry(
   val totalItems: Int,
 )
 
-internal fun LazyListLayoutInfo.geometry(): ListGeometry? {
-  if (visibleItemsInfo.isEmpty() || totalItemsCount <= 0) return null
+internal fun LazyListLayoutInfo.geometry(laid: List<LazyLaid>): ListGeometry? {
+  if (laid.isEmpty() || totalItemsCount <= 0) return null
   return ListGeometry(
-    items = visibleItemsInfo.map { LaidItem(it.index, it.offset, it.size) },
+    items = laid.map { LaidItem(it.index, it.offset, it.size) },
     viewportStart = viewportStartOffset,
     viewportEnd = viewportEndOffset,
     afterPadding = afterContentPadding,
@@ -632,13 +684,14 @@ internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIn
   LaunchedEffect(host, viewport) {
     // A predicted window is reported with offset 0: the list is not there yet. When the fling ends
     // in that same window, one more report carries the real offset (the window is unchanged, so
-    // the guest's window does not move).
+    // the guest's window does not move). A guest whose list has sticky headers knows -1 too: it then
+    // composes the headers the fling passes (design §47).
     latest(
       viewport.first,
       viewport.last,
       if (!viewport.predicted) {
         source.firstOffset()
-      } else if (host.marksPredicted) {
+      } else if (host.marksPredicted || host.shape?.sticks == true) {
         -1
       } else {
         0

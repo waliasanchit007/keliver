@@ -179,11 +179,12 @@ public fun rememberLazyGridWindow(state: LazyGridState, cells: GridCells, conten
     val initial = state.remote.peek(LAZY_GRID_FIRST_VISIBLE_ITEM_INDEX)?.jsonPrimitive?.intOrNull ?: 0
     LazyWindow(initial, { null }, { _, _, _ -> }, site).also { w -> w.onKeys = { state.remote.itemKeyOf = it } }
   }
-  // The cells of a line as the host last laid the grid out; asked for only when a span reads it and the cells do not say it.
-  val hostLine = remember(state) { mutableIntStateOf(0) }
-  val report = remember(hostLine) { { line: Int -> if (line > 0) hostLine.intValue = line } }
+  // The cells of a line as the host last laid the grid out; asked for only when a span reads it and the cells do not say it. The grid's,
+  // not the state's: a grid that is given another state is laid out as it was, and the host does not say the same twice.
+  val hostLine = remember { mutableIntStateOf(0) }
+  val report = remember { { line: Int -> if (line > 0) hostLine.intValue = line } }
   // Derived, as Compose's own: a scroll moves the window and evaluates no span; the state a block or a span reads does.
-  val intervals by remember(content, cells, hostLine) {
+  val intervals by remember(content, cells) {
     derivedStateOf { GridIntervals(content) { (cells as? GridCells.Fixed)?.count ?: hostLine.intValue } }
   }
   window.lanes = if (intervals.readsLine && cells !is GridCells.Fixed) report else null

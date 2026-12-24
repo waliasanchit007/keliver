@@ -149,12 +149,20 @@ object TypeMap {
    * factory a generated stub calls, and the host state the window follows (the widget's `state`).
    */
   val lazyScopes: Map<String, LazyScope> = listOf(
-    LazyScope(LAZY_LIST_SCOPE, "dev.keliver.compose.foundation.lazy.rememberLazyWindow", "androidx.compose.foundation.lazy.LazyListState"),
-    LazyScope(LAZY_GRID_SCOPE, "dev.keliver.compose.foundation.lazy.grid.rememberLazyGridWindow", "androidx.compose.foundation.lazy.grid.LazyGridState"),
+    LazyScope(LAZY_LIST_SCOPE, "dev.keliver.compose.foundation.lazy.rememberLazyWindow", "androidx.compose.foundation.lazy.LazyListState", sticky = true),
+    LazyScope(
+      LAZY_GRID_SCOPE,
+      "dev.keliver.compose.foundation.lazy.grid.rememberLazyGridWindow",
+      "androidx.compose.foundation.lazy.grid.LazyGridState",
+      sticky = true,
+      spans = true,
+      cells = "androidx.compose.foundation.lazy.grid.GridCells",
+    ),
     LazyScope(
       LAZY_STAGGERED_GRID_SCOPE,
       "dev.keliver.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridWindow",
       "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState",
+      spans = true,
     ),
     LazyScope(PAGER_SCOPE, "dev.keliver.compose.foundation.pager.rememberPagerWindow", "androidx.compose.foundation.pager.PagerState"),
     LazyScope(CAROUSEL_SCOPE, "dev.keliver.compose.material3.carousel.rememberCarouselWindow", "androidx.compose.material3.carousel.CarouselState"),
@@ -476,8 +484,18 @@ fun slotArg(t: TypeRef): SlotArg? {
   }
 }
 
-/** A windowed content's scope (TypeMap.lazyScopes): the guest's [window] factory and the [state] class it follows. */
-data class LazyScope(val scope: String, val window: String, val state: String) {
+/**
+ * A windowed content's scope (TypeMap.lazyScopes): the guest's [window] factory and the [state] class it follows; whether its items can
+ * stick ([sticky]) and span ([spans]); and the type of the parameter that says a line's cells ([cells]), which the factory takes too.
+ */
+data class LazyScope(
+  val scope: String,
+  val window: String,
+  val state: String,
+  val sticky: Boolean = false,
+  val spans: Boolean = false,
+  val cells: String? = null,
+) {
   /** A pager's pages or a carousel's items: the content is a composable taking the index, not a DSL block. */
   val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE || scope == TypeMap.CAROUSEL_SCOPE
 }
