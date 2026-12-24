@@ -61,6 +61,7 @@ class TemplateSwapAnnouncementTest {
     var back by mutableStateOf<String?>(null)
     val owner = Owner(Lifecycle.State.RESUMED)
     val composed = mutableListOf<String>()
+    val titles = hosttemplate.swapPaneTitleReads
     setContent {
       CompositionLocalProvider(LocalLifecycleOwner provides owner) {
         Box(Modifier.size(100.dp)) {
@@ -72,7 +73,6 @@ class TemplateSwapAnnouncementTest {
       }
     }
     val before = hosttemplate.screenChangedPosts
-    val titles = hosttemplate.swapPaneTitleReads
     waitForIdle()
     onAllNodes(anyPane).assertCountEquals(0) // opening the screen is not a swap
     assertEquals(before, hosttemplate.screenChangedPosts)

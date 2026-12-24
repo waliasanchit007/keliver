@@ -285,7 +285,7 @@ internal fun <A : Any> KeliverSwapContent(front: A, back: A?, content: @Composab
   // Counts the fronts this screen has had, and keeps no reference to an app that went.
   val fronts = remember { intArrayOf(0) }
   val replaced = remember(front) { ++fronts[0] > 1 }
-  val title = platformSwapPaneTitle()
+  val title = if (replaced) platformSwapPaneTitle() else null
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   LaunchedEffect(front) {
     if (replaced) {
@@ -296,7 +296,7 @@ internal fun <A : Any> KeliverSwapContent(front: A, back: A?, content: @Composab
   // Drawn in this order: the new app (when there is one) beneath, the front one on top.
   for (app in listOfNotNull(back, front)) {
     key(app) {
-      val pane = if (replaced && app === front && title != null) {
+      val pane = if (app === front && title != null) {
         Modifier.semantics {
           paneTitle = title
           isTraversalGroup = true
