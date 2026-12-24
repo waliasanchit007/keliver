@@ -46,12 +46,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.core.composeui.themescope.guest.AppTheme as GuestAppTheme
+import dev.keliver.compose.core.composeui.themescope.guest.CapturedDefaultsPanel as GuestCapturedDefaultsPanel
+import dev.keliver.compose.core.composeui.themescope.guest.CapturedInDialogPanel as GuestCapturedInDialogPanel
+import dev.keliver.compose.core.composeui.themescope.guest.CapturedInHolderPanel as GuestCapturedInHolderPanel
+import dev.keliver.compose.core.composeui.themescope.guest.CapturedInMenuPanel as GuestCapturedInMenuPanel
+import dev.keliver.compose.core.composeui.themescope.guest.CapturedInScopesPanel as GuestCapturedInScopesPanel
+import dev.keliver.compose.core.composeui.themescope.guest.CapturedInSlotsPanel as GuestCapturedInSlotsPanel
 import dev.keliver.compose.core.composeui.themescope.guest.DialogPanel as GuestDialogPanel
 import dev.keliver.compose.core.composeui.themescope.guest.LocalsPanel as GuestLocalsPanel
 import dev.keliver.compose.core.composeui.themescope.guest.NestedPanel as GuestNestedPanel
 import dev.keliver.compose.core.composeui.themescope.guest.ReadsPanel as GuestReadsPanel
 import dev.keliver.compose.core.composeui.themescope.guest.ThemedPanel as GuestThemedPanel
 import dev.keliver.compose.core.composeui.themescope.guest.WeightPanel as GuestWeightPanel
+import dev.keliver.compose.core.composeui.themescope.native.CapturedDefaultsPanel as NativeCapturedDefaultsPanel
+import dev.keliver.compose.core.composeui.themescope.native.CapturedInDialogPanel as NativeCapturedInDialogPanel
+import dev.keliver.compose.core.composeui.themescope.native.CapturedInHolderPanel as NativeCapturedInHolderPanel
+import dev.keliver.compose.core.composeui.themescope.native.CapturedInMenuPanel as NativeCapturedInMenuPanel
+import dev.keliver.compose.core.composeui.themescope.native.CapturedInScopesPanel as NativeCapturedInScopesPanel
+import dev.keliver.compose.core.composeui.themescope.native.CapturedInSlotsPanel as NativeCapturedInSlotsPanel
 import dev.keliver.compose.core.composeui.themescope.native.DialogPanel as NativeDialogPanel
 import dev.keliver.compose.core.composeui.themescope.native.LocalsPanel as NativeLocalsPanel
 import dev.keliver.compose.core.composeui.themescope.native.NestedPanel as NativeNestedPanel
@@ -150,6 +162,20 @@ class ThemeScopeTest {
   @Test fun readsInAScopeAreTheScopes() = same("reads", { GuestReadsPanel(it) }, { NativeReadsPanel(it) })
 
   @Test fun aDialogInAScopeHasItsTheme() = same("dialog", { GuestDialogPanel(it) }, { NativeDialogPanel(it) })
+
+  // What is read in one place and used in another is the value of where it was read (review of #605, BLOCKING 1).
+
+  @Test fun aColourReadOutsideALibrarysSlotIsTheOutersInIt() = same("captured-slots", { GuestCapturedInSlotsPanel(it) }, { NativeCapturedInSlotsPanel(it) })
+
+  @Test fun aColourReadOutsideAScopeIsTheOutersInIt() = same("captured-scopes", { GuestCapturedInScopesPanel(it) }, { NativeCapturedInScopesPanel(it) })
+
+  @Test fun defaultsMadeOutsideAreTheOuters() = same("captured-defaults", { GuestCapturedDefaultsPanel(it) }, { NativeCapturedDefaultsPanel(it) })
+
+  @Test fun aDialogDrawsWhatThePageRead() = same("captured-dialog", { GuestCapturedInDialogPanel(it) }, { NativeCapturedInDialogPanel(it) })
+
+  @Test fun aMenuDrawsWhatThePageRead() = same("captured-menu", { GuestCapturedInMenuPanel(it) }, { NativeCapturedInMenuPanel(it) })
+
+  @Test fun aHolderCarriesWhatAScopeProvided() = same("captured-holder", { GuestCapturedInHolderPanel(it) }, { NativeCapturedInHolderPanel(it) })
 
   /** The baseline schemes, "on" colours and styles a guest holds are the ones of the Compose this library is built with. */
   @Test fun theGuestsDefaultsAreMaterials() = runComposeUiTest {
