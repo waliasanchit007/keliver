@@ -188,3 +188,19 @@ public class HostHttpRefused(message: String) : IllegalArgumentException(message
 @@@WITH
 public class HostHttpRefused(why: String) : HostHttpFailed(HostHttpFailureKind.Refused, why.removePrefix("HostHttp refused: "))
 @@@END
+
+@@@FIND
+      if (appOwnsCredentials) {
+        // Your credentials come from requestHeaders alone: nothing a response set is sent again.
+        HTTPShouldSetCookies = false
+        HTTPCookieAcceptPolicy = NSHTTPCookieAcceptPolicy.NSHTTPCookieAcceptPolicyNever
+        HTTPCookieStorage = null
+@@@WITH
+      // No cookie is kept, as on Android, with or without requestHeaders: without them a response's Set-Cookie still
+      // reaches the guest, which may send Cookie itself.
+      HTTPShouldSetCookies = false
+      HTTPCookieAcceptPolicy = NSHTTPCookieAcceptPolicy.NSHTTPCookieAcceptPolicyNever
+      HTTPCookieStorage = null
+      if (appOwnsCredentials) {
+        // Your credentials come from requestHeaders alone.
+@@@END

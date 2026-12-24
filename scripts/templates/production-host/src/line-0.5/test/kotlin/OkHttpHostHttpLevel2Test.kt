@@ -182,6 +182,19 @@ class OkHttpHostHttpLevel2Test {
     }
   }
 
+  @Test fun noCookieIsKeptAndTheGuestMaySendItsOwn() {
+    val http = http()
+    answer("", "Set-Cookie" to "sid=1; Path=/")
+    assertEquals(listOf("sid=1; Path=/"), send(HttpRequest("GET", "/login"), http).headerValues("Set-Cookie"))
+    sent()
+    answer()
+    send(HttpRequest("GET", "/me"), http)
+    assertNull(sent().headers["Cookie"])
+    answer()
+    send(HttpRequest("GET", "/me", headers = mapOf("Cookie" to "sid=2")), http)
+    assertEquals("sid=2", sent().headers["Cookie"])
+  }
+
   @Test fun anAnswerThatTricklesInFailsAtTheLimit() {
     server.enqueue(MockResponse.Builder().code(200).body("x".repeat(30)).throttleBody(1, 100, TimeUnit.MILLISECONDS).build())
     val http = OkHttpHostHttp(OkHttpClient(), server.url("/api/"), timeout = 300.milliseconds)

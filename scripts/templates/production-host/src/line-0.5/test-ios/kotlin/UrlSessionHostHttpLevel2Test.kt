@@ -187,6 +187,19 @@ class UrlSessionHostHttpLevel2Test {
     assertEquals("HostHttp timeout: no whole answer within 300ms", why)
   }
 
+  @Test fun noCookieIsKeptAndTheGuestMaySendItsOwn() {
+    val http = NSURLSessionHostHttp("http://127.0.0.1:${server.port}/api")
+    fun get(path: String, headers: Map<String, String> = emptyMap()) =
+      runBlocking { http.execute(HttpRequest("GET", path, headers = headers)) }
+    fun cookiesSent() = server.requests.last().split("\r\n").filter { it.startsWith("Cookie:", ignoreCase = true) }
+    answer("", "Set-Cookie: sid=1; Path=/")
+    assertEquals(listOf("sid=1; Path=/"), get("/login").headerValues("Set-Cookie"))
+    get("/me")
+    assertEquals(emptyList(), cookiesSent())
+    get("/me", mapOf("Cookie" to "sid=2"))
+    assertEquals(listOf("Cookie: sid=2"), cookiesSent())
+  }
+
   @Test fun theSizeAHeadAnswerNamesIsNotItsOwn() {
     server.respond = { "HTTP/1.1 200 OK\r\nContent-Length: 5000\r\nConnection: close\r\n\r\n" }
     assertEquals("5000", send(HttpRequest("HEAD", "/photos/1"), maxBodyBytes = 10).headers["content-length"])
