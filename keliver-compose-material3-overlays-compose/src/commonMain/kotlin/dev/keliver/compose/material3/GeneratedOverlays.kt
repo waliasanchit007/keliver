@@ -255,7 +255,7 @@ public fun DropdownMenu(
   val default_containerColor = MenuDefaults.containerColor
   val default_tonalElevation = MenuDefaults.TonalElevation
   val default_shadowElevation = MenuDefaults.ShadowElevation
-  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.focusable && properties.dismissOnBackPress) onDismissRequest else null)
   GenDropdownMenu1(
     expanded = expanded,
     onDismissRequest = onDismissRequest,

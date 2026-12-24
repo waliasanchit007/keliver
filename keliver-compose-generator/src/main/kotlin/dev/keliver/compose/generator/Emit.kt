@@ -712,7 +712,7 @@ class Emitter(
           c.param.type.fq == TypeMap.IMAGE_MODEL -> {
             append("    $n = dev.keliver.compose.internal.imageModel($n),\n")
             if (n == request) {
-              // Sent only for a handler: an image that nobody asks about costs nothing.
+              // Null without a handler (sent once, as the widget is made): an image that nobody asks about costs no trip after that.
               val events = p.params.filter(::isEventValue)
               val unasked = if (events.all { it.param.type.nullable }) events.joinToString(" && ") { "${it.param.name} == null" } else null
               append("    ${n}Request = ${if (unasked == null) "" else "if ($unasked) null else "}request_$n,\n")
@@ -1753,12 +1753,14 @@ class Emitter(
 
   /**
    * What back does in the window [p] when no `BackHandler` inside it is enabled, as the guest writes it: its `onDismissRequest`, or null
-   * where its properties say back does not dismiss.
+   * where its properties say back does not dismiss. A popup that is not focusable (Compose's default) never gets back at all.
    */
   private fun windowDismissal(p: Plan.Generated): String {
     if (p.called.none { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT }) return "null"
     val properties = p.called.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq in WINDOW_PROPERTIES } ?: return "onDismissRequest"
-    return "if (${properties.param.name}.dismissOnBackPress) onDismissRequest else null"
+    val name = properties.param.name
+    val focusable = if (properties.param.type.fq.endsWith(".PopupProperties")) "$name.focusable && " else ""
+    return "if ($focusable$name.dismissOnBackPress) onDismissRequest else null"
   }
 
   /**

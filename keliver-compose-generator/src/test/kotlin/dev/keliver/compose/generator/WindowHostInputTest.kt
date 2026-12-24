@@ -148,7 +148,10 @@ class WindowHostInputTest {
       .flatMap { File(it, "src/commonMain").walkTopDown().filter { f -> f.isFile && f.name.startsWith("Generated") }.toList() }
       .joinToString("\n") { it.readText() }
     val dismissals = Regex("rememberWindowBack\\((.*)\\)\n").findAll(stubs).map { it.groupValues[1] }.groupingBy { it }.eachCount()
-    assertEquals(mapOf("if (properties.dismissOnBackPress) onDismissRequest else null" to 8, "onDismissRequest" to 2), dismissals)
+    val unless = "if (properties.dismissOnBackPress) onDismissRequest else null"
+    // The two Popups and DropdownMenu: a popup that is not focusable leaves back to the screen.
+    val ofAPopup = "if (properties.focusable && properties.dismissOnBackPress) onDismissRequest else null"
+    assertEquals(mapOf(unless to 5, ofAPopup to 3, "onDismissRequest" to 2), dismissals)
   }
 
   /** The window's own modifier is untouched (no node of ours on it: Material's offset of a sheet puts it outside its content); a tooltip's slots stay plain. */

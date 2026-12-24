@@ -39,7 +39,7 @@ public fun Popup(
 ) {
   val default_offset = IntOffset(0, 0)
   val default_properties = PopupProperties()
-  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.focusable && properties.dismissOnBackPress) onDismissRequest else null)
   GenPopup1(
     alignment = alignment,
     offset = if (offset == default_offset) null else offset,
@@ -59,7 +59,7 @@ public fun Popup(
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val default_properties = PopupProperties()
-  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.focusable && properties.dismissOnBackPress) onDismissRequest else null)
   GenPopup2(
     popupPositionProvider = popupPositionProvider,
     onDismissRequest = onDismissRequest,

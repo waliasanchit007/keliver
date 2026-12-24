@@ -376,6 +376,24 @@ class WindowBackTest {
     assertEquals(listOf("inner"), quick(GuestDialogProperties(dismissOnBackPress = false)))
   }
 
+  /** A `Popup` that is not focusable (the default) takes no back of its own, so the second of two quick presses does not dismiss it either. */
+  @Test fun theSecondOfTwoQuickPressesDismissesOnlyAFocusablePopup() {
+    fun quick(popup: @Composable (onDismiss: () -> Unit, content: @Composable () -> Unit) -> Unit) = guestLog(2, late = true) { log ->
+      var on by remember { mutableStateOf(true) }
+      popup({ log += "dismiss" }) {
+        GuestText("inside")
+        GuestBackHandler(on) {
+          log += "inner"
+          on = false
+        }
+      }
+    }
+    assertEquals(listOf("inner"), quick { d, c -> GuestPopup(onDismissRequest = d) { c() } }, "the default")
+    assertEquals(listOf("inner", "dismiss"), quick { d, c -> GuestPopup(onDismissRequest = d, properties = GuestPopupProperties(focusable = true)) { c() } })
+    // A menu's own default is focusable.
+    assertEquals(listOf("inner", "dismiss"), quick { d, c -> GuestDropdownMenu(true, d) { c() } })
+  }
+
   // -- keliver-nav inside a window -------------------------------------------------------------------------------------------
 
   private object HostFrame : KeliverNavHostFrame {
