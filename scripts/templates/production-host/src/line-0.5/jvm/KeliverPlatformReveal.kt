@@ -27,8 +27,14 @@ internal fun platformScreenChanged() {
 /** Android's half: the pane title of content that replaced another at an update swap. */
 internal const val SWAP_PANE_TITLE = "The app"
 
+/** How often the title was looked up: a screen that replaced nothing needs none. */
+internal var swapPaneTitleReads: Int = 0
+
 @Composable
-internal fun platformSwapPaneTitle(): String? = SWAP_PANE_TITLE
+internal fun platformSwapPaneTitle(): String? {
+  swapPaneTitleReads++
+  return SWAP_PANE_TITLE
+}
 
 /** What the app's translation of `keliver_loading` gives (KeliverPlatformFrames.kt on a device); not English, so a test sees it was passed on. */
 internal const val LOADING_LABEL = "Chargement…"

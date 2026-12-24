@@ -72,9 +72,11 @@ class TemplateSwapAnnouncementTest {
       }
     }
     val before = hosttemplate.screenChangedPosts
+    val titles = hosttemplate.swapPaneTitleReads
     waitForIdle()
     onAllNodes(anyPane).assertCountEquals(0) // opening the screen is not a swap
     assertEquals(before, hosttemplate.screenChangedPosts)
+    assertEquals(titles, hosttemplate.swapPaneTitleReads, "and the title is not even looked up")
 
     back = "two" // loaded, composed beneath
     waitForIdle()

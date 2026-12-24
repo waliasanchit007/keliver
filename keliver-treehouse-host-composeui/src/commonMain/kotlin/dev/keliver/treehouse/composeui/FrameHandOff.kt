@@ -318,7 +318,8 @@ public fun FrameHandOff(
     }
   }
   Box(modifier) {
-    CompositionLocalProvider(LocalContentShown provides !up) {
+    // "Not shown" from outside stays: the whole hand-off may be beneath another app (an update swap).
+    CompositionLocalProvider(LocalContentShown provides (LocalContentShown.current && !up)) {
       val title = state.paneTitle
       Box(
         Modifier

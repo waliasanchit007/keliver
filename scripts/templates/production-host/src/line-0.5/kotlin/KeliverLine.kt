@@ -11,6 +11,7 @@
   ExperimentalKeliverHostFeaturesApi::class,
   KeliverSchemaMismatchApi::class,
   KeliverFrameFoldApi::class,
+  dev.keliver.widget.KeliverFrameWidgetApi::class, // LocalContentShown: the app beneath at an update swap is not shown
 )
 
 package @@PACKAGE@@
@@ -87,6 +88,7 @@ import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.treehouse.composeui.readCachedFrameResult
 import dev.keliver.widget.WidgetSystem
+import dev.keliver.widget.compose.LocalContentShown
 import kotlin.concurrent.Volatile
 import okio.ByteString.Companion.encodeUtf8
 import kotlin.time.TimeSource
@@ -274,6 +276,9 @@ internal fun <A : AppService> KeliverTreehouseContent(
  * another app, the new content is announced and the reader's position goes to it: on Android by a pane title on it
  * ([platformSwapPaneTitle]), on iOS by `.screenChanged` ([platformScreenChanged], while the screen is shown). The first app
  * of a screen is not announced: opening the screen already was.
+ *
+ * The app beneath reads [LocalContentShown] as false, as a tree under a saved frame does: it refuses focus, so the focus
+ * and keyboard commands it sends wait for the swap instead of being lost.
  */
 @Composable
 internal fun <A : Any> KeliverSwapContent(front: A, back: A?, content: @Composable (app: A, hidden: Boolean) -> Unit) {
@@ -299,7 +304,12 @@ internal fun <A : Any> KeliverSwapContent(front: A, back: A?, content: @Composab
       } else {
         Modifier
       }
-      Box(Modifier.fillMaxSize().then(pane)) { content(app, app === back) }
+      Box(Modifier.fillMaxSize().then(pane)) {
+        // Always provided (a wrapper that came and went would rebuild the content); "not shown" from outside stays.
+        CompositionLocalProvider(LocalContentShown provides (LocalContentShown.current && app !== back)) {
+          content(app, app === back)
+        }
+      }
     }
   }
 }

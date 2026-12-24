@@ -116,6 +116,41 @@ class HeldCommandTest {
     onEnter = { cancelFocusChange() }
   }.focusGroup()
 
+  @Test fun aNewReleasesFocusAndKeyboardCommandsWaitForTheUpdateSwap() = runComposeUiTest {
+    val focus = wire("f1", FocusRemoteMembers.RequestFocus)
+    val keyboard = wire("k1", PlatformRemoteMembers.ShowKeyboard)
+    val requester = FocusRequester()
+    var front by mutableStateOf("old")
+    var back by mutableStateOf<String?>(null)
+    var focused = false
+    val owner = Owner()
+    setContent {
+      CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+        Box(Modifier.size(100.dp)) {
+          KeliverSwapContent(front, back) { app, hidden ->
+            Box(if (hidden) Modifier.unfocusable() else Modifier) {
+              if (app == "new") {
+                RemoteHost(focus, requester, FocusRequesterRemote) { log += "focus done ${it.done.keys}" }
+                RemoteHost(keyboard, remember { platform("new") }, PlatformCommandsRemote) { log += "keyboard done ${it.done.keys}" }
+                Box(Modifier.size(10.dp).focusRequester(requester).onFocusChanged { focused = it.isFocused }.focusable())
+              }
+            }
+          }
+        }
+      }
+    }
+    waitForIdle()
+    back = "new" // loaded, composed beneath
+    waitForIdle()
+    assertEquals(emptyList<String>(), log, "nothing runs or is acknowledged while the release is hidden")
+
+    front = "new"
+    back = null
+    waitForIdle()
+    assertEquals(true, focused)
+    assertEquals(listOf("focus done [1]", "keyboard of new", "keyboard done [1]"), log)
+  }
+
   @Test fun aCommandWhoseChannelMovesWhileItWaitsRunsOnceByTheNewWidget() = runComposeUiTest {
     val wire = wire("k2", PlatformRemoteMembers.ShowKeyboard)
     var shown by mutableStateOf(false)
