@@ -33,9 +33,9 @@ private fun openLink(context: Context, url: String, route: KeliverLink): Boolean
   if (route == KeliverLink.AppPolicy) return ExternalLinkPolicy.open(context, url)
   val scheme = url.substringBefore(':')
   val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
-  when (keliverView(scheme, handlers(context, intent), context.packageName)) {
-    KeliverView.Resolve -> if (scheme == "https") return ExternalLinkPolicy.open(context, url)
-    KeliverView.Browser -> {
+  when (keliverLinkView(scheme, handlers(context, intent), context.packageName)) {
+    KeliverLinkView.Resolve -> if (scheme == "https") return ExternalLinkPolicy.open(context, url)
+    KeliverLinkView.Browser -> {
       // The selector is what is resolved (a browser), the VIEW of the link is what it is given. A selector needs no <queries>.
       val browser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
       if (keliverOpensThisApp(handlers(context, browser), context.packageName)) {
@@ -43,7 +43,7 @@ private fun openLink(context: Context, url: String, route: KeliverLink): Boolean
       }
       intent.selector = browser
     }
-    KeliverView.Refuse -> return false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
+    KeliverLinkView.Refuse -> return false.also { Log.w("KeliverLinks", "a $scheme: link may not open this app") }
   }
   if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
   return try {

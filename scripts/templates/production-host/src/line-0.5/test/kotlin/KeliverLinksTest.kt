@@ -81,17 +81,17 @@ class KeliverLinksTest {
 
   @Test fun anHttpOrHttpsLinkThisAppClaimsGoesToTheBrowser() {
     for (scheme in listOf("https", "http")) {
-      assertEquals(KeliverView.Browser, keliverView(scheme, listOf("com.me"), "com.me"))
-      assertEquals(KeliverView.Browser, keliverView(scheme, listOf("com.browser", "com.me"), "com.me"))
-      assertEquals(KeliverView.Resolve, keliverView(scheme, listOf("com.browser"), "com.me"))
-      assertEquals(KeliverView.Resolve, keliverView(scheme, emptyList(), "com.me"), "nothing seen: the platform says")
+      assertEquals(KeliverLinkView.Browser, keliverLinkView(scheme, listOf("com.me"), "com.me"))
+      assertEquals(KeliverLinkView.Browser, keliverLinkView(scheme, listOf("com.browser", "com.me"), "com.me"))
+      assertEquals(KeliverLinkView.Resolve, keliverLinkView(scheme, listOf("com.browser"), "com.me"))
+      assertEquals(KeliverLinkView.Resolve, keliverLinkView(scheme, emptyList(), "com.me"), "nothing seen: the platform says")
     }
   }
 
   @Test fun anyOtherLinkThisAppClaimsIsRefused() {
     for (scheme in listOf("tel", "mailto", "sms", "myapp")) {
-      assertEquals(KeliverView.Refuse, keliverView(scheme, listOf("com.me"), "com.me"))
-      assertEquals(KeliverView.Resolve, keliverView(scheme, listOf("com.other"), "com.me"))
+      assertEquals(KeliverLinkView.Refuse, keliverLinkView(scheme, listOf("com.me"), "com.me"))
+      assertEquals(KeliverLinkView.Resolve, keliverLinkView(scheme, listOf("com.other"), "com.me"))
     }
   }
 
