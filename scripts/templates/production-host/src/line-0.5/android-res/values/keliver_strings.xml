@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The host's own words (Keliver's 0.5 line). Translate them, or word them otherwise, by defining the same
+  names in your own values folders (values-hi, values-fr, ...): yours are used.
+-->
+<resources>
+  <!-- What TalkBack says while the saved first frame of a screen is up, before the screen itself works. -->
+  <string name="keliver_loading">Loading…</string>
+</resources>

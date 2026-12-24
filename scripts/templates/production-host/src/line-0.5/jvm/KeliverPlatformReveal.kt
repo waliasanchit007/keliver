@@ -30,6 +30,12 @@ internal const val SWAP_PANE_TITLE = "The app"
 @Composable
 internal fun platformSwapPaneTitle(): String? = SWAP_PANE_TITLE
 
+/** What the app's translation of `keliver_loading` gives (KeliverPlatformFrames.kt on a device); not English, so a test sees it was passed on. */
+internal const val LOADING_LABEL = "Chargement…"
+
+@Composable
+internal fun platformLoadingLabel(): String = LOADING_LABEL
+
 internal const val PLATFORM_REVEAL_MARKS: Boolean = false
 
 internal const val PLATFORM_MEASURES_SHIFT: Boolean = false

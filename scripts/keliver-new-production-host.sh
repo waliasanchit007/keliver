@@ -793,6 +793,12 @@ if [ -d "$LINE_SRC/../android" ]; then
     subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
   done
 fi
+# The 0.5 line's own strings (the saved frame's spoken "Loading…"), which an app translates by defining the same names. The
+# 0.4 line has no android-res/, and its output is unchanged.
+if [ -d "$LINE_SRC/../android-res" ]; then
+  mkdir -p "$STAGE/src/main/res"
+  cp -R "$LINE_SRC/../android-res/." "$STAGE/src/main/res/"
+fi
 # NF5 B4f: the reveal counts' timing mark, in the timing set (debug, benchmark) or the notiming set (everything else), so a release
 # build builds no mark text. The 0.4 line has no android-timing/ or android-notiming/, and its output is unchanged.
 for set in timing notiming; do

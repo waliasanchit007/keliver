@@ -834,6 +834,15 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
     && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
     || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
+  # Accessibility: the saved frame's one spoken label is a string the app translates, contrast and bold text are in the frame's
+  # key, and a screen's update swap goes through the line's KeliverSwapContent.
+  [ -n "$PHL" ] && cmp -s "$PHL/src/line-0.5/android-res/values/keliver_strings.xml" "$APPF/host-android/src/main/res/values/keliver_strings.xml" \
+    && grep -q 'stringResource(R.string.keliver_loading)' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && [ "$(grep -c 'loadingLabel = platformLoadingLabel(),' "$KF")" = 2 ] \
+    && grep -q '{frameAccessibilityKey(contrast, bold)}"$' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && grep -q 'KeliverSwapContent(front, back) { app, hidden ->' "$KS" \
+    && ok "accessibility: an app on $v gets the translatable loading label, contrast and bold text in the frame key, and the announced update swap" \
+    || bad "accessibility: the loading label, the frame key or the announced update swap, for an app on $v"
   # MS4-32 slice 2 (D1, D4): the 0.5 host is the generated root, generated-only: the generated libraries at the app's
   # version and no keliver-material; pickers and overlays are the line's "no-" files (no dependency, no level).
   KD="${KF%/*}"

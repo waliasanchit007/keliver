@@ -18,7 +18,6 @@ package @@PACKAGE@@
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -36,13 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -471,9 +466,6 @@ internal class CachedFrameWiring(
   var frameShownMillis: Long? = null
     private set
 
-  /** "Loading…" was announced to screen readers in this start (the frame itself has no semantics): once per start, across both screens. */
-  var loadingAnnounced: Boolean = false
-
   /**
    * The frame's composition is committed (the loading screen's or the running screen's; called from a `SideEffect`, after the change is
    * applied and before the draw): the first call of a start stamps the time and reports `shown`.
@@ -547,7 +539,6 @@ internal class CachedFrameWiring(
     stopped = false
     endedWhileLoading = false
     frameShownMillis = null
-    loadingAnnounced = false
     storedFrames = emptyMap()
   }
 
@@ -769,26 +760,6 @@ internal fun installCachedFrames(
   }
 }
 
-/** What a screen reader hears while the frame is up: today's loading screen's own text (the frame has no semantics, and the live tree beneath it none either). */
-internal const val LOADING_ANNOUNCEMENT = "Loading…"
-
-/**
- * "Loading…" for TalkBack and VoiceOver while a cached frame is up, once per start (the frame is dead and silent, so a person who cannot see
- * it would hear nothing for up to 5 s): a one-point polite live region. Nothing is drawn, and nothing takes a touch.
- */
-@Composable
-private fun FrameLoadingAnnouncement(wiring: CachedFrameWiring) {
-  val announce = remember(wiring) { !wiring.loadingAnnounced.also { wiring.loadingAnnounced = true } }
-  if (announce) {
-    Box(
-      Modifier.size(1.dp).semantics {
-        liveRegion = LiveRegionMode.Polite
-        contentDescription = LOADING_ANNOUNCEMENT
-      },
-    )
-  }
-}
-
 /** The frame's one limit after its first draw (2.7); equal to the hand-off's own default, which the library keeps internal (a test pins the two together). */
 internal const val LINE_FRAME_LIMIT_MILLIS: Long = 5_000
 
@@ -820,6 +791,13 @@ internal fun cachedBelowFloor(sequence: Long?, floor: Long): Boolean = (sequence
  * language that only one of them carries is another key, never the old language's frame).
  */
 internal fun frameLocaleKey(configured: String, process: String): String = if (configured == process) configured else "$configured|$process"
+
+/**
+ * The key's part for the accessibility settings that change a frame's colours or type and nothing else in the configuration (Android):
+ * the contrast level (-1 to 1; 0 the default) and bold text's weight adjustment (0: none; `Int.MAX_VALUE`, Android's "undefined", is none).
+ */
+internal fun frameAccessibilityKey(contrast: Float, weightAdjustment: Int): String =
+  "contrast=$contrast;bold=${if (weightAdjustment == Int.MAX_VALUE) 0 else weightAdjustment}"
 
 /** A monotonic clock in milliseconds from now: the wiring's default [CachedFrameWiring.nowMillis] (a test passes its own). */
 internal fun frameMonotonicMillis(): () -> Long {
@@ -873,7 +851,7 @@ internal fun LoadingFrameOf(
     state = state,
     frame = {
       SideEffect { wiring.frameShown() }
-      FrameLoadingAnnouncement(wiring)
+      // The frame's one node for a screen reader (it is dead and silent otherwise, for up to 5 s), in the app's language.
       CachedFrameContent(
         frame = stored,
         widgetSystem = widgetSystem,
@@ -881,6 +859,7 @@ internal fun LoadingFrameOf(
         guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
         modifier = Modifier.drawnWhileAllowed(wiring, epoch),
         handOff = state,
+        loadingLabel = platformLoadingLabel(),
       )
     },
     live = { fallback() },
@@ -994,7 +973,6 @@ internal fun CachedFirstFrame(
     frame = {
       if (wiring.frameAllowed(epoch) && mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
         SideEffect { wiring.frameShown() }
-        FrameLoadingAnnouncement(wiring)
         CachedFrameContent(
           frame = stored,
           widgetSystem = widgetSystem,
@@ -1002,6 +980,7 @@ internal fun CachedFirstFrame(
           guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
           modifier = Modifier.drawnWhileAllowed(wiring, epoch),
           handOff = state,
+          loadingLabel = platformLoadingLabel(),
         )
       }
     },

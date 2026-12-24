@@ -1170,7 +1170,7 @@ class TemplateCachedFrameHostTest {
       runOnUiThread { running = true }
       settle()
       assertFalse(event.any { it.startsWith("loadingHandOff:") || it.startsWith("handOff:") }, "the frame is still up after the switch: $event")
-      onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0) // announced once, on the loading screen: not again
+      onAllNodesWithContentDescription(hosttemplate.LOADING_LABEL).assertCountEquals(1) // the running screen's frame: one node too
       nowMs = 4_900
       mainClock.advanceTimeBy(6_000)
       assertFalse(event.any { it.startsWith("handOff:") }, "4.9 s after the first draw: still up: $event")
@@ -1341,17 +1341,23 @@ class TemplateCachedFrameHostTest {
       mainClock.autoAdvance = false
       startLoading(null)
       onNodeWithTag("fallback").assertExists()
-      onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0)
+      onAllNodesWithContentDescription("Loading", substring = true).assertCountEquals(0)
     }
   }
 
-  @Test fun underParallelAScreenReaderHearsLoadingOnceWhileTheFrameIsUp() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
-    onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(1)
-    assertTrue(wiring.loadingAnnounced)
+  @Test fun underParallelAScreenReaderHearsOneTranslatedLoadingNodeWhileTheFrameIsUp() = loadingStart(FrameStartMode.Parallel) { wiring, _ ->
+    onAllNodesWithContentDescription(hosttemplate.LOADING_LABEL).assertCountEquals(1)
+    onAllNodesWithContentDescription("Loading", substring = true).assertCountEquals(0) // no second node, and none in English
     runOnUiThread { wiring.lookupNamed("another-manifest-sha") }
     settle()
     onNodeWithTag("fallback").assertExists()
-    onAllNodesWithContentDescription(hosttemplate.LOADING_ANNOUNCEMENT).assertCountEquals(0)
+    onAllNodesWithContentDescription(hosttemplate.LOADING_LABEL).assertCountEquals(0)
+  }
+
+  @Test fun theFramesKeyCarriesContrastAndBoldText() {
+    assertEquals("contrast=0.0;bold=0", hosttemplate.frameAccessibilityKey(0f, 0))
+    assertEquals("contrast=0.0;bold=0", hosttemplate.frameAccessibilityKey(0f, Int.MAX_VALUE), "undefined is no bold text")
+    assertEquals("contrast=1.0;bold=300", hosttemplate.frameAccessibilityKey(1f, 300))
   }
 
   @Test fun aCodeLoadFailureTakesTheFrameDown() = secondStart(FrameStartMode.CacheFirst, FrameLookup.Pending) { wiring, live1 ->
