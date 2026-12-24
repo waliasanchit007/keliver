@@ -136,6 +136,7 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -786,18 +787,20 @@ public object Keliver {
     startGate.run(::startNow)
   }
 
-  /**
-   * A later [start] after "not loaded": looks up and loads again ([loadAgain]), Loading meanwhile. When that loads nothing (no
-   * answer, or the index still names a bundle that cannot load) the state goes back to the failure, not reported a second time.
-   * In any other state it does nothing. Main thread.
-   */
+  /** A later [start] after "not loaded" ([loadNotLoadedAgain], StartPolicy.kt). Loading before it returns. Main thread. */
   private fun tryNotLoadedAgain() {
-    val s = session?.takeIf { it.notLoaded } ?: return
-    val failure = (mutableState.value as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } ?: return
-    setState(KeliverHostState.Loading)
-    appScope.launch {
-      runCatching { loadAgain(s) }.onFailure { log("trying again: ${it.message}") }
-      if (mutableState.value == KeliverHostState.Loading && s.notLoaded) setState(failure.copy(attempt = ++unavailableAttempts))
+    val s = session ?: return
+    appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+      loadNotLoadedAgain<KeliverHostState, KeliverHostState.Unavailable>(
+        notLoaded = { s.notLoaded },
+        state = { mutableState.value },
+        setState = { setState(it) },
+        loading = KeliverHostState.Loading,
+        failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
+        nextAttempt = { it.copy(attempt = ++unavailableAttempts) },
+        log = { log(it) },
+        loadAgain = { loadAgain(s) },
+      )
     }
   }
 
@@ -1419,7 +1422,7 @@ public object Keliver {
     }
     val widgetSystem = remember { lineWidgetSystem(imageLoader) }
     val treehouseApp = app
-    // A close asked for after this content went (a reply that came late) closes nothing. ([close] is
+    // One close each time this content is on show, none after it went (ScreenClose.kt). ([close] is
     // this view controller's, fixed for its life.)
     val closer = remember { ScreenClose(close) }
     DisposableEffect(closer) { onDispose { closer.gone() } }

@@ -906,20 +906,19 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     scope.launch { run() }
   }
 
-  /**
-   * A later [start] after "not loaded": looks up and loads again ([loadAgain]), Loading meanwhile.
-   * When that loads nothing (no answer, or the index still names a bundle that cannot load) the
-   * state goes back to the failure, not reported a second time. In any other state it does
-   * nothing. Main thread.
-   */
+  /** A later [start] after "not loaded" ([loadNotLoadedAgain], StartPolicy.kt). Main thread. */
   private suspend fun tryNotLoadedAgain() {
-    val s = session?.takeIf { it.notLoaded } ?: return
-    val failure = (mutableState.value as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } ?: return
-    mutableState.value = KeliverHostState.Loading
-    runCatching { loadAgain(s) }.onFailure { Log.w(TAG, "trying again: ${it.message}") }
-    if (mutableState.value == KeliverHostState.Loading && s.notLoaded) {
-      mutableState.value = failure.copy(attempt = unavailableAttempts.incrementAndGet())
-    }
+    val s = session ?: return
+    loadNotLoadedAgain<KeliverHostState, KeliverHostState.Unavailable>(
+      notLoaded = { s.notLoaded },
+      state = { mutableState.value },
+      setState = { mutableState.value = it },
+      loading = KeliverHostState.Loading,
+      failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
+      nextAttempt = { it.copy(attempt = unavailableAttempts.incrementAndGet()) },
+      log = { Log.w(TAG, it) },
+      loadAgain = { loadAgain(s) },
+    )
   }
 
   /**
