@@ -18,10 +18,8 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
 @@@END
 
 @@@FIND
-    if (!started.compareAndSet(false, true)) return
     // A retried start (after "no bundle") is loading again: a screen must not act on the old failure.
 @@@WITH
-    if (!started.compareAndSet(false, true)) return
     // NF5 A5: nothing of an earlier start's cached-frame state (mode, lookup, loaded release) carries into this one.
     KeliverCachedFrames.beginStart()
     // A retried start (after "no bundle") is loading again: a screen must not act on the old failure.
