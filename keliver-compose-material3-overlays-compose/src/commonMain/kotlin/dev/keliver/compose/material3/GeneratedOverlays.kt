@@ -23,6 +23,7 @@ import dev.keliver.compose.material3overlays.compose.GenTooltipScopePlainTooltip
 import dev.keliver.compose.material3overlays.compose.GenTooltipScopeRichTooltip1
 import dev.keliver.compose.ui.layout.layout
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.wire.atThisPlace
 
 /** [Material Design modal bottom sheet](https://m3.material.io/components/bottom-sheets/overview) Modal bottom sheets are used as an alternative to inline menus or simple dialogs on mobile, especially when offering a long list of action items, or when items require longer descriptions and icons. */
 @androidx.compose.runtime.Composable
@@ -54,13 +55,13 @@ public fun ModalBottomSheet(
     sheetStateReport = sheetState::onHostReport,
     sheetMaxWidth = if (sheetMaxWidth == default_sheetMaxWidth) null else sheetMaxWidth,
     sheetGesturesEnabled = sheetGesturesEnabled,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(),
     tonalElevation = tonalElevation,
-    scrimColor = if (scrimColor == default_scrimColor) null else scrimColor,
+    scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(),
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets(),
-    content = { ColumnScopeInstanceOverlays.content() },
+    content = { dev.keliver.compose.wire.PlaceSlot("ModalBottomSheet.content") { ColumnScopeInstanceOverlays.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -115,20 +116,20 @@ public fun BottomSheetScaffold(
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
   androidx.compose.runtime.SideEffect { contentValues.settle() }
   GenBottomSheetScaffold1(
-    sheetContent = { ColumnScopeInstanceOverlays.sheetContent() },
+    sheetContent = { dev.keliver.compose.wire.PlaceSlot("BottomSheetScaffold.sheetContent") { ColumnScopeInstanceOverlays.sheetContent() } },
     sheetPeekHeight = if (sheetPeekHeight == default_sheetPeekHeight) null else sheetPeekHeight,
     sheetMaxWidth = if (sheetMaxWidth == default_sheetMaxWidth) null else sheetMaxWidth,
-    sheetShape = if (sheetShape == default_sheetShape) null else sheetShape,
-    sheetContainerColor = if (sheetContainerColor == default_sheetContainerColor) null else sheetContainerColor,
-    sheetContentColor = if (sheetContentColor == default_sheetContentColor) null else sheetContentColor,
+    sheetShape = if (sheetShape == default_sheetShape) null else sheetShape.atThisPlace(),
+    sheetContainerColor = if (sheetContainerColor == default_sheetContainerColor) null else sheetContainerColor.atThisPlace(),
+    sheetContentColor = if (sheetContentColor == default_sheetContentColor) null else sheetContentColor.atThisPlace(),
     sheetTonalElevation = sheetTonalElevation,
     sheetShadowElevation = if (sheetShadowElevation == default_sheetShadowElevation) null else sheetShadowElevation,
     sheetSwipeEnabled = sheetSwipeEnabled,
-    topBar = { topBar?.let { f -> f() } },
+    topBar = { topBar?.let { f -> dev.keliver.compose.wire.PlaceSlot("BottomSheetScaffold.topBar") { f() } } },
     topBarPresent = topBar != null,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    content = { content(contentValues) },
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(),
+    content = { dev.keliver.compose.wire.PlaceSlot("BottomSheetScaffold.content") { content(contentValues) } },
     contentPadding = contentValues.handle,
     contentPaddingReport = contentValues.reporter(),
     modifierEvent = split.events,
@@ -184,20 +185,20 @@ public fun AlertDialog(
   val default_tonalElevation = AlertDialogDefaults.TonalElevation
   GenAlertDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { confirmButton() },
-    dismissButton = { dismissButton?.let { f -> f() } },
+    confirmButton = { dev.keliver.compose.wire.PlaceSlot("AlertDialog.confirmButton") { confirmButton() } },
+    dismissButton = { dismissButton?.let { f -> dev.keliver.compose.wire.PlaceSlot("AlertDialog.dismissButton") { f() } } },
     dismissButtonPresent = dismissButton != null,
-    icon = { icon?.let { f -> f() } },
+    icon = { icon?.let { f -> dev.keliver.compose.wire.PlaceSlot("AlertDialog.icon") { f() } } },
     iconPresent = icon != null,
-    title = { title?.let { f -> f() } },
+    title = { title?.let { f -> dev.keliver.compose.wire.PlaceSlot("AlertDialog.title") { f() } } },
     titlePresent = title != null,
-    text = { text?.let { f -> f() } },
+    text = { text?.let { f -> dev.keliver.compose.wire.PlaceSlot("AlertDialog.text") { f() } } },
     textPresent = text != null,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    iconContentColor = if (iconContentColor == default_iconContentColor) null else iconContentColor,
-    titleContentColor = if (titleContentColor == default_titleContentColor) null else titleContentColor,
-    textContentColor = if (textContentColor == default_textContentColor) null else textContentColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
+    iconContentColor = if (iconContentColor == default_iconContentColor) null else iconContentColor.atThisPlace(),
+    titleContentColor = if (titleContentColor == default_titleContentColor) null else titleContentColor.atThisPlace(),
+    textContentColor = if (textContentColor == default_textContentColor) null else textContentColor.atThisPlace(),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -233,7 +234,7 @@ public fun BasicAlertDialog(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenBasicAlertDialog1(
     onDismissRequest = onDismissRequest,
-    content = { content() },
+    content = { dev.keliver.compose.wire.PlaceSlot("BasicAlertDialog.content") { content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -271,12 +272,12 @@ public fun DropdownMenu(
     expanded = expanded,
     onDismissRequest = onDismissRequest,
     scrollState = scrollState.wire,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
-    border = border,
-    content = { ColumnScopeInstanceOverlays.content() },
+    border = border?.atThisPlace(),
+    content = { dev.keliver.compose.wire.PlaceSlot("DropdownMenu.content") { ColumnScopeInstanceOverlays.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -316,14 +317,14 @@ public fun DropdownMenuItem(
   val default_colors = MenuDefaults.itemColors()
   val default_contentPadding = MenuDefaults.DropdownMenuItemContentPadding
   GenDropdownMenuItem1(
-    text = { text() },
+    text = { dev.keliver.compose.wire.PlaceSlot("DropdownMenuItem.text") { text() } },
     onClick = onClick,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIcon = { leadingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("DropdownMenuItem.leadingIcon") { f() } } },
     leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("DropdownMenuItem.trailingIcon") { f() } } },
     trailingIconPresent = trailingIcon != null,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
+    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.MenuItemColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -349,14 +350,14 @@ public fun SearchBar(
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
   GenSearchBar1(
-    inputField = { inputField() },
+    inputField = { dev.keliver.compose.wire.PlaceSlot("SearchBar.inputField") { inputField() } },
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    shape = if (shape == default_shape) null else shape,
+    shape = if (shape == default_shape) null else shape.atThisPlace(),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
-    content = { ColumnScopeInstanceOverlays.content() },
+    content = { dev.keliver.compose.wire.PlaceSlot("SearchBar.content") { ColumnScopeInstanceOverlays.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -394,13 +395,13 @@ public fun DockedSearchBar(
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
   GenDockedSearchBar1(
-    inputField = { inputField() },
+    inputField = { dev.keliver.compose.wire.PlaceSlot("DockedSearchBar.inputField") { inputField() } },
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    shape = if (shape == default_shape) null else shape,
+    shape = if (shape == default_shape) null else shape.atThisPlace(),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
-    content = { ColumnScopeInstanceOverlays.content() },
+    content = { dev.keliver.compose.wire.PlaceSlot("DockedSearchBar.content") { ColumnScopeInstanceOverlays.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -437,14 +438,14 @@ public fun TooltipBox(
   val stateWire = state.remote.bind()
   GenTooltipBox1(
     positionProvider = positionProvider,
-    tooltip = { TooltipScopeInstanceOverlays.tooltip() },
+    tooltip = { dev.keliver.compose.wire.PlaceSlot("TooltipBox.tooltip") { TooltipScopeInstanceOverlays.tooltip() } },
     state = stateWire,
     stateReport = state::onHostReport,
     onDismissRequest = onDismissRequest,
     focusable = focusable,
     enableUserInput = enableUserInput,
     hasAction = hasAction,
-    content = { content() },
+    content = { dev.keliver.compose.wire.PlaceSlot("TooltipBox.content") { content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -469,14 +470,14 @@ public fun dev.keliver.compose.material3.TooltipScope.PlainTooltip(
   val default_contentColor = TooltipDefaults.plainTooltipContentColor
   val default_containerColor = TooltipDefaults.plainTooltipContainerColor
   GenTooltipScopePlainTooltip1(
-    caretShape = caretShape,
+    caretShape = caretShape?.atThisPlace(),
     maxWidth = if (maxWidth == default_maxWidth) null else maxWidth,
-    shape = if (shape == default_shape) null else shape,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
-    content = { content() },
+    content = { dev.keliver.compose.wire.PlaceSlot("PlainTooltip.content") { content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -499,15 +500,15 @@ public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
   val default_shape = TooltipDefaults.richTooltipContainerShape
   val default_colors = TooltipDefaults.richTooltipColors()
   GenTooltipScopeRichTooltip1(
-    title = { title?.let { f -> f() } },
+    title = { title?.let { f -> dev.keliver.compose.wire.PlaceSlot("RichTooltip.title") { f() } } },
     titlePresent = title != null,
-    action = { action?.let { f -> f() } },
+    action = { action?.let { f -> dev.keliver.compose.wire.PlaceSlot("RichTooltip.action") { f() } } },
     actionPresent = action != null,
-    caretShape = caretShape,
+    caretShape = caretShape?.atThisPlace(),
     maxWidth = if (maxWidth == default_maxWidth) null else maxWidth,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    text = { text() },
+    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.RichTooltipColors(it) },
+    text = { dev.keliver.compose.wire.PlaceSlot("RichTooltip.text") { text() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -540,7 +541,7 @@ public fun ExposedDropdownMenuBox(
   GenExposedDropdownMenuBox1(
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    content = { ExposedDropdownMenuBoxScopeInstance.content() },
+    content = { dev.keliver.compose.wire.PlaceSlot("ExposedDropdownMenuBox.content") { ExposedDropdownMenuBoxScopeInstance.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -595,12 +596,12 @@ public interface ExposedDropdownMenuBoxScope {
       onDismissRequest = onDismissRequest,
       scrollState = scrollState.wire,
       matchAnchorWidth = matchAnchorWidth,
-      shape = if (shape == default_shape) null else shape,
-      containerColor = if (containerColor == default_containerColor) null else containerColor,
+      shape = if (shape == default_shape) null else shape.atThisPlace(),
+      containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
       tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
       shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
-      border = border,
-      content = { ColumnScopeInstanceOverlays.content() },
+      border = border?.atThisPlace(),
+      content = { dev.keliver.compose.wire.PlaceSlot("ExposedDropdownMenu.content") { ColumnScopeInstanceOverlays.content() } },
       modifierEvent = split.events,
       modifier = split.modifier,
     )

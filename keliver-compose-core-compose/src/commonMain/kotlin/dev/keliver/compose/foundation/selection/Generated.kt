@@ -12,6 +12,8 @@ import dev.keliver.compose.core.compose.GenToggleable1Impl
 import dev.keliver.compose.core.compose.GenToggleable2Impl
 import dev.keliver.compose.core.compose.GenTriStateToggleable1Impl
 import dev.keliver.compose.core.compose.GenTriStateToggleable2Impl
+import dev.keliver.compose.wire.at
+import dev.keliver.compose.wire.isPlaced
 
 /** Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
 @androidx.compose.runtime.Stable
@@ -62,7 +64,7 @@ public fun dev.keliver.compose.ui.Modifier.selectable(
   role: dev.keliver.compose.ui.semantics.Role? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenSelectable2Impl(selected = selected, indication = dev.keliver.compose.foundation.indicationWire(indication), enabled = enabled, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.placedElement(indication?.isPlaced == true) { place -> dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenSelectable2Impl(selected = selected, indication = dev.keliver.compose.foundation.indicationWire(indication?.at(place)), enabled = enabled, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) } })
 }
 /** Configure component to make it toggleable via input and accessibility events. */
 @androidx.compose.runtime.Stable
@@ -74,7 +76,7 @@ public fun dev.keliver.compose.ui.Modifier.toggleable(
   role: dev.keliver.compose.ui.semantics.Role? = null,
   onValueChange: (kotlin.Boolean) -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.ModifierEventElement({ onValueChange(!value) }, identity = onValueChange) { handle -> GenToggleable2Impl(value = value, indication = dev.keliver.compose.foundation.indicationWire(indication), enabled = enabled, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onValueChange = handle) })
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.placedElement(indication?.isPlaced == true) { place -> dev.keliver.compose.internal.ModifierEventElement({ onValueChange(!value) }, identity = onValueChange) { handle -> GenToggleable2Impl(value = value, indication = dev.keliver.compose.foundation.indicationWire(indication?.at(place)), enabled = enabled, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onValueChange = handle) } })
 }
 /** Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
 @androidx.compose.runtime.Stable
@@ -86,5 +88,5 @@ public fun dev.keliver.compose.ui.Modifier.triStateToggleable(
   role: dev.keliver.compose.ui.semantics.Role? = null,
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenTriStateToggleable2Impl(state = state, indication = dev.keliver.compose.foundation.indicationWire(indication), enabled = enabled, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) })
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(dev.keliver.compose.internal.placedElement(indication?.isPlaced == true) { place -> dev.keliver.compose.internal.ModifierEventElement(onClick) { handle -> GenTriStateToggleable2Impl(state = state, indication = dev.keliver.compose.foundation.indicationWire(indication?.at(place)), enabled = enabled, role = role ?: dev.keliver.compose.ui.semantics.Role.Button, roleIsDefault = role == null, onClick = handle) } })
 }

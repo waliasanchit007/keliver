@@ -17,6 +17,7 @@ import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextOverflow
+import dev.keliver.compose.wire.atThisPlace
 
 /** Basic element that displays text and provides semantics / accessibility information. */
 @androidx.compose.runtime.Composable
@@ -33,7 +34,7 @@ public fun BasicText(
   val default_style = TextStyle.Default
   GenBasicText1(
     text = text,
-    style = if (style == default_style) null else style,
+    style = if (style == default_style) null else style.atThisPlace(),
     overflow = overflow,
     softWrap = softWrap,
     maxLines = maxLines,
@@ -76,7 +77,7 @@ public fun BasicText(
   GenBasicText2(
     text = textBinding.wire,
     textEvent = textBinding::onEvent,
-    style = if (style == default_style) null else style,
+    style = if (style == default_style) null else style.atThisPlace(),
     overflow = overflow,
     softWrap = softWrap,
     maxLines = maxLines,
@@ -128,7 +129,7 @@ public fun BasicTextField(
     stateReport = state::onHostReport,
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(),
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
     onKeyboardAction = onKeyboardActionBinding.wire,
     onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
@@ -192,7 +193,7 @@ public fun BasicTextField(
     onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
     enabled = enabled,
     readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    textStyle = if (textStyle == default_textStyle) null else textStyle.atThisPlace(),
     keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
     keyboardActions = keyboardActionsBinding.wire,
     keyboardActionsEvent = keyboardActionsBinding::onEvent,
@@ -200,7 +201,7 @@ public fun BasicTextField(
     maxLines = if (maxLines == default_maxLines) null else maxLines,
     minLines = minLines,
     visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
-    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush,
+    cursorBrush = if (cursorBrush == default_cursorBrush) null else cursorBrush.atThisPlace(),
     decorationBox = { decorationBox { dev.keliver.compose.extras.SlotPlaceholder("decorationBox") } },
     modifierEvent = split.events,
     modifier = split.modifier,
