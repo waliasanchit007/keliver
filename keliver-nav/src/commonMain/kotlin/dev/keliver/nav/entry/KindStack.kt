@@ -186,8 +186,11 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
   }
   // A park is told to the content in the frame AFTER the pop's. The effect starts once the composition of the pop's frame
   // has applied, and `withFrameNanos` then waits for the next one, whichever of the entry's and this recomposer runs first.
-  if (controller.hasUntold()) {
-    LaunchedEffect(controller) { withFrameNanos { controller.tellParks() } }
+  // Keyed on HOW MANY parks were held, so every park gets a frame of its own, also one that comes while an earlier one is being
+  // told. Always composed: a group that came with the back and went a frame later shifted the slot table under the whole stack.
+  val heldParks = controller.heldParks
+  LaunchedEffect(controller, heldParks) {
+    if (controller.hasUntold()) withFrameNanos { controller.tellParks(heldParks) }
   }
   // B3: under the idle policy, the gate's timer, its view of what changed in the guest, and preparing again. Nothing here
   // asks for a frame: each part waits on snapshot state.

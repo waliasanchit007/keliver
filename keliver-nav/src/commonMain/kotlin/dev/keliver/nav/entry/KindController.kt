@@ -18,6 +18,7 @@ package dev.keliver.nav.entry
 import androidx.compose.runtime.Applier
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -443,13 +444,22 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
 
   // --- Bind, park ---
 
-  /** Whether a parked entry's content has not been told of its park (read in a snapshot). */
+  /** How many parks were held back from their content so far: the driver's composition reads it, and tells that many a frame later. */
+  var heldParks: Int by mutableIntStateOf(0)
+    private set
+
+  /** Whether a parked entry's content has not been told of its park. */
   fun hasUntold(): Boolean = prepared.any { it.untold }
 
-  /** Tells every parked content of its park: the driver, one frame after the frame of the pop. */
-  fun tellParks() {
+  /**
+   * Tells the parked contents of their parks, up to the [upTo]th held one: the driver, one frame after the frame that composed
+   * those pops. A later park, whose pop is not composed yet, waits for its own turn.
+   */
+  fun tellParks(upTo: Int) {
+    val due = prepared.filter { entry -> entry.untoldPark.let { it != null && it <= upTo } }
+    if (due.isEmpty()) return
     ownWrites = true
-    Snapshot.withMutableSnapshot { prepared.forEach { it.tell() } }
+    Snapshot.withMutableSnapshot { due.forEach { it.tell() } }
     settleOwnWrites()
   }
 
@@ -521,7 +531,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     Snapshot.withMutableSnapshot {
       // The content is told of the park in the next frame (KindEntry.untold), so the back's frame composes the list only. Not
       // where the content has not composed the bind: keeping the bound values would compose a screen nobody saw.
-      if (visited.size == entry.compositions.size) entry.holdContent()
+      if (visited.size == entry.compositions.size) entry.holdContent(++heldParks)
       entry.route = null
       entry.epoch++
       entry.visitShows = 0 // the shell is shown by nobody

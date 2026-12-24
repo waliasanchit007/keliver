@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
@@ -119,6 +120,87 @@ class KindLateParkTest {
       assertEquals(1, r.dropped().count { it.startsWith("dropped profile Tap") }, "${r.dropped()}")
       assertTrue(r.dump.endsWith("[epoch(1)[profile:7]]]]"), r.dump)
       assertEquals(0, r.nav.kindController.prepared.size)
+    } finally {
+      r.close()
+    }
+  }
+
+  /** Home, a profile and an order (a second kind) on the stack, both bound from prepared entries. */
+  private fun TestScope.twoKinds(): KindRig {
+    val order = KeliverNavKind.simple<KRoute, KRoute.Order>("order", { it as? KRoute.Order }) { route -> Leaf("order:${route?.id}") }
+    val r = KindRig(this, extraKinds = listOf(order)) { route -> Leaf("profile:${route?.id}") }
+    r.prepare()
+    r.nav.kindController.prepare(order)
+    r.h.settle()
+    r.nav.navigate(KRoute.Profile(7))
+    r.h.settle()
+    r.nav.navigate(KRoute.Order(3))
+    r.h.settle()
+    assertEquals(emptyList(), r.dropped(), "both were bound")
+    return r
+  }
+
+  private fun KindRig.assertBothTold() {
+    h.settle()
+    assertFalse(nav.kindController.hasUntold())
+    assertEquals(2, nav.kindController.prepared.size)
+    assertTrue("[order:null]" in dump && "[profile:null]" in dump, dump)
+    assertEquals(2, nav.kindController.parks)
+    assertEquals(0, nav.kindController.leakedParks)
+    assertFalse(h.framesAsked, "nothing waits for a frame once both are told")
+    nav.navigate(KRoute.Profile(8))
+    h.settle()
+    nav.navigate(KRoute.Order(4))
+    h.settle()
+    assertEquals(emptyList(), dropped(), "both kept entries are bound again")
+    assertTrue("[profile:8]" in dump && "[order:4]" in dump, dump)
+  }
+
+  @Test
+  fun aSecondKindPoppedInTheFrameThatToldTheFirstIsToldToo() = runTest {
+    // The pop runs in that frame's callback, right after the tell: no composition of the host sees "nothing untold" between.
+    val r = twoKinds()
+    try {
+      r.nav.pop()
+      r.h.frame()
+      r.h.inNextFrame {
+        assertFalse(r.nav.kindController.hasUntold(), "the first was told in this frame, before this callback")
+        r.nav.pop()
+      }
+      r.h.frame()
+      assertTrue("[profile:7]" in r.dump, "the second waits for a frame of its own: ${r.dump}")
+      r.assertBothTold()
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aSecondKindPoppedInTheTaskAfterTheTellIsToldToo() = runTest {
+    val r = twoKinds()
+    try {
+      r.nav.pop()
+      r.h.frame()
+      r.h.frame() // tells the first; the host has not composed since
+      r.nav.pop()
+      r.h.frame()
+      assertTrue("[profile:7]" in r.dump, "the back's frame composed the popped content: ${r.dump}")
+      r.assertBothTold()
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aSecondKindPoppedBeforeTheFirstIsToldGetsAFrameOfItsOwn() = runTest {
+    val r = twoKinds()
+    try {
+      r.nav.pop()
+      r.h.frame()
+      r.nav.pop()
+      r.h.frame()
+      assertTrue("[profile:7]" in r.dump, "the back's frame composed the popped content: ${r.dump}")
+      r.assertBothTold()
     } finally {
       r.close()
     }

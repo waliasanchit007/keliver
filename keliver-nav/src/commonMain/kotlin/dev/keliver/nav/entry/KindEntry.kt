@@ -89,7 +89,7 @@ internal class KindEntry<R : Any>(
   /** What a park wrote and the CONTENT has not been told yet (see [untold]); null: the content reads the entry as it is. */
   private var held: Told? by mutableStateOf(null)
 
-  private class Told(val route: Any?, val epoch: Int, val shows: Int)
+  private class Told(val route: Any?, val epoch: Int, val shows: Int, val park: Int)
 
   /**
    * A park is told to the content ONE FRAME LATE: the main composition declares the entry `Prepared` at its new epoch at
@@ -100,6 +100,9 @@ internal class KindEntry<R : Any>(
    */
   val untold: Boolean get() = held != null
 
+  /** Which of the controller's held parks (counted from 1) the content waits to be told of; null: none. */
+  val untoldPark: Int? get() = held?.park
+
   /** [route] as the content reads it. */
   val contentRoute: State<Any?> = derivedStateOf { held.let { if (it == null) route else it.route } }
 
@@ -109,9 +112,9 @@ internal class KindEntry<R : Any>(
   /** [visitShows] as the content reads it. */
   val contentShows: State<Int> = derivedStateOf { held?.shows ?: visitShowsState.intValue }
 
-  /** Before a park writes: keeps what the content sees. */
-  fun holdContent() {
-    if (held == null) held = Told(route, epoch, visitShows)
+  /** Before the controller's [park]th held park writes: keeps what the content sees. */
+  fun holdContent(park: Int) {
+    held = Told(route, epoch, visitShows, park)
   }
 
   /** The content reads the entry as it is from here on. */
