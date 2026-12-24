@@ -405,9 +405,10 @@ What the swap does and does not promise:
   no such case.
 - **Back on iOS, from the 0.5 line:** while the guest has a `BackHandler` enabled (keliver-nav's
   stack has one whenever there is a screen to go back to), a swipe from the leading edge (the right
-  one in a right-to-left layout) runs the newest one when the finger lifts, as a back press does on
-  Android. Neither the app's code nor the host's adds anything for it. If the Keliver screen sits in
-  a `UINavigationController` (SwiftUI's `NavigationStack` is one), the guest's back comes first and the
+  one where Compose lays the Keliver content out right to left) runs the newest one when the finger
+  lifts, as a back press does on Android. Once the swipe has begun, what is under the finger gets a
+  cancelled gesture: a row is not clicked, a slider or a pager lets go. Neither the app's code nor
+  the host's adds anything for it. If the Keliver screen sits in a `UINavigationController` (SwiftUI's `NavigationStack` is one), the guest's back comes first and the
   navigation controller's own pop, iOS 26's swipe from anywhere in the content included, waits; with
   no guest handler enabled, the swipe is the navigation controller's again. The screen does not
   follow the finger.

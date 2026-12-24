@@ -18,8 +18,9 @@
 #   P3  Add 1 three times on Espresso beans: 13, 14, 15, each observed (an XCTest
 #       UI test, ci/m0/ios-tap, attached to the running host), the screen then
 #       reading "On hand: 15"
-#   P3b (local-maven only) a swipe from the edge goes back to the list, and a
-#       second one, with nothing to go back to, changes nothing
+#   P3b (local-maven only) a swipe from the edge along a button goes back to the
+#       list without pressing the button, and a second one, with nothing to go
+#       back to, changes nothing
 #   P4  an edit, published as v2, reaches the host: "Stockroom"
 #   P5  a copy of the app publishes with ITS key; the host refuses that bundle
 #   P6  back on this app's relay, its bundle loads again
@@ -454,7 +455,7 @@ if [ -n "$TAP_BUILT" ]; then
   # P3b: the guest's back swipe, on this checkout's libraries only (Maven Central's 0.4 line has none).
   if [ "$LIBRARIES" = local-maven ]; then
     tap_swipe P3b \
-      && ok "P3b: a swipe from the edge takes the item screen back to the list; a second one changes nothing" \
+      && ok "P3b: a swipe from the edge along Receive 10 takes the item screen back to the list and does not press it; a second one changes nothing" \
       || bad "P3b: the back swipe: $(grep -E 'error: |BackSwipe: |ios-tap: ' "$EV/P3b-swipe.log" | head -3 | cut -c1-200 | tr '\n' ' ')"
   fi
   kill "$P3_PID" 2>/dev/null; wait "$P3_PID" 2>/dev/null

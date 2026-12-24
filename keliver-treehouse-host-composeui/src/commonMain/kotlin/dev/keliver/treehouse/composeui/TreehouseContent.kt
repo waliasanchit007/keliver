@@ -296,6 +296,7 @@ private fun <A : AppService> GatedTreehouseContent(
     Box(
       modifier = (if (frameObserver != null) modifier.observeFrameInput(frameObserver) else modifier)
         .observeHostInput(hostInput)
+        .cancelledByBackSwipe(platformBackDispatcher)
         .onSizeChanged { size ->
           viewportSize = with(Density(density.density.toDouble())) {
             Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)

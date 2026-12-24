@@ -30,6 +30,15 @@ internal class BackCallbacks(private val onEnabledChange: (enabled: Boolean) -> 
   private val callbacks = ArrayList<OnBackPressedCallback>()
   private var enabled = false
 
+  /** How many back swipes have begun, whatever became of them. Main thread. */
+  var swipes = 0
+    private set
+
+  /** The platform's back swipe took the finger: the content under it loses its gesture ([cancelledByBackSwipe]). Main thread. */
+  fun swipeBegan() {
+    swipes++
+  }
+
   override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
     // Listening first: a change between the two is then covered by the sync below.
     onBackPressedCallback.enabledChangedCallback = { sync() }

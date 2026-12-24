@@ -173,8 +173,11 @@ final class DumpStrings: XCTestCase {
 }
 
 /// The guest's back swipe (ios.sh's P3b, local-maven only: the libraries on Maven Central have none yet). With the item screen open,
-/// as AddOne leaves it: a swipe from the leading edge goes back to the list, and a second one, with nothing to go back to, changes
-/// nothing. Attaches to the running host like AddOne.
+/// as AddOne leaves it (15 on hand): a swipe that starts AND ends on the "Receive 10" button, which begins at the leading edge, goes
+/// back to the list and does not press the button (Compose presses one when the finger lifts inside it, however far it slid: the
+/// stock would read 25); a second swipe, with nothing to go back to, changes nothing. That one runs along the title, where nothing
+/// can be pressed: without a guest back the content keeps its touches, so a list row under it would open. Attaches to the running
+/// host like AddOne.
 final class BackSwipe: XCTestCase {
   override func setUp() {
     continueAfterFailure = false
@@ -187,22 +190,36 @@ final class BackSwipe: XCTestCase {
     func labelled(_ label: String) -> XCUIElement {
       app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
-    func swipeFromTheEdge() {
-      let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-      start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
+    let origin = app.coordinate(withNormalizedOffset: .zero)
+    func swipe(from startX: CGFloat, to endX: CGFloat, y: CGFloat) {
+      let start = origin.withOffset(CGVector(dx: startX, dy: y))
+      start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: endX, dy: y)))
     }
     let add = labelled("Add 1")
     let row = labelled("Espresso beans, dark roast 1kg")
     XCTAssertTrue(add.waitForExistence(timeout: 30), "B0: no item screen is open:\n\(app.debugDescription)")
+    let receive = labelled("Receive 10")
+    XCTAssertTrue(receive.exists, "B0: no Receive 10 button on the item:\n\(app.debugDescription)")
+    // Both ends inside the button, or the check that it was not pressed says nothing; 60 pt is a back however slow the drag.
+    let button = receive.frame
+    let fromX = max(button.minX, 0) + 3
+    let toX = button.maxX - 6
+    XCTAssertLessThan(fromX, 12, "B0: Receive 10 does not begin at the screen's edge: \(button)")
+    XCTAssertGreaterThan(toX - fromX, 70, "B0: Receive 10 is too narrow to swipe along: \(button)")
 
-    swipeFromTheEdge()
+    swipe(from: fromX, to: toX, y: button.midY)
     let giveUp = Date().addingTimeInterval(15)
     while Date() < giveUp && add.exists { Thread.sleep(forTimeInterval: 0.25) }
     XCTAssertFalse(add.exists, "B1: the item screen is still open after the swipe:\n\(app.debugDescription)")
     XCTAssertTrue(row.waitForExistence(timeout: 15), "B1: no list after the swipe:\n\(app.debugDescription)")
-    print("BackSwipe: B1 a swipe from the edge: the list")
+    let stock = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "BEAN-001 · 15 on hand")).firstMatch
+    XCTAssertTrue(stock.waitForExistence(timeout: 5),
+                  "B1: the list does not read 'BEAN-001 · 15 on hand' (25: the swipe pressed Receive 10):\n\(app.debugDescription)")
+    print("BackSwipe: B1 a swipe from the edge along Receive 10 (\(Int(fromX)) to \(Int(toX))): the list, still 15 on hand")
 
-    swipeFromTheEdge()
+    let title = labelled("Inventory")
+    XCTAssertTrue(title.exists, "B2: no title on the list:\n\(app.debugDescription)")
+    swipe(from: 1, to: app.frame.width * 0.7, y: title.frame.midY)
     Thread.sleep(forTimeInterval: 3)
     XCTAssertEqual(app.state, .runningForeground, "B2: the host is gone after a swipe on the list")
     XCTAssertTrue(row.exists, "B2: the list is gone after a swipe with nothing to go back to:\n\(app.debugDescription)")

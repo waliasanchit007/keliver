@@ -26,8 +26,12 @@ import platform.Foundation.NSDefaultRunLoopMode
 import platform.Foundation.NSRunLoop
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runMode
+import platform.UIKit.UIGestureRecognizer
 import platform.UIKit.UINavigationController
 import platform.UIKit.UIPanGestureRecognizer
+import platform.UIKit.UIRectEdgeLeft
+import platform.UIKit.UIRectEdgeRight
+import platform.UIKit.UIScreenEdgePanGestureRecognizer
 import platform.UIKit.UIViewController
 import platform.UIKit.addChildViewController
 
@@ -68,6 +72,26 @@ class BackGestureTest {
     gesture.attach()
     assertTrue(gesture.isNavigationPop(navigation.interactivePopGestureRecognizer!!))
     assertFalse(gesture.isNavigationPop(UIPanGestureRecognizer()))
+  }
+
+  /** What it wins, Compose's touch recognizer loses (and cancels its content's touch); the pan beside it takes nothing away. */
+  @Test fun theEdgeSwipeRunsBesideNoOtherRecognizer() {
+    gesture.attach()
+    val (edge, content) = gesture.recognizers.partition { it is UIScreenEdgePanGestureRecognizer }
+    val other = UIPanGestureRecognizer()
+    fun beside(it: UIGestureRecognizer) = it.delegate!!.gestureRecognizer(it, shouldRecognizeSimultaneouslyWithGestureRecognizer = other)
+    assertFalse(beside(edge.single()))
+    assertTrue(content.all(::beside))
+  }
+
+  @Test fun theEdgeIsTheContentsLeadingOne() {
+    gesture.attach()
+    val edge = gesture.recognizers.first() as UIScreenEdgePanGestureRecognizer
+    assertEquals(UIRectEdgeLeft, edge.edges)
+    gesture.rightToLeft = true
+    assertEquals(UIRectEdgeRight, edge.edges)
+    gesture.rightToLeft = false
+    assertEquals(UIRectEdgeLeft, edge.edges)
   }
 
   @Test fun twoContentsOfOneViewControllerShareOneSwipe() {
