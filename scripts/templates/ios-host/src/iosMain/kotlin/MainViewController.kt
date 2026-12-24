@@ -1426,6 +1426,10 @@ public object Keliver {
     // this view controller's, fixed for its life.)
     val closer = remember { ScreenClose(close) }
     DisposableEffect(closer) { onDispose { closer.gone() } }
+    androidx.lifecycle.compose.LifecycleStartEffect(closer) {
+      closer.shown()
+      onStopOrDispose { }
+    }
     val contentSource = remember(app) {
       object : TreehouseContentSource<PortalPresenter> {
         // first-frame, in Debug and Benchmark builds only (M0); the UI itself elsewhere.

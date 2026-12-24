@@ -1727,8 +1727,11 @@ for byte):
   the same link on Android and iOS (one shared `KeliverRoute`). A screen
   closes itself with `screen.closeScreen()`: `KeliverScreen`'s `onClose`, on
   the main thread; without one its activity finishes. In a navigation stack,
-  pass `onClose` (pop your entry). A close that arrives after the screen went
-  (a late reply) closes nothing.
+  pass `onClose` (pop your entry). It is called once each time the screen is
+  on show (a second `closeScreen()` would pop the screen beneath), and not
+  after the screen went (a late reply); iOS does the same. So an `onClose`
+  that may leave the screen up (it asks "Discard?") hears the next close only
+  once the screen has been away and back: ask in the guest instead.
 - **`RequestPolicy`**: what a guest's HostHttp requests may reach, checked in
   Keliver code before anything is sent:
   `KeliverHost.create(this, KeliverConfig.fromBuild(this, RequestPolicy(origin, allowed, allowStateChanging, allowCleartext)))`.

@@ -284,7 +284,8 @@ grep -q 'fun launchRoute(route: String, screen: KeliverScreenHost): ZiplineTreeh
   && grep -q '^package dev.keliver.hostkit$' "${M%/*}/KeliverScreenHost.kt" \
   && grep -q 'catch (e: app.cash.zipline.ZiplineApiMismatchException)' "$M" && grep -q 'noRouteCode = code' "$M" \
   && grep -q 'val contentSource = remember(app, route) {' "$S" && grep -q 'route: KeliverRoute? = null,' "$S" \
-  && grep -q 'onClose ?: { activity?.finish() }' "$S" && grep -q 'if (active.get()) latestOnClose()' "$S" \
+  && grep -q 'onClose ?: { activity?.finish() }' "$S" && grep -q 'host.launch(app, treehouseApp, route) { closer.ask() })$' "$S" \
+  && grep -q 'DisposableEffect(closer) { onDispose { closer.gone() } }' "$S" && [ -f "$H/src/test/kotlin/com/example/demo/host/ScreenCloseTest.kt" ] \
   && grep -q 'override fun onNewIntent(intent: Intent)' "$H/src/main/kotlin/com/example/demo/host/MainActivity.kt" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/KeliverRouteTest.kt" ] \
   && ok "host kit: routes (allowed query keys only, a new route relaunches, older guests still open) and close" \
@@ -601,7 +602,7 @@ grep -q 'claim(cacheNameFor(it.publicKeyHex))' "$LK/KeliverHost.kt" && ! grep -q
 grep -qx -- '-keep class app.cash.zipline.MemoryUsage { \*; }' "$L/consumer-rules.pro" \
   && ok "M5: the library's consumer rules keep MemoryUsage (QuickJS builds it through JNI)" || bad "M5: the library's consumer rules do not keep MemoryUsage"
 [ ! -e "$LK/HostApp.kt" ] && [ ! -e "$LK/MainActivity.kt" ] && ok "no app shell (HostApp, MainActivity) in the library" || bad "the library carries the app shell"
-same=1; for f in KeliverHost.kt KeliverScreen.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt OkHttpHostHttp.kt GuestContract.kt; do
+same=1; for f in KeliverHost.kt KeliverScreen.kt ScreenClose.kt BundleIndex.kt Bridges.kt CrashRollback.kt StartPolicy.kt CallGates.kt ProductionTrust.kt AndroidSqlHost.kt OkHttpHostHttp.kt GuestContract.kt; do
   cmp -s "$LK/$f" "$H/src/main/kotlin/com/example/demo/host/$f" || { same=0; bad "$f differs between the library and the standalone host"; }
 done
 [ "$same" = 1 ] && ok "the host Kotlin is byte-identical in the library and the standalone host (one set of sources)"

@@ -126,6 +126,9 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   // The start policy's decision (StartPolicy.kt, both hosts) and its tests.
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/StartPolicy.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/StartPolicyTest.kt'))
+  // A guest's close of its screen (ScreenClose.kt, both hosts) and its tests.
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/ScreenClose.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/ScreenCloseTest.kt'))
   // The iOS host's own pure Kotlin: whether a screen is on show (crash rollback's marker) and its tests.
   from(rootProject.file('scripts/templates/ios-host/src/commonMain/kotlin/ScreenSignals.kt'))
   from(rootProject.file('scripts/templates/ios-host/src/jvmTest/kotlin/ScreenSignalsTest.kt'))

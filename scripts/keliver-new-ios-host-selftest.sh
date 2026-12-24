@@ -303,6 +303,7 @@ grep -q 'public class KeliverRoute(path: String, query: Map<String, String> = em
   && grep -q 'catch (e: app.cash.zipline.ZiplineApiMismatchException)' "$K/MainViewController.kt" \
   && grep -q 'override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route) { closer.ask() })' "$K/MainViewController.kt" \
   && grep -q 'DisposableEffect(closer) { onDispose { closer.gone() } }' "$K/MainViewController.kt" \
+  && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/ScreenCloseTest.kt" ] \
   && grep -q 'nav.popToViewController(stack\[i - 1\] as UIViewController, animated = true)' "$K/MainViewController.kt" \
   && grep -q 'runCatching(close).onFailure' "$K/MainViewController.kt" && grep -q 'noRouteCode = code' "$K/MainViewController.kt" \
   && grep -q '^import dev.keliver.hostkit.KeliverScreenHost$' "$K/GuestContract.kt" \

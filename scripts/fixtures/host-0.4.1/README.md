@@ -135,7 +135,8 @@ Changes since:
 - All four, deliberately (the iOS parity fixes). On both hosts "Not loaded" (offline, with no bundle on the phone) can be
   tried again as "No bundle" already could, and a screen that comes back to the front does so itself: `KeliverHost.kt` and
   `KeliverScreen.kt` on Android, `MainViewController.kt` on iOS. The iOS manifests also gain `ScreenSignals.kt` and
-  `ScreenSignalsTest.kt`: the crash marker is cleared by UIKit's background notice too, not only by the lifecycle's, and a
-  guest's close that arrives after its screen went closes nothing. A 0.4.x app's host gets all of it, because the host
+  `ScreenSignalsTest.kt`: the crash marker is cleared by UIKit's background notice too, not only by the lifecycle's. All
+  four gain `ScreenClose.kt` (and its test, but for the Android library module, which carries no tests): a guest's second close of
+  a screen, or one that arrives after it went, closes nothing. The shared `StartPolicy.kt` gains `loadNotLoadedAgain`, with its tests. A 0.4.x app's host gets all of it, because the host
   Kotlin is one source for every line; the bundle cache's place and the back swipe are the 0.5 libraries' and do not
   reach it. Hashes taken from the selftests' own FAIL lines; nothing else moved.

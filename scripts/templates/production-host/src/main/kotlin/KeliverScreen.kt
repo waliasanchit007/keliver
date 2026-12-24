@@ -191,16 +191,20 @@ private fun AppContent(
   // K1's routes and close: a new route is a new content source, so the guest launches it
   // (TreehouseContent rebinds). Without onClose, closing finishes the activity (not a back
   // press: the guest's own back handlers, a NavHost's or a sheet's would take that).
-  // A close asked for after this content went (a reply that came late) closes nothing.
-  val active = remember(route) { java.util.concurrent.atomic.AtomicBoolean(true) }
-  DisposableEffect(active) { onDispose { active.set(false) } }
+  // One close each time this content is on show, none after it went (ScreenClose.kt).
   val latestOnClose by rememberUpdatedState(onClose)
+  val closer = remember(route) { ScreenClose { latestOnClose() } }
+  DisposableEffect(closer) { onDispose { closer.gone() } }
+  androidx.lifecycle.compose.LifecycleStartEffect(closer) {
+    closer.shown()
+    onStopOrDispose { }
+  }
   val treehouseApp = app
   val contentSource = remember(app, route) {
     object : TreehouseContentSource<PortalPresenter> {
       // first-frame, in debug and benchmark builds only (M0); the UI itself elsewhere.
       override fun get(app: PortalPresenter) =
-        KeliverTiming.firstFrame(host.launch(app, treehouseApp, route) { if (active.get()) latestOnClose() })
+        KeliverTiming.firstFrame(host.launch(app, treehouseApp, route) { closer.ask() })
     }
   }
   val latestFirstChanges by rememberUpdatedState(onFirstChanges)
