@@ -52,6 +52,35 @@ the final state.
 | P5 | a copy of the app with its OWN store (so its own key) publishes a bundle titled `Foreign build`; the host, data cleared, fetches it | `codeLoadFailed` naming the signature; `Foreign build` never appears |
 | P6 | the original relay again, host relaunched | `Stockroom` loads again, still verified |
 
+## The cached first frame (NF5 A5; local-maven, by hand: `nf5_cached`)
+
+Off in every ordinary run: the host ships `HostFeatures.cachedFrames = false` and the app's screens carry no `Modifier.cachedFrame`. A run started
+with `nf5_cached` turns both on in its own work copy for one build (`ci/nf5/android-cached.sh`; its header says what, and that it has not been run on an
+emulator by its author), and reads the host's `cachedFrame: <event>` debug lines in order (`ci/nf5/cached_start_log.py`; its test runs on every device leg).
+
+| id | action | expected |
+|---|---|---|
+| C0 | the host with the switch on (accounts `NONE`) builds, and installs with its data cleared; the marked bundle publishes | build, install and publish succeed |
+| C1 | first start at the **stock summary** (`logic/StockSummary.kt`: `Text`, `Column`, `Spacer`; not the list, see below), nothing stored | `cachedFrame: miss:…`, then `cachedFrame: written:<bytes>` with bytes > 0 at the screen's ready; no `failed:` and no `skipped:` line |
+| C2 | second start, the same release | `cachedFrame: hit` **before** the first `codeLoadSuccess`; `cachedFrame: shown` **before** the live screen's first frame (`KeliverTiming: first-frame`), by at least 100 ms when both lines carry a time (the row prints the gain); `cachedFrame: handOff:Ready` after the code; no `failed:`, no `loadingHandOff:` line |
+| C3 | the app's real start, the **stock list**, as the marked root, on a host with its data cleared | `cachedFrame: miss:…`, then `cachedFrame: skipped:notReplayable:widget:<tag> (StyledText, not @Replayable)`: the host names the widget in words; no `written:` line |
+
+Why the summary and not the list or the item screen: both use `StyledText`, the app's own component (schema tag 100, not `@Replayable`), and the first run on an
+emulator (run 51248238383) failed C1 and C2 with `skipped:notReplayable:widget:100000001` for that reason. The rule is right; the row had the wrong screen. The JVM test
+compiles a stand-in for `StyledText` (core `Text`), so it records the list and the item screen, which the device never will until the component is `@Replayable`.
+
+`hit` is a read (the loading screen reads the frame under every start mode, even one that forbids drawing it); `shown` is logged once per start
+when the frame's composition is COMMITTED (a side effect of the composition, which runs after the change is applied and before the frame is
+drawn), so C2's order on `shown` is the proof that a stored frame was composed and committed before the live screen's first
+frame, not that it was drawn. (Not before the code: a cached release's code loads in tenths of a second; run 51289328773 had the frame up 8 ms after it and 794 ms before the live screen.) It does not show the pixels (the template's JVM host test does: 0 differing pixels) nor that a user saw them (no screenshot); and under the default `network-first` it proves the table's
+"only after the lookup names the frame's own manifest" case, not `parallel`'s loading-screen frame (the unit tests do). The iOS simulator has no
+row yet: its host logs the same `cachedFrame:` lines, and `cached_start_log.py` reads them.
+
+**The gain** is the log's time of the `KeliverTiming: first-frame` line minus that of `cachedFrame: shown`. `first-frame` is logged about two
+frames after the live content is applied, so the gain is overstated by about two frames, and a frame committed together with the live content
+would still show a small one: hence the 100 ms floor. C2 does **not** compare with a start without a frame, so it is not a measure of how much
+sooner that start would have drawn.
+
 **Amended 2026-09-30, P1 only.** P1 was written for a production host
 compiled from Keliver's source (`portal-device-android`, which has a
 `BuildConfig.DEV_ONLY` flag). The production host is now scaffolded by

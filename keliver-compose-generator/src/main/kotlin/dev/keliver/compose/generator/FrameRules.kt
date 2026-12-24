@@ -371,6 +371,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.foundation.layout.Arrangement.Horizontal",
       "androidx.compose.foundation.layout.Arrangement.Vertical",
       "androidx.compose.foundation.layout.PaddingValues",
+      // §46: window insets: inset names (codes the host resolves), numbers and which sides; never text.
+      "androidx.compose.foundation.layout.WindowInsets",
       "androidx.compose.ui.layout.ContentScale",
       "androidx.compose.ui.graphics.vector.ImageVector",
       "androidx.compose.ui.graphics.painter.Painter",

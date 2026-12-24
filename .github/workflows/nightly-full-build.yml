@@ -76,7 +76,8 @@ jobs:
           -DRELEASE_SIGNING_ENABLED=false
 
       # MS4-05b: Google's samples. The probe compiles every vendored sample (about 20 s), exits non-zero on a
-      # regressed or an unmapped sample, and its report (the NEWLY COMPILING list, to promote in
+      # regressed or an unmapped sample, or on one that compiles and is neither compared nor marked
+      # `unpromoted` with why, and its report (the NEWLY COMPILING list, to promote in
       # keliver-compose-google-samples/samples.manifest) goes to the job summary. Never per pull request.
       # Shard 0 only: one run a night is enough.
       - name: Google samples probe (newly compiling, regressed, unmapped)

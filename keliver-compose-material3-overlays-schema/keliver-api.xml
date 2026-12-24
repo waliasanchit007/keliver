@@ -8,6 +8,7 @@
     <property tag="8" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="9" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp" />
     <property tag="10" name="scrimColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="12" name="contentWindowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="1" name="onDismissRequest" nullable="true" />
     <event tag="15" name="sheetStateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -85,6 +86,7 @@
     <property tag="5" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="7" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
     <property tag="8" name="shadowElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="9" name="windowInsets" type="dev.keliver.compose.foundation.layout.WindowInsets?" />
     <event tag="3" name="onExpandedChange" params="kotlin.Boolean" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="1" name="inputField" />

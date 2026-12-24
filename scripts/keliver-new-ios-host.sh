@@ -346,15 +346,24 @@ if hosts:
 print('\t</dict>')
 PY
 )"
+# Edge to edge (the 0.5 line, as its Android host's own MainActivity marks it): no safe-area padding at the root, with
+# HostConfig.kt's PAD_ROOT bringing it back, and the host's own screens keeping clear of the bars. The 0.4 line's output is unchanged.
+LINE_HOST_CONFIG=""; ROOT_SAFE_AREA="true"; HOST_SCREEN_ALWAYS=""
+if [ -f "$LINE_SRC/../android/MainActivity.kt" ]; then
+  LINE_HOST_CONFIG=$'\n\n// The screen is edge to edge: the screens handle the window insets (docs/DEVICE_HOST.md, "Edge to edge").\n// true pads the whole screen to the safe area instead, for an app whose screens do not handle them.\ninternal const val PAD_ROOT: Boolean = false\n\n// The host\'s own screens (loading, unavailable) keep clear of the bars either way.\ninternal const val HOST_SCREENS_KEEP_CLEAR: Boolean = true'
+  ROOT_SAFE_AREA="PAD_ROOT"
+  HOST_SCREEN_ALWAYS=" || HOST_SCREENS_KEEP_CLEAR"
+fi
 subst() { # <src> <dst>
   mkdir -p "$(dirname "$2")"
   python3 - "$1" "$2" "$NAME" "$PACKAGE" "$APPLICATION_ID" "$BUNDLE_SERVER" "$API_BASE_URL" \
     "$KELIVER_VERSION" "$ZIPLINE_VERSION" "$KOTLIN_VERSION" "$COMPOSE_VERSION" "$KEY_HEX" "$PRODUCT_NAME" \
     "$PKG_PATH" "$ATS_BLOCK" "$CHANNEL" "$DEBUG_LINK_SCHEME" "$ATS_DEBUG_BLOCK" "$ZIPLINE_GROUP" "$ZIPLINE_PLUGIN_ID" \
-    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" <<'PY'
+    "$TOOLCHAIN_COROUTINES" "$TOOLCHAIN_SERIALIZATION" "$IMAGE_DEPENDENCIES" "$LINE_DEPENDENCIES" "$LINE_COMMON_DEPENDENCIES" \
+    "$LINE_HOST_CONFIG" "$ROOT_SAFE_AREA" "$HOST_SCREEN_ALWAYS" <<'PY'
 import re, sys
 src, dst, name, pkg, bid, server, api, kv, zv, ktv, cv, key, product, pkgpath, ats, channel, link_scheme, ats_debug, zg, zid, \
-    coroutines, serialization, image_deps, line_deps, common_deps = sys.argv[1:26]
+    coroutines, serialization, image_deps, line_deps, common_deps, host_config, root_safe_area, host_screen = sys.argv[1:29]
 s = open(src, encoding='utf-8').read()
 # The line's shared-source-set libraries (the 0.5 line's generated API constants): a commonMain block at the
 # placeholder; a line without any (0.4) loses the placeholder's whole line, so its output is what it was.
@@ -375,6 +384,7 @@ for k, v in {'NAME': name, 'PACKAGE': pkg, 'BUNDLE_ID': bid, 'BUNDLE_SERVER': se
              'KOTLIN_VERSION': ktv, 'COMPOSE_VERSION': cv, 'KEY_HEX': key.lower(),
              'PRODUCT_NAME': product, 'PKG_PATH': pkgpath, 'CHANNEL': channel,
              'DEBUG_LINK_SCHEME': link_scheme, 'OWNS_COIL_SINGLETON': 'true',
+             'LINE_HOST_CONFIG': host_config, 'ROOT_SAFE_AREA': root_safe_area, 'HOST_SCREEN_ALWAYS': host_screen,
              'ATS_DEBUG_BLOCK': ats_debug + '\n',
              'ATS_BLOCK': (ats + '\n') if ats else ''}.items():
     s = s.replace('@@' + k + '@@', v)
@@ -405,12 +415,32 @@ else
   for f in settings.gradle gradle.properties build.gradle iosApp/iOSApp.swift iosApp/ContentView.swift \
            iosApp/Info.plist iosApp/Info-Debug.plist iosApp.xcodeproj/project.pbxproj Configuration/Config.xcconfig \
            src/nativeInterop/cinterop/sqlite3.def; do
-    subst "$TEMPLATES/$f" "$STAGE/$f"
+    src="$TEMPLATES/$f"
+    # NF5 A5: the app's Swift comment names session(id:) on the 0.5 line (patches/iOSApp.swift.edits); the 0.4 line has none.
+    if [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      mkdir -p "$STAGE/.line-edits"
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$src" "$STAGE/.line-edits/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (update patches/$(basename "$f").edits)."
+      src="$STAGE/.line-edits/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/$f"
   done
 fi
+# NF5 A5: a line may edit a shared file (src/line-<line>/patches/<File>.kt.edits, applied by keliver-line-edits.py before the
+# placeholders are substituted): the 0.5 line's cached first frame calls into MainViewController.kt. The 0.4 line has no patches/
+# directory, so its files stay byte for byte (scripts/fixtures/host-0.4.1/*.sha256).
+EDIT_TMP="$STAGE/.line-edits"; mkdir -p "$EDIT_TMP"
 for f in "$TEMPLATES"/src/iosMain/kotlin/*.kt; do
-  subst "$f" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
+  src="$f"
+  if [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+    [ -f "$HERE/keliver-line-edits.py" ] || fail "keliver-line-edits.py is missing beside this script ($HERE)."
+    python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+      || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+    src="$EDIT_TMP/$(basename "$f")"
+  fi
+  subst "$src" "$STAGE/src/iosMain/kotlin/$PKG_PATH/$(basename "$f")"
 done
+rm -rf "$EDIT_TMP"
 # NF5 H0: the app's line's KeliverLine.kt, and the release identity (checked above).
 subst "$LINE_SRC/KeliverLine.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverLine.kt"
 # NF5 B4f: the 0.5 line's reveal (counts and the screen reader's change; HostFeatures.kt declares keliver.nav.reveal@1 for it).

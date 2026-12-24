@@ -90,6 +90,9 @@ public class BorderStroke private constructor(
 }
 
 public object BorderStrokeCodec : JsonCodec<BorderStroke>("dev.keliver.compose.BorderStroke") {
+  /** A transparent border: width 0 alone would still draw Compose's hairline. */
+  override fun harmless(): BorderStroke = BorderStroke(Dp(0f), Color.Transparent)
+
   override fun toJson(value: BorderStroke): JsonElement = value.call?.toJson() ?: buildJsonObject {
     put("w", JsonPrimitive(value.width.value.toCompact()))
     put("c", ColorCodec.toJson(value.color))

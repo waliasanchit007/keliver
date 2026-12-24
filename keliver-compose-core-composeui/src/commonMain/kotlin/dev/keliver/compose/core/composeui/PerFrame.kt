@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.wire.CompiledPerFrameForm
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameFormException
@@ -79,12 +80,14 @@ private fun hostForm(form: PerFrameForm?, components: Int): HostForm = remember(
  */
 private fun checkInput(input: PerFrameInput) {
   val ref = input.ref
+  // [toAnimationSpec] never throws (it falls back to a tween); a form input's unreadable spec holds the form instead.
+  ref.spec?.decode()
   if (input.type == PerFrameForm.INPUT_DP) {
     ref.spec?.toAnimationSpec<Dp>()
   } else {
     ref.spec?.toAnimationSpec<Float>()
     ref.infiniteTo?.let { to ->
-      ref.spec.toInfiniteSpec<Float>()
+      checkNotNull(ref.spec.toInfiniteSpec<Float>())
       to.jsonPrimitive.float
     }
   }

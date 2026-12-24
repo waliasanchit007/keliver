@@ -85,6 +85,7 @@ class PerFrameDensityTest {
       Int.MAX_VALUE,
       with(object : dev.keliver.compose.ui.unit.Density {
         override val density: Float = 2f
+        override val fontScale: Float = 1f
       }) { Dp.Infinity.roundToPx() },
     )
   }
@@ -93,6 +94,7 @@ class PerFrameDensityTest {
   @Test fun anUnspecifiedDpRoundsToZeroPixels() {
     with(object : dev.keliver.compose.ui.unit.Density {
       override val density: Float = 2.625f
+      override val fontScale: Float = 1f
     }) {
       assertEquals(0, Dp.Unspecified.roundToPx())
       assertEquals(Int.MAX_VALUE, Dp.Infinity.roundToPx())
