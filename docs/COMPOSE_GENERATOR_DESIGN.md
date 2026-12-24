@@ -4679,15 +4679,19 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    composing region, survive. Anything else is the guest's own edit and is adopted whole, selection and composition as the guest gave them (Compose does the same with a value it is handed).
 4. **An edit by the guest** (a phone number formatted while typing, `TextFieldValue(formatted, TextRange(formatted.length))`, a rejected character, a reset, select-all on focus):
    adopted by rule 3, once it has answered; during the round trip the field shows what the user typed (one round trip of the user's own text before the format, as the `String` fields).
-   **The chat case (the guest's own change while the user typed on)** is `TextFieldMachine` (core-composeui): one small state machine without Compose and without a clock, whose ten rules stand in
+   **The chat case (the guest's own change while the user typed on)** is `TextFieldMachine` (core-composeui): one small state machine without Compose and without a clock, whose eleven rules stand in
    its KDoc. Every character has an identity. What the guest drew and then took away (a clear on Send) leaves the field, and what the user typed since stays, wherever it was typed; the events
    sent before the host knew of the clear bring the old text back to the *guest*, so the host holds the merged text and sends it once the last event is answered (or right before the field's
    next other event). A guest's text that may be its rule (a formatter, a filter, a cap, an uppercase) changes nothing until the last event is answered: then it is adopted; if the guest echoes a
    later event as it was, it was no rule but a text set once (a quick-reply chip) and is put into the field, the user's typing after it. The base of an answer is what the guest itself last
    had, an adopted text included. A guest that shows an earlier text than its count says is refusing or **late** (a `StateFlow` whose value lands a frame after the event): such an answer to the
    last event is adopted eight host frames later (about 130 ms at 60 Hz: a busy guest may need several of the host's frames to draw what landed), or two (30 ms) once the guest has drawn an event's own
-   characters with its answer, which a late one never does; so a refused character stays that much longer, and a late guest loses no letter. `String` fields too; nothing on the wire changed. **The oracle**
-   (`TextFieldOracleTest`) runs random sessions twice, with an app that answers at once (Compose on one thread) and with a slow one behind the real field code, and compares the ends.
+   characters with its answer, which a late one never does; so a refused character stays that much longer, and a late guest loses no letter. **A guest that refuses a whole value** for one character (`if (it.all(Char::isDigit)) text = it`) refused
+   the good ones typed after it with it: only what the *first* refused edit did is undone, and the edits after it are offered again one by one, as a guest that answers at once would have seen them
+   (`12a3b4` offers `123`, `123b`, `123b4`, then `1234`). A guest that never drew an event at once is given half a second (30 frames) before that, because the offer writes over the state of one that is only late.
+   **What is shown changes only by an edit and where the field reads its value**: the frame callback, which runs after its frame's recomposition, only marks an answer as due, so the keyboard always edits what is on the
+   screen. `String` fields too; nothing on the wire changed. **The oracle** (`TextFieldOracleTest`) runs random sessions twice, with an app that answers at once (Compose on one thread) and with a slow one behind the
+   real field code, whose keyboard edits what was last drawn, and compares the ends, the caret too where it is certain.
 5. **The IME's composing region** (Hindi, Japanese): every composing change is sent at once with its region and counted, a commit (the region cleared) included; the echo never touches the local region.
    A guest that returns the value it was given keeps the region (Compose's own behaviour); one that changes the text and passes `copy(text = …)` carries the region it had, clamped.
    **What a device may show when the text changes underneath a composition** (a clear or a format while the user composes): the value Keliver hands to Compose keeps what is left of the region, but
@@ -4700,7 +4704,7 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    is **held and sent on a later frame, only the latest of them, and not while the guest has an unanswered event**: a caret drag is at most one event per frame (the `FrameScheduler` is the
    composition's frame clock; a test supplies its own), and a text event carries the newest selection and drops the pending one. A held move goes at once, unanswered or not, before anything else
    the field sends (a keyboard action, a modifier's event such as focus) and when the field leaves, so the handler reads it. A move back to what the guest has sends nothing.
-   A held selection that the guest's answer would overwrite wins when the text is the same (it is newer).
+   A held selection that the guest's answer would overwrite wins when the text is the same (it is newer), and when the guest reformatted the text it stays beside its character, if that survived.
 8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays); the transformed text is never what crosses.
 9. **The code.** `ReconciledText` is one class for both: the `String` fields are the same class with `values = false` (they report text changes only; their tests are unchanged), the
    value fields use `currentValue`; the rules of both are `TextFieldMachine`'s (point 4), `ReconciledText` is its place in a composition. The generator routes by the parameter's type: `TypeMap.isTextFieldValue` (property, event argument, `replayEmpty`).
@@ -4710,23 +4714,26 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    **Still different from Compose** (the `String` fields too, where they apply): (a) annotated text in the value does not cross (above); (b) the guest's selection
    over the same text loses to a held caret move of the user's (newer; Compose would apply them in the order they happened); (c) one round trip of the user's own text before a guest's format or
    rejection shows (the field is local while the guest has not answered), where Compose applies the guest's value at the next recomposition; a refused character stays two host frames more
-   (eight before the guest has accepted any); (d) **the handlers of the
+   (eight before the guest has accepted any, 30 then if more was typed after it); (d) **the handlers of the
    keystrokes typed before the clear came back see the sent text again** (`helloy`, `helloyo`), then the right text once: a screen that saves a draft or searches in `onValueChange` does so with them;
    (e) **a guest that clears (or sets) its value and then handles queued keystrokes before it draws** (a stalled guest, events processed in one go) never shows the change to the host: those events
-   set the old text back, what the guest draws is an echo, and the sent text is back in the field (`aClearNeverDrawnBringsTheSentTextBack`); the same for a message typed and sent with a
+   set the old text back, what the guest draws is an echo, and the sent text is back in the field **for good: no correction comes**, and a later Send sends it again
+   (`aClearNeverDrawnBringsTheSentTextBack`; KNOWN_BUGS U87, open, with the fix in the bundle's runtime); the same for a message typed and sent with a
    *button* before the guest drew any of it (the keyboard's Send is known to the field, and right); (f) **a second Send pressed before the first one's correction reached the guest** can send
-   the earlier text again; (g) a guest that applies the value later than the frame after `onValueChange` (a delayed coroutine, IO) can lose characters typed while it waits; native Compose's
-   fields lose characters with such a guest too; (h) a guest's rule (an uppercase, a separator) shows once it has answered the last keystroke, not between two fast ones; (i) a held caret move
+   the earlier text again; (g) a guest that applies the value later than eight host frames after `onValueChange` (a delayed coroutine, IO): the last letters go
+   off the screen until it does, and letters typed, a chip or a Send in that time act on the text without them, so characters can be lost or stay after a Send; one who waits loses nothing (30 frames if it never
+   showed any of several events). Native Compose's fields lose characters with such a guest too; (h) a guest's rule (an uppercase, a separator) shows once it has answered the last keystroke, not between two fast ones; (i) a held caret move
    can reach the guest after a tap on another widget that the guest handles (only the field's own events flush it); (j) a guest that keeps its *old value* for a whole refused text (`if (ok) v =
-   it`) loses the good characters typed right after the refused one when its frames coalesce (`filter` and `take` do not); (k) the same letter typed over itself selected is no change of text for
+   it`) gets the good characters typed right after the refused one a few round trips later (point 4), so its handler runs again for them; a **Send pressed before that** sends what the guest has,
+   without them; and a refused *deletion* that the next letter makes acceptable is not undone (`filter` and `take` have none of this); (k) the same letter typed over itself selected is no change of text for
    Compose, so a clear that arrives after it takes it; (l) **a chip that sets a text the field itself held a moment before** (the user types `Yes please` fast, and
    presses the chip `Yes` before the app answered) looks like an app that has not drawn the last keystrokes yet: if the user stops there the field shows `Yes`, two to eight frames later; if they type on at once it can keep
    ` please` before the new letters, or put these inside the chip's text when the field held a changed copy of that same text (`Ywides world` for `Yes` and `wide world`; one of 3,000,000 random sessions).
    Both sides still end equal; (m) an app whose state lands late, a *button* Send pressed before it ever drew a typed letter (a quick-reply chip, then the button), and typing on at once:
-   the first letter can go with the sent text, because nothing tells its clear from that of an app that draws at once (the keyboard's Send is known to the field, and right). (d), (e) and (f) have one cause: an event carries the whole text, made on what the host last knew. **What would end them:** either
-   the guest runtime holds a text event until the next frame when a handler has changed state since the last one (`treehouseCompose.kt` hands events straight to the handlers today; guest code
-   only, no wire change, so possible after the freeze; not tried), or an event says which guest text it was made
-   on and the guest's wrapper rebases it before the handler runs (one more argument on the event, a wire change).
+   the first letter can go with the sent text, because nothing tells its clear from that of an app that draws at once (the keyboard's Send is known to the field, and right). (d), (e) and (f) have one cause: an event carries the whole text, made on what the host last knew. **What would end (e):**
+   the guest runtime holds a text event until the next frame when a handler has changed state since the last one (guest code only, no wire change, so possible after the freeze; written down in KNOWN_BUGS U87, not
+   built). An event that says which guest text it was made on, rebased by the guest's wrapper before the handler runs (one more argument, a wire change that can be appended later), would end (d) and most of (f), but not (e): the
+   wrapper cannot see a clear that was never drawn.
 
 ### 45.3 The form grammar is named in the lock, with a version (built)
 
