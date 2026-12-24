@@ -169,7 +169,8 @@ internal class TextFieldMachine(
 
   /** The guest has answered everything, and something is kept that rule 10 forgets. */
   val forgets: Boolean
-    get() = answered >= sent && (actions.isNotEmpty() || (guest.text.isEmpty() && !events[answered]?.text.isNullOrEmpty()))
+    get() = answered >= sent && suspect == null &&
+      (actions.isNotEmpty() || (guest.text.isEmpty() && !events[answered]?.text.isNullOrEmpty()))
 
   /** An answer has waited long enough: [settle] adopts it when the field is drawn next. */
   val due: Boolean get() = suspect?.wait?.over == true
@@ -235,7 +236,8 @@ internal class TextFieldMachine(
     suspect = null
     // It kept its text far longer than a late one does: it draws at once, and refuses.
     if (refused.size > 1 && !late) prompt = true
-    if (retry(s.doc)) return
+    // Empty after a Send: what it refused before that is sent away with the rest.
+    if (!(s.doc.text.isEmpty() && answered in actions) && retry(s.doc)) return
     adopt(s.value, s.doc, s.event) { false }
   }
 
@@ -297,21 +299,22 @@ internal class TextFieldMachine(
     // The very text it had not drawn when it answered that event: no rule makes that either. (A set one it had, and the user typed onto it.)
     val caughtUp = older && g.text != guest.text && before?.same(g) == true &&
       (lagging || (!own && guest.text.isNotEmpty() && guest.ids.none { it in before }))
-    // Empty for an event sent after a Send: one that draws at once would show what the user typed since.
-    val clearedLate = moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() &&
-      count !in actions && actions.any { it in answered until count }
+    // Empty for an event sent after a Send of what it had drawn: one that draws at once would show what the user typed since.
+    val clearedLate = !prompt && moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() && count !in actions &&
+      actions.any { it in answered + 1 until count || (it == answered && !lagging) }
     if (overtaken || held || foreign || caughtUp || clearedLate) late = true
     // An empty text shows nothing: it may be the Send's before the user's deletion.
     if (moved && own && !older && g.text.isNotEmpty()) late = false
     if (late) {
       prompt = false
     } else if (!prompt && moved) {
-      // It drew characters that only this event brought: it draws its state with the answer.
-      prompt = g.ids.any { it in event && it !in guest && events.none { e -> e.key in answered until count && it in e.value } }
+      // It drew characters that only this event brought, and no earlier one has such letters: it draws its state with the answer.
+      prompt = g.ids.any { it in event && it !in guest } && events.none { it.key in answered until count && holds(it.value.text, g.text) }
     }
     val settled = count >= sent && !merged
     // The guest's earlier text was adopted for want of a newer one, and the last event's has come after all: that is its value (rule 3).
-    val landed = settled && overtaken && doubt == null && g.ids.all { it in guest || it in adoptedAway }
+    val landed = settled && overtaken && doubt == null &&
+      (guest.ids.any { it in event } || (lagging && g.ids.all { it in guest || it in adoptedAway }))
     // What a late guest draws is its state before the event: a key pressed right after that has not been handled then.
     val actionAt = if (moved) actions.lastOrNull { it in answered until count || (it == count && !late) } ?: actions.lastOrNull { it == count } else null
     val sentAway = actionAt != null && !late && actionAt > answered && g.text.isEmpty()
@@ -341,7 +344,7 @@ internal class TextFieldMachine(
     if (merged && shownIds.contentEquals(last.ids)) merged = false
     if (count >= sent && (!merged || (!late && shown.text == g.text))) {
       val oldText = g.text != shown.text && !sentAll && (behind || (late && moved && !own))
-      val oldSelection = values && moved && echo && value != agreed && (late || older)
+      val oldSelection = values && moved && echo && value != agreed && (late || older || value == guestValue)
       if (oldText || oldSelection) {
         val ms = when {
           // Offering the good characters again (rule 11) writes over the state of a guest that is only late: each gets one step more time.
@@ -452,7 +455,8 @@ internal class TextFieldMachine(
 
   private fun doubt(g: Doc, event: Doc): Doubt {
     val removed = event - g
-    return Doubt(removed, removed.filterTo(HashSet()) { it in guest }, g, event.ids.none { it in g }, g - event)
+    val own = (g - event).filterTo(HashSet()) { events[answered]?.contains(it) != true }
+    return Doubt(removed, removed.filterTo(HashSet()) { it in guest }, g, event.ids.none { it in g }, own)
   }
 
   private fun strange(g: Doc, event: Doc) = event.ids.none { it in g } && guest.ids.none { it in g }
@@ -626,6 +630,10 @@ internal class TextFieldMachine(
       val id = guest.ids[base]
       if (ids[i] == NONE && (id !in event || (!moved && shared == 0))) ids[i] = id
     }
+    // What the rule of a late guest made of the event before.
+    if (moved) {
+      events[answered]?.let { e -> align(e.text, text) { base, i -> if (ids[i] == NONE && e.ids[base] !in event) ids[i] = e.ids[base] } }
+    }
     for (i in ids.indices) if (ids[i] == NONE) ids[i] = nextId++
     return Doc(value, ids)
   }
@@ -649,6 +657,13 @@ internal class TextFieldMachine(
     /** What one frame counts at most: longer, and the app was paused, or its device too busy for the guest to have drawn. */
     const val LONGEST_FRAME_MS = 50L
   }
+}
+
+/** All letters of [part] are in [text], in their order. */
+private fun holds(text: String, part: String): Boolean {
+  var i = 0
+  for (c in text) if (i < part.length && part[i].equals(c, ignoreCase = true)) i++
+  return i == part.length
 }
 
 /** Longer changed parts than this (the product of both lengths) are not aligned inside. */

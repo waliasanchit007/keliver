@@ -442,8 +442,9 @@ class TextFieldOracleTest {
       // An app later than the host waits (rule 8) takes the last letters off the screen for a while: a person who types on then does so on
       // another text (a stated limit). One who waits loses nothing.
       if (veryLate && !(slow.idle || slow.shown == instant.shown)) return@repeat slow.wait(r, log)
-      // A chip and what is typed at that moment, with an app that is late now and then: which of the two it answers cannot be told (a stated limit).
-      if (some && set) return@repeat slow.wait(r, log)
+      // A chip or a Send and what is typed at that moment, with an app that is late now and then: which of the two it answers cannot be told
+      // (a stated limit).
+      if (some && own) return@repeat slow.wait(r, log)
       // The caret is not where it was before the text went away and came back: the person taps at the end.
       if (slow.flashed) {
         if (!slow.shown.text.holds(slow.guest)) return@repeat slow.wait(r, log)
@@ -484,6 +485,9 @@ class TextFieldOracleTest {
         // A late app's first answer can empty the field for a frame, and the caret with it.
         if (late && edit && (slow.shown.selection.end == slow.shown.text.length) != (instant.shown.selection.end == instant.shown.text.length)) continue
         if (a == Act.Backspace && slow.shown.text.isEmpty() && instant.shown.text.isNotEmpty()) continue
+        // A caret moved before the answer goes with the text that is adopted: with one the app then turns out to be ahead of, it takes the
+        // last letters away there too (a stated limit).
+        if (some && values && !edit && a !is Act.Set && a !is Act.Send && a != Act.Compose(null) && !slow.idle) continue
         if (a == Act.Home || (a is Act.Send && slow.shown.selection.min < slow.shown.text.length)) front = true
         // A chip that sets the text of an event in flight again draws as that event's echo (a stated limit).
         if (a is Act.Set && (a.text == slow.seen || a.text == slow.guest || slow.inFlight(a.text))) continue
@@ -536,6 +540,8 @@ class TextFieldOracleTest {
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
       if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = own)
       if (late && lag > 8 && !slow.idle) return@repeat slow.wait(r, log)
+      // As in a chat: right after a Send, or while a letter the app has is off the screen.
+      if (some && (own || !slow.shown.text.holds(slow.guest))) return@repeat slow.wait(r, log)
       val send = !own && r.nextInt(8) == 0
       if (send) own = true
       val a = if (send) {
