@@ -29,8 +29,6 @@ import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
-import platform.Foundation.NSURL
-import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.timeIntervalSince1970
 import platform.Security.SecRandomCopyBytes
@@ -66,8 +64,7 @@ internal fun iosFrameDirectory(): Path {
     .firstOrNull() as? String ?: error("no Caches directory")
   val directory = caches.toPath() / "keliver-frames"
   FileSystem.SYSTEM.createDirectories(directory)
-  NSURL.fileURLWithPath(directory.toString())
-    .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+  excludeFromBackup(directory)
   return directory
 }
 

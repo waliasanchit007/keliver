@@ -53,4 +53,37 @@ class IosHostSourceTest {
     assertEquals(emptyList(), calls.filterNot { "NSRunLoop.mainRunLoop" in it.second && "NSRunLoopCommonModes" in it.second })
     assertEquals(emptyList(), sources.filter { "currentRunLoop.currentMode" in it.value }.keys.toList())
   }
+
+  private fun template(path: String): String = sources.getValue(File("../scripts/templates", path).path)
+  private val iosHost get() = template("ios-host/src/iosMain/kotlin/MainViewController.kt")
+  private val androidHost get() = template("production-host/src/main/kotlin/KeliverHost.kt")
+
+  /**
+   * Both hosts: "not loaded" (offline, with no bundle on the phone) is tried again as "no bundle" is: by Try again, by a screen
+   * that opens or comes back to the front, and on iOS by the app's return. Without it the screen stayed dead until a restart.
+   */
+  @Test
+  fun bothHostsTryAgainAfterABundleThatDidNotLoad() {
+    val androidScreen = template("production-host/src/main/kotlin/KeliverScreen.kt")
+    for (host in listOf(iosHost, androidHost)) {
+      assertTrue("""val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"""" in host)
+      assertTrue(Regex("""\?\.canTryAgain == true\) start\(\)""").containsMatchIn(host), "a screen back in front does not try again")
+      assertTrue("tryNotLoadedAgain()" in function(host, "fun start()"), "start() does nothing after \"not loaded\"")
+    }
+    assertTrue("if (s.canTryAgain) ({ Keliver.start() })" in iosHost, "iOS: no Try again")
+    assertTrue("if (state.canTryAgain) ({ host.start() })" in androidScreen, "Android: no Try again")
+    assertTrue("tryAgainOnReturn.watch()" in function(iosHost, "fun codeLoadFailed("), "iOS: the app's return does not try again")
+  }
+
+  /** The text of the function that starts with [signature], up to the brace that closes it. */
+  private fun function(source: String, signature: String): String {
+    val at = source.indexOf(signature)
+    assertTrue(at >= 0, "no $signature")
+    var depth = 0
+    for (i in source.indexOf('{', at) until source.length) {
+      if (source[i] == '{') depth++
+      if (source[i] == '}' && --depth == 0) return source.substring(at, i + 1)
+    }
+    error("$signature is not closed")
+  }
 }

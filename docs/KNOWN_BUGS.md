@@ -3589,6 +3589,9 @@ invariant (cache is under `Library/Caches`, not the sandbox root) rather than th
 itself. **Consumers** that shipped the `cacheName = "Library/Caches/<name>"` workaround
 must revert to a plain `cacheName` when adopting this build, or the platform's new
 `Library/Caches` prefix will double into a non-writable path.
+**Since 0.5.0** the directory is `<sandbox>/Library/Application Support/<name>`, excluded from backup: iOS may delete
+`Library/Caches` while the app is not running, and an app opened offline then had no bundle. An existing cache is moved
+there once, when the host first makes its cache.
 
 Original report retained below for context.
 

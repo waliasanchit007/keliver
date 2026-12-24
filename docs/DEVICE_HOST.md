@@ -241,7 +241,7 @@ origin:
 |---|---|
 | answers | the newest compatible bundle, from the network; once it loads, Zipline pins it in its cache |
 | fails, and a bundle loaded before | the bundle pinned in Zipline's cache — the last one that loaded from the network — with its manifest verified again against the key; it stays in use until the process restarts |
-| fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again (Android: so does a Keliver screen that comes back to the front, and the default screen's Try again) |
+| fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again, and so does a Keliver screen that comes back to the front, and the default screen's Try again |
 
 With nothing loaded before and no kept crash-rollback bundle to start from, a lookup request whose
 connection STALLED or BROKE (a connect or read timeout, a connection refused or closed before a
@@ -302,9 +302,12 @@ the host **falls back to the last good bundle**: the one pinned in Zipline's
 cache, which it restarts from exactly as in the second row above (the floor
 holds, and the manifest is verified against the key again). Only when no
 bundle has loaded before for this key and server, or the cached one fails too,
-does it show "Bundle did not load". The next update check then looks up and
-loads again in the same process (both hosts, from tools 0.3.16; before
-it, only a process restart did):
+does it show "Bundle did not load". The host then looks up and loads again in
+the same process (both hosts; the first three from the release after tools
+0.3.18, the others from 0.3.16):
+- the default screen's **Try again** button, or the app's own call to `start()`;
+- a Keliver screen that opens later, or comes back to the front;
+- on iOS, also the app's return to the front;
 - a live-update event (a debug build);
 - a return to the foreground with `on-resume` or `live` updates, at least
   30 s after the last lookup, the failed start's included (on Android, an
@@ -319,8 +322,7 @@ bundle that failed (the same manifest and sha256), and that bundle cannot
 load whatever the link does (it is below the floor, or its signature did not
 verify), it is not fetched again. A sha256 mismatch is fetched again: it can
 be a stale CDN copy that refreshes.
-With `next-launch` updates and no call of its own, the app still needs a
-restart. With a static server, the failures include:
+With a static server, the failures include:
 - an index entry whose `manifestSha256` isn't the manifest served (a `v<N>/`
   overwritten, or a stale CDN copy);
 - a `v<N>/` that isn't there yet because the index was uploaded first;
@@ -1692,7 +1694,7 @@ for byte):
   outcome `screen-failed` when the code throws while it shows: Treehouse stops
   that code, so every screen showing it hears it (one report each), and so
   does every screen opened afterwards, until code loads again (an update);
-  `state` stays `Running`. After "no bundle", a
+  `state` stays `Running`. After "no bundle" or "not loaded", a
   screen composed later looks up again (`Loading` meanwhile), and so does a
   screen that comes back to the front (its lifecycle STARTED again) and the
   default `unavailable`'s Try again button. **`loading`**
@@ -1941,8 +1943,8 @@ your app is affected:
   front, and by the default screen's Try again);
 - a bundle that the lookup named but that then fails (another key's signature,
   a sha256 mismatch, a sequence below the floor): the cached last good bundle,
-  if one ran before (§2); otherwise "Bundle did not load", until the next
-  update check loads it (§2) or the process restarts.
+  if one ran before (§2); otherwise "Bundle did not load", tried again as
+  "No bundle" is, and by the next update check (§2).
 
 A running process keeps the bundle it loaded; a newer one is picked up on the
 next process start (§2, "Lifecycle").
