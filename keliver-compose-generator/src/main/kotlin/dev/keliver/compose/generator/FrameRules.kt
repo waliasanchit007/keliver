@@ -349,6 +349,10 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
       "androidx.compose.foundation.text.input.TextFieldLineLimits",
       "androidx.compose.foundation.text.KeyboardActions",
       "androidx.compose.foundation.text.input.KeyboardActionHandler",
+      // A window's rules (booleans) and a popup's offset (two numbers). The windows themselves are never replayed.
+      "androidx.compose.ui.window.DialogProperties",
+      "androidx.compose.ui.window.PopupProperties",
+      "androidx.compose.ui.unit.IntOffset",
     )
 
     const val TOGGLEABLE_STATE = "androidx.compose.ui.state.ToggleableState"

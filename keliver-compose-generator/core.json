@@ -229,7 +229,10 @@
     "androidx.compose.foundation.layout.captionBarPadding()",
     "androidx.compose.foundation.layout.waterfallPadding()",
     "androidx.compose.foundation.layout.systemGesturesPadding()",
-    "androidx.compose.foundation.layout.mandatorySystemGesturesPadding()"
+    "androidx.compose.foundation.layout.mandatorySystemGesturesPadding()",
+    "androidx.compose.ui.window.Dialog(onDismissRequest,properties,content)",
+    "androidx.compose.ui.window.Popup(alignment,offset,onDismissRequest,properties,content)",
+    "androidx.compose.ui.window.Popup(popupPositionProvider,onDismissRequest,properties,content)"
   ],
   "animated": [
     "androidx.compose.ui.draw.alpha(alpha)",
@@ -695,6 +698,9 @@
       {"spec": "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)", "param": "value", "why": "live text input (NF5 decision 14): the typed text is never stored; a replayed field draws empty and never takes focus"}
     ],
     "exceptions": [
+      {"spec": "androidx.compose.ui.window.Dialog(onDismissRequest,properties,content)", "notReplayable": true, "why": "a dialog opens its own window, which a frame's inert container cannot cover: never replayed"},
+      {"spec": "androidx.compose.ui.window.Popup(alignment,offset,onDismissRequest,properties,content)", "notReplayable": true, "why": "a popup opens its own window: never replayed"},
+      {"spec": "androidx.compose.ui.window.Popup(popupPositionProvider,onDismissRequest,properties,content)", "notReplayable": true, "why": "a popup opens its own window: never replayed"},
       {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing indicator is a spinner that restarts at the replay and waits for data the frame does not hold"},
       {"spec": "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)", "param": "isRefreshing", "rule": "BlocksFrameWhenTrue", "why": "a refreshing box draws a spinner that restarts at the replay and waits for data the frame does not hold"},
       {"param": "maxLines", "rule": "NotData", "why": "a line limit: layout"},
