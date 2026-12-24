@@ -10,8 +10,9 @@
 #   parked              the entry had been popped and was kept (n_atTap 3): a rebind, not a fresh preparation
 #   landed              the tap came while the preparation was half done (n_atTap 1): the open was composed inline
 #   inline-none         nothing was prepared (n_atTap 0)
-#   inline-tooslow      nothing usable was prepared and the production rule had marked the kind too slow (one call over 200 ms)
-#   dropped             the entry was kept (n_atTap 3) but its content had not been told of the back yet: the tap dropped it (inline)
+#   inline-tooslow      nothing usable was prepared and the production rule had marked the kind too slow (n_tooSlowMarked; a slow call
+#                       that marked nothing is not this word, it is counted in the SLOW lines)
+#   dropped             the entry was kept (n_atTap 3) and the tap dropped it, so the detail was composed inline (a fault: see RETAP)
 #   plain               an arm with no kinds (nat, ret) or a back or a reload
 # A row takes only its OWN word (fprep: prepared, frev and revi: revealed, rev and prep: parked, B-3: landed); the others are
 # counted and shown per arm, never mixed in. A row whose own opens are fewer than half of its arm is NOT MEASURED.
@@ -144,10 +145,10 @@ function ownof(a) {
   if (a == "rev" || a == "prep") return "parked"
   return "plain"
 }
-function howof(a, at, ts, live, landed) {
+function howof(a, at, marked, live, landed) {
   if (!karm(a)) return "plain"
   if (at == "-") return "unknown"
-  if (ts + 0 > 0 && at < 2) return "inline-tooslow"
+  if (marked && at < 2) return "inline-tooslow"
   # The finger met a preparation (the host: a call in flight at the DOWN or the UP, the container s notPrepared skip over an entry
   # that existed at the click, or an entry half done at the click). Judged first: the guest handles the click AFTER the call, so by
   # the click the entry reads complete (at 2) and the container, which had not got it yet, did not reveal: that is a landing.
@@ -224,11 +225,20 @@ BEGIN {
   }
   if (step == "back") pops[k]++
   at = num(line, "n_atTap"); ts = num(line, "n_tooSlow"); live = num(line, "n_hLive"); lnd = num(line, "n_landed")
-  how = isopen(step) ? howof(arm, at, ts, live, lnd) : "plain"
-  # A kept entry whose content was not told of the back yet when the tap came: the tap dropped it and composed the detail inline. On
-  # the re-tap a kept entry that was NOT dropped was bound: `parked`, whatever the container skipped (it is the row s own question).
-  if (at == 3 && num(line, "n_landedInPrep") == 1) how = "dropped"
+  # Whether the product MARKED the kind too slow, as the guest was told. A build before n_tooSlowMarked says only that a call was slow:
+  # the mark is then read from the open itself (inline after a slow call), which a dropped entry looks like too.
+  mk = num(line, "n_tooSlowMarked")
+  marked = (mk != "-") ? (mk > 0) : (ts != "-" && ts > 0 && at < 2)
+  how = isopen(step) ? howof(arm, at, marked, live, lnd) : "plain"
+  # Whether the tap bound the entry the guest had (n_bound); a build that does not say it: complete or kept at the tap, and not dropped.
+  bd = num(line, "n_bound")
+  if (bd == "-") bd = (at != "-" && at >= 2 && num(line, "n_landedInPrep") != 1) ? 1 : 0
+  # A kept entry that the tap dropped, and composed the detail inline. On the re-tap a kept entry that was bound is `parked`,
+  # whatever the container skipped (it is the row s own question).
+  if (at == 3 && !bd) how = "dropped"
   else if (step == "open-re" && at == 3) how = "parked"
+  # The verdict of the stage retap (RETAP below): the re-taps of ALL laps, so a drop in the warm-up counts, and the opens after it.
+  if (stage == "retap" && karm(arm) && (step == "open-re" || (step == "open" && i > warm))) { rtaps[k]++; rbound[k] += bd }
   # A back is of two kinds, by what the open before it was: one that bound the entry (it is parked now) or one that did not.
   atb = (step == "back") ? num(line, "n_atTapBack") : "-"
   kept = (atb == 2 || atb == 3)
@@ -292,12 +302,18 @@ BEGIN {
     }
   }
   # The calls over twice the limit seen in a launch so far (an open reports the calls since the last tap): how many slow calls the
-  # production rule needed before it marked the kind is READ here, not assumed (the rule is the product s and is being changed: one
-  # slow call marked a whole launch inline in the second dry run, 296 ms on a busy Mac).
+  # production rule needed before it marked the kind is READ here, not assumed (one marked it in the second dry run, two do now).
   if (karm(arm) && isopen(step)) {
-    for (cc = 0; cc < 8; cc++) { v = num(line, "n_pcm" cc); if (v != "-" && v > 2 * budget) slowseen[k, Lid]++ }
+    for (cc = 0; cc < 8; cc++) {
+      v = num(line, "n_pcm" cc)
+      if (v != "-" && v > 2 * budget) {
+        slowseen[k, Lid]++; slowcalls[k]++
+        if (slowseen[k, Lid] == 1) slowlaunches[k]++
+        if (slowcalls[k] <= 12) slowtxt[k] = slowtxt[k] " " i ":" v
+      }
+    }
   }
-  if (karm(arm) && isopen(step) && ts != "-" && ts > 0) {
+  if (karm(arm) && isopen(step) && marked) {
     if (!((k, Lid) in tsL)) {
       tsL[k, Lid] = 1; tsn[k]++; if (!(k in tsfirst) || i < tsfirst[k]) tsfirst[k] = i
       sc = slowseen[k, Lid] + 0
@@ -561,7 +577,9 @@ END {
       printf "AFTER  %s %-4s: the guest after the back s own frame (%s ms): longest frame p50 %s ms (launch medians %s), all of them %s ms, the last frame of 8 ms or more ends %s ms after the UP (%d of %d backs have one; %d launches)   reported\n", sz, arm, fmt(own), fmt(mx), alm, fmt(sm), fmt(en), ln_, aop, an
     }
   }
-  # RETAP: a row tapped as soon as the back drew the list (stage retap, bench sysretap). Reported: what a user who is that quick gets.
+  # RETAP: a row tapped as soon as the back drew the list (stage retap, bench sysretap). The times are reported: what a user who is that
+  # quick gets. One line is JUDGED: every re-tap and every open after the warm-up binds the kept entry. #589 first dropped it at every
+  # quick tap; the first drop came in the warm-up laps, so the table said only `inline-none` and nothing failed.
   for (z = 1; z <= 2; z++) {
     s = (z == 1) ? "s" : "h"; sz = (z == 1) ? "simple" : "heavy"
     kr = ky("retap", "ret", s, "", "open-re")
@@ -572,6 +590,9 @@ END {
       kk = ky("retap", arm, s, "", "open-re"); ko = ky("retap", arm, s, "", "open")
       am_ = med(nmx(kk, "all", "dEnd")); an = S_n; aop = S_opens; alm = lmlist(S_n)
       if (an == 0) { printf "RETAP  %s %-4s: NOT MEASURED (the arm has no re-tap)\n", sz, arm; continue }
+      vv = (rbound[kk] == rtaps[kk] && rbound[ko] == rtaps[ko]) ? "MET" : "MISSED"
+      printf "RETAP  %s %-4s: the kept entry was bound on %d of %d re-taps and on %d of %d opens after warm-up   %s\n", sz, arm, rbound[kk], rtaps[kk], rbound[ko], rtaps[ko], vv
+      if (vv == "MISSED") printf "!! RETAP %s %s: MISSED. A person who browses quickly gets the detail composed at the tap instead of the kept one%s\n", sz, arm, (tsn[ko] + tsn[kk] > 0) ? " (the kind was marked too slow in this stage: see TOOSLOW)" : ""
       aclick = med(nmx(kk, "all", "click")); kbm = med(nmx(kk, "parked", "dEnd")); dbm = med(nmx(kk, "dropped", "dEnd")); obm = med(nmx(ko, "parked", "dEnd"))
       printf "RETAP  %s %-4s: tap to data drawn, frame end, %s ms (launch medians %s; %d taps, %d launches); minus retainhost s re-tap (%s ms) %s ms   reported\n", sz, arm, fmt(am_), alm, aop, an, fmt(bm), fmt(am_ - bm)
       printf "         the kept entry was bound on %d of %d taps (%s ms; an ordinary tap later on: %s ms), dropped at the tap on %d (%s ms); the tap waited %s ms for the guest, retainhost s %s ms\n", wc[kk, "parked"] + 0, wtot[kk], fmt(kbm), fmt(obm), wc[kk, "dropped"] + 0, fmt(dbm), fmt(aclick), fmt(bclick)
@@ -627,10 +648,18 @@ END {
       printf "100ms  heavy: every window s longest frame, %d of them, the 12 largest (ms): %s\n", heavyN[sz], s2
     }
   }
+  # The slow calls, apart from what the rule made of them: one alone marks nothing (the garbage collector runs in one preparation of a
+  # dozen on the A12, at the same open of every launch).
+  for (q = 1; q <= nk; q++) {
+    k = korder[q]
+    if (slowcalls[k] + 0 == 0) continue
+    ex = kextras[k]; sub(/^--ei /, "", ex); if (ex == "") ex = "-"
+    printf "SLOW   %s %s %s %s: %d call(s) over %d ms in %d of %d launches (open:ms%s%s); the kind was marked too slow in %d\n", kstage[k], karm_[k], ksize[k], ex, slowcalls[k], 2 * budget, slowlaunches[k], klaunches[k], slowtxt[k], (slowcalls[k] > 12) ? " ..." : "", tsn[k] + 0
+  }
   # Kinds the production rule marked too slow, and what a user then gets.
   for (q = 1; q <= nk; q++) {
     k = korder[q]
-    if (!(k in tsn)) continue
+    if (tsn[k] + 0 == 0) continue
     ex = kextras[k]; sub(/^--ei /, "", ex); if (ex == "") ex = "-"
     nslow = (tsslowmin[k] == tsslowmax[k]) ? sprintf("%d", tsslowmin[k]) : sprintf("%d to %d", tsslowmin[k], tsslowmax[k])
     printf "TOOSLOW %s %s %s %s: in %d of %d launches the production rule marked the kind too slow, after %s slow call(s) (a call over twice the %s ms limit; the longest %s ms, first seen at open %s; the rule is the build s own, this is the number the launches show); from then on its opens are INLINE: %d opens (%s). A user then gets an ordinary open (the detail composed at the tap, no reveal) for the rest of the session. This is an answer, not a fault of the kit; a launch like this one measures NO reveal outcome (B-9 and B-10 say NOT MEASURED for it).\n", kstage[k], karm_[k], ksize[k], ex, tsn[k], klaunches[k], nslow, budget, fmt(tsms[k]), tsfirst[k], wc[k, "inline-tooslow"] + 0, mixtxt(k)

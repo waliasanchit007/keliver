@@ -111,16 +111,17 @@ production host's `KeliverRevealCounts`) and what the host saw of the finger (`n
 | `parked` | the entry had been popped and kept: a rebind, not a fresh preparation |
 | `landed` | **the finger met a preparation** (`n_landed` 1: a guest frame holding a preparation call was in flight at the DOWN or the UP, or the container skipped the reveal with `notPrepared` over an entry that existed at the click, or the entry was half done at the click). The guest handles the click AFTER its call, so it can read the entry complete (`n_atTap` 2) while the container, whose last batch had not been applied, did not reveal: that was the dry run's "prepared-noreveal 2 of 9" (section 4a) |
 | `inline-none` | nothing was prepared (also: "inline because nothing was prepared") |
-| `inline-tooslow` | nothing usable was prepared and the production rule had marked the kind too slow |
-| `dropped` | the entry was kept (`n_atTap` 3) but its content had not been told of the back yet: the tap dropped it (`n_landedInPrep` 1) and the detail was composed inline |
+| `inline-tooslow` | nothing usable was prepared and the production rule had **marked** the kind too slow (`n_tooSlowMarked`; a build that does not write it: inline after a slow call). A slow call that marked nothing is not this word: the `SLOW` lines count those |
+| `dropped` | the entry was kept (`n_atTap` 3) and the tap did not bind it (`n_bound` 0; older builds: `n_landedInPrep` 1): the detail was composed inline. Since 2026-12-24 only a leaked park does that; the `RETAP` verdict fails on it |
 | `plain` | an arm with no kinds, a back, a reload |
 
 A row takes only **its own** word (`fprep`: prepared; `frev`, `frevf`, `revi`: revealed; `rev`, `prep`: parked; B-3: landed); the others are
 counted per arm in the `OPENS` lines and never mixed in; an arm with fewer than half its opens of the row's word is NOT MEASURED, with the
-mix. **The heavy kind may be marked too slow by the production rule** (one call over twice the limit, 200 ms; B1 measured 260 to 272 ms on
-the A12): the output then has a `TOOSLOW` line: in how many launches, at which open, the call's milliseconds, how many opens were inline since,
+mix. **The heavy kind may be marked too slow by the production rule** (two preparations in a row with a call over twice the limit, 200 ms;
+430 and 500 ms on the A12): the output then has a `TOOSLOW` line: in how many launches, at which open, the call's milliseconds, how many opens were inline since,
 and what a user gets then (an ordinary inline open for the rest of the session, no reveal). That is an answer, not a fault of the kit, and
-B-2 and B-2r are then NOT MEASURED with the reason.
+B-2 and B-2r are then NOT MEASURED with the reason. A `SLOW` line lists every call over 200 ms by open, marked or not: on the A12 a simple
+kind has one, always at open 11 or 12, which is the garbage collector (`docs/nf5-b2/DESIGN.md`, Q6) and marks nothing.
 
 | Gate | Number printed | Limit |
 |---|---|---|
@@ -131,6 +132,7 @@ B-2 and B-2r are then NOT MEASURED with the reason.
 | B-4 | `prep` and `rev` back minus `ret` back, **through the system back key**, on the backs that PARK an entry only (`n_atTapBack` 2 or 3); the others are printed beside it, never pooled | 0 ms (`NOISE`) |
 | `AFTER` | the work a back moved out of its own frame: the longest guest frame after the back's own, their sum, and when the last long one ends; `ret` beside it | none (reported) |
 | `RETAP` | the quick re-tap's data drawn, minus `ret`'s quick re-tap; how many taps bound the kept entry and how many dropped it, with the ms of each and of an ordinary later tap; how long the tap waited for the guest | none (reported) |
+| `RETAP … the kept entry was bound on` | re-taps of **every** lap (warm-up included) and opens after the warm-up that bound the entry the guest had, of all of them | **all of them**: one fewer is MISSED, with a `!! RETAP` line |
 | B-6 | `fprepf` minus `fprep`, fresh prepared opens, reported | none |
 | B-9 | `n_parked` / pops over the script | 95% (`PARK`) |
 | B-10 | the container's own counts over the script: live, declined, timeouts, skipped notPrepared | no `revealTimeout`, no `cancelTimeout`, no decline (the script opens one kind); notPrepared reported |
@@ -251,7 +253,8 @@ A back and a reload have **no** destination and **no** first draw: the row has n
 
 What else each open reports (host side, one JSON line, ms from the UP unless `n_` or `…Us`): `click` (the guest's click), `n_hz10` (the display
 rate in tenths of Hz). **The guest's state at the click** (from keliver-nav's own `KeliverNavListener`): `n_atTap` (0 nothing, 1 half prepared, 2
-complete, 3 parked), `n_tooSlow` and `n_tooSlowMs` (calls over twice the limit, the last one's ms), `n_prepCalls`, `n_prepMaxMs`, `n_prepSumMs`,
+complete, 3 parked), `n_tooSlow` and `n_tooSlowMs` (calls over twice the limit, the last one's ms), `n_tooSlowMarked` (how
+often a kind was marked too slow for it), `n_bound` (1: the tap bound the entry that was there, 0: composed inline), `n_prepCalls`, `n_prepMaxMs`, `n_prepSumMs`,
 `n_prepOver100` (the calls since the last open, in whole milliseconds), `n_pcm0..7` (each call's ms), `n_parked`, `n_disposed`, `n_leaked`,
 `n_dropped` (cumulative), `n_landedInPrep`. A **back** of a kind arm carries `n_atTapBack`, the `n_atTap` of the open before
 it (B-4 is judged on 2 and 3: only a back after a bound open has an entry to park). **What the guest did after a back's own frame**
@@ -311,6 +314,17 @@ Its files are in `scripts/fixtures/nf5-b5-dryrun-2/` (the quick stage, the fetch
 | 2 | back and reload rows carried a first draw (the last open's, negative) | the probe kept the last open's time when the next step was a back | `DestinationProbe.disarm()` clears it on a back or reload; the existing `back rows carry a first draw` fault refuses the old output |
 | 3 | `prep rev` (no gate) landed 2 of 33 and 1 of 33 taps and cost 4 minutes | the arm has no gate, so the preparation is over before a finger lands | the arm is not run (B-3's no-gate row says NOT MEASURED, with the reason); the default is 70 launches |
 | 4 | one slow call (296 ms, a busy Mac) marked the heavy kind too slow and the whole `browse` launch opened inline | the product rule at the time was one slow call (the branch `fix/nav-two-strikes` changes it to two in a row) | the `TOOSLOW` line reports after how many slow calls the launches show; B-9 and B-10 say NOT MEASURED for such a launch |
+
+## 4c. The A12 run of #589 (2026-12-24, `retap back quick`) and what changed
+
+Two launches of its stage `retap` are in `scripts/fixtures/nf5-b5-a12-retap/` (`dropped.txt`: #589 as it was; `bound.txt`: the keliver-nav
+before it); the device-free check replays them. The numbers are in [`BIND_GAP.md`](BIND_GAP.md).
+
+| # | What it showed | Why | Fix and test |
+|---|---|---|---|
+| 1 | in `retap` no tap of 18 bound the kept entry, and no ordinary open either; the table said `inline-none` and **nothing failed** | the first quick re-tap dropped the entry, in the warm-up laps (not counted), and under the default gate a dropped kind is not prepared again | the product binds it (`KindQuickRetapTest`). The kit: the `RETAP` verdict, over all laps; MISSED on `dropped.txt`, MET on `bound.txt` |
+| 2 | `TOOSLOW quick fprep s … marked the kind too slow, after 1 slow call(s)`, and the same for `frev s` | the line read `n_tooSlow`, which counts slow CALLS. The kind was not marked: all its opens were prepared | `n_tooSlowMarked`; `TOOSLOW` only for a mark, `SLOW` for the calls |
+| 3 | the heavy opens of `retap` said `inline-tooslow` | the same: they were inline because of fault 1, after one slow call | the same |
 
 ## 5. The generated node functions (#558)
 

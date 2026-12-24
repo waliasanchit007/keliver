@@ -180,9 +180,12 @@ internal class KindCounts {
    */
   var state = NONE
 
-  /** Calls over twice the limit (the kind is then opened inline for the session: `prepareTooSlow`), and the last one's ms. */
+  /** Calls over twice the limit (`prepareTooSlow`), and the last one's ms. One alone changes nothing: see [marked]. */
   var tooSlow = 0L
   var tooSlowMs = 0L
+
+  /** How often a kind was marked too slow: from then on it is opened inline for the session. */
+  var marked = 0L
 
   /** [state] at the last open's click, which the back after it reports: whether that back has an entry to park. */
   var atLastTap = NONE
@@ -192,6 +195,7 @@ internal class KindCounts {
     marks.mark(seq, "n_atTap", state.toLong())
     marks.mark(seq, "n_tooSlow", tooSlow)
     marks.mark(seq, "n_tooSlowMs", tooSlowMs)
+    marks.mark(seq, "n_tooSlowMarked", marked)
     // The click binds a prepared or parked entry, or drops a partial one and composes inline: either way nothing waits any more.
     state = NONE
     marks.mark(seq, "n_prepCalls", calls)
@@ -271,6 +275,7 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
         override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) {
           counts.tooSlow++
           counts.tooSlowMs = millis
+          if (marked) counts.marked++
         }
 
         override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) {
@@ -314,7 +319,10 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
     if (mode.kinds) counts.takeCallsInto(marks, seq)
     frameMark(seq)
     nav.value += 1
+    val droppedBefore = counts.dropped
     controller.navigate(BenchRoute.Detail(item, nav.value))
+    // The tap bound the entry that was there: complete or kept, and not dropped on the way, for whatever reason (stage retap's verdict).
+    if (mode.kinds) marks.mark(seq, "n_bound", if (counts.atLastTap >= KindCounts.COMPLETE && counts.dropped == droppedBefore) 1 else 0)
   }
   val back: () -> Unit = {
     val seq = NAV_BASE + nav.value + 1
