@@ -1,0 +1,164 @@
+The 0.5 line's edits to KeliverHost.kt (NF5 A5: the cached first frame's calls into the host's own start; docs/DEVICE_HOST.md). Applied by
+scripts/keliver-line-edits.py to the template's shared file before substitution; the 0.4 line has no such file, so its host is unchanged.
+Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the scaffolder refuses.
+
+@@@FIND
+@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class)
+@@@WITH
+@file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.treehouse.KeliverFrameFoldApi::class)
+@@@END
+
+@@@FIND
+  private val sqlHost by lazy { AndroidSqlHost(this.context) }
+@@@WITH
+  private val sqlHost by lazy { AndroidSqlHost(this.context) }
+
+  /** NF5 A5: the cached first frame's store, made on first use and only while [HostFeatures.cachedFrames] is on (KeliverPlatformFrames.kt); null otherwise. */
+  private val frameStore by lazy { if (HostFeatures.cachedFrames) platformFrameStore(this.context) else null }
+@@@END
+
+@@@FIND
+    if (!started.compareAndSet(false, true)) return
+    // A retried start (after "no bundle") is loading again: a screen must not act on the old failure.
+@@@WITH
+    if (!started.compareAndSet(false, true)) return
+    // NF5 A5: nothing of an earlier start's cached-frame state (mode, lookup, loaded release) carries into this one.
+    KeliverCachedFrames.beginStart()
+    // A retried start (after "no bundle") is loading again: a screen must not act on the old failure.
+@@@END
+
+@@@FIND
+    // Read when each manifest arrives, not once here: a restart after a crash
+    // must see a floor raised since this host started.
+    val floor = { prefs.floor(floorNames) }
+@@@WITH
+    // NF5 A5 (a no-op while HostFeatures.cachedFrames is off): the cached first frame's store and wiring.
+    installCachedFrames(
+      frameStore, cacheName, hostEngine, { platformFrameConfiguration(context) },
+      { recordedFrameRelease(prefs.stringOrNull(lastGoodShaKey(cacheName)), prefs.longOrNull(lastGoodSequenceKey(cacheName)), prefs.stringOrNull(lastGoodModuleDigestKey(cacheName))) },
+      { screensShown > 0 }, { if (BuildConfig.DEBUG) Log.d(TAG, "cachedFrame: $it") },
+    )
+    // Read when each manifest arrives, not once here: a restart after a crash
+    // must see a floor raised since this host started.
+    val floor = { prefs.floor(floorNames) }
+@@@END
+
+@@@FIND
+    Log.i(TAG, choice.logLine(policy))
+    if (lastGood != null
+@@@WITH
+    Log.i(TAG, choice.logLine(policy))
+    // NF5 A5: the start table's decision, and whether crash rollback has a say (then never a frame).
+    KeliverCachedFrames.startChosen(
+      choice.mode.wireName, crashRollback = rollbackWhy != null,
+      // With the switch off the preferences are not read at all.
+      belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),
+    )
+    if (lastGood != null
+@@@END
+
+@@@FIND
+      val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
+@@@WITH
+      val (step, why) = afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)
+      // NF5 A5: what the lookup said, before the held app shows (the frame goes the moment it names another release).
+      when {
+        latest == null -> KeliverCachedFrames.lookupFailed()
+        step == ParallelStep.SHOW_CACHED -> KeliverCachedFrames.lookupConfirmed()
+        else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)
+      }
+@@@END
+
+@@@FIND
+      latest != null -> {
+        Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
+        reportSetAside(startStep, CRASH_TO_NEWER)
+@@@WITH
+      latest != null -> {
+        Log.d(TAG, "loading ${latest.manifestUrl} (${latest.source}); rollback floor ${floor()}")
+        // NF5 A5: network-first draws a frame only once the lookup names the frame's own manifest.
+        KeliverCachedFrames.lookupNamed(latest.manifestSha256)
+        reportSetAside(startStep, CRASH_TO_NEWER)
+@@@END
+
+@@@FIND
+        Log.d(TAG, "lookup failed; starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
+@@@WITH
+        Log.d(TAG, "lookup failed; starting from the cached bundle (last loaded from $lastGood); rollback floor ${floor()}")
+        KeliverCachedFrames.lookupFailed()
+@@@END
+
+@@@FIND
+  /**
+   * NF4: drops every prefetched response not taken yet (KeliverConfig.prefetch; HostPrefetch.kt).
+   * Call it when the user signs in, signs out or changes, so a screen never gets an answer fetched
+   * for another session. (A request other than a GET through HostHttp does the same by itself.)
+   * From any thread.
+   */
+  fun discardPrefetched() {
+@@@WITH
+  private val sessionLock = Any()
+
+  /**
+   * The signed-in account ([id]; null: signed out): call it at every start, and on every sign-in, sign-out and change of user. It
+   * replaces `discardPrefetched()` (NF5's decision 3): a change of account drops every prefetched response not taken yet
+   * (KeliverConfig.prefetch; HostPrefetch.kt), so a screen never gets an answer fetched for another session (a request other than a
+   * GET through HostHttp does the same by itself), and, while the cached first frame is on (HostFeatures.cachedFrames), deletes the
+   * frames of any other session before it returns. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until the
+   * cached first frame has been told, it draws and records nothing (fail closed). Call it before `start()`: a first call after
+   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest). From any thread.
+   */
+  fun session(id: String?) {
+    // KeliverCachedFrames.session (KeliverLine.kt) never throws; it says whether the prefetched responses go: on the first call too.
+    val drop = synchronized(sessionLock) { KeliverCachedFrames.session(id, frameStore) }
+    if (drop) prefetched?.discard("the session changed")
+  }
+
+  /**
+   * NF4: drops every prefetched response not taken yet (KeliverConfig.prefetch; HostPrefetch.kt).
+   * (A request other than a GET through HostHttp does the same by itself.) From any thread.
+   */
+  @Deprecated(
+    "Call session(id) at every start and on every sign-in, sign-out or change of user: it drops the prefetched responses, and the cached first frames, of another session. " +
+      "This call drops the prefetched responses only, and never opens the cached first frame's store.",
+  ) // No replacement hint: `id` does not exist at a call site of this function (the message names what to call).
+  fun discardPrefetched() {
+@@@END
+
+@@@FIND
+          if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
+@@@WITH
+          if (!written) Log.w(TAG, "the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
+          // NF5 A5: the release this app loaded, as codeLoadSuccess saw it (the frame is filed under it, and compared with the cached one).
+          KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)
+@@@END
+
+@@@FIND
+      manifestUrl?.let { onLoaded(it, release) }
+      sequence?.let(onSequence)
+    }
+@@@WITH
+      manifestUrl?.let { onLoaded(it, release) }
+      sequence?.let(onSequence)
+      // NF5 A5: a load from the cache reports no URL (nothing recorded): its identity is the record's sha256 with this manifest's own sequence and digest.
+      if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)
+    }
+@@@END
+
+@@@FIND
+    if (fence.live) onFailed(exception.message ?: exception::class.simpleName ?: "unknown error", count)
+@@@WITH
+    if (fence.live) {
+      KeliverCachedFrames.loadFailed() // NF5 A5: a cached first frame goes
+      onFailed(exception.message ?: exception::class.simpleName ?: "unknown error", count)
+    }
+@@@END
+
+@@@FIND
+    fence.run { onUncaught(count(CrashKind.EXCEPTION)) }
+@@@WITH
+    fence.run {
+      KeliverCachedFrames.loadFailed() // NF5 A5: a cached first frame goes
+      onUncaught(count(CrashKind.EXCEPTION))
+    }
+@@@END

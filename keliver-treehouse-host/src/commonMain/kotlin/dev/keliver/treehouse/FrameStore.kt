@@ -121,7 +121,8 @@ public sealed interface FrameWrite {
  *
  * **Clearing.** [session] (synchronously, before it returns: every frame of every `cacheName`),
  * [setOff], [clear], [clearRoute], [clearAll], [variantChanged] (the old variant's frames), and a
- * changed [hostBuild] (the first call after an app update deletes every frame).
+ * changed [hostBuild] (the first call after an app update deletes every frame). A process's first
+ * [session] also deletes any frame file of another session that is left.
  */
 @KeliverFrameFoldApi
 public class FrameStore(
@@ -139,6 +140,8 @@ public class FrameStore(
   @Volatile private var state = State(session = null, generation = 0)
 
   @Volatile private var started = false
+
+  @Volatile private var swept = false
 
   @Volatile private var installKey: ByteString? = null
 
@@ -187,6 +190,12 @@ public class FrameStore(
   private fun setSession(value: String) {
     if (!ensureStarted()) return closeAfterFailure()
     val recorded = readText(sessionPath)
+    // A process's first session: a file of another session can be left over, by a process killed between a write's rename and the
+    // deletion that follows it (a different recorded session deletes everything below).
+    if (!swept) {
+      swept = true
+      if (recorded == value) deleteFramesOfOtherSessions(value)
+    }
     // The same session again: keep the generation, so a write in flight is not deleted after its rename.
     if (recorded == value && state.session == value) return
     if (recorded != value) {
@@ -234,8 +243,14 @@ public class FrameStore(
     snapshot: SnapshotChangeList,
     content: FrameFoldContent,
     maxAgeMillis: Long,
+    /**
+     * Asked right before the file is renamed into place and again right after: false (the app's session moved on since the frame was
+     * taken) writes nothing, or deletes what was just renamed, so a frame queued under one user never stays for another.
+     */
+    sessionCurrent: () -> Boolean = { true },
   ): FrameWrite {
     val before = state
+    if (!sessionCurrent()) return FrameWrite.Rejected(FrameReject.SessionChanged)
     val session = openSession(cacheName) ?: return FrameWrite.Rejected(FrameReject.Closed)
     val path = framePath(cacheName, key.route, key.configuration, key.variant, session)
     var temporary: Path? = null
@@ -262,11 +277,13 @@ public class FrameStore(
       temporary = tmp
       fileSystem.write(tmp) { write(bytes) }
       fileSystem.openReadWrite(tmp).use { it.flush() }
+      if (!sessionCurrent()) return FrameWrite.Rejected(FrameReject.SessionChanged)
       fileSystem.atomicMove(tmp, path)
       temporary = null
-      // A session change while this was in flight: the frame belongs to a session that is gone (2.9).
+      // A session change while this was in flight: the frame belongs to a session that is gone (2.9). The host raises its session
+      // counter before it asks this store to follow, so a counter still unchanged here means the store's deletion comes after the rename.
       val after = state
-      if (after.generation != before.generation || after.session != session || readText(sessionPath) != session) {
+      if (!sessionCurrent() || after.generation != before.generation || after.session != session || readText(sessionPath) != session) {
         delete(path)
         return FrameWrite.Rejected(FrameReject.SessionChanged)
       }
@@ -465,6 +482,20 @@ public class FrameStore(
     } ?: return
     for (entry in entries) {
       if (fileSystem.metadataOrNull(entry)?.isDirectory == true) deleteFrames(entry)
+    }
+  }
+
+  private fun deleteFramesOfOtherSessions(session: String) {
+    val entries = try {
+      fileSystem.listOrNull(directory)
+    } catch (_: Exception) {
+      null
+    } ?: return
+    for (entry in entries) {
+      if (fileSystem.metadataOrNull(entry)?.isDirectory != true) continue
+      forEachFrame(entry) { path, header ->
+        if (header == null || header.session != session) delete(path)
+      }
     }
   }
 
