@@ -219,6 +219,85 @@ class TextFieldOracleTest {
     check("12345", about = it)
   }
 
+  // The fourth review's cases.
+
+  /** A field in a chat grows with the text pasted into it, and reports its size before a late app has drawn anything. */
+  @Test fun aPastedTextInAFieldThatGrowsIsKeptByALateApp() {
+    for (event in listOf(Act.Field, Act.Next)) {
+      for (turns in 0..3) {
+        both(echo, late = true) {
+          act(Act.Type("wide world"))
+          repeat(turns) { turn() }
+          act(event)
+          drain()
+          check("wide world", about = "$event after $turns turns, $it")
+        }
+      }
+    }
+  }
+
+  @Test fun theLastLetterBeforeNextIsNotLostWithOneLateFrame() {
+    for (values in listOf(false, true)) {
+      for (lag in 1..7) {
+        var draws = Drawn.Now
+        with(DelayedRun(echo, values, late = true, lag = lag, draws = { draws })) {
+          type("hell")
+          drain()
+          draws = Drawn.Before
+          type("o")
+          act(Act.Next)
+          drain()
+          check("hello", about = "values=$values lag=$lag")
+        }
+      }
+    }
+  }
+
+  @Test fun charactersRefusedWithABadOneBeforeNextAreNotLost() = both(refuses) {
+    type("12")
+    drain()
+    type("a34")
+    act(Act.Next)
+    drain()
+    check("1234", about = it)
+  }
+
+  /** `text.value = it.uppercase()` over a `StateFlow`: no answer is ever what the user typed. */
+  @Test fun anUppercaseOverALateStateKeepsEveryLetter() {
+    for (values in listOf(false, true)) {
+      for (lag in 1..6) {
+        for (steps in 0..12) {
+          val log = mutableListOf<String>()
+          with(DelayedRun(upper, values, late = true, log = log, lag = lag)) {
+            type("ab")
+            repeat(steps) { if (it % 3 == 0) guestStep() else if (it % 3 == 1) hostStep() else frame() }
+            type("c")
+            drain()
+            check("ABC", about = "values=$values lag=$lag steps=$steps $log")
+          }
+        }
+      }
+    }
+  }
+
+  /** An app that drew at once so far, and then takes longer for two letters: a person who waits loses neither. */
+  @Test fun anAppThatIsLateForTheFirstTimeLosesNoLetterOfOneWhoWaits() {
+    for (values in listOf(false, true)) {
+      for (lag in 1..8) {
+        var draws = Drawn.Now
+        val log = mutableListOf<String>()
+        with(DelayedRun(echo, values, late = true, log = log, lag = lag, draws = { draws })) {
+          type("x")
+          drain()
+          draws = Drawn.Same
+          type("ab")
+          drain()
+          check("xab", about = "values=$values lag=$lag $log")
+        }
+      }
+    }
+  }
+
   // Random sessions. The seed is all that is needed to run one again.
 
   private val seeds = (0 until 5_000) + listOf(3_517_502, 10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
@@ -259,11 +338,47 @@ class TextFieldOracleTest {
     }
   }
 
-  private fun chat(seed: Int, r: Random, log: MutableList<String>, late: Boolean, sets: Boolean) {
+  /** An app that is late at some of its draws only: seldom, half of the time, or nearly always; now and then it leaves out what it had in between. */
+  private fun sometimes(seed: Int, r: Random): () -> Drawn {
+    val often = listOf(1, 4, 7)[seed / 3 % 3]
+    return { if (r.nextInt(8) >= often) Drawn.Now else if (r.nextInt(3) == 0) Drawn.Same else Drawn.Before }
+  }
+
+  /**
+   * What else a field does, or has done to it, at any moment: a key that changes no text, its size, the focus, a list scrolled away and back. With
+   * [stays] it does not leave: what the app does to a text still on its way finds no field to put right (a stated limit).
+   */
+  private fun DelayedRun.more(instant: InstantRun, r: Random, log: MutableList<String>, stays: Boolean) {
+    val a = when {
+      away -> Act.Return
+      r.nextInt(6) == 0 && !stays -> Act.Leave
+      else -> if (r.nextBoolean()) Act.Next else Act.Field
+    }
+    // The keyboard goes with the field.
+    if (a == Act.Return) return comeBack(instant, log)
+    for (x in if (a == Act.Leave) listOf(Act.Compose(null), a) else listOf(a)) {
+      log += "$x"
+      instant.person(x)
+      act(x)
+    }
+  }
+
+  // A person has to find the field again, and to tap into it: the app has answered by then.
+  private fun DelayedRun.comeBack(instant: InstantRun, log: MutableList<String>) {
+    log += "Return"
+    act(Act.Return)
+    drain()
+    log += "End"
+    act(Act.End)
+    instant.act(Act.Return)
+    instant.act(Act.End)
+  }
+
+  private fun chat(seed: Int, r: Random, log: MutableList<String>, late: Boolean, sets: Boolean, some: Boolean = false, more: Boolean = false) {
     val values = seed % 2 == 0
     val instant = InstantRun(echo, values)
     val lag = lag(seed)
-    val slow = DelayedRun(echo, values, late, log, lag)
+    val slow = DelayedRun(echo, values, late, log, lag, if (some) sometimes(seed, r) else ({ Drawn.Before }))
     val veryLate = late && lag > 8
     // From the app's own change until everything has settled: a second one then is the stated limit (f), and a move or a deletion made
     // on what only the slow screen still shows is another intent than on the instant one.
@@ -278,6 +393,7 @@ class TextFieldOracleTest {
       }
       if (!own) front = false
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
+      if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = own)
       // An app later than the host waits (rule 8) takes the last letters off the screen for a while: a person who types on then does so on
       // another text (a stated limit). One who waits loses nothing.
       if (veryLate && !(slow.idle || slow.shown == instant.shown)) return@repeat slow.wait(r, log)
@@ -319,17 +435,26 @@ class TextFieldOracleTest {
         if (a is Act.Set) set = true
         if (a is Act.Set || a is Act.Send) own = true
         log += "$a"
-        instant.act(a)
+        instant.person(a)
         slow.act(a)
       }
     }
-    slow.drain()
-    assertEquals(instant.shown.text, slow.shown.text, "shown")
-    assertEquals(instant.shown.text, slow.guest, "the app's value")
-    assertEquals(instant.messages, slow.messages, "sent")
+    slow.finish(instant)
     // Uncertain after a chip, and where the text itself was off the screen for a while (a selection cannot come back with it).
-    if (!sets && !veryLate) assertEquals(instant.shown.selection, slow.shown.selection, "the caret")
+    if (!sets && !veryLate) slow.sameCaret(instant)
   }
+
+  private fun DelayedRun.finish(instant: InstantRun) {
+    if (away) comeBack(instant, mutableListOf())
+    drain()
+    assertEquals(instant.shown.text, shown.text, "shown")
+    assertEquals(instant.shown.text, guest, "the app's value")
+    assertEquals(instant.messages, messages, "sent")
+  }
+
+  /** The caret is where Compose has it, or at the end where Compose took it off the end ([InstantRun.offTheEnd]: Keliver's own promise). */
+  private fun DelayedRun.sameCaret(instant: InstantRun) =
+    assertEquals(if (instant.offTheEnd) TextRange(shown.text.length) else instant.shown.selection, shown.selection, "the caret")
 
   @Test fun aChatEndsAsTheInstantOne() = sweep("chat") { seed, r, log -> chat(seed, r, log, late = false, sets = false) }
 
@@ -340,44 +465,81 @@ class TextFieldOracleTest {
   @Test fun chipsAndAnswersWithALateStateEndAsTheInstantOnes() = sweep("sets, late state") { seed, r, log -> chat(seed, r, log, late = true, sets = true) }
 
   /** An app with a rule, typed into at the end, with a Send now and then: as the instant one. */
-  @Test fun aRuleTypedIntoFastEndsAsTheInstantOne() = sweep("rules, typing and Send") { seed, r, log ->
+  @Test fun aRuleTypedIntoFastEndsAsTheInstantOne() = sweep("rules, typing and Send") { seed, r, log -> typing(seed, r, log, late = false) }
+
+  private fun typing(seed: Int, r: Random, log: MutableList<String>, late: Boolean, some: Boolean = false, more: Boolean = false) {
     val stateless = rules - refusing
     val app = stateless[seed / 2 % stateless.size]
     val values = seed % 2 == 0
     val instant = InstantRun(app, values)
-    val slow = DelayedRun(app, values, log = log)
-    log += "$app values=$values"
+    val lag = lag(seed)
+    val slow = DelayedRun(app, values, late, log, lag, if (some) sometimes(seed, r) else ({ Drawn.Before }))
+    log += "$app values=$values" + if (late) " late lag=$lag" else ""
     var own = false
     repeat(steps(seed)) {
       if (own && slow.idle) own = false
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
+      if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = own)
+      if (late && lag > 8 && !slow.idle) return@repeat slow.wait(r, log)
       val send = !own && r.nextInt(8) == 0
       if (send) own = true
-      val a = if (send) Act.Send(keyboard = !slow.drew || r.nextBoolean()) else Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
+      val a = if (send) {
+        Act.Send(keyboard = !slow.drew || (late && !slow.known) || r.nextBoolean())
+      } else {
+        Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
+      }
       log += "$a"
-      instant.act(a)
+      instant.person(a)
       slow.act(a)
     }
-    slow.drain()
-    assertEquals(instant.shown.text, slow.shown.text, "shown")
-    assertEquals(instant.shown.text, slow.guest, "the app's value")
-    assertEquals(instant.messages, slow.messages, "sent")
+    slow.finish(instant)
     assertEquals(TextRange(slow.shown.text.length), slow.shown.selection, "the caret")
   }
+
+  // The kinds the fourth review of #585 found missing.
+
+  @Test fun aChatWithEventsOfTheFieldEndsAsTheInstantOne() =
+    sweep("chat, field events") { seed, r, log -> chat(seed, r, log, late = false, sets = false, more = true) }
+
+  @Test fun aChatWithALateStateAndEventsOfTheFieldEndsAsTheInstantOne() =
+    sweep("chat, late state, field events") { seed, r, log -> chat(seed, r, log, late = true, sets = false, more = true) }
+
+  @Test fun aChatThatIsLateOnlySometimesEndsAsTheInstantOne() =
+    sweep("chat, sometimes late") { seed, r, log -> chat(seed, r, log, late = true, sets = false, some = true, more = true) }
+
+  @Test fun chipsAndAnswersThatAreLateOnlySometimesEndAsTheInstantOnes() =
+    sweep("sets, sometimes late") { seed, r, log -> chat(seed, r, log, late = true, sets = true, some = true) }
+
+  @Test fun aRuleWithEventsOfTheFieldEndsAsTheInstantOne() =
+    sweep("rules, field events") { seed, r, log -> typing(seed, r, log, late = false, more = true) }
+
+  @Test fun aRuleWithALateStateEndsAsTheInstantOne() = sweep("rules, late state") { seed, r, log -> typing(seed, r, log, late = true) }
+
+  @Test fun aRuleThatIsLateOnlySometimesEndsAsTheInstantOne() =
+    sweep("rules, sometimes late") { seed, r, log -> typing(seed, r, log, late = true, some = true, more = true) }
+
+  @Test fun aRefusingAppWithEventsOfTheFieldEndsAsTheInstantOne() =
+    sweep("refusing apps, field events") { seed, r, log -> refusing(seed, r, log, some = false, more = true) }
+
+  @Test fun aRefusingAppThatIsLateOnlySometimesEndsAsTheInstantOne() =
+    sweep("refusing apps, sometimes late") { seed, r, log -> refusing(seed, r, log, some = true, more = true) }
 
   /**
    * An app that refuses a whole value and keeps its old one, typed into at the end: the good characters typed after a refused one are not lost.
    * Send is pressed on a settled field only: the app sends what it has, and nothing tells it of the good characters it refused with a bad one.
    */
-  @Test fun aRefusingAppTypedIntoFastEndsAsTheInstantOne() = sweep("refusing apps") { seed, r, log ->
-    val app = refusing[seed / 2 % 2]
+  @Test fun aRefusingAppTypedIntoFastEndsAsTheInstantOne() = sweep("refusing apps") { seed, r, log -> refusing(seed, r, log, some = false, more = false) }
+
+  private fun refusing(seed: Int, r: Random, log: MutableList<String>, some: Boolean, more: Boolean) {
+    val app = if (some) (refusing + echo)[seed / 2 % 3] else refusing[seed / 2 % 2]
     val values = seed % 2 == 0
-    val late = seed / 4 % 3 == 0
+    val late = some || (!more && seed / 4 % 3 == 0)
     val instant = InstantRun(app, values)
-    val slow = DelayedRun(app, values, late, log, lag(seed))
+    val slow = DelayedRun(app, values, late, log, lag(seed), if (some) sometimes(seed, r) else ({ Drawn.Before }))
     log += "$app values=$values late=$late lag=${lag(seed)}"
     repeat(steps(seed)) {
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
+      if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = !slow.idle)
       // A late app's answer took a letter off the screen that it still holds: typed on, that is another text.
       if (!slow.shown.text.holds(instant.shown.text)) return@repeat slow.wait(r, log)
       val a = if (slow.idle && r.nextInt(3) == 0) {
@@ -386,14 +548,11 @@ class TextFieldOracleTest {
         Act.Type(listOf("1", "2", "3", "x", "y").random(r))
       }
       log += "$a"
-      instant.act(a)
+      instant.person(a)
       slow.act(a)
       if (a is Act.Send) slow.drain()
     }
-    slow.drain()
-    assertEquals(instant.shown.text, slow.shown.text, "shown")
-    assertEquals(instant.shown.text, slow.guest, "the app's value")
-    assertEquals(instant.messages, slow.messages, "sent")
+    slow.finish(instant)
     assertEquals(TextRange(slow.shown.text.length), slow.shown.selection, "the caret")
   }
 

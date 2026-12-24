@@ -39,6 +39,16 @@ internal sealed interface Act {
 
   /** The app sets the text: a quick-reply chip, or an answer that arrives. */
   data class Set(val text: String) : Act
+
+  /** A key of the keyboard that changes no text (Next, Done). */
+  data object Next : Act
+
+  /** An event of one of the field's modifiers: its size, the focus. */
+  data object Field : Act
+
+  /** The field is scrolled out of a lazy list, or back into it: the app's side of it stays. */
+  data object Leave : Act
+  data object Return : Act
 }
 
 /** The app: [rule] is its `onValueChange` (the value it has, the new one, the one it keeps). Send records the value and clears it. */
@@ -82,7 +92,7 @@ internal fun edited(v: TextFieldValue, a: Act): TextFieldValue? {
     Act.Home -> TextFieldValue(v.text, TextRange(0))
     Act.End -> TextFieldValue(v.text, TextRange(v.text.length))
     Act.SelectAll -> TextFieldValue(v.text, TextRange(0, v.text.length))
-    is Act.Send, is Act.Set -> null
+    is Act.Send, is Act.Set, Act.Next, Act.Field, Act.Leave, Act.Return -> null
   }
 }
 
@@ -93,7 +103,8 @@ private fun String.before(i: Int): Int = when {
 
 /**
  * The oracle: Compose on one thread. Each edit is made on the app's own text, and answered before the next. With [values] the app holds a
- * `TextFieldValue` and puts the caret at the end of a text of its own.
+ * `TextFieldValue` and puts the caret at the end of a text of its own; else the field does what Compose's `String` one does with a text it is
+ * given: `copy(text = …)` of its own value ([TextFieldBaselineTest] runs the same acts in a real `BasicTextField`).
  */
 internal class InstantRun(private val app: GuestApp, private val values: Boolean) : FieldRun {
   override var shown = TextFieldValue("")
@@ -102,24 +113,56 @@ internal class InstantRun(private val app: GuestApp, private val values: Boolean
     private set
   override val messages = mutableListOf<String>()
 
+  /**
+   * The app's text is longer than the user's, whose caret was at the end: Compose's `String` field keeps the offset, so it is now before the
+   * end (`123456|` becomes `12345-|6`). A Keliver field keeps the caret at the end there, on purpose, so no caret of this run says anything about it.
+   */
+  var offTheEnd = false
+    private set
+
+  /** As [act], by a person who goes on at the end where Compose took the caret off it: they tap there first. */
+  fun person(a: Act) {
+    if (offTheEnd) act(Act.End)
+    act(a)
+  }
+
   override fun act(a: Act) {
     val new = edited(shown, a)
     if (new != null) {
-      val changed = new.text != shown.text
+      offTheEnd = false
+      // A `TextFieldValue` handler hears of a caret move too.
+      val changed = if (values) new != shown else new.text != shown.text
       shown = new
       if (changed) guest = app.rule(guest, new.text)
-    } else if (a is Act.Set) {
-      guest = a.text
     } else {
-      messages += guest
-      guest = ""
+      when (a) {
+        is Act.Set -> guest = a.text
+        is Act.Send -> {
+          messages += guest
+          guest = ""
+        }
+        Act.Return -> if (!values) shown = TextFieldValue(guest)
+        else -> Unit
+      }
     }
     if (guest != shown.text) {
-      val atEnd = values || (shown.selection.collapsed && shown.selection.end >= shown.text.length)
-      fun clamp(i: Int) = if (atEnd) guest.length else i.coerceAtMost(guest.length)
-      shown = TextFieldValue(guest, TextRange(clamp(shown.selection.start), clamp(shown.selection.end)))
+      val atEnd = shown.selection.collapsed && shown.selection.end == shown.text.length
+      shown = if (values) TextFieldValue(guest, TextRange(guest.length)) else shown.copy(text = guest)
+      offTheEnd = (atEnd || offTheEnd) && shown.selection.end != guest.length
     }
   }
+}
+
+/** What a late app draws at one of its frames, of the texts its state has had. */
+internal enum class Drawn {
+  /** What it has now. */
+  Now,
+
+  /** What it had when it drew last: the change since then lands a frame later. */
+  Before,
+
+  /** What it drew last, again: nothing has been collected since, and what it had in between is never drawn (a `StateFlow` keeps the newest only). */
+  Same,
 }
 
 /**
@@ -138,8 +181,17 @@ internal class DelayedRun(
   private val log: MutableList<String> = mutableListOf(),
   /** How many of the host's frames a late state takes at most to be drawn: a busy guest draws less often than its host. */
   private val lag: Int = 1,
+  /** What a [late] app draws, asked at each of its draws: one that is only sometimes late says [Drawn.Now] at the others. */
+  private val draws: () -> Drawn = { Drawn.Before },
 ) : FieldRun {
   private var waited = 0
+
+  /** The app's own change that it has not drawn yet: that one it draws. */
+  private var ownState: TextFieldValue? = null
+
+  /** The field is off the screen. */
+  var away = false
+    private set
 
   private class Frame(val value: TextFieldValue, val answered: Int, val own: Boolean)
   private class Ime(val value: TextFieldValue)
@@ -167,7 +219,10 @@ internal class DelayedRun(
   override val messages = mutableListOf<String>()
   override val guest get() = state.text
 
-  private val host = if (values) ReconciledText(TextFieldValue(""), 0) { frames += it } else ReconciledText("", 0) { frames += it }
+  private fun field(v: TextFieldValue, answered: Int) =
+    if (values) ReconciledText(v, answered) { frames += it } else ReconciledText(v.text, answered) { frames += it }
+
+  private var host = field(state, 0)
 
   /** What the field drew last, with what was typed into it since: a keyboard edits this, whatever has arrived or been decided since. */
   override var shown = TextFieldValue("")
@@ -177,6 +232,7 @@ internal class DelayedRun(
   private var stale = false
 
   private fun compose() {
+    if (away) return
     val before = shown
     shown = if (values) {
       host.currentValue(last.value, last.answered) { put(it) }
@@ -202,8 +258,18 @@ internal class DelayedRun(
 
   override fun act(a: Act) {
     val new = edited(shown, a)
-    if (new == null) {
-      if (a is Act.Send && a.keyboard) host.flushHeld()
+    if (a == Act.Leave) {
+      // The composition's end: what is held is sent, and no frame calls back.
+      host.flushHeld()
+      frames.clear()
+      away = true
+      stale = false
+    } else if (a == Act.Return) {
+      away = false
+      host = field(last.value, last.answered)
+      compose()
+    } else if (new == null) {
+      if ((a is Act.Send && a.keyboard) || a == Act.Next || a == Act.Field) host.flushHeld()
       uplink += a
     } else if (new != shown) {
       host.onValueChange(new)
@@ -244,12 +310,25 @@ internal class DelayedRun(
   private fun own(text: String) {
     ownUndrawn = true
     state = TextFieldValue(text, TextRange(text.length))
+    if (late) ownState = state
   }
 
-  private fun draw() {
+  // [land]: whatever was still on its way has been collected.
+  private fun draw(land: Boolean = false) {
     waited = 0
-    drawn = if (late) landed else state
+    val what = when {
+      !late || land -> Drawn.Now
+      // Drawn now, or it never is.
+      ownState != null && ownState !== state -> Drawn.Before
+      else -> draws()
+    }
+    drawn = when (what) {
+      Drawn.Now -> state
+      Drawn.Before -> landed
+      Drawn.Same -> drawn
+    }
     landed = state
+    if (drawn === ownState) ownState = null
     downlink += Frame(drawn, answered, ownUndrawn)
     ownUndrawn = false
   }
@@ -274,7 +353,7 @@ internal class DelayedRun(
     var skip = coalesce
     while (skip-- > 0 && downlink.size > 1 && !late && !downlink.first().own) downlink.removeFirst()
     last = downlink.removeFirst()
-    stale = true
+    stale = !away
     if (typed && last.value.text.isNotEmpty() && last.value.text == texts.getOrNull(last.answered - 1)) known = true
     log += "v${last.answered} '${last.value.text}'"
   }
@@ -284,8 +363,9 @@ internal class DelayedRun(
    * recomposition), so what they decide is not on the screen before the next one. What a late guest had not drawn yet lands within [lag] frames.
    */
   fun frame() {
-    if (late && last.answered > 0 && downlink.isEmpty() && drawn != state && ++waited >= lag) draw()
+    if (late && last.answered > 0 && downlink.isEmpty() && drawn != state && ++waited >= lag) draw(land = true)
     if (late && last.answered > 0) hostStep()
+    if (away) return
     val now = frames.toList()
     frames.clear()
     compose()
