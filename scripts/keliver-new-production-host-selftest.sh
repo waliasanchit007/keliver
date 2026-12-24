@@ -22,6 +22,8 @@ SCAFFOLD="${KELIVER_PRODUCTION_HOST_SCAFFOLD:-$ROOT/scripts/keliver-new-producti
 . "$ROOT/scripts/keliver-test-isolation-guard.sh"
 DISP="$(keliver_make_run_dir "${1:?usage: $0 <disposable-parent> [--build]}" prod-host)" || exit $?
 BUILD=0; [ "${2:-}" = "--build" ] && BUILD=1
+# As KELIVER_HOST_MANIFEST_WRITE=1: rewrites the 0.4.1 manifests (scripts/fixtures/host-0.4.1/README.md).
+[ "${2:-}" = "--write-manifests" ] && KELIVER_HOST_MANIFEST_WRITE=1
 pass=0; fail=0
 echo "scaffolder: $SCAFFOLD"
 ok()  { printf '  PASS  %s\n' "$1"; pass=$((pass+1)); }
@@ -626,12 +628,13 @@ embed_refuses "a malformed key" "not a 64-hex-digit" --embed --into "$EX" --bund
 out="$( cd "$APP" && "$SCAFFOLD" --embed --into "$EX" --bundle-server "$SERVER" --channel beta 2>&1 )"; rc=$?
 L="$EX/keliver-host"; LK="$L/src/main/kotlin/com/example/demo/host"
 [ "$rc" = 0 ] && [ -d "$L" ] && ok "--embed wrote $EX/keliver-host (exit 0)" || bad "--embed failed: rc=$rc $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
-printf '%s' "$out" | grep -q "include ':keliver-host'" && printf '%s' "$out" | grep -q "implementation project(':keliver-host')" \
-  && printf '%s' "$out" | grep -q "KeliverHost.create(this)" && ok "--embed prints the include, the dependency and the Application line" || bad "--embed's next steps"
-printf '%s' "$out" | grep -q '^  before each store release: keliver.minSequence in keliver-host/keliver.properties = ' && grep -q 'keliver.minSequence is 0 (keliver.properties)' "$L/build.gradle" \
+# Here-strings, not pipes: this output is long, and under pipefail a grep -q that finds its line first kills printf.
+grep -q "include ':keliver-host'" <<< "$out" && grep -q "implementation project(':keliver-host')" <<< "$out" \
+  && grep -q "KeliverHost.create(this)" <<< "$out" && ok "--embed prints the include, the dependency and the Application line" || bad "--embed's next steps"
+grep -q '^  before each store release: keliver.minSequence in keliver-host/keliver.properties = ' <<< "$out" && grep -q 'keliver.minSequence is 0 (keliver.properties)' "$L/build.gradle" \
   && grep -q 'dependsOn checkReleaseUrls, sayMinSequence }$' "$L/build.gradle" && grep -q 'did you mean keliver.minSequence?' "$L/build.gradle" \
   && ok "--embed's next steps name keliver.minSequence; each non-debug build says its lowest sequence, and a misspelled name is refused" || bad "--embed's lowest sequence is silent"
-printf '%s' "$out" | grep -q "warning: no app.cash.zipline plugin" && printf '%s' "$out" | grep -q "warning: no Kotlin 2.2.0" \
+grep -q "warning: no app.cash.zipline plugin" <<< "$out" && grep -q "warning: no Kotlin 2.2.0" <<< "$out" \
   && ok "--embed warns that the existing build declares no Zipline plugin and no Kotlin 2.2.0" || bad "--embed did not warn about the missing plugins"
 [ "$(cat "$EX/settings.gradle")" = "$(printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'")" ] \
   && ok "--embed edited none of the existing app's files" || bad "--embed changed the existing settings.gradle"

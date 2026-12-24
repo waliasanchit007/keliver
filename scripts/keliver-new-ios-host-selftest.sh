@@ -25,6 +25,8 @@ SCAFFOLD="${KELIVER_IOS_HOST_SCAFFOLD:-$ROOT/scripts/keliver-new-ios-host.sh}"
 . "$ROOT/scripts/keliver-test-isolation-guard.sh"
 DISP="$(keliver_make_run_dir "${1:?usage: $0 <disposable-parent> [--build]}" ios-host)" || exit $?
 BUILD=0; [ "${2:-}" = "--build" ] && BUILD=1
+# As KELIVER_HOST_MANIFEST_WRITE=1: rewrites the 0.4.1 manifests (scripts/fixtures/host-0.4.1/README.md).
+[ "${2:-}" = "--write-manifests" ] && KELIVER_HOST_MANIFEST_WRITE=1
 pass=0; fail=0
 echo "scaffolder: $SCAFFOLD"
 ok()  { printf '  PASS  %s\n' "$1"; pass=$((pass+1)); }
@@ -488,7 +490,7 @@ grep -q "System.getenv('KELIVER_DEBUG_LINK') == 'YES' || infoPlist.text =~" "$H/
 # could land between them (an ios-host run read "…knheap=-KeliverHost: codeLoadSuccess …").
 grep -q 'val n = write(1, pinned.addressOf(at), (bytes.size - at).convert()).toInt()' "$K/ConsoleLine.kt" 2>/dev/null \
   && grep -q '^  consoleLock.lock()$' "$K/ConsoleLine.kt" && grep -A1 '^  } finally {$' "$K/ConsoleLine.kt" | grep -q '^    consoleLock.unlock()$' \
-  && grep -q 'private fun log(message: String) = consoleLine("$TAG: $message")' "$K/MainViewController.kt" \
+  && grep -q 'private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")' "$K/MainViewController.kt" \
   && grep -q 'consoleLine("KeliverTiming: $line")' "$T/KeliverTiming.kt" \
   && ! grep -rqE '(^|[^a-zA-Z])print(ln)?\(' "$K" "$T" "$H/src/notiming" \
   && ok "the host's console lines are one write each, under a lock (no println)" \
