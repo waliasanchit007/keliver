@@ -1,0 +1,81 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.generator
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Design §51, "Places": a value that was read further out says how many places it crossed, so guest and host must count the same slots. */
+class PlacesEmitTest {
+  private val unit = TypeRef("kotlin.Unit")
+
+  private fun emit(pkg: String, sharedRuntime: Boolean): Pair<String, String> {
+    val config = Config("g", "dev.example.schema", "S", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(), sharedRuntime = sharedRuntime)
+    val content = ParamInfo("content", TypeRef("kotlin.Function0", false, listOf(unit), true, null), hasDefault = false, defaultText = null)
+    val tint = ParamInfo("tint", TypeRef("androidx.compose.ui.graphics.Color"), hasDefault = false, defaultText = null)
+    val probe = DeclInfo("$pkg.Probe(tint,content)", pkg, "Probe", null, null, listOf(tint, content), unit, false).also { it.isComposable = true }
+    val plans = plan(config, listOf(probe), LockBuilder(Lock("g")))
+    assertTrue(plans.single() is Plan.Generated, "generated: " + (plans.single() as? Plan.ErrorStub)?.message)
+    val e = Emitter(config, plans)
+    return e.guest().values.joinToString("\n") to e.host().second
+  }
+
+  @Test fun aLibrarysSlotIsAPlaceOnBothSides() {
+    val (guest, host) = emit("androidx.compose.material3", sharedRuntime = true)
+    assertTrue("content = { dev.keliver.compose.wire.PlaceSlot(\"Probe.content\") { content() } }," in guest, guest)
+    assertTrue("tint = tint.atThisPlace()," in guest, guest)
+    assertTrue("content = { this@ComposeUiGenProbe1.content.RenderPlace(null, window = false) }," in host, host)
+    // Another library's slot has its whole name, so it is never taken for a material3 slot whose text style is known.
+    val (other, _) = emit("dev.example.widgets", sharedRuntime = true)
+    assertTrue("PlaceSlot(\"dev.example.widgets.Probe.content\")" in other, other)
+  }
+
+  @Test fun aSlotOfComposesOwnLayoutsIsNone() {
+    val (guest, host) = emit("androidx.compose.foundation.layout", sharedRuntime = true)
+    assertTrue("content = { content() }," in guest, guest)
+    assertTrue("tint = tint.atThisPlace()," in guest, guest)
+    assertTrue("content = { this@ComposeUiGenProbe1.content.Render(null) }," in host, host)
+  }
+
+  /** The prototype's group has its own runtime and no places. */
+  @Test fun aGroupOfItsOwnRuntimeHasNoPlaces() {
+    val (guest, host) = emit("androidx.compose.material3", sharedRuntime = false)
+    assertTrue("PlaceSlot" !in guest && "atThisPlace" !in guest, guest)
+    assertTrue("RenderPlace" !in host, host)
+  }
+
+  /** The checked-in groups: a slot that only one side counts would give every value read outside it the colour of another slot. */
+  @Test fun guestAndHostCountTheSameSlots() {
+    val groups = listOf("keliver-compose-core", "keliver-compose-material3-overlays", "keliver-compose-material3-pickers", "keliver-compose-coil")
+    val counted = groups.associateWith { group ->
+      val guest = generated("$group-compose").flatMap { Regex("PlaceSlot\\(\"[A-Za-z0-9.]*\\.([A-Za-z0-9]+)\"").findAll(it).map { m -> m.groupValues[1] }.toList() }
+      // Distinct by renderer: a renderer that draws a slot in one of two branches (TooltipBox) names it twice.
+      val host = generated("$group-composeui").flatMap { Regex("this@(\\w+)\\.(\\w+)\\.RenderPlace\\(").findAll(it).map { m -> m.groupValues[1] to m.groupValues[2] }.toList() }
+        .distinct().map { it.second }
+      assertEquals(guest.sorted(), host.sorted(), group)
+      guest.size
+    }
+    assertTrue(counted.getValue("keliver-compose-core") > 150, counted.toString())
+  }
+
+  private fun generated(module: String): List<String> {
+    val files = File("../$module/src/commonMain").walk().filter { it.name.startsWith("Generated") && it.extension == "kt" }.map { it.readText() }.toList()
+    assertTrue(files.isNotEmpty(), "../$module/src/commonMain has no generated file")
+    return files
+  }
+}

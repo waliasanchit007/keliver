@@ -2036,6 +2036,10 @@ server fed by `keliver-publish`:
   Dynamic colour (Android 12+) is off; to turn it on, set `DYNAMIC_COLOR` to
   `true` in the host's `KeliverLine.kt`. To use your own colours, edit
   `KeliverTheme` in the same file. A 0.4-line host has Material 1 (no snapshot).
+  A screen can also bring its own theme (`MaterialTheme(colorScheme = …) { }`);
+  the page behind it and the system bars keep the host's. Its font files are the
+  host's: register one with `HostResources.registerFontFamily("Brand", family)`,
+  and the screen names it `FontFamily.named("Brand")`.
 - **Dependency versions.** Compose, OkHttp, Coil and the rest resolve together
   with your app's. From 0.3.15, `--embed` prints the module's dependency floor
   beside your app's declared versions before it writes, and says which of
