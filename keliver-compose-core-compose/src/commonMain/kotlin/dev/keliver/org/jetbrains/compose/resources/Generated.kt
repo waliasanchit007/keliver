@@ -13,3 +13,7 @@ public fun stringResource(resource: Any? = null, vararg formatArgs: Any?): Nothi
 @dev.keliver.compose.KeliverErrorStub
 public fun painterResource(resource: Any? = null): Nothing = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: Compose resources are packaged with the app, and a guest has none. Use the theme's typography, or a family the host registers: HostResources.registerFontFamily(\"Brand\", ...) in the host, FontFamily.named(\"Brand\") here.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Font(resource: Any? = null, weight: Any? = null, style: Any? = null): Nothing = throw UnsupportedOperationException()
+

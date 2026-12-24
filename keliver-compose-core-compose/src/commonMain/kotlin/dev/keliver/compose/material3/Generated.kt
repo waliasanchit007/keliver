@@ -4177,3 +4177,11 @@ public class TimePickerSelectionMode private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public object VerticalDragHandleDefaults
 
+@Deprecated("Keliver: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dynamicLightColorScheme(context: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: the device's colours are known to the host only. Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on (docs/DEVICE_HOST.md).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dynamicDarkColorScheme(context: Any? = null): Nothing = throw UnsupportedOperationException()
+
