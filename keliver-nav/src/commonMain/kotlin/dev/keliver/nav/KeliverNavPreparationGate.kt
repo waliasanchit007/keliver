@@ -66,7 +66,10 @@ public enum class KeliverNavDiscardReason {
  */
 @ExperimentalKeliverNavApi
 public enum class KeliverNavDropReason {
-  /** A tap arrived during the preparation, or before a park had composed: the route was composed fresh, inline. */
+  /**
+   * A tap arrived during the preparation: the route was composed fresh, inline. (A tap right after a back is none of these: the
+   * kept entry is bound. Only when its content throws as it goes back to the shell is it dropped at the tap.)
+   */
   Tap,
 
   /** [KeliverNavController.discard]. */

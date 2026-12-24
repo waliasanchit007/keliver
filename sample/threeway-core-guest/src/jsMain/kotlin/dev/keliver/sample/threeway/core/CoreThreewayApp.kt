@@ -9,8 +9,8 @@ package dev.keliver.sample.threeway.core
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +59,8 @@ private const val NAV_BASE = 100_000
 internal sealed interface BenchRoute {
   data object List : BenchRoute
 
-  data class Detail(val item: Item) : BenchRoute
+  /** [nav]: the number of the open (the marks' sequence); the detail takes it from here and reads no counter of the app's. */
+  data class Detail(val item: Item, val nav: Int = 0) : BenchRoute
 }
 
 /**
@@ -96,7 +97,6 @@ private class Env(
   val marks: ThreewayMarks,
   val api: ThreewayApi,
   val fetch: Boolean,
-  val nav: MutableState<Int>,
   val back: () -> Unit,
 )
 
@@ -108,7 +108,8 @@ private val ShellItem = Item(id = 0, title = "", subtitle = "", amount = "", sta
 @Composable
 private fun DetailContent(route: BenchRoute.Detail?) {
   val env = LocalEnv.current
-  val nav = env.nav.value
+  // Not a read of the app's open counter: a back changes that, and would recompose the parked detail in its own frame.
+  val nav = route?.nav ?: 0
   // A shell (no route) reports nothing: its `composed` is the bind's, with the bound route and the tap's number.
   CompositionLocalProvider(LocalDetailHidden provides (route == null)) {
     // NF5 B5: the destination's root carries a test tag the bench host's decorator turns into its first-draw probe (README section 4).
@@ -179,14 +180,22 @@ internal class KindCounts {
    */
   var state = NONE
 
-  /** Calls over twice the limit (the kind is then opened inline for the session: `prepareTooSlow`), and the last one's ms. */
+  /** Calls over twice the limit (`prepareTooSlow`), and the last one's ms. One alone changes nothing: see [marked]. */
   var tooSlow = 0L
   var tooSlowMs = 0L
 
+  /** How often a kind was marked too slow: from then on it is opened inline for the session. */
+  var marked = 0L
+
+  /** [state] at the last open's click, which the back after it reports: whether that back has an entry to park. */
+  var atLastTap = NONE
+
   fun takeCallsInto(marks: ThreewayMarks, seq: Int) {
+    atLastTap = state
     marks.mark(seq, "n_atTap", state.toLong())
     marks.mark(seq, "n_tooSlow", tooSlow)
     marks.mark(seq, "n_tooSlowMs", tooSlowMs)
+    marks.mark(seq, "n_tooSlowMarked", marked)
     // The click binds a prepared or parked entry, or drops a partial one and composes inline: either way nothing waits any more.
     state = NONE
     marks.mark(seq, "n_prepCalls", calls)
@@ -266,6 +275,7 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
         override fun prepareTooSlow(kind: KeliverNavKind<*, *>, callIndex: Int, millis: Long, marked: Boolean) {
           counts.tooSlow++
           counts.tooSlowMs = millis
+          if (marked) counts.marked++
         }
 
         override fun preparedDropped(kind: KeliverNavKind<*, *>, reason: KeliverNavDropReason, callIndex: Int) {
@@ -309,11 +319,15 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
     if (mode.kinds) counts.takeCallsInto(marks, seq)
     frameMark(seq)
     nav.value += 1
-    controller.navigate(BenchRoute.Detail(item))
+    val droppedBefore = counts.dropped
+    controller.navigate(BenchRoute.Detail(item, nav.value))
+    // The tap bound the entry that was there: complete or kept, and not dropped on the way, for whatever reason (stage retap's verdict).
+    if (mode.kinds) marks.mark(seq, "n_bound", if (counts.atLastTap >= KindCounts.COMPLETE && counts.dropped == droppedBefore) 1 else 0)
   }
   val back: () -> Unit = {
     val seq = NAV_BASE + nav.value + 1
     marks.mark(seq, "click")
+    if (mode.kinds) marks.mark(seq, "n_atTapBack", counts.atLastTap.toLong())
     frameMark(seq)
     nav.value += 1
     controller.pop()
@@ -323,17 +337,11 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
       prepEpoch += 1
     }
   }
-  val env = remember(api, marks, mode) { Env(marks, api, mode.fetch, nav, back) }
+  val env = remember(api, marks, mode) { Env(marks, api, mode.fetch, back) }
   val rows = remember(mode) { MarkedRows(if (mode.reveal) kind else null) }
 
   BackHandler(enabled = controller.canPop) { back() }
-  // The list is retained under the detail (a container) or recomposed after it (plain host): either way its `composed`
-  // for a back is reported here, as ThreewayApp's stack branch does, and ListScreen's own `nav` is 0.
-  val n = nav.value
-  DisposableEffect(n) {
-    if (n > 0 && controller.current is BenchRoute.List) marks.composed("list", NAV_BASE + n)
-    onDispose {}
-  }
+  ReportListComposed(nav, controller, marks)
 
   val defaults = remember(mode) { if (mode.retained) KeliverNavDefaults(hostFrame = CoreKeliverNavFrame) else null }
   CompositionLocalProvider(LocalKeliverNavDefaults provides defaults, LocalEnv provides env) {
@@ -349,9 +357,25 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
       }
     }
     if (mode.kinds) {
-      KeliverNavHost(controller, kinds = KeliverNavKinds(kind), content = content)
+      // Remembered: a new object each time makes the host compose again whenever this does (each open and back: `canPop`).
+      val kinds = remember(kind) { KeliverNavKinds(kind) }
+      KeliverNavHost(controller, kinds = kinds, content = content)
     } else {
       KeliverNavHost(controller, content = content)
     }
+  }
+}
+
+/**
+ * The list is retained under the detail (a container) or recomposed after it (plain host): either way its `composed` for a
+ * back is reported here, as ThreewayApp's stack branch does, and ListScreen's own `nav` is 0. A composable of its own, so the
+ * bench's own count of steps recomposes this and not the app's root: the kit measures an app, not the kit.
+ */
+@Composable
+private fun ReportListComposed(nav: State<Int>, controller: KeliverNavController<BenchRoute>, marks: ThreewayMarks) {
+  val n = nav.value
+  DisposableEffect(n) {
+    if (n > 0 && controller.current is BenchRoute.List) marks.composed("list", NAV_BASE + n)
+    onDispose {}
   }
 }
