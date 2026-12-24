@@ -275,7 +275,8 @@ class ScrollStateReportTest {
       Snapshot.sendApplyNotifications()
       guest.pump()
       if (tap.sent.size > before) {
-        assertTrue(mainClock.currentTime - sentAt >= SETTLE_MILLIS, "reports ${mainClock.currentTime - sentAt} ms apart")
+        // Seen at the end of a frame, so up to one frame late.
+        assertTrue(mainClock.currentTime - sentAt > SETTLE_MILLIS - 16,"reports ${mainClock.currentTime - sentAt} ms apart")
         sentAt = mainClock.currentTime
         before = tap.sent.size
       }

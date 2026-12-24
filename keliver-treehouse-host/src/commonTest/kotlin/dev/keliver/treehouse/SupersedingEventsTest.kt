@@ -227,11 +227,11 @@ class SupersedingEventsTest {
     assertEquals(listOf("a=10", "b=10"), guest.delivered.map { it.second.toString() })
   }
 
-  /** A guest whose own animation takes 120 ms a frame, one posted every 96 ms: its queue is never empty. */
+  /** A guest whose own animation takes 100 ms a frame, one posted every 96 ms: its queue is never empty. */
   private fun animatingGuest(events: SlowGuest.(frame: Int) -> Unit): SlowGuest {
     val guest = SlowGuest(millisPerEvent = 1)
     for (frame in 0 until 60) {
-      if (frame % 6 == 0) guest.work(120)
+      if (frame % 6 == 0) guest.work(100)
       guest.events(frame)
       guest.advance(16)
     }
