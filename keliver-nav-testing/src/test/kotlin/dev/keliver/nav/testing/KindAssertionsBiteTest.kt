@@ -189,7 +189,7 @@ class KindAssertionsBiteTest {
     g.prepare()
     g.bind(Route.Profile(7))
     g.runFor(6, 100)
-    val results = g.tree.kindEventCandidates(bound = true).filter { it.notFiredBecause == null }.map { g.fire(it) }
+    val results = g.tree.kindEventCandidates().filter { it.notFiredBecause == null }.map { g.fire(it) }
     val done = kotlin.test.assertIs<FireResult.Done>(results.firstOrNull { it !is FireResult.NotAnEvent }, "the handler ran and threw: not NeedsArguments: $results")
     kotlin.test.assertContains(done.threw.orEmpty(), "not a number: true")
     g.close()

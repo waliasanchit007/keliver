@@ -282,5 +282,7 @@ internal fun <R : Any> RevealAnswers(controller: KindController<R>) {
   // effect only marks the token answered, so a later composition does not say it twice.
   engine.wire
   val pending = engine.pendingAnswer()
-  if (pending != null) SideEffect { engine.commit(pending) }
+  // Always composed: a group that came with the bind and went in the next composition shifted the slot table under the
+  // whole stack (docs/nf5-b5/BIND_GAP.md).
+  SideEffect { if (pending != null) engine.commit(pending) }
 }

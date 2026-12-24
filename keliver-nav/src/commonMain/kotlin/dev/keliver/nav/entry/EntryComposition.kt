@@ -24,9 +24,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 /** What one composition of an entry is for. S1 has one per entry; sections and a presenter add roles (S2). */
 internal enum class CompositionRole { Content, }
@@ -63,7 +61,7 @@ internal class EntryComposition(
 
   @Suppress("UNCHECKED_CAST")
   private val composition = Composition(EntryApplier(mainApplier as Applier<Any?>, entryNode), recomposer)
-  private val loop = loopScope.launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
+  private val loop = EntryLoop(recomposer, loopScope)
 
   var disposed: Boolean = false
     private set
@@ -71,6 +69,11 @@ internal class EntryComposition(
   /** Composes and applies [content] now, in one go. */
   fun setContent(content: @Composable () -> Unit) {
     composition.setContent(content)
+  }
+
+  /** Composes and applies what is invalid in this composition in the caller's task, not in the next frame ([EntryLoop.now]). */
+  fun recomposeNow() {
+    if (!disposed) loop.now()
   }
 
   /** The root of this composition's effects: the park check records the coroutines under it. */
