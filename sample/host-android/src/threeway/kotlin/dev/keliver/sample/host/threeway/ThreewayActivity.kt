@@ -631,7 +631,7 @@ class ThreewayActivity : ComponentActivity() {
             val left = if (lateBack) AFTER_BACK_MARGIN_MILLIS else pause
             fun finish() {
               if (before == null) {
-                val after = if (lateBack) BackFrames.fields(ThreewayListener.frameLog.between(upUs, B5Clock.nowUs()), upUs) else emptyMap()
+                val after = if (lateBack) BackFrames.fields(ThreewayListener.frameLog.between(upUs, B5Clock.nowUs()), upUs) else emptyMap<String, Long>()
                 log(result(bench, i, tapAt, seq, marks = stepMarks(seq), extra = pressExtra() + after))
                 main.postDelayed({ next() }, left)
               } else {

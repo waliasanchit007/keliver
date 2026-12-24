@@ -8,8 +8,8 @@
 # run.sh runs in a scratch directory against FAKE `am`, `dumpsys`, `input` and `sleep` commands, and a fake app that answers
 # `am start` with the result lines the real bench would write (docs/nf5-b5/README.md, "What the lines are"), so that EVERY
 # command of the kit runs, in order, with the arguments the phone will see:
-#   - the stages and their launches (quick 30, back 18, prep 8, fetch 12, browse 2: 70 in all, the ceiling is 80), the experiments `x`
-#     of every arm, `core`, `fresh`, `idle` and `noripple` where they belong, the extras of the prep stage, `mainlog` on the frame stage;
+#   - the stages and their launches (quick 30, back 18, prep 8, fetch 12, browse 2: 70 in all, the ceiling is 80; frame 4
+#     and retap 12 are not in the default), the experiments `x` of every arm, `core`, `fresh`, `idle` and `noripple` where they belong, the extras of the prep stage, `mainlog` on the frame stage;
 #   - the rounds are INTERLEAVED: one launch of every unit per round, the order rotated by one each round;
 #   - only `dev.keliver.sample` is named (every `am` call), and nothing else is called (`settings`, `svc`, `cmd`, `pm`, `getprop`
 #     and `wm` are fakes that fail the test when called); no script of the kit reads or prints a serial;
@@ -189,14 +189,39 @@ for ((i = 1; i <= n; i++)); do
   esac
   # The host's times are microseconds from the UP on one clock (drawnUs, drawnEndUs, destUs, destEndUs); a back has no destination.
   hostt="\"drawnUs\":$(((od + j - 3) * 1000)),\"drawnEndUs\":$(((od + j) * 1000)),\"destUs\":$(((of + j - 2) * 1000)),\"destEndUs\":$(((of + j) * 1000))"
+  # What a core back says besides: the open before it (kind arms), and what the guest did after the back's own frame: the popped
+  # shell, 90 ms simple and 140 heavy, when an entry was parked; a frame of 1 ms when nothing was.
+  backx=
+  case "$arm" in
+    nat | natf) ;;
+    *)
+      af=1000; ae=0
+      if [ -n "$at" ]; then
+        backx=",\"n_atTapBack\":$at"
+        [ "$at" -ge 2 ] && { af=90000; [ "$size" = h ] && af=140000; ae=$((af + 30000)); }
+      fi
+      backx="$backx,\"n_afterOwnUs\":20000,\"n_afterFrames\":2,\"n_afterMaxUs\":$af,\"n_afterSumUs\":$((af + 1000)),\"n_afterEndUs\":$ae"
+      ;;
+  esac
   case "$bench" in
-    nav | browse | sysback)
+    nav | browse | sysback | sysretap)
       put "{\"form\":\"$form\",\"bench\":\"open\",\"i\":$i,\"seq\":$((100000 + 2 * i - 1)),\"x\":\"$x\",\"click\":3,\"inTree\":$((od + j - 4)),$hostt,\"n_hz10\":600$extra}"
       if [ "$bench" = browse ]; then
         parked=$((parked + 1))
         [ "$size" = h ] && [ $i -le 2 ] && parked=$((parked - 1))
       fi
-      put "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"seq\":$((100000 + 2 * i)),\"x\":\"$x\",\"drawnUs\":$(((bk + j - 1) * 1000)),\"drawnEndUs\":$(((bk + j + lo) * 1000))}"
+      if [ "$bench" = sysretap ]; then
+        # The back with no pause is logged at once (no n_after*), then the quick re-tap: a kind arm's odd laps bind the kept entry,
+        # its even laps drop it (the content was not told of the back yet) and compose inline, as retainhost does.
+        put "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"x\":\"$x\",\"drawnUs\":$(((bk + j - 1) * 1000)),\"drawnEndUs\":$(((bk + j) * 1000))${at:+,\"n_atTapBack\":$at}}"
+        rd=$od; cl=3; ri=
+        if [ -n "$at" ]; then
+          cl=30; ri=",\"n_atTap\":3,\"n_tooSlow\":0,\"n_prepCalls\":0,\"n_prepMaxMs\":0"
+          [ $((i % 2)) = 0 ] && { rd=140; ri="$ri,\"n_landedInPrep\":1"; }
+        fi
+        put "{\"form\":\"$form\",\"bench\":\"open-re\",\"i\":$i,\"x\":\"$x\",\"click\":$cl,\"drawnUs\":$(((rd + j - 1) * 1000)),\"drawnEndUs\":$(((rd + j) * 1000)),\"destUs\":$(((rd + j - 1) * 1000)),\"destEndUs\":$(((rd + j) * 1000)),\"n_hz10\":600$ri}"
+      fi
+      put "{\"form\":\"$form\",\"bench\":\"back\",\"i\":$i,\"seq\":$((100000 + 2 * i)),\"x\":\"$x\",\"drawnUs\":$(((bk + j - 1) * 1000)),\"drawnEndUs\":$(((bk + j + lo) * 1000))$backx}"
       case "$x" in *mainlog*) put "{\"form\":\"$form\",\"bench\":\"mainlog\",\"step\":\"open\",\"i\":$i,\"maxName\":\"Choreographer\$FrameDisplayEventReceiver\",\"frameName\":\"Choreographer\",\"top\":\"Choreographer:9.1;Zipline:2.0\"}" ;; esac
       ;;
     navprep)
@@ -244,13 +269,13 @@ runkit() { # runkit <dir> [VAR=val ...] -- <args>
 }
 
 # --- 1. every stage, every launch ------------------------------------------------------------------------------------------
-STAGES6="quick back prep fetch browse frame"
+STAGES7="quick back retap prep fetch browse frame"
 grep -qxF 'STAGES="quick back prep fetch browse"' "$KIT/run.sh" || fail "run.sh's default stage list is not quick back prep fetch browse"
-for s in $STAGES6 nodefn; do grep -qE "^    $s\)" "$KIT/run.sh" || fail "run.sh has no case for stage $s"; done
+for s in $STAGES7 nodefn; do grep -qE "^    $s\)" "$KIT/run.sh" || fail "run.sh has no case for stage $s"; done
 P="$WORK/default"
 newphone "$P"
 mkdir -p "$P/d/out"
-for s in quick back prep fetch browse frame; do
+for s in $STAGES7; do
   newphone "$WORK/st-$s"
   # The back stage's phone has a launch-to-launch spread of 10 ms (an indistinguishable pair); the fallback and too-slow scenarios
   # are one arm each: a fresh reveal that finds nothing prepared (fetch, simple) and a heavy kind the production rule marks too slow.
@@ -261,7 +286,7 @@ for s in quick back prep fetch browse frame; do
 done
 wait
 : > "$P/d/out/run.log"
-for s in quick back prep fetch browse frame; do
+for s in $STAGES7; do
   [ "$(cat "$WORK/st-$s/rc.txt")" = 0 ] || fail "stage $s: run.sh exited $(cat "$WORK/st-$s/rc.txt"): $(tail -3 "$WORK/st-$s/stdout.txt")"
   expect "stage $s" "$WORK/st-$s/d/done.txt" done
   cat "$WORK/st-$s/calls.txt" >> "$P/calls.txt"
@@ -274,8 +299,9 @@ echo done > "$P/d/done.txt"
 OUT="$P/d/out"
 sh "$KIT/analyse.sh" "$OUT" > "$OUT/analysis.txt"
 A="$OUT/analysis.txt"
-# 70 launches in the default stages (the ceiling is 80) and 4 in `frame`, which is not in the default.
-expect_count "launches" "$P/calls.txt" "am start" 74
+# 70 launches in the default stages (the ceiling is 80), and 4 in `frame` and 12 in `retap`, which are not in the default.
+expect_count "launches" "$P/calls.txt" "am start" 86
+expect_count "retap starts" "$OUT/retap.txt" '"b5":"start"' 12
 n_default=$(( $(count "$OUT/quick.txt" '"b5":"start"') + $(count "$OUT/back.txt" '"b5":"start"') + $(count "$OUT/prep.txt" '"b5":"start"') + $(count "$OUT/fetch.txt" '"b5":"start"') + $(count "$OUT/browse.txt" '"b5":"start"') ))
 [ "$n_default" -le 80 ] && [ "$n_default" = 70 ] || fail "the default stages run $n_default launches, expected 70 (at most 80)"
 expect_count "quick starts" "$OUT/quick.txt" '"b5":"start"' 30
@@ -296,6 +322,8 @@ expect "experiments" "$P/calls.txt" \
   "--es x core,retainhost,noripple --es bench sysback" \
   "--es x core,prepkind,noripple --es bench sysback" \
   "--es x core,prepkind,reveal,noripple,heavy --es bench sysback" \
+  "--es x core,retainhost,noripple --es bench sysretap --ei n 12 --ei warmup 3" \
+  "--es x core,prepkind,reveal,noripple --es bench sysretap --ei n 12 --ei warmup 3" \
   "--es x nat,detailfetch,noripple --es bench nav" \
   "--es x core,prepkind,fresh,detailfetch,noripple,heavy --es bench nav" \
   "--es x core,prepkind,reveal,fresh,detailfetch,noripple --es bench nav" \
@@ -358,8 +386,15 @@ line "B-3 landed count" "$A" 'landed 10 of 18 opens in 2 launch\(es\), the other
 line "B-3 wait" "$A" 'the guest was busy 28\.0 ms after the UP \(landed opens, median\); click minus tap 45\.0 ms landed against 3\.0 ms without preparation'
 line "B-3 no gate is not run" "$A" '^B-3 .*simple: no gate \(reported\), tap aimed at a preparation, landed, minus none.* NOT MEASURED +the kit does not run the no-gate arm'
 # B-4: through the system back (the back stage's phone has a 10 ms launch spread, the difference -5 ms is inside it): NOT DISTINGUISHABLE.
-line "B-4" "$A" '^B-4 .*simple: back \(system back key\), rev minus retainhost'
+line "B-4" "$A" '^B-4 .*simple: back that parks an entry \(system back\), rev minus retainhost'
 expect "B-4 spread" "$A" "NOT DISTINGUISHABLE" "launches per arm settle it" "min"
+# The work a back moved out of its own frame, and a row tapped as soon as the list is drawn (the fake: 8 of 18 taps bind the kept entry).
+line "AFTER" "$A" '^AFTER +simple rev *: the guest after the back s own frame \(20\.0 ms\): longest frame p50 90\.0 ms .*all of them 91\.0 ms, the last frame of 8 ms or more ends 120\.0 ms after the UP \(27 of 27 backs have one; 3 launches\)'
+line "AFTER heavy" "$A" '^AFTER +heavy rev *: .*longest frame p50 140\.0 ms'
+line "AFTER ret" "$A" '^AFTER +simple ret *: .*longest frame p50 1\.0 ms .*\(0 of 27 backs have one; 3 launches\)'
+line "OPENS retap" "$A" '^OPENS +retap +rev +s re-tap +parked 8, dropped 10'
+line "RETAP" "$A" '^RETAP +simple rev *: tap to data drawn, frame end, 140\.0 ms \(launch medians [0-9. ]+; 18 taps, 2 launches\); minus retainhost s re-tap \(142\.0 ms\) -2\.0 ms +reported'
+line "RETAP split" "$A" 'the kept entry was bound on 8 of 18 taps \(103\.0 ms; an ordinary tap later on: 102\.0 ms\), dropped at the tap on 10 \(142\.0 ms\); the tap waited 30\.0 ms for the guest, retainhost s 3\.0 ms'
 # B-9, B-10, B-5, B-7, B-8.
 line "B-9 simple" "$A" '^B-9 .*simple.* 100\.0% +limit 95% +MET +\(24 pops; parked 24, disposed 0'
 line "B-9 heavy" "$A" '^B-9 .*heavy.* 91\.7% +limit 95% +MISSED'
@@ -518,6 +553,26 @@ for i in 4 5 6 7 8; do mkopen "$B5/quick.txt" "$i" 60 40 2 0; done
 analyse "$B5"
 expect "prepared-noreveal" "$B5/analysis.txt" "prepared-noreveal 5"
 line "no reveal" "$B5/analysis.txt" '^B-1 .* NOT MEASURED +frev: 0 of 5 opens were revealed'
+# B-4 asks about the backs that PARK an entry: a fast back after an inline open (n_atTapBack 0 or 1) never enters it, and backs that do
+# not say what was open before them (an older build) are not judged at all.
+back4() { # back4 <dir> <n_atTapBack field of the kept backs> <of the others>
+  mkdir -p "$1"
+  local l i
+  for l in 1 2; do
+    mkstart back ret s sysback "" 2026-12-22 "$1/back.txt"
+    for i in 4 5 6 7; do printf '1796432885998 {"form":"guest","bench":"back","i":%s,"drawnUs":79000,"drawnEndUs":80000}\n' "$i" >> "$1/back.txt"; done
+    mkstart back rev s sysback "" 2026-12-22 "$1/back.txt"
+    for i in 4 5 6; do printf '1796432885998 {"form":"guest","bench":"back","i":%s,"drawnUs":39000,"drawnEndUs":40000%s}\n' "$i" "$3" >> "$1/back.txt"; done
+    for i in 7 8; do printf '1796432885998 {"form":"guest","bench":"back","i":%s,"drawnUs":119000,"drawnEndUs":120000%s}\n' "$i" "$2" >> "$1/back.txt"; done
+  done
+  analyse "$1"
+}
+back4 "$WORK/back-mixed" ',"n_atTapBack":3' ',"n_atTapBack":0'
+line "B-4 on the backs that park" "$WORK/back-mixed/analysis.txt" '^B-4 .*simple: back that parks an entry \(system back\), rev minus retainhost +40\.0 +limit 0 +MISSED'
+back4 "$WORK/back-inline" ',"n_atTapBack":1' ',"n_atTapBack":0'
+line "B-4 with no park" "$WORK/back-inline/analysis.txt" '^B-4 .*rev minus retainhost.* NOT MEASURED +none of the 10 backs parked an entry .*the opens before them were inline'
+back4 "$WORK/back-old" '' ''
+line "B-4 of an older build" "$WORK/back-old/analysis.txt" '^B-4 .*rev minus retainhost.* NOT MEASURED +none of the 10 backs parked an entry .*an older build'
 # A draw start is never a frame end, and a millisecond line is not on the kit's clock: opens with the older `drawn` and `firstDraw` and
 # no microseconds are a KIT FAULT, with no verdict and no number.
 B6="$WORK/nodrawnend"
