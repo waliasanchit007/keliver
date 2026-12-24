@@ -35,7 +35,10 @@ class RemoteObjectEmitTest {
   private val index by lazy { GenericIndex(classpath) }
   private val src by lazy { SourceReader(sources) }
 
-  private fun config(group: String = "t") = Config(group, "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList())
+  private fun config(group: String = "t", handWrittenFactories: List<String> = emptyList()) = Config(
+    group, "dev.keliver.compose.t", "T", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(),
+    handWrittenFactories = handWrittenFactories,
+  )
 
   private fun emit(specs: List<String>, lock: Lock = Lock("t")): Pair<RemoteObjectEmitter.Result, Lock> {
     val builder = LockBuilder(lock)
@@ -225,7 +228,7 @@ class RemoteObjectEmitTest {
     val pickers = loadConfig(File("material3-pickers.json"))
     assertTrue(fq in pickers.handWrittenFactories && fq in pickers.remoteObjects)
     val builder = LockBuilder(Lock("t"))
-    val result = RemoteObjectEmitter(index, src, config().copy(handWrittenFactories = listOf(fq)), builder).generate(listOf(fq))
+    val result = RemoteObjectEmitter(index, src, config(handWrittenFactories = listOf(fq)), builder).generate(listOf(fq))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
     val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
     val entry = builder.build().remotes.getValue(fq)

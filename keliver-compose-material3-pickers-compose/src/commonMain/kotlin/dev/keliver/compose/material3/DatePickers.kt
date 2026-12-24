@@ -19,11 +19,14 @@ package dev.keliver.compose.material3
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteRestore
@@ -45,7 +48,8 @@ import kotlinx.serialization.json.longOrNull
  * Compose's `rememberDatePickerState`. The state itself lives on the host. [selectableDates] is asked here, ahead of the host: first for
  * a year on each side of the month shown, then, a few months a frame, for the rest of [yearRange]. A day that has no answer yet is drawn
  * disabled. As in Compose, the other arguments count when the state is made, a new [selectableDates] is taken by the state there is (asked
- * again from the month shown, at each composition that brings another instance, so `remember` one that has much to work out), a preset date
+ * again from the month shown, at each composition that brings another instance, so `remember` one that has much to work out), a rule that
+ * reads state is asked again when that state changes, a preset date
  * outside [yearRange] is refused, and the state is saved: the date, the month shown, the mode and the range survive a process death (the
  * host's app must persist the guest's saved state).
  */
@@ -126,27 +130,13 @@ private fun rememberDates(
       restore.live = it::saved
     }
   }
-  dates.ask(selectableDates)
-  dates.questions?.let { questions -> LaunchedEffect(questions) { questions.askTheRest() } }
+  dates.ask(selectableDates)?.let { questions -> LaunchedEffect(questions) { dates.askTheRest(questions) } }
   return dates.remote
 }
 
 /** Months on each side: before the picker is first drawn, and then in each frame (at most 62 questions a month pair). */
 private const val MONTHS_AT_ONCE = 12
 private const val MONTHS_A_FRAME = 6
-
-/** The months after the first ones: a few a frame, told to the host each time their number has doubled (a handful of messages). */
-private suspend fun SelectableDatesQuestions.askTheRest() {
-  var told = answered
-  while (!isDone) {
-    withFrameNanos { }
-    askMore(MONTHS_A_FRAME)
-    if (isDone || answered >= 2 * told) {
-      publish()
-      told = answered
-    }
-  }
-}
 
 /** One state's arguments, and the questions its `SelectableDates` is asked. [restored] wins over the arguments, as in Compose. */
 private class GuestDates(
@@ -156,7 +146,7 @@ private class GuestDates(
   displayedMonthMillis: Long?,
   yearRange: IntRange,
   displayMode: DisplayMode,
-) {
+) : RememberObserver {
   private val years: IntRange = RemoteValues.intRange(restored[YEAR_RANGE]) ?: yearRange
 
   /** The month the host shows when no month is named: today's (the host asks its own clock, so nothing is sent for it). */
@@ -174,10 +164,22 @@ private class GuestDates(
   private var asked: SelectableDates = DatePickerDefaults.AllDates
 
   /** What the newest `SelectableDates` is asked; null for Compose's own, which every date and year passes. */
-  var questions: SelectableDatesQuestions? by mutableStateOf(null)
-    private set
+  private var newest: SelectableDatesQuestions? = null
+
+  /**
+   * [newest], for [arguments], which the picker's widget reads. The composition that writes it must not read it: a rule made at each
+   * composition (as Compose's sample does) would then recompose its screen for ever.
+   */
+  private var questions: SelectableDatesQuestions? by mutableStateOf(null)
+
+  // A rule may read state (a "from" date the user picked), as Compose's calendar lets it: a change asks it again, whichever month read it.
+  private val reads = SnapshotStateObserver { it() }
+  private val onRead: (Any) -> Unit = { changes++ }
+  private var changes by mutableIntStateOf(0)
+  private var changesAsked = 0
 
   init {
+    reads.start()
     if (restored.isEmpty()) {
       // Compose's own checks: the app's mistake is told here, where the app is, and not on the host.
       for (date in selection) if (date != null) requireYear(date, years) { "The provided initial date's year ($it) is out of the years range of $years." }
@@ -196,18 +198,51 @@ private class GuestDates(
   }
 
   /** Takes a new rule as Compose's factory does, and asks it at once about the months around the one shown. The old answers are dropped. */
-  fun ask(dates: SelectableDates) {
-    if (dates == asked) return
+  fun ask(dates: SelectableDates): SelectableDatesQuestions? {
+    val now = changes
+    if (dates == asked && now == changesAsked) return newest
     asked = dates
-    questions = if (dates == DatePickerDefaults.AllDates) {
+    changesAsked = now
+    reads.clear()
+    newest = if (dates == DatePickerDefaults.AllDates) {
       null
     } else {
       val shown = (remote.peek(kind.displayedMonth) as? JsonPrimitive)?.longOrNull ?: 0L
-      SelectableDatesQuestions(dates, years, CivilDate.of(shown).monthIndex).also {
-        it.askMore(MONTHS_AT_ONCE)
-        it.publish()
+      observed { SelectableDatesQuestions(dates, years, CivilDate.of(shown).monthIndex).also { it.askMore(MONTHS_AT_ONCE) } }.also { it.publish() }
+    }
+    questions = newest
+    return newest
+  }
+
+  /** The months after the first ones: a few a frame, told to the host each time their number has doubled (a handful of messages). */
+  suspend fun askTheRest(questions: SelectableDatesQuestions) {
+    var told = questions.answered
+    while (!questions.isDone) {
+      withFrameNanos { }
+      observed { questions.askMore(MONTHS_A_FRAME) }
+      if (questions.isDone || questions.answered >= 2 * told) {
+        questions.publish()
+        told = questions.answered
       }
     }
+  }
+
+  /** Runs [block], which asks the rule, and remembers the state it read (a scope of its own: a batch does not forget the earlier ones'). */
+  private fun <T : Any> observed(block: () -> T): T {
+    var result: T? = null
+    reads.observeReads(Any(), onRead) { result = block() }
+    return result!!
+  }
+
+  override fun onRemembered() = Unit
+
+  override fun onForgotten() = stop()
+
+  override fun onAbandoned() = stop()
+
+  private fun stop() {
+    reads.stop()
+    reads.clear()
   }
 
   // The answer's wire form, kept with the answer it is of: the property is written again for every command and every field read.

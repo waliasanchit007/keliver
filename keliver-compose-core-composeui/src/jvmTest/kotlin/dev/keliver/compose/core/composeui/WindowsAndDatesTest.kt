@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -58,6 +59,7 @@ import dev.keliver.compose.core.composeui.windows.native.RangeOfWeekdays as Nati
 import dev.keliver.compose.core.composeui.windows.native.TypedDate as NativeTypedDate
 import dev.keliver.compose.core.composeui.windows.native.WeekdaysOnly as NativeWeekdaysOnly
 import dev.keliver.compose.material3.CivilDate
+import dev.keliver.compose.material3.DatePicker as GuestDatePicker
 import dev.keliver.compose.material3.DatePickerState as GuestDatePickerState
 import dev.keliver.compose.material3.DisplayMode as GuestDisplayMode
 import dev.keliver.compose.material3.SelectableDates as GuestSelectableDates
@@ -239,7 +241,71 @@ class WindowsAndDatesTest {
         ),
       )
     },
-  ) { guestDatePickerState(initialSelectedDateMillis = day(2023, 4, 20), selectableDates = Weekdays(from = day(2023, 4, from()))) }
+  ) {
+    // Remembered, because this harness reads the state's wire in the scope that makes the rule, which no screen can do.
+    val rule = remember(from()) { Weekdays(from = day(2023, 4, from())) }
+    guestDatePickerState(initialSelectedDateMillis = day(2023, 4, 20), selectableDates = rule)
+  }
+
+  /** Compose's own sample writes `selectableDates = object : SelectableDates { … }` with no `remember`: another instance each composition. */
+  @Test fun aRuleThatIsNotRememberedDoesNotRecomposeTheScreenForever() {
+    var compositions = 0
+    var title by mutableStateOf("one")
+    val host = guestOnHost {
+      compositions++
+      GuestText(title)
+      GuestDatePicker(
+        state = guestDatePickerState(
+          initialDisplayedMonthMillis = day(2023, 4, 1),
+          yearRange = 2020..2026,
+          selectableDates = object : GuestSelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = isWeekday(utcTimeMillis)
+          },
+        ),
+      )
+    }
+    var frame = 0L
+    fun frames(count: Int) = repeat(count) {
+      Snapshot.sendApplyNotifications()
+      host.pump(++frame * 16_000_000L)
+    }
+    // The months of the newest answer that crossed: one character each.
+    fun months() = Regex("""\\*"s\\*":\\*"([^"\\]+)""").findAll(host.wire.joinToString("\n")).last().groupValues[1].length
+    try {
+      frames(30)
+      assertEquals(1, compositions, "the answers recompose the picker, not the screen")
+      assertEquals(7 * 12, months(), "every month is answered")
+      title = "two"
+      frames(30)
+      assertEquals(2, compositions, "one more for the title")
+      assertEquals(7 * 12, months(), "and answered again, by the new instance")
+    } finally {
+      host.close()
+    }
+  }
+
+  /** As in Compose, whose calendar reads the rule while it composes: a rule may read state, and is one instance all the while. */
+  @Test fun aRuleThatReadsStateIsAskedAgainWhenTheStateChanges() = runComposeUiTest {
+    var from by mutableIntStateOf(1)
+    var closed by mutableStateOf(false)
+    val rule = object : GuestSelectableDates {
+      // `closed` is read for one month only, which is asked long after the picker's first composition.
+      override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        if (utcTimeMillis < day(1990, 2, 1)) !closed else utcTimeMillis >= day(2023, 4, from)
+    }
+    val run = Run()
+    start(run) { guestDatePickerState(initialDisplayedMonthMillis = day(2023, 4, 1), yearRange = 1990..2030, selectableDates = rule) }
+    fun yes(millis: Long) = run.real!!.selectableDates.isSelectableDate(millis)
+    idle()
+    assertTrue(yes(day(2023, 4, 3)) && yes(day(2023, 4, 12)) && yes(day(1990, 1, 9)))
+    from = 10
+    idle()
+    assertFalse(yes(day(2023, 4, 3)), "refused since the state changed")
+    assertTrue(yes(day(2023, 4, 12)) && yes(day(1990, 1, 9)))
+    closed = true
+    idle()
+    assertFalse(yes(day(1990, 1, 9)), "a month asked after the first composition")
+  }
 
   @Test fun theModeCrossesBothWaysAndTheRangeIsRead() = runComposeUiTest {
     val run = Run()
@@ -267,10 +333,15 @@ class WindowsAndDatesTest {
 
   @Test fun theArgumentsSurviveAProcessDeath() {
     var saved: Map<String, List<Any?>> = emptyMap()
+    // One lambda for both processes: `rememberSaveable` finds its value by the place in the code.
+    var years = 2020..2025
+    val make: @Composable () -> GuestDatePickerState = {
+      guestDatePickerState(initialDisplayedMonthMillis = day(years.first, 4, 1), yearRange = years)
+    }
     runComposeUiTest {
       val registry = SaveableStateRegistry(null) { true }
       val run = Run()
-      start(run, registry) { guestDatePickerState(initialDisplayedMonthMillis = day(2023, 4, 1), yearRange = 2020..2025) }
+      start(run, registry, make = make)
       idle()
       run.real!!.displayedMonthMillis = day(2024, 2, 1)
       run.real!!.displayMode = DisplayMode.Input
@@ -281,7 +352,8 @@ class WindowsAndDatesTest {
     }
     runComposeUiTest {
       val run = Run()
-      start(run, SaveableStateRegistry(saved) { true }) { guestDatePickerState(initialDisplayedMonthMillis = day(2030, 4, 1), yearRange = 2029..2031) }
+      years = 2029..2031
+      start(run, SaveableStateRegistry(saved) { true }, make = make)
       idle()
       assertEquals(2020..2025, run.real!!.yearRange)
       assertEquals(day(2024, 2, 1), run.real!!.displayedMonthMillis)
