@@ -836,6 +836,11 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
     && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
     || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
+  # A screen opened without a route can close itself: by default its activity finishes.
+  [ -n "$PHL" ] && grep -qF 'app.launchRoute(route?.encode().orEmpty(), ScreenHost(onClose))' "$KH" && ! grep -q 'route == null ||' "$KH" \
+    && grep -q 'route == null ||' "$H/src/main/kotlin/com/example/demo/host/KeliverHost.kt" \
+    && ok "close: on $v a screen without a route can close itself (its activity finishes, or the app's onClose); the 0.4 line calls launch() as before" \
+    || bad "close: the host of an app on $v does not give a screen without a route its close"
   # The 0.5 line's services: HostHttp serves every field of a request and holds both bodies to the size limit, HostStorage is bound
   # over the guest's own database, both by the libraries' names, with the line's own tests. The 0.4 line's files are byte for byte.
   KT="$APPF/host-android/src/test/kotlin/com/example/demo/host"

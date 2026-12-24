@@ -21,6 +21,65 @@ The 0.5 line's services: storage bound beside SQL (SqlHostStorage.kt), and level
     add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
 @@@END
 
+A screen opened without a route can close itself too; one that iOS cannot close (an app's root) says so once.
+
+@@@FIND
+  /** The guest's UI for [route] (launchRoute), or launch() without one or for a guest from before K2. */
+@@@WITH
+  /**
+   * The guest's UI for [route] (launchRoute; without one the guest gets an empty one, so that its screen can close
+   * itself too), or launch() for a guest from before K2.
+   */
+@@@END
+
+@@@FIND
+    if (route == null || (code != null && code === noRouteCode)) return app.launch()
+    return try {
+      app.launchRoute(route.encode(), ScreenHost(close))
+@@@WITH
+    if (code != null && code === noRouteCode) return app.launch()
+    return try {
+      app.launchRoute(route?.encode().orEmpty(), ScreenHost(close))
+@@@END
+
+@@@FIND
+    val close: () -> Unit = onClose ?: { shownBy?.get()?.let(::closeShown) }
+@@@WITH
+    var told = false
+    val close: () -> Unit = onClose ?: {
+      if (shownBy?.get()?.let(::closeShown) == false && !told) {
+        told = true
+        log("closeScreen: this screen is neither pushed nor presented, so it stays: iOS has nothing to go back to. Pass onClose to close it your way")
+      }
+    }
+@@@END
+
+@@@FIND
+   * element), so its own state agrees.
+   */
+  private fun closeShown(vc: UIViewController) {
+@@@WITH
+   * element), so its own state agrees. False when [vc] is shown neither way, as an app's root is: nothing happens.
+   */
+  private fun closeShown(vc: UIViewController): Boolean {
+@@@END
+
+@@@FIND
+        nav.popToViewController(stack[i - 1] as UIViewController, animated = true)
+        return
+@@@WITH
+        nav.popToViewController(stack[i - 1] as UIViewController, animated = true)
+        return true
+@@@END
+
+@@@FIND
+    if (shown != null) shown.dismissViewControllerAnimated(true, completion = null)
+    else log("closeScreen: this screen is neither pushed nor presented; pass onClose to close it your way")
+@@@WITH
+    shown?.dismissViewControllerAnimated(true, completion = null)
+    return shown != null
+@@@END
+
 @@@FIND
   val sql = IosSqlHost()
 @@@WITH

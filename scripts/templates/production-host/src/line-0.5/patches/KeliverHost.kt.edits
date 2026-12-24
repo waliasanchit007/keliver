@@ -31,6 +31,27 @@ The blocks that name storage and HostHttp are the 0.5 line's services: storage b
       add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
 @@@END
 
+A screen opened without a route can close itself too.
+
+@@@FIND
+   * [onClose] (called on the main thread); without a route, or for a guest from before K1
+   * (Zipline says it has no such function), `launch()` as before.
+@@@WITH
+   * [onClose] (called on the main thread). Without a route the guest gets an empty one, so that
+   * its screen can close itself too. For a guest from before K1 (Zipline says it has no such
+   * function), `launch()`.
+@@@END
+
+@@@FIND
+    if (route == null || (code != null && code === noRouteCode)) return app.launch()
+    return try {
+      app.launchRoute(route.encode(), ScreenHost(onClose))
+@@@WITH
+    if (code != null && code === noRouteCode) return app.launch()
+    return try {
+      app.launchRoute(route?.encode().orEmpty(), ScreenHost(onClose))
+@@@END
+
 @@@FIND
         zipline.bind<HostSqlDriver>("HostSqlDriver", sqlHost)
 @@@WITH

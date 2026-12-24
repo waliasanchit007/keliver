@@ -1814,7 +1814,10 @@ for byte):
   The route is form-encoded text (UTF-8, `+` for a space) and the same for
   the same link on Android and iOS (one shared `KeliverRoute`). A screen
   closes itself with `screen.closeScreen()`: `KeliverScreen`'s `onClose`, on
-  the main thread; without one its activity finishes. In a navigation stack,
+  the main thread; without one its activity finishes, an app's first one too,
+  as a native screen may end itself. On the 0.5 line a screen opened without a
+  route can do the same: its `launchRoute` gets an empty route (hosts on 0.4
+  call `launch()`, and `closeScreen()` cannot reach them). In a navigation stack,
   pass `onClose` (pop your entry). A second `closeScreen()` would pop the
   screen beneath, so further ones are ignored until 1 second after `onClose`
   returned or threw, and while the screen is stopped; none after it went (a
@@ -2013,7 +2016,11 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   (logged). A new route needs a new screen (in SwiftUI, a new `.id`). The
   screen closes itself with `screen.closeScreen()`: your `onClose`, on the
   main thread, or by default the navigation stack pops back to the screen
-  below it, or what presents it dismisses it. A SwiftUI app that shows it in
+  below it, or what presents it dismisses it. An app's root screen is neither
+  pushed nor presented, and iOS apps do not end themselves: it stays, and on
+  the 0.5 line the log says so once per screen. A screen opened without a
+  route closes in the same ways on the 0.5 line, with an empty route as on
+  Android. A SwiftUI app that shows it in
   a sheet or a NavigationStack passes `onClose` (`dismiss()`, or drop the
   path element), so its own state agrees.
 - **`RequestPolicy`** (K2, Android's rules): set `Keliver.shared.requestPolicy
