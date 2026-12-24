@@ -16,7 +16,13 @@
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,6 +55,29 @@ class KindEntryLifecycleTest {
       },
     )
     return rig
+  }
+
+  @Test
+  fun aCompositionLocalThatChangesReachesAPreparedEntry() = runTest {
+    // Ported from the B1 spike's `compositionLocalsReachTheSubCompositionAndFollowTheMain`: the entry's own composition reads
+    // the main composition's locals, and follows a change of them while it is still only prepared. A static local too: its
+    // change reaches the entry only if the entry's copy of the locals is taken again.
+    var value by mutableStateOf("1")
+    val dynamic = compositionLocalOf { "none" }
+    val static = staticCompositionLocalOf { "none" }
+    val r = KindRig(
+      this,
+      around = { content -> CompositionLocalProvider(dynamic provides value, static provides value, content = content) },
+    ) { _ -> Leaf("profile:${dynamic.current}:${static.current}") }
+    try {
+      r.prepare()
+      assertTrue("profile:1:1" in r.dump, r.dump)
+      value = "2"
+      r.h.settle()
+      assertTrue("profile:2:2" in r.dump, r.dump)
+    } finally {
+      r.close()
+    }
   }
 
   @Test
