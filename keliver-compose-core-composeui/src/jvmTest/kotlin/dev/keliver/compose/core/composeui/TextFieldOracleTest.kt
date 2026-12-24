@@ -283,7 +283,15 @@ class TextFieldOracleTest {
           val log = mutableListOf<String>()
           with(DelayedRun(upper, values, late = true, log = log, lag = lag)) {
             type("ab")
-            repeat(steps) { if (it % 3 == 0) guestStep() else if (it % 3 == 1) hostStep() else frame() }
+            repeat(steps) {
+              if (it % 3 == 0) {
+                guestStep()
+              } else if (it % 3 == 1) {
+                hostStep()
+              } else {
+                frame()
+              }
+            }
             type("c")
             drain()
             check("ABC", about = "values=$values lag=$lag steps=$steps $log")
@@ -334,7 +342,7 @@ class TextFieldOracleTest {
   // Random sessions. The seed is all that is needed to run one again.
 
   // After the first 5,000 those that failed once in a longer run.
-  private val seeds = (0 until 5_000) +listOf(6_180, 6_755, 11_423, 16_980, 18_214, 18_671, 26_848, 36_514, 41_738, 48_106, 51_738, 52_115, 67_585) +
+  private val seeds = (0 until 5_000) + listOf(6_180, 6_755, 11_423, 16_980, 18_214, 18_671, 26_848, 36_514, 41_738, 48_106, 51_738, 52_115, 67_585) +
     listOf(3_517_502, 10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
@@ -376,7 +384,15 @@ class TextFieldOracleTest {
   /** An app that is late at some of its draws only: seldom, half of the time, or nearly always; now and then it leaves out what it had in between. */
   private fun sometimes(seed: Int, r: Random): () -> Drawn {
     val often = listOf(1, 4, 7)[seed / 3 % 3]
-    return { if (r.nextInt(8) >= often) Drawn.Now else if (r.nextInt(3) == 0) Drawn.Same else Drawn.Before }
+    return {
+      if (r.nextInt(8) >= often) {
+        Drawn.Now
+      } else if (r.nextInt(3) == 0) {
+        Drawn.Same
+      } else {
+        Drawn.Before
+      }
+    }
   }
 
   /**
