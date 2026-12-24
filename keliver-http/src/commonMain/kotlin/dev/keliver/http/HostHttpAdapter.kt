@@ -17,10 +17,13 @@
 
 package dev.keliver.http
 
+import app.cash.zipline.ZiplineException
 import dev.keliver.capabilities.GuestHostFeatures
 import dev.keliver.capabilities.HOST_HTTP_FEATURE_2
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
 import dev.keliver.capabilities.HostHttp
+import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
 import dev.keliver.capabilities.InternalKeliverGuestApi
@@ -29,8 +32,8 @@ import dev.keliver.capabilities.InternalKeliverGuestApi
  * Adapt the production Zipline service to the pure capability consumed by
  * shared guest repositories. Zipline remains at the composition-root edge.
  *
- * As [KeliverHttp] does, it throws [HostHttpNotSentException] instead of
- * sending a request the host could not serve whole.
+ * As [KeliverHttp] does, it throws [HostHttpFailed] when no answer came, and
+ * instead of sending a request the host could not serve whole.
  */
 public fun HostHttpProvider.asHostHttp(): HostHttp = HostHttp { request ->
   sendChecked(request.toHttpRequest()).toHostHttpResponse()
@@ -80,14 +83,29 @@ public fun HttpResponse.toHostHttpResponse(): HostHttpResponse = HostHttpRespons
   repeatedHeaders = repeatedHeaders,
 )
 
-/** The one way out of a guest: refuses, before anything is sent, what the host would drop or refuse. */
+/**
+ * The one way out of a guest: refuses, before anything is sent, what the host would drop or refuse, and turns what the
+ * host threw back into the [HostHttpFailed] it was.
+ */
 internal suspend fun HostHttpProvider.sendChecked(request: HttpRequest): HttpResponse {
   request.checkHostServes(GuestHostFeatures.source)
   request.bodyOver(HOST_HTTP_MAX_BODY_BYTES)?.let { why ->
-    throw HostHttpNotSentException("${request.describe()} was not sent: $why")
+    throw HostHttpFailed(HostHttpFailureKind.TooLarge, "the ${request.method} was not sent: $why")
   }
-  return execute(request)
+  return try {
+    execute(request)
+  } catch (e: ZiplineException) {
+    throw HostHttpFailed.fromHostMessage(e.message) ?: unnamed(e)
+  }
 }
+
+/** A failure of a host that throws no [HostHttpFailed] (the 0.4 line's, or an app's own): only the thrown class is told. */
+private fun unnamed(e: ZiplineException): HostHttpFailed {
+  val thrown = e.message.orEmpty().lineSequence().first().substringBefore(':').takeIf { CLASS_NAME.matches(it) }
+  return HostHttpFailed(HostHttpFailureKind.Other, "the host threw ${thrown ?: "an exception"}").apply { addSuppressed(e) }
+}
+
+private val CLASS_NAME = Regex("""[\w$]+(\.[\w$]+)+""")
 
 /**
  * Level 1 is served by every host, so nothing is asked of the host for it. Without a [features] source (a unit test's
@@ -96,10 +114,14 @@ internal suspend fun HostHttpProvider.sendChecked(request: HttpRequest): HttpRes
 private fun HttpRequest.checkHostServes(features: (() -> Set<String>?)?) {
   if (level <= 1 || features == null) return
   val declared = features()
-    ?: throw HostHttpNotSentException("${describe()} was not sent: the host has not started the app yet, so it is not known whether it can serve ${needs()}")
+    ?: throw HostHttpFailed(
+      HostHttpFailureKind.Refused,
+      "the $method was not sent: the host has not started the app yet, so it is not known whether it can serve ${needs()}",
+    )
   if (HOST_HTTP_FEATURE_2 !in declared) {
-    throw HostHttpNotSentException(
-      "${describe()} was not sent: it has ${needs()}, which this app's host would drop. " +
+    throw HostHttpFailed(
+      HostHttpFailureKind.Refused,
+      "the $method was not sent: it has ${needs()}, which this app's host would drop. " +
         "The host must declare $HOST_HTTP_FEATURE_2 (Keliver's hosts do from 0.5.0)",
     )
   }
@@ -112,5 +134,3 @@ private fun HttpRequest.needs(): String = listOfNotNull(
   "a header that comes more than once".takeIf { repeatedHeaders.isNotEmpty() },
   "an answer in bytes".takeIf { wantsBytes },
 ).joinToString(" and ")
-
-private fun HttpRequest.describe(): String = "HTTP $method $path"

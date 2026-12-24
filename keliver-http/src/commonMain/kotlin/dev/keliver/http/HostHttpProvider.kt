@@ -16,6 +16,8 @@
 package dev.keliver.http
 
 import app.cash.zipline.ZiplineService
+import dev.keliver.capabilities.HOST_HTTP_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HostHttpFailed
 
 /**
  * The name [HostHttpProvider] is bound under, on the host and in the guest:
@@ -41,7 +43,7 @@ public const val HOST_HTTP_SERVICE: String = "HostHttp"
  *     private val baseUrl: String,
  * ) : HostHttpProvider {
  *     override suspend fun execute(request: HttpRequest): HttpResponse {
- *         request.servingRefusal()?.let { error("HostHttp refused: $it") }
+ *         request.servingRefusal()?.let { throw it }
  *         val rs = client.request(baseUrl + request.path) {
  *             method = HttpMethod.parse(request.method)
  *             request.queryPairs().forEach { (k, v) -> parameter(k, v) }
@@ -49,7 +51,7 @@ public const val HOST_HTTP_SERVICE: String = "HostHttp"
  *             request.bodyBytes()?.let { setBody(it) }
  *         }
  *         val bytes = rs.bodyAsBytes()
- *         check(bytes.size <= HOST_HTTP_MAX_BODY_BYTES) { "the answer is over $HOST_HTTP_MAX_BODY_BYTES bytes" }
+ *         if (bytes.size > HOST_HTTP_MAX_BODY_BYTES) throw HostHttpFailed(HostHttpFailureKind.TooLarge, "the answer is over the limit")
  *         return request.responseOf(
  *             status = rs.status.value,
  *             headers = rs.headers.entries().flatMap { (k, vs) -> vs.map { k to it } },
@@ -81,10 +83,14 @@ public interface HostHttpProvider : ZiplineService {
    * [HttpResponse.status] so callers can inspect 4xx / 5xx without
    * try/catch.
    *
-   * Network errors (connection failure, DNS resolution failure, timeout)
-   * propagate as Kotlin exceptions through Zipline. Cancellation propagates
-   * from the guest's coroutine to the host's network call via Zipline's
-   * standard suspend-cancellation semantics.
+   * A request that gets no answer throws [HostHttpFailed] with the kind of the
+   * failure. Zipline carries only an exception's text to the guest, where
+   * [KeliverHttp] and [asHostHttp] read the kind back from it; any other
+   * exception of a host reaches the guest as `HostHttpFailureKind.Other`.
+   *
+   * Cancelling the guest's coroutine cancels this one: a host then stops its
+   * network call too. Keliver's hosts give a whole exchange
+   * [HOST_HTTP_TIMEOUT_SECONDS] at most.
    */
   public suspend fun execute(request: HttpRequest): HttpResponse
 }

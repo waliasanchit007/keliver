@@ -6,10 +6,6 @@ public final class dev/keliver/http/HostHttpAdapterKt {
 	public static final fun toHttpResponse (Ldev/keliver/capabilities/HostHttpResponse;)Ldev/keliver/http/HttpResponse;
 }
 
-public final class dev/keliver/http/HostHttpNotSentException : java/lang/IllegalStateException {
-	public fun <init> (Ljava/lang/String;)V
-}
-
 public abstract interface class dev/keliver/http/HostHttpProvider : app/cash/zipline/ZiplineService {
 	public static final field Companion Ldev/keliver/http/HostHttpProvider$Companion;
 	public abstract fun execute (Ldev/keliver/http/HttpRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -36,10 +32,10 @@ public final class dev/keliver/http/HostHttpServingKt {
 	public static final fun bodyBytes (Ldev/keliver/http/HttpRequest;)[B
 	public static final fun headerPairs (Ldev/keliver/http/HttpRequest;)Ljava/util/List;
 	public static final fun queryPairs (Ldev/keliver/http/HttpRequest;)Ljava/util/List;
-	public static final fun responseOf (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function0;)Ldev/keliver/http/HttpResponse;
-	public static synthetic fun responseOf$default (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/http/HttpResponse;
-	public static final fun servingRefusal (Ldev/keliver/http/HttpRequest;I)Ljava/lang/String;
-	public static synthetic fun servingRefusal$default (Ldev/keliver/http/HttpRequest;IILjava/lang/Object;)Ljava/lang/String;
+	public static final fun responseOf (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function2;)Ldev/keliver/http/HttpResponse;
+	public static synthetic fun responseOf$default (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/keliver/http/HttpResponse;
+	public static final fun servingRefusal (Ldev/keliver/http/HttpRequest;I)Ldev/keliver/capabilities/HostHttpFailed;
+	public static synthetic fun servingRefusal$default (Ldev/keliver/http/HttpRequest;IILjava/lang/Object;)Ldev/keliver/capabilities/HostHttpFailed;
 	public static final fun splitSetCookie (Ljava/lang/String;)Ljava/util/List;
 }
 
@@ -148,7 +144,9 @@ public final class dev/keliver/http/KeliverHttp {
 
 public final class dev/keliver/http/KeliverHttp$Companion {
 	public final fun getJSON_CONTENT_TYPE ()Ljava/util/Map;
+	public final fun withContentType (Ljava/lang/String;Ljava/util/List;)Ljava/util/List;
 	public final fun withJsonContentType (Ljava/util/List;)Ljava/util/List;
+	public final fun withJsonContentType (Ljava/util/Map;)Ljava/util/Map;
 }
 
 public final class dev/keliver/http/KeliverHttpException : java/lang/Exception {

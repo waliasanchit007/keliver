@@ -10,6 +10,21 @@ open annotation class dev.keliver.capabilities/InternalKeliverGuestApi : kotlin/
     constructor <init>() // dev.keliver.capabilities/InternalKeliverGuestApi.<init>|<init>(){}[0]
 }
 
+final enum class dev.keliver.capabilities/HostHttpFailureKind : kotlin/Enum<dev.keliver.capabilities/HostHttpFailureKind> { // dev.keliver.capabilities/HostHttpFailureKind|null[0]
+    enum entry Offline // dev.keliver.capabilities/HostHttpFailureKind.Offline|null[0]
+    enum entry Other // dev.keliver.capabilities/HostHttpFailureKind.Other|null[0]
+    enum entry Refused // dev.keliver.capabilities/HostHttpFailureKind.Refused|null[0]
+    enum entry Timeout // dev.keliver.capabilities/HostHttpFailureKind.Timeout|null[0]
+    enum entry Tls // dev.keliver.capabilities/HostHttpFailureKind.Tls|null[0]
+    enum entry TooLarge // dev.keliver.capabilities/HostHttpFailureKind.TooLarge|null[0]
+
+    final val entries // dev.keliver.capabilities/HostHttpFailureKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.capabilities/HostHttpFailureKind> // dev.keliver.capabilities/HostHttpFailureKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.capabilities/HostHttpFailureKind // dev.keliver.capabilities/HostHttpFailureKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.capabilities/HostHttpFailureKind> // dev.keliver.capabilities/HostHttpFailureKind.values|values#static(){}[0]
+}
+
 abstract fun interface dev.keliver.capabilities/HostAnalytics { // dev.keliver.capabilities/HostAnalytics|null[0]
     abstract fun track(dev.keliver.capabilities/AnalyticsEvent) // dev.keliver.capabilities/HostAnalytics.track|track(dev.keliver.capabilities.AnalyticsEvent){}[0]
 }
@@ -249,6 +264,17 @@ final class dev.keliver.capabilities/RecordingHostAnalytics : dev.keliver.capabi
     final fun track(dev.keliver.capabilities/AnalyticsEvent) // dev.keliver.capabilities/RecordingHostAnalytics.track|track(dev.keliver.capabilities.AnalyticsEvent){}[0]
 }
 
+open class dev.keliver.capabilities/HostHttpFailed : kotlin/Exception { // dev.keliver.capabilities/HostHttpFailed|null[0]
+    constructor <init>(dev.keliver.capabilities/HostHttpFailureKind, kotlin/String) // dev.keliver.capabilities/HostHttpFailed.<init>|<init>(dev.keliver.capabilities.HostHttpFailureKind;kotlin.String){}[0]
+
+    final val kind // dev.keliver.capabilities/HostHttpFailed.kind|{}kind[0]
+        final fun <get-kind>(): dev.keliver.capabilities/HostHttpFailureKind // dev.keliver.capabilities/HostHttpFailed.kind.<get-kind>|<get-kind>(){}[0]
+
+    final object Companion { // dev.keliver.capabilities/HostHttpFailed.Companion|null[0]
+        final fun fromHostMessage(kotlin/String?): dev.keliver.capabilities/HostHttpFailed? // dev.keliver.capabilities/HostHttpFailed.Companion.fromHostMessage|fromHostMessage(kotlin.String?){}[0]
+    }
+}
+
 final object dev.keliver.capabilities/GuestHostFeatures { // dev.keliver.capabilities/GuestHostFeatures|null[0]
     final var source // dev.keliver.capabilities/GuestHostFeatures.source|{}source[0]
         final fun <get-source>(): kotlin/Function0<kotlin.collections/Set<kotlin/String>?>? // dev.keliver.capabilities/GuestHostFeatures.source.<get-source>|<get-source>(){}[0]
@@ -271,3 +297,5 @@ final const val dev.keliver.capabilities/HOST_HTTP_LEVEL // dev.keliver.capabili
     final fun <get-HOST_HTTP_LEVEL>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_LEVEL.<get-HOST_HTTP_LEVEL>|<get-HOST_HTTP_LEVEL>(){}[0]
 final const val dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES // dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES|{}HOST_HTTP_MAX_BODY_BYTES[0]
     final fun <get-HOST_HTTP_MAX_BODY_BYTES>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_MAX_BODY_BYTES.<get-HOST_HTTP_MAX_BODY_BYTES>|<get-HOST_HTTP_MAX_BODY_BYTES>(){}[0]
+final const val dev.keliver.capabilities/HOST_HTTP_TIMEOUT_SECONDS // dev.keliver.capabilities/HOST_HTTP_TIMEOUT_SECONDS|{}HOST_HTTP_TIMEOUT_SECONDS[0]
+    final fun <get-HOST_HTTP_TIMEOUT_SECONDS>(): kotlin/Int // dev.keliver.capabilities/HOST_HTTP_TIMEOUT_SECONDS.<get-HOST_HTTP_TIMEOUT_SECONDS>|<get-HOST_HTTP_TIMEOUT_SECONDS>(){}[0]

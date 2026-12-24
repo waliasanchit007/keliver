@@ -17,9 +17,12 @@
 
 package dev.keliver.http
 
+import app.cash.zipline.ZiplineException
 import dev.keliver.capabilities.GuestHostFeatures
 import dev.keliver.capabilities.HOST_HTTP_FEATURE_2
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
+import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.HostHttpFailureKind
 import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.capabilities.HostHttpResponse
 import dev.keliver.capabilities.HttpPair
@@ -115,20 +118,21 @@ class HostHttpLevelTest {
     val provider = Provider()
     val http = KeliverHttp(provider)
 
-    val query = assertFailsWith<HostHttpNotSentException> { http.get<List<Int>>("/items", listOf("tag" to "a", "tag" to "b")) }
+    val query = assertFailsWith<HostHttpFailed> { http.get<List<Int>>("/items", listOf("tag" to "a", "tag" to "b")) }
+    assertEquals(HostHttpFailureKind.Refused, query.kind)
     assertEquals(
-      "HTTP GET /items was not sent: it has a query name that comes more than once, which this app's host would drop. " +
+      "HostHttp refused: the GET was not sent: it has a query name that comes more than once, which this app's host would drop. " +
         "The host must declare keliver.hostHttp@2 (Keliver's hosts do from 0.5.0)",
       query.message,
     )
-    assertContains(assertFailsWith<HostHttpNotSentException> { http.getBytes("/photo") }.message!!, "an answer in bytes")
+    assertContains(assertFailsWith<HostHttpFailed> { http.getBytes("/photo") }.message!!, "an answer in bytes")
     assertContains(
-      assertFailsWith<HostHttpNotSentException> { http.requestRaw(HttpRequest.of("PUT", "/photo", body = byteArrayOf(1))) }.message!!,
+      assertFailsWith<HostHttpFailed> { http.requestRaw(HttpRequest.of("PUT", "/photo", body = byteArrayOf(1))) }.message!!,
       "a body of bytes",
     )
     val viaCapability = provider.asHostHttp()
     assertContains(
-      assertFailsWith<HostHttpNotSentException> {
+      assertFailsWith<HostHttpFailed> {
         viaCapability.execute(HostHttpRequest.of("GET", "/items", headers = listOf("A" to "1", "a" to "2")))
       }.message!!,
       "a header that comes more than once",
@@ -144,7 +148,8 @@ class HostHttpLevelTest {
   @Test fun beforeTheHostStartedTheAppNothingIsKnownOfItSoALevelTwoRequestIsNotSent() = runTest {
     GuestHostFeatures.source = { null }
     val provider = Provider()
-    val refused = assertFailsWith<HostHttpNotSentException> { KeliverHttp(provider).getBytes("/photo") }
+    val refused = assertFailsWith<HostHttpFailed> { KeliverHttp(provider).getBytes("/photo") }
+    assertEquals(HostHttpFailureKind.Refused, refused.kind)
     assertContains(refused.message!!, "has not started the app yet")
     assertEquals(emptyList(), provider.received)
   }
@@ -155,23 +160,128 @@ class HostHttpLevelTest {
     // Two bytes each in UTF-8, so the limit is over at half as many characters.
     val text = "\u00e9".repeat(HOST_HTTP_MAX_BODY_BYTES / 2)
     http.requestRaw(HttpRequest("POST", "/a", body = text))
-    val refused = assertFailsWith<HostHttpNotSentException> { http.requestRaw(HttpRequest("POST", "/a", body = text + "x")) }
-    assertEquals("HTTP POST /a was not sent: the body is 10485761 bytes, over the limit of 10485760", refused.message)
+    val refused = assertFailsWith<HostHttpFailed> { http.requestRaw(HttpRequest("POST", "/a", body = text + "x")) }
+    assertEquals(HostHttpFailureKind.TooLarge, refused.kind)
+    assertEquals("HostHttp tooLarge: the POST was not sent: the body is 10485761 bytes, over the limit of 10485760", refused.message)
     assertEquals(1, provider.received.size)
+  }
+
+  /** As Zipline does: a host's exception reaches the guest as the text of its stack trace. */
+  @Test fun whatTheHostThrewIsAFailureWithAKind() = runTest {
+    suspend fun failed(thrown: String): HostHttpFailed {
+      val http = KeliverHttp(Provider { throw ZiplineException(thrown) })
+      val viaCapability = Provider { throw ZiplineException(thrown) }.asHostHttp()
+      val failure = assertFailsWith<HostHttpFailed> { http.get<List<Int>>("/items") }
+      assertEquals(failure.kind, assertFailsWith<HostHttpFailed> { viaCapability.execute(HostHttpRequest("GET", "/items")) }.kind)
+      return failure
+    }
+    for (kind in HostHttpFailureKind.entries) {
+      val failure = failed(HostHttpFailed(kind, "why").stackTraceToString())
+      assertEquals(kind, failure.kind)
+      assertEquals(HostHttpFailed(kind, "why").message, failure.message)
+    }
+    assertEquals(HostHttpFailureKind.Other, failed("x.Y: HostHttp fromLater: why\n\tat z").kind)
+    // A host of the 0.4 line, or an app's own: only the class is told, as the text may hold the URL.
+    val unnamed = failed("java.net.ConnectException: Failed to connect to api.example.com/1.2.3.4:443\n\tat z")
+    assertEquals(HostHttpFailureKind.Other, unnamed.kind)
+    assertEquals("HostHttp other: the host threw java.net.ConnectException", unnamed.message)
+    assertEquals("HostHttp other: the host threw an exception", failed("api.example.com/items is gone").message)
+    // Only Zipline's exception is the host's: a fake's own error in a unit test stays what it is.
+    assertFailsWith<IllegalStateException> { KeliverHttp(Provider { error("a fake's") }).get<List<Int>>("/items") }
+  }
+
+  @Test fun aCallersOwnContentTypeIsSentOnceInAnyCase() = runTest {
+    GuestHostFeatures.source = { setOf(HOST_HTTP_FEATURE_2) }
+    val provider = Provider()
+    val http = KeliverHttp(provider)
+    val own = "content-type" to "text/csv"
+    http.post<Int, List<Int>>("/a", 1, headers = mapOf(own))
+    http.put<Int, List<Int>>("/a", 1, headers = mapOf(own))
+    http.post<Int, List<Int>>("/a", 1, query = listOf("q" to "1"), headers = listOf(own))
+    http.put<Int, List<Int>>("/a", 1, query = listOf("q" to "1"), headers = listOf(own))
+    http.postBytes<List<Int>>("/a", byteArrayOf(1), headers = listOf(own))
+    http.putBytes<List<Int>>("/a", byteArrayOf(1), headers = listOf(own))
+    assertEquals(6, provider.received.size)
+    for (request in provider.received) assertEquals(listOf(own), request.headerPairs())
   }
 
   @Test fun aHostRefusesWhatItCannotServeWhole() {
     assertNull(HttpRequest("GET", "/a").servingRefusal())
     assertNull(everything.servingRefusal())
     val newer = wire.decodeFromString(HttpRequest.serializer(), """{"method":"GET","path":"/a","level":3,"new":1}""")
-    assertEquals("the request needs level 3 of the HTTP service, and this host has level 2", newer.servingRefusal())
+    assertEquals(
+      "HostHttp refused: the request needs level 3 of the HTTP service, and this host has level 2",
+      newer.servingRefusal()?.message,
+    )
     // A host's own, lower limit; and none above the service's.
     assertNull(HttpRequest("POST", "/a", body = "1234").servingRefusal(maxBodyBytes = 4))
-    assertEquals("the body is 5 bytes, over the limit of 4", HttpRequest("POST", "/a", body = "12345").servingRefusal(maxBodyBytes = 4))
-    assertEquals("the body is 5 bytes, over the limit of 4", HttpRequest.of("POST", "/a", body = ByteArray(5)).servingRefusal(maxBodyBytes = 4))
     assertNull(HttpRequest.of("POST", "/a", body = ByteArray(4)).servingRefusal(maxBodyBytes = 4))
+    for (request in listOf(HttpRequest("POST", "/a", body = "12345"), HttpRequest.of("POST", "/a", body = ByteArray(5)))) {
+      assertEquals("HostHttp tooLarge: the body is 5 bytes, over the limit of 4", request.servingRefusal(maxBodyBytes = 4)?.message)
+    }
     val huge = HttpRequest("POST", "/a", body = "x".repeat(HOST_HTTP_MAX_BODY_BYTES + 1))
-    assertEquals("the body is 10485761 bytes, over the limit of 10485760", huge.servingRefusal(maxBodyBytes = Int.MAX_VALUE))
+    assertEquals(
+      "HostHttp tooLarge: the body is 10485761 bytes, over the limit of 10485760",
+      huge.servingRefusal(maxBodyBytes = Int.MAX_VALUE)?.message,
+    )
+  }
+
+  /** What Android's and iOS's HTTP clients would each treat in their own way. */
+  @Test fun aHostRefusesWhatThePlatformsReadDifferently() {
+    val served = listOf(
+      HttpRequest("get", "a/b.c/..d"),
+      HttpRequest("DELETE", "/a", body = "x"),
+      HttpRequest("GET", "/a", headers = mapOf("X-Tag" to "a\tb ~", "Accept" to "")),
+    )
+    for (request in served) assertNull(request.servingRefusal(), "$request")
+
+    val refused = listOf(
+      "path" to listOf("a/../b", "./a", "a\\b").map { HttpRequest("GET", it) },
+      "method" to listOf("", "G T", "GET\n", "ABCDEFGHIJKLMNOPQ").map { HttpRequest(it, "/a") },
+      "header" to listOf("X" to "Zoë", "X" to "a\nb", "X" to "a\u0000", "X" to "a\u007F", "" to "a", "X Y" to "a", "Zoë" to "a")
+        .flatMap { listOf(HttpRequest("GET", "/a", headers = mapOf(it)), HttpRequest.of("GET", "/a", headers = listOf("X" to "a", it))) },
+      "has no body" to listOf(
+        HttpRequest("GET", "/a", body = ""),
+        HttpRequest("head", "/a", body = "x"),
+        HttpRequest.of("GET", "/a", body = byteArrayOf(1)),
+      ),
+    )
+    for ((word, requests) in refused) {
+      for (request in requests) {
+        val why = request.servingRefusal()
+        assertEquals(HostHttpFailureKind.Refused, why?.kind, "$request")
+        assertContains(why?.message.orEmpty(), word)
+      }
+    }
+  }
+
+  @Test fun anAnswersTextIsReadInItsOwnCharset() {
+    val asked = mutableListOf<String>()
+    fun read(contentType: String?, vararg bytes: Int): String = HttpRequest("GET", "/a")
+      .responseOf(200, listOfNotNull(contentType?.let { "Content-Type" to it }), ByteArray(bytes.size) { bytes[it].toByte() }) { charset, _ ->
+        asked += charset
+        "as $charset".takeIf { charset == "windows-1252" }
+      }.body
+    // UTF-8 unless it says otherwise.
+    assertEquals("é", read(null, 0xC3, 0xA9))
+    assertEquals("é", read("application/json", 0xC3, 0xA9))
+    assertEquals("é", read("text/plain; charset=UTF-8", 0xC3, 0xA9))
+    assertEquals("", read("text/plain; charset=utf-16"))
+    // The charset it names, however it is written.
+    assertEquals("é", read("text/plain; charset=iso-8859-1", 0xE9))
+    assertEquals("é", read("text/plain;format=flowed; CharSet = \"ISO-8859-1\"", 0xE9))
+    assertEquals("é", read("text/plain; charset=utf-16", 0x00, 0xE9))
+    assertEquals("é", read("text/plain; charset=utf-16le", 0xE9, 0x00))
+    // A byte order mark says more than the header, and is no text.
+    assertEquals("é", read("application/json", 0xEF, 0xBB, 0xBF, 0xC3, 0xA9))
+    assertEquals("é", read("text/plain; charset=iso-8859-1", 0xEF, 0xBB, 0xBF, 0xC3, 0xA9))
+    assertEquals("é", read("text/plain; charset=utf-8", 0xFE, 0xFF, 0x00, 0xE9))
+    assertEquals("é", read("text/plain; charset=utf-16", 0xFF, 0xFE, 0xE9, 0x00))
+    assertEquals(emptyList(), asked)
+    // Any other is the platform's to read; one it does not know is read as UTF-8.
+    assertEquals("as windows-1252", read("text/plain; charset='Windows-1252'", 0x80))
+    assertEquals("é", read("text/plain; charset=x-none", 0xC3, 0xA9))
+    assertEquals(listOf("windows-1252", "x-none"), asked)
   }
 
   @Test fun anAnswerIsBuiltTheSameWayOnEveryHost() {
@@ -183,7 +293,7 @@ class HostHttpLevelTest {
     assertEquals(listOf("a=1", "b=2"), text.headerValues("Set-Cookie"))
     assertEquals(listOf("A, B"), text.headerValues("Vary"))
 
-    val bytes = HttpRequest.of("GET", "/a", wantsBytes = true).responseOf(200, headers, byteArrayOf(0, -1)) { error("no text was asked for") }
+    val bytes = HttpRequest.of("GET", "/a", wantsBytes = true).responseOf(200, headers, byteArrayOf(0, -1)) { _, _ -> error("no text was asked for") }
     assertEquals("", bytes.body)
     assertContentEquals(byteArrayOf(0, -1), bytes.bytes())
   }

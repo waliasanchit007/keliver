@@ -16,6 +16,8 @@
 package dev.keliver.http
 
 import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
+import dev.keliver.capabilities.HOST_HTTP_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HostHttpFailed
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -42,8 +44,13 @@ import kotlinx.serialization.json.Json
  * ```
  *
  * These need a host from 0.5.0 on. On an older one the call throws
- * [HostHttpNotSentException] and nothing is sent, so nothing is lost silently;
+ * [HostHttpFailed] and nothing is sent, so nothing is lost silently;
  * so does a body over [HOST_HTTP_MAX_BODY_BYTES].
+ *
+ * A request that got no answer (no network, too slow, refused by the host)
+ * throws [HostHttpFailed], whose `kind` says why. The host's limit on time is
+ * [HOST_HTTP_TIMEOUT_SECONDS]; a shorter one is an ordinary coroutine's,
+ * `withTimeout(5.seconds) { http.get(…) }`, and it stops the request itself.
  *
  * Non-2xx responses raise [KeliverHttpException]; the raw 4xx / 5xx body is
  * still accessible via [requestRaw] if the adopter wants to handle status
@@ -122,7 +129,7 @@ public class KeliverHttp(
         method = "POST",
         path = path,
         query = query,
-        headers = JSON_CONTENT_TYPE + headers,
+        headers = withJsonContentType(headers),
         body = json.encodeToString(body),
       ),
     ).body,
@@ -149,7 +156,7 @@ public class KeliverHttp(
     query: List<Pair<String, String>> = emptyList(),
     headers: List<Pair<String, String>> = emptyList(),
   ): Res = json.decodeFromString(
-    send(HttpRequest.of("POST", path, query, listOf("Content-Type" to contentType) + headers, body)).body,
+    send(HttpRequest.of("POST", path, query, withContentType(contentType, headers), body)).body,
   )
 
   /**
@@ -168,7 +175,7 @@ public class KeliverHttp(
         method = "PUT",
         path = path,
         query = query,
-        headers = JSON_CONTENT_TYPE + headers,
+        headers = withJsonContentType(headers),
         body = json.encodeToString(body),
       ),
     ).body,
@@ -192,7 +199,7 @@ public class KeliverHttp(
     query: List<Pair<String, String>> = emptyList(),
     headers: List<Pair<String, String>> = emptyList(),
   ): Res = json.decodeFromString(
-    send(HttpRequest.of("PUT", path, query, listOf("Content-Type" to contentType) + headers, body)).body,
+    send(HttpRequest.of("PUT", path, query, withContentType(contentType, headers), body)).body,
   )
 
   /** Execute a DELETE, parse the response body as JSON of type [Res]. */
@@ -277,9 +284,18 @@ public class KeliverHttp(
     internal val JSON_CONTENT_TYPE: Map<String, String> =
       mapOf("Content-Type" to "application/json")
 
-    /** [headers], with `Content-Type: application/json` unless they name one. */
+    /** [headers], with `Content-Type: application/json` unless they name one, in any case. */
+    @PublishedApi
+    internal fun withJsonContentType(headers: Map<String, String>): Map<String, String> =
+      if (headers.keys.any { it.equals("Content-Type", ignoreCase = true) }) headers else JSON_CONTENT_TYPE + headers
+
     @PublishedApi
     internal fun withJsonContentType(headers: List<Pair<String, String>>): List<Pair<String, String>> =
-      if (headers.any { it.first.equals("Content-Type", ignoreCase = true) }) headers else JSON_CONTENT_TYPE.toList() + headers
+      withContentType("application/json", headers)
+
+    /** [headers], with `Content-Type:` [contentType] unless they name one: a caller's own is sent, and sent once. */
+    @PublishedApi
+    internal fun withContentType(contentType: String, headers: List<Pair<String, String>>): List<Pair<String, String>> =
+      if (headers.any { it.first.equals("Content-Type", ignoreCase = true) }) headers else listOf("Content-Type" to contentType) + headers
   }
 }

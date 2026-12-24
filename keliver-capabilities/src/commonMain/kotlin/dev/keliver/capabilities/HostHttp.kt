@@ -41,7 +41,12 @@ public const val HOST_HTTP_CAPABILITY_2: String = "HostHttp@2"
  * - 2: bytes ([HostHttpRequest.bodyBase64], [HostHttpRequest.wantsBytes]), repeated query names
  *   ([HostHttpRequest.repeatedQuery]) and repeated headers ([HostHttpRequest.repeatedHeaders]).
  *
- * A field added to a message is a new level: an older host drops a field it does not know without saying so.
+ * How it grows, so that no host and no guest ever drops a field of the other without a word:
+ *
+ * - a new request field is a new level, with a host feature of its own: the guest sends it only to a host that declares
+ *   the feature, because an older host would drop it silently;
+ * - a new answer field is sent only when a request field of that level asks for it, because an older guest would drop it
+ *   silently. ([HostHttpResponse.repeatedHeaders] needs no asking: it repeats what [HostHttpResponse.headers] says.)
  */
 public const val HOST_HTTP_LEVEL: Int = 2
 
@@ -56,7 +61,15 @@ public const val HOST_HTTP_FEATURE_2: String = "keliver.hostHttp@2"
 public const val HOST_HTTP_MAX_BODY_BYTES: Int = 10 * 1024 * 1024
 
 /**
+ * The longest a whole request may take in Keliver's hosts, in seconds, from the guest's call to the answer's last byte: a
+ * server that sends its answer a few bytes at a time does not hold a screen for ever. The request is then stopped and
+ * fails as [HostHttpFailureKind.Timeout]. A guest shortens it for one request with coroutines' `withTimeout`.
+ */
+public const val HOST_HTTP_TIMEOUT_SECONDS: Int = 60
+
+/**
  * Zipline-free HTTP transport used by guest repositories and presenters.
+ * A request that gets no answer throws [HostHttpFailed].
  *
  * Production composition roots adapt the device-edge `HostHttpProvider`.
  * Browser preview supplies deterministic relay replay. Endpoints and DTOs stay

@@ -93,12 +93,35 @@ public abstract interface class dev/keliver/capabilities/HostHttp {
 	public abstract fun execute (Ldev/keliver/capabilities/HostHttpRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public class dev/keliver/capabilities/HostHttpFailed : java/lang/Exception {
+	public static final field Companion Ldev/keliver/capabilities/HostHttpFailed$Companion;
+	public fun <init> (Ldev/keliver/capabilities/HostHttpFailureKind;Ljava/lang/String;)V
+	public final fun getKind ()Ldev/keliver/capabilities/HostHttpFailureKind;
+}
+
+public final class dev/keliver/capabilities/HostHttpFailed$Companion {
+	public final fun fromHostMessage (Ljava/lang/String;)Ldev/keliver/capabilities/HostHttpFailed;
+}
+
+public final class dev/keliver/capabilities/HostHttpFailureKind : java/lang/Enum {
+	public static final field Offline Ldev/keliver/capabilities/HostHttpFailureKind;
+	public static final field Other Ldev/keliver/capabilities/HostHttpFailureKind;
+	public static final field Refused Ldev/keliver/capabilities/HostHttpFailureKind;
+	public static final field Timeout Ldev/keliver/capabilities/HostHttpFailureKind;
+	public static final field Tls Ldev/keliver/capabilities/HostHttpFailureKind;
+	public static final field TooLarge Ldev/keliver/capabilities/HostHttpFailureKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/capabilities/HostHttpFailureKind;
+	public static fun values ()[Ldev/keliver/capabilities/HostHttpFailureKind;
+}
+
 public final class dev/keliver/capabilities/HostHttpKt {
 	public static final field HOST_HTTP_CAPABILITY Ljava/lang/String;
 	public static final field HOST_HTTP_CAPABILITY_2 Ljava/lang/String;
 	public static final field HOST_HTTP_FEATURE_2 Ljava/lang/String;
 	public static final field HOST_HTTP_LEVEL I
 	public static final field HOST_HTTP_MAX_BODY_BYTES I
+	public static final field HOST_HTTP_TIMEOUT_SECONDS I
 }
 
 public final class dev/keliver/capabilities/HostHttpReplayException : java/lang/Exception {

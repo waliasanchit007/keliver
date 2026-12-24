@@ -145,10 +145,3 @@ public class KeliverHttpException(
   public val status: Int,
   public val body: String,
 ) : Exception("HTTP $status: ${body.take(200)}")
-
-/**
- * The guest did not send this request, because the host could not have served it whole: the host is older than what the
- * request uses (bytes, a query name or a header that comes more than once), or the body is over the size limit. The
- * message says which.
- */
-public class HostHttpNotSentException(message: String) : IllegalStateException(message)
