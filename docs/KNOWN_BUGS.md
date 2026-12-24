@@ -922,7 +922,7 @@ differs from Compose, each a compile error or a documented difference, not a sil
     the ingest") and the MS4-49b row. Unknown keys inside a text style's `set` are reported by the host as an annotated
     string's are. Compose's public field-wise `TextStyle.merge(color = …, fontSize = …, …)` overload is not mirrored (a
     compile error in the guest, not a silent difference).
-  - **`Stroke(pathEffect = …)`** is Compose's since design §45.6 (review of #573): `PathEffect` is one class; corner, chain and (design §46, values level 4) dash cross; a dash inside a text style's `drawStyle` is still refused (the frozen wire has no slot).
+  - **`Stroke(pathEffect = …)`** is Compose's since design §45.6 (review of #573): `PathEffect` is one class; corner, chain and (design §46b, values level 4) dash cross; a dash inside a text style's `drawStyle` is still refused (the frozen wire has no slot).
   - **A gradient `Brush` is its description, not a `ShaderBrush`.** `SolidColor` and the factories `linearGradient`,
     `horizontalGradient`, `verticalGradient`, `radialGradient`, `sweepGradient` (each with its `colorStops` and `colors`
     overloads) are mirrored; `Brush.intrinsicSize`, `ShaderBrush` and `ImageShaderBrush` are not. A coordinate that is
