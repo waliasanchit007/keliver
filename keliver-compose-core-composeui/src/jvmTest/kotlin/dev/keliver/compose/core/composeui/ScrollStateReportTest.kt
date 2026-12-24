@@ -32,9 +32,12 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.gestures.animateScrollBy
 import dev.keliver.compose.foundation.gestures.scrollBy
+import dev.keliver.compose.foundation.horizontalScroll
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.height
+import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Text as GuestText
@@ -226,5 +229,39 @@ class ScrollStateReportTest {
     assertEquals(640, real!!.value, "the new host state starts where the old one was")
     assertEquals(640, state.value)
     guest.close()
+  }
+
+  /** The state moves to another place in one frame: the old place is forgotten after the new one took it. */
+  private fun handover(second: @androidx.compose.runtime.Composable (ScrollState) -> Unit) = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    var other by mutableStateOf(false)
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      s.value
+      if (other) second(s) else column(s)()
+    }
+    show(guest)
+    settle(guest)
+    scrollHost(guest, 100f)
+    other = true
+    settle(guest)
+    val job = GlobalScope.launch(Dispatchers.Unconfined + guest.clock) { state.scrollTo(300) }
+    repeat(100) { if (!job.isCompleted) sync(guest) }
+    assertTrue(job.isCompleted, "scrollTo never returned")
+    assertEquals(300, state.value)
+    scrollHost(guest, 40f)
+    settle(guest)
+    assertEquals(340, state.value)
+    guest.close()
+  }
+
+  @Test fun aStateSwappedBetweenAnIfAndAnElseStaysAlive() = handover { s -> column(s)() }
+
+  @Test fun aStateThatTurnsFromVerticalToHorizontalScrollStaysAlive() = handover { s ->
+    Row(GuestModifier.fillMaxSize().horizontalScroll(s)) {
+      repeat(30) { GuestText("cell $it", GuestModifier.width(100.guestDp)) }
+    }
   }
 }

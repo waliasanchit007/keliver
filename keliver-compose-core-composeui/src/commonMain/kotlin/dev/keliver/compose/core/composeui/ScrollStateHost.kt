@@ -57,6 +57,8 @@ private class ScrollHold(
 ) : RememberObserver {
   override fun onRemembered() {
     shared.holds++
+    // The state moved in one frame (an `if`/`else` swap): the old place was forgotten first and dropped the entry.
+    registry.scrollStates[id] = shared
   }
 
   override fun onForgotten() {
@@ -135,6 +137,8 @@ internal fun Modifier.applyExtraScrollStateReport(e: ExtraScrollStateReport, own
   val reporters = remember(registry, id) { registry.scrollReporters.getOrPut(id) { mutableStateListOf() } }
   DisposableEffect(reporters, token) {
     reporters += token
+    // As for the shared state: the last reporter of the old place may just have removed this list.
+    registry.scrollReporters[id] = reporters
     onDispose {
       reporters -= token
       if (reporters.isEmpty() && registry.scrollReporters[id] === reporters) registry.scrollReporters.remove(id)
