@@ -32,6 +32,7 @@ import kotlin.concurrent.Volatile
 @OptIn(KeliverSchemaMismatchApi::class)
 internal class RealEventPublisher(
   listener: EventListener,
+  private val onZiplineClosed: (Zipline) -> Unit = {},
 ) : EventPublisher {
   /**
    * Non-null until this publisher is closed. Volatile: a late call end or uncaught exception can
@@ -185,6 +186,7 @@ internal class RealEventPublisher(
     }
 
     override fun ziplineClosed(zipline: Zipline) {
+      onZiplineClosed(zipline)
       listener!!.codeUnloaded()
     }
   }

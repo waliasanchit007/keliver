@@ -22,12 +22,14 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import com.example.redwood.testapp.treehouse.TestAppPresenter
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -48,9 +50,22 @@ class ClosedAppLateCodeTest {
       if (holding) held.addLast(block) else delegate.dispatch(context, block)
     }
 
-    fun open() {
-      holding = false
-      while (held.isNotEmpty()) held.removeFirst().run()
+    /** Runs the oldest held task only; what it dispatches is held. */
+    fun runOne() {
+      held.removeFirst().run()
+    }
+
+    /**
+     * Runs [check] and then everything held, also when [check] fails: a coroutine that stays held
+     * cannot even be cancelled, so the test would hang instead of failing.
+     */
+    fun openAfter(check: () -> Unit) {
+      try {
+        check()
+      } finally {
+        holding = false
+        while (held.isNotEmpty()) held.removeFirst().run()
+      }
     }
   }
 
@@ -96,20 +111,100 @@ class ClosedAppLateCodeTest {
     tester.eventListenerFactory = recorder
     val app = tester.loadApp() as RealTreehouseApp<TestAppPresenter>
     app.start()
-    recorder.onLoadSuccess = { app.close() }
+    var session: Any? = "not asked"
+    var eventsAtTheDrop = emptyList<String>()
+    recorder.onLoadSuccess = {
+      app.close()
+      // What the collector does with a result it already holds: the crash was here. Asked here,
+      // before the end of the flow can close this Zipline, so only the drop itself can.
+      session = app.createCodeSession(recorder.zipline!!)
+      eventsAtTheDrop = recorder.events.toList()
+    }
     testScheduler.advanceUntilIdle()
 
-    // What the collector does next with a result it already holds: the crash was here.
-    assertThat(app.createCodeSession(recorder.zipline!!)).isNull()
-    testScheduler.advanceUntilIdle()
-
+    assertThat(session).isNull()
+    assertThat(eventsAtTheDrop).containsExactly("loaded", "factory closed", "unloaded")
     recorder.assertDroppedQuietly()
     assertThat(app.zipline.value).isNull()
     assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
   }
 
+  /** The loader sent the code and the collector, cancelled, never sees it. */
   @Test
-  fun closedBeforeTheLoadEnds() = runTest {
+  fun stoppedBetweenTheLoadAndTheSession() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    val app = tester.loadApp()
+    recorder.onLoadSuccess = { app.stop() }
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    assertThat(recorder.events).containsExactly("loaded", "unloaded")
+    app.close()
+    testScheduler.advanceUntilIdle()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  /** A guard: it would pass without the fix, as the loader closes what it cancels while binding. */
+  @Test
+  fun guardCancelledWhileBindingServices() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    var binding = false
+    tester.onBind = {
+      binding = true
+      awaitCancellation()
+    }
+    val app = tester.loadApp()
+    app.start()
+    testScheduler.advanceUntilIdle()
+    assertThat(binding).isTrue()
+
+    app.close()
+    testScheduler.advanceUntilIdle()
+
+    // The Zipline was made and never handed over: it is closed, and no failure is reported.
+    assertThat(recorder.events).containsExactly("factory closed", "unloaded")
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  @Test
+  fun aFailedLoadIsNotKept() = runTest {
+    val recorder = Recorder()
+    val tester = TreehouseTester(this)
+    tester.eventListenerFactory = recorder
+    tester.onBind = { throw IllegalStateException("boom") }
+    val app = tester.loadApp() as RealTreehouseApp<TestAppPresenter>
+    app.start()
+    testScheduler.advanceUntilIdle()
+
+    assertThat(recorder.events)
+      .containsExactly("unloaded", "failed java.lang.IllegalStateException: boom")
+    assertThat(app.unclaimedZiplines).isEmpty()
+    app.close()
+    testScheduler.advanceUntilIdle()
+  }
+
+  @Test
+  fun createContentOnAClosedAppLogsOnce() = runTest {
+    val tester = TreehouseTester(this)
+    val app = tester.loadApp()
+    app.close()
+    tester.hostLog.clear()
+
+    tester.content(app)
+    tester.content(app)
+    testScheduler.advanceUntilIdle()
+
+    assertThat(tester.hostLog)
+      .containsExactly("createContent on the closed app test_app: it will never show code")
+  }
+
+  /** A guard: it would pass without the fix, as the load is cancelled before a Zipline exists. */
+  @Test
+  fun guardClosedBeforeTheLoadEnds() = runTest {
     val recorder = Recorder()
     val tester = TreehouseTester(this)
     tester.eventListenerFactory = recorder
@@ -141,8 +236,7 @@ class ClosedAppLateCodeTest {
     app.close()
     testScheduler.advanceUntilIdle()
     // The queued install has not run yet, so the Zipline thread must still be there for it.
-    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(1)
-    gate.open()
+    gate.openAfter { assertThat(tester.openTreehouseDispatchersCount).isEqualTo(1) }
     testScheduler.advanceUntilIdle()
 
     recorder.assertDroppedQuietly()
@@ -150,8 +244,38 @@ class ClosedAppLateCodeTest {
     assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
   }
 
+  /**
+   * The order where the wait for the loads is queued on the UI dispatcher before the install is:
+   * the app is closed while the Zipline thread is making the session.
+   */
   @Test
-  fun closedAfterTheSessionIsRunningThenClosedAgain() = runTest {
+  fun closedWhileTheSessionIsBeingMade() = runTest {
+    val recorder = Recorder()
+    val gate = Gate(dispatcher())
+    val tester = TreehouseTester(this, uiDispatcher = gate)
+    tester.eventListenerFactory = recorder
+    val app = tester.loadApp()
+    tester.onCreate = { app.close() }
+    app.start()
+    gate.holding = true
+    testScheduler.advanceUntilIdle()
+
+    // The wait finds the load ended. The install, queued after it, has not run.
+    gate.openAfter {
+      gate.runOne()
+      testScheduler.advanceUntilIdle()
+      assertThat(tester.openTreehouseDispatchersCount).isEqualTo(1)
+    }
+    testScheduler.advanceUntilIdle()
+
+    recorder.assertDroppedQuietly()
+    assertThat(app.zipline.value).isNull()
+    assertThat(tester.openTreehouseDispatchersCount).isEqualTo(0)
+  }
+
+  /** A guard: it would pass without the fix. */
+  @Test
+  fun guardClosedAfterTheSessionIsRunningThenClosedAgain() = runTest {
     val recorder = Recorder()
     val tester = TreehouseTester(this)
     tester.eventListenerFactory = recorder

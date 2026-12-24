@@ -49,6 +49,10 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   /** Non-null until this app is closed. This property is confined to [TreehouseDispatchers.ui]. */
   private var eventListenerFactory: EventListener.Factory? = eventListenerFactory
 
+  /** The newest load's Ziplines that no code session has taken over. For tests. */
+  internal var unclaimedZiplines: List<Zipline> = emptyList()
+    private set
+
   private val codeHost = object : CodeHost<A>(
     dispatchers = dispatchers,
     appScope = appScope,
@@ -60,12 +64,14 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     ): Flow<CodeSession<A>> {
       // Ziplines the loader made that no code session has taken over. A collector that is cancelled
       // (stop, restart, close) never sees what the loader had already sent it, so nothing else
-      // closes those. Confined to the Zipline dispatcher.
+      // closes those. A Zipline that is closed anyway, as after a failed load, leaves the list.
+      // Confined to the Zipline dispatcher.
       val unclaimed = mutableListOf<Zipline>()
+      unclaimedZiplines = unclaimed
       val loadResults = ziplineFlow(eventListenerFactory, unclaimed)
         .onEach { if (it is LoadResult.Success) unclaimed -= it.zipline }
-        // Closing a Zipline that the loader already closed (a failed load) does nothing.
-        .onCompletion { unclaimed.forEach { it.close() } }
+        // A copy: closing a Zipline removes it from the list.
+        .onCompletion { unclaimed.toList().forEach { it.close() } }
 
       return loadResults.mapNotNull { loadResult ->
         when (loadResult) {
@@ -93,8 +99,14 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   override val zipline: StateFlow<Zipline?>
     get() = codeHost.zipline
 
+  private var loggedContentAfterClose = false
+
   override fun createContent(source: TreehouseContentSource<A>): Content {
     start()
+    if (spec == null && !loggedContentAfterClose) {
+      loggedContentAfterClose = true
+      factory.platform.logDebug("createContent on the closed app $name: it will never show code")
+    }
 
     return TreehouseAppContent(
       codeHost = codeHost,
@@ -136,7 +148,8 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     // Adapt [EventListener.Factory] to a [ZiplineEventListener.Factory]
     val ziplineEventListenerFactory = ZiplineEventListener.Factory { _, manifestUrl ->
       val eventListener = eventListenerFactory.create(this@RealTreehouseApp, manifestUrl)
-      RealEventPublisher(eventListener).ziplineEventListener
+      RealEventPublisher(eventListener, onZiplineClosed = { unclaimed -= it })
+        .ziplineEventListener
     }
     loader = loader.withEventListenerFactory(ziplineEventListenerFactory)
 
@@ -215,7 +228,7 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   }
 
   class Factory internal constructor(
-    private val platform: TreehousePlatform,
+    internal val platform: TreehousePlatform,
     internal val httpClient: ZiplineHttpClient,
     internal val frameClockFactory: FrameClock.Factory,
     internal val manifestVerifier: ManifestVerifier,
