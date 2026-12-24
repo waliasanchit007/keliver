@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -79,6 +80,15 @@ internal fun <T> decodeOrElse(what: String, json: JsonElement, read: (JsonElemen
   instead()
 } catch (e: RuntimeException) {
   unknownForm("a $what form", instead())
+}
+
+/** This element as a float, or null when it is not a JSON number of a finite float (a quoted number is not one). */
+internal fun JsonElement.finiteFloatOrNull(): Float? {
+  val p = this as? JsonPrimitive ?: return null
+  if (p.isString) return null
+  val d = p.doubleOrNull ?: return null
+  // Rounded to a real Float through its bits (on Kotlin/JS `toFloat()` alone keeps the double, so 1e39 would pass).
+  return Float.fromBits(d.toFloat().toRawBits()).takeIf { it.isFinite() }
 }
 
 /** A float from a JSON number, or NaN for the unspecified marker `"u"`. */

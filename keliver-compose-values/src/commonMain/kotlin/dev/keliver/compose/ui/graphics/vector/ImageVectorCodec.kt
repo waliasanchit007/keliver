@@ -24,20 +24,22 @@ import dev.keliver.compose.ui.graphics.PathFillType
 import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.graphics.StrokeCap
 import dev.keliver.compose.ui.graphics.StrokeJoin
+import dev.keliver.compose.ui.graphics.TileMode
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.RefusedForm
+import dev.keliver.compose.wire.finiteFloatOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.float
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
@@ -56,7 +58,8 @@ import kotlinx.serialization.json.put
  *   its pivot, `sx`, `sy` its scale, `tx`, `ty` its translation, and `clip` its clip path's text.
  *
  * An icon over the limits ([MAX_NODES], [MAX_DEPTH], [MAX_PATH_TEXT], [MIN_SIZE_DP], [MAX_SIZE_DP]) or with a number no icon can have is
- * refused: the host draws its placeholder and says why, once.
+ * refused: the host draws its placeholder and says why, once. So is a key or a value this version does not know, on the icon, a
+ * group, a path or a brush: a newer guest's icon is never drawn as something else in silence.
  *
  * @form image-vector v2
  */
@@ -95,6 +98,11 @@ public object ImageVectorCodec : JsonCodec<ImageVector>("dev.keliver.compose.Ima
 }
 
 private val BlackFill = SolidColor(Color.Black)
+
+/** The keys [ImageVectorCodec] writes for an icon, a group and a path: what the reader knows. */
+private val IconKeys = setOf("s", "n", "t", "b", "m", "p")
+private val GroupKeys = setOf("g", "n", "r", "px", "py", "sx", "sy", "tx", "ty", "clip")
+private val PathKeys = setOf("d", "n", "e", "f", "fa", "s", "sa", "w", "c", "j", "mi", "t0", "t1", "to")
 
 /** A float as a JSON number of no more digits than it has; one that is not finite is a string, which the reader refuses. */
 private fun num(v: Float): JsonPrimitive {
@@ -173,22 +181,25 @@ private class OwnIconReader(private val json: JsonObject) {
   private var characters = 0
 
   fun read(): ImageVector = try {
-    val s = json.getValue("s").jsonArray.map { finite(it.jsonPrimitive.float, "a size") }
+    json.closed(IconKeys)
+    val size = json.getValue("s").jsonArray
+    if (size.size != 1 && size.size != 2 && size.size != 4) unknown("s")
+    val s = size.map { it.finiteFloatOrNull() ?: refuse("has a size that is not a number") }
     val (w, h) = if (s.size == 1) listOf(s[0], s[0]) else s.take(2)
     val (vw, vh) = if (s.size == 4) s.drop(2) else listOf(w, h)
     val drawn = ImageVectorCodec.MIN_SIZE_DP..ImageVectorCodec.MAX_SIZE_DP
     if (w !in drawn || h !in drawn) refuse("is $w x $h dp (from 0.1 to ${ImageVectorCodec.MAX_SIZE_DP.toInt()} is drawn)")
     if (vw <= 0f || vh <= 0f) refuse("has a viewport of $vw x $vh")
     ImageVector.own(
-      name = json["n"]?.jsonPrimitive?.content ?: DefaultGroupName,
+      name = json["n"]?.text("n") ?: DefaultGroupName,
       defaultWidth = Dp(w),
       defaultHeight = Dp(h),
       viewportWidth = vw,
       viewportHeight = vh,
       root = VectorGroup(children = children(json.getValue("p"), 1)),
-      tintColor = json["t"]?.let(ColorCodec::fromJson) ?: Color.Unspecified,
-      tintBlendMode = json["b"]?.let { BlendMode(it.jsonPrimitive.int) } ?: DefaultTintBlendMode,
-      autoMirror = json.flag("m"),
+      tintColor = json["t"]?.let { color(it, "t") } ?: Color.Unspecified,
+      tintBlendMode = json.choice("b", BlendMode.Luminosity.value)?.let { BlendMode(it) } ?: DefaultTintBlendMode,
+      autoMirror = json.choice("m", 1) == 1,
       read = json,
     )
   } catch (e: RefusedForm) {
@@ -199,59 +210,112 @@ private class OwnIconReader(private val json: JsonObject) {
 
   private fun refuse(why: String): Nothing = throw RefusedForm("$label $why; a placeholder instead")
 
-  private fun finite(v: Float, what: String): Float = if (v.isNaN() || v.isInfinite()) refuse("has $what that is not a number") else v
+  private fun unknown(key: String): Nothing = refuse("has a value this host does not know ('$key')")
+
+  /** A newer guest's key would draw something else than it says: refused, not passed over. */
+  private fun JsonObject.closed(known: Set<String>) {
+    for (key in keys) if (key !in known) refuse("has a key this host does not know ('${key.take(16)}')")
+  }
+
+  private fun JsonElement.text(key: String): String = (this as? JsonPrimitive)?.takeIf { it.isString }?.content ?: unknown(key)
+
+  /** A whole number from 0 to [last]. */
+  private fun JsonElement.whole(key: String, last: Long): Long =
+    (this as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it in 0..last } ?: unknown(key)
+
+  /** One of the values 0 to [last], or null when the key is not there. */
+  private fun JsonObject.choice(key: String, last: Int): Int? = this[key]?.whole(key, last.toLong())?.toInt()
 
   private fun JsonObject.num(key: String, default: Float): Float =
-    this[key]?.let { finite(it.jsonPrimitive.float, "a value ('$key')") } ?: default
-
-  private fun JsonObject.flag(key: String): Boolean = this[key]?.jsonPrimitive?.int == 1
+    this[key]?.let { it.finiteFloatOrNull() ?: refuse("has a value ('$key') that is not a number") } ?: default
 
   private fun children(json: JsonElement, depth: Int): List<VectorNode> {
     if (depth > ImageVectorCodec.MAX_DEPTH) refuse("has groups more than ${ImageVectorCodec.MAX_DEPTH} deep")
     return json.jsonArray.map { node ->
       if (++nodes > ImageVectorCodec.MAX_NODES) refuse("has more than ${ImageVectorCodec.MAX_NODES} paths and groups")
       when {
-        node is JsonPrimitive -> path(JsonObject(emptyMap()), pathText(node), BlackFill)
+        node is JsonPrimitive && node.isString -> path(JsonObject(emptyMap()), pathText(node, "d"), BlackFill)
         node is JsonObject && "g" in node -> group(node, depth)
-        node is JsonObject -> path(node, pathText(node.getValue("d")), node["f"]?.let(::brush))
+        node is JsonObject -> {
+          node.closed(PathKeys)
+          path(node, pathText(node.getValue("d"), "d"), node["f"]?.let { brush(it, "f") })
+        }
         else -> refuse("has a part that is neither a path nor a group")
       }
     }
   }
 
-  private fun pathText(json: JsonElement): PathText {
-    val text = json.jsonPrimitive.content
+  private fun pathText(json: JsonElement, key: String): PathText {
+    val text = json.text(key)
     characters += text.length
     if (characters > ImageVectorCodec.MAX_PATH_TEXT) refuse("has more than ${ImageVectorCodec.MAX_PATH_TEXT} characters of paths")
     return PathText(text)
   }
 
-  private fun brush(json: JsonElement): Brush = if (json is JsonArray) BrushCodec.fromJson(json) else SolidColor(ColorCodec.fromJson(json))
+  private fun color(json: JsonElement, key: String): Color {
+    if (json is JsonObject) {
+      if (json.keys.any { it != "ref" && it != "a" }) unknown(key)
+      json.getValue("ref").text(key)
+      json["a"]?.let { it.finiteFloatOrNull() ?: unknown(key) }
+    } else if ((json as? JsonPrimitive)?.let { it.isString && it.content == "u" } != true) {
+      json.whole(key, 0xFFFFFFFFL)
+    }
+    return ColorCodec.fromJson(json)
+  }
 
-  private fun group(o: JsonObject, depth: Int) = VectorGroup(
-    name = o["n"]?.jsonPrimitive?.content ?: DefaultGroupName,
-    rotation = o.num("r", DefaultRotation),
-    pivotX = o.num("px", DefaultPivotX),
-    pivotY = o.num("py", DefaultPivotY),
-    scaleX = o.num("sx", DefaultScaleX),
-    scaleY = o.num("sy", DefaultScaleY),
-    translationX = o.num("tx", DefaultTranslationX),
-    translationY = o.num("ty", DefaultTranslationY),
-    clipPathData = o["clip"]?.let(::pathText) ?: EmptyPath,
-    children = children(o.getValue("g"), depth + 1),
-  )
+  /** A colour, or a brush as [BrushCodec] writes it, with nothing more and nothing else than this version knows. */
+  private fun brush(json: JsonElement, key: String): Brush {
+    if (json !is JsonArray) return SolidColor(color(json, key))
+    val kind = json.firstOrNull()?.text(key)
+    val length = when (kind) {
+      "s" -> 2
+      "l", "r" -> 6
+      "w" -> 4
+      else -> unknown(key)
+    }
+    if (json.size != length) unknown(key)
+    if (kind == "s") return SolidColor(color(json[1], key))
+    (json[1] as? JsonArray ?: unknown(key)).forEach { color(it, key) }
+    fun point(e: JsonElement) {
+      if ((e as? JsonArray)?.size != 2) unknown(key)
+    }
+    if (kind == "l") {
+      point(json[3])
+      point(json[4])
+    } else if (json[3] !is JsonNull) {
+      point(json[3])
+    }
+    if (kind != "w") json[5].whole(key, TileMode.Decal.value.toLong())
+    return BrushCodec.fromJson(json)
+  }
+
+  private fun group(o: JsonObject, depth: Int): VectorGroup {
+    o.closed(GroupKeys)
+    return VectorGroup(
+      name = o["n"]?.text("n") ?: DefaultGroupName,
+      rotation = o.num("r", DefaultRotation),
+      pivotX = o.num("px", DefaultPivotX),
+      pivotY = o.num("py", DefaultPivotY),
+      scaleX = o.num("sx", DefaultScaleX),
+      scaleY = o.num("sy", DefaultScaleY),
+      translationX = o.num("tx", DefaultTranslationX),
+      translationY = o.num("ty", DefaultTranslationY),
+      clipPathData = o["clip"]?.let { pathText(it, "clip") } ?: EmptyPath,
+      children = children(o.getValue("g"), depth + 1),
+    )
+  }
 
   private fun path(o: JsonObject, text: PathText, fill: Brush?) = VectorPath(
-    name = o["n"]?.jsonPrimitive?.content ?: DefaultPathName,
+    name = o["n"]?.text("n") ?: DefaultPathName,
     pathData = text,
-    pathFillType = if (o.flag("e")) PathFillType.EvenOdd else PathFillType.NonZero,
+    pathFillType = if (o.choice("e", 1) == 1) PathFillType.EvenOdd else PathFillType.NonZero,
     fill = fill,
     fillAlpha = o.num("fa", 1f),
-    stroke = o["s"]?.let(::brush),
+    stroke = o["s"]?.let { brush(it, "s") },
     strokeAlpha = o.num("sa", 1f),
     strokeLineWidth = o.num("w", DefaultStrokeLineWidth),
-    strokeLineCap = o["c"]?.let { StrokeCap(it.jsonPrimitive.int) } ?: DefaultStrokeLineCap,
-    strokeLineJoin = o["j"]?.let { StrokeJoin(it.jsonPrimitive.int) } ?: DefaultStrokeLineJoin,
+    strokeLineCap = o.choice("c", StrokeCap.Square.value)?.let { StrokeCap(it) } ?: DefaultStrokeLineCap,
+    strokeLineJoin = o.choice("j", StrokeJoin.Bevel.value)?.let { StrokeJoin(it) } ?: DefaultStrokeLineJoin,
     strokeLineMiter = o.num("mi", DefaultStrokeLineMiter),
     trimPathStart = o.num("t0", DefaultTrimPathStart),
     trimPathEnd = o.num("t1", DefaultTrimPathEnd),
