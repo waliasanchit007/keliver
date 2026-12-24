@@ -17,13 +17,16 @@ package dev.keliver.treehouse
 
 import app.cash.zipline.Zipline
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import okio.Closeable
 
 /**
@@ -94,9 +97,10 @@ internal abstract class CodeHost<A : AppService>(
     eventListenerFactory: EventListener.Factory,
   ): Flow<CodeSession<A>>
 
+  /** Does nothing once closed. */
   fun start() {
-    val eventListenerFactory = this.eventListenerFactory ?: error("closed")
     dispatchers.checkUi()
+    val eventListenerFactory = this.eventListenerFactory ?: return
 
     val previous = state
 
@@ -123,9 +127,10 @@ internal abstract class CodeHost<A : AppService>(
     mutableZipline.value = null
   }
 
+  /** Does nothing once closed: a crashed screen's restart button can outlive its app. */
   fun restart() {
-    val eventListenerFactory = this.eventListenerFactory ?: error("closed")
     dispatchers.checkUi()
+    val eventListenerFactory = this.eventListenerFactory ?: return
 
     val previous = state
     if (previous is State.Starting) return // Nothing to restart.
@@ -154,8 +159,36 @@ internal abstract class CodeHost<A : AppService>(
     eventListenerFactory = null // Break a reference cycle.
   }
 
-  private fun newCodeUpdatesScope() =
-    CoroutineScope(SupervisorJob(appScope.coroutineContext.job))
+  /**
+   * Runs [block] on the UI dispatcher once every code load of this closed host has ended, after
+   * what those loads queued there. Ends the loads that [stop] did not.
+   */
+  fun whenLoadsEnd(block: () -> Unit) {
+    val jobs = loadJobs.toList()
+    loadJobs.clear()
+    if (jobs.isEmpty()) return block() // Never started: nothing to wait for.
+    // Not a child of appScope, which may be cancelled by now.
+    CoroutineScope(dispatchers.ui).launch {
+      for (job in jobs) job.cancelAndJoin()
+      // A load can end before the UI dispatcher has run the last thing it queued here, the install
+      // of its code, which needs the Zipline dispatcher. Queue behind that.
+      yield()
+      block()
+    }
+  }
+
+  /**
+   * The jobs of the code updates scopes that may still be loading. Confined to the UI dispatcher.
+   * Not one parent job: that would keep appScope waiting for an app that is stopped, not closed.
+   */
+  private val loadJobs = mutableListOf<Job>()
+
+  private fun newCodeUpdatesScope(): CoroutineScope {
+    val job = SupervisorJob(appScope.coroutineContext.job)
+    loadJobs.removeAll { it.isCompleted }
+    loadJobs += job
+    return CoroutineScope(job)
+  }
 
   private fun CoroutineScope.collectCodeUpdates(eventListenerFactory: EventListener.Factory) {
     launch(dispatchers.zipline) {
