@@ -80,29 +80,30 @@ sealed interface Route {
   data object Close : Route
 
   data object Links : Route
+
+  data object Platform : Route
 }
 
-/** The menu's entries, in its order. The test opens each. */
+/** The menu's entries, in the order the sheet walks them (README.md). The test opens each. */
 val MENU: List<Pair<String, Route>> = listOf(
-  "Typing" to Route.Typing,
   "Scroll: Plain" to Route.ScrollPlain,
   "Scroll: Reports" to Route.ScrollReports,
   "Scroll: Reports, slow guest" to Route.ScrollSlow,
   "Drag and slider" to Route.Drag,
   "List" to Route.Items,
   "Http" to Route.Http,
+  "Typing" to Route.Typing,
   "Swap" to Route.Swap,
   "Sheets and tabs" to Route.Sheets,
   "Close" to Route.Close,
   "Links" to Route.Links,
+  "Platform" to Route.Platform,
 )
 
 /** Rows of the sheet that need an API not in main yet. The ordinary Compose for them is in `reference/checks/waiting/`. */
 val WAITING: List<String> = listOf(
   "TextFieldValue chat, and a phone field that keeps its caret: waits for #585",
-  "Opening a link from a button, hiding the keyboard, haptics: waits for #581",
   "Dialog and Popup (ui.window): waits for #601",
-  "Long and double click, a click with no ripple: waits for #584",
   "Scroll positions reported as Compose reports them: waits for #580 (Reports shows what main reports)",
   "Right-to-left on one screen (LocalLayoutDirection): no pull request yet",
   "The screen and its text back after the process was killed: waits for #596",
@@ -167,6 +168,7 @@ fun ChecksApp(env: ChecksEnv, onNavigator: (KeliverNavController<Route>) -> Unit
         Route.Sheets -> SheetsScreen()
         Route.Close -> CloseScreen()
         Route.Links -> LinksScreen()
+        Route.Platform -> PlatformScreen()
       }
     }
   }

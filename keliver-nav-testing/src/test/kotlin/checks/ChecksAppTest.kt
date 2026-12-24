@@ -93,6 +93,29 @@ class ChecksAppTest {
   }
 
   /** A field is the host's, so right behaviour is not a PASS: the line says what to compare. */
+  @Test fun theMenuIsInTheSheetsOrder() {
+    assertEquals(
+      listOf(
+        "Scroll: Plain", "Scroll: Reports", "Scroll: Reports, slow guest", "Drag and slider", "List", "Http", "Typing",
+        "Swap", "Sheets and tabs", "Close", "Links", "Platform",
+      ),
+      MENU.map { it.first },
+    )
+  }
+
+  /** Each gesture reaches its own handler; what the host does with them (and the locals) only the person sees. */
+  @Test fun longAndDoubleClickCountApart() = guest {
+    click("Platform")
+    gesture("Click, long click or double click me", "onClick")
+    gesture("Click, long click or double click me", "onLongClick")
+    gesture("Click, long click or double click me", "onLongClick")
+    gesture("Click, long click or double click me", "onDoubleClick")
+    assertShows("Counted: 1 clicks, 2 long, 1 double")
+    gesture("Click with no ripple", "onClick")
+    assertShows("Quiet clicks: 1")
+    for (node in nodes()) for (text in strings(node)) assertTrue("PASS" !in text, text)
+  }
+
   @Test fun typingFieldsSayWhatToCompare() = guest {
     click("Typing")
     for (chat in listOf("echo", "StateFlow", "slow app")) {
@@ -568,13 +591,23 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
 
   /** The host's report of a field's focus: the state's word (bit 0: focused), then the callback's handle. */
   fun focus(field: String, focused: Boolean) {
-    val (node, handle) = holding(field).flatMap { it.descendants() }.firstNotNullOf { n ->
-      n.modifier.firstNotNullOfOrNull { (it.value as? JsonObject)?.get("onFocusChanged") }?.let { n to it }
-    }
+    val (node, handle) = callback(field, "onFocusChanged")
     val word = if (focused) 3 else 0
     check(send(node, MODIFIER_EVENTS, listOf(JsonPrimitive(-1 - word))) && send(node, MODIFIER_EVENTS, listOf(handle)))
     runFor(4, 20)
   }
+
+  /** One of the callbacks of a modifier near [label], by its name in Compose. */
+  fun gesture(label: String, name: String) {
+    val (node, handle) = callback(label, name)
+    check(send(node, MODIFIER_EVENTS, listOf(handle)))
+    runFor(4, 20)
+  }
+
+  private fun callback(label: String, name: String): Pair<GuestNode, JsonElement> =
+    holding(label).flatMap { it.descendants() }.firstNotNullOf { n ->
+      n.modifier.firstNotNullOfOrNull { (it.value as? JsonObject)?.get(name) }?.let { n to it }
+    }
 
   /** The lazy list's report, as the host sends it: the first and last visible entries, and the first one's offset. */
   fun viewport(first: Int, last: Int, offset: Int) {

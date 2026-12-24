@@ -8,5 +8,4 @@ and add it to `keliver-nav-testing`'s `ChecksAppTest`. The imports are the gener
 | File | Waits for |
 |---|---|
 | `TextFieldValueScreen.kt` | #585 |
-| `PlatformScreen.kt` | #581 |
 | `WindowsScreen.kt` | #601 |
