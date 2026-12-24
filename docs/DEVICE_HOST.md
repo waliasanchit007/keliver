@@ -1402,6 +1402,20 @@ lines, when the screen also has a keyboard, are
 (without `imePadding()` the keyboard covers the content; the 0.4 root padded for it). Without either, the screen's top and bottom sit under the system bars. An embedded module follows its app's own
 activity: the app decides whether it is edge to edge.
 
+**The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,
+`FocusableAboveKeyboard`, which moves the whole scene up by what the keyboard covers of the focused field. The source read
+(`ComposeSceneMediator`, the `jb-main` branch, not the 1.12.2 tag; the offset's own file, `OffsetToFocusedRect`, was not read)
+shows it takes the focused rect and the ime inset, so it may not add to `imePadding()`; third-party reports say it can. The
+simulator row (software keyboard shown, Cmd+K):
+
+| Screen | Do | Expected, as with one owner of the keyboard | A double move looks like |
+|---|---|---|---|
+| `Column(Modifier.fillMaxSize().safeDrawingPadding())` with a `Text` at the top, a `Spacer(Modifier.weight(1f))` and a `TextField` at the bottom | tap the field | the field sits directly on the keyboard, the top `Text` stays at the top | the top `Text` leaves the screen, or a gap above the keyboard |
+| the same with `.imePadding()` removed (`statusBarsPadding()` only) | tap the field | the scene pans up and the field is visible | the field is hidden |
+
+If the first row fails, the host's fix is `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }` in `MainViewController.kt`;
+it then behaves as Android: a screen without `imePadding()` is covered by the keyboard.
+
 ## 3. Your own production iOS host
 
 `keliver-new-ios-host.sh` (run from the app root; scaffolding needs bash and

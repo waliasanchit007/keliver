@@ -1152,7 +1152,7 @@ class Emitter(
               "        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n"
             },
           )
-          ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
+          ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = ${keptWithOthers(d, w, n, imports)},\n")
           // Design §46: the host's own source, which reports what the guest reads of it.
           ParamKind.CONST -> {
             val fallback = if (c.param.type.nullable) "" else " ?: remember { androidx.compose.foundation.interaction.MutableInteractionSource() }"
@@ -1276,16 +1276,19 @@ class Emitter(
     |
     |/**
     | * Whether a guest's image [address] would read the device's own files or content providers, which it may not: `file:`,
-    | * `jar:`, `content:`, or no scheme at all (Coil reads that as a file path). The app's own assets,
-    | * `file:///android_asset/`, stay. Said once per scheme, without the address.
+    | * `jar:`, `content:`, no scheme at all (Coil reads that as a file path), or a scheme with a `%` (Coil percent-decodes
+    | * the scheme, so `fi%6Ce:` is `file:`). The app's own assets, `file:///android_asset/`, stay. Said once per scheme,
+    | * without the address.
     | */
     |internal fun refusedImageAddress(address: kotlin.String): kotlin.Boolean {
     |  if (address.isEmpty()) return false
     |  if (address.startsWith("file:///android_asset/") && ".." !in address && !address.contains("%2e", ignoreCase = true)) return false
     |  val colon = address.indexOf(':')
     |  val slash = address.indexOf('/')
-    |  val scheme = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
-    |  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content") return false
+    |  val written = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
+    |  // Every percent-encoded spelling is one refusal, so a guest cannot grow the set below.
+    |  val scheme = if ('%' in written) "percent-encoded" else written
+    |  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content" && scheme != "percent-encoded") return false
     |  if (reportedImageSchemes.add(scheme)) {
     |    println("keliver: an image with ${'$'}{if (scheme == "") "no scheme" else "a ${'$'}scheme: address"} is not loaded: a screen may not read the device's files")
     |  }
@@ -1501,6 +1504,43 @@ class Emitter(
     return if (c.present) "if (p_${n}Present == true) ($lambda) else null" else lambda
   }
 
+  /**
+   * The range a count must be in, as a suffix of its local: Compose refuses the others while it composes (a `require`), and a
+   * released host cannot be patched, so the host clamps what a bundle sent. `minLines` follows `maxLines` in every declaration.
+   */
+  private fun countRange(d: DeclInfo, t: TypeRef, n: String): String = when {
+    // Only Compose's own declarations: an app component's `maxLines` means what the app says (0 for unlimited, or `Int?`).
+    // Not `config.base`, which the pickers and overlays groups set too.
+    config.group == "gatea" || !d.pkg.startsWith("androidx.compose.") -> ""
+    // A negative line height throws in Compose's ParagraphStyle; letter spacing and the rest may be negative.
+    n == "lineHeight" && t.fq == "androidx.compose.ui.unit.TextUnit" -> ".asLineHeight()"
+    t.fq != "kotlin.Int" -> ""
+    n == "maxLines" -> ".coerceAtLeast(1)"
+    n == "minLines" -> if (d.params.takeWhile { it.name != n }.any { it.name == "maxLines" }) ".coerceIn(1, maxLines)" else ".coerceAtLeast(1)"
+    n == "steps" -> ".coerceAtLeast(0)"
+    else -> ""
+  }
+
+  /**
+   * The argument for a value whose range another parameter or slot gives (Compose's own, as [countRange]): a range slider's
+   * value inside its `valueRange`, and a tab row's selected tab among its tabs. Compose throws while it composes or lays out.
+   */
+  private fun keptWithOthers(d: DeclInfo, w: Plan.Generated, n: String, imports: MutableSet<String>): String {
+    if (config.group == "gatea" || !d.pkg.startsWith("androidx.compose.")) return n
+    fun called(name: String) = w.called.any { it.param.name == name }
+    return when {
+      d.name == "RangeSlider" && n == "value" && called("valueRange") -> {
+        imports += "dev.keliver.compose.core.composeui.keptWithin"
+        "value.keptWithin(valueRange)"
+      }
+      d.name.endsWith("TabRow") && n == "selectedTabIndex" && called("tabs") -> {
+        imports += "dev.keliver.compose.core.composeui.tabIndexWithin"
+        "tabIndexWithin(selectedTabIndex, tabs)"
+      }
+      else -> n
+    }
+  }
+
   /** A widget renderer's local for one parameter: the decoded value, or Compose's default when not sent. */
   private fun hostLocal(c: Classified, d: DeclInfo, imports: MutableSet<String>): String? {
     val n = c.param.name
@@ -1570,7 +1610,11 @@ class Emitter(
           // memory and disk caches only, so drawing a stored frame never reaches the network (2.5, I5).
           "val $n = $FRAME_REPLAY_IMAGE(${local.removePrefix("val $n = ")})"
         } else {
-          local
+          // Parenthesised: `?:` binds looser than the suffix.
+          countRange(d, t, n).let { range ->
+            if (range == ".asLineHeight()") imports += "dev.keliver.compose.core.composeui.asLineHeight"
+            if (range.isEmpty()) local else "val $n = (${local.removePrefix("val $n = ")})$range"
+          }
         }
       }
       ParamKind.EVENT -> {
@@ -1708,7 +1752,15 @@ class Emitter(
         else -> {}
       }
     }
-    val call = "$receiver.${d.name}(${args.joinToString(", ")})" + scrollContainerMark(mod, "owner")
+    // A number a factory refuses (a negative padding, a zero weight) leaves that one modifier off: a released host never throws.
+    // The Gate A prototype's group has a host of its own, without core's helper.
+    val plain = "$receiver.${d.name}(${args.joinToString(", ")})"
+    val call = if (config.group == "gatea") {
+      plain
+    } else {
+      imports += "dev.keliver.compose.core.composeui.harmlessModifier"
+      "harmlessModifier($receiver, \"${d.name}\") { $plain }"
+    } + scrollContainerMark(mod, "owner")
     if (d.kind == DeclKind.MODIFIER) imports += "${d.pkg}.${d.name}"
     return if (locals.isEmpty()) call else "run { ${locals.joinToString("; ")}; $call }"
   }

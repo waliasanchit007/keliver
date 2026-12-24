@@ -174,23 +174,28 @@ internal fun <T : Any> HostRetainedEntries(
   }
   val stackIndex = HashMap<Any, Int>(items.size)
   items.forEachIndexed { i, it -> stackIndex[keyOf(it)] = i }
-  // NF3: an entry being prepared goes first, under the window. The host shows the last entry and
-  // goes back only to the one under the shown one, so it never shows a prepared entry and never
-  // goes back to it; when the entry is pushed its group moves to the end (a move on the host, its
-  // composition kept).
-  val entries = listOfNotNull(prepared) + kindAhead + window
-  val offset = entries.size - window.size
+  // NF3 and NF5: the entry being prepared, and the kinds' prepared and kept ones, are not on the stack. Where the
+  // entries declare their states (kindEmit: a container that reads them, retainedContainer@2) they are composed AFTER
+  // the window: that host shows the entry declared Shown whatever the order, and a bind or a park then moves nothing in
+  // the stack's part of the composition (moving the list's groups copies every row's slots: docs/nf5-b5/BIND_GAP.md).
+  // A host that reads no state shows the LAST entry and goes back to the one under it, so without kindEmit they stay
+  // first; when such an entry is pushed its group moves to the end (a move on the host, its composition kept).
+  val ahead = listOfNotNull(prepared) + kindAhead
+  val entries = if (kindEmit == null) ahead + window else window + ahead
+  // How many entries are composed below the window.
+  val composedBelow = if (kindEmit == null) ahead.size else 0
   val stack: @Composable () -> Unit = {
     for ((position, item) in entries.withIndex()) {
       val itemKey = keyOf(item)
-      val index = position - offset
+      // The place in the window; -1 for an entry that is not on the stack.
+      val index = if (position - composedBelow in window.indices) position - composedBelow else -1
       // The host goes back to the entry it shows below this one, so it may only when that is the
       // entry below in the stack: not when the one between was not kept (a route that opted out of
       // retention), or the host would skip a screen, and not to a prepared entry.
       val below = (stackIndex[itemKey] ?: 0) - 1
       val nextBelowIsShown = when {
         index < 0 -> false
-        index == 0 -> offset == 0
+        index == 0 -> ahead.isEmpty()
         else -> below >= 0 && keyOf(items[below]) == keyOf(window[index - 1])
       }
       key(itemKey) {
