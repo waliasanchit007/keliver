@@ -22,6 +22,9 @@ import zlib
 PORT = 8497
 MIB = 1024 * 1024
 LETTERS = b"abcdefghijklmnopqrstuvwxyz0123456789"
+# How long /api/slow waits unless the caller asks otherwise (?seconds=): longer than any limit of the hosts, which are at
+# most 30 s without progress and 60 s for a whole call.
+SLOW_SECONDS = 90
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -52,8 +55,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if url.path == "/api/hello":
             return self.answer(b"hello")
         if url.path == "/api/slow":
-            time.sleep(15)  # the host gives up after 10 s
-            return self.answer(b"slow")
+            seconds = urllib.parse.parse_qs(url.query).get("seconds", [str(SLOW_SECONDS)])[0]
+            if not seconds.isdigit() or int(seconds) > 600:
+                return self.send_error(400, "seconds is a whole number, at most 600")
+            time.sleep(int(seconds))
+            try:
+                return self.answer(b"slow")
+            except OSError:  # the caller gave up, as it should
+                return None
         if url.path.startswith("/api/"):
             return self.send_error(404)
         return super().do_GET()
