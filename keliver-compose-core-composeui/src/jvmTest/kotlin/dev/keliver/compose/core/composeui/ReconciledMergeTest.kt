@@ -114,7 +114,7 @@ class ReconciledMergeTest {
   }
 
   @Test fun aLateEchoOfAnEarlierTextIsNotTheGuestsChange() {
-    val s = ReconciledText("")
+    val s = ReconciledText("", 0, framesAtOnce())
     val sent = mutableListOf<String>()
     s.current("", 0) { sent += it }
     for (t in listOf("a", "ab", "abc")) s.onValueChange(TextFieldValue(t, TextRange(t.length)))

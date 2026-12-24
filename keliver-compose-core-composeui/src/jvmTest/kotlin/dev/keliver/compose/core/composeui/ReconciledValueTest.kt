@@ -30,12 +30,15 @@ import kotlin.test.assertTrue
  */
 class ReconciledValueTest {
   private val sent = mutableListOf<TextFieldValue>()
-  private val frames = ArrayDeque<() -> Unit>()
+  private val frames = ArrayDeque<(Long) -> Unit>()
+  private var now = 0L
 
-  private fun frame() {
-    val now = frames.toList()
+  /** The host's next frame, [after] the one before. */
+  private fun frame(after: Long = FRAME) {
+    now += after
+    val asked = frames.toList()
     frames.clear()
-    now.forEach { it() }
+    asked.forEach { it(now) }
   }
 
   private fun field(initial: TextFieldValue = TextFieldValue("")) =
@@ -103,6 +106,30 @@ class ReconciledValueTest {
     frame()
     assertEquals("12", f.show(v("12"), 1).text)
     assertEquals(1, sent.size, "nothing to tell the guest")
+  }
+
+  /** How long a refused character stays, in milliseconds after the first frame that could count, with a frame every [every]. */
+  private fun wait(every: Long, pause: Long = 0): Long {
+    val f = field(v("12"))
+    f.type("12x")
+    f.show(v("12"), 1)
+    frame(every)
+    val from = now
+    if (pause > 0) frame(pause)
+    while (f.show(v("12"), 1).text == "12x") frame(every)
+    return (now - from - pause) / 1_000_000
+  }
+
+  /** The wait is the guest's time to draw, not a number of the screen's frames. */
+  @Test fun aFastScreenWaitsAsLongAsASlowOne() {
+    assertEquals(116, wait(FRAME))
+    assertEquals(116, wait(FRAME / 2))
+    assertEquals(133, wait(FRAME * 2), "at 30 Hz a frame longer")
+  }
+
+  /** No frame comes while the app is paused, and the guest draws nothing then either: at most one long frame counts. */
+  @Test fun aPauseDoesNotCount() {
+    assertEquals(66, wait(FRAME, pause = 60_000_000_000), "50 of its milliseconds count")
   }
 
   @Test fun aRejectedCharacterRevertsSoonerWithAGuestThatDrewACharacterAtOnce() {
@@ -204,25 +231,6 @@ class ReconciledValueTest {
     }
     visit(root)
     return found
-  }
-
-  /**
-   * What typing one letter into a 5,000-character note costs the host with nothing else pending: the edit, and the guest's echo. A print for the
-   * reader, no gate.
-   */
-  @Test fun aLongTextsKeystroke() {
-    val f = field()
-    var text = "Lorem ipsum dolor sit amet ".repeat(200).take(5_000)
-    var n = 0
-    fun key(c: Char) {
-      text += c
-      f.type(text)
-      f.show(v(text), ++n)
-    }
-    repeat(300) { key('a') }
-    val took = kotlin.time.measureTime { repeat(200) { key('b') } }
-    println("U76, a 5,000-character text: ${(took / 200).inWholeMicroseconds} microseconds per keystroke and its echo")
-    assertEquals(500, sent.size)
   }
 
   @Test fun aCaretMoveBetweenAKeystrokeAndItsAnswerStays() {
@@ -352,7 +360,7 @@ class ReconciledValueTest {
 
   @Test fun theStringFieldIsUnchanged() {
     val strings = mutableListOf<String>()
-    val f = ReconciledText("")
+    val f = ReconciledText("", 0, framesAtOnce())
     f.current("", 0) { strings += it }
     f.onValueChange(TextFieldValue("a", TextRange(1)))
     f.onValueChange(TextFieldValue("a", TextRange(0)))

@@ -18,6 +18,18 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 
+/** One frame at 60 Hz, in nanoseconds. The tests count their own frames: nothing here reads a clock. */
+internal const val FRAME = 16_666_667L
+
+/** Every frame comes at once, one after the other: for a test that is not about waiting. */
+internal fun framesAtOnce(): FrameScheduler {
+  var now = 0L
+  return FrameScheduler { block ->
+    now += FRAME
+    block(now)
+  }
+}
+
 /** What a person (or the app itself, [Set]) does. The edits are made on what the field shows at that moment. */
 internal sealed interface Act {
   /** Typed or pasted at the caret, over the selection. */
@@ -198,7 +210,8 @@ internal class DelayedRun(
 
   private val uplink = ArrayDeque<Any>()
   private val downlink = ArrayDeque<Frame>()
-  private val frames = ArrayDeque<() -> Unit>()
+  private val frames = ArrayDeque<(Long) -> Unit>()
+  private var now = 0L
   private var state = TextFieldValue("")
   private var drawn = TextFieldValue("")
 
@@ -365,12 +378,13 @@ internal class DelayedRun(
   fun frame() {
     if (late && last.answered > 0 && downlink.isEmpty() && drawn != state && ++waited >= lag) draw(land = true)
     if (late && last.answered > 0) hostStep()
+    now += FRAME
     if (away) return
-    val now = frames.toList()
+    val asked = frames.toList()
     frames.clear()
     compose()
-    now.forEach { it() }
-    stale = now.isNotEmpty()
+    asked.forEach { it(now) }
+    stale = asked.isNotEmpty()
   }
 
   val idle get() = uplink.isEmpty() && downlink.isEmpty() && frames.isEmpty() && drawn == state && !stale

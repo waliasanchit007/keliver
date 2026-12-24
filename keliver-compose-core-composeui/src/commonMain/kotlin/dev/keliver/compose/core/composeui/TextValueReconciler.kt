@@ -55,8 +55,7 @@ internal class ReconciledText private constructor(
   private val frames: FrameScheduler,
 ) {
   /** A `String` field's (the text only crosses). [frames] times a merged text's send. */
-  constructor(initial: String, initialAnswered: Int = 0, frames: FrameScheduler = FrameScheduler { it() }) :
-    this(TextFieldValue(initial), initialAnswered, false, frames)
+  constructor(initial: String, initialAnswered: Int, frames: FrameScheduler) : this(TextFieldValue(initial), initialAnswered, false, frames)
 
   /** A `TextFieldValue` field's. [frames] times the coalesced selection reports and a merged text's send. */
   constructor(initial: TextFieldValue, initialAnswered: Int, frames: FrameScheduler) : this(initial, initialAnswered, true, frames)
@@ -97,9 +96,9 @@ internal class ReconciledText private constructor(
   private fun scheduleFlush() {
     if (flushScheduled) return
     flushScheduled = true
-    frames.onNextFrame {
+    frames.onNextFrame { nanos ->
       flushScheduled = false
-      machine.frame().forEach { send(it) }
+      machine.frame(nanos).forEach { send(it) }
       if (machine.due) tick++
       if (machine.waiting) scheduleFlush()
     }
@@ -135,10 +134,7 @@ private fun rememberFrames(): FrameScheduler {
   val scope = rememberCoroutineScope()
   return remember(scope) {
     FrameScheduler { block ->
-      scope.launch {
-        withFrameNanos { }
-        block()
-      }
+      scope.launch { block(withFrameNanos { it }) }
     }
   }
 }
@@ -155,9 +151,12 @@ internal fun rememberReconciledValue(value: TextFieldValue, answered: Int, onVal
   return ReconciledFieldValue(text.currentValue(value, answered, onValueChange), text.onValueChange, text::flushHeld)
 }
 
-/** When the next frame is: the reconciler sends a held selection or a merged text then (a test supplies its own; the field's is the composition's frame clock). */
+/**
+ * When the next frame is, and its time: the reconciler sends a held selection or a merged text then, and measures its waits by it (a test supplies
+ * its own; the field's is the composition's frame clock).
+ */
 internal fun interface FrameScheduler {
-  fun onNextFrame(block: () -> Unit)
+  fun onNextFrame(block: (nanos: Long) -> Unit)
 }
 
 /** What the renderer passes to the `TextFieldValue` overload: the generated code reads `value`, `onValueChange` and `flush`. */
