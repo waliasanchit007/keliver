@@ -123,6 +123,28 @@ public fun K_TextUnit.toCompose(): TextUnit = when {
   else -> TextUnit.Unspecified
 }
 
+/**
+ * A range slider's value inside its range, its end not before its start: Compose throws while composing on one wholly outside.
+ * [range] is already in order (`FloatRangeWire.toRange`).
+ */
+internal fun ClosedFloatingPointRange<Float>.keptWithin(range: ClosedFloatingPointRange<Float>): ClosedFloatingPointRange<Float> {
+  val from = start.coerceIn(range.start, range.endInclusive)
+  return from..endInclusive.coerceIn(from, range.endInclusive)
+}
+
+/**
+ * A tab row's selected tab among its tabs: Compose indexes its tab positions with it and throws for one that is not there. The
+ * upper end is known only when every child is a `Tab` renderer (one tab each): an app component may draw several.
+ */
+internal fun tabIndexWithin(index: Int, tabs: ScopedChildren): Int {
+  val kept = index.coerceAtLeast(0)
+  val children = tabs.widgets
+  if (!children.all { tabRenderer.matches(it::class.simpleName.orEmpty()) }) return kept
+  return kept.coerceAtMost((children.size - 1).coerceAtLeast(0))
+}
+
+private val tabRenderer = Regex("ComposeUiGen(LeadingIcon)?Tab\\d+")
+
 /** A negative line height is unspecified (Compose refuses it); letter spacing and the like may be negative. */
 @RedwoodCodegenApi
 public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified && value < 0f) TextUnit.Unspecified else this

@@ -1109,7 +1109,7 @@ class Emitter(
               "        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n"
             },
           )
-          ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
+          ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = ${keptWithOthers(d, w, n, imports)},\n")
           else -> {}
         }
       }
@@ -1428,6 +1428,26 @@ class Emitter(
     n == "minLines" -> if (d.params.takeWhile { it.name != n }.any { it.name == "maxLines" }) ".coerceIn(1, maxLines)" else ".coerceAtLeast(1)"
     n == "steps" -> ".coerceAtLeast(0)"
     else -> ""
+  }
+
+  /**
+   * The argument for a value whose range another parameter or slot gives (Compose's own, as [countRange]): a range slider's
+   * value inside its `valueRange`, and a tab row's selected tab among its tabs. Compose throws while it composes or lays out.
+   */
+  private fun keptWithOthers(d: DeclInfo, w: Plan.Generated, n: String, imports: MutableSet<String>): String {
+    if (config.group == "gatea" || !d.pkg.startsWith("androidx.compose.")) return n
+    fun called(name: String) = w.called.any { it.param.name == name }
+    return when {
+      d.name == "RangeSlider" && n == "value" && called("valueRange") -> {
+        imports += "dev.keliver.compose.core.composeui.keptWithin"
+        "value.keptWithin(valueRange)"
+      }
+      d.name.endsWith("TabRow") && n == "selectedTabIndex" && called("tabs") -> {
+        imports += "dev.keliver.compose.core.composeui.tabIndexWithin"
+        "tabIndexWithin(selectedTabIndex, tabs)"
+      }
+      else -> n
+    }
   }
 
   /** A widget renderer's local for one parameter: the decoded value, or Compose's default when not sent. */

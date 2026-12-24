@@ -764,6 +764,8 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     "initialPageOffsetFraction" -> "($value).coerceIn(-0.5f, 0.5f)"
     "initialHour" -> "($value).coerceIn(0, 23)"
     "initialMinute" -> "($value).coerceIn(0, 59)"
+    // The factory takes no `valueRange` over the wire, so a range slider state's is Compose's default, 0..1.
+    "activeRangeStart", "activeRangeEnd" -> "($value).coerceIn(0f, 1f)"
     "initialSelectedDateMillis", "initialSelectedStartDateMillis", "initialSelectedEndDateMillis", "initialDisplayedMonthMillis" ->
       "($value)?.takeIf { it in -2208988800000L..4133980799999L }"
     else -> value
@@ -775,12 +777,16 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     if (ctor) {
       return head + "key(wire.id) {\n      val state = androidx.compose.runtime.remember { $fq() }\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
     }
+    // A range slider state's end is not before its start.
+    val rangeStart = ps.sent.firstOrNull { it.name == "activeRangeStart" }
+      ?.let { inRange(it.name, decodeInit(it.type, "wire.init[\"${it.name}\"]", ps.defaults[it.name])) }
     val args = ps.sent.joinToString(",\n            ") { p ->
       if (isSupplier(p.type)) {
         val t = p.type.arguments.single().type!!
         "${p.name} = { ${inRange(p.name, decodeInit(t, "init.value[\"${p.name}\"]", null))} }"
       } else {
-        "${p.name} = ${inRange(p.name, decodeInit(p.type, "wire.init[\"${p.name}\"]", ps.defaults[p.name]))}"
+        val kept = inRange(p.name, decodeInit(p.type, "wire.init[\"${p.name}\"]", ps.defaults[p.name]))
+        "${p.name} = ${if (p.name == "activeRangeEnd" && rangeStart != null) "maxOf($kept, $rangeStart)" else kept}"
       }
     }
     // Keyed by the guest's id: a binding that receives another proxy of the same class gets its own state (and its own commands).
