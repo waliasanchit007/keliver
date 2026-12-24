@@ -1002,9 +1002,8 @@ public object CheckboxDefaults {
 
 /** The guest's `androidx.compose.material3.DatePickerDefaults`: the members the generated API names (design §5–§7). */
 public object DatePickerDefaults {
-  @Deprecated("Keliver: `DatePickerDefaults.AllDates`: a androidx.compose.material3.SelectableDates has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val AllDates: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.AllDates`: a androidx.compose.material3.SelectableDates has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val AllDates: dev.keliver.compose.material3.SelectableDates = dev.keliver.compose.material3.AllSelectableDates
 
   @Deprecated("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public fun DatePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
@@ -1024,9 +1023,8 @@ public object DatePickerDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val YearMonthWeekdayDaySkeleton: kotlin.String = "yMMMMEEEEd"
 
-  @Deprecated("Keliver: `DatePickerDefaults.YearRange`: a kotlin.ranges.IntRange has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val YearRange: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.YearRange`: a kotlin.ranges.IntRange has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val YearRange: kotlin.ranges.IntRange = 1900..2100
 
   /** Creates a [DatePickerColors] that will potentially animate between the provided colors according to the Material specification. */
   @androidx.compose.runtime.Composable

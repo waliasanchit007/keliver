@@ -4484,10 +4484,6 @@ public class ChipBorder private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class DefaultTooltipCaretShape private constructor()
 
-@Deprecated("Keliver: `DisplayMode` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DisplayMode private constructor()
-
 @Deprecated("Keliver: `DragHandleColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class DragHandleColors private constructor()
@@ -4531,10 +4527,6 @@ public class SearchBarState private constructor()
 @Deprecated("Keliver: `SearchBarValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SearchBarValue private constructor()
-
-@Deprecated("Keliver: `SelectableDates` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SelectableDates
 
 @Deprecated("Keliver: `ShapeDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

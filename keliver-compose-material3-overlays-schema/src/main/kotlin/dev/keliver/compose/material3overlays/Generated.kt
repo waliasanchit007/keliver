@@ -111,6 +111,7 @@ public data class GenAlertDialog1(
   @Property(11) @NotData val titleContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(12) @NotData val textContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(13) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(14) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -118,6 +119,7 @@ public data class GenAlertDialog1(
 @Widget(4)
 public data class GenBasicAlertDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
+  @Property(3) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
   @Children(4) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -128,6 +130,7 @@ public data class GenDropdownMenu1(
   @Property(1) val expanded: kotlin.Boolean,
   @Property(2) val onDismissRequest: (() -> Unit)?,
   @Property(5) @NotData val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(6) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
   @Property(7) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(8) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(9) @NotData val tonalElevation: dev.keliver.compose.ui.unit.Dp?,

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import dev.keliver.compose.core.composeui.CorpusEntry
 
 @Composable
@@ -46,7 +47,7 @@ private fun S003() {
 
 @Composable
 private fun S004() {
-  DatePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, colors = DatePickerDefaults.colors(containerColor = Color(0xFFFFE0B2), titleContentColor = Color(0xFF1B5E20), headlineContentColor = Color(0xFF0D47A1), weekdayContentColor = Color(0xFF4A148C), subheadContentColor = Color(0xFF880E4F), navigationContentColor = Color(0xFF3E2723), yearContentColor = Color(0xFF006064), disabledYearContentColor = Color(0xFFBF360C), currentYearContentColor = Color(0xFF263238), selectedYearContentColor = Color(0xFF33691E), disabledSelectedYearContentColor = Color(0xFF311B92), selectedYearContainerColor = Color(0xFFFFF9C4), disabledSelectedYearContainerColor = Color(0xFFE1F5FE), dayContentColor = Color(0xFF6B1010), disabledDayContentColor = Color(0xFF0E255E), selectedDayContentColor = Color(0xFF34510C), disabledSelectedDayContentColor = Color(0xFF6B105F), selectedDayContainerColor = Color(0xFFF3E5F5), disabledSelectedDayContainerColor = Color(0xFFFCE4EC), todayContentColor = Color(0xFF0E5E50), todayDateBorderColor = Color(0xFF51310C), dayInSelectionRangeContentColor = Color(0xFF26106B), dayInSelectionRangeContainerColor = Color(0xFFE0F2F1), dividerColor = Color(0xFF115E0E)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DatePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, colors = DatePickerDefaults.colors(containerColor = Color(0xFFFFE0B2), titleContentColor = Color(0xFF1B5E20), headlineContentColor = Color(0xFF0D47A1), weekdayContentColor = Color(0xFF4A148C), subheadContentColor = Color(0xFF880E4F), navigationContentColor = Color(0xFF3E2723), yearContentColor = Color(0xFF006064), disabledYearContentColor = Color(0xFFBF360C), currentYearContentColor = Color(0xFF263238), selectedYearContentColor = Color(0xFF33691E), disabledSelectedYearContentColor = Color(0xFF311B92), selectedYearContainerColor = Color(0xFFFFF9C4), disabledSelectedYearContainerColor = Color(0xFFE1F5FE), dayContentColor = Color(0xFF6B1010), disabledDayContentColor = Color(0xFF0E255E), selectedDayContentColor = Color(0xFF34510C), disabledSelectedDayContentColor = Color(0xFF6B105F), selectedDayContainerColor = Color(0xFFF3E5F5), disabledSelectedDayContainerColor = Color(0xFFFCE4EC), todayContentColor = Color(0xFF0E5E50), todayDateBorderColor = Color(0xFF51310C), dayInSelectionRangeContentColor = Color(0xFF26106B), dayInSelectionRangeContainerColor = Color(0xFFE0F2F1), dividerColor = Color(0xFF115E0E)), properties = DialogProperties(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
@@ -86,7 +87,7 @@ private fun S011() {
 
 @Composable
 private fun S012() {
-  TimePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, title = { Text("title") }, modifier = Modifier.padding(4.dp), modeToggleButton = { Text("modeToggleButton") }, dismissButton = { Text("dismissButton") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  TimePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, title = { Text("title") }, modifier = Modifier.padding(4.dp), properties = DialogProperties(), modeToggleButton = { Text("modeToggleButton") }, dismissButton = { Text("dismissButton") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable

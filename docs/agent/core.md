@@ -6,7 +6,7 @@ Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, an
 
 **Depend on:** `dev.keliver:keliver-compose-core-compose`. Always present.
 
-Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 94). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 103 (overloads: 128). Modifiers: 73 (overloads: 94). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
@@ -167,6 +167,12 @@ Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 94). Write them exactly
 
 - `Indicator(state: PullToRefreshState, isRefreshing: Boolean, modifier: Modifier = Modifier, containerColor: Color = PullToRefreshDefaults.indicatorContainerColor, color: Color = PullToRefreshDefaults.indicatorColor, maxDistance: Dp = PullToRefreshDefaults.IndicatorMaxDistance)` — The default indicator for PullToRefreshBox.
 - `PullToRefreshBox(isRefreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier = Modifier, state: PullToRefreshState = rememberPullToRefreshState(), contentAlignment: Alignment = Alignment.TopStart, indicator: @Composable BoxScope.() -> Unit (optional), content: @Composable BoxScope.() -> Unit)` — PullToRefreshBox is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginni…
+
+### `import dev.keliver.compose.ui.window.*`
+
+- `Dialog(onDismissRequest: () -> Unit, properties: DialogProperties = DialogProperties(), content: @Composable () -> Unit)` — Opens a dialog with the given content.
+- `Popup(alignment: Alignment = Alignment.TopStart, offset: IntOffset = IntOffset(0, 0), onDismissRequest: (() -> Unit)? = null, properties: PopupProperties = PopupProperties(), content: @Composable () -> Unit)` — Opens a popup with the given content.
+- `Popup(popupPositionProvider: PopupPositionProvider, onDismissRequest: (() -> Unit)? = null, properties: PopupProperties = PopupProperties(), content: @Composable () -> Unit)` — Opens a popup with the given content.
 
 ## Modifiers
 

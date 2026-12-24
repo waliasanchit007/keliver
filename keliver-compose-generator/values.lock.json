@@ -7005,6 +7005,16 @@
         "1": "5e79e5135d504dfd323b2fe2b55d52c8618187571b27f623056b21c6fbea741a"
       }
     },
+    "selectable-dates": {
+      "version": 1,
+      "versions": {
+        "1": 3
+      },
+      "source": "keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/SelectableDates.kt",
+      "goldens": {
+        "1": "cd96ff7f7dfc657bd65dc6728b49b9cc4f304b4749cb16ff5602828bfa19c601"
+      }
+    },
     "semantics-actions": {
       "version": 1,
       "versions": {

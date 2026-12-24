@@ -49,8 +49,11 @@ class WindowHostInputTest {
     return renders > 0 && renders == windowRenders
   }
 
-  @Test fun theFiveOverlayWindowsAndTheTwoPickerDialogsObserve() {
+  @Test fun theOverlayWindowsTheDialogsAndThePopupsObserve() {
     val windows = listOf(
+      "ComposeUiGenDialog1",
+      "ComposeUiGenPopup1",
+      "ComposeUiGenPopup2",
       "ComposeUiGenModalBottomSheet1",
       "ComposeUiGenAlertDialog1",
       "ComposeUiGenBasicAlertDialog1",
@@ -74,6 +77,15 @@ class WindowHostInputTest {
       val window = "p_onDismissRequest" in body && name != "ComposeUiGenTooltipBox1"
       assertEquals(window, observed(name, body), "$name: ${if (window) "a window must observe the host's input" else "a non-window must not"}")
     }
+  }
+
+  /** The same rule: every window opens through the runtime's one `GeneratedWindow`, which opens none for a screen that is not shown. */
+  @Test fun everyWindowOpensThroughGeneratedWindowAndNothingElseDoes() {
+    for ((name, body) in renderers) {
+      assertEquals(observed(name, body), "      GeneratedWindow {\n" in body, "$name: a window opens through GeneratedWindow, and only a window")
+    }
+    // A tooltip box is no window; the state its tooltip opens by is the runtime's.
+    assertTrue("state = rememberWindowTooltipState(state)," in renderers.getValue("ComposeUiGenTooltipBox1"))
   }
 
   /** The config's `windows` list is the rule's other half: a declaration without an `onDismissRequest` that is a window anyway. */

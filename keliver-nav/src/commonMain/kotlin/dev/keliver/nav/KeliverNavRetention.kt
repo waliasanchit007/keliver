@@ -57,8 +57,10 @@ import kotlinx.coroutines.flow.first
  * - not exposed to accessibility services (TalkBack, VoiceOver, a screen reader on the web).
  *
  * keliver-nav itself only keeps a hidden entry's `BackHandler`s from taking back presses. Callbacks
- * the guest adds to the `OnBackPressedDispatcher` directly, and back presses a host widget handles
- * itself (a host dialog or sheet), are not gated, so keep them out of hidden entries. A frame
+ * the guest adds to the `OnBackPressedDispatcher` directly are not gated. A dialog, a sheet, a menu, a
+ * popup or a tooltip of a hidden entry is closed by the generated host in the host container
+ * ([KeliverNavHostFrame]'s) and opens again when the entry is shown; a window that an app's own host
+ * component opens is not: read `LocalRetainedHidden` in it. A frame
  * built from plain layout modifiers (moved off screen, alpha 0, as the three-way prototype's is) is
  * a stand-in that does not guarantee the focus and accessibility points; a schema-level container
  * that hides an entry is the open decision that retention by default depends on.

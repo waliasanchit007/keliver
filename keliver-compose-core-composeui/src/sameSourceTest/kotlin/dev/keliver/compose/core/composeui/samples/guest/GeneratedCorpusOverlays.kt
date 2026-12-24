@@ -40,6 +40,8 @@ import dev.keliver.compose.material3.rememberTooltipState
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.window.DialogProperties
+import dev.keliver.compose.ui.window.PopupProperties
 import dev.keliver.compose.core.composeui.CorpusEntry
 
 @Composable
@@ -49,7 +51,7 @@ private fun S001() {
 
 @Composable
 private fun S002() {
-  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, icon = { Text("icon") }, title = { Text("title") }, text = { Text("text") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), iconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), textContentColor = Color(0xFF4A148C), tonalElevation = 16.dp)
+  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, icon = { Text("icon") }, title = { Text("title") }, text = { Text("text") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), iconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), textContentColor = Color(0xFF4A148C), tonalElevation = 16.dp, properties = DialogProperties(usePlatformDefaultWidth = false))
 }
 
 @Composable
@@ -59,7 +61,7 @@ private fun S003() {
 
 @Composable
 private fun S004() {
-  BasicAlertDialog(onDismissRequest = { }, modifier = Modifier.padding(4.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  BasicAlertDialog(onDismissRequest = { }, modifier = Modifier.padding(4.dp), properties = DialogProperties(usePlatformDefaultWidth = false), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
@@ -89,7 +91,7 @@ private fun S009() {
 
 @Composable
 private fun S010() {
-  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), scrollState = rememberScrollState(), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), scrollState = rememberScrollState(), properties = PopupProperties(focusable = false), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable

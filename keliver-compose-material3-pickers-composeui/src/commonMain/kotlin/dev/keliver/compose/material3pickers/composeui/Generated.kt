@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.DialogProperties
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.*
 import dev.keliver.compose.material3pickers.widget.GenDatePicker1
@@ -195,6 +196,8 @@ internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable 
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.DatePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.DialogProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -204,6 +207,8 @@ internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable 
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: DatePickerDefaults.shape
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DatePickerDefaults.TonalElevation
       val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
+      val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties(usePlatformDefaultWidth = false)
+      GeneratedWindow {
       androidx.compose.material3.DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { this@ComposeUiGenDatePickerDialog1.confirmButton.Render(null, window = true) },
@@ -212,8 +217,10 @@ internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable 
         shape = shape,
         tonalElevation = tonalElevation,
         colors = colors,
+        properties = properties,
         content = { this@ComposeUiGenDatePickerDialog1.content.Render(this, window = true) },
       )
+      }
     }
   }
 }
@@ -229,6 +236,8 @@ internal class ComposeUiGenTimePickerDialog1 : GenTimePickerDialog1<@Composable 
   override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
   override val confirmButton: ScopedChildren = ScopedChildren()
   override val title: ScopedChildren = ScopedChildren()
+  private var p_properties: Any? = null
+  override fun properties(properties: dev.keliver.compose.ui.window.DialogProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val modeToggleButton: ScopedChildren = ScopedChildren()
   private var p_modeToggleButtonPresent: Boolean? = null
   override fun modeToggleButtonPresent(modeToggleButtonPresent: kotlin.Boolean) { if (p_modeToggleButtonPresent != modeToggleButtonPresent) { p_modeToggleButtonPresent = modeToggleButtonPresent; version++ } }
@@ -245,19 +254,23 @@ internal class ComposeUiGenTimePickerDialog1 : GenTimePickerDialog1<@Composable 
     version
     run {
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties(usePlatformDefaultWidth = false)
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TimePickerDialogDefaults.shape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TimePickerDialogDefaults.containerColor
+      GeneratedWindow {
       androidx.compose.material3.TimePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { this@ComposeUiGenTimePickerDialog1.confirmButton.Render(null, window = true) },
         title = { this@ComposeUiGenTimePickerDialog1.title.Render(null, window = true) },
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTimePickerDialog1),
+        properties = properties,
         modeToggleButton = if (p_modeToggleButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.modeToggleButton.Render(null, window = true) }) else null,
         dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.dismissButton.Render(null, window = true) }) else null,
         shape = shape,
         containerColor = containerColor,
         content = { this@ComposeUiGenTimePickerDialog1.content.Render(this, window = true) },
       )
+      }
     }
   }
 }

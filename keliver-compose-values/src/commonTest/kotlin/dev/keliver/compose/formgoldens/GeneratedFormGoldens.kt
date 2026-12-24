@@ -25,6 +25,8 @@ internal object FormGoldens {
   const val REVEAL_ACK: String = "{\"t\":4,\"e\":{\"12\":3,\"13\":2}}"
   const val REVEAL_ANSWERS_VERSION: Int = 1
   const val REVEAL_ANSWERS: String = "[{\"t\":1,\"o\":\"bind\",\"k\":\"12\"},{\"t\":2,\"o\":\"noNavigation\"}]"
+  const val SELECTABLE_DATES_VERSION: Int = 1
+  const val SELECTABLE_DATES: String = "{\"y\":[2025,2026],\"m\":24311,\"d\":[5,0],\"s\":\"010\"}"
   const val SEMANTICS_ACTIONS_VERSION: Int = 1
   const val SEMANTICS_ACTIONS: String = "[{\"k\":\"onClick\",\"l\":\"Open\"},{\"k\":\"customActions\",\"l\":\"Share \\\"it\\\"\",\"n\":true},{\"k\":\"fillableData\",\"t\":\"a\\u000ab\"}]"
   const val STYLE_WIRE_VERSION: Int = 1
