@@ -135,7 +135,7 @@ internal class KindEntry<R : Any>(
   /** Every composition of the entry, with its role. */
   val compositions: MutableList<EntryComposition> = mutableListOf()
 
-  /** The park check's bookkeeping: set at the hold in the pop's task, cleared when every composition has composed the park. */
+  /** The park check's bookkeeping: set at the hold in the pop's task (the record again at a late tell), cleared when every composition has composed the park. */
   var parkRecord: ParkRecord? = null
   var parkPending: Boolean = false
   val parkReported: MutableSet<Any> = HashSet()

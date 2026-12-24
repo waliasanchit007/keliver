@@ -454,11 +454,17 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
   /**
    * Tells the parked contents of their parks, up to the [upTo]th held one: the driver, one frame after the frame that composed
    * those pops. A later park, whose pop is not composed yet, waits for its own turn.
+   *
+   * The park record is taken again here. Between the pop and this frame the content may have recomposed for other state, still
+   * with the visit's route, and an effect it created then holds that route: it is the visit's, held or not, and if the park's
+   * composition does not cancel it, it would start under the next visit's route. So it counts like one that existed at the hold.
    */
   fun tellParks(upTo: Int) {
     val due = prepared.filter { entry -> entry.untoldPark.let { it != null && it <= upTo } }
     if (due.isEmpty()) return
     ownWrites = true
+    // Every composition of a held park had applied its bind (afterRemove), so the record is of all of them.
+    due.forEach { it.parkRecord = ParkRecord(it.compositions.map { composition -> composition.effectsRoot }) }
     Snapshot.withMutableSnapshot { due.forEach { it.tell() } }
     settleOwnWrites()
   }
@@ -551,7 +557,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
 
   /**
    * The park check, from each composition's first composition of the parked content (a `SideEffect` in it):
-   * it runs once every composition has composed the park, over the coroutines recorded at the hold.
+   * it runs once every composition has composed the park, over the coroutines recorded ([ParkRecord]).
    */
   fun parkComposed(entry: KindEntry<R>, who: Any) {
     if (!entry.parkPending) return

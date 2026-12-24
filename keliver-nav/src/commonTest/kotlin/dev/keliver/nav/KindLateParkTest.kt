@@ -108,6 +108,65 @@ class KindLateParkTest {
   }
 
   @Test
+  fun anEffectCreatedBetweenThePopAndTheTellIsTheVisitsAndALeakIfTheParkKeepsIt() = runTest {
+    // Not keyed on the route, created with the visit's: kept, it would be released at the next bind and run "late 7" for item 8.
+    var other by mutableStateOf(0)
+    lateinit var r: KindRig
+    r = KindRig(this) { route ->
+      Leaf("profile:${route?.id}")
+      if (other == 1) {
+        LaunchedEffect(Unit) {
+          r.probe += "late ${route?.id}"
+          awaitCancellation()
+        }
+      }
+    }
+    try {
+      r.open(7)
+      r.nav.pop()
+      other = 1
+      r.h.settle()
+      assertEquals(1, r.nav.kindController.leakedParks)
+      assertEquals(1, r.dropped().count { it.startsWith("dropped profile LeakedPark") }, "${r.dropped()}")
+      assertEquals("root[stack[entry[S1][epoch(1)[home]]]]", r.dump, "disposed, not kept")
+      r.nav.navigate(KRoute.Profile(8))
+      r.h.settle()
+      assertEquals(listOf("late 8"), r.probe.log, "the effect of item 7 never ran under item 8")
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aRouteKeyedEffectCreatedBetweenThePopAndTheTellIsNotALeak() = runTest {
+    // The same window, keyed on the route as the kinds' rule says: the park's composition cancels it, and the entry is kept.
+    var other by mutableStateOf(0)
+    lateinit var r: KindRig
+    r = KindRig(this) { route ->
+      Leaf("profile:${route?.id}")
+      if (other == 1) {
+        LaunchedEffect(route) {
+          r.probe += "late ${route?.id}"
+          awaitCancellation()
+        }
+      }
+    }
+    try {
+      r.open(7)
+      r.nav.pop()
+      other = 1
+      r.h.settle()
+      assertEquals(0, r.nav.kindController.leakedParks)
+      assertEquals(1, r.nav.kindController.prepared.size)
+      r.nav.navigate(KRoute.Profile(8))
+      r.h.settle()
+      assertEquals(listOf("late 8"), r.probe.log)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
   fun aTapOnTheSameRowBeforeTheContentIsToldComposesFresh() = runTest {
     // As a tap in the pop's own task always did: the park has not composed, so the entry is not bound again.
     val r = rig()

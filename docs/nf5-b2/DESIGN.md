@@ -622,9 +622,9 @@ task**. Consequences, each a test:
   (`if (loading) LaunchedEffect(Unit) { … }`) starts at the release in the next visit: right, it is the
   loading UI's work.
 
-**The park check: what it records, and when.** A leak is **a coroutine that already existed when the park held
-the dispatcher and is still running once every composition has composed the park.** Coroutines created after
-the hold are the park composition's own relaunches and never count.
+**The park check: what it records, and when.** A leak is **a coroutine that already existed when the content was
+told of its park and is still active once every composition has composed the park.** Coroutines created after
+that are the park composition's own relaunches and never count.
 
 - **What is recorded, and when.** In the pop's task, in the same call that holds the dispatchers
   (`holdAll()`), keliver-nav records for each composition **the set of active coroutines under its effect job at
@@ -639,6 +639,12 @@ the hold are the park composition's own relaunches and never count.
   UNDISPATCHED start is first seen at a **resumption**, so a real leak would be counted unstarted and pass. The
   job-tree record has no such case: a coroutine that exists is in the tree whether or not it ever reached the
   dispatcher.
+  **A park told one frame late takes the record again (2026-12-24).** Since the back's frame no longer composes the
+  popped content (`docs/nf5-b5/BIND_GAP.md`), the content keeps the visit's route from the pop until the next frame,
+  and it can recompose in between for its own state. An effect it creates there holds the visit's route in a held
+  dispatcher; kept, it would start at the next bind for the wrong item. So `tellParks` records the job tree again,
+  in the same call that tells the content, and that record replaces the hold's
+  (`anEffectCreatedBetweenThePopAndTheTellIsTheVisitsAndALeakIfTheParkKeepsIt`).
 - **The check.** When every composition (skeleton, presenter, each section) has composed the park, the leak count
   is `recorded jobs that are still active`. Coroutines of the visit keyed on the old item were cancelled by the
   park composition's key change (inactive, not counted); a flow collector under `LaunchedEffect(Unit)` is still
@@ -918,8 +924,8 @@ are priced in the slices).
 - `entry/HeldDispatcher.kt`, `entry/EntryApplier.kt`, `entry/EntryComposition.kt`: the spike's classes
   productized (from `b1Guest/EntryComposition.kt`), with R-release (a dispatcher armed to release after its
   composition's bind recomposition applies; `hold()` in the pop's task) and **no start classification**.
-- `entry/ParkRecord.kt`: the park check of 4.2: at `holdAll()` the record of active **coroutines** (not bare
-  `Job()`s) under each composition's effect job; at "every composition has composed the park", the count of
+- `entry/ParkRecord.kt`: the park check of 4.2: at `holdAll()`, and again when a park is told a frame late, the
+  record of active **coroutines** (not bare `Job()`s) under each composition's effect job; at "every composition has composed the park", the count of
   recorded ones still active.
 - `entry/KindEntry.kt`: the entry. `route: A?` and `epoch` as snapshot state (written in one snapshot), `phase`,
   and **`compositions: List<EntryComposition>`**, a list with a role per element (S1 fills it with one).

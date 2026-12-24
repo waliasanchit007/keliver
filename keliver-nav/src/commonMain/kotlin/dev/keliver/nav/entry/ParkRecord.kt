@@ -19,11 +19,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 
 /**
- * The park check (docs/nf5-b2/DESIGN.md 4.2). A leak is a coroutine that already existed when the park
- * held the dispatchers and is still running once every composition has composed the park; coroutines
- * created after the hold are the park composition's own relaunches and never count.
+ * The park check (docs/nf5-b2/DESIGN.md 4.2). A leak is a coroutine that already existed when the content
+ * was told of its park and is still active once every composition has composed the park; coroutines
+ * created after that are the park composition's own relaunches and never count.
  *
- * It is taken from the JOB TREE at the hold, not from what the dispatchers saw, so a coroutine started
+ * The content is told in the pop's task (the record is then the one taken at the hold), or one frame later
+ * ([KindEntry.untold]): the record is then taken AGAIN just before it is told, because until then the content
+ * can recompose with the visit's route, and an effect created there is the visit's too
+ * ([KindController.tellParks]).
+ *
+ * It is taken from the JOB TREE, not from what the dispatchers saw, so a coroutine started
  * UNDISPATCHED (a flow collector under `launch(start = UNDISPATCHED)`) is in it whether or not it ever
  * reached the dispatcher: no classification by start, which cannot work for such a start.
  *
@@ -40,7 +45,7 @@ import kotlinx.coroutines.Job
 internal class ParkRecord(roots: List<Job>) {
   private val recorded: List<Job> = roots.flatMap { coroutinesUnder(it) }
 
-  /** The coroutines recorded at the hold. */
+  /** The coroutines recorded. */
   val recordedCount: Int get() = recorded.size
 
   /** The recorded coroutines that are still active: the leak count. */
