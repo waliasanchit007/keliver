@@ -12,7 +12,9 @@
 #   - :portal-schema-codegen:checkPortalCode when a schema or the codegen
 #     changed (CI's "Portal generated code is fresh");
 #   - :portal-relay:screenStateRegistry -Pcheck when the screen-state fixture
-#     app, the ingest or the relay changed (CI's "Screen-state registry is fresh").
+#     app, the ingest or the relay changed (CI's "Screen-state registry is fresh");
+#   - scripts/keliver-ios-template-compile.sh (macOS only) when the iOS host
+#     templates or the iOS source sets of the libraries they use changed.
 # It does not replace CI's full graph, device jobs or the scaffolder self-tests;
 # it prints which of those the change will trigger.
 #
@@ -28,7 +30,7 @@ while [ $# -gt 0 ]; do
     --base) base="$2"; shift 2 ;;
     --ios) ios=1; shift ;;
     --dry-run) dry=1; shift ;;
-    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "prepush: unknown argument $1" >&2; exit 2 ;;
   esac
 done
@@ -114,7 +116,19 @@ if [ "${#tasks[@]}" -gt 0 ]; then  # lint: bash32-ok
   fi
 fi
 
-# 4. what CI will run beyond this
+# 4. the iOS host templates: what the scaffolder writes from, and the iOS source sets of the libraries a host uses
+# (the prototypes', the size harness's and the test modules' are not among them).
+ios_templates='^scripts/(keliver-(new-ios-host|ios-template-compile|runtime-line|app-wrapper)\.sh|keliver-line-edits\.py|templates/(ios-host|ios-host-embed|app-wrapper)/|templates/production-host/src/(line-[^/]+/(kotlin|ios|ios-timing|ios-notiming|groups|patches|dependencies)|main/kotlin/ReleaseIdentity\.kt|debug/kotlin/DebugBundleLink\.kt))'
+ios_libraries="$(grep -E '^keliver-[^/]+/src/(ios|apple|native)[A-Za-z0-9]*Main/' <<<"$changed" \
+  | grep -Ev '^keliver-(compose-(gatea|size)-|snapshot-testing/|[^/]*-shared-test/)' || true)"
+if grep -Eq "$ios_templates" <<<"$changed" || [ -n "$ios_libraries" ]; then
+  step "the iOS host templates compile (scripts/keliver-ios-template-compile.sh: TIMING; the first run downloads and compiles more)"
+  if [ "$dry" = 1 ]; then echo "  (dry run)"
+  elif [ "$(uname -s)" != Darwin ]; then echo "  (needs macOS: skipped, CI's ios-host.yml compiles them)"
+  else bash scripts/keliver-ios-template-compile.sh || failed+=("ios-templates"); fi
+fi
+
+# 5. what CI will run beyond this
 step "CI jobs this change triggers (not run here)"
 # The workflows' path lists, abridged. The local-maven legs (MS4-35) add their harness
 # (ci/local-maven/, ci/annotate-failures.sh), this checkout's publish wiring, keliver-portal,
