@@ -101,12 +101,8 @@ name; files that use only the legacy `dev.keliver.layout.compose` and
 outside the supported subset remains visible as RawCode with a reason; the
 editor does not reinterpret or discard it.
 
-The current subset includes generated widgets and modifiers, named arguments,
-Compose palette values, and supported lambda slots. Imperative `for` loops
-remain RawCode; `forEach` over a supported list is a Repeat. Slot lambdas that declare
-any parameter, used or not (for example `Scaffold { innerPadding -> ... }`),
-remain RawCode until a dedicated slot-parameter representation is specified. An
-empty event lambda such as `onClick = {}` is also RawCode.
+**What the editor shows and edits, keeps as code, and refuses, with one example
+each: [EDITOR_SUBSET.md](EDITOR_SUBSET.md).**
 
 The checked same-source corpus also records constructs outside the current
 subset, including `TopAppBar` color values and `LazyColumn` state values that
