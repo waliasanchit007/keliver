@@ -29,11 +29,9 @@ import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.FreshnessChecker
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
-import coil3.ImageLoader
-import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
 import dev.keliver.sample.gateb.GatebAppService
 import dev.keliver.sample.gateb.nativecopy.AnimationBench as NativeAnimationBench
 import dev.keliver.treehouse.EventListener
@@ -115,7 +113,7 @@ class GatebActivity : ComponentActivity() {
       cacheName = "keliver-gateb-zipline",
       stateStore = MemoryStateStore(),
       leakDetector = LeakDetector.none(),
-      hostProtocolFactory = KeliverComposeGateAHostProtocol.Factory,
+      hostProtocolFactory = KeliverComposeHostProtocol.Factory,
     )
     val spec = object : TreehouseApp.Spec<GatebAppService>() {
       override val name = "keliver-gateb"
@@ -137,9 +135,7 @@ class GatebActivity : ComponentActivity() {
     setContent {
       MaterialTheme {
         Surface(Modifier.fillMaxSize()) {
-          val widgetSystem = remember {
-            keliverComposeGateAWidgetSystem(ComposeUiKeliverMaterialWidgetSystem(ImageLoader.Builder(applicationContext).build()))
-          }
+          val widgetSystem = remember { keliverComposeWidgetSystem() }
           val contentSource = remember {
             object : TreehouseContentSource<GatebAppService> {
               override fun get(app: GatebAppService) = if (mode == "guest") app.launchGuest() else app.launchHost()

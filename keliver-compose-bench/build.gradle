@@ -1,0 +1,182 @@
+// The guest profile (docs/GUEST_PROFILE.md): the three-way benchmark's screens
+// (sample/threeway-guest, copied in unchanged) composed headlessly against the real guest Compose
+// runtime, the real generated core group's widgets and a copy of the guest's protocol recorder, driven by a
+// manual frame clock. One Kotlin/JS executable runs
+//  - in Node (`:keliver-compose-bench:jsNodeProductionRun`, optionally --jitless --cpu-prof), and
+//  - in Zipline's own QuickJS on the JVM (`profileQuickJs`: the .zipline bytecode the Zipline plugin
+//    compiles, loaded by a small JVM harness that also sets the QuickJS GC threshold).
+// The jvmTest source set holds NF5 B1's host tests (src/jvmTest/.../b1, both recomposer orders) and
+// src/b1Guest the spike's guest half, on the core group (MS4-40 S2; B2's keliver-nav replaces both).
+//
+// The bench: included in the build only with -Pkeliver.guestProfile (settings.gradle), never
+// published (no publishing(), no API dump). Not part of CI's full graph; the Linux build runs its jvmTest in a step of
+// its own (ci.yml), with the property.
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsExec
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
+apply plugin: 'app.cash.zipline'
+
+// The benchmark's screens and data, unchanged (only the package line of the data file is the same
+// too): copied, not a srcDir, because sample/threeway-guest's source sets hold more than these two.
+def threeway = rootProject.file('sample/threeway-guest/src')
+def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/ThreewayScreens.kt'))
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/RetainedStack.kt'))
+  // NF5 B1's loading shells (docs/nf5-b1/README.md, "Real shells").
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1Shells.kt'))
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1BoundShells.kt'))
+  // NF5 B1's A12 kit (the guest's commands, for the device-free B1KitCommandsTest; not B1KitService.kt, the Zipline service).
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1Kit.kt'))
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1KitSections.kt'))
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1AnimRows.kt'))
+  from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
+  into(layout.buildDirectory.dir('threeway/kotlin'))
+}
+
+kotlin {
+  jvm()
+  js {
+    outputModuleName = 'guest-profile'
+    nodejs()
+    binaries.executable()
+    // Experiment (docs/GUEST_PROFILE.md): Kotlin's Long as a JS BigInt instead of the emulated
+    // {low, high} object. The final link generates JS for every library, so it applies to all of them.
+    // NF2: build-support now links every Zipline guest this way by default (ZiplineFork.kt);
+    // -Pkeliver.longAsBigInt=false measures the emulated Long, and this property adds it back.
+    if (providers.gradleProperty('profileBigInt').present) {
+      compilerOptions.freeCompilerArgs.add('-Xes-long-as-bigint')
+    }
+  }
+
+  sourceSets {
+    jsMain {
+      // The copied three-way screens use the core group's press signal (the prototype's was not marked experimental).
+      languageSettings.optIn('dev.keliver.compose.KeliverExperimentalApi')
+      kotlin.srcDir(threewayCopy)
+      // NF5 B1's guest code (docs/nf5-b1/README.md), for the slice measurement (B1Slices.kt).
+      kotlin.srcDir('src/b1Guest/kotlin')
+      dependencies {
+        implementation projects.keliverProtocolGuest
+        implementation projects.keliverCompose
+        implementation projects.keliverComposeCoreCompose
+        implementation projects.keliverComposeRootProtocolGuest
+        implementation projects.keliverNav
+        implementation projects.keliverTreehouse // serialization share: the real ChangesSinkService bridge
+        implementation libs.zipline
+        implementation libs.jetbrains.compose.runtime
+        implementation libs.kotlinx.serialization.json
+        implementation libs.kotlinx.coroutines.core
+      }
+    }
+    jsTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
+    jvmMain {
+      dependencies {
+        implementation libs.zipline
+        implementation libs.zipline.loader
+        // Serialization share: the host's side of the bridge (decode, UiChange.fromProtocol).
+        implementation projects.keliverTreehouse
+        implementation projects.keliverProtocolHost
+        implementation projects.keliverComposeRootProtocolHost
+        implementation libs.jetbrains.compose.runtime // only because the Compose compiler plugin requires it
+        implementation libs.kotlinx.serialization.json
+        implementation libs.kotlinx.coroutines.core
+      }
+    }
+    // NF5 B1's host half (src/jvmTest/.../b1): the guest spike (src/b1Guest, common Kotlin) and its test doubles on the
+    // core group's renderers, through the generated root's protocol, as `guestOnHost` does.
+    jvmTest {
+      kotlin.srcDir('src/b1Guest/kotlin')
+      // The applier and converters the container's code shares with generated renderers (core-composeui's own opt-in).
+      languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.kotlinx.coroutines.test
+        implementation libs.jetbrains.compose.ui.test
+        implementation libs.jetbrains.compose.foundation
+        implementation rootProject.ext.skikoHostRuntime()
+        implementation projects.keliverComposeCoreCompose
+        implementation projects.keliverComposeCoreComposeui
+        implementation projects.keliverComposeRootWidget
+        implementation projects.keliverComposeRootProtocolGuest
+        implementation projects.keliverComposeRootProtocolHost
+        implementation projects.keliverProtocolGuest
+        implementation projects.keliverProtocolHost
+        implementation projects.keliverCompose
+        implementation projects.keliverLeakDetector
+        // RetainedBackFrameBenchmark: keliver-nav's retained stack on the host container.
+        implementation projects.keliverNav
+      }
+    }
+  }
+}
+
+// The benchmarks' knobs reach the test JVM (-Dkeliver.retainedBack.measured=<n>, -Dkeliver.nf5.wire=<file>, ...),
+// read through providers so a changed value reruns the task.
+def retainedBackProperties = providers.systemPropertiesPrefixedBy('keliver.retainedBack.')
+def nf5Properties = providers.systemPropertiesPrefixedBy('keliver.nf5.')
+tasks.named('jvmTest', Test).configure {
+  retainedBackProperties.get().each { key, value -> systemProperty(key, value) }
+  nf5Properties.get().each { key, value -> systemProperty(key, value) }
+}
+
+// B1SubcompositionTest and B1Host use core-composeui's internal renderers and its `applyScoped` (the container's own
+// code): the test compilation is a friend of that module's jar, so none of them is made public for a bench.
+evaluationDependsOn(':keliver-compose-core-composeui')
+def coreComposeuiJar = project(':keliver-compose-core-composeui').tasks.named('jvmJar')
+kotlin.jvm().compilations.test.compileTaskProvider.configure {
+  compilerOptions.freeCompilerArgs.add(coreComposeuiJar.flatMap { it.archiveFile }.map { "-Xfriend-paths=${it.asFile.absolutePath}".toString() })
+}
+
+zipline {
+  apiTracking = false
+}
+
+// What a run does: -PprofileArgs="mode=as-is,iterations=30,..." (GuestProfileMain.kt, `parseArgs`).
+def profileArgs = providers.gradleProperty('profileArgs').getOrElse('')
+def outDir = providers.gradleProperty('profileOut').getOrElse(layout.buildDirectory.dir('profile').get().asFile.path)
+
+// Node: the production executable. -PprofileJitless adds --jitless; -PprofileCpu adds --cpu-prof
+// (written to <profileOut>/cpu).
+tasks.named('jsNodeProductionRun', NodeJsExec).configure {
+  def flags = []
+  if (providers.gradleProperty('profileJitless').present) flags += '--jitless'
+  if (providers.gradleProperty('profileCpu').present) {
+    flags += ['--cpu-prof', "--cpu-prof-dir=${outDir}/cpu", '--cpu-prof-interval=100']
+  }
+  nodeArgs.addAll(flags)
+  args("host=node,${profileArgs}")
+  doFirst { new File(outDir, 'cpu').mkdirs() }
+}
+
+// Zipline's QuickJS on the JVM: load the production .zipline bundle and run the same steps.
+def ziplineCompile = tasks.named('compileProductionExecutableKotlinJsZipline')
+// -PprofileBundle=<dir>: run an already built (and copied) bundle instead of building one, so two builds of the
+// guest (main's generator and a change) can be measured interleaved, run after run, without rebuilding.
+def savedBundle = providers.gradleProperty('profileBundle')
+// -PsaveTo=<dir>: copy the built bundle there (for -PprofileBundle later). A Copy, not a Sync: a Sync deletes
+// everything else in the directory (a second bundle, a log).
+tasks.register('saveBundle', Copy) {
+  dependsOn(ziplineCompile)
+  from(ziplineCompile.flatMap { it.outputDir })
+  into(providers.gradleProperty('saveTo').orElse(layout.buildDirectory.dir('saved-bundle').map { it.asFile.path }))
+}
+tasks.register('profileQuickJs', JavaExec) {
+  if (!savedBundle.present) dependsOn(ziplineCompile)
+  classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
+  mainClass = 'dev.keliver.compose.bench.QuickJsProfileKt'
+  def bundle = ziplineCompile.flatMap { it.outputDir }
+  argumentProviders.add({ [savedBundle.present ? savedBundle.get() : bundle.get().asFile.path, outDir, profileArgs] } as CommandLineArgumentProvider)
+}
+
+// Summarise a Node .cpuprofile into shares by module and by function group.
+tasks.register('profileSummary', JavaExec) {
+  classpath = kotlin.jvm().compilations.main.runtimeDependencyFiles + kotlin.jvm().compilations.main.output.allOutputs
+  mainClass = 'dev.keliver.compose.bench.CpuProfileSummaryKt'
+  args(providers.gradleProperty('cpuProfile').getOrElse(''))
+}
