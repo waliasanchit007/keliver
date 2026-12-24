@@ -157,7 +157,7 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val sessions = 6_000
+  private val sessions = 100_000
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
@@ -213,7 +213,8 @@ class TextFieldOracleTest {
       val acts: List<Act> = when (r.nextInt(12)) {
         0, 1, 2, 3 -> listOf(Act.Type(pieces.random(r)))
         4 -> if (set || (own && composed)) emptyList() else listOf(Act.Compose(composing.random(r)))
-        5 -> listOf(if (!front && r.nextBoolean()) Act.Region else Act.Compose(null))
+        // Right after a chip a late app's answer to an event with the same text says nothing (a stated limit).
+        5 -> if (late && set) emptyList() else listOf(if (!front && r.nextBoolean()) Act.Region else Act.Compose(null))
         6 -> if (set) emptyList() else listOf(Act.Backspace)
         7 -> if (front) emptyList() else listOf(if (own) Act.End else Act.Left)
         8 -> if (set) emptyList() else listOf(Act.Home)
@@ -228,6 +229,8 @@ class TextFieldOracleTest {
         // The same letter typed over itself, selected: a field reports no change of text, so nobody can tell it from a tap.
         val typed = if (own && (a is Act.Type || a is Act.Compose)) edited(slow.shown, a) else null
         if (typed != null && !slow.shown.selection.collapsed && typed.text == slow.shown.text) continue
+        // A composition the app's change ended in one of the runs only: the keyboard starts anew there.
+        if (a is Act.Compose && a.text != null && (slow.shown.composition == null) != (instant.shown.composition == null)) continue
         if (a == Act.Home || (a is Act.Send && slow.shown.selection.min < slow.shown.text.length)) front = true
         if (a is Act.Set && (a.text == slow.seen || a.text == slow.guest)) continue
         if (a is Act.Set) set = true

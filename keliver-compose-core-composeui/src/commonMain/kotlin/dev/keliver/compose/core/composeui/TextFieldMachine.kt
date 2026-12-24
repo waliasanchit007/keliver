@@ -50,8 +50,11 @@ internal class TextFieldMachine(
     val set: Set<Int> by lazy(LazyThreadSafetyMode.NONE) { ids.toHashSet() }
   }
 
-  /** A guest's text that is either its rule or was set once ([doc]), the event's characters it lacks, and whether it shares any with it. */
-  private class Doubt(val removed: Set<Int>, val doc: Doc, val strange: Boolean)
+  /**
+   * A guest's text that is either its rule or was set once ([doc]): the event's characters it lacks ([removed]), those of them it had [drawn], and the
+   * characters that are its [own]; [strange] if it shares none with the event.
+   */
+  private class Doubt(val removed: Set<Int>, val drawn: Set<Int>, val doc: Doc, val strange: Boolean, val own: Set<Int>)
 
   /** An answer to the last event that may be late: adopted when [frames] have passed and nothing newer came. */
   private class Suspect(val value: TextFieldValue, val doc: Doc, val event: Doc, var frames: Int)
@@ -101,6 +104,9 @@ internal class TextFieldMachine(
 
   /** The guest's last text was an earlier one than its count says. */
   private var lagging = false
+
+  /** The guest's last text shares nothing with the event it answered. */
+  private var wasSet = false
 
   /** The guest then drew the text it had lagged behind: it draws its state a frame late. */
   private var late = false
@@ -174,8 +180,10 @@ internal class TextFieldMachine(
     val behind = moved && !echo && (g.text == guest.text || (older && (late || g.text.isNotEmpty())))
     // The text of an event after another one for the same event: what it drew before was its state before the event.
     val overtaken = !moved && echo && !echoed && (late || g.text.isNotEmpty())
-    if (overtaken || (lagging && older && g.text != guest.text)) late = true
+    if (overtaken || ((lagging || (wasSet && !echo)) && older && g.text != guest.text)) late = true
     if (moved && echo && !older) late = false
+    if (moved && g.text != guest.text) refused.clear()
+    wasSet = moved && !behind && g.text.isNotEmpty() && strange(g, event)
     val action = if (moved && actionAt in answered..count) events[actionAt] else null
     val sentAway = action != null && !late && actionAt > answered && (g.text == guest.text || g.text.isEmpty())
     lagging = behind && !sentAway
@@ -183,7 +191,7 @@ internal class TextFieldMachine(
     suspect = null
 
     val settled = count >= sent && !merged
-    val brought = behind && g.ids.any { it in adoptedAway && it !in shownIds }
+    val brought = late && behind && g.ids.any { it in adoptedAway && it !in shownIds }
     val judged = !settled || overtaken || brought || sentAway || (echo && doubt != null) ||
       (late && moved && !echo && dropped(g, event).isNotEmpty())
     if (judged) judge(g, event, moved, echo, overtaken, behind, action, sentAway)
@@ -192,12 +200,12 @@ internal class TextFieldMachine(
       merged = true
     }
     if (merged && shownIds.contentEquals(last.ids)) merged = false
-    if (count >= sent && (!merged || shown.text == g.text)) {
+    if (count >= sent && (!merged || (!late && shown.text == g.text))) {
       val oldText = g.text != shown.text && (behind || (late && moved && !echo))
-      val oldSelection = values && moved && echo && value != agreed && value != shown && (late || older)
+      val oldSelection = values && moved && echo && value != agreed && (late || older)
       if (oldText || oldSelection) {
         suspect = Suspect(value, g, event, LATE_FRAMES)
-        if (oldText && !behind && strange(g, event)) doubt = Doubt(event.set - g.set, g, strange = true)
+        if (oldText && !behind) doubt = doubt(g, event)
       } else {
         adopt(value, g, event, guest.set + (events[answered]?.takeIf { moved }?.set ?: emptySet()))
       }
@@ -218,10 +226,10 @@ internal class TextFieldMachine(
     val earlier = doubt
     doubt = null
     // Set before the event that this late text answers: the event wrote over it in the guest.
-    val setBefore = earlier != null && earlier.strange
+    val setBefore = earlier != null && (earlier.strange || earlier.drawn.isNotEmpty())
     if (!moved) {
       if (overtaken && setBefore) {
-        apply(emptySet(), earlier!!.doc) { it !in event.set && it !in inShown }
+        apply(earlier!!.drawn, earlier.doc) { it in earlier.own && it !in inShown }
       } else if (overtaken) {
         apply(emptySet(), g, brought, afterGuest = true)
       } else {
@@ -233,22 +241,19 @@ internal class TextFieldMachine(
     }
     when {
       echo -> {
-        refused.clear()
         if (earlier != null && (earlier.removed.isNotEmpty() || earlier.strange) && event.set.containsAll(earlier.removed)) {
           // The event before has the same text (a caret, a composing region): a late guest's may be that one's.
           val taken = if (late && events[answered]?.text == event.text) emptySet() else earlier.removed
           adoptedAway += taken
-          apply(taken, earlier.doc) { it !in event.set && it !in inShown }
+          apply(taken, earlier.doc) { it in earlier.own && it !in inShown }
         }
       }
       sentAway -> apply(action!!.set - g.set, g) { false }
       behind && g.text == guest.text -> refused += event.set - g.set
       behind -> {
-        refused -= g.set
-        if (setBefore) apply(emptySet(), earlier!!.doc) { it !in event.set && it !in inShown } else apply(emptySet(), g, brought, afterGuest = true)
+        if (setBefore) apply(if (late) earlier!!.drawn else emptySet(), earlier!!.doc) { it in earlier.own && it !in inShown } else if (late) apply(emptySet(), g, brought, afterGuest = true)
       }
       else -> {
-        refused.clear()
         val dropped = dropped(g, event)
         val strange = strange(g, event)
         val all = event.set - g.set
@@ -258,11 +263,15 @@ internal class TextFieldMachine(
           g.text.isEmpty() && action != null -> apply(action.set + dropped, g) { false }
           dropped.isNotEmpty() -> apply(if (late) dropped else all, g) { true }
           g.text.isEmpty() && !late -> apply(all, g) { false }
-          // With nothing of its own it is a cut (a cap, a filter), not a text set.
-          g.ids.any { it !in event.set && it !in guest.set } -> doubt = Doubt(all, g, strange)
+          else -> doubt = doubt(g, event)
         }
       }
     }
+  }
+
+  private fun doubt(g: Doc, event: Doc): Doubt {
+    val removed = event.set - g.set
+    return Doubt(removed, removed.filterTo(HashSet()) { it in guest.set }, g, strange(g, event), g.set - event.set)
   }
 
   private fun strange(g: Doc, event: Doc) = event.ids.none { it in g.set } && guest.ids.none { it in g.set }
@@ -410,11 +419,6 @@ private fun align(base: String, new: String, pair: (base: Int, new: Int) -> Unit
   for (i in c.end until base.length) pair(i, i + new.length - base.length)
   val rows = c.end - c.start
   val cols = c.inserted.length
-  if (rows == cols) {
-    // An uppercase, a capital: what did not change is where it was.
-    for (i in 0 until rows) if (base[c.start + i] == c.inserted[i]) pair(c.start + i, c.start + i)
-    return
-  }
   if (rows == 0 || cols == 0 || rows.toLong() * cols > ALIGNED) return
   val best = Array(rows + 1) { IntArray(cols + 1) }
   for (r in rows - 1 downTo 0) {
@@ -423,7 +427,8 @@ private fun align(base: String, new: String, pair: (base: Int, new: Int) -> Unit
     }
   }
   val kept = best[0][0]
-  if (rows == base.length && cols == new.length && kept * 2 < cols) return
+  // Nothing in common at either end and little inside: another text (but not an uppercase of this one).
+  if (rows == base.length && cols == new.length && kept * 2 < cols && !base.equals(new, ignoreCase = true)) return
   var r = 0
   var k = 0
   while (r < rows && k < cols) {

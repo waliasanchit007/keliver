@@ -4679,15 +4679,19 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    composing region, survive. Anything else is the guest's own edit and is adopted whole, selection and composition as the guest gave them (Compose does the same with a value it is handed).
 4. **An edit by the guest** (a phone number formatted while typing, `TextFieldValue(formatted, TextRange(formatted.length))`, a rejected character, a reset, select-all on focus):
    adopted by rule 3, once it has answered; during the round trip the field shows what the user typed (one round trip of the user's own text before the format, as the `String` fields).
-   **The chat case (the guest's own change while the user typed on).** The host knows the text T(n) of the event n the guest answers (the last 128 are kept), the guest's text G for it and the
-   text C now. When `n < sent` and G differs from T(n), `mergeTextChanges` takes the one changed span T(n) to G and the one changed span T(n) to C and applies both: a clear on Send while the next
-   word is typed, a formatter's space while a digit is added, a rejected character (`12a` then `3` ends `123`), a paste after Send. The caret goes after the user's own typing; the composing
-   region is kept if it lies in the user's span; the merged text is sent as the next event, and the guest's answers to events before it are stale and ignored (the guest overwrites its state with
-   them, then with the merged one). **The user's typing wins** when the changes overlap: the same characters, an insertion inside what the other removes, or a guest that *replaces* text right
-   beside the user's change (an uppercase of what was typed). Two insertions at one place put the guest's first. A G that is an earlier text the guest had not shown before is a late echo and
-   changes nothing (a guest that applies the value a frame later). `String` fields too; nothing on the wire changed.
+   **The chat case (the guest's own change while the user typed on)** is `TextFieldMachine` (core-composeui): one small state machine without Compose and without a clock, whose ten rules stand in
+   its KDoc. Every character has an identity. What the guest drew and then took away (a clear on Send) leaves the field, and what the user typed since stays, wherever it was typed; the events
+   sent before the host knew of the clear bring the old text back to the *guest*, so the host holds the merged text and sends it once the last event is answered (or right before the field's
+   next other event). A guest's text that may be its rule (a formatter, a filter, a cap, an uppercase) changes nothing until the last event is answered: then it is adopted; if the guest echoes a
+   later event as it was, it was no rule but a text set once (a quick-reply chip) and is put into the field, the user's typing after it. The base of an answer is what the guest itself last
+   had, an adopted text included. A guest that shows an earlier text than its count says is refusing or **late** (a `StateFlow` whose value lands a frame after the event): such an answer to the
+   last event is adopted two host frames later, so a refused character stays about 30 ms longer, and a late guest loses no letter. `String` fields too; nothing on the wire changed. **The oracle**
+   (`TextFieldOracleTest`) runs random sessions twice, with an app that answers at once (Compose on one thread) and with a slow one behind the real field code, and compares the ends.
 5. **The IME's composing region** (Hindi, Japanese): every composing change is sent at once with its region and counted, a commit (the region cleared) included; the echo never touches the local region.
    A guest that returns the value it was given keeps the region (Compose's own behaviour); one that changes the text and passes `copy(text = …)` carries the region it had, clamped.
+   **What a device may show when the text changes underneath a composition** (a clear or a format while the user composes): the value Keliver hands to Compose keeps what is left of the region, but
+   Compose's own text input ends the input method's composition when the text it holds is changed from outside, and the keyboard restarts. The letters typed stay; the underline may go, and
+   the keyboard may start its next suggestion from the following letter. Compose does the same in an app with one thread. Not run on a device yet.
 6. **The wire.** `TextFieldValueWire` (keliver-compose-values), `[text, selStart, selEnd, compStart, compEnd]`, no composition = `-1`: the `value` property and the event argument
    (a K11 event with one argument, as a float range's bounds). The guest's class is the hand-written one (§45.2 above); the host's conversions are `toCompose()`/`toWire()`.
    Plain text only (`textFieldValueToWire`): for a value with annotations a debug host (`keliver.animationAudit@1`) throws; a release host reports it once and sends the plain text.
@@ -4698,19 +4702,25 @@ arithmetic is emulated in QuickJS (see the guest-profile finding) and `TextRange
    A held selection that the guest's answer would overwrite wins when the text is the same (it is newer).
 8. **`visualTransformation`** behaves as for the `String` fields (a `VisualTransformation` call record the host replays); the transformed text is never what crosses.
 9. **The code.** `ReconciledText` is one class for both: the `String` fields are the same class with `values = false` (they report text changes only; their tests are unchanged), the
-   value fields use `currentValue`/`syncValue`/`flush`. The generator routes by the parameter's type: `TypeMap.isTextFieldValue` (property, event argument, `replayEmpty`).
+   value fields use `currentValue`; the rules of both are `TextFieldMachine`'s (point 4), `ReconciledText` is its place in a composition. The generator routes by the parameter's type: `TypeMap.isTextFieldValue` (property, event argument, `replayEmpty`).
    The three overloads are lock entries with `value.answered` like the `String` ones (appended tags; core level 32 -> 33). Tests: `ReconciledValueTest` (the class, a manual frame),
    `TextFieldValueTest` (the real protocol: fast typing, deletion, a paste, a caret move between keystroke and answer, a guest held 300 ms-equivalent, a phone formatter, a mention picker, select-all
    on focus; messages per keystroke and per caret drag), Google's `BasicTextFieldSample` (the manifest line is `compiles`).
    **Still different from Compose** (the `String` fields too, where they apply): (a) annotated text in the value does not cross (above); (b) the guest's selection
    over the same text loses to a held caret move of the user's (newer; Compose would apply them in the order they happened); (c) one round trip of the user's own text before a guest's format or
-   rejection shows (the field is local while the guest has not answered), where Compose applies the guest's value at the next recomposition; (d) **a guest's own change that overlaps what the
-   user typed since is overwritten for good** (the user's text stays and is sent back), a clear while the user edits the middle of the old text included; (e) **a guest that clears (or changes) its
-   value and then handles the queued keystrokes before it draws** (a stalled guest, events processed in one go) never shows the change to the host: those events set the old text back and Keliver
-   cannot tell (only a wire change could); (f) **a second Send pressed before the first one's correction reached the guest** can send the earlier text again; (g) a guest that applies the value
-   later than the frame after `onValueChange` (a delayed coroutine, IO) can lose characters typed while it waits; native Compose's `String` and value fields lose characters with such a guest too;
-   (h) a guest that replaces typed text right beside what the user typed since (an uppercase) does not take effect until it answers the last keystroke; (i) a held caret move can reach the guest
-   after a tap on another widget that the guest handles (only the field's own events flush it).
+   rejection shows (the field is local while the guest has not answered), where Compose applies the guest's value at the next recomposition; a refused character stays two host frames more; (d) **the handlers of the
+   keystrokes typed before the clear came back see the sent text again** (`helloy`, `helloyo`), then the right text once: a screen that saves a draft or searches in `onValueChange` does so with them;
+   (e) **a guest that clears (or sets) its value and then handles queued keystrokes before it draws** (a stalled guest, events processed in one go) never shows the change to the host: those events
+   set the old text back, what the guest draws is an echo, and the sent text is back in the field (`aClearNeverDrawnBringsTheSentTextBack`); the same for a message typed and sent with a
+   *button* before the guest drew any of it (the keyboard's Send is known to the field, and right); (f) **a second Send pressed before the first one's correction reached the guest** can send
+   the earlier text again; (g) a guest that applies the value later than the frame after `onValueChange` (a delayed coroutine, IO) can lose characters typed while it waits; native Compose's
+   fields lose characters with such a guest too; (h) a guest's rule (an uppercase, a separator) shows once it has answered the last keystroke, not between two fast ones; (i) a held caret move
+   can reach the guest after a tap on another widget that the guest handles (only the field's own events flush it); (j) a guest that keeps its *old value* for a whole refused text (`if (ok) v =
+   it`) loses the good characters typed right after the refused one when its frames coalesce (`filter` and `take` do not); (k) the same letter typed over itself selected is no change of text for
+   Compose, so a clear that arrives after it takes it. (d), (e) and (f) have one cause: an event carries the whole text, made on what the host last knew. **What would end them:** either
+   the guest runtime holds a text event until the next frame when a handler has changed state since the last one (`treehouseCompose.kt` hands events straight to the handlers today; guest code
+   only, no wire change, so possible after the freeze; not tried), or an event says which guest text it was made
+   on and the guest's wrapper rebases it before the handler runs (one more argument on the event, a wire change).
 
 ### 45.3 The form grammar is named in the lock, with a version (built)
 
