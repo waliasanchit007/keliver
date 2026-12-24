@@ -50,6 +50,7 @@ public fun ModalBottomSheet(
   val default_scrimColor = BottomSheetDefaults.ScrimColor
   val default_contentWindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda
   val sheetStateWire = sheetState.remote.bind()
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(onDismissRequest)
   GenModalBottomSheet1(
     onDismissRequest = onDismissRequest,
     sheetState = sheetStateWire,
@@ -62,7 +63,8 @@ public fun ModalBottomSheet(
     tonalElevation = tonalElevation,
     scrimColor = if (scrimColor == default_scrimColor) null else scrimColor,
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets(),
-    content = { ColumnScopeInstanceOverlays.content() },
+    content = { windowBack.Content { ColumnScopeInstanceOverlays.content() } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -186,16 +188,17 @@ public fun AlertDialog(
   val default_textContentColor = AlertDialogDefaults.textContentColor
   val default_tonalElevation = AlertDialogDefaults.TonalElevation
   val default_properties = DialogProperties()
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
   GenAlertDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { confirmButton() },
-    dismissButton = { dismissButton?.let { f -> f() } },
+    confirmButton = { windowBack.Content { confirmButton() } },
+    dismissButton = { windowBack.Content { dismissButton?.let { f -> f() } } },
     dismissButtonPresent = dismissButton != null,
-    icon = { icon?.let { f -> f() } },
+    icon = { windowBack.Content { icon?.let { f -> f() } } },
     iconPresent = icon != null,
-    title = { title?.let { f -> f() } },
+    title = { windowBack.Content { title?.let { f -> f() } } },
     titlePresent = title != null,
-    text = { text?.let { f -> f() } },
+    text = { windowBack.Content { text?.let { f -> f() } } },
     textPresent = text != null,
     shape = if (shape == default_shape) null else shape,
     containerColor = if (containerColor == default_containerColor) null else containerColor,
@@ -204,6 +207,7 @@ public fun AlertDialog(
     textContentColor = if (textContentColor == default_textContentColor) null else textContentColor,
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     properties = if (properties == default_properties) null else properties,
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -219,10 +223,12 @@ public fun BasicAlertDialog(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_properties = DialogProperties()
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
   GenBasicAlertDialog1(
     onDismissRequest = onDismissRequest,
     properties = if (properties == default_properties) null else properties,
-    content = { content() },
+    content = { windowBack.Content { content() } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -249,6 +255,7 @@ public fun DropdownMenu(
   val default_containerColor = MenuDefaults.containerColor
   val default_tonalElevation = MenuDefaults.TonalElevation
   val default_shadowElevation = MenuDefaults.ShadowElevation
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
   GenDropdownMenu1(
     expanded = expanded,
     onDismissRequest = onDismissRequest,
@@ -259,7 +266,8 @@ public fun DropdownMenu(
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     border = border,
-    content = { ColumnScopeInstanceOverlays.content() },
+    content = { windowBack.Content { ColumnScopeInstanceOverlays.content() } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -586,6 +594,7 @@ public interface ExposedDropdownMenuBoxScope {
     val default_containerColor = MenuDefaults.containerColor
     val default_tonalElevation = MenuDefaults.TonalElevation
     val default_shadowElevation = MenuDefaults.ShadowElevation
+    val windowBack = dev.keliver.compose.internal.rememberWindowBack(onDismissRequest)
     GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
       expanded = expanded,
       onDismissRequest = onDismissRequest,
@@ -596,7 +605,8 @@ public interface ExposedDropdownMenuBoxScope {
       tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
       shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
       border = border,
-      content = { ColumnScopeInstanceOverlays.content() },
+      content = { windowBack.Content { ColumnScopeInstanceOverlays.content() } },
+      windowBack = windowBack.onBack,
       modifierEvent = split.events,
       modifier = split.modifier,
     )

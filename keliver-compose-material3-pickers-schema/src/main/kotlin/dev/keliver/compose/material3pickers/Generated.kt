@@ -98,6 +98,7 @@ public data class GenDatePickerDialog1(
   @Property(7) @StyleToken val colors: dev.keliver.compose.material3.DatePickerColors?,
   @Property(8) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
   @Children(9) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -115,6 +116,7 @@ public data class GenTimePickerDialog1(
   @Property(8) @StyleToken val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(9) @NotData val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(10) val content: GenColumnScope.() -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

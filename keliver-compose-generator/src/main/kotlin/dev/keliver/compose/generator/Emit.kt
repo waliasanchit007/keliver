@@ -42,6 +42,9 @@ fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String
   }
 }
 
+/** The types of a window's `properties`, each with a `dismissOnBackPress`. */
+private val WINDOW_PROPERTIES = setOf("androidx.compose.ui.window.DialogProperties", "androidx.compose.ui.window.PopupProperties")
+
 /** A type as the guest writes it: mirrors, fully qualified. */
 fun guestType(t: TypeRef, scopeMirror: (TypeRef) -> String = { mirrorFq(it.fq) }): String {
   val base = if (t.isFunction) {
@@ -260,6 +263,7 @@ class Emitter(
             }
           }
         }
+        if (isWindow(w)) append("  @Property($WINDOW_BACK_TAG) val windowBack: (() -> Unit)? = null,\n")
         append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n)\n\n")
       }
       for (m in modifiers) {
@@ -602,6 +606,12 @@ class Emitter(
         else -> {}
       }
     }
+    // U86: a window's content has a back dispatcher of its own; the host hears whether a handler in it is enabled (`windowBack`).
+    val window = isWindow(p)
+    if (window) {
+      generatedApiPkgs += d.mirrorPkg
+      append("  val windowBack = dev.keliver.compose.internal.rememberWindowBack(${windowDismissal(p)})\n")
+    }
     append("  ${sent(p)}(\n")
     for (c in p.wire) {
       val n = c.param.name
@@ -647,7 +657,7 @@ class Emitter(
           }
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
-          append("    $n = { $body },\n")
+          append(if (window) "    $n = { windowBack.Content { $body } },\n" else "    $n = { $body },\n")
           if (c.present) append("    ${n}Present = $n != null,\n")
           if (c.slotArg == SlotArg.PADDING) {
             append("    ${n}Padding = ${n}Values.handle,\n")
@@ -706,6 +716,7 @@ class Emitter(
       }
       if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
     }
+    if (window) append("    windowBack = windowBack.onBack,\n")
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
   }
@@ -999,6 +1010,10 @@ class Emitter(
           }
         }
       }
+      if (isWindow(w)) {
+        body.append("  private var p_windowBack: (() -> Unit)? = null\n")
+        body.append("  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }\n")
+      }
       body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
       val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault && !frameRules.replaysEmpty(d.spec, it.param.name) }
       if (scopeReceiver != null) {
@@ -1083,7 +1098,7 @@ class Emitter(
       val madeRequired = required.filter { it.param.type.fq in TypeMap.opaque && !it.param.type.nullable && w.called.any { c -> c.param.name == it.param.name } }
       if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
       // Every window opens through the host runtime's one `GeneratedWindow`: not at all while its screen is not shown.
-      if (isWindow(w)) body.append("      GeneratedWindow {\n")
+      if (isWindow(w)) body.append("      GeneratedWindow(p_windowBack) {\n")
       val callAt = body.length
       if (scopeReceiver != null) {
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
@@ -1596,6 +1611,16 @@ class Emitter(
   fun isWindow(p: Plan.Generated): Boolean =
     p.decl.spec in config.windows ||
       (p.decl.spec !in config.notWindows && p.called.any { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT })
+
+  /**
+   * What back does in the window [p] when no `BackHandler` inside it is enabled, as the guest writes it: its `onDismissRequest`, or null
+   * where its properties say back does not dismiss.
+   */
+  private fun windowDismissal(p: Plan.Generated): String {
+    if (p.called.none { it.param.name == "onDismissRequest" && it.kind == ParamKind.EVENT }) return "null"
+    val properties = p.called.firstOrNull { it.kind == ParamKind.VALUE && it.param.type.fq in WINDOW_PROPERTIES } ?: return "onDismissRequest"
+    return "if (${properties.param.name}.dismissOnBackPress) onDismissRequest else null"
+  }
 
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names

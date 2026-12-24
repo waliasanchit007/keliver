@@ -2230,6 +2230,7 @@ public data class GenDialog1(
   @Property(1) val onDismissRequest: (() -> Unit)?,
   @Property(2) @NotData val properties: dev.keliver.compose.ui.window.DialogProperties?,
   @Children(3) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -2241,6 +2242,7 @@ public data class GenPopup1(
   @Property(3) val onDismissRequest: (() -> Unit)?,
   @Property(4) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
   @Children(5) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -2251,6 +2253,7 @@ public data class GenPopup2(
   @Property(2) val onDismissRequest: (() -> Unit)?,
   @Property(3) @NotData val properties: dev.keliver.compose.ui.window.PopupProperties?,
   @Children(4) val content: () -> Unit,
+  @Property(1001) val windowBack: (() -> Unit)? = null,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

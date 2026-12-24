@@ -965,7 +965,12 @@ internal class ComposeUiExtraRetainedEntry :
   override val content: ScopedChildren = ScopedChildren()
 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
-    CompositionLocalProvider(LocalEntrySections provides sections) {
+    // Derived: a bind or a park, which declares another state, does not recompose this.
+    val declares by remember { derivedStateOf { state != ENTRY_STATE_UNDECLARED } }
+    CompositionLocalProvider(
+      LocalEntrySections provides sections,
+      LocalEntryDeclaresState provides (declares || LocalEntryDeclaresState.current),
+    ) {
       Box(incoming.applyGenerated(modifier, this)) { content.Render(this) }
     }
   }

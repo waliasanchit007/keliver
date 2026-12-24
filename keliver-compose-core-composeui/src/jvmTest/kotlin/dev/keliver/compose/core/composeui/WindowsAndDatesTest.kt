@@ -337,16 +337,18 @@ class WindowsAndDatesTest {
       host.pump(++frame * 16_000_000L)
     }
 
-    // The months of the newest answer that crossed: one character each.
-    fun months() = Regex("""\\*"s\\*":\\*"([^"\\]+)""").findAll(host.wire.joinToString("\n")).last().groupValues[1].length
+    // The months of each answer that crossed: one character each.
+    fun months() = Regex("""\\*"s\\*":\\*"([^"\\]+)""").findAll(host.wire.joinToString("\n")).map { it.groupValues[1].length }.toList()
     try {
       frames(30)
       assertEquals(1, compositions, "the answers recompose the picker, not the screen")
-      assertEquals(7 * 12, months(), "every month is answered")
+      assertEquals(7 * 12, months().last(), "every month is answered")
+      val before = months().size
       title = "two"
       frames(30)
       assertEquals(2, compositions, "one more for the title")
-      assertEquals(7 * 12, months(), "and answered again, by the new instance")
+      assertEquals(emptySet(), months().drop(before).toSet() - 7 * 12, "the new instance answers the same: no month is without an answer meanwhile")
+      assertEquals(7 * 12, months().last())
     } finally {
       host.close()
     }

@@ -38,10 +38,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.compose.ExtraRetained
 import dev.keliver.compose.core.compose.ExtraRetainedEntry
+import dev.keliver.compose.foundation.focusable as guestFocusable
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.fillMaxSize as guestFillMaxSize
+import dev.keliver.compose.foundation.layout.size as guestSize
 import dev.keliver.compose.material3.AlertDialog as GuestAlertDialog
 import dev.keliver.compose.material3.DropdownMenu as GuestDropdownMenu
 import dev.keliver.compose.material3.ModalBottomSheet as GuestModalBottomSheet
@@ -54,6 +59,10 @@ import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMa
 import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.focus.FocusRequester as GuestFocusRequester
+import dev.keliver.compose.ui.focus.focusRequester as guestFocusRequester
+import dev.keliver.compose.ui.focus.onFocusChanged as guestOnFocusChanged
+import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.ui.window.Dialog as GuestDialog
 import dev.keliver.compose.ui.window.Popup as GuestPopup
 import dev.keliver.nav.ExperimentalKeliverNavApi
@@ -72,7 +81,7 @@ import kotlinx.serialization.json.JsonObject
  * is not open, asks the guest for nothing, and is back, with what it held, when the screen is shown (`GeneratedWindow`). Every generated
  * window, against each of the three ways a screen is there without being shown.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class, KeliverFrameWidgetApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, KeliverFrameWidgetApi::class)
 class HiddenWindowsTest {
   private val core = ComposeUiKeliverComposeCoreWidgetFactory()
   private val overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory()
@@ -298,5 +307,46 @@ class HiddenWindowsTest {
       GuestDropdownMenu(expanded = true, onDismissRequest = onDismiss) { GuestText("in the window") }
     }
     theListsWindowLeavesWithTheList("ModalBottomSheet") { onDismiss -> GuestModalBottomSheet(onDismissRequest = onDismiss) { GuestText("in the window") } }
+    theListsWindowLeavesWithTheList("Dialog in a Dialog") { onDismiss ->
+      GuestDialog(onDismissRequest = onDismiss) {
+        GuestText("under it")
+        GuestDialog(onDismissRequest = onDismiss) { GuestText("in the window") }
+      }
+    }
+  }
+
+  /** The request waits with the window it is for: it is made when the window is there again, once, and never on the screen above. */
+  @Test fun aFocusRequestIntoAHiddenScreensDialogWaits() = runComposeUiTest {
+    var keys by mutableStateOf(listOf("list", "detail"))
+    val field = GuestFocusRequester()
+    val focus = mutableListOf<Boolean>()
+    val host = guestOnHost {
+      CompositionLocalProvider(LocalHostFeatures provides setOf(KeliverHostFeatures.FOCUS_1)) {
+        KeliverNavRetainedStack(keys, KeliverNavRetention(HostFrame)) { key ->
+          GuestText("$key screen")
+          if (key == "list") {
+            GuestDialog(onDismissRequest = {}) {
+              GuestBox(GuestModifier.guestSize(20.guestDp).guestFocusRequester(field).guestOnFocusChanged { focus += it.isFocused }.guestFocusable())
+            }
+          }
+        }
+      }
+    }
+    fun sync() = repeat(5) {
+      Snapshot.sendApplyNotifications()
+      host.pump()
+      waitForIdle()
+    }
+    setContent { CorpusTheme { host.root.Render(null) } }
+    sync()
+    runOnIdle { field.requestFocus() }
+    sync()
+    onNodeWithText("detail screen").assertExists()
+    assertEquals(false, true in focus, "its dialog is not open")
+    keys = listOf("list")
+    sync()
+    assertEquals(true, focus.last(), "focused once the dialog is there: $focus")
+    assertEquals(1, focus.count { it }, "once: $focus")
+    host.close()
   }
 }

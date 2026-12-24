@@ -6195,13 +6195,15 @@ internal class ComposeUiGenDialog1 : GenDialog1<@Composable (Modifier) -> Unit>,
   private var p_properties: Any? = null
   override fun properties(properties: dev.keliver.compose.ui.window.DialogProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
       val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties()
-      GeneratedWindow {
+      GeneratedWindow(p_windowBack) {
       androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismissRequest,
         properties = properties,
@@ -6228,6 +6230,8 @@ internal class ComposeUiGenPopup1 : GenPopup1<@Composable (Modifier) -> Unit>, G
   private var p_properties: Any? = null
   override fun properties(properties: dev.keliver.compose.ui.window.PopupProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -6236,7 +6240,7 @@ internal class ComposeUiGenPopup1 : GenPopup1<@Composable (Modifier) -> Unit>, G
       val offset = (p_offset as dev.keliver.compose.ui.unit.IntOffset?)?.toCompose() ?: IntOffset(0, 0)
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?)
       val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose() ?: PopupProperties()
-      GeneratedWindow {
+      GeneratedWindow(p_windowBack) {
       androidx.compose.ui.window.Popup(
         alignment = alignment,
         offset = offset,
@@ -6263,6 +6267,8 @@ internal class ComposeUiGenPopup2 : GenPopup2<@Composable (Modifier) -> Unit>, G
   private var p_properties: Any? = null
   override fun properties(properties: dev.keliver.compose.ui.window.PopupProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -6271,7 +6277,7 @@ internal class ComposeUiGenPopup2 : GenPopup2<@Composable (Modifier) -> Unit>, G
       val onDismissRequest = (p_onDismissRequest as (() -> Unit)?)
       val properties = (p_properties as dev.keliver.compose.ui.window.PopupProperties?)?.toCompose() ?: PopupProperties()
       if (popupPositionProvider != null)
-      GeneratedWindow {
+      GeneratedWindow(p_windowBack) {
       androidx.compose.ui.window.Popup(
         popupPositionProvider = popupPositionProvider,
         onDismissRequest = onDismissRequest,

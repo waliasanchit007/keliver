@@ -199,6 +199,8 @@ internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable 
   private var p_properties: Any? = null
   override fun properties(properties: dev.keliver.compose.ui.window.DialogProperties?) { if (p_properties != properties) { p_properties = properties; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -208,7 +210,7 @@ internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable 
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DatePickerDefaults.TonalElevation
       val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
       val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties(usePlatformDefaultWidth = false)
-      GeneratedWindow {
+      GeneratedWindow(p_windowBack) {
       androidx.compose.material3.DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { this@ComposeUiGenDatePickerDialog1.confirmButton.Render(null, window = true) },
@@ -249,6 +251,8 @@ internal class ComposeUiGenTimePickerDialog1 : GenTimePickerDialog1<@Composable 
   private var p_containerColor: Any? = null
   override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_windowBack: (() -> Unit)? = null
+  override fun windowBack(windowBack: (() -> Unit)?) { if (p_windowBack != windowBack) { p_windowBack = windowBack; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -257,7 +261,7 @@ internal class ComposeUiGenTimePickerDialog1 : GenTimePickerDialog1<@Composable 
       val properties = (p_properties as dev.keliver.compose.ui.window.DialogProperties?)?.toCompose() ?: DialogProperties(usePlatformDefaultWidth = false)
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TimePickerDialogDefaults.shape
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TimePickerDialogDefaults.containerColor
-      GeneratedWindow {
+      GeneratedWindow(p_windowBack) {
       androidx.compose.material3.TimePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { this@ComposeUiGenTimePickerDialog1.confirmButton.Render(null, window = true) },

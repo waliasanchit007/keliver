@@ -147,16 +147,18 @@ public fun DatePickerDialog(
   val default_tonalElevation = DatePickerDefaults.TonalElevation
   val default_colors = DatePickerDefaults.colors()
   val default_properties = DialogProperties(usePlatformDefaultWidth = false)
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
   GenDatePickerDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { confirmButton() },
-    dismissButton = { dismissButton?.let { f -> f() } },
+    confirmButton = { windowBack.Content { confirmButton() } },
+    dismissButton = { windowBack.Content { dismissButton?.let { f -> f() } } },
     dismissButtonPresent = dismissButton != null,
     shape = if (shape == default_shape) null else shape,
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     colors = if (colors == default_colors) null else colors,
     properties = if (properties == default_properties) null else properties,
-    content = { ColumnScopeInstancePickers.content() },
+    content = { windowBack.Content { ColumnScopeInstancePickers.content() } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -180,18 +182,20 @@ public fun TimePickerDialog(
   val default_properties = DialogProperties(usePlatformDefaultWidth = false)
   val default_shape = TimePickerDialogDefaults.shape
   val default_containerColor = TimePickerDialogDefaults.containerColor
+  val windowBack = dev.keliver.compose.internal.rememberWindowBack(if (properties.dismissOnBackPress) onDismissRequest else null)
   GenTimePickerDialog1(
     onDismissRequest = onDismissRequest,
-    confirmButton = { confirmButton() },
-    title = { title() },
+    confirmButton = { windowBack.Content { confirmButton() } },
+    title = { windowBack.Content { title() } },
     properties = if (properties == default_properties) null else properties,
-    modeToggleButton = { modeToggleButton?.let { f -> f() } },
+    modeToggleButton = { windowBack.Content { modeToggleButton?.let { f -> f() } } },
     modeToggleButtonPresent = modeToggleButton != null,
-    dismissButton = { dismissButton?.let { f -> f() } },
+    dismissButton = { windowBack.Content { dismissButton?.let { f -> f() } } },
     dismissButtonPresent = dismissButton != null,
     shape = if (shape == default_shape) null else shape,
     containerColor = if (containerColor == default_containerColor) null else containerColor,
-    content = { ColumnScopeInstancePickers.content() },
+    content = { windowBack.Content { ColumnScopeInstancePickers.content() } },
+    windowBack = windowBack.onBack,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
