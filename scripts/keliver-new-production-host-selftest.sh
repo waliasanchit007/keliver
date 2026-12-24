@@ -869,6 +869,14 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q "implementation 'dev.keliver:keliver-widget-composeui:$v'" "$HF" \
     && ok "accessibility: an app on $v gets the translatable loading label, contrast and bold text in the frame key, and the announced update swap" \
     || bad "accessibility: the loading label, the frame key or the announced update swap, for an app on $v"
+  # A screen's saved state: whose it is (the person and the route), and what the log says when it is not saved or not restored.
+  [ -n "$PHL" ] && grep -q '^    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner, LocalGuestStateKey provides stateKey) {$' "$KF" \
+    && grep -q '^  val stateKey = screenStateKey() ' "$KS" && grep -q '^                  host, app, route, stateKey, hidden = hidden,$' "$KS" \
+    && grep -q '^      stateKey = stateKey,$' "$KS" \
+    && grep -q '^  override fun guestStateNotSaved(reason: String) {$' "$KH" \
+    && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$KH" | grep -q 'if (BuildConfig.DEBUG) Log.d(TAG, ' \
+    && ok "an app on $v saves its screens' state for one person and route, logs what was not saved, and in a debug build why a state was not restored" \
+    || bad "the saved state's owner or its log lines, for an app on $v"
   # Every file of the host is one package: a type of the line's files that repeats a name of the shared ones does not compile, and
   # only the reference-app workflow compiles a scaffolded host (#581's second KeliverView, 2026-12-24).
   twice="$(cat "${KF%/*}"/*.kt | sed -nE 's/^((public|private|internal|data|sealed|enum|abstract|open|value|annotation|fun) )*(class|object|interface) ([A-Za-z0-9_]+).*/\4/p' | sort | uniq -d | tr '\n' ' ')"

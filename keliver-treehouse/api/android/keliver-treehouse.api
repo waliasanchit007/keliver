@@ -148,8 +148,10 @@ public final class dev/keliver/treehouse/OnBackPressedDispatcherService$Companio
 
 public final class dev/keliver/treehouse/StateSnapshot {
 	public static final field Companion Ldev/keliver/treehouse/StateSnapshot$Companion;
-	public fun <init> (Ljava/util/Map;)V
-	public final fun getContent ()Ljava/util/Map;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getNotSaved ()Ljava/util/List;
 }
 
 public final synthetic class dev/keliver/treehouse/StateSnapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
@@ -193,10 +195,6 @@ public final synthetic class dev/keliver/treehouse/StateSnapshot$Id$$serializer 
 
 public final class dev/keliver/treehouse/StateSnapshot$Id$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
-public final class dev/keliver/treehouse/StateSnapshotKt {
-	public static final fun getSaveableStateSerializersModule ()Lkotlinx/serialization/modules/SerializersModule;
 }
 
 public abstract interface class dev/keliver/treehouse/ZiplineTreehouseUi : app/cash/zipline/ZiplineService, dev/keliver/protocol/EventSink {

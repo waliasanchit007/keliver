@@ -14,8 +14,8 @@ generates the synthetic runs. The iOS simulator arm is
 ## The arm
 
 Bench and prototype only: the three-way sample (`sample/host-android`'s `threeway` route and
-`sample/threeway-guest`) and gate A's simulator app (`keliver-compose-gatea-sample-ios`, with its
-guest `keliver-compose-gatea-sample-guest`). No library changes.
+`sample/threeway-guest`) and gate A's simulator app (`keliver-compose-gateb-sample-ios`, with its
+guest `keliver-compose-gateb-sample-guest`; both were `-gatea-` until MS4-40 S5). No library changes.
 
 **Android, `-e form guest -e x cachedframe`** ([`A6CachedFrame.kt`](../../sample/host-android/src/threeway/kotlin/dev/keliver/sample/host/threeway/A6CachedFrame.kt)):
 - **The guest.** The list's root carries `Modifier.cachedFrame(FrameCachePolicy(Whole, 12 h), ready =
@@ -86,7 +86,7 @@ or `"night=flip"` (the OPPOSITE of the phone's own mode, so the case always diff
 for a known phone) is stored by the launch that carries it and applied by the next process to the
 activity's base context (`A6Config`), so its resources, Compose and the key all see it; `-` clears it.
 
-**iOS, mode `cachedframe`** ([`A6CachedFrameIos.kt`](../../keliver-compose-gatea-sample-ios/src/iosMain/kotlin/dev/keliver/compose/gatea/sample/ios/A6CachedFrameIos.kt)):
+**iOS, mode `cachedframe`** ([`A6CachedFrameIos.kt`](../../keliver-compose-gateb-sample-ios/src/iosMain/kotlin/dev/keliver/compose/gateb/sample/ios/A6CachedFrameIos.kt)):
 the same pieces on iOS (`iosFrameStore`, `FrameHandOff`, `CachedFrameContent`, the recorder), in gate
 A's simulator app. The sample guest puts its sample under the marker, ready at once (its data is
 static), only when the host declares the feature, so Gate B's own launches see the same tree. Its

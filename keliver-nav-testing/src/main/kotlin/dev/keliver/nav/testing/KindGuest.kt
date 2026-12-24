@@ -212,7 +212,7 @@ internal class KindGuest<R : Any, A : R>(
 
   init {
     composition.setContent {
-      nav = rememberKeliverNavController(fixtures.home)
+      nav = rememberKeliverNavController(fixtures.home, routeSerializer = null)
       CompositionLocalProvider(
         LocalHostFeatures provides setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
       ) {

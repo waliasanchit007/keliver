@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.structuralEqualityPolicy
 import dev.keliver.compose.BackHandler
@@ -103,9 +102,9 @@ public fun <R : Any> KeliverNavHost(
  * `BackHandler(enabled = nav.canPop) { nav.pop() }` can delete it, or keep it: one press still pops
  * once.
  *
- * Retention does not add saving: a controller from [rememberKeliverNavController] is remembered,
- * not saved, so a recreated guest composition starts again from its start route, with or without
- * retention.
+ * Retention changes nothing about saving: [rememberKeliverNavController] saves the stack and each entry's
+ * `rememberSaveable` state, so after a rotation or a process death on Android the same screen shows, with
+ * or without retention. Only the top is composed then; the ones below it when back reaches them.
  *
  * NF3: with a retention of depth 1 or more, the route being prepared
  * ([KeliverNavController.prepare], usually from the host's press signal through [prepareOnPress]) is
@@ -212,6 +211,9 @@ public fun <R : Any> KeliverNavHost(
  * (`route?.let { LaunchedEffect(it) { … } }`), put "screen viewed" in `LaunchedOnceShown` (once per visit), and expect an
  * effect that outlives the visit to make the park check dispose the entry. When the preparation runs is the
  * [KeliverNavController.preparationGate]'s: the default is at once.
+ *
+ * After a rotation or a process death a screen that was prepared comes back with its `rememberSaveable` values and its inner
+ * [KeliverNavHost]s', but not with what a `rememberSaveableStateHolder` of the app's own held in it: the guest's log says so once.
  */
 @ExperimentalKeliverNavApi
 @Composable
@@ -235,7 +237,7 @@ private fun <R : Any> KeliverNavHostImpl(
   kinds: KeliverNavKinds<R>?,
   content: @Composable (R) -> Unit,
 ) {
-  val stateHolder = rememberSaveableStateHolder()
+  val stateHolder = rememberEntryStateHolder()
   val currentEntryRetention by rememberUpdatedState(entryRetention)
 
   // NF5 B2: kinds are active only where the container can declare entry states: a retention with a kind frame (depth 1
@@ -332,7 +334,7 @@ private fun <R : Any> KeliverNavHostImpl(
       stateHolder.SaveableStateProvider(top.id) {
         // A nested host retains only if its screen provides defaults again (see KeliverNavDefaults).
         CompositionLocalProvider(LocalKeliverNavEntry provides top, LocalKeliverNavDefaults provides null) {
-          content(top.route)
+          NestedSavedState { content(top.route) }
         }
       }
     } else {
@@ -351,7 +353,7 @@ private fun <R : Any> KeliverNavHostImpl(
           } else {
             stateHolder.SaveableStateProvider(entry.id) {
               CompositionLocalProvider(LocalKeliverNavEntry provides entry, LocalKeliverNavDefaults provides null) {
-                content(entry.route)
+                NestedSavedState { content(entry.route) }
               }
             }
           }

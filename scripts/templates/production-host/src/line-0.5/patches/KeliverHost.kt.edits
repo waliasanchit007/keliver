@@ -150,9 +150,11 @@ A screen opened without a route can close itself too.
    * replaces `discardPrefetched()` (NF5's decision 3): a change of account drops every prefetched response not taken yet
    * (KeliverConfig.prefetch; HostPrefetch.kt), so a screen never gets an answer fetched for another session (a request other than a
    * GET through HostHttp does the same by itself), and, while the cached first frame is on (HostFeatures.cachedFrames), deletes the
-   * frames of any other session before it returns. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until the
+   * frames of any other session before it returns. What a screen saves with the activity (`rememberSaveable`, the back stack) comes back
+   * only to the account it was saved for. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until the
    * cached first frame has been told, it draws and records nothing (fail closed). Call it before `start()`: a first call after
-   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest). From any thread.
+   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest), and the screens
+   * open at that moment are not saved (nobody said whose they are). Before `recreate()`, when the person changes. From any thread.
    */
   fun session(id: String?) {
     // KeliverCachedFrames.session (KeliverLine.kt) never throws; it says whether the prefetched responses go: on the first call too.
@@ -189,6 +191,23 @@ A screen opened without a route can close itself too.
       // NF5 A5: a load from the cache reports no URL (nothing recorded): its identity is the record's sha256 with this manifest's own sequence and digest.
       if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)
     }
+@@@END
+
+@@@FIND
+  // WS6: the manifest verified; its modules download next, and then evaluate.
+@@@WITH
+  // What a screen saves (docs/DEVICE_HOST.md, "What a screen saves"). Not saved: in every build, because a person loses what they typed;
+  // the reason holds sizes and types, never a value.
+  override fun guestStateNotSaved(reason: String) {
+    Log.w(TAG, "a screen's state was not saved: $reason")
+  }
+
+  // Not restored: right after an update or a change of user, so for a developer only.
+  override fun guestStateNotRestored(reason: String) {
+    if (BuildConfig.DEBUG) Log.d(TAG, "a screen starts without its saved state: $reason")
+  }
+
+  // WS6: the manifest verified; its modules download next, and then evaluate.
 @@@END
 
 @@@FIND

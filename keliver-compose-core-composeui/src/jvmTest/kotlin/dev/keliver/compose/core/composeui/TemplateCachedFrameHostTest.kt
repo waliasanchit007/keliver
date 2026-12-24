@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -292,17 +294,19 @@ class TemplateCachedFrameHostTest {
   }
 
   /** One start of a template host: the template's `CachedFirstFrame` around the test's live content. */
-  private fun SkikoComposeUiTest.startHost(wiring: CachedFrameWiring, feed: LiveFeed): FrameObserver {
+  private fun SkikoComposeUiTest.startHost(wiring: CachedFrameWiring, feed: LiveFeed, saved: SaveableStateRegistry? = null): FrameObserver {
     lateinit var observer: FrameObserver
     feed.widgetSystem = lineWidgetSystem(ImageLoader.Builder(PlatformContext.INSTANCE).build())
     setContent {
       CorpusTheme {
         Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp).testTag("slot")) {
-          CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) { _, o, tap ->
-            observer = o
-            if (!feed.attached) feed.attach(tap)
-            val listening = FrameListening { !o.finished }
-            CompositionLocalProvider(LocalFrameListening provides listening) { feed.children.Render() }
+          CompositionLocalProvider(LocalSaveableStateRegistry provides (saved ?: LocalSaveableStateRegistry.current)) {
+            CachedFirstFrame(wiring, feed.widgetSystem!!, Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp)) { _, o, tap ->
+              observer = o
+              if (!feed.attached) feed.attach(tap)
+              val listening = FrameListening { !o.finished }
+              CompositionLocalProvider(LocalFrameListening provides listening) { feed.children.Render() }
+            }
           }
         }
       }
@@ -371,6 +375,45 @@ class TemplateCachedFrameHostTest {
       assertEquals(0, differingPixels(frameImage, live2, "template-a5/frame-vs-live2.png"), "the swap changed no pixel")
       runOnUiThread { feed.close() }
     }
+  }
+
+  /**
+   * After a rotation or a process death the guest restores the screen the person left: a frame of the launch's first screen must not be
+   * drawn over it, and it must not be recorded as the launch's first screen (2.10).
+   */
+  @Test fun aScreenThePlatformBroughtBackDrawsNoFrameAndRecordsNone() {
+    val batches = batchesOf { ItemScreen(itemBindings) }
+
+    /**
+     * One start over [store] in a composition with what an earlier one left ([kept]); the live screen draws and gets ready. Returns what the
+     * platform keeps of it, saved while it is composed, as an activity's is.
+     */
+    fun start(store: FrameStore, kept: Map<String, List<Any?>>?): Map<String, List<Any?>> {
+      val saved = SaveableStateRegistry(kept) { true }
+      var keeps = emptyMap<String, List<Any?>>()
+      runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
+        mainClock.autoAdvance = false
+        event.clear()
+        val feed = LiveFeed()
+        val observer = startHost(wiringOver(store, FrameStartMode.CacheFirst), feed, saved)
+        feed(feed, batches)
+        runOnUiThread { observer.laidOut() }
+        runOnUiThread { keeps = saved.performSave() }
+        runOnUiThread { feed.close() }
+      }
+      return keeps
+    }
+
+    val store = newStore()
+    val kept = start(store, null)
+    assertTrue(event.any { it.startsWith("written:") }, "a launch's first screen is recorded: $event")
+    start(store, kept)
+    assertFalse("hit" in event || "shown" in event, "the stored frame is not drawn: $event")
+
+    val empty = newStore()
+    start(empty, kept)
+    assertFalse(event.any { it.startsWith("written:") }, "nothing is recorded: $event")
+    assertNull(readStored(empty))
   }
 
   @Test fun theFirstScreenWithNoFrameEndsTheStartsChanceOfOne() {

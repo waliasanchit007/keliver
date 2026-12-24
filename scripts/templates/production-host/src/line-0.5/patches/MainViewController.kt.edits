@@ -270,6 +270,21 @@ A screen opened without a route can close itself too; one that iOS cannot close 
 @@@END
 
 @@@FIND
+  // WS6: the manifest verified; its modules download next, and then evaluate.
+@@@WITH
+  // What a screen saves (docs/DEVICE_HOST.md, "What a screen saves"), as the Android host logs it. Not saved: in every build; the reason
+  // holds sizes and types, never a value.
+  override fun guestStateNotSaved(reason: String) = log("a screen's state was not saved: $reason")
+
+  // Not restored: for a developer only.
+  override fun guestStateNotRestored(reason: String) {
+    if (Keliver.showsDeveloperText) log("a screen starts without its saved state: $reason")
+  }
+
+  // WS6: the manifest verified; its modules download next, and then evaluate.
+@@@END
+
+@@@FIND
         if (!defaults.synchronize()) log("the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")
 @@@WITH
         if (!defaults.synchronize()) log("the last good bundle's record was not written (sequence ${release.sequence ?: "none"})")

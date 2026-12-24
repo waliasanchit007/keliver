@@ -28,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.currentCompositeKeyHashCode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -84,9 +85,13 @@ import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.CachedFrameContent
 import dev.keliver.treehouse.composeui.FrameHandOff
+import dev.keliver.treehouse.composeui.GuestStateOwner
+import dev.keliver.treehouse.composeui.LocalGuestStateKey
+import dev.keliver.treehouse.composeui.LocalGuestStateOwner
 import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.treehouse.composeui.readCachedFrameResult
+import dev.keliver.treehouse.composeui.rememberBroughtBack
 import dev.keliver.widget.WidgetSystem
 import dev.keliver.widget.compose.LocalContentShown
 import kotlin.concurrent.Volatile
@@ -246,23 +251,29 @@ internal fun <A : AppService> KeliverTreehouseContent(
   backEnabled: Boolean,
   /** The screen's encoded `KeliverRoute` (its first frame is its own, 5.1); the 0.5 line's screen passes it. */
   route: String? = null,
+  /** Which of the activity's screens this is, for its saved state ([screenStateKey]); null: by their order. */
+  stateKey: String? = null,
 ) {
   val frames = if (HostFeatures.cachedFrames && backEnabled) KeliverCachedFrames.installed else null
   // NF5 B3b: the content on show tells its guest the app is in front or not and when the system warns about memory (a touch is
   // observed by TreehouseContent itself). Content composed hidden beneath does not: it is not the one the user sees.
   if (backEnabled) KeliverHostSignals(treehouseApp.hostSignals)
+  // Whose state the content saves with the activity (rememberSaveable, the back stack): this person's, on this route.
+  val stateOwner = remember(route) { { KeliverCachedFrames.stateOwner(route) } }
   // MS4-14b: the Material 3 theme is around both the live content and the cached first frame, so each draws, and the guest
   // reads, the same light or dark scheme. KeliverTheme's page Surface DOES take part in layout: it fills the space it is given
   // (whatever the content's own modifier), paints the scheme's background and takes the pointer input that reaches it (as a
   // Material 3 Surface does). Intended: every caller gives this content the whole screen (a fillMaxSize Box), and a hidden app's
   // Surface lies beneath the front app's. The cached-frame hand-off inside is as it was.
   KeliverTheme {
-    KeliverLinks {
-      if (frames == null) {
-        LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
-      } else {
-        CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
-          LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner, LocalGuestStateKey provides stateKey) {
+      KeliverLinks {
+        if (frames == null) {
+          LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
+        } else {
+          CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
+            LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+          }
         }
       }
     }
@@ -313,6 +324,14 @@ internal fun <A : Any> KeliverSwapContent(front: A, back: A?, content: @Composab
     }
   }
 }
+
+/**
+ * The caller's place in the app's own composition, the same in every process (it is what `rememberSaveable` finds its values by). Read it
+ * above any `key(…)` of an object. An app that shows two screens in one activity gets each its own state back, in whatever order it
+ * composes them.
+ */
+@Composable
+internal fun screenStateKey(): String = currentCompositeKeyHashCode.toString(36)
 
 /**
  * The guest's links (design §45.8) around [content], the live content and a cached frame alike: KELIVER_LINK_SCHEMES open,
@@ -560,6 +579,9 @@ internal class CachedFrameWiring(
   /** The frame left the loading screen by its own limit or a mismatch: the screen of the running app draws no frame either (one frame per start). */
   var endedWhileLoading: Boolean by mutableStateOf(false)
 
+  /** The platform brought this start's screen back (after a process death), as its loading screen saw: the running app's screen draws and records no frame. */
+  var broughtBackWhileLoading: Boolean = false
+
   /**
    * When the frame was first drawn in this start (monotonic milliseconds; null: not yet), so its limit (2.7) runs once from there across
    * the loading screen and the running screen, never twice. Main thread.
@@ -639,6 +661,7 @@ internal class CachedFrameWiring(
     loadedRelease = null
     stopped = false
     endedWhileLoading = false
+    broughtBackWhileLoading = false
     frameShownMillis = null
     storedFrames = emptyMap()
   }
@@ -713,15 +736,16 @@ internal object KeliverCachedFrames {
   /** Forgets the installed wiring: for tests that install one per case (a host installs once per process). */
   fun uninstall() {
     installed = null
-    sessionSeen = false
-    sessionId = null
+    account = Account()
     guestStarted = false
     savedFramesOff = false
   }
 
-  // The account the host was last told of (hosts call [session] under their own lock).
-  @Volatile private var sessionSeen = false
-  @Volatile private var sessionId: String? = null
+  /** The account the host was last told of ([seen]: at all; [id] null: signed out), and how many times one may have been replaced under a guest. */
+  private class Account(val seen: Boolean = false, val id: String? = null, val replaced: Int = 0)
+
+  // One value, so a reader on another thread never sees one account's id with another's count (hosts call [session] under their own lock).
+  @Volatile private var account = Account()
 
   // THE RULE: once the user changes under a guest this process started, nothing is recorded or shown from a saved frame until the guest
   // starts again ([beginStart]: the next process start, or a start() that makes a new guest). The guest's memory may hold the old user's
@@ -740,16 +764,19 @@ internal object KeliverCachedFrames {
    * first call of the process too (a response fetched before the host knew who was signed in may be another user's), and on every change.
    */
   fun session(id: String?, store: FrameStore? = null, follow: (FrameStore, String?) -> Unit = { target, account -> target.session(account) }): Boolean {
-    val seen = sessionSeen
-    val changed = seen && sessionId != id
+    val before = account
+    val seen = before.seen
+    val changed = seen && before.id != id
     val wiring = installed
     // A change under a running guest, and also a first call after the guest started (whose it was is not known): the flag first,
     // before the store is asked to follow or does any file work, then the counter. A first call before the guest starts changes nothing.
     val underGuest = guestStarted && (changed || !seen)
     if (underGuest) savedFramesOff = true
     if (!seen || changed) wiring?.sessionChanging()
-    sessionSeen = true
-    sessionId = id
+    // The guest that runs may hold another person's state: one who was signed in is replaced, or this is the first call and nobody said
+    // whose the guest is. From signed out to signed in replaces nobody: what was typed before it is the same person's.
+    val replaces = if (seen) changed && before.id != null else guestStarted
+    account = Account(seen = true, id = id, replaced = if (replaces) before.replaced + 1 else before.replaced)
     // Before the store's file work, so a frame on screen goes at once ([CachedFrameWiring.userChanged] again after it).
     if (changed || underGuest) wiring?.startMode = null
     try {
@@ -760,6 +787,21 @@ internal object KeliverCachedFrames {
       runCatching { wiring?.report("failed:session") }
     }
     return !seen || changed
+  }
+
+  /**
+   * Whose state a screen saves with the activity (`LocalGuestStateOwner`; docs/DEVICE_HOST.md, "What a screen saves"): it comes back only to
+   * the same person on the same [route], and a guest that ran while a signed-in person was replaced, or at the first [session] of the process,
+   * saves nothing. An app that never calls [session] has one owner. The library keeps a hash of each, no id.
+   */
+  fun stateOwner(route: String?): GuestStateOwner {
+    val now = account
+    val session = when {
+      !now.seen -> null
+      now.id == null -> "signed out"
+      else -> "id:${now.id}"
+    }
+    return GuestStateOwner(mapOf("session" to session, "route" to route), now.replaced)
   }
 
   /** The app changed data on a native screen (D12): the frames of [route] go. */
@@ -930,6 +972,11 @@ internal fun LoadingFrameOf(
   fallback: @Composable () -> Unit,
 ) {
   if (wiring == null) return fallback()
+  // After a process death: the guest restores the screen the person left, which is not the one the frame was recorded from (2.10).
+  if (rememberBroughtBack()) {
+    SideEffect { wiring.broughtBackWhileLoading = true }
+    return fallback()
+  }
   val mode = wiring.startMode
   val lookup = wiring.lookup
   val stopped = wiring.stopped
@@ -995,11 +1042,14 @@ internal fun CachedFirstFrame(
   route: String? = null,
   live: @Composable (backEnabled: Boolean, observer: FrameObserver, tap: FrameTap) -> Unit,
 ) {
+  // A rotation or a process death: the guest restores the screen the person left, so no frame is drawn over it, and none is recorded
+  // from it: a launch's first screen is another (2.10).
+  val broughtBack = rememberBroughtBack() || wiring.broughtBackWhileLoading
   // The recorder follows the route (a re-delivered deep link changes it): a frame is filed under the route of the screen that drew it.
   val late = remember(wiring, route) { LateHostedWidgets() }
   // The account this screen's recorder and frame belong to: captured with them, before anything is read or recorded.
   val epoch = remember(wiring, route) { wiring.sessionEpoch }
-  val recorder = remember(wiring, route) {
+  val recorder = remember(wiring, route, broughtBack) {
     FrameRecorder(
       sessionCurrent = { wiring.frameAllowed(epoch) },
       rules = wiring.rules,
@@ -1011,7 +1061,7 @@ internal fun CachedFirstFrame(
       widgets = late,
       entryPolicy = HiddenEntryPolicy.NothingHidden,
       navigation = RetainedNavigation.NeverNavigated,
-      contentVisible = { wiring.loadedRelease != null && !wiring.stopped && wiring.contentVisible() },
+      contentVisible = { !broughtBack && wiring.loadedRelease != null && !wiring.stopped && wiring.contentVisible() },
       writer = wiring.writer,
       listener = object : FrameRecorderListener {
         override fun written(bytes: Int) = wiring.report("written:$bytes")
@@ -1023,7 +1073,7 @@ internal fun CachedFirstFrame(
   }
   val recordingTap = remember(recorder) { RecordingFrameTap(recorder, late) }
   // The frame, read once per start: the release the cached bundle was recorded as names its key (2.8, "No identity recorded means no frame").
-  val stored = remember(wiring, route) { wiring.storedFor(route) }
+  val stored = remember(wiring, route) { if (broughtBack) null else wiring.storedFor(route) }
   // Decided once per start (a hand-off that began later would recompose the live content): no frame, or the start table cannot allow
   // the frame (no mode yet: every start until the host sets `startMode`; or a table that has already ruled it out), or the loading screen
   // already ended it, is no hand-off.

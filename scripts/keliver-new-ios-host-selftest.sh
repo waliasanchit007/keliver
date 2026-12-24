@@ -837,6 +837,11 @@ MV="${KF%/*}/MainViewController.kt"
   && grep -q 'route == null ||' "$H/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt" \
   && ok "close: on 0.5.0 a screen without a route can close itself in the iOS host, and a root screen says once that it stays; the 0.4 line calls launch() as before" \
   || bad "close: the iOS host of an app on 0.5.0 does not give a screen without a route its close"
+# A screen's saved state: the log says when it was not saved (every build) and, for a developer, why it was not restored.
+[ -n "$PH" ] && grep -q "^  override fun guestStateNotSaved(reason: String) = log(\"a screen's state was not saved: " "$MV" \
+  && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$MV" | grep -q 'if (Keliver.showsDeveloperText) log(' \
+  && ok "an app on 0.5.0 logs on iOS what a screen did not save, and to a developer why a state was not restored" \
+  || bad "the iOS host's log lines for a screen's saved state, for an app on 0.5.0"
 # MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
 # reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
 # renderers in iosMain; pickers and overlays are the "no-" files without the flags.

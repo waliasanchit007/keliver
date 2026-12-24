@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class, dev.keliver.RedwoodCodegenApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, KeliverGuestStateApi::class, dev.keliver.RedwoodCodegenApi::class)
 
 package dev.keliver.treehouse
 
@@ -31,11 +31,14 @@ import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.widget.EventBatch
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -113,6 +116,9 @@ internal class TreehouseAppContent<A : AppService>(
   override val state: StateFlow<State>
     get() = externalStateFlow
 
+  /** The view's; null while only preloaded. Only accessed on [TreehouseDispatchers.ui]. */
+  private var guestStateKeeper: GuestStateKeeper? = null
+
   override fun preload(
     onBackPressedDispatcher: OnBackPressedDispatcher,
     uiConfiguration: StateFlow<UiConfiguration>,
@@ -159,6 +165,8 @@ internal class TreehouseAppContent<A : AppService>(
 
     if (internalStateFlow.value.viewState == ViewState.Bound(view)) return // Idempotent.
 
+    // Before the code starts, which preload does when it is there already: the guest takes its state as it starts.
+    guestStateKeeper = view.guestState
     preload(view.onBackPressedDispatcher, view.uiConfiguration)
 
     val previousState = internalStateFlow.value
@@ -200,6 +208,7 @@ internal class TreehouseAppContent<A : AppService>(
 
     // Cancel the code if necessary.
     codeHost.removeListener(this)
+    guestStateKeeper = null
     if (previousCodeState is CodeState.Running) {
       val binding = previousCodeState.viewContentCodeBinding
       binding.cancel(null)
@@ -310,6 +319,7 @@ internal class TreehouseAppContent<A : AppService>(
       onBackPressedDispatcher = onBackPressedDispatcher,
       firstUiConfiguration = firstUiConfiguration,
       leakDetector = leakDetector,
+      guestStateKeeper = guestStateKeeper,
     ).apply {
       start()
     }
@@ -338,6 +348,8 @@ private class ViewContentCodeBinding<A : AppService>(
   private val onBackPressedDispatcher: OnBackPressedDispatcher,
   firstUiConfiguration: StateFlow<UiConfiguration>,
   private val leakDetector: LeakDetector,
+  /** Only accessed on [TreehouseDispatchers.ui]. Null after [cancel]. */
+  private var guestStateKeeper: GuestStateKeeper?,
 ) : ChangesSinkService,
   TreehouseView.SaveCallback,
   ZiplineTreehouseUi.Host {
@@ -385,6 +397,21 @@ private class ViewContentCodeBinding<A : AppService>(
 
   private var initViewCalled: Boolean = false
 
+  /** This guest, for the view's [GuestStateKeeper]. */
+  private val runningGuest = object : RunningGuest {
+    @Volatile
+    override var started = false
+
+    override val bundle: GuestBundle? get() = codeSession.eventPublisher.guestBundle
+
+    override fun requestSnapshot(): Deferred<StateSnapshot?> =
+      bindingScope.async(dispatchers.zipline) { treehouseUiOrNull?.snapshotState() }
+
+    override fun stateNotSaved(reason: String) = codeSession.eventPublisher.guestStateNotSaved(reason)
+
+    override fun stateNotRestored(reason: String) = codeSession.eventPublisher.guestStateNotRestored(reason)
+  }
+
   /** The state to restore. Initialized in [start]. */
   override var stateSnapshot: StateSnapshot? = null
 
@@ -408,6 +435,15 @@ private class ViewContentCodeBinding<A : AppService>(
     viewOrNull = view
 
     view.saveCallback = this
+
+    // Preloaded before it had a view: this guest runs already, so it can be asked for its state, but not given any.
+    val keeper = view.guestState
+    if (keeper != null && guestStateKeeper == null) {
+      guestStateKeeper = keeper
+      if (keeper.guestStarting(runningGuest) != null) {
+        runningGuest.stateNotRestored("the content was preloaded: its guest had started before it had a view")
+      }
+    }
 
     // Apply all the changes received before we had a view to apply them to.
     var hasChanges = false
@@ -512,15 +548,20 @@ private class ViewContentCodeBinding<A : AppService>(
   }
 
   fun start() {
+    dispatchers.checkUi()
+    val keeper = guestStateKeeper
+    val restored = keeper?.guestStarting(runningGuest)
     bindingScope.launch(dispatchers.zipline) {
       val scopedAppService = serviceScope.apply(codeSession.appService)
       val treehouseUi = contentSource!!.get(scopedAppService)
       treehouseUiOrNull = treehouseUi
       eventBridge.delegate = treehouseUi
-      stateSnapshot = viewOrNull?.stateSnapshotId?.let {
-        stateStore.get(it.value.orEmpty())
+      stateSnapshot = when {
+        keeper != null -> restored
+        else -> viewOrNull?.stateSnapshotId?.let { stateStore.get(it.value.orEmpty()) }
       }
       treehouseUi.start(this@ViewContentCodeBinding)
+      runningGuest.started = true
     }
   }
 
@@ -581,6 +622,8 @@ private class ViewContentCodeBinding<A : AppService>(
     }
     viewOrNull = null
     codeHostOrNull = null
+    guestStateKeeper?.guestStopped(runningGuest)
+    guestStateKeeper = null
     eventBridge.bindingScope = null
     eventBridge.ziplineDispatcher = null
     bindingScope.launch(dispatchers.zipline, start = CoroutineStart.ATOMIC) {
