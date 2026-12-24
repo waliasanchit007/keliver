@@ -3754,7 +3754,7 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
   in one burst from the UI thread: word 0 the kind (0 a delta, 1 the drag started, 2 it stopped), then each float as **two 16-bit
   words, exact** (a delta; the start position's x and y; the release velocity), so the guest's callback sees the very sequence of
   floats Compose gave the host, to the bit (a test compares them against native Compose's own run). A delta is 4 sink calls, a
-  start 6, a stop 4. `ModifierWordsEventElement` carries it (`feature = null`: every host); like `onFocusChanged`, an element is
+  start 6, a stop 4 (since §47 one event each; a guest that is behind gets waiting deltas added up). `ModifierWordsEventElement` carries it (`feature = null`: every host); like `onFocusChanged`, an element is
   equal to its predecessor only for the same lambda instance, so a recomposed writer recomposes the widget's stub, not the wire.
   **No dedup:** unlike `HostWordsReport` (a size or position, sent once per change), equal consecutive deltas are all sent.
 - **`rememberDraggableState { delta -> … }`** is the guest's own object (`DraggableState`: `dispatchRawDelta` only; Compose's `drag
@@ -4900,3 +4900,25 @@ Built before the freeze because a host must know a call to replay it: what is on
 **Gating.** `asPaddingValues()` and the new names arrive with this item's core level (33), which every bundle built from these libraries declares, so a host below it refuses the bundle. A later new name is harmless on an older host (zero, reported) and, for the inset grammar, a raised form version (§45.3, `window-insets`) raises a values level.
 
 **Edge to edge (the 0.5 line's hosts).** DEVICE_HOST.md, "Edge to edge": the templates no longer pad the root, one switch brings it back.
+
+## 47. A host report is one event, and only the newest position waits (`feat/host-reports-one-event`)
+
+Built before the freeze because it is a form on the wire. A **host report** is what a host-side modifier tells the guest's lambda: words (each an `Int`, 0 or more) and then the lambda's handle, on the widget's `modifierEvent` (§41). Every word used to be an event, so a Zipline call, of its own: a `Modifier.onGloballyPositioned` in a scrolling column sent **1,260 calls in 60 frames** (`SizeCallbacksTest.sixtyScrolledFramesSendOneEventEach`), and a guest on a cheap phone fell behind the finger. It is now 60.
+
+1. **The wire form.** `Event(id, tag = -1000, args = [-1 - w0, -1 - w1, …, handle])`: the event's tag NEGATED, which no schema can have, means "this event, once per argument". The guest's adapters (`DefaultGuestProtocolAdapter`, and `FastGuestProtocolAdapter` in Zipline) call the widget's event once per argument, in order, with no guest frame between two calls, so nothing above them changed: the modifier chain's sink reads the words and the handle as it did (§41.3's generations included). Nothing in a lock changes: no widget, modifier, property or value form is new.
+2. **How it is made.** `EventReport.send(sink, words, handle, merge)` (keliver-widget, `@RedwoodCodegenApi`) calls the widget's callback as before; the host adapter's sink collects those calls and sends one event. A callback that is not the adapter's (a test's) still gets them one by one. In core-composeui every sender goes through one function, `report` (`HostReports.kt`).
+3. **What a newer report does to one the guest has not taken yet** (`EventReportMerge`, said where the report is sent). The host keeps at most one undelivered report per element of a chain (`UiEvent.supersedeKey`: the widget, the event, the handle with its generation).
+
+| Report | Rule |
+|---|---|
+| `onGloballyPositioned`, `onPlaced`, `onSizeChanged`, a recorded draw's size | the newest replaces the older |
+| `draggable`: a delta | added to a waiting one that goes the same way; never across a turn, a start or a stop |
+| `anchoredDraggable`: the state's snapshot | the newest replaces the older, unless the settled value differs (each value it settled at arrives) or the older one carries an offset or a velocity the newer leaves out |
+| `draggable`'s start and stop, `transformable`, `onVisibilityChanged`, focus, a semantics action, a command's acknowledgement | always delivered |
+
+   **Why deltas may be added.** Compose's `onDelta` is given a distance, not a promise of how many calls: Compose itself gives one delta for all the samples of a frame. Only deltas that go the same way are added, because the usual callback clamps (`(offset + delta).coerceIn(0f, max)`): two steps the same way end where their sum ends, a step past the end and back does not. A `transformable`'s changes are not added: a zoom multiplies, and a callback may use the zoom and the pan together, so two changes have no one sum.
+4. **Order.** An event that is never replaced (a click, and each "always delivered" report) closes every waiting report: what was reported before a click is delivered before it, what comes after stays after, and the click waits behind at most one report per element (`SupersedingEvents`, treehouse-host).
+5. **An unknown form is harmless.** A guest given a report with an argument that is not an `Int`, or with none, tells its mismatch handler (an unknown event, the negated tag) and leaves the report out whole. A guest from before this section does the same with every report: its generated widgets know no negative tag.
+6. **The cached first frame.** `FrameRecorder` reads the handle, the last argument: a `@HostReport` modifier's report is not input, a drag's or an accessibility action's is.
+
+**What an app author or a host developer must write that Compose does not have: nothing.** What an author can see: a guest that is behind gets fewer callbacks than native Compose would (the newest position, a sum of deltas); one that keeps up gets every one.
