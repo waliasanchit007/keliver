@@ -1,0 +1,308 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(ExperimentalTestApi::class, kotlinx.coroutines.DelicateCoroutinesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.ScrollState as HostScrollState
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column as HostColumn
+import androidx.compose.foundation.layout.Row as HostRow
+import androidx.compose.foundation.layout.fillMaxSize as hostFillMaxSize
+import androidx.compose.foundation.layout.height as hostHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn as HostLazyColumn
+import androidx.compose.foundation.lazy.LazyListState as HostLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells as HostGridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState as HostLazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid as HostLazyVerticalGrid
+import androidx.compose.foundation.pager.HorizontalPager as HostHorizontalPager
+import androidx.compose.foundation.pager.PagerState as HostPagerState
+import androidx.compose.foundation.pager.rememberPagerState as hostRememberPagerState
+import androidx.compose.foundation.verticalScroll as hostVerticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import dev.keliver.compose.foundation.ScrollState
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.layout.height
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.LazyListState
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyGridState
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.PagerState
+import dev.keliver.compose.foundation.pager.rememberPagerState
+import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.unit.dp as guestDp
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+
+/**
+ * §45.8, §45.9: hoisted scroll states that leave and come back, and two that take turns in one place, are where Compose's own are.
+ * Beside the guest's screen (through the real protocol) runs the same screen written in Compose, with states of its own; one script of
+ * scrolls and swaps drives both. Time is never read: the script is frames.
+ */
+class SwappedStatesTest {
+  /** The host's real states, by the guest's id (every list is `ll`: the one shown last). */
+  private val reals = HashMap<String, Any?>()
+
+  private fun probe() {
+    remoteStateProbe = { id, state -> reals[id] = state }
+  }
+
+  @AfterTest fun clear() {
+    remoteStateProbe = null
+  }
+
+  private fun ComposeUiTest.show(guest: GuestOnHost, compose: @Composable () -> Unit) {
+    setContent {
+      HostRow {
+        Box(Modifier.size(200.dp, 300.dp)) { guest.root.Render(null) }
+        Box(Modifier.size(200.dp, 300.dp)) { compose() }
+      }
+    }
+    settle(guest)
+  }
+
+  private fun ComposeUiTest.sync(guest: GuestOnHost) = repeat(3) {
+    Snapshot.sendApplyNotifications()
+    guest.pump()
+    waitForIdle()
+  }
+
+  private fun ComposeUiTest.settle(guest: GuestOnHost) {
+    sync(guest)
+    mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+    sync(guest)
+  }
+
+  /** The same scroll of the guest's state (its real one on the host) and of Compose's. */
+  private fun ComposeUiTest.scroll(guest: GuestOnHost, real: Any?, compose: ScrollableState, delta: Float) {
+    runOnIdle {
+      (real as ScrollableState).dispatchRawDelta(delta)
+      compose.dispatchRawDelta(delta)
+    }
+    settle(guest)
+  }
+
+  @Test fun twoScrollStatesThatTakeTurnsInOnePlaceEachKeepTheirPosition() = runComposeUiTest {
+    probe()
+    val states = listOf(ScrollState(0), ScrollState(40))
+    val composes = listOf(HostScrollState(0), HostScrollState(40))
+    var tab by mutableIntStateOf(0)
+    val guest = guestOnHost {
+      val s = states[tab]
+      s.value
+      Column(GuestModifier.fillMaxSize().verticalScroll(s)) {
+        repeat(30) { GuestText("row $it", GuestModifier.height(100.guestDp)) }
+      }
+    }
+    show(guest) {
+      HostColumn(Modifier.hostFillMaxSize().hostVerticalScroll(composes[tab])) { repeat(30) { Box(Modifier.hostHeight(100.dp)) } }
+    }
+    fun real(i: Int) = reals["ss${states[i].stateId}"] as HostScrollState
+    fun same(where: String) {
+      assertEquals(composes[tab].value, real(tab).value, "$where: the host's position")
+      for (i in 0..1) {
+        assertEquals(composes[i].value, states[i].value, "$where: value of $i")
+        assertEquals(composes[i].canScrollBackward, states[i].canScrollBackward, "$where: canScrollBackward of $i")
+      }
+    }
+    fun swapTo(i: Int, where: String) {
+      tab = i
+      settle(guest)
+      same(where)
+    }
+    scroll(guest, real(0), composes[0], 120f)
+    same("a scrolled")
+    swapTo(1, "b shown")
+    scroll(guest, real(1), composes[1], 300f)
+    same("b scrolled")
+    swapTo(0, "a again")
+    scroll(guest, real(0), composes[0], 50f)
+    same("a scrolled again")
+    swapTo(1, "b again")
+    // To where the other state was last reported: it must be sent all the same.
+    scroll(guest, real(1), composes[1], -170f)
+    same("b at a's position")
+    swapTo(0, "a at the end")
+    guest.close()
+  }
+
+  private fun rows(state: LazyListState): @Composable () -> Unit = {
+    LazyColumn(GuestModifier.fillMaxSize(), state = state) {
+      items(200) { GuestText("row $it", GuestModifier.height(50.guestDp)) }
+    }
+  }
+
+  @Composable private fun HostRows(state: HostLazyListState) {
+    HostLazyColumn(Modifier.hostFillMaxSize(), state = state) { items(200) { Box(Modifier.hostHeight(50.dp)) } }
+  }
+
+  private fun assertSameList(compose: HostLazyListState, state: LazyListState, where: String) {
+    val real = reals["ll"] as HostLazyListState
+    val expected = compose.firstVisibleItemIndex to compose.firstVisibleItemScrollOffset
+    assertEquals(expected, real.firstVisibleItemIndex to real.firstVisibleItemScrollOffset, "$where: the host's position")
+    assertEquals(expected, state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset, "$where: the guest's reading")
+    assertEquals(compose.layoutInfo.visibleItemsInfo.map { it.index }, state.layoutInfo.visibleItemsInfo.map { it.index }, "$where: items")
+  }
+
+  @Test fun aHoistedListStateThatLeavesAndComesBackStartsWhereItWas() = runComposeUiTest {
+    probe()
+    val state = LazyListState()
+    val compose = HostLazyListState()
+    var shown by mutableStateOf(true)
+    val guest = guestOnHost { if (shown) rows(state)() }
+    show(guest) { if (shown) HostRows(compose) }
+    // A command that has run is not where the list comes back to: the user scrolled on.
+    GlobalScope.launch(Dispatchers.Unconfined + guest.clock) { state.scrollToItem(3) }
+    runOnIdle { compose.requestScrollToItem(3) }
+    settle(guest)
+    scroll(guest, reals["ll"], compose, 1880f)
+    assertSameList(compose, state, "scrolled")
+    assertEquals(40, compose.firstVisibleItemIndex)
+    shown = false
+    settle(guest)
+    shown = true
+    // The guest's first frame of the list already composes the rows the host will show: no placeholders.
+    Snapshot.sendApplyNotifications()
+    guest.pump()
+    assertTrue("\"row 41\"" in guest.wire.last(), "the first window is where the list is: ${guest.wire.last().take(2000)}")
+    settle(guest)
+    assertSameList(compose, state, "back")
+    onNodeWithText("row 41").assertIsDisplayed()
+    // A request while nothing shows the list says where it will be.
+    shown = false
+    settle(guest)
+    state.requestScrollToItem(90, 5)
+    compose.requestScrollToItem(90, 5)
+    assertEquals(compose.firstVisibleItemIndex to compose.firstVisibleItemScrollOffset, state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset)
+    shown = true
+    settle(guest)
+    assertSameList(compose, state, "back after a request")
+    guest.close()
+  }
+
+  @Test fun twoListStatesThatTakeTurnsOnOneListEachKeepTheirPosition() = runComposeUiTest {
+    probe()
+    val states = listOf(LazyListState(), LazyListState(20))
+    val composes = listOf(HostLazyListState(), HostLazyListState(20))
+    var tab by mutableIntStateOf(0)
+    val guest = guestOnHost { rows(states[tab])() }
+    show(guest) { HostRows(composes[tab]) }
+    fun swapTo(i: Int, where: String) {
+      tab = i
+      settle(guest)
+      assertSameList(composes[i], states[i], where)
+      onNodeWithText("row ${composes[i].firstVisibleItemIndex + 1}").assertIsDisplayed()
+    }
+    scroll(guest, reals["ll"], composes[0], 2030f)
+    assertSameList(composes[0], states[0], "a scrolled")
+    swapTo(1, "b shown")
+    scroll(guest, reals["ll"], composes[1], 130f)
+    assertSameList(composes[1], states[1], "b scrolled")
+    swapTo(0, "a again")
+    scroll(guest, reals["ll"], composes[0], -520f)
+    assertSameList(composes[0], states[0], "a scrolled again")
+    swapTo(1, "b again")
+    guest.close()
+  }
+
+  @Test fun gridAndPagerStatesThatLeaveOrTakeTurnsKeepTheirPosition() = runComposeUiTest {
+    probe()
+    lateinit var grids: List<LazyGridState>
+    lateinit var pagers: List<PagerState>
+    val composeGrids = listOf(HostLazyGridState(), HostLazyGridState())
+    lateinit var composePagers: List<HostPagerState>
+    var tab by mutableIntStateOf(0)
+    var shown by mutableStateOf(true)
+    val guest = guestOnHost {
+      grids = listOf(rememberLazyGridState(), rememberLazyGridState())
+      pagers = listOf(rememberPagerState { 10 }, rememberPagerState { 10 })
+      Column {
+        if (shown) {
+          LazyVerticalGrid(GridCells.Fixed(2), GuestModifier.height(200.guestDp), state = grids[tab]) {
+            items(200) { GuestText("cell $it", GuestModifier.height(50.guestDp)) }
+          }
+          HorizontalPager(pagers[tab], GuestModifier.height(100.guestDp)) { GuestText("page $it", GuestModifier.fillMaxSize()) }
+        }
+      }
+    }
+    show(guest) {
+      composePagers = listOf(hostRememberPagerState { 10 }, hostRememberPagerState { 10 })
+      HostColumn {
+        if (shown) {
+          HostLazyVerticalGrid(HostGridCells.Fixed(2), Modifier.hostHeight(200.dp), state = composeGrids[tab]) {
+            items(200) { Box(Modifier.hostHeight(50.dp)) }
+          }
+          HostHorizontalPager(composePagers[tab], Modifier.hostHeight(100.dp)) { Box(Modifier.hostFillMaxSize()) }
+        }
+      }
+    }
+    fun same(where: String) {
+      val grid = composeGrids[tab]
+      val gridAt = grid.firstVisibleItemIndex to grid.firstVisibleItemScrollOffset
+      val realGrid = reals[grids[tab].remote.id] as HostLazyGridState
+      assertEquals(gridAt, realGrid.firstVisibleItemIndex to realGrid.firstVisibleItemScrollOffset, "$where: grid on the host")
+      assertEquals(gridAt, grids[tab].firstVisibleItemIndex to grids[tab].firstVisibleItemScrollOffset, "$where: grid in the guest")
+      val page = composePagers[tab].currentPage
+      assertEquals(page, (reals[pagers[tab].remote.id] as HostPagerState).currentPage, "$where: pager on the host")
+      assertEquals(page, pagers[tab].currentPage, "$where: pager in the guest")
+    }
+    fun scrollBoth(cells: Float, pages: Float) {
+      scroll(guest, reals[grids[tab].remote.id], composeGrids[tab], cells)
+      scroll(guest, reals[pagers[tab].remote.id], composePagers[tab], pages)
+    }
+    scrollBoth(1230f, 400f)
+    same("a scrolled")
+    shown = false
+    settle(guest)
+    shown = true
+    settle(guest)
+    same("a back")
+    tab = 1
+    settle(guest)
+    same("b shown")
+    scrollBoth(320f, 200f)
+    same("b scrolled")
+    tab = 0
+    settle(guest)
+    same("a again")
+    guest.close()
+  }
+}

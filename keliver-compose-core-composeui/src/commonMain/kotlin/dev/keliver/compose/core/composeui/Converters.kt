@@ -446,7 +446,8 @@ internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
 @Composable
 @RedwoodCodegenApi
 public fun K_ScrollStateWire.toCompose(): ScrollState {
-  val own = rememberScrollState(initial)
+  // Keyed: two guest states that take turns in this place are two real states, each with its own position.
+  val own = key(stateId) { rememberScrollState(initial) }
   // §45.9: every place that takes the guest's state shares one real state, as in Compose.
   val state = if (stateId == 0) own else sharedScrollState(stateId, own)
   var ran by rememberSaveable { mutableIntStateOf(0) }

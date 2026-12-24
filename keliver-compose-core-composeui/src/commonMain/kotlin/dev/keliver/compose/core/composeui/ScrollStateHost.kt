@@ -23,6 +23,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -167,10 +168,13 @@ internal fun Modifier.applyExtraScrollStateReport(e: ExtraScrollStateReport, own
   }
   val state = registry.scrollStates[id]?.state
   if (state != null && reporters.firstOrNull() === token) {
-    val sent = remember { SentScrollFields() }
-    RemoteHostReporting(wire, state, ScrollStateRemote, reportStart = true, report = { r ->
-      owner?.modifierEventSink?.let { scrollStateReportWords(r, e.onReport, sent, it) }
-    })
+    // Another guest state in this place is another real state: its values are read, and sent, from the start.
+    key(id) {
+      val sent = remember { SentScrollFields() }
+      RemoteHostReporting(wire, state, ScrollStateRemote, reportStart = true, report = { r ->
+        owner?.modifierEventSink?.let { scrollStateReportWords(r, e.onReport, sent, it) }
+      })
+    }
   }
   return this
 }
