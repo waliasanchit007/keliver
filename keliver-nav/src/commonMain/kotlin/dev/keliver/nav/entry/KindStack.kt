@@ -168,7 +168,7 @@ internal fun <R : Any> KindContent(
 @Composable
 private fun <R : Any> KindBody(entry: KindEntry<R>, route: Any?) {
   when (val plan = entry.kind.plan) {
-    is KindPlan.Simple -> KindScreen((plan as KindPlan.Simple<Any?>).content, route)
+    is KindPlan.Simple -> KindScreen(route, (plan as KindPlan.Simple<Any?>).content)
   }
 }
 

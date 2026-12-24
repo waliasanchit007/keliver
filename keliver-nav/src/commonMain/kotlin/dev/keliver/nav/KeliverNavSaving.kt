@@ -105,7 +105,7 @@ internal fun <R : Any> navControllerSaver(
  * saved in the one comes back in the other: nothing is prepared after a process death. So the keys go through [PlacedStateRegistry].
  */
 @Composable
-internal fun <A> KindScreen(content: @Composable (A?) -> Unit, route: A?) {
+internal fun <A> KindScreen(route: A?, content: @Composable (A?) -> Unit) {
   val registry = LocalSaveableStateRegistry.current
   val placed = remember(registry) { registry?.let { PlacedStateRegistry(it) } }
   if (placed != null) {
