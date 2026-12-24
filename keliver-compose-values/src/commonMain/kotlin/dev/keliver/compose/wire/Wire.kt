@@ -43,13 +43,33 @@ public abstract class JsonCodec<T>(name: String) : KSerializer<T> {
   override val descriptor: SerialDescriptor = buildSerialDescriptor(name, SerialKind.CONTEXTUAL)
 
   public abstract fun toJson(value: T): JsonElement
+
+  /** Strict: throws on a form this side cannot read (the editor's canvas relies on it to say so). */
   public abstract fun fromJson(json: JsonElement): T
+
+  /**
+   * The nearest harmless value, drawn in place of a form this side cannot read. A newer guest may write a form a released host
+   * has never heard of (no lock level sees inside a value, and a released host cannot be patched), so [deserialize] never
+   * throws: every codec must choose one.
+   */
+  protected abstract fun harmless(): T
 
   override fun serialize(encoder: Encoder, value: T) {
     (encoder as JsonEncoder).encodeJsonElement(toJson(value))
   }
 
-  override fun deserialize(decoder: Decoder): T = fromJson((decoder as JsonDecoder).decodeJsonElement())
+  override fun deserialize(decoder: Decoder): T {
+    val json = (decoder as JsonDecoder).decodeJsonElement()
+    return decodeOrElse(descriptor.serialName.removePrefix("dev.keliver.compose."), json, ::fromJson, ::harmless)
+  }
+}
+
+/** [read] on [json], or [instead] (reported once) when it cannot be read. */
+@OptIn(KeliverGeneratedApi::class)
+internal fun <T> decodeOrElse(what: String, json: JsonElement, read: (JsonElement) -> T, instead: () -> T): T = try {
+  read(json)
+} catch (e: RuntimeException) {
+  unknownForm("a $what form", instead())
 }
 
 /** A float from a JSON number, or NaN for the unspecified marker `"u"`. */

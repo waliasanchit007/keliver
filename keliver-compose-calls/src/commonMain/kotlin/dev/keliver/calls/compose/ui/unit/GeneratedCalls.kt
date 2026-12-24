@@ -8,22 +8,31 @@ import dev.keliver.calls.runtime.readValues
 
 /** Guest mirror of `androidx.compose.ui.unit.Constraints`: a recorded call the host replays (MS4-42, call records). */
 public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.minWidth` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val minWidth: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.maxWidth` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val maxWidth: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.minHeight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val minHeight: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.maxHeight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val maxHeight: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.hasBoundedWidth` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val hasBoundedWidth: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.hasBoundedHeight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val hasBoundedHeight: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.hasFixedWidth` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val hasFixedWidth: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.hasFixedHeight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val hasFixedHeight: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Constraints.isZero` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val isZero: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.Constraints#copy(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int)` on a recorded value: the call carries the receiver (lock tag 711). */
@@ -131,8 +140,10 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
 public class DpOffset @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val packedValue: kotlin.Long get() = (readValues("DpOffset.packedValue")["packedValue"] as kotlin.Long)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpOffset.x` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val x: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpOffset.y` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val y: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.DpOffset#copy(x:Dp,y:Dp)` on a recorded value: the call carries the receiver (lock tag 719). */
@@ -184,12 +195,16 @@ public class DpOffset @dev.keliver.calls.runtime.InternalCallApi constructor(cal
 
 /** Guest mirror of `androidx.compose.ui.unit.DpRect`: a recorded call the host replays (MS4-42, call records). */
 public class DpRect @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpRect.left` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val left: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpRect.top` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val top: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpRect.right` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val right: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpRect.bottom` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val bottom: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.DpRect#copy(left:Dp,top:Dp,right:Dp,bottom:Dp)` on a recorded value: the call carries the receiver (lock tag 727). */
@@ -214,8 +229,10 @@ public class DpRect @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 
 /** Guest mirror of `androidx.compose.ui.unit.DpSize`: a recorded call the host replays (MS4-42, call records). */
 public class DpSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpSize.width` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val width: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `DpSize.height` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val height: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.DpSize#copy(width:Dp,height:Dp)` on a recorded value: the call carries the receiver (lock tag 728). */
@@ -316,8 +333,10 @@ public class DpSize @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 public class IntOffset @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val packedValue: kotlin.Long get() = (readValues("IntOffset.packedValue")["packedValue"] as kotlin.Long)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntOffset.x` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val x: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntOffset.y` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val y: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.IntOffset#copy(x:Int,y:Int)` on a recorded value: the call carries the receiver (lock tag 739). */
@@ -423,34 +442,49 @@ public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call
   public val right: kotlin.Int get() = (readValues("IntRect.right")["right"] as kotlin.Int)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val bottom: kotlin.Int get() = (readValues("IntRect.bottom")["bottom"] as kotlin.Int)
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.width` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val width: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.height` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val height: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.size` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val size: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.isEmpty` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val isEmpty: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.minDimension` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val minDimension: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.maxDimension` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val maxDimension: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.topLeft` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val topLeft: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.topCenter` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val topCenter: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.topRight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val topRight: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.centerLeft` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val centerLeft: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.center` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val center: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.centerRight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val centerRight: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.bottomLeft` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val bottomLeft: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.bottomCenter` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val bottomCenter: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntRect.bottomRight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val bottomRight: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.IntRect#copy(left:Int,top:Int,right:Int,bottom:Int)` on a recorded value: the call carries the receiver (lock tag 750). */
@@ -542,10 +576,13 @@ public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call
 
 /** Guest mirror of `androidx.compose.ui.unit.IntSize`: a recorded call the host replays (MS4-42, call records). */
 public class IntSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntSize.packedValue` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val packedValue: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntSize.width` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val width: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `IntSize.height` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val height: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.IntSize#div(other:Int)` on a recorded value: the call carries the receiver (lock tag 760). */
@@ -602,8 +639,10 @@ public class TextUnitType @dev.keliver.calls.runtime.InternalCallApi constructor
 
 /** Guest mirror of `androidx.compose.ui.unit.Velocity`: a recorded call the host replays (MS4-42, call records). */
 public class Velocity @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Velocity.x` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val x: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Velocity.y` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val y: Nothing get() = error("call-recorded")
   /** `androidx.compose.ui.unit.Velocity#copy(x:Float,y:Float)` on a recorded value: the call carries the receiver (lock tag 770). */

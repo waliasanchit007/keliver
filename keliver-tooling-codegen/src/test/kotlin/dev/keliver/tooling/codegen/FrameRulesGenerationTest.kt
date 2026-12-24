@@ -153,6 +153,19 @@ class FrameRulesGenerationTest {
     assertThat(rules.reportEvents).isEqualTo(mapOf(2 to listOf(4), 3 to listOf(3)))
   }
 
+  @Test fun aWidgetTheRecorderRefusesHasANameForTheSkipLine() {
+    val rules = FrameRules(parseTestSchema(Frames::class))
+    // (A nested test class's flat name carries its outer class; a schema's widgets are top-level, so theirs is the bare name.)
+    assertThat(rules.notReplayableWidgetNames[3]).isEqualTo("FrameRulesGenerationTestPopup")
+    assertThat(rules.notReplayableWidgetNames.containsKey(1)).isFalse()
+    assertThat(rules.notReplayableModifierNames.containsKey(1)).isFalse()
+    // An app component's schema widget is `Gen<Name><n>`: the author knows it as <Name> (the app-components generator's own rule).
+    assertThat(reviewName("GenStyledText1")).isEqualTo("StyledText")
+    val source = generateFrameRules(parseTestSchema(Frames::class)).toString()
+    assertThat(source).contains("public val notReplayableWidgetNames: Map<Int, String> =")
+    assertThat(source).contains("3 to \"FrameRulesGenerationTestPopup\"")
+  }
+
   @Test fun everyReplayableMemberKnowsEveryTagOfTheSchema() {
     val rules = FrameRules(parseTestSchema(Frames::class))
     // Properties and events (the click, the report), not children; a widget with no property would still have an entry.

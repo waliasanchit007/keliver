@@ -31,7 +31,7 @@ class SameSourceFilesTest {
         it.isBlank() ||
         it.startsWith("@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation") // MS4-21: guest-only
     }
-    for (sample in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt")) {
+    for (sample in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt", "GradientBorders.kt")) {
       assertEquals(body(File(dir, "native/$sample")), body(File(dir, "guest/$sample")), sample)
       val guestImports = File(dir, "guest/$sample").readLines().filter { it.startsWith("import ") }
       val nativeImports = File(dir, "native/$sample").readLines().filter { it.startsWith("import ") }

@@ -90,8 +90,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -109,7 +111,8 @@ import kotlinx.serialization.json.jsonPrimitive
 internal inline fun <reified T> AnimationSpecWire.toCompose(): FiniteAnimationSpec<T> {
   val spec = toAnimationSpec<T>()
   // The guest's types keep an infinite spec out of a finite parameter; an old or hand-made bundle may not.
-  return spec as? FiniteAnimationSpec<T> ?: error("Keliver: an infinite animation spec cannot be used where Compose needs a finite one")
+  return spec as? FiniteAnimationSpec<T>
+    ?: tween<T>().also { reportMismatchOnce("an infinite animation spec where Compose needs a finite one; a tween instead") }
 }
 
 /** As [toCompose] for a parameter that takes any [AnimationSpec] (`animate*AsState`, an infinite transition). */
@@ -130,7 +133,18 @@ internal inline fun <reified T> threshold(json: JsonElement): T? = when (T::clas
 private fun easingOf(e: List<Float>?): Easing = e?.let { CubicBezierEasing(it[0], it[1], it[2], it[3]) } ?: LinearEasing
 
 @PublishedApi
-internal fun <T> composeSpec(wire: AnimationSpecWire, value: (JsonElement) -> T?): AnimationSpec<T> = composeDecoded(wire.decode(), value)
+internal fun <T> composeSpec(wire: AnimationSpecWire, value: (JsonElement) -> T?): AnimationSpec<T> = try {
+  composeDecoded(wire.decode(), value)
+} catch (e: RuntimeException) {
+  // Never thrown: a newer guest's spec (or keyframe value) a released host cannot read.
+  reportMismatchOnce("an animation spec this host cannot read (${e::class.simpleName}); a tween instead")
+  tween()
+}
+
+/** A repeat's inner animation: a form that does not give one with a duration (an unknown kind decodes to a spring) is a tween. */
+private fun <T> nested(d: DecodedSpec, value: (JsonElement) -> T?): DurationBasedAnimationSpec<T> =
+  composeDecoded<T>(d, value) as? DurationBasedAnimationSpec<T>
+    ?: tween<T>().also { reportMismatchOnce("a repeated animation spec without a duration; a tween instead") }
 
 private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): AnimationSpec<T> = when (d) {
   is DecodedSpec.Tween -> tween(d.durationMillis, d.delay, easingOf(d.easing))
@@ -147,22 +161,25 @@ private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): Anim
   }
   is DecodedSpec.Repeatable -> repeatable(
     d.iterations,
-    composeDecoded<T>(d.animation, value) as DurationBasedAnimationSpec<T>,
+    nested(d.animation, value),
     if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
     StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
   )
   is DecodedSpec.Infinite -> infiniteRepeatable(
-    composeDecoded<T>(d.animation, value) as DurationBasedAnimationSpec<T>,
+    nested(d.animation, value),
     if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
     StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
   )
 }
 
-/** The spec of an infinite transition's reference (`infiniteTo` set), or a Keliver error naming what the bundle sent. */
-internal inline fun <reified T> AnimationSpecWire?.toInfiniteSpec(): InfiniteRepeatableSpec<T> {
-  val sent = this ?: error("Keliver: an infinite transition's reference carries no animation spec (the guest bundle and this host disagree)")
-  return sent.toAnimationSpec<T>() as? InfiniteRepeatableSpec<T>
-    ?: error("Keliver: an infinite transition's reference carries a spec that is not infiniteRepeatable: $sent")
+/**
+ * The spec of an infinite transition's reference (`infiniteTo` set), or null, reported, when it has none or one that is not
+ * `infiniteRepeatable`: the caller then holds the value it was sent (never thrown in the host).
+ */
+internal inline fun <reified T> AnimationSpecWire?.toInfiniteSpec(): InfiniteRepeatableSpec<T>? {
+  val spec = this?.toAnimationSpec<T>() as? InfiniteRepeatableSpec<T>
+  if (spec == null) reportMismatchOnce("an infinite transition's reference without an infiniteRepeatable spec; the value is held")
+  return spec
 }
 
 /** The animated references at the end of a widget's own chain (they name the widget's parameters). */
@@ -298,10 +315,12 @@ internal fun animatedFloatState(ref: AnimatedRef, target: Float, debugLabel: Str
   // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
+    val end = (to as? JsonPrimitive)?.floatOrNull
     // MS4-36 slice 2c: a replayed frame is inert and shows the loop at its start (the value the guest sent): a timer that runs in
-    // a stored frame would start at the replay and again at the hand-off, so it is held (frameReplaySnapped).
-    if (inFrameReplay()) return frameReplaySnapped(target)
-    return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label)
+    // a stored frame would start at the replay and again at the hand-off, so it is held (frameReplaySnapped). A loop this host
+    // cannot read is held the same way.
+    if (infinite == null || end == null || inFrameReplay()) return frameReplaySnapped(target)
+    return rememberInfiniteTransition().animateFloat(target, end, infinite, label)
   }
   // MS4-20e: a transition's value (a parameter whose reference switches between a transition's and another kind
   // changes branch, so it starts again at its target, as a parameter switching to an infinite transition does).
@@ -338,8 +357,9 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   val label = last.label ?: "ColorAnimation"
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
-    if (inFrameReplay()) return target // snapped, as animatedFloatState's
-    return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
+    val end = (to as? JsonPrimitive)?.content?.toULongOrNull()
+    if (infinite == null || end == null || inFrameReplay()) return target // held, as animatedFloatState's
+    return rememberInfiniteTransition().animateColor(target, Color(end), infinite, label).value
   }
   if (ref.transition != 0) {
     // As Transition.animateColor: the converter of the target's colour space.
@@ -384,42 +404,51 @@ private class Part(json: JsonElement) {
  * The parts as the real transition. [scope] is the `AnimatedContent`'s own (MS4-20c), which the parts that name the
  * container (`slideIntoContainer`) need; an `AnimatedVisibility` has none, and such a part is reported there.
  */
+/** [part] of an enter transition, or none (reported) for a part this host cannot read: never thrown. */
+private fun <T> readPart(part: JsonElement, none: T, read: (Part) -> T): T = try {
+  read(Part(part))
+} catch (e: RuntimeException) {
+  none.also { GeneratedMismatches.report("a transition part this host cannot read (${e::class.simpleName})") }
+}
+
 internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): EnterTransition = parts.fold(EnterTransition.None) { acc, json ->
-  val p = Part(json)
-  acc + when (p.name) {
-    "fadeIn" -> fadeIn(p.spec.toCompose(), p.float("alpha"))
-    "scaleIn" -> scaleIn(p.spec.toCompose(), p.float("scale"))
-    "expandIn" -> expandIn(p.spec.toCompose(), p.alignment("from"), p.bool("clip"))
-    "expandVertically" -> expandVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("from")), p.bool("clip"))
-    "expandHorizontally" -> expandHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("from")), p.bool("clip"))
-    "slideInVertically" -> slideInVertically(p.spec.toCompose())
-    "slideIntoContainer" -> p.slideDirection().let { direction ->
-      if (scope != null && direction != null) {
-        scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
-      } else {
-        EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+  acc + readPart(json, EnterTransition.None) { p ->
+    when (p.name) {
+      "fadeIn" -> fadeIn(p.spec.toCompose(), p.float("alpha"))
+      "scaleIn" -> scaleIn(p.spec.toCompose(), p.float("scale"))
+      "expandIn" -> expandIn(p.spec.toCompose(), p.alignment("from"), p.bool("clip"))
+      "expandVertically" -> expandVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("from")), p.bool("clip"))
+      "expandHorizontally" -> expandHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("from")), p.bool("clip"))
+      "slideInVertically" -> slideInVertically(p.spec.toCompose())
+      "slideIntoContainer" -> p.slideDirection().let { direction ->
+        if (scope != null && direction != null) {
+          scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
+        } else {
+          EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+        }
       }
+      else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
     }
-    else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
   }
 }
 
 internal fun K_ExitTransition.toCompose(scope: AnimatedContentTransitionScope<*>? = null): ExitTransition = parts.fold(ExitTransition.None) { acc, json ->
-  val p = Part(json)
-  acc + when (p.name) {
-    "fadeOut" -> fadeOut(p.spec.toCompose(), p.float("alpha"))
-    "scaleOut" -> scaleOut(p.spec.toCompose(), p.float("scale"))
-    "shrinkOut" -> shrinkOut(p.spec.toCompose(), p.alignment("to"), p.bool("clip"))
-    "shrinkVertically" -> shrinkVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("to")), p.bool("clip"))
-    "shrinkHorizontally" -> shrinkHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("to")), p.bool("clip"))
-    "slideOutVertically" -> slideOutVertically(p.spec.toCompose())
-    "slideOutOfContainer" -> p.slideDirection().let { direction ->
-      if (scope != null && direction != null) {
-        scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
-      } else {
-        ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+  acc + readPart(json, ExitTransition.None) { p ->
+    when (p.name) {
+      "fadeOut" -> fadeOut(p.spec.toCompose(), p.float("alpha"))
+      "scaleOut" -> scaleOut(p.spec.toCompose(), p.float("scale"))
+      "shrinkOut" -> shrinkOut(p.spec.toCompose(), p.alignment("to"), p.bool("clip"))
+      "shrinkVertically" -> shrinkVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("to")), p.bool("clip"))
+      "shrinkHorizontally" -> shrinkHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("to")), p.bool("clip"))
+      "slideOutVertically" -> slideOutVertically(p.spec.toCompose())
+      "slideOutOfContainer" -> p.slideDirection().let { direction ->
+        if (scope != null && direction != null) {
+          scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
+        } else {
+          ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+        }
       }
+      else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
     }
-    else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
   }
 }

@@ -205,8 +205,10 @@ lm_port_files() {
 # modules (components, schema, widget, compose, composeui, root-schema, root-widget, root-protocol-guest, root-protocol-host:
 # their build files, the component's source, the generated files and the two locks), one path per line, relative to an app's root.
 lm_port_new_files() {
-  ( cd "$LM_REPO/reference/inventory/app-0.5" && find components schema widget compose composeui root-schema root-widget \
-      root-protocol-guest root-protocol-host -type f ! -path '*/build/*' ! -name '.DS_Store' | LC_ALL=C sort )
+  # Plus logic/StockSummary.kt (NF5 A5's rows C1 and C2 start the app there: the legacy app has no such file; run 51269290372's
+  # marked bundle did not compile without it).
+  ( cd "$LM_REPO/reference/inventory/app-0.5" && { find components schema widget compose composeui root-schema root-widget \
+      root-protocol-guest root-protocol-host -type f ! -path '*/build/*' ! -name '.DS_Store'; echo src/jsMain/kotlin/logic/StockSummary.kt; } | LC_ALL=C sort )
 }
 
 lm_apply_port() {

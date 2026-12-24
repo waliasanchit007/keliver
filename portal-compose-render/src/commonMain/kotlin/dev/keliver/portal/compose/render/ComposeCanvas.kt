@@ -491,11 +491,20 @@ internal class CanvasArgs(
     if (json == "null") return null
     // A value whose JSON the guest's codec cannot read (a state's handle, say) is reported and left to the stub's default.
     return try {
-      Json.decodeFromString(codec, json)
+      // Review of #576: a static `Brush` the document keeps as written (`{"code":"Brush.…"}`) is read here, into the guest's own brush.
+      if (codec === dev.keliver.compose.ui.graphics.BrushCodec) keptBrush(json)?.let { return it as T }
+      // Strict here: a host draws a harmless value for a form it cannot read, the canvas says the document's value was not read.
+      if (codec is dev.keliver.compose.wire.JsonCodec<*>) codec.fromJson(Json.parseToJsonElement(json)) as T else Json.decodeFromString(codec, json)
     } catch (e: Exception) {
       env.problem("$owner: `$name` could not be read from the document (${e::class.simpleName}: ${e.message?.take(80)})")
       null
     }
+  }
+
+  /** The brush a kept `{"code":"…"}` value writes, or null when [json] is not one (a wire brush); a text it cannot read throws. */
+  private fun keptBrush(json: String): dev.keliver.compose.ui.graphics.Brush? {
+    val code = (Json.parseToJsonElement(json) as? kotlinx.serialization.json.JsonObject)?.get("code") ?: return null
+    return BrushSource.read((code as kotlinx.serialization.json.JsonPrimitive).content)
   }
 
   /** A recorded block's JSON (a `c`-tagged literal the document keeps as the guest recorded it), or null when absent. */

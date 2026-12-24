@@ -37,7 +37,7 @@ import kotlinx.serialization.json.buildJsonObject
  * ([textFieldValueWire]): no wire and no lock change.
  *
  * Still different from Compose: (a) an [annotatedString] with annotations (spans, links) is readable here but does not cross (the
- * wire's 646 takes the recorded `AnnotatedString`, which is not this class; [textFieldValueWire] refuses it, loudly), and [Saver]
+ * wire's 646 takes the text only: the guest's one `AnnotatedString` crosses as call 495 and annotated text is refused, §45.5; [textFieldValueWire] refuses it, loudly), and [Saver]
  * saves the text and the selection only. (b) The text field overloads that take a `TextFieldValue` are not generated yet
  * (docs/ROADMAP.md): no widget takes this class today.
  */
@@ -115,11 +115,11 @@ public fun TextFieldValue.getTextAfterSelection(maxChars: Int): AnnotatedString 
 /**
  * The call the host replays for [value]: 647 with the text and the two ranges (530 for a cursor, 531 for a range; the host builds
  * `TextRange(index)` and `TextRange(start, end)`), as the generated producer did. A value with annotations is refused: its
- * annotated string has no wire here (call 646 takes the recorded `AnnotatedString`, a different class).
+ * annotated string has no wire here (call 646 takes the text only; see §45.5).
  */
 @KeliverGeneratedApi
 public fun textFieldValueWire(value: TextFieldValue): JsonElement {
-  require(value.annotatedString.annotations.isEmpty()) {
+  require(!value.annotatedString.hasAnnotations()) {
     "Keliver: a TextFieldValue with annotations (spans, links) cannot cross to the host yet: it carries plain text only"
   }
   return CallRecord(

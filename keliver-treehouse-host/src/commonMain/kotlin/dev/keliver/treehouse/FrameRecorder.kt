@@ -156,7 +156,31 @@ public class RecordingRules(
    * the host reporting a measurement and is not input. Empty counts every modifier event as input.
    */
   public val reportModifierHandles: Map<Int, Set<String>>,
+  /**
+   * Per widget the recorder refuses (the generated `notReplayableWidgetNames`), the name its author knows it by: words for a debug
+   * log ([describeSkip]); nothing decides on them. Empty: a skip line carries the tag only.
+   */
+  public val notReplayableWidgetNames: Map<Int, String> = emptyMap(),
+  /** The same for modifiers (the generated `notReplayableModifierNames`). */
+  public val notReplayableModifierNames: Map<Int, String> = emptyMap(),
 ) {
+  /**
+   * A skip [reason] (`FrameRecorderListener.writeSkipped`'s) for a person reading a DEBUG log: `notReplayable:widget:100000001` becomes
+   * `notReplayable:widget:100000001 (StyledText, not @Replayable)`; the first word is unchanged (what a log reader matches on). A reason that
+   * names no widget or modifier, or one whose name is not known, comes back as it is. Never content: names are the schema's.
+   */
+  public fun describeSkip(reason: String): String {
+    val parts = reason.split(':')
+    if (parts.size != 3 || parts[0] != "notReplayable") return reason
+    val tag = parts[2].toIntOrNull() ?: return reason
+    val name = when (parts[1]) {
+      "widget" -> notReplayableWidgetNames[tag]
+      "modifier" -> notReplayableModifierNames[tag]
+      else -> null
+    } ?: return reason
+    return "$reason ($name, not @Replayable)"
+  }
+
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
     replayableWidgets = replayableWidgets,
@@ -264,6 +288,12 @@ public class FrameRecorder(
    */
   private val reportEvents: Map<Int, Set<Int>> = rules.reportEvents,
   private val listener: FrameRecorderListener = FrameRecorderListener.None,
+  /**
+   * Whether the session this recorder started under is still the app's (the host captures its session counter when the recorder is made).
+   * Asked at the `ready` edge, when the frame is captured, in the writer before the store is called, and by the store itself right
+   * before the frame goes to disk. False: the content is another user's now, and nothing is recorded (`sessionChanged`).
+   */
+  private val sessionCurrent: () -> Boolean = { true },
 ) : FrameObserver {
   private val measured = MeasuredText()
   private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured, measured)
@@ -339,6 +369,7 @@ public class FrameRecorder(
       return
     }
     val ready = marks.any { it.ready }
+    if (ready && !sessionCurrent()) return finish("sessionChanged")
     // Spec 2.3, condition 1: only the first ready edge may write. One that a later batch takes back
     // before its layout was that edge; a later edge is a refresh and must not write.
     if (awaitingLayout && !ready) return finish("readyWithdrawn")
@@ -458,7 +489,12 @@ public class FrameRecorder(
   /** On the [writer]: encodes and stores, then reports. */
   private fun runWrite(decision: Decision.Store) {
     writeStarted = true
-    when (val write = store.write(cacheName, decision.key, decision.snapshot, decision.content, decision.maxAgeMillis)) {
+    if (!sessionCurrent()) {
+      outcome = FrameRecording.Skipped("sessionChanged")
+      listener.writeSkipped("sessionChanged")
+      return
+    }
+    when (val write = store.write(cacheName, decision.key, decision.snapshot, decision.content, decision.maxAgeMillis, sessionCurrent)) {
       is FrameWrite.Stored -> {
         outcome = FrameRecording.Written(write.bytes)
         listener.written(write.bytes)
@@ -491,6 +527,7 @@ public class FrameRecorder(
   private fun evaluate(folder: ChangeFolder, marks: List<MarkedNode>): Decision {
     if (marks.size > 1) return Decision.Skip("multipleMarks")
     val mark = marks.single()
+    if (!sessionCurrent()) return Decision.Skip("sessionChanged")
     if (!contentVisible() || !mark.shown) return Decision.Skip("notVisible")
     if (!mark.rootChild) return Decision.Skip("notRootChild")
 

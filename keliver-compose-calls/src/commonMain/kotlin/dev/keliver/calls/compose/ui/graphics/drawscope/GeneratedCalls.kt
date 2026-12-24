@@ -19,10 +19,13 @@ internal val NotPassedDrawStyle: DrawStyle = DrawStyleCall(dev.keliver.calls.run
 public class Stroke @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val width: kotlin.Float get() = readValues("Stroke.width").let { v -> if (v.containsKey("width")) v["width"] as kotlin.Float else 0.0f }
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Stroke.miter` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val miter: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Stroke.cap` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val cap: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `Stroke.join` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val join: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */

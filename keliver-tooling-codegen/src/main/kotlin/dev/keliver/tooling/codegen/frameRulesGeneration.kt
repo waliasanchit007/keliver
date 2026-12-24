@@ -116,6 +116,8 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
         .addProperty(property("textPathModifierProperties", textPathModifierProperties, textPathMap(rules.textPathModifierProperties), "Per replayable modifier, of a structured text property, the paths of its text strings."))
         .addProperty(property("reportEvents", widgetProperties, intMap(rules.reportEvents), "Per widget, its `@Report` event tags: events the host widget sends about its own state (a lazy list's window), which a recording does not count as input."))
         .addProperty(property("reportModifierHandles", modifierProperties, nameMap(rules.reportModifierHandles), "Per `@HostReport` modifier, its callback handle's property: an event on the node's modifier channel carrying that handle is the host reporting a measurement, not input."))
+        .addProperty(property("notReplayableWidgetNames", MAP.parameterizedBy(INT, STRING), stringMap(rules.notReplayableWidgetNames), "Per widget that is NOT replayable, its name as the app's author writes it (an app component's `Gen<Name><n>` is `<Name>`): words for a debug log's skip line, never used to decide anything."))
+        .addProperty(property("notReplayableModifierNames", MAP.parameterizedBy(INT, STRING), stringMap(rules.notReplayableModifierNames), "Per modifier that is NOT replayable, its name, for the same line."))
         .build(),
     )
   }
@@ -137,6 +139,9 @@ private fun intMap(map: Map<Int, List<Int>>): CodeBlock =
 
 private fun nameMap(map: Map<Int, List<String>>): CodeBlock =
   if (map.isEmpty()) CodeBlock.of("emptyMap()") else map.entries.map { (tag, values) -> CodeBlock.of("%L to %L", tag, nameSet(values)) }.joinToCode(prefix = "mapOf(", suffix = ")")
+
+private fun stringMap(map: Map<Int, String>): CodeBlock =
+  if (map.isEmpty()) CodeBlock.of("emptyMap()") else map.entries.map { (tag, name) -> CodeBlock.of("%L to %S", tag, name) }.joinToCode(prefix = "mapOf(", suffix = ")")
 
 private fun <K> textPathMap(map: Map<Int, Map<K, List<String>>>): CodeBlock =
   if (map.isEmpty()) {
@@ -217,6 +222,10 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
   val reportEvents: Map<Int, List<Int>> = widgets.associateNonEmpty { w ->
     w.traits.filterIsInstance<ProtocolEvent>().filter { it.isReport }.map { it.tag }.sorted()
   }
+
+  /** The words of a skip line (`notReplayable:widget:<tag>`): the widgets the recorder refuses, by the name an author knows them by ([reviewName]). */
+  val notReplayableWidgetNames: Map<Int, String> = widgets.filter { !it.replayable }.associate { it.tag to reviewName(it.type.flatName) }
+  val notReplayableModifierNames: Map<Int, String> = modifiers.filter { !it.replayable }.associate { it.tag to reviewName(it.type.flatName) }
 
   /** Every `@HostReport` modifier's handle property (its one `Int`), replayable or not. */
   val reportModifierHandles: Map<Int, List<String>> = modifiers.associateNonEmpty { m ->

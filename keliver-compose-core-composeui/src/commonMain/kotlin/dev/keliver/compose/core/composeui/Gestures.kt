@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraDraggable
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
@@ -299,19 +300,26 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
   }
 }
 
-private class HostFling(val positionalThreshold: (Float) -> Float, val spec: AnimationSpec<Float>)
+internal class HostFling(val positionalThreshold: (Float) -> Float, val spec: AnimationSpec<Float>)
 
 /** The wire's `fling` as the host's thresholds; null for "" (the default fling). A distance the table lacks gets Compose's default, half of it. */
-private fun hostFling(json: String): HostFling? {
+internal fun hostFling(json: String): HostFling? {
   if (json.isEmpty()) return null
-  val o = Json.parseToJsonElement(json).jsonObject
-  val table = ArrayList<Pair<Float, Float>>()
-  for (pair in o["pt"]?.jsonArray.orEmpty()) {
-    val p = pair.jsonArray
-    table += p[0].jsonPrimitive.float to p[1].jsonPrimitive.float
+  // Runs in composition: a `fling` text this host cannot read is reported once and the default fling is used, never thrown.
+  return try {
+    val o = Json.parseToJsonElement(json).jsonObject
+    val table = ArrayList<Pair<Float, Float>>()
+    for (pair in o["pt"]?.jsonArray.orEmpty()) {
+      val p = pair.jsonArray
+      table += p[0].jsonPrimitive.float to p[1].jsonPrimitive.float
+    }
+    // decode() first: a spec that cannot be read gives the default fling, not the tween toAnimationSpec falls back to.
+    val spec = o["spec"]?.let { AnimationSpecWire(it).also { w -> w.decode() }.toAnimationSpec<Float>() } ?: AnchoredDraggableDefaults.SnapAnimationSpec
+    HostFling({ distance -> flingThreshold(table, distance) }, spec)
+  } catch (e: Exception) {
+    reportMismatchOnce("a draggable's fling that this host cannot read (${e::class.simpleName}); the default fling instead")
+    null
   }
-  val spec = o["spec"]?.let { AnimationSpecWire(it).toAnimationSpec<Float>() } ?: AnchoredDraggableDefaults.SnapAnimationSpec
-  return HostFling({ distance -> flingThreshold(table, distance) }, spec)
 }
 
 /**

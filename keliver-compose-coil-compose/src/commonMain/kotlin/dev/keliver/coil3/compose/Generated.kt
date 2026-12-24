@@ -4,11 +4,11 @@
 
 package dev.keliver.coil3.compose
 
+import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.Companion.DefaultFilterQuality
 import dev.keliver.compose.coil.compose.GenAsyncImage1
 import dev.keliver.compose.coil.compose.GenAsyncImage2
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.graphics.DefaultAlpha
-import dev.keliver.compose.ui.graphics.drawscope.DrawScope.Companion.DefaultFilterQuality
 import dev.keliver.compose.ui.layout.ContentScale
 
 /** A composable that executes an [ImageRequest] asynchronously and renders the result. */

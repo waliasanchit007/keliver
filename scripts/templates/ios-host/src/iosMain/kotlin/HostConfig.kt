@@ -61,4 +61,4 @@ internal const val CHANNEL: String = "@@CHANNEL@@"
 internal const val UPDATES: String = ""
 internal const val REPORT_URL: String = ""
 internal const val START_POLICY: String = ""
-internal const val START_POLICY_OVERRIDE: String = ""
+internal const val START_POLICY_OVERRIDE: String = ""@@LINE_HOST_CONFIG@@

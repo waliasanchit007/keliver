@@ -46,10 +46,13 @@ public class LiveRegionMode @dev.keliver.calls.runtime.InternalCallApi construct
 
 /** Guest mirror of `androidx.compose.ui.semantics.ProgressBarRangeInfo`: a recorded call the host replays (MS4-42, call records). */
 public class ProgressBarRangeInfo @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ProgressBarRangeInfo.current` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val current: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ProgressBarRangeInfo.range` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val range: Nothing get() = error("call-recorded")
+  @dev.keliver.compose.KeliverErrorStub
   @Deprecated("Keliver: `ProgressBarRangeInfo.steps` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val steps: Nothing get() = error("call-recorded")
   public companion object {

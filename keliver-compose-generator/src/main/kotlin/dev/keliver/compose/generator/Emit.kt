@@ -1146,6 +1146,8 @@ class Emitter(
     val handler = "${config.schemaName}ScopedModifiers"
     if (needed.isNotEmpty() || ownScoped.isNotEmpty()) {
       body.append("  init {\n")
+      // The values library's mismatch reports go to the core host's channel (design §46).
+      if (config.schemaName == "KeliverComposeCore") body.append("    connectWireMismatches()\n")
       if (needed.isNotEmpty()) body.append("    ScopeChain.need(${needed.joinToString(", ") { "$it::class" }})\n")
       if (ownScoped.isNotEmpty()) body.append("    ScopedModifiers.register($handler)\n")
       body.append("  }\n\n")
@@ -1503,13 +1505,17 @@ class Emitter(
   }
 
   /** The host's conversion of a sent value: `toCompose()`, typed for a generic wire type (`toCompose<IntSize>()`). */
-  private fun hostConversion(t: TypeRef): String = when (t.fq) {
-    in TypeMap.generic -> "toCompose<${t.args.joinToString(", ") { it.fq }}>()"
-    // MS4-17d (§30): the generated replay makes the guest's recorded call; null (Compose's default) when this host cannot.
-    in TypeMap.callRecord -> "replayAs<${t.fq}>()"
-    // MS4-17c (§30): a closed float range, rebuilt from its bounds.
-    TypeMap.FLOAT_RANGE -> "toRange()"
-    else -> "toCompose()"
+  private fun hostConversion(t: TypeRef): String = if (TypeMap.isInsetsLambda(t)) {
+    "toInsetsLambda()"
+  } else {
+    when (t.fq) {
+      in TypeMap.generic -> "toCompose<${t.args.joinToString(", ") { it.fq }}>()"
+      // MS4-17d (§30): the generated replay makes the guest's recorded call; null (Compose's default) when this host cannot.
+      in TypeMap.callRecord -> "replayAs<${t.fq}>()"
+      // MS4-17c (§30): a closed float range, rebuilt from its bounds.
+      TypeMap.FLOAT_RANGE -> "toRange()"
+      else -> "toCompose()"
+    }
   }
 
   /**
@@ -1678,11 +1684,14 @@ class Emitter(
           is DefaultsMirror.Member.Reference -> {
             val (type, value) = when (m.type.fq) {
               "androidx.compose.ui.graphics.Color" -> "dev.keliver.compose.ui.graphics.Color" to "dev.keliver.compose.ui.graphics.Color.reference(\"$simple.${m.name}\")"
+              TypeMap.WINDOW_INSETS -> "dev.keliver.compose.foundation.layout.WindowInsets" to "dev.keliver.compose.foundation.layout.hostDefaultsInsets(\"$simple.${m.name}\")"
               else -> "dev.keliver.compose.ui.graphics.Shape" to "dev.keliver.compose.ui.graphics.ShapeReference.of(\"$simple.${m.name}\")"
             }
             sb.append("  /** A reference: the host reads `$simple.${m.name}` where the widget renders. */\n")
             // rv-417 M1: `@Composable` only where Compose's getter is (a constant shape reads outside composition, as in Compose).
-            val composable = if (m.composable) "    @androidx.compose.runtime.Composable\n" else ""
+            val composable = (if (m.composable) "    @androidx.compose.runtime.Composable\n" else "") +
+              // The insets' constructor by name is a generated-API member.
+              (if (m.type.fq == TypeMap.WINDOW_INSETS) "    @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n" else "")
             sb.append(propertyDeprecation(m.deprecated))
             sb.append("  public val ${m.name}: $type\n$composable    get() = $value\n\n")
           }
@@ -2062,7 +2071,9 @@ class Emitter(
 
     val text = buildString {
       append(header(config.group))
-      append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"DEPRECATION\", \"UNUSED_VARIABLE\")\n\n")
+      append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"DEPRECATION\", \"UNUSED_VARIABLE\")\n")
+      // §46: a widget's `windowInsets` default is the guest's host-default marker, a generated-API member.
+      append("@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n\n")
       append("package $pkg\n\n")
       (listOf("androidx.compose.runtime.Composable", "dev.keliver.compose.ui.Modifier") + imports).distinct().sorted().forEach { append("import $it\n") }
       append('\n').append(body)

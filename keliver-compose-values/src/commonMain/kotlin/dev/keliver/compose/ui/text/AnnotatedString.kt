@@ -18,6 +18,7 @@ package dev.keliver.compose.ui.text
 import androidx.compose.runtime.Immutable
 import dev.keliver.compose.foundation.text.INLINE_CONTENT_TAG
 import dev.keliver.compose.wire.AnnotatedStringWire
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -78,13 +79,20 @@ public class AnnotatedString internal constructor(
     )
   }
 
+  /** Whether any span, paragraph style, link or string annotation is attached. For the guest's encoders, which refuse what has no wire; a screen never calls it. */
+  @KeliverGeneratedApi
+  public fun hasAnnotations(): Boolean = annotations.isNotEmpty()
+
   /** The inline content occurrences of this string, in order: the id the wire carries, the guest's id and the alternate text. */
-  internal fun inlineOccurrences(): List<InlineOccurrence> = annotations
+  @KeliverGeneratedApi
+  public fun inlineOccurrences(): List<InlineOccurrence> = annotations
     .filterIsInstance<Annotated.Text>()
     .filter { it.tag == INLINE_CONTENT_TAG }
     .mapIndexed { n, a -> InlineOccurrence(inlineOccurrenceId(a.annotation, n), a.annotation, text.substring(a.start, a.end)) }
 
-  internal class InlineOccurrence(val wireId: String, val id: String, val alternateText: String)
+  /** One inline content occurrence ([inlineOccurrences]). */
+  @KeliverGeneratedApi
+  public class InlineOccurrence(public val wireId: String, public val id: String, public val alternateText: String)
 
   private fun inlineOccurrenceId(id: String, occurrence: Int) = "$id#$occurrence"
 

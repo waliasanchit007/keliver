@@ -85,8 +85,10 @@ import dev.keliver.compose.gatea.modifier.GenAlpha1
 import dev.keliver.compose.gatea.modifier.GenAnimateContentSize1
 import dev.keliver.compose.gatea.modifier.GenAnimateContentSize2
 import dev.keliver.compose.gatea.modifier.GenBackground1
+import dev.keliver.compose.gatea.modifier.GenBackground2
 import dev.keliver.compose.gatea.modifier.GenBorder1
 import dev.keliver.compose.gatea.modifier.GenBorder2
+import dev.keliver.compose.gatea.modifier.GenBorder3
 import dev.keliver.compose.gatea.modifier.GenBoxScopeAlign1
 import dev.keliver.compose.gatea.modifier.GenBoxScopeMatchParentSize1
 import dev.keliver.compose.gatea.modifier.GenClickable1
@@ -1446,8 +1448,10 @@ public class ComposeUiKeliverComposeGateAWidgetFactory : KeliverComposeGateAWidg
   override fun GenFillMaxHeight1(value: @Composable (Modifier) -> Unit, modifier: GenFillMaxHeight1) {}
   override fun GenFillMaxSize1(value: @Composable (Modifier) -> Unit, modifier: GenFillMaxSize1) {}
   override fun GenBackground1(value: @Composable (Modifier) -> Unit, modifier: GenBackground1) {}
+  override fun GenBackground2(value: @Composable (Modifier) -> Unit, modifier: GenBackground2) {}
   override fun GenBorder1(value: @Composable (Modifier) -> Unit, modifier: GenBorder1) {}
   override fun GenBorder2(value: @Composable (Modifier) -> Unit, modifier: GenBorder2) {}
+  override fun GenBorder3(value: @Composable (Modifier) -> Unit, modifier: GenBorder3) {}
   override fun GenClickable1(value: @Composable (Modifier) -> Unit, modifier: GenClickable1) {}
   override fun GenClickable2(value: @Composable (Modifier) -> Unit, modifier: GenClickable2) {}
   override fun GenHorizontalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenHorizontalScroll1) {}
@@ -1541,8 +1545,10 @@ internal fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWid
         is GenFillMaxHeight1 -> run { val fraction = e.fraction; m.fillMaxHeight(fraction = fraction) }
         is GenFillMaxSize1 -> run { val fraction = e.fraction; m.fillMaxSize(fraction = fraction) }
         is GenBackground1 -> run { val color = e.color.toCompose().animated(pending, "color"); val shape = e.shape.toCompose(); m.background(color = color, shape = shape) }
+        is GenBackground2 -> run { val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); val alpha = e.alpha; m.background(brush = brush, shape = shape, alpha = alpha) }
         is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, color = color, shape = shape) }
         is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.border(border = border, shape = shape) }
+        is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, brush = brush, shape = shape) }
         is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenClickable2 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
