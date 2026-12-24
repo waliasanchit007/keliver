@@ -434,7 +434,7 @@ class ComponentComposeParamsTest {
 
     val value = read("note: TextFieldValue, onNote: (TextFieldValue) -> Unit", "BasicTextField(value = note, onValueChange = onNote)")
     assertTrue(value.spec.transparent, value.spec.diagnostic)
-    assertEquals(listOf("dev.keliver.compose.foundation.text.BasicTextField#129"), widgets(value.root!!).map { it.type })
+    assertEquals(listOf("dev.keliver.compose.foundation.text.BasicTextField#133"), widgets(value.root!!).map { it.type })
 
     val string = read("name: String, onName: (String) -> Unit", "BasicTextField(value = name, onValueChange = onName)")
     assertEquals(listOf("dev.keliver.compose.foundation.text.BasicTextField#34"), widgets(string.root!!).map { it.type })
@@ -458,7 +458,7 @@ class ComponentComposeParamsTest {
     }
     assertEquals(emptyList(), screen.rawReasons)
     assertEquals(
-      listOf("dev.keliver.compose.foundation.text.BasicTextField#129", "dev.keliver.compose.foundation.text.BasicTextField#34"),
+      listOf("dev.keliver.compose.foundation.text.BasicTextField#133", "dev.keliver.compose.foundation.text.BasicTextField#34"),
       widgets(screen.root).map { it.type }.filter { "TextField" in it },
     )
   }

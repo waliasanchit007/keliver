@@ -22,6 +22,7 @@ import dev.keliver.compose.animation.shrinkVertically
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.border
 import dev.keliver.compose.foundation.clickable
+import dev.keliver.compose.foundation.combinedClickable
 import dev.keliver.compose.foundation.focusGroup
 import dev.keliver.compose.foundation.focusable
 import dev.keliver.compose.foundation.horizontalScroll
@@ -69,6 +70,7 @@ import dev.keliver.compose.foundation.layout.wrapContentHeight
 import dev.keliver.compose.foundation.layout.wrapContentSize
 import dev.keliver.compose.foundation.layout.wrapContentWidth
 import dev.keliver.compose.foundation.lazy.rememberLazyListState
+import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.selection.selectable
 import dev.keliver.compose.foundation.selection.selectableGroup
 import dev.keliver.compose.foundation.selection.toggleable
@@ -144,6 +146,7 @@ import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.zIndex
 
 /** Calls the guest stub for a widget node of [type] (`<guest fq>#<tag>`); false when the type is not generated here. */
 @Composable
@@ -1496,6 +1499,72 @@ internal fun renderGeneratedCore(type: String, a: CanvasArgs, modifier: Modifier
         tabs = { slots.Render("tabs", null) },
       )
     }
+    "dev.keliver.compose.material3.PrimaryScrollableTabRow#127" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContentColor)
+      val edgePadding = a.value("edgePadding", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowEdgeStartPadding)
+      val minTabWidth = a.value("minTabWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowMinTabWidth)
+      dev.keliver.compose.material3.PrimaryScrollableTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        minTabWidth = minTabWidth,
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
+    "dev.keliver.compose.material3.SecondaryScrollableTabRow#128" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val scrollState = a.value("scrollState", dev.keliver.compose.foundation.ScrollStateCodec) ?: (rememberScrollState())
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.secondaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.secondaryContentColor)
+      val edgePadding = a.value("edgePadding", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowEdgeStartPadding)
+      val minTabWidth = a.value("minTabWidth", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowMinTabWidth)
+      dev.keliver.compose.material3.SecondaryScrollableTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        minTabWidth = minTabWidth,
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
+    "dev.keliver.compose.material3.ScrollableTabRow#129" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContentColor)
+      val edgePadding = a.value("edgePadding", dev.keliver.compose.ui.unit.DpCodec) ?: (TabRowDefaults.ScrollableTabRowEdgeStartPadding)
+      dev.keliver.compose.material3.ScrollableTabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
+    "dev.keliver.compose.material3.TabRow#130" -> {
+      val selectedTabIndex = a.int("selectedTabIndex") ?: return a.missing("selectedTabIndex")
+      val containerColor = a.value("containerColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContainerColor)
+      val contentColor = a.value("contentColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (TabRowDefaults.primaryContentColor)
+      dev.keliver.compose.material3.TabRow(
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        divider = if (slots.has("divider")) ({ slots.Render("divider", null) }) else (@Composable { HorizontalDivider() }),
+        tabs = { slots.Render("tabs", null) },
+      )
+    }
     "dev.keliver.compose.material3.Tab#92" -> {
       val selected = a.bool("selected") ?: return a.missing("selected")
       val enabled = a.bool("enabled") ?: (true)
@@ -1735,10 +1804,10 @@ internal fun skippedGeneratedCore(type: String): String? = when (type) {
   "dev.keliver.compose.material3.OutlinedTextField#78" -> "remote state"
   "dev.keliver.compose.material3.SecureTextField#125" -> "remote state"
   "dev.keliver.compose.material3.OutlinedSecureTextField#126" -> "remote state"
-  "dev.keliver.compose.material3.TextField#127" -> "K11 event"
-  "dev.keliver.compose.material3.OutlinedTextField#128" -> "K11 event"
+  "dev.keliver.compose.material3.TextField#131" -> "K11 event"
+  "dev.keliver.compose.material3.OutlinedTextField#132" -> "K11 event"
   "dev.keliver.compose.foundation.text.BasicTextField#81" -> "remote state"
-  "dev.keliver.compose.foundation.text.BasicTextField#129" -> "K11 event"
+  "dev.keliver.compose.foundation.text.BasicTextField#133" -> "K11 event"
   "dev.keliver.compose.material3.WideNavigationRail#114" -> "remote state"
   "dev.keliver.compose.material3.carousel.HorizontalMultiBrowseCarousel#117" -> "lazy grid, pager or carousel"
   "dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel#118" -> "lazy grid, pager or carousel"
@@ -1777,10 +1846,13 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "width#52" -> run { val intrinsicSize = a.value("intrinsicSize", dev.keliver.compose.foundation.layout.IntrinsicSizeCodec) ?: return null; m.width(intrinsicSize = intrinsicSize) }
     "height#53" -> run { val intrinsicSize = a.value("intrinsicSize", dev.keliver.compose.foundation.layout.IntrinsicSizeCodec) ?: return null; m.height(intrinsicSize = intrinsicSize) }
     "aspectRatio#54" -> run { val ratio = a.float("ratio") ?: return null; val matchHeightConstraintsFirst = a.bool("matchHeightConstraintsFirst") ?: (false); m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) }
-    "selectable#55" -> run { val selected = a.bool("selected") ?: return null; val enabled = a.bool("enabled") ?: (true); m.selectable(selected = selected, enabled = enabled, onClick = a.action0("onClick")) }
+    "selectable#55" -> run { val selected = a.bool("selected") ?: return null; val enabled = a.bool("enabled") ?: (true); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.selectable(selected = selected, enabled = enabled, role = role, onClick = a.action0("onClick")) }
     "selectableGroup#56" -> m.selectableGroup()
-    "toggleable#57" -> run { val value = a.bool("value") ?: return null; val enabled = a.bool("enabled") ?: (true); m.toggleable(value = value, enabled = enabled, onValueChange = a.action1("onValueChange")) }
-    "triStateToggleable#59" -> run { val state = a.value("state", dev.keliver.compose.ui.state.ToggleableStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); m.triStateToggleable(state = state, enabled = enabled, onClick = a.action0("onClick")) }
+    "toggleable#57" -> run { val value = a.bool("value") ?: return null; val enabled = a.bool("enabled") ?: (true); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.toggleable(value = value, enabled = enabled, role = role, onValueChange = a.action1("onValueChange")) }
+    "triStateToggleable#59" -> run { val state = a.value("state", dev.keliver.compose.ui.state.ToggleableStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.triStateToggleable(state = state, enabled = enabled, role = role, onClick = a.action0("onClick")) }
+    "selectable#96" -> run { val selected = a.bool("selected") ?: return null; val indication = null; val enabled = a.bool("enabled") ?: (true); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.selectable(selected = selected, interactionSource = null, indication = indication, enabled = enabled, role = role, onClick = a.action0("onClick")) }
+    "toggleable#97" -> run { val value = a.bool("value") ?: return null; val indication = null; val enabled = a.bool("enabled") ?: (true); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.toggleable(value = value, interactionSource = null, indication = indication, enabled = enabled, role = role, onValueChange = a.action1("onValueChange")) }
+    "triStateToggleable#98" -> run { val state = a.value("state", dev.keliver.compose.ui.state.ToggleableStateCodec) ?: return null; val indication = null; val enabled = a.bool("enabled") ?: (true); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.triStateToggleable(state = state, interactionSource = null, indication = indication, enabled = enabled, role = role, onClick = a.action0("onClick")) }
     "focusable#58" -> run { val enabled = a.bool("enabled") ?: (true); m.focusable(enabled = enabled) }
     "padding#1" -> run { val all = a.value("all", dev.keliver.compose.ui.unit.DpCodec) ?: return null; m.padding(all = all) }
     "padding#2" -> run { val horizontal = a.value("horizontal", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp); val vertical = a.value("vertical", dev.keliver.compose.ui.unit.DpCodec) ?: (0.dp); m.padding(horizontal = horizontal, vertical = vertical) }
@@ -1804,11 +1876,15 @@ internal fun applyGeneratedCore(m: Modifier, key: String, a: CanvasArgs, scopes:
     "border#19" -> run { val width = a.value("width", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val color = a.value("color", dev.keliver.compose.ui.graphics.ColorCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.border(width = width, color = color, shape = shape) }
     "border#20" -> run { val border = a.value("border", dev.keliver.compose.foundation.BorderStrokeCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); m.border(border = border, shape = shape) }
     "border#74" -> run { val width = a.value("width", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val brush = a.value("brush", dev.keliver.compose.ui.graphics.BrushCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; m.border(width = width, brush = brush, shape = shape) }
-    "clickable#21" -> run { val enabled = a.bool("enabled") ?: (true); m.clickable(enabled = enabled, onClick = a.action0("onClick")) }
+    "clickable#21" -> run { val enabled = a.bool("enabled") ?: (true); val onClickLabel = if (a.has("onClickLabel")) a.string("onClickLabel") else (null); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = a.action0("onClick")) }
+    "clickable#99" -> run { val indication = null; val enabled = a.bool("enabled") ?: (true); val onClickLabel = if (a.has("onClickLabel")) a.string("onClickLabel") else (null); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); m.clickable(interactionSource = null, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = a.action0("onClick")) }
+    "combinedClickable#100" -> run { val enabled = a.bool("enabled") ?: (true); val onClickLabel = if (a.has("onClickLabel")) a.string("onClickLabel") else (null); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); val onLongClickLabel = if (a.has("onLongClickLabel")) a.string("onLongClickLabel") else (null); val hapticFeedbackEnabled = a.bool("hapticFeedbackEnabled") ?: (true); m.combinedClickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = a.action0("onLongClick"), onDoubleClick = a.action0("onDoubleClick"), hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = a.action0("onClick")) }
+    "combinedClickable#101" -> run { val indication = null; val enabled = a.bool("enabled") ?: (true); val onClickLabel = if (a.has("onClickLabel")) a.string("onClickLabel") else (null); val role = if (a.has("role")) a.value("role", dev.keliver.compose.ui.semantics.RoleCodec) else (null); val onLongClickLabel = if (a.has("onLongClickLabel")) a.string("onLongClickLabel") else (null); val hapticFeedbackEnabled = a.bool("hapticFeedbackEnabled") ?: (true); m.combinedClickable(interactionSource = null, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = a.action0("onLongClick"), onDoubleClick = a.action0("onDoubleClick"), hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = a.action0("onClick")) }
     "horizontalScroll#22" -> run { val state = a.value("state", dev.keliver.compose.foundation.ScrollStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); val reverseScrolling = a.bool("reverseScrolling") ?: (false); m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }
     "verticalScroll#23" -> run { val state = a.value("state", dev.keliver.compose.foundation.ScrollStateCodec) ?: return null; val enabled = a.bool("enabled") ?: (true); val reverseScrolling = a.bool("reverseScrolling") ?: (false); m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }
     "clip#24" -> run { val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: return null; m.clip(shape = shape) }
     "alpha#25" -> run { val alpha = a.float("alpha") ?: return null; m.alpha(alpha = alpha) }
+    "zIndex#95" -> run { val zIndex = a.float("zIndex") ?: return null; m.zIndex(zIndex = zIndex) }
     "shadow#26" -> run { val elevation = a.value("elevation", dev.keliver.compose.ui.unit.DpCodec) ?: return null; val shape = a.value("shape", dev.keliver.compose.ui.graphics.ShapeCodec) ?: (RectangleShape); val clip = a.bool("clip") ?: (elevation > 0.dp); val ambientColor = a.value("ambientColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); val spotColor = a.value("spotColor", dev.keliver.compose.ui.graphics.ColorCodec) ?: (DefaultShadowColor); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
     "fillParentMaxSize#27" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxSize(fraction = fraction) } }
     "fillParentMaxWidth#28" -> run { val fraction = a.float("fraction") ?: (1f); scopes.find<dev.keliver.compose.foundation.lazy.LazyItemScope>("androidx.compose.foundation.lazy.LazyScopeMarker")?.run { m.fillParentMaxWidth(fraction = fraction) } }

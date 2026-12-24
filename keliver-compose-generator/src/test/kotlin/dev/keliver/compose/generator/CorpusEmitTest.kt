@@ -150,8 +150,12 @@ class CorpusEmitTest {
       // pass it (`colors = SwitchDefaults.colors(...)`, no longer its own default): partial to full: 284 full, 10 partial.
       // Brush crossing (core level 32): background(brush), border(width, brush) and scale(x, y) join, with a representative gradient: 287 full.
       // Window insets (core level 33, §46): the 18 inset modifiers join (full), and the widgets' `windowInsets` get a representative argument.
-      // U76 (core level 34): the three TextFieldValue fields join, exempt (hand samples): 23 none.
-      listOf(306, 10, 0, 23),
+      // Platform locals (core level 34): zIndex and the four tab rows join (an optional-less modifier: one sample; a widget: two): 311 full.
+      // §46b (core level 35): the five overloads with `indication` have a required `interactionSource` no generated sample can pass:
+      // exempt, none (the click panels are the same-source sample); the overloads with `role` and `onClickLabel` stay partial, and
+      // `focusable` is partial now that its `interactionSource` crosses: 306 full, 16 partial.
+      // U76 (core level 36): the three TextFieldValue fields join, exempt (hand samples): 28 none.
+      listOf(306, 16, 0, 28),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
