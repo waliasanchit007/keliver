@@ -48,8 +48,10 @@ $KP/keliver-new-ios-host.sh --bundle-server http://localhost:8077 --api-base-url
 ```
 
 Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can
-use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. No host flag
-ships the extended Material icons: draw those as images.
+use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The guest
+needs the matching library too: `dev.keliver:keliver-compose-material3-overlays-compose` (dialogs,
+menus, sheets) or `dev.keliver:keliver-compose-material3-pickers-compose` (date and time pickers). No
+host flag ships the extended Material icons: draw those as images.
 
 ## 5. Into an app you already have
 
@@ -60,6 +62,10 @@ plugin 1.28.0-keliver.2.
 
 ## 6. Before you ship
 
+- Before each store build, set the lowest bundle sequence that build will run, `keliver.minSequence`
+  (Android) and `MIN_SEQUENCE` (iOS), to the newest sequence you have published to everyone. It is 0,
+  no minimum, until you set it, and **0 protects nobody**: a new install would run any old bundle your
+  key signed.
 - Before your first `keliver-publish --init`, clear the app's data on every phone that ran bundles
   from your relay, or it will refuse the new ones.
 - Back up `keys/ed25519.priv` from your store: installed apps accept only bundles signed with a key

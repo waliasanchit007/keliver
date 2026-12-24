@@ -30,8 +30,9 @@ APIs.
 - **`viewModel()`, Hilt and `collectAsStateWithLifecycle`:** replace them with a presenter that takes
   its repository as a parameter and uses `collectAsState`. Build the repository where you build the
   presenter, in the guest's `device/Main.kt`, and pass it in. (A screen that must keep a ViewModel
-  class can use `dev.keliver:keliver-vm`'s `keliverViewModel { … }`, which is cleared when the screen
-  is popped; it is not Android's `ViewModel`.) The shape is in
+  class can use `dev.keliver:keliver-vm`'s `keliverViewModel { … }`; it is not Android's `ViewModel`.
+  It is cleared when its screen leaves the composition: when the screen is popped and, unless the app
+  turns retention on (it is off by default), also when another screen covers it.) The shape is in
   [`SCREEN_ARCHITECTURE.md`](SCREEN_ARCHITECTURE.md).
 - **Your API:** add `dev.keliver:keliver-http` to the guest (a 0.5 device target already does) and give
   the host your base URL (`--api-base-url`; an Android host keeps it as `keliver.apiBaseUrl`). The
@@ -48,6 +49,10 @@ APIs.
 `dev.keliver:keliver-nav`:
 
 ```kotlin
+import androidx.compose.runtime.Composable
+import dev.keliver.nav.KeliverNavHost
+import dev.keliver.nav.rememberKeliverNavController
+
 sealed interface Route {
   data object Home : Route
   data class Order(val id: String) : Route
@@ -82,4 +87,7 @@ and load it with `AsyncImage`.
 ## 5. Before you ship a host
 
 Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can
-use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.
+use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update. The flags are
+the host's half: to compile a screen that uses one, the guest also depends on
+`dev.keliver:keliver-compose-material3-overlays-compose` (dialogs, menus, sheets) or
+`dev.keliver:keliver-compose-material3-pickers-compose` (date and time pickers).
