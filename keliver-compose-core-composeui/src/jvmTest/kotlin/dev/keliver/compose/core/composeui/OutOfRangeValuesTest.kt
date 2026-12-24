@@ -39,23 +39,6 @@ import dev.keliver.compose.animation.core.snap
 import dev.keliver.compose.animation.core.spring
 import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.foundation.background
-import dev.keliver.compose.foundation.lazy.grid.GridCells
-import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
-import dev.keliver.compose.foundation.lazy.grid.items
-import dev.keliver.compose.foundation.lazy.items
-import dev.keliver.compose.foundation.layout.requiredSize
-import dev.keliver.compose.foundation.rememberScrollState
-import dev.keliver.compose.foundation.verticalScroll
-import dev.keliver.compose.material3.DatePicker
-import dev.keliver.compose.material3.DateRangePicker
-import dev.keliver.compose.material3.PrimaryTabRow
-import dev.keliver.compose.material3.SecondaryTabRow
-import dev.keliver.compose.material3.Tab
-import dev.keliver.compose.material3.TimePicker
-import dev.keliver.compose.material3.rememberDatePickerState
-import dev.keliver.compose.material3.rememberDateRangePickerState
-import dev.keliver.compose.material3.rememberTimePickerState
-import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.foundation.border
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.Box
@@ -67,16 +50,33 @@ import dev.keliver.compose.foundation.layout.aspectRatio
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.requiredSize
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.grid.items
+import dev.keliver.compose.foundation.lazy.items
 import dev.keliver.compose.foundation.lazy.rememberLazyListState
 import dev.keliver.compose.foundation.pager.HorizontalPager
 import dev.keliver.compose.foundation.pager.rememberPagerState
+import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.DatePicker
+import dev.keliver.compose.material3.DateRangePicker
+import dev.keliver.compose.material3.PrimaryTabRow
 import dev.keliver.compose.material3.RangeSlider
+import dev.keliver.compose.material3.SecondaryTabRow
 import dev.keliver.compose.material3.Slider
+import dev.keliver.compose.material3.Tab
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TimePicker
+import dev.keliver.compose.material3.rememberDatePickerState
+import dev.keliver.compose.material3.rememberDateRangePickerState
+import dev.keliver.compose.material3.rememberTimePickerState
+import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.ui.graphics.Brush
@@ -131,10 +131,10 @@ class OutOfRangeValuesTest {
     "a date out of range" to { DatePicker(state = rememberDatePickerState(initialSelectedDateMillis = Long.MAX_VALUE)) },
     "a huge required size" to { Box(Modifier.requiredSize(1e30f.dp)) },
     "a huge height in a scroll" to { Column(Modifier.verticalScroll(rememberScrollState())) { Box(Modifier.height(1e30f.dp).width(4.dp)) } },
-    "a negative tab index" to { PrimaryTabRow(selectedTabIndex = -1) { Tabs() } },
-    "a tab index past the last tab" to { PrimaryTabRow(selectedTabIndex = 5) { Tabs() } },
-    "a secondary tab index past the last tab" to { SecondaryTabRow(selectedTabIndex = 5) { Tabs() } },
-    "a negative secondary tab index" to { SecondaryTabRow(selectedTabIndex = -1) { Tabs() } },
+    "a negative tab index" to { PrimaryTabRow(selectedTabIndex = -1) { twoTabs() } },
+    "a tab index past the last tab" to { PrimaryTabRow(selectedTabIndex = 5) { twoTabs() } },
+    "a secondary tab index past the last tab" to { SecondaryTabRow(selectedTabIndex = 5) { twoTabs() } },
+    "a negative secondary tab index" to { SecondaryTabRow(selectedTabIndex = -1) { twoTabs() } },
     "a tab row with no tabs" to { PrimaryTabRow(selectedTabIndex = 0) {} },
     "duplicate lazy keys" to { LazyColumn { items(listOf(1, 1, 2), key = { it }) { Text("$it") } } },
     "duplicate lazy grid keys" to {
@@ -214,8 +214,7 @@ class OutOfRangeValuesTest {
     assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
   }
 
-  @Composable
-  private fun Tabs() {
+  private val twoTabs: @Composable () -> Unit = {
     Tab(selected = true, onClick = {}) { Text("a") }
     Tab(selected = false, onClick = {}) { Text("b") }
   }

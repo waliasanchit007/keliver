@@ -139,11 +139,10 @@ internal fun ClosedFloatingPointRange<Float>.keptWithin(range: ClosedFloatingPoi
 internal fun tabIndexWithin(index: Int, tabs: ScopedChildren): Int {
   val kept = index.coerceAtLeast(0)
   val children = tabs.widgets
-  if (!children.all { tabRenderer.matches(it::class.simpleName.orEmpty()) }) return kept
+  // By type, not by class name: a release build's R8 renames the classes.
+  if (!children.all { it is ComposeUiGenTab1 || it is ComposeUiGenTab2 || it is ComposeUiGenLeadingIconTab1 }) return kept
   return kept.coerceAtMost((children.size - 1).coerceAtLeast(0))
 }
-
-private val tabRenderer = Regex("ComposeUiGen(LeadingIcon)?Tab\\d+")
 
 /** A negative line height is unspecified (Compose refuses it); letter spacing and the like may be negative. */
 @RedwoodCodegenApi
