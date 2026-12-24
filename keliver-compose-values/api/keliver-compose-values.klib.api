@@ -4525,6 +4525,12 @@ final object dev.keliver.compose.material.icons/Icons { // dev.keliver.compose.m
         final object Filled // dev.keliver.compose.material.icons/Icons.AutoMirrored.Filled|null[0]
 
         final object Outlined // dev.keliver.compose.material.icons/Icons.AutoMirrored.Outlined|null[0]
+
+        final object Rounded // dev.keliver.compose.material.icons/Icons.AutoMirrored.Rounded|null[0]
+
+        final object Sharp // dev.keliver.compose.material.icons/Icons.AutoMirrored.Sharp|null[0]
+
+        final object TwoTone // dev.keliver.compose.material.icons/Icons.AutoMirrored.TwoTone|null[0]
     }
 
     final object Filled // dev.keliver.compose.material.icons/Icons.Filled|null[0]
@@ -4532,6 +4538,10 @@ final object dev.keliver.compose.material.icons/Icons { // dev.keliver.compose.m
     final object Outlined // dev.keliver.compose.material.icons/Icons.Outlined|null[0]
 
     final object Rounded // dev.keliver.compose.material.icons/Icons.Rounded|null[0]
+
+    final object Sharp // dev.keliver.compose.material.icons/Icons.Sharp|null[0]
+
+    final object TwoTone // dev.keliver.compose.material.icons/Icons.TwoTone|null[0]
 }
 
 final object dev.keliver.compose.material3.carousel/CarouselDefaults { // dev.keliver.compose.material3.carousel/CarouselDefaults|null[0]
@@ -5862,9 +5872,14 @@ final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored$stableprop|#static{}dev_keliver_compose_material_icons_Icons_AutoMirrored$stableprop[0]
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Filled$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Filled$stableprop|#static{}dev_keliver_compose_material_icons_Icons_AutoMirrored_Filled$stableprop[0]
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Outlined$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Outlined$stableprop|#static{}dev_keliver_compose_material_icons_Icons_AutoMirrored_Outlined$stableprop[0]
+final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Rounded$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Rounded$stableprop|#static{}dev_keliver_compose_material_icons_Icons_AutoMirrored_Rounded$stableprop[0]
+final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Sharp$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Sharp$stableprop|#static{}dev_keliver_compose_material_icons_Icons_AutoMirrored_Sharp$stableprop[0]
+final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_TwoTone$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_TwoTone$stableprop|#static{}dev_keliver_compose_material_icons_Icons_AutoMirrored_TwoTone$stableprop[0]
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop|#static{}dev_keliver_compose_material_icons_Icons_Filled$stableprop[0]
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop|#static{}dev_keliver_compose_material_icons_Icons_Outlined$stableprop[0]
 final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop|#static{}dev_keliver_compose_material_icons_Icons_Rounded$stableprop[0]
+final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Sharp$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Sharp$stableprop|#static{}dev_keliver_compose_material_icons_Icons_Sharp$stableprop[0]
+final val dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_TwoTone$stableprop // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_TwoTone$stableprop|#static{}dev_keliver_compose_material_icons_Icons_TwoTone$stableprop[0]
 final val dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop // dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop|#static{}dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop|#static{}dev_keliver_compose_material3_AlertDialogDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_AssistChipDefaults$stableprop|#static{}dev_keliver_compose_material3_AssistChipDefaults$stableprop[0]
@@ -6388,9 +6403,14 @@ final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored$stableprop_getter|dev_keliver_compose_material_icons_Icons_AutoMirrored$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Filled$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Filled$stableprop_getter|dev_keliver_compose_material_icons_Icons_AutoMirrored_Filled$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Outlined$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Outlined$stableprop_getter|dev_keliver_compose_material_icons_Icons_AutoMirrored_Outlined$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Rounded$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Rounded$stableprop_getter|dev_keliver_compose_material_icons_Icons_AutoMirrored_Rounded$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Sharp$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_Sharp$stableprop_getter|dev_keliver_compose_material_icons_Icons_AutoMirrored_Sharp$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_TwoTone$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_AutoMirrored_TwoTone$stableprop_getter|dev_keliver_compose_material_icons_Icons_AutoMirrored_TwoTone$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Filled$stableprop_getter|dev_keliver_compose_material_icons_Icons_Filled$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Outlined$stableprop_getter|dev_keliver_compose_material_icons_Icons_Outlined$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Rounded$stableprop_getter|dev_keliver_compose_material_icons_Icons_Rounded$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Sharp$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_Sharp$stableprop_getter|dev_keliver_compose_material_icons_Icons_Sharp$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_TwoTone$stableprop_getter(): kotlin/Int // dev.keliver.compose.material.icons/dev_keliver_compose_material_icons_Icons_TwoTone$stableprop_getter|dev_keliver_compose_material_icons_Icons_TwoTone$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3.carousel/dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop_getter|dev_keliver_compose_material3_carousel_CarouselDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/contentColorFor(dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/contentColorFor|contentColorFor(dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_AlertDialogDefaults$stableprop_getter|dev_keliver_compose_material3_AlertDialogDefaults$stableprop_getter(){}[0]

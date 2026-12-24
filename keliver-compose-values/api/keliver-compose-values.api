@@ -1477,6 +1477,21 @@ public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Outline
 	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Outlined;
 }
 
+public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Rounded {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Rounded;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$Sharp {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Sharp;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$AutoMirrored$TwoTone {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$AutoMirrored$TwoTone;
+}
+
 public final class dev/keliver/compose/material/icons/Icons$Filled {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$Filled;
@@ -1490,6 +1505,16 @@ public final class dev/keliver/compose/material/icons/Icons$Outlined {
 public final class dev/keliver/compose/material/icons/Icons$Rounded {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$Rounded;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$Sharp {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$Sharp;
+}
+
+public final class dev/keliver/compose/material/icons/Icons$TwoTone {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$TwoTone;
 }
 
 public final class dev/keliver/compose/material/icons/IconsKt {

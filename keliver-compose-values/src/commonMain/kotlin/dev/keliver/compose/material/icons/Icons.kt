@@ -35,9 +35,14 @@ public object Icons {
   public object Filled
   public object Outlined
   public object Rounded
+  public object Sharp
+  public object TwoTone
   public object AutoMirrored {
     public object Filled
     public object Outlined
+    public object Rounded
+    public object Sharp
+    public object TwoTone
   }
   public val Default: Filled = Filled
 }
