@@ -269,15 +269,26 @@ then, B0b). A section the skeleton failed to place by C1's apply is the late-sec
 
 - **Bind** (`navigate(route)` to a kind's route; the kind's entry is `Prepared` and complete, and its park, if
   it was parked, has composed: B1's `bindOnlyComposedParks`, owner ruling 2 of 2026-12-05): *one*
-  `Snapshot.withMutableSnapshot { route = a; epoch++; visitShows = 0 }`, the entry moves to the top of the stack
-  (the container's reorder), and each composition's held dispatcher is **armed to release after that
-  composition's bind recomposition applies** (4.2). The click's task does no composition work of its own.
+  `Snapshot.withMutableSnapshot { route = a; epoch++; visitShows = 0 }`, the entry joins the top of the stack
+  (nothing moves on the wire: section 5), and each composition's held dispatcher is **armed to release after that
+  composition's bind recomposition applies** (4.2). The click's task does no composition work of its own, but for a park
+  that has not composed yet (below).
   An entry still being prepared is **dropped** (every composition disposed) and the route is composed **fresh
   through the inline path** (3.2), held effects released at once.
 - **Park** (pop, or the host's back to an entry below): `route = null; epoch++` in one snapshot; **in the same
   task every dispatcher holds and the park check records the coroutines that exist** (4.2). The entry joins the
   prepared set unless its kind already has an entry there (then it is disposed). The check runs when every
-  composition has composed the park.
+  composition has composed the park. **The content composes the park after the back's frame** (2026-12-23,
+  `docs/nf5-b5/BIND_GAP.md`): until the next frame it reads the visit's route, epoch and shows, so the back's frame
+  composes the list only; its root keeps the old epoch meanwhile, so no host draws it (I14).
+  **A tap before the park has composed binds the kept entry too** (2026-12-24; until then it dropped the entry, and on the A12
+  no tap of a person who browses quickly was ever bound: `docs/nf5-b5/BIND_GAP.md`). The tap tells the content and composes the
+  park in its own task (`composeParkNow`), the check runs, and then the entry is bound as any other: the shell lies between two
+  visits as always, so nothing a visit remembered shows in the next one, and a leaked park is still found (that entry is dropped
+  as leaked and the route composed fresh). It costs the tap the park's composition (45 ms simple, 91 ms heavy on the A12), which
+  the back's frame no longer pays, against 200 to 400 ms more for a fresh open. The host cannot show the shell for such a tap:
+  the content is not at its declared epoch yet when the finger lifts, so the reveal is skipped and the list stays until the data.
+  For this each entry's recomposer runs on a loop that can be run at once (`EntryLoop`).
 - **Unpark** is a bind of a parked entry. A parked **inline** entry binds in place as a single composition.
 - **Disposal** (memory trim, tap during preparation, leak at the park, a second entry of a kind, the controller
   leaving composition): sections, the presenter, the skeleton, each `EntryComposition.dispose()`.
@@ -619,9 +630,9 @@ task**. Consequences, each a test:
   (`if (loading) LaunchedEffect(Unit) { … }`) starts at the release in the next visit: right, it is the
   loading UI's work.
 
-**The park check: what it records, and when.** A leak is **a coroutine that already existed when the park held
-the dispatcher and is still running once every composition has composed the park.** Coroutines created after
-the hold are the park composition's own relaunches and never count.
+**The park check: what it records, and when.** A leak is **a coroutine that already existed when the content was
+told of its park and is still active once every composition has composed the park.** Coroutines created after
+that are the park composition's own relaunches and never count.
 
 - **What is recorded, and when.** In the pop's task, in the same call that holds the dispatchers
   (`holdAll()`), keliver-nav records for each composition **the set of active coroutines under its effect job at
@@ -636,6 +647,13 @@ the hold are the park composition's own relaunches and never count.
   UNDISPATCHED start is first seen at a **resumption**, so a real leak would be counted unstarted and pass. The
   job-tree record has no such case: a coroutine that exists is in the tree whether or not it ever reached the
   dispatcher.
+  **A park told one frame late takes the record again (2026-12-24).** Since the back's frame no longer composes the
+  popped content (`docs/nf5-b5/BIND_GAP.md`), the content keeps the visit's route from the pop until the next frame,
+  and it can recompose in between for its own state. An effect it creates there holds the visit's route in a held
+  dispatcher; kept, it would start at the next bind for the wrong item. So `tellParks` records the job tree again,
+  in the same call that tells the content, and that record replaces the hold's
+  (`anEffectCreatedBetweenThePopAndTheTellIsTheVisitsAndALeakIfTheParkKeepsIt`). A tap that comes before the tell takes the
+  same record at the tap (`KindQuickRetapTest`).
 - **The check.** When every composition (skeleton, presenter, each section) has composed the park, the leak count
   is `recorded jobs that are still active`. Coroutines of the visit keyed on the old item were cancelled by the
   park composition's key change (inactive, not counted); a flow collector under `LaunchedEffect(Unit)` is still
@@ -695,8 +713,12 @@ does **not** cover is 1.3's list, and T15 and `assertRebindEquivalent` are its t
 | The reveal's answers and acks | the container (B4's schema) | B4; the guest engine is B2 (S6) |
 | "user input active", "memory pressure": **host → guest events** | the touch-down pause's wire | **B3's addition** (3.4) |
 
-Order is today's: prepared and parked entries first, then the stack, the shown entry last (the bind moves an entry
-to the top, the existing reorder). An entry's `(state, epoch)` is published by the **main** composition; its
+Order (changed 2026-12-23): the stack first, the shown entry its last, then the prepared and parked entries. A bind and a
+park then move nothing of the stack's (moving the list's groups cost a back most of its time: `docs/nf5-b5/BIND_GAP.md`); with
+one prepared kind they send no move at all. With two, a bind or a park can still send a small `move` among the entries after the
+stack (the bound entry steps over the other kind's, a parked one comes after it): entries that are drawn nowhere. The host shows the
+entry declared `Shown` whatever the order, so a bundle with the earlier order draws the same. A container that reads no
+state (NF3's on an older host) still gets the prepared entry first. An entry's `(state, epoch)` is published by the **main** composition; its
 content by the skeleton's and the sections' compositions, in any order (I14). With `AllAtOnce` they share one
 batch per frame. The model (2.4) never crosses the wire: it is guest state.
 
@@ -913,8 +935,9 @@ are priced in the slices).
 - `entry/HeldDispatcher.kt`, `entry/EntryApplier.kt`, `entry/EntryComposition.kt`: the spike's classes
   productized (from `b1Guest/EntryComposition.kt`), with R-release (a dispatcher armed to release after its
   composition's bind recomposition applies; `hold()` in the pop's task) and **no start classification**.
-- `entry/ParkRecord.kt`: the park check of 4.2: at `holdAll()` the record of active **coroutines** (not bare
-  `Job()`s) under each composition's effect job; at "every composition has composed the park", the count of
+  `entry/EntryLoop.kt` (2026-12-24) runs a composition's recomposer, in the guest's frames or at once (a tap before the park composed).
+- `entry/ParkRecord.kt`: the park check of 4.2: at `holdAll()`, and again when a park is told a frame late, the
+  record of active **coroutines** (not bare `Job()`s) under each composition's effect job; at "every composition has composed the park", the count of
   recorded ones still active.
 - `entry/KindEntry.kt`: the entry. `route: A?` and `epoch` as snapshot state (written in one snapshot), `phase`,
   and **`compositions: List<EntryComposition>`**, a list with a role per element (S1 fills it with one).
@@ -1054,8 +1077,20 @@ later wastes none of it (8.2).
   preparation with a slow call is one strike; a preparation that finishes without one starts the count over;
   the second strike in a row marks the kind. The second try waits for the NEXT quiet period (a slow call that drops the
   entry closes the idle gate, as a guest change does): a retry one frame later would land in the same busy moment.
-  `prepareTooSlow` is reported for every slow call, with `marked` true once, at the mark. No new setting. **B5 still counts `prepareTooSlow` on
-  the A12 to confirm two is enough.**
+  `prepareTooSlow` is reported for every slow call, with `marked` true once, at the mark. No new setting.
+  **The A12 counted (2026-12-24, 5 launches per arm, a fresh preparation for each of 20 opens): two is enough.** A *simple* kind had
+  ONE slow call per launch, always at the same open: 224 to 257 ms before open 12, 258 to 302 ms before open 11 with the reveal, the
+  others 105 to 150. It was not marked: all 85 counted opens of each arm were prepared. That call is QuickJS's **cycle collector**, not a
+  busy phone and not the kit (read from the pattern and the engine's rule, not traced on the phone): it runs on an allocation once the heap has grown by half since the last run, so on the same open of every launch, and it adds
+  110 to 185 ms to whatever allocates then. The heavy arm, which prepares nothing, shows it as one open 150 to 200 ms slower at open 12 or 13
+  of every launch; `docs/GUEST_PROFILE.md` ("Memory growth per navigation") had predicted cycle 11 to 20 on the phone. A run needs many
+  opens of garbage first, so two preparations in a row do not both hold one. The *heavy* kind (430, then 500 ms) was marked at its second
+  preparation in every launch. The two sequences are tests (`theCollectorsSlowCallEveryDozenOpensNeverMarksTheKind`,
+  `aKindWhoseEveryPreparationIsTooSlowIsMarkedAtTheSecond`).
+  **The rule, in one place:** (1) a preparation with a call over 2 × the limit is one strike; (2) a preparation that finishes
+  without one clears the strike; one that a tap, memory or the background drops half way neither adds nor clears; (3) two strikes in a
+  row mark the kind for the session. A median of the last calls was considered and not taken: it needs three heavy preparations
+  before it knows, and a tap may wait behind each.
 - **Q7 (decided: keep 2 kinds, measure in B5).** `maxPreparedKinds` stays 2 because memory per prepared entry is
   unmeasured and the owner's 2026-12-05 rule defers size measurement to one run before 0.5.0.
 - **Q8 (decided: the section's own composition writes the epoch it read, in the same batch).** The host does not
