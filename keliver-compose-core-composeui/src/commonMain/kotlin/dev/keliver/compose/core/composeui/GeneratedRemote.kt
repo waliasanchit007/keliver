@@ -300,9 +300,14 @@ internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.mate
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.SnackbarHostState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
-    1 -> kotlinx.serialization.json.JsonPrimitive(state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean).name)
-    else -> null
+  override suspend fun invoke(state: androidx.compose.material3.SnackbarHostState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    return when (member) {
+      1 -> kotlinx.serialization.json.JsonPrimitive(run {
+          val durationSent = args["duration"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { it.jsonPrimitive.content.let { n -> androidx.compose.material3.SnackbarDuration.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.SnackbarDuration"); return null } } }
+          if (durationSent == null) state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean) else state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean, duration = durationSent)
+        }.name)
+      else -> null
+    }
   }
 }
 
@@ -583,7 +588,7 @@ internal object GeneratedRemoteObjects {
             initialItem = ((wire.init["initialItem"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
             itemCount = { ((init.value["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
-      RemoteHost(wire, state, CarouselStateRemote, report)
+      RemoteHostReporting(wire, state, CarouselStateRemote, reportStart = true, report = report)
       state
     }
   }

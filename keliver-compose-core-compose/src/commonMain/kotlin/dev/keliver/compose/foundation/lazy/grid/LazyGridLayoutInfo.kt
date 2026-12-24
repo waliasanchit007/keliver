@@ -31,7 +31,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Compose's `LazyGridItemInfo` (§45.8), as of the host's last report; [key] is the guest's own, [contentType] is null. */
+/** Compose's `LazyGridItemInfo` (§45.9), as of the host's last report; [key] is the guest's own, [contentType] is null. */
 @Immutable
 public sealed interface LazyGridItemInfo {
   public val index: Int
@@ -43,7 +43,7 @@ public sealed interface LazyGridItemInfo {
   public val contentType: Any? get() = null
 }
 
-/** Compose's `LazyGridLayoutInfo` (§45.8), as of the host's last report; empty before it, as Compose's before the first layout. */
+/** Compose's `LazyGridLayoutInfo` (§45.9), as of the host's last report; empty before it, as Compose's before the first layout. */
 @Immutable
 public sealed interface LazyGridLayoutInfo {
   public val visibleItemsInfo: List<LazyGridItemInfo>

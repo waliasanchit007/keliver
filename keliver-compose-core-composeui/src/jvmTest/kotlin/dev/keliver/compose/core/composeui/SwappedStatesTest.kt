@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, kotlinx.coroutines.DelicateCoroutinesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class, kotlinx.coroutines.DelicateCoroutinesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -37,6 +37,10 @@ import androidx.compose.foundation.pager.HorizontalPager as HostHorizontalPager
 import androidx.compose.foundation.pager.PagerState as HostPagerState
 import androidx.compose.foundation.pager.rememberPagerState as hostRememberPagerState
 import androidx.compose.foundation.verticalScroll as hostVerticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.carousel.CarouselState as HostCarouselState
+import androidx.compose.material3.carousel.HorizontalUncontainedCarousel as HostHorizontalUncontainedCarousel
+import androidx.compose.material3.carousel.rememberCarouselState as hostRememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +70,9 @@ import dev.keliver.compose.foundation.pager.PagerState
 import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.carousel.CarouselState
+import dev.keliver.compose.material3.carousel.HorizontalUncontainedCarousel
+import dev.keliver.compose.material3.carousel.rememberCarouselState
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp as guestDp
 import kotlin.test.AfterTest
@@ -78,7 +85,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 
 /**
- * §45.8, §45.9: hoisted scroll states that leave and come back, and two that take turns in one place, are where Compose's own are.
+ * §45.9: hoisted scroll states that leave and come back, and two that take turns in one place, are where Compose's own are.
  * Beside the guest's screen (through the real protocol) runs the same screen written in Compose, with states of its own; one script of
  * scrolls and swaps drives both. Time is never read: the script is frames.
  */
@@ -434,6 +441,75 @@ class SwappedStatesTest {
     val page = (reals[pager.remote.id] as HostPagerState).currentPage
     assertTrue(page in 4..6, "the pager on the host: $page")
     assertEquals(page, pager.currentPage)
+    guest.close()
+  }
+
+  @Test fun aCarouselStateSwappedOutInTheMiddleOfAScrollComesBackWhereItWas() = runComposeUiTest {
+    probe()
+    lateinit var states: List<CarouselState>
+    lateinit var composes: List<HostCarouselState>
+    var tab by mutableIntStateOf(0)
+    lateinit var scope: CoroutineScope
+    val guest = guestOnHost {
+      states = listOf(rememberCarouselState { 40 }, rememberCarouselState(initialItem = 3) { 40 })
+      HorizontalUncontainedCarousel(states[tab], itemWidth = 100.guestDp, modifier = GuestModifier.height(100.guestDp)) {
+        GuestText("item $it", GuestModifier.fillMaxSize())
+      }
+    }
+    show(guest) {
+      scope = rememberCoroutineScope()
+      composes = listOf(hostRememberCarouselState { 40 }, hostRememberCarouselState(initialItem = 3) { 40 })
+      HostHorizontalUncontainedCarousel(composes[tab], itemWidth = 100.dp, modifier = Modifier.hostHeight(100.dp)) { Box(Modifier.hostFillMaxSize()) }
+    }
+    fun real(i: Int) = reals[states[i].remote.id] as HostCarouselState
+    leaveMidScroll(guest, scope, real(0), composes[0], leave = { tab = 1 }) {
+      assertEquals(3, real(1).currentItem, "the other state is at its own place")
+      assertEquals(3, states[1].currentItem, "and the guest reads it there")
+      tab = 0
+    }
+    // Items of 100 px, 1.2 seconds at a pixel a millisecond: item 12, or one before it.
+    val item = real(0).currentItem
+    assertTrue(item in 9..12, "the carousel on the host: $item, Compose is at ${composes[0].currentItem}")
+    assertEquals(item, states[0].currentItem, "the guest reads where it is")
+    assertEquals(false, states[0].isScrollInProgress)
+    guest.close()
+  }
+
+  @Test fun aScrollAskedBeforeTheListIsShownWaitsForIt() = runComposeUiTest {
+    probe()
+    val state = LazyListState()
+    var shown by mutableStateOf(false)
+    val guest = guestOnHost { if (shown) rows(state)() }
+    show(guest) { }
+    var read: Int? = null
+    // As a screen does while it loads: `LaunchedEffect(Unit) { state.scrollToItem(40); … state.firstVisibleItemIndex … }`.
+    val job = GlobalScope.launch(Dispatchers.Unconfined + guest.clock) {
+      state.scrollToItem(40)
+      read = state.firstVisibleItemIndex
+    }
+    settle(guest)
+    assertTrue(job.isActive, "no list shows the state yet: the call waits, as Compose's")
+    shown = true
+    settle(guest)
+    assertEquals(40, read, "the caller goes on once the list is at the item, and reads it")
+    assertEquals(40, (reals["ll"] as HostLazyListState).firstVisibleItemIndex)
+    onNodeWithText("row 41").assertIsDisplayed()
+    guest.close()
+  }
+
+  @Test fun aScrollCancelledBeforeTheListIsShownNeverRuns() = runComposeUiTest {
+    probe()
+    val state = LazyListState()
+    var shown by mutableStateOf(false)
+    val guest = guestOnHost { if (shown) rows(state)() }
+    show(guest) { }
+    val job = GlobalScope.launch(Dispatchers.Unconfined + guest.clock) { state.scrollToItem(40) }
+    settle(guest)
+    job.cancel()
+    shown = true
+    settle(guest)
+    assertEquals(0, (reals["ll"] as HostLazyListState).firstVisibleItemIndex)
+    assertEquals(0, state.firstVisibleItemIndex)
     guest.close()
   }
 }

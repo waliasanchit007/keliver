@@ -352,6 +352,10 @@
   <modifier tag="20" type="dev.keliver.compose.gatea.GenClickable1">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="onClick" type="kotlin.Int" />
+    <property name="onClickLabel" type="kotlin.String" />
+    <property name="onClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
   </modifier>
   <modifier tag="21" type="dev.keliver.compose.gatea.GenHorizontalScroll1">
     <property name="enabled" type="kotlin.Boolean" />
@@ -382,6 +386,10 @@
   <modifier tag="26" type="dev.keliver.compose.gatea.GenClickable2">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="onClick" type="kotlin.Int" />
+    <property name="onClickLabel" type="kotlin.String" />
+    <property name="onClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
   </modifier>
   <modifier tag="27" type="dev.keliver.compose.gatea.GenBorder2">
     <property name="border" type="dev.keliver.compose.foundation.BorderStroke" />

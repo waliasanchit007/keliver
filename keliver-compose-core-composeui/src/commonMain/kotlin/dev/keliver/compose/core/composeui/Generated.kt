@@ -21,6 +21,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
@@ -126,6 +127,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,6 +158,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.asLineHeight
 import dev.keliver.compose.core.composeui.harmlessModifier
@@ -172,9 +175,11 @@ import dev.keliver.compose.core.modifier.ExtraFocusProperties
 import dev.keliver.compose.core.modifier.ExtraFocusRequester
 import dev.keliver.compose.core.modifier.ExtraFocusRestorer
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.core.modifier.ExtraInteraction
 import dev.keliver.compose.core.modifier.ExtraNestedScroll
 import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
+import dev.keliver.compose.core.modifier.ExtraPlatformCommands
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraRevealBack
@@ -200,9 +205,12 @@ import dev.keliver.compose.core.modifier.GenCaptionBarPadding1
 import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskBorder1
 import dev.keliver.compose.core.modifier.GenCarouselItemScopeMaskClip1
 import dev.keliver.compose.core.modifier.GenClickable1
+import dev.keliver.compose.core.modifier.GenClickable2
 import dev.keliver.compose.core.modifier.GenClip1
 import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
 import dev.keliver.compose.core.modifier.GenColumnScopeWeight1
+import dev.keliver.compose.core.modifier.GenCombinedClickable1
+import dev.keliver.compose.core.modifier.GenCombinedClickable2
 import dev.keliver.compose.core.modifier.GenConsumeWindowInsets1
 import dev.keliver.compose.core.modifier.GenConsumeWindowInsets2
 import dev.keliver.compose.core.modifier.GenDefaultMinSize1
@@ -255,6 +263,7 @@ import dev.keliver.compose.core.modifier.GenSafeGesturesPadding1
 import dev.keliver.compose.core.modifier.GenScale1
 import dev.keliver.compose.core.modifier.GenScale2
 import dev.keliver.compose.core.modifier.GenSelectable1
+import dev.keliver.compose.core.modifier.GenSelectable2
 import dev.keliver.compose.core.modifier.GenSelectableGroup1
 import dev.keliver.compose.core.modifier.GenShadow1
 import dev.keliver.compose.core.modifier.GenSize1
@@ -264,7 +273,9 @@ import dev.keliver.compose.core.modifier.GenStatusBarsPadding1
 import dev.keliver.compose.core.modifier.GenSystemBarsPadding1
 import dev.keliver.compose.core.modifier.GenSystemGesturesPadding1
 import dev.keliver.compose.core.modifier.GenToggleable1
+import dev.keliver.compose.core.modifier.GenToggleable2
 import dev.keliver.compose.core.modifier.GenTriStateToggleable1
+import dev.keliver.compose.core.modifier.GenTriStateToggleable2
 import dev.keliver.compose.core.modifier.GenVerticalScroll1
 import dev.keliver.compose.core.modifier.GenWaterfallPadding1
 import dev.keliver.compose.core.modifier.GenWidth1
@@ -278,6 +289,7 @@ import dev.keliver.compose.core.modifier.GenWindowInsetsTopHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
+import dev.keliver.compose.core.modifier.GenZIndex1
 import dev.keliver.compose.core.widget.ExtraAnimatedContent
 import dev.keliver.compose.core.widget.ExtraContentEpoch
 import dev.keliver.compose.core.widget.ExtraCrossfade
@@ -376,6 +388,7 @@ import dev.keliver.compose.core.widget.GenOutlinedTextField1
 import dev.keliver.compose.core.widget.GenOutlinedTextField2
 import dev.keliver.compose.core.widget.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.widget.GenPermanentNavigationDrawer1
+import dev.keliver.compose.core.widget.GenPrimaryScrollableTabRow1
 import dev.keliver.compose.core.widget.GenPrimaryTabRow1
 import dev.keliver.compose.core.widget.GenPullToRefreshBox1
 import dev.keliver.compose.core.widget.GenPullToRefreshDefaultsIndicator1
@@ -385,6 +398,8 @@ import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.widget.GenScaffold1
+import dev.keliver.compose.core.widget.GenScrollableTabRow1
+import dev.keliver.compose.core.widget.GenSecondaryScrollableTabRow1
 import dev.keliver.compose.core.widget.GenSecondaryTabRow1
 import dev.keliver.compose.core.widget.GenSecureTextField1
 import dev.keliver.compose.core.widget.GenSingleChoiceSegmentedButtonRow1
@@ -403,6 +418,7 @@ import dev.keliver.compose.core.widget.GenSwipeToDismissBox1
 import dev.keliver.compose.core.widget.GenSwitch1
 import dev.keliver.compose.core.widget.GenTab1
 import dev.keliver.compose.core.widget.GenTab2
+import dev.keliver.compose.core.widget.GenTabRow1
 import dev.keliver.compose.core.widget.GenText1
 import dev.keliver.compose.core.widget.GenText2
 import dev.keliver.compose.core.widget.GenTextButton1
@@ -1643,6 +1659,7 @@ internal class ComposeUiGenSurface2 : GenSurface2<@Composable (Modifier) -> Unit
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSurface2),
         content = { this@ComposeUiGenSurface2.content.Render(null) },
       )
     }
@@ -1723,6 +1740,7 @@ internal class ComposeUiGenCard2 : GenCard2<@Composable (Modifier) -> Unit>, Gen
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenCard2),
         content = { this@ComposeUiGenCard2.content.Render(this) },
       )
     }
@@ -1771,6 +1789,7 @@ internal class ComposeUiGenButton1 : GenButton1<@Composable (Modifier) -> Unit>,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenButton1),
         content = { this@ComposeUiGenButton1.content.Render(this) },
       )
     }
@@ -1819,6 +1838,7 @@ internal class ComposeUiGenTextButton1 : GenTextButton1<@Composable (Modifier) -
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTextButton1),
         content = { this@ComposeUiGenTextButton1.content.Render(this) },
       )
     }
@@ -1867,6 +1887,7 @@ internal class ComposeUiGenOutlinedButton1 : GenOutlinedButton1<@Composable (Mod
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedButton1),
         content = { this@ComposeUiGenOutlinedButton1.content.Render(this) },
       )
     }
@@ -1902,6 +1923,7 @@ internal class ComposeUiGenIconButton1 : GenIconButton1<@Composable (Modifier) -
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenIconButton1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenIconButton1),
         shape = shape,
         content = { this@ComposeUiGenIconButton1.content.Render(null) },
       )
@@ -2059,6 +2081,7 @@ internal class ComposeUiGenFloatingActionButton1 : GenFloatingActionButton1<@Com
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFloatingActionButton1),
         content = { this@ComposeUiGenFloatingActionButton1.content.Render(null) },
       )
     }
@@ -2163,6 +2186,7 @@ internal class ComposeUiGenSurface3 : GenSurface3<@Composable (Modifier) -> Unit
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSurface3),
         content = { this@ComposeUiGenSurface3.content.Render(null) },
       )
     }
@@ -2219,6 +2243,7 @@ internal class ComposeUiGenSurface4 : GenSurface4<@Composable (Modifier) -> Unit
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSurface4),
         content = { this@ComposeUiGenSurface4.content.Render(null) },
       )
     }
@@ -2291,6 +2316,7 @@ internal class ComposeUiGenElevatedCard2 : GenElevatedCard2<@Composable (Modifie
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedCard2),
         content = { this@ComposeUiGenElevatedCard2.content.Render(this) },
       )
     }
@@ -2371,6 +2397,7 @@ internal class ComposeUiGenOutlinedCard2 : GenOutlinedCard2<@Composable (Modifie
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedCard2),
         content = { this@ComposeUiGenOutlinedCard2.content.Render(this) },
       )
     }
@@ -2419,6 +2446,7 @@ internal class ComposeUiGenElevatedButton1 : GenElevatedButton1<@Composable (Mod
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedButton1),
         content = { this@ComposeUiGenElevatedButton1.content.Render(this) },
       )
     }
@@ -2467,6 +2495,7 @@ internal class ComposeUiGenFilledTonalButton1 : GenFilledTonalButton1<@Composabl
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledTonalButton1),
         content = { this@ComposeUiGenFilledTonalButton1.content.Render(this) },
       )
     }
@@ -2503,6 +2532,7 @@ internal class ComposeUiGenFilledIconButton1 : GenFilledIconButton1<@Composable 
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledIconButton1),
         content = { this@ComposeUiGenFilledIconButton1.content.Render(null) },
       )
     }
@@ -2539,6 +2569,7 @@ internal class ComposeUiGenFilledTonalIconButton1 : GenFilledTonalIconButton1<@C
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledTonalIconButton1),
         content = { this@ComposeUiGenFilledTonalIconButton1.content.Render(null) },
       )
     }
@@ -2579,6 +2610,7 @@ internal class ComposeUiGenOutlinedIconButton1 : GenOutlinedIconButton1<@Composa
         shape = shape,
         colors = colors,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedIconButton1),
         content = { this@ComposeUiGenOutlinedIconButton1.content.Render(null) },
       )
     }
@@ -2618,6 +2650,7 @@ internal class ComposeUiGenIconToggleButton1 : GenIconToggleButton1<@Composable 
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenIconToggleButton1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenIconToggleButton1),
         shape = shape,
         content = { this@ComposeUiGenIconToggleButton1.content.Render(null) },
       )
@@ -2659,6 +2692,7 @@ internal class ComposeUiGenFilledIconToggleButton1 : GenFilledIconToggleButton1<
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledIconToggleButton1),
         content = { this@ComposeUiGenFilledIconToggleButton1.content.Render(null) },
       )
     }
@@ -2699,6 +2733,7 @@ internal class ComposeUiGenFilledTonalIconToggleButton1 : GenFilledTonalIconTogg
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilledTonalIconToggleButton1),
         content = { this@ComposeUiGenFilledTonalIconToggleButton1.content.Render(null) },
       )
     }
@@ -2739,6 +2774,7 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
         enabled = enabled,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedIconToggleButton1),
         content = { this@ComposeUiGenOutlinedIconToggleButton1.content.Render(null) },
       )
     }
@@ -2788,6 +2824,7 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenAssistChip1),
       )
     }
   }
@@ -2840,6 +2877,7 @@ internal class ComposeUiGenElevatedAssistChip1 : GenElevatedAssistChip1<@Composa
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedAssistChip1),
       )
     }
   }
@@ -2892,6 +2930,7 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenFilterChip1),
       )
     }
   }
@@ -2948,6 +2987,7 @@ internal class ComposeUiGenElevatedFilterChip1 : GenElevatedFilterChip1<@Composa
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedFilterChip1),
       )
     }
   }
@@ -3004,6 +3044,7 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenInputChip1),
       )
     }
   }
@@ -3048,6 +3089,7 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
         shape = shape,
         colors = colors,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSuggestionChip1),
       )
     }
   }
@@ -3096,6 +3138,7 @@ internal class ComposeUiGenElevatedSuggestionChip1 : GenElevatedSuggestionChip1<
         colors = colors,
         elevation = elevation,
         border = border,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenElevatedSuggestionChip1),
       )
     }
   }
@@ -3344,6 +3387,7 @@ internal class ComposeUiGenCheckbox1 : GenCheckbox1<@Composable (Modifier) -> Un
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCheckbox1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenCheckbox1),
       )
     }
   }
@@ -3378,6 +3422,7 @@ internal class ComposeUiGenTriStateCheckbox1 : GenTriStateCheckbox1<@Composable 
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTriStateCheckbox1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTriStateCheckbox1),
       )
     }
   }
@@ -3416,6 +3461,7 @@ internal class ComposeUiGenSwitch1 : GenSwitch1<@Composable (Modifier) -> Unit>,
         thumbContent = if (p_thumbContentPresent == true) ({ this@ComposeUiGenSwitch1.thumbContent.Render(null) }) else null,
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSwitch1),
       )
     }
   }
@@ -3450,6 +3496,7 @@ internal class ComposeUiGenRadioButton1 : GenRadioButton1<@Composable (Modifier)
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRadioButton1),
         enabled = enabled,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenRadioButton1),
       )
     }
   }
@@ -3496,6 +3543,7 @@ internal class ComposeUiGenSlider1 : GenSlider1<@Composable (Modifier) -> Unit>,
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSlider1) ?: remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
       )
     }
   }
@@ -3640,6 +3688,7 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTextField1),
       )
     }
   }
@@ -3738,6 +3787,7 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedTextField1),
       )
     }
   }
@@ -3832,6 +3882,7 @@ internal class ComposeUiGenSecureTextField1 : GenSecureTextField1<@Composable (M
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSecureTextField1),
       )
     }
   }
@@ -3926,6 +3977,7 @@ internal class ComposeUiGenOutlinedSecureTextField1 : GenOutlinedSecureTextField
         shape = shape,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedSecureTextField1),
       )
     }
   }
@@ -4031,6 +4083,7 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTextField2),
         shape = shape,
         colors = colors,
       )
@@ -4138,6 +4191,7 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenOutlinedTextField2),
         shape = shape,
         colors = colors,
       )
@@ -4193,6 +4247,7 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenBasicTextField2),
         scrollState = scrollState,
       )
     }
@@ -4233,6 +4288,7 @@ internal class ComposeUiGenSmallFloatingActionButton1 : GenSmallFloatingActionBu
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSmallFloatingActionButton1),
         content = { this@ComposeUiGenSmallFloatingActionButton1.content.Render(null) },
       )
     }
@@ -4273,6 +4329,7 @@ internal class ComposeUiGenLargeFloatingActionButton1 : GenLargeFloatingActionBu
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenLargeFloatingActionButton1),
         content = { this@ComposeUiGenLargeFloatingActionButton1.content.Render(null) },
       )
     }
@@ -4313,6 +4370,7 @@ internal class ComposeUiGenExtendedFloatingActionButton1 : GenExtendedFloatingAc
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenExtendedFloatingActionButton1),
         content = { this@ComposeUiGenExtendedFloatingActionButton1.content.Render(this) },
       )
     }
@@ -4360,6 +4418,7 @@ internal class ComposeUiGenExtendedFloatingActionButton2 : GenExtendedFloatingAc
         containerColor = containerColor,
         contentColor = contentColor,
         elevation = elevation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenExtendedFloatingActionButton2),
       )
     }
   }
@@ -4461,6 +4520,7 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenBasicTextField1),
         cursorBrush = cursorBrush,
         decorationBox = { inner -> ProvideSlotPlaceholder("decorationBox", inner) { this@ComposeUiGenBasicTextField1.decorationBox.Render(null) } },
       )
@@ -4917,6 +4977,7 @@ internal class ComposeUiGenNavigationRailItem1 : GenNavigationRailItem1<@Composa
         label = if (p_labelPresent == true) ({ this@ComposeUiGenNavigationRailItem1.label.Render(null) }) else null,
         alwaysShowLabel = alwaysShowLabel,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenNavigationRailItem1),
       )
     }
   }
@@ -5012,6 +5073,7 @@ internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<
         enabled = enabled,
         iconPosition = iconPosition,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenWideNavigationRailItem1),
       )
     }
   }
@@ -5260,6 +5322,170 @@ internal class ComposeUiGenSecondaryTabRow1 : GenSecondaryTabRow1<@Composable (M
   }
 }
 
+/** Calls the real `androidx.compose.material3.PrimaryScrollableTabRow`. */
+internal class ComposeUiGenPrimaryScrollableTabRow1 : GenPrimaryScrollableTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_edgePadding: Any? = null
+  override fun edgePadding(edgePadding: dev.keliver.compose.ui.unit.Dp?) { if (p_edgePadding != edgePadding) { p_edgePadding = edgePadding; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  private var p_minTabWidth: Any? = null
+  override fun minTabWidth(minTabWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minTabWidth != minTabWidth) { p_minTabWidth = minTabWidth; version++ } }
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
+      val edgePadding = (p_edgePadding as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowEdgeStartPadding
+      val minTabWidth = (p_minTabWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowMinTabWidth
+      androidx.compose.material3.PrimaryScrollableTabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPrimaryScrollableTabRow1),
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = { this@ComposeUiGenPrimaryScrollableTabRow1.divider.Render(null) },
+        minTabWidth = minTabWidth,
+        tabs = { this@ComposeUiGenPrimaryScrollableTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.SecondaryScrollableTabRow`. */
+internal class ComposeUiGenSecondaryScrollableTabRow1 : GenSecondaryScrollableTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_scrollState: Any? = null
+  override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_edgePadding: Any? = null
+  override fun edgePadding(edgePadding: dev.keliver.compose.ui.unit.Dp?) { if (p_edgePadding != edgePadding) { p_edgePadding = edgePadding; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  private var p_minTabWidth: Any? = null
+  override fun minTabWidth(minTabWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minTabWidth != minTabWidth) { p_minTabWidth = minTabWidth; version++ } }
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContentColor
+      val edgePadding = (p_edgePadding as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowEdgeStartPadding
+      val minTabWidth = (p_minTabWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowMinTabWidth
+      androidx.compose.material3.SecondaryScrollableTabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecondaryScrollableTabRow1),
+        scrollState = scrollState,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = { this@ComposeUiGenSecondaryScrollableTabRow1.divider.Render(null) },
+        minTabWidth = minTabWidth,
+        tabs = { this@ComposeUiGenSecondaryScrollableTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ScrollableTabRow`. */
+internal class ComposeUiGenScrollableTabRow1 : GenScrollableTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_edgePadding: Any? = null
+  override fun edgePadding(edgePadding: dev.keliver.compose.ui.unit.Dp?) { if (p_edgePadding != edgePadding) { p_edgePadding = edgePadding; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
+      val edgePadding = (p_edgePadding as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TabRowDefaults.ScrollableTabRowEdgeStartPadding
+      androidx.compose.material3.ScrollableTabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenScrollableTabRow1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        edgePadding = edgePadding,
+        divider = { this@ComposeUiGenScrollableTabRow1.divider.Render(null) },
+        tabs = { this@ComposeUiGenScrollableTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.TabRow`. */
+internal class ComposeUiGenTabRow1 : GenTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selectedTabIndex: Any? = Unset
+  override fun selectedTabIndex(selectedTabIndex: kotlin.Int) { if (p_selectedTabIndex != selectedTabIndex) { p_selectedTabIndex = selectedTabIndex; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  override val divider: ScopedChildren = ScopedChildren()
+  override val tabs: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selectedTabIndex !== Unset) {
+      val selectedTabIndex = (p_selectedTabIndex as kotlin.Int)
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
+      androidx.compose.material3.TabRow(
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTabRow1),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        divider = { this@ComposeUiGenTabRow1.divider.Render(null) },
+        tabs = { this@ComposeUiGenTabRow1.tabs.Render(null) },
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.Tab`. */
 internal class ComposeUiGenTab1 : GenTab1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -5301,6 +5527,7 @@ internal class ComposeUiGenTab1 : GenTab1<@Composable (Modifier) -> Unit>, Gener
         icon = if (p_iconPresent == true) ({ this@ComposeUiGenTab1.icon.Render(null) }) else null,
         selectedContentColor = selectedContentColor,
         unselectedContentColor = unselectedContentColor,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTab1),
       )
     }
   }
@@ -5340,6 +5567,7 @@ internal class ComposeUiGenTab2 : GenTab2<@Composable (Modifier) -> Unit>, Gener
         enabled = enabled,
         selectedContentColor = selectedContentColor,
         unselectedContentColor = unselectedContentColor,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenTab2),
         content = { this@ComposeUiGenTab2.content.Render(this) },
       )
     }
@@ -5383,6 +5611,7 @@ internal class ComposeUiGenLeadingIconTab1 : GenLeadingIconTab1<@Composable (Mod
         enabled = enabled,
         selectedContentColor = selectedContentColor,
         unselectedContentColor = unselectedContentColor,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenLeadingIconTab1),
       )
     }
   }
@@ -5749,6 +5978,7 @@ internal class ComposeUiGenNavigationDrawerItem1 : GenNavigationDrawerItem1<@Com
         badge = if (p_badgePresent == true) ({ this@ComposeUiGenNavigationDrawerItem1.badge.Render(null) }) else null,
         shape = shape,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenNavigationDrawerItem1),
       )
     }
   }
@@ -6085,6 +6315,7 @@ internal class ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 :
         enabled = enabled,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1),
         label = { this@ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.label.Render(null) },
       )
     }
@@ -6132,6 +6363,7 @@ internal class ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 : 
         enabled = enabled,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1),
         label = { this@ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.label.Render(null) },
       )
     }
@@ -6180,6 +6412,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
         label = if (p_labelPresent == true) ({ this@ComposeUiGenRowScopeNavigationBarItem1.label.Render(null) }) else null,
         alwaysShowLabel = alwaysShowLabel,
         colors = colors,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenRowScopeNavigationBarItem1),
       )
     }
   }
@@ -6294,6 +6527,10 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenHorizontalCenteredHeroCarousel1(): GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalCenteredHeroCarousel1()
   override fun GenPrimaryTabRow1(): GenPrimaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryTabRow1()
   override fun GenSecondaryTabRow1(): GenSecondaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryTabRow1()
+  override fun GenPrimaryScrollableTabRow1(): GenPrimaryScrollableTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryScrollableTabRow1()
+  override fun GenSecondaryScrollableTabRow1(): GenSecondaryScrollableTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryScrollableTabRow1()
+  override fun GenScrollableTabRow1(): GenScrollableTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenScrollableTabRow1()
+  override fun GenTabRow1(): GenTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenTabRow1()
   override fun GenTab1(): GenTab1<@Composable (Modifier) -> Unit> = ComposeUiGenTab1()
   override fun GenTab2(): GenTab2<@Composable (Modifier) -> Unit> = ComposeUiGenTab2()
   override fun GenLeadingIconTab1(): GenLeadingIconTab1<@Composable (Modifier) -> Unit> = ComposeUiGenLeadingIconTab1()
@@ -6351,6 +6588,9 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenSelectableGroup1(value: @Composable (Modifier) -> Unit, modifier: GenSelectableGroup1) {}
   override fun GenToggleable1(value: @Composable (Modifier) -> Unit, modifier: GenToggleable1) {}
   override fun GenTriStateToggleable1(value: @Composable (Modifier) -> Unit, modifier: GenTriStateToggleable1) {}
+  override fun GenSelectable2(value: @Composable (Modifier) -> Unit, modifier: GenSelectable2) {}
+  override fun GenToggleable2(value: @Composable (Modifier) -> Unit, modifier: GenToggleable2) {}
+  override fun GenTriStateToggleable2(value: @Composable (Modifier) -> Unit, modifier: GenTriStateToggleable2) {}
   override fun GenFocusable1(value: @Composable (Modifier) -> Unit, modifier: GenFocusable1) {}
   override fun GenPadding1(value: @Composable (Modifier) -> Unit, modifier: GenPadding1) {}
   override fun GenPadding2(value: @Composable (Modifier) -> Unit, modifier: GenPadding2) {}
@@ -6369,10 +6609,14 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenBorder2(value: @Composable (Modifier) -> Unit, modifier: GenBorder2) {}
   override fun GenBorder3(value: @Composable (Modifier) -> Unit, modifier: GenBorder3) {}
   override fun GenClickable1(value: @Composable (Modifier) -> Unit, modifier: GenClickable1) {}
+  override fun GenClickable2(value: @Composable (Modifier) -> Unit, modifier: GenClickable2) {}
+  override fun GenCombinedClickable1(value: @Composable (Modifier) -> Unit, modifier: GenCombinedClickable1) {}
+  override fun GenCombinedClickable2(value: @Composable (Modifier) -> Unit, modifier: GenCombinedClickable2) {}
   override fun GenHorizontalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenHorizontalScroll1) {}
   override fun GenVerticalScroll1(value: @Composable (Modifier) -> Unit, modifier: GenVerticalScroll1) {}
   override fun GenClip1(value: @Composable (Modifier) -> Unit, modifier: GenClip1) {}
   override fun GenAlpha1(value: @Composable (Modifier) -> Unit, modifier: GenAlpha1) {}
+  override fun GenZIndex1(value: @Composable (Modifier) -> Unit, modifier: GenZIndex1) {}
   override fun GenShadow1(value: @Composable (Modifier) -> Unit, modifier: GenShadow1) {}
   override fun GenOffset1(value: @Composable (Modifier) -> Unit, modifier: GenOffset1) {}
   override fun GenOffset2(value: @Composable (Modifier) -> Unit, modifier: GenOffset2) {}
@@ -6430,6 +6674,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraRevealsPrepared(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealsPrepared) {}
   override fun ExtraEntryKind(value: @Composable (Modifier) -> Unit, modifier: ExtraEntryKind) {}
   override fun ExtraRevealBack(value: @Composable (Modifier) -> Unit, modifier: ExtraRevealBack) {}
+  override fun ExtraPlatformCommands(value: @Composable (Modifier) -> Unit, modifier: ExtraPlatformCommands) {}
+  override fun ExtraInteraction(value: @Composable (Modifier) -> Unit, modifier: ExtraInteraction) {}
   override fun ExtraScrollStateReport(value: @Composable (Modifier) -> Unit, modifier: ExtraScrollStateReport) {}
 }
 
@@ -6443,18 +6689,23 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
   if (hasInPlace) chain.forEach { if (it is KeliverModifier.UnscopedElement || it is GenCarouselItemScopeMaskClip1 || it is GenCarouselItemScopeMaskBorder1) elements += it } else chain.forEachUnscoped { elements += it }
   var m = this
   val reveal = revealOf(elements)
-  val paired = ArrayList<Pair<KeliverModifier.Element, List<ExtraAnimated>>>()
+  val paired = ArrayList<Triple<KeliverModifier.Element, List<ExtraAnimated>, ExtraInteraction?>>()
   var animatedRefs: List<ExtraAnimated> = emptyList()
+  var clickSource: ExtraInteraction? = null
   for (e in elements) {
     if (e is ExtraAnimated) {
       animatedRefs = animatedRefs + e
+    } else if (e is ExtraInteraction) {
+      if (e.target == 0) clickSource = e
     } else {
-      paired += e to animatedRefs
+      paired += Triple(e, animatedRefs, clickSource)
       animatedRefs = emptyList()
+      clickSource = null
     }
   }
-  for ((e, pending) in paired) {
+  for ((e, pending, source) in paired) {
     m = androidx.compose.runtime.key(e::class) {
+      val interaction = source?.let { rememberReportedSource(it, owner) }
       when (e) {
         is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentSize") { m.wrapContentSize(align = align, unbounded = unbounded) } }
         is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; harmlessModifier(m, "wrapContentWidth") { m.wrapContentWidth(align = align, unbounded = unbounded) } }
@@ -6475,11 +6726,14 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "width") { m.width(intrinsicSize = intrinsicSize) } }
         is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); harmlessModifier(m, "height") { m.height(intrinsicSize = intrinsicSize) } }
         is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; harmlessModifier(m, "aspectRatio") { m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) } }
-        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val handle = e.onClick; harmlessModifier(m, "selectable") { m.selectable(selected = selected, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "selectable") { m.selectable(selected = selected, enabled = enabled, role = role, interactionSource = interaction, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
         is GenSelectableGroup1 -> harmlessModifier(m, "selectableGroup") { m.selectableGroup() }
-        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val handle = e.onValueChange; harmlessModifier(m, "toggleable") { m.toggleable(value = value, enabled = enabled, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) } }
-        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val handle = e.onClick; harmlessModifier(m, "triStateToggleable") { m.triStateToggleable(state = state, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
-        is GenFocusable1 -> run { val enabled = e.enabled; harmlessModifier(m, "focusable") { m.focusable(enabled = enabled) } }
+        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; harmlessModifier(m, "toggleable") { m.toggleable(value = value, enabled = enabled, role = role, interactionSource = interaction, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "triStateToggleable") { m.triStateToggleable(state = state, enabled = enabled, role = role, interactionSource = interaction, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenSelectable2 -> run { val selected = e.selected; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "selectable") { m.selectable(selected = selected, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenToggleable2 -> run { val value = e.value; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; harmlessModifier(m, "toggleable") { m.toggleable(value = value, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenTriStateToggleable2 -> run { val state = e.state.toCompose(); val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "triStateToggleable") { m.triStateToggleable(state = state, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) } }
+        is GenFocusable1 -> run { val enabled = e.enabled; harmlessModifier(m, "focusable") { m.focusable(enabled = enabled, interactionSource = interaction) } }
         is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); harmlessModifier(m, "padding") { m.padding(all = all) } }
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); harmlessModifier(m, "padding") { m.padding(horizontal = horizontal, vertical = vertical) } }
         is GenPadding3 -> run { val start = e.start.toCompose(); val top = e.top.toCompose(); val end = e.end.toCompose(); val bottom = e.bottom.toCompose(); harmlessModifier(m, "padding") { m.padding(start = start, top = top, end = end, bottom = bottom) } }
@@ -6496,11 +6750,15 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "border") { m.border(width = width, color = color, shape = shape) } }
         is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "border") { m.border(border = border, shape = shape) } }
         is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); harmlessModifier(m, "border") { m.border(width = width, brush = brush, shape = shape) } }
-        is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; harmlessModifier(m, "clickable") { m.clickable(enabled = enabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) } }
+        is GenClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "clickable") { m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, interactionSource = interaction, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) } }
+        is GenClickable2 -> run { val indication = e.indication.toIndication(); val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; harmlessModifier(m, "clickable") { m.clickable(interactionSource = interaction, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }) } }
+        is GenCombinedClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; harmlessModifier(m, "combinedClickable") { m.combinedClickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, interactionSource = interaction, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) } }
+        is GenCombinedClickable2 -> run { val indication = e.indication.toIndication(); val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val onLongClickLabel = if (e.onLongClickLabelIsDefault) null else e.onLongClickLabel; val handle_onLongClick = e.onLongClick; val handle_onDoubleClick = e.onDoubleClick; val hapticFeedbackEnabled = e.hapticFeedbackEnabled; val handle_onClick = e.onClick; harmlessModifier(m, "combinedClickable") { m.combinedClickable(interactionSource = interaction, indication = indication, enabled = enabled, onClickLabel = onClickLabel, role = role, onLongClickLabel = onLongClickLabel, onLongClick = if (e.onLongClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onLongClick) }), onDoubleClick = if (e.onDoubleClickIsDefault) null else ({ owner?.modifierEventSink?.invoke(handle_onDoubleClick) }), hapticFeedbackEnabled = hapticFeedbackEnabled, onClick = { reveal.click { owner?.modifierEventSink?.invoke(handle_onClick) } }) } }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; harmlessModifier(m, "horizontalScroll") { m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }.pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; harmlessModifier(m, "verticalScroll") { m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }.pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); harmlessModifier(m, "clip") { m.clip(shape = shape) } }
         is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); harmlessModifier(m, "alpha") { m.alpha(alpha = alpha) } }
+        is GenZIndex1 -> run { val zIndex = e.zIndex; harmlessModifier(m, "zIndex") { m.zIndex(zIndex = zIndex) } }
         is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); harmlessModifier(m, "shadow") { m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) } }
         is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); harmlessModifier(m, "offset") { m.offset(x = x, y = y) } }
         is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); harmlessModifier(m, "offset") { m.offset(offset) } }
@@ -6556,15 +6814,16 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
         is ExtraSemantics -> m.applyExtraSemantics(e, owner)
         is ExtraProgressSemantics -> m.applyExtraProgressSemantics(e, owner)
-        is ExtraDraggable -> m.applyExtraDraggable(e, owner)
+        is ExtraDraggable -> m.applyExtraDraggable(e, owner, interaction)
         is ExtraNestedScroll -> m.applyExtraNestedScroll(e, owner)
         is ExtraTransformable -> m.applyExtraTransformable(e, owner)
-        is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner)
-        is ExtraScrollable -> m.applyExtraScrollable(e, owner)
+        is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner, interaction)
+        is ExtraScrollable -> m.applyExtraScrollable(e, owner, interaction)
         is ExtraSharedElement -> m.applyExtraSharedElement(e, owner)
         is ExtraRevealsPrepared -> m.applyExtraRevealsPrepared(e, owner)
         is ExtraEntryKind -> m.applyExtraEntryKind(e, owner)
         is ExtraRevealBack -> m.applyExtraRevealBack(e, owner)
+        is ExtraPlatformCommands -> m.applyExtraPlatformCommands(e, owner)
         is ExtraScrollStateReport -> m.applyExtraScrollStateReport(e, owner)
         else -> m
       }

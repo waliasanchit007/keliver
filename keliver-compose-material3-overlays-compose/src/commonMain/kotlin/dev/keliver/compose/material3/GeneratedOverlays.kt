@@ -310,8 +310,9 @@ public fun DropdownMenuItem(
   enabled: kotlin.Boolean = true,
   colors: dev.keliver.compose.material3.MenuItemColors = MenuDefaults.itemColors(),
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = MenuDefaults.itemColors()
   val default_contentPadding = MenuDefaults.DropdownMenuItemContentPadding
   GenDropdownMenuItem1(
@@ -328,20 +329,6 @@ public fun DropdownMenuItem(
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'interactionSource': a androidx.compose.foundation.interaction.MutableInteractionSource? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DropdownMenuItem(
-  text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  onClick: () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.MenuItemColors = MenuDefaults.itemColors(),
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': a androidx.compose.foundation.interaction.MutableInteractionSource? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** [Material Design search](https://m3.material.io/components/search/overview) A search bar represents a floating search field that allows users to enter a keyword or phrase and get relevant information. */
 @androidx.compose.runtime.Composable

@@ -91,8 +91,9 @@ public class CarouselState(public val remote: RemoteObject) {
 @Composable
 public fun rememberCarouselState(initialItem: kotlin.Int = 0, itemCount: () -> kotlin.Int): CarouselState {
   val itemCountLatest by rememberUpdatedState(itemCount)
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 17, "CarouselState", listOf(2)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialItem", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(initialItem))

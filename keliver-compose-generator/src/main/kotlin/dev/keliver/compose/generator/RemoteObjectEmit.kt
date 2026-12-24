@@ -182,7 +182,14 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private val literal = Regex("""-?\d+(\.\d+)?[fFL]?|true|false|null|"[^"\\]*"""")
 
   /** The state's source-declared default of [p], when it is a literal the guest can copy. */
-  private class Params(val sent: List<KmValueParameter>, val defaults: Map<String, String>, val dropped: List<String>, val unsupported: String?)
+  private class Params(
+    val sent: List<KmValueParameter>,
+    val defaults: Map<String, String>,
+    val dropped: List<String>,
+    val unsupported: String?,
+    /** `enumDefaultCommands`: sent by the guest with a copied default, and optional on the host (an older bundle omits it). */
+    val optional: List<String> = emptyList(),
+  )
 
   private fun paramsOf(pkg: String, owner: String?, name: String, ps: List<KmValueParameter>, allowSupplier: Boolean): Params {
     val found = src.defaultsOf(pkg, owner, name, ps.map { it.name }, ps.map { it.type.toRef() })
@@ -193,10 +200,18 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     // MS4-18 remainder (§32): a factory the config lists (`enumDefaultFactories`) also sends an enum argument whose default is an
     // entry of it (`initialValue = SwipeToDismissBoxValue.Settled`): the default is copied, the guest's enum has the entry.
     val enumDefaults = owner == null && "$pkg.$name" in config.enumDefaultFactories
+    val commandEnumDefaults = owner != null && "$pkg.$owner.$name" in config.enumDefaultCommands
+    val optional = mutableListOf<String>()
     for (p in ps) {
       val text = defaults[p.name]
       val crossing = crosses(p.type) || (allowSupplier && isSupplier(p.type))
       val enumEntry = enumDefaults && text != null && enumOf(p.type)?.let { k -> k.kmEnumEntries.any { text == "${simple(fqOf(p.type)!!)}.${it.name}" } } == true
+      if (commandEnumDefaults && crossing && text != null && enumOf(p.type) != null && p.declaresDefaultValue) {
+        sent += p
+        copied[p.name] = text
+        optional += p.name
+        continue
+      }
       when {
         crossing && (text == null || literal.matches(text) || enumEntry) -> {
           sent += p
@@ -209,7 +224,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
         }
       }
     }
-    return Params(sent, copied, dropped, null)
+    return Params(sent, copied, dropped, null, optional)
   }
 
   /** `() -> T` for a crossing T: the guest samples it (the factory's `pageCount`). */
@@ -374,6 +389,19 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     return out
   }
 
+  /** `<command key>#<argument>` to its type, for each optional argument of a command that crosses. */
+  private fun optionalArguments(fq: String, crossing: List<Member>): Map<String, String> {
+    val commands = commandsOf(fq)
+    val out = linkedMapOf<String, String>()
+    for (m in crossing) {
+      if (m.kind == Member.Kind.OBSERVED || m.kind == Member.Kind.SETTER) continue
+      val (owner, f) = commands[m.key] ?: continue
+      val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
+      for (p in ps.sent) if (p.name in ps.optional) out["${m.key}#${p.name}"] = typeKey(p.type)
+    }
+    return out
+  }
+
   /** A factory's arguments as sent; the constructor route (`fq#<init>`, [factory] null) has none. */
   private fun factoryParams(pkg: String, factory: KmFunction?): Params =
     if (factory == null) Params(emptyList(), emptyMap(), emptyList(), null) else paramsOf(pkg, null, factory.name, factory.valueParameters, true)
@@ -414,7 +442,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val ctor = factoryName == "<init>"
       val factory = if (ctor) null else factoryOf(fq, factoryName)
       require(!ctor || restore.isEmpty()) { "$spec: a constructor-made state has no factory arguments to restore" }
-      val entry = lock.remote(fq, crossing.map { it.key }, wireTypes(fq, crossing, factory))
+      // An optional argument of a command (`enumDefaultCommands`) is a new key an older host reads by name and ignores, so it
+      // has a lock entry of its own, `<command>#<argument>`, which raises the group's level (design §45.8). No code is made of it.
+      val argumentKeys = optionalArguments(fq, crossing)
+      val entry = lock.remote(fq, crossing.map { it.key } + argumentKeys.keys, wireTypes(fq, crossing, factory) + argumentKeys)
       val tag = { m: Member -> entry.params.getValue(m.key) }
       val factoryFunction = factory?.name ?: "remember${simple(fq)}"
       classes += ClassReport(fq, entry.tag, members, factoryFunction)
@@ -605,8 +636,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     }
     g.append("\n */\n@Composable\npublic fun $factoryName($params): $sn {\n")
     for (p in ps.sent.filter { isSupplier(it.type) }) g.append("  val ${p.name}Latest by rememberUpdatedState(${p.name})\n")
-    if (restore.isNotEmpty()) g.append("  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }\n")
-    g.append("  val remote = remember {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${(restore.values + settledTags).distinct().joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
+    // A prepared navigation entry is one composition for item after item: the next item's state is a new one, as in Compose (§45.9).
+    g.append("  val visit = dev.keliver.compose.foundation.LocalContentVisit.current\n")
+    if (restore.isNotEmpty()) g.append("  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }\n")
+    g.append("  val remote = remember(visit) {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${(restore.values + settledTags).distinct().joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
     for (p in ps.sent) {
       val v = if (isSupplier(p.type)) "${p.name}Latest()" else p.name
       val t = if (isSupplier(p.type)) p.type.arguments.single().type!! else p.type
@@ -707,7 +740,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       append("    ${tag(m)} -> try {\n      kotlinx.serialization.json.JsonPrimitive(state.${m.name}())\n    } catch (e: IllegalStateException) {\n      null\n    }\n")
     }
     append("    else -> null\n  }\n\n")
-    // §45.8: a JSON field is encoded only when it is sent; while the state moves, its Compose object says that it changed.
+    // §45.9: a JSON field is encoded only when it is sent; while the state moves, its Compose object says that it changed.
     val jsonMembers = members.filter { it.kind == Member.Kind.OBSERVED && jsonFields.containsKey("$fq.${it.name}") }
     if (jsonMembers.isNotEmpty()) {
       append("  override fun changeKey(state: $fq, member: Int): Any? = when (member) {\n")
@@ -755,7 +788,18 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     for (m in members.filter { it.kind == Member.Kind.AWAITED || it.kind == Member.Kind.UNAWAITED }) {
       val (owner, f) = commands.getValue(m.key)
       val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
-      val call = "state.${f.name}(" + ps.sent.joinToString(", ") { p -> "${p.name} = ${decodeHost(p.type, "args.getValue(\"${p.name}\")")}" } + ")"
+      fun callWith(sent: List<KmValueParameter>, optionalValue: Map<String, String>) =
+        "state.${f.name}(" + sent.joinToString(", ") { p -> "${p.name} = ${optionalValue[p.name] ?: decodeHost(p.type, "args.getValue(\"${p.name}\")")}" } + ")"
+      // An optional argument (`enumDefaultCommands`) an older bundle did not send: the call is made without it, so Compose's default
+      // stands. One such argument per command; a name the host does not know is reported and fails the command like any other.
+      val call = if (ps.optional.isEmpty()) {
+        callWith(ps.sent, emptyMap())
+      } else {
+        require(ps.optional.size == 1) { "${m.key}: more than one optional enum argument" }
+        val o = ps.sent.first { it.name == ps.optional.single() }
+        val read = "args[\"${o.name}\"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { ${decodeHost(o.type, "it")} }"
+        "run {\n$branchIndent    val ${o.name}Sent = $read\n$branchIndent    if (${o.name}Sent == null) ${callWith(ps.sent.filter { it !== o }, emptyMap())} else ${callWith(ps.sent, mapOf(o.name to "${o.name}Sent"))}\n$branchIndent  }"
+      }
       val unit = fqOf(f.returnType) == "kotlin.Unit"
       append("${branchIndent}${tag(m)} -> ${if (unit) "{\n$branchIndent  $call\n$branchIndent  JsonNull\n$branchIndent}" else encodeHost(f.returnType, call)}\n")
     }
@@ -825,12 +869,17 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     }
     // Keyed by the guest's id: a binding that receives another proxy of the same class gets its own state (and its own commands).
     return head + "key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $pkg.$factoryName(\n            $args\n      )\n" +
-      "      ${remoteHostCall(sn, jsonTags)}\n      state\n    }\n  }\n\n"
+      "      ${remoteHostCall(fq, sn, jsonTags)}\n      state\n    }\n  }\n\n"
   }
 
-  private fun remoteHostCall(sn: String, jsonTags: List<Int>): String = if (jsonTags.isEmpty()) {
-    "RemoteHost(wire, state, ${sn}Remote, report)"
-  } else {
-    "RemoteHostReporting(wire, state, ${sn}Remote, reportStart = true, report = report, compareBy = compareLayout(${jsonTags.single()}))"
+  /**
+   * A state that scrolls says where it starts (`reportStart`): two states that take turns in one place can leave the guest with a
+   * late report of the one before, and the first report puts it right. `RemoteHostReporting` is core's own.
+   */
+  private fun remoteHostCall(fq: String, sn: String, jsonTags: List<Int>): String = when {
+    jsonTags.isNotEmpty() -> "RemoteHostReporting(wire, state, ${sn}Remote, reportStart = true, report = report, compareBy = compareLayout(${jsonTags.single()}))"
+    config.base == null && "androidx.compose.foundation.gestures.ScrollableState" in index.allSupertypes(fq) ->
+      "RemoteHostReporting(wire, state, ${sn}Remote, reportStart = true, report = report)"
+    else -> "RemoteHost(wire, state, ${sn}Remote, report)"
   }
 }

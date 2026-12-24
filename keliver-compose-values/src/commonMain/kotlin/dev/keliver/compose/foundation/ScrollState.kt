@@ -30,6 +30,7 @@ import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.spring
 import dev.keliver.compose.animation.core.wire
+import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.ScrollByMembers
 import dev.keliver.compose.wire.JsonCodec
@@ -54,9 +55,6 @@ import kotlinx.serialization.json.put
 /** The tags of a [ScrollState]'s fields and commands (the remote object's, shared by the guest and the host). */
 @KeliverGeneratedApi
 public object ScrollStateMembers {
-  /** The remote object's class tag. */
-  public const val TYPE: Int = 1010
-
   /** `value`: it changes on every scrolled frame. */
   public const val VALUE: Int = 1
 
@@ -192,7 +190,7 @@ public class ScrollState(public val initial: Int) {
   @KeliverGeneratedApi
   public val remote: RemoteObject = RemoteObject(
     "ss$stateId",
-    ScrollStateMembers.TYPE,
+    HandWrittenRemoteTypes.ScrollState,
     "ScrollState",
     restore = listOf(ScrollStateMembers.VALUE, ScrollStateMembers.FLAGS, ScrollStateMembers.MAX_VALUE, ScrollStateMembers.VIEWPORT_SIZE),
   ).apply {

@@ -122,8 +122,9 @@ public class PagerState(public val remote: RemoteObject) {
 @Composable
 public fun rememberPagerState(initialPage: kotlin.Int = 0, initialPageOffsetFraction: kotlin.Float = 0f, pageCount: () -> kotlin.Int): PagerState {
   val pageCountLatest by rememberUpdatedState(pageCount)
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 1, "PagerState", listOf(2, 5, 1, 14, 3, 4, 6, 7, 8, 9, 10)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialPage", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(initialPage))

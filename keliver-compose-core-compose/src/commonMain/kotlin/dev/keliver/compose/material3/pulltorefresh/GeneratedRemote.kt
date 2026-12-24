@@ -73,7 +73,8 @@ public class PullToRefreshState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberPullToRefreshState(): PullToRefreshState {
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 15, "PullToRefreshState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
       }

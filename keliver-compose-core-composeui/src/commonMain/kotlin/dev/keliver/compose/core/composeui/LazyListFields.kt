@@ -33,7 +33,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /**
- * §45.8: a list's state as the guest reads it. The guest observes a field from its first read (the wire's `r`), and
+ * §45.9: a list's state as the guest reads it. The guest observes a field from its first read (the wire's `r`), and
  * [RemoteHost] reports the observed ones from a `snapshotFlow`: when one changes, at most once a frame, and nothing at all for a list
  * whose screen reads none. The layout is the real `layoutInfo` (a read the list's own layout writes once per frame).
  */

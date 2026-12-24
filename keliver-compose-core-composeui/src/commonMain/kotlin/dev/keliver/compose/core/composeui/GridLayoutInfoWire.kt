@@ -25,7 +25,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-// §45.8: the grids' `layoutInfo` on the wire (the guest reads it back in `LazyGridLayoutInfo.kt`): short keys, and each item as
+// §45.9: the grids' `layoutInfo` on the wire (the guest reads it back in `LazyGridLayoutInfo.kt`): short keys, and each item as
 // `[index, [x, y], [width, height], ...]`, the offset second so that [compareLayout] can leave it out.
 
 private fun pair(a: Int, b: Int) = JsonArray(listOf(JsonPrimitive(a), JsonPrimitive(b)))

@@ -69,7 +69,7 @@ public interface RemoteDispatcher<S> {
   public suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
 
   /**
-   * §45.8: a value that changes when [member] does, read from the state without building its wire form. The settled report
+   * §45.9: a value that changes when [member] does, read from the state without building its wire form. The settled report
    * watches this, so a layout nobody reads is encoded once the state is still, not on every scrolled frame.
    */
   public fun changeKey(state: S, member: Int): Any? = read(state, member)
@@ -211,6 +211,12 @@ internal fun <S> RemoteHostReporting(
     key(command.seq) {
       LaunchedEffect(Unit) {
         if (!started.add(command.seq)) return@LaunchedEffect
+        // A channel's command may have run on the widget that carried it before (design §45.8): acknowledge, never re-run.
+        val once = dispatcher is OncePerChannel
+        if (once && !ChannelLedger.claim(wire.id, command.seq)) {
+          currentReport(ChannelLedger.outcome(wire.id, command.seq))
+          return@LaunchedEffect
+        }
         val outcome = try {
           var commandFailure: String? = null
           // §45.9: `scrollBy` is the host's own, on any state that scrolls.
@@ -234,6 +240,7 @@ internal fun <S> RemoteHostReporting(
         } catch (e: Exception) {
           RemoteReport(failed = mapOf(command.seq to (e.message ?: e.toString())))
         }
+        if (once) ChannelLedger.finished(wire.id, command.seq, outcome)
         currentReport(outcome)
       }
     }

@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 /**
- * §45.8: what a screen reads of a list's state is what real Compose says once a scroll has settled, and the host reports a field
+ * §45.9: what a screen reads of a list's state is what real Compose says once a scroll has settled, and the host reports a field
  * only while a composition reads it. The host's list is Compose's own `LazyColumn` (rows of 50 dp in a 200 dp viewport) driven by a
  * scripted scroll (a fixed delta per frame, no clock); the guest's `LazyListState` is the one the generated stub sends, its wire crossing
  * as JSON, its report coming back as JSON, through the generated host's own `ReportListFields`. Time is never read: the script is frames.
@@ -490,7 +490,7 @@ class ListScrollPositionsTest {
     assertEquals(start + 1, run.reports(), "one settled report once it stops")
   }
 
-  /** §45.8: where the list is travels while it scrolls, at most every [SETTLE_MILLIS], and nobody who does not read it recomposes. */
+  /** §45.9: where the list is travels while it scrolls, at most every [SETTLE_MILLIS], and nobody who does not read it recomposes. */
   /** The index and offset the guest has, without the read that would ask the host for every frame from then on (as saving does). */
   @Suppress("UNCHECKED_CAST")
   private fun known(guest: GuestLazyListState): List<Int> =

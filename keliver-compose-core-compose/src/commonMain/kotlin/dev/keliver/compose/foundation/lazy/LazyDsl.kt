@@ -225,7 +225,7 @@ public class LazyWindow internal constructor(
     update(Intervals().apply(content))
   }
 
-  /** The state this window follows, when it is a list's: `layoutInfo` gives the guest's keys back through it (§45.8). */
+  /** The state this window follows, when it is a list's: `layoutInfo` gives the guest's keys back through it (§45.9). */
   internal var listState: LazyListState? = null
 
   /** As [listState] for a grid: told how to find an item's key. */
@@ -420,7 +420,7 @@ internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any)
     "Keliver: the lazy list keys $earlier and $key differ but have the same toString(), which is how a key " +
       "that is not a String, Int or Long reaches the host. Use a String, Int or Long key, or give the key type a distinct toString()."
   }
-  // An equal key twice is Compose's own error, which the host reports as Compose does.
+  // An equal key twice is Compose's own error. A host draws every row anyway and reports the key (design §46).
 }
 
 @Composable
@@ -432,7 +432,7 @@ public fun rememberLazyWindow(state: LazyListState, content: LazyListScope.() ->
     state.shownAt(turns[0]++)
     LazyWindow(state, site).also { it.listState = state }
   }
-  // The binding records the fields a composition reads (§45.8) and moves them to the wire; the host reports only those.
+  // The binding records the fields a composition reads (§45.9) and moves them to the wire; the host reports only those.
   state.remote.bind()
   window.update(content)
   return window

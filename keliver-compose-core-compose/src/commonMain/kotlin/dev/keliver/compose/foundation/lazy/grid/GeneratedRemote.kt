@@ -109,8 +109,9 @@ public class LazyGridState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberLazyGridState(initialFirstVisibleItemIndex: kotlin.Int = 0, initialFirstVisibleItemScrollOffset: kotlin.Int = 0): LazyGridState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 2, "LazyGridState", listOf(1, 2, 11, 3, 4, 5, 6, 7)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialFirstVisibleItemIndex", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemIndex))

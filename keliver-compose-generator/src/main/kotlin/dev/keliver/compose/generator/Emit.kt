@@ -549,9 +549,18 @@ class Emitter(
   private fun paramDecl(c: Classified, imports: MutableSet<String>, errorOverload: Boolean): String {
     val p = c.param
     val untyped = untypedInBase(c)
-    val type = if (untyped) "Any?" else guestType(p.type)
+    // Design §46: a widget's `interactionSource` is nullable in the guest (the host makes its own when none is passed).
+    val passedOn = c.kind == ParamKind.CONST && p.type.fq == TypeMap.INTERACTION_SOURCE && currentDecl?.kind == DeclKind.WIDGET
+    val type = if (untyped) {
+      "Any?"
+    } else if (passedOn) {
+      guestType(p.type).removeSuffix("?") + "?"
+    } else {
+      guestType(p.type)
+    }
     val default = when {
       !p.hasDefault -> null
+      passedOn -> "null"
       c.kind == ParamKind.DROP -> if (p.type.nullable || untyped) "null" else "TODO(\"unreachable\")"
       p.name == "modifier" -> "dev.keliver.compose.ui.Modifier"
       else -> p.defaultText!!.also { imports += expressionImports(it, c.param.let { _ -> currentDecl!! }, mirror = true) }
@@ -583,7 +592,10 @@ class Emitter(
     // FocusManager; the prototype's own runtime has no focus and keeps the plain split.
     val split = if (config.sharedRuntime || config.base != null) "rememberModifierEvents" else "splitModifierEvents"
     require(hasModifier || scrollStates(p).isEmpty()) { "${d.spec}: a ScrollState is reported through the modifier chain, and this has no modifier" }
-    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier${scrollReports(p)})\n")
+    // Design §46: the widget's own source travels in its chain, last (an element that follows it would be whose source it is).
+    val own = p.params.firstOrNull { it.kind == ParamKind.CONST && it.param.type.fq == TypeMap.INTERACTION_SOURCE }
+    val ownSource = if (own != null) ".then(dev.keliver.compose.internal.widgetInteraction(${own.param.name}))" else ""
+    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier${scrollReports(p)}$ownSource)\n")
     p.params.filter { it.defaultCase == DefaultCase.EXPRESSION }.forEach {
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }
@@ -742,6 +754,7 @@ class Emitter(
     val animated = animatedParams(p)
     append(animatedPrologue(animated))
     genericWireImports(p, imports)
+    val manyEvents = p.params.count { it.kind == ParamKind.EVENT } > 1
     val args = buildList {
       for (c in p.params) {
         val n = c.param.name
@@ -752,6 +765,11 @@ class Emitter(
             val site = if (p.params.count { it.kind != ParamKind.DROP } == 1) "Modifier.${d.name} { … }" else "Modifier.${d.name}($n = { … })"
             add("$n = ${perFrameSend(c, site, composable = false)}")
             generatedApiPkgs += d.mirrorPkg
+          }
+          // Design §46: a nullable `String?`/`Role?` whose default is null: the value, and a flag that says "Compose's null".
+          ParamKind.VALUE if TypeMap.modifierNullableNull(d, c.param) -> {
+            add("$n = $n ?: ${TypeMap.nullableModifierDefault(c.param.type)}")
+            add("${n}IsDefault = $n == null")
           }
           ParamKind.VALUE -> if (c.defaultCase == DefaultCase.EXPRESSION) {
             // MS4-20c (§36.2): `spring(...)` has no type argument to infer from a Float's default, so the local is typed.
@@ -765,9 +783,16 @@ class Emitter(
             }
             add("${n}IsDefault = $n == default_$n")
           } else {
+            // Design §46: `indicationWire` is the generated API's own.
+            if (c.param.type.fq == TypeMap.INDICATION) generatedApiPkgs += d.mirrorPkg
             add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
           }
-          ParamKind.EVENT -> add("$n = handle")
+          ParamKind.EVENT -> if (manyEvents) {
+            add("$n = handle_$n")
+            if (c.param.type.nullable) add("${n}IsDefault = $n == null")
+          } else {
+            add("$n = handle")
+          }
           else -> {}
         }
       }
@@ -776,8 +801,26 @@ class Emitter(
     val construct = if (args.isEmpty()) impl else "$impl(${args.joinToString(", ")})"
     val event = p.params.firstOrNull { it.kind == ParamKind.EVENT }
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
-    val before = animated.joinToString("") { "then(animated_${it.param.name})." }
-    if (event != null) {
+    // Design §46: a click that takes the guest's interaction source says so just before itself; the host then uses its own source
+    // and reports what the guest reads of it.
+    val source = p.params.firstOrNull { it.kind == ParamKind.CONST && it.param.type.fq == TypeMap.INTERACTION_SOURCE }
+    val reported = if (source != null && TypeMap.reportsInteraction) {
+      "then(dev.keliver.compose.internal.interactionReport(${source.param.name}))."
+    } else {
+      ""
+    }
+    val before = reported + animated.joinToString("") { "then(animated_${it.param.name})." }
+    if (manyEvents) {
+      // Design §46: `combinedClickable`'s click, long click and double click: one element holds every event, null where it is absent,
+      // and each takes the handle at ITS index (an absent event sends none, and its flag says so), so a handle belongs to its event.
+      val events = p.params.filter { it.kind == ParamKind.EVENT }
+      val lambdas = events.joinToString(", ") { it.param.name }
+      val takes = events.mapIndexed { i, c ->
+        val n = c.param.name
+        if (c.param.type.nullable) "val handle_$n = if ($n != null) handles[$i] else 0" else "val handle_$n = handles[$i]"
+      }.joinToString("; ")
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventListElement(listOf($lambdas)) { handles -> $takes; $construct })\n}\n")
+    } else if (event != null) {
       // A modifier's event travels as a bare handle, with no arguments (MS4-12). The one with an
       // argument is `toggleable`'s `onValueChange(Boolean)`: Compose calls it with the negation of
       // the `value` it was composed with, so the guest says so.
@@ -1135,6 +1178,12 @@ class Emitter(
             },
           )
           ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = ${keptWithOthers(d, w, n, imports)},\n")
+          // Design §46: the host's own source, which reports what the guest reads of it.
+          ParamKind.CONST -> {
+            val fallback = if (c.param.type.nullable) "" else " ?: remember { androidx.compose.foundation.interaction.MutableInteractionSource() }"
+            if (fallback.isNotEmpty()) imports += "androidx.compose.runtime.remember"
+            body.append("        $n = rememberWidgetInteraction(modifier, this@$cls)$fallback,\n")
+          }
           else -> {}
         }
       }
@@ -1152,7 +1201,7 @@ class Emitter(
       for (c in lazyParams) {
         val n = c.param.name
         body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
-        // §45.8: the fields the guest reads of the list's state come back by the list's own report event.
+        // §45.9: the fields the guest reads of the list's state come back by the list's own report event.
         if (listScrollReport(w.params, config.listFields)) {
           val state = w.params.first { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }.param.name
           body.append("      ReportListFields((p_$state as dev.keliver.compose.foundation.lazy.LazyListStateWire?)?.fields, $state, lazyHost_$n, p_${n}Scroll)\n")
@@ -1240,6 +1289,8 @@ class Emitter(
     | */
     |@Composable
     |internal fun $FRAME_REPLAY_IMAGE(model: kotlin.String?): Any? {
+    |  // What a guest may not read is no model at all: Coil draws the error painter, or nothing.
+    |  if (model != null && refusedImageAddress(model)) return null
     |  if (model == null || !dev.keliver.widget.compose.LocalFrameReplay.current) return model
     |  val context = coil3.compose.LocalPlatformContext.current
     |  return androidx.compose.runtime.remember(model, context) {
@@ -1249,6 +1300,29 @@ class Emitter(
     |      .fetcherFactory(FrameReplayCacheFetcher.Factory)
     |      .build()
     |  }
+    |}
+    |
+    |private val reportedImageSchemes = HashSet<kotlin.String>()
+    |
+    |/**
+    | * Whether a guest's image [address] would read the device's own files or content providers, which it may not: `file:`,
+    | * `jar:`, `content:`, no scheme at all (Coil reads that as a file path), or a scheme with a `%` (Coil percent-decodes
+    | * the scheme, so `fi%6Ce:` is `file:`). The app's own assets, `file:///android_asset/`, stay. Said once per scheme,
+    | * without the address.
+    | */
+    |internal fun refusedImageAddress(address: kotlin.String): kotlin.Boolean {
+    |  if (address.isEmpty()) return false
+    |  if (address.startsWith("file:///android_asset/") && ".." !in address && !address.contains("%2e", ignoreCase = true)) return false
+    |  val colon = address.indexOf(':')
+    |  val slash = address.indexOf('/')
+    |  val written = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
+    |  // Every percent-encoded spelling is one refusal, so a guest cannot grow the set below.
+    |  val scheme = if ('%' in written) "percent-encoded" else written
+    |  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content" && scheme != "percent-encoded") return false
+    |  if (reportedImageSchemes.add(scheme)) {
+    |    println("keliver: an image with ${'$'}{if (scheme == "") "no scheme" else "a ${'$'}scheme: address"} is not loaded: a screen may not read the device's files")
+    |  }
+    |  return true
     |}
     |
     |/** An http(s) image from the loader's disk cache, or an error: never a request (a replayed frame's). */
@@ -1310,18 +1384,33 @@ class Emitter(
       // Gate B-e: `ExtraAnimated` elements name parameters of the element that follows them.
       // Paired first, outside composition: a branch or `continue` around the composable part puts
       // each element in its own positional group, where its movable group cannot move.
-      body.append("  val paired = ArrayList<Pair<KeliverModifier.${if (!ordered) "UnscopedElement" else "Element"}, List<ExtraAnimated>>>()\n")
+      // Design §46b: an `ExtraInteraction` belongs to the element that follows it; the last one, which nothing follows, is the
+      // widget's own and is read by its renderer (`rememberWidgetInteraction`).
+      val interactive = TypeMap.reportsInteraction
+      val entry = "KeliverModifier.${if (!ordered) "UnscopedElement" else "Element"}"
+      val paired = if (interactive) "Triple<$entry, List<ExtraAnimated>, ExtraInteraction?>" else "Pair<$entry, List<ExtraAnimated>>"
+      body.append("  val paired = ArrayList<$paired>()\n")
       body.append("  var animatedRefs: List<ExtraAnimated> = emptyList()\n")
+      if (interactive) body.append("  var clickSource: ExtraInteraction? = null\n")
       body.append("  for (e in elements) {\n")
-      body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n    } else {\n")
-      body.append("      paired += e to animatedRefs\n      animatedRefs = emptyList()\n    }\n  }\n")
-      body.append("  for ((e, pending) in paired) {\n")
+      body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n")
+      // Target 0 only: a report for a part of a widget (1, 2) is never the next element's source, nor an element of its own.
+      if (interactive) body.append("    } else if (e is ExtraInteraction) {\n      if (e.target == 0) clickSource = e\n")
+      body.append("    } else {\n")
+      if (interactive) {
+        body.append("      paired += Triple(e, animatedRefs, clickSource)\n      animatedRefs = emptyList()\n      clickSource = null\n    }\n  }\n")
+      } else {
+        body.append("      paired += e to animatedRefs\n      animatedRefs = emptyList()\n    }\n  }\n")
+      }
+      body.append(if (interactive) "  for ((e, pending, source) in paired) {\n" else "  for ((e, pending) in paired) {\n")
       // A movable group per element, keyed by the element's kind: the host's animation state follows
       // the element, not its position, so a modifier inserted ahead of an animated one mid-animation
       // does not reset it (SameSourceTest.aModifierInsertedAheadOfAnAnimatedOne…). It is NOT keyed by
       // the references: one that changes id on the same parameter, or is absent for a pass (a child
       // recomposing alone), keeps the animation (#380's review, H1 and H2). Equal kinds match in order.
-      body.append("    m = androidx.compose.runtime.key(e::class) {\n      when (e) {\n")
+      body.append("    m = androidx.compose.runtime.key(e::class) {\n")
+      if (interactive) body.append("      val interaction = source?.let { rememberReportedSource(it, owner) }\n")
+      body.append("      when (e) {\n")
     } else {
       body.append("  for (e in elements) {\n    m = when (e) {\n")
     }
@@ -1338,11 +1427,13 @@ class Emitter(
       body.append("$caseIndent}\n")
     }
     // Hand-written modifiers other than `ExtraAnimated` (paired above) have hand-written renderers:
-    // `Modifier.applyExtra<Name>(element, owner)`, next to the extras' widgets.
-    for (e in config.extraModifiers.filter { it != "Animated" }) {
+    // `Modifier.applyExtra<Name>(element, owner)`, next to the extras' widgets; the gestures also take the host's source (§46b).
+    for (e in config.extraModifiers.filter { it != "Animated" && it != "Interaction" }) {
       imports += "$schemaPkg.modifier.Extra$e"
-      body.append("${caseIndent}is Extra$e -> m.applyExtra$e(e, owner)\n")
+      val source = if (TypeMap.reportsInteraction && e in setOf("Draggable", "AnchoredDraggable", "Scrollable")) ", interaction" else ""
+      body.append("${caseIndent}is Extra$e -> m.applyExtra$e(e, owner$source)\n")
     }
+    if (TypeMap.reportsInteraction) imports += "$schemaPkg.modifier.ExtraInteraction"
     if (anyAnimated) body.append("${caseIndent}else -> m\n      }\n    }\n") else body.append("      else -> m\n    }\n")
     body.append("  }\n  return m\n}\n\n")
     body.append("/** Applies a child's scoped modifiers with its parent's real scope as receiver (§9). */\n")
@@ -1585,6 +1676,8 @@ class Emitter(
       in TypeMap.callRecord -> "replayAs<${t.fq}>()"
       // MS4-17c (§30): a closed float range, rebuilt from its bounds.
       TypeMap.FLOAT_RANGE -> "toRange()"
+      // Design §46b: "" is no indication, else the theme's or the guest's `ripple(…)` (core composeui's `toIndication`).
+      TypeMap.INDICATION -> "toIndication()"
       else -> "toCompose()"
     }
   }
@@ -1634,6 +1727,9 @@ class Emitter(
           if (t.fq in TypeMap.callRecord) {
             // MS4-17h (§40): a record this host cannot make (a newer guest's) leaves the modifier off, reported once (`replayAs`).
             locals += "val $n = e.$n.replayAs<${t.fq}>() ?: return@run $receiver"
+          } else if (TypeMap.modifierNullableNull(d, c.param)) {
+            // Design §46: the flag says Compose's null.
+            locals += "val $n = if (e.${n}IsDefault) null else e.$n$conv"
           } else if (c.defaultCase == DefaultCase.EXPRESSION) {
             imports += expressionImports(c.param.defaultText!!, d, mirror = false)
             locals += if (TypeMap.modifierExplicitNull(d, c.param)) {
@@ -1649,6 +1745,24 @@ class Emitter(
           }
           args += "$n = $n"
         }
+        // Design §46: Compose's parameter, which the guest accepted and the host answers with its own (`interactionSource`, no `indication`).
+        ParamKind.CONST -> args += if (t.fq == TypeMap.INTERACTION_SOURCE && TypeMap.reportsInteraction) {
+          // The host's own source when the guest passed one on (`interaction`, applyGenerated), else Compose's default.
+          "$n = interaction"
+        } else {
+          "$n = ${TypeMap.hostConstants.getValue("${d.spec}#$n")}"
+        }
+        // Design §46: one of several events (`combinedClickable`): a handle each, and an optional one is null when its flag says so.
+        ParamKind.EVENT if mod.params.count { it.kind == ParamKind.EVENT } > 1 -> {
+          locals += "val handle_$n = e.$n"
+          val send = "{ owner?.modifierEventSink?.invoke(handle_$n) }"
+          val lambda = if (revealsClicks && d.kind == DeclKind.MODIFIER && d.name == "combinedClickable" && n == "onClick") {
+            "{ reveal.click { owner?.modifierEventSink?.invoke(handle_$n) } }"
+          } else {
+            send
+          }
+          args += if (t.nullable) "$n = if (e.${n}IsDefault) null else ($lambda)" else "$n = $lambda"
+        }
         ParamKind.EVENT -> {
           locals += "val handle = e.$n"
           val arg = t.functionParams.singleOrNull()
@@ -1658,6 +1772,7 @@ class Emitter(
             locals += "val report = rememberHostWords(owner)"
             "$n = { a -> report.send(handle, HostWords.of(a)) }"
           } else if (revealsClicks && d.kind == DeclKind.MODIFIER && d.name == "clickable" && n == "onClick") {
+            // (`combinedClickable`'s onClick is the same mark: it has several events, so it takes the branch above.)
             // NF5 B4c: the one lambda Compose calls for a real click of this row; `reveal` is the chain's mark, or null (then plain).
             "$n = { reveal.click { owner?.modifierEventSink?.invoke(handle) } }"
           } else {
@@ -2120,6 +2235,8 @@ class Emitter(
             args += "$n = $n"
           }
           ParamKind.EVENT -> args += "$n = a.action${c.param.type.functionParams.size}(\"$n\")"
+          // Design §46: the no-ripple overload requires its `interactionSource` (the canvas has none).
+          ParamKind.CONST if mod.params.any { it.param.type.fq == TypeMap.INDICATION } -> args += "$n = null"
           else -> {}
         }
       }
@@ -2171,6 +2288,9 @@ class Emitter(
     val t = c.param.type
     val n = c.param.name
     val default = c.param.defaultText
+    // Design §46: the canvas draws an element with an `indication` parameter without a ripple: `indication = null` is what a document
+    // can say (a `ripple(…)` is code).
+    if (t.fq == TypeMap.INDICATION) return "null"
     // A host-state handle that travels as its wire value (`LazyListState`) is never a document
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.

@@ -18,6 +18,8 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.ScrollState as HostScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState as HostLazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState as HostLazyGridState
+import androidx.compose.foundation.pager.PagerState as HostPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +32,17 @@ import androidx.compose.ui.test.runComposeUiTest
 import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.height
+import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.lazy.LazyListState
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyGridState
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.grid.rememberLazyGridState
 import dev.keliver.compose.foundation.lazy.rememberLazyListState
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.PagerState
+import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
 import dev.keliver.compose.material3.Text as GuestText
@@ -144,4 +154,54 @@ class EntryHoistedListTest {
   @Test fun aScrollStateHoistedAboveALoadingScreenOpensTheNextItemAtTheTop() = columnVisits(always = false)
 
   @Test fun aColumnThatIsAlwaysShownOpensTheNextItemAtTheTop() = columnVisits(always = true)
+
+  /** A product's photos: item 8's open at the first one, not at the photo item 7 was left at. */
+  private fun photoVisits(always: Boolean) {
+    lateinit var state: PagerState
+    visits(
+      { route ->
+        val photos = rememberPagerState { 6 }
+        state = photos
+        if (!always && route?.id !in loaded) {
+          GuestText("loading")
+        } else {
+          HorizontalPager(photos, GuestModifier.width(200.guestDp).height(200.guestDp)) { GuestText("row $it of ${route?.id}") }
+        }
+      },
+      { state.remote.id },
+    ) { step, scrolled ->
+      // 370 pixels of pages of 200: nearest to page 2.
+      assertEquals(if (scrolled) 2 else 0, state.currentPage, "$step: the guest's reading")
+      if (!step.endsWith("loading")) assertEquals(if (scrolled) 2 else 0, (reals[state.remote.id] as HostPagerState).currentPage, "$step: the host's page")
+    }
+  }
+
+  @Test fun aPhotoPagerHoistedAboveALoadingScreenOpensTheNextProductAtItsFirstPhoto() = photoVisits(always = false)
+
+  @Test fun aPhotoPagerThatIsAlwaysShownOpensTheNextProductAtItsFirstPhoto() = photoVisits(always = true)
+
+  @Test fun aGridStateHoistedAboveALoadingScreenOpensTheNextItemAtTheTop() {
+    lateinit var state: LazyGridState
+    visits(
+      { route ->
+        val grid = rememberLazyGridState()
+        state = grid
+        if (route?.id !in loaded) {
+          GuestText("loading")
+        } else {
+          LazyVerticalGrid(GridCells.Fixed(2), GuestModifier.height(200.guestDp), state = grid) {
+            items(100) { GuestText("row $it of ${route?.id}", GuestModifier.height(50.guestDp)) }
+          }
+        }
+      },
+      { state.remote.id },
+    ) { step, scrolled ->
+      val expected = if (scrolled) 14 to 20 else 0 to 0
+      assertEquals(expected, state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset, "$step: the guest's reading")
+      if (!step.endsWith("loading")) {
+        val real = reals[state.remote.id] as HostLazyGridState
+        assertEquals(expected, real.firstVisibleItemIndex to real.firstVisibleItemScrollOffset, "$step: the host's position")
+      }
+    }
+  }
 }

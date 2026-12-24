@@ -26,9 +26,9 @@ import dev.keliver.compose.core.modifier.ExtraRevealsPrepared
  *
  * The decision is made at the one place that knows the click happened: the lambda the generated renderer hands Compose as the
  * row's click, which Compose's own gesture detection calls only for a real click (never for a press a scroll cancelled, a
- * long press, a disabled row, a second finger on another row or a tap on a child). The generated renderer wraps exactly two of
- * its lambdas, the `clickable` modifier's `onClick` and a widget's own `onClick` event, in [RevealClick.click] and only for a
- * widget whose chain carries `Modifier.revealsPrepared`: for every other widget the lambda is the one it always was.
+ * long press, a disabled row, a second finger on another row or a tap on a child). The generated renderer wraps three kinds of
+ * lambda, the `clickable` and `combinedClickable` modifiers' `onClick` (not a long press or a double click) and a widget's own
+ * `onClick` event, in [RevealClick.click] and only for a widget whose chain carries `Modifier.revealsPrepared`: for every other widget the lambda is the one it always was.
  */
 
 /** The container a click may reveal in (the nearest enclosing retained container), or null outside one. */

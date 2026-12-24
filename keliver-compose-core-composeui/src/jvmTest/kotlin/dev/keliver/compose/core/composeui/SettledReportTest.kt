@@ -29,7 +29,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** §45.8: a field nobody reads (a list's `layoutInfo`) is encoded when the state is still, not on every frame it moves. */
+/** §45.9: a field nobody reads (a list's `layoutInfo`) is encoded when the state is still, not on every frame it moves. */
 class SettledReportTest {
   @Test fun aFieldNobodyReadsIsEncodedOnceStill() = runComposeUiTest {
     var position by mutableIntStateOf(0)

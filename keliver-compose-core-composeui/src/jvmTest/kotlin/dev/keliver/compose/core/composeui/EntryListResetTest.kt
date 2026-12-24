@@ -104,7 +104,7 @@ class EntryListResetTest {
     assertEquals(0, list.state!!.firstVisibleItemScrollOffset)
   }
 
-  /** §45.8: a hoisted state that came back within a visit (a loading spinner gone) starts where it was, in that visit alone. */
+  /** §45.9: a hoisted state that came back within a visit (a loading spinner gone) starts where it was, in that visit alone. */
   @Test
   fun aStateThatCameBackStartsWhereItWasButTheNextVisitStartsAtTheTop() = runComposeUiTest {
     val host = DrawHost()

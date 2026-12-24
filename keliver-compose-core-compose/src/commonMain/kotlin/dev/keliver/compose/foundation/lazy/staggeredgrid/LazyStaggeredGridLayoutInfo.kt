@@ -31,7 +31,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Compose's `LazyStaggeredGridItemInfo` (§45.8), as of the host's last report; [key] is the guest's own, [contentType] is null. */
+/** Compose's `LazyStaggeredGridItemInfo` (§45.9), as of the host's last report; [key] is the guest's own, [contentType] is null. */
 @Immutable
 public sealed interface LazyStaggeredGridItemInfo {
   public val offset: IntOffset
@@ -42,7 +42,7 @@ public sealed interface LazyStaggeredGridItemInfo {
   public val contentType: Any? get() = null
 }
 
-/** Compose's `LazyStaggeredGridLayoutInfo` (§45.8), as of the host's last report; empty before it. */
+/** Compose's `LazyStaggeredGridLayoutInfo` (§45.9), as of the host's last report; empty before it. */
 @Immutable
 public sealed interface LazyStaggeredGridLayoutInfo {
   public val visibleItemsInfo: List<LazyStaggeredGridItemInfo>

@@ -56,14 +56,17 @@ public object HandWrittenRemoteTypes {
   /** MS4-47 slice 3: `androidx.compose.foundation.gestures.AnchoredDraggableState` (its wire rides `Modifier.anchoredDraggable`). */
   public const val AnchoredDraggableState: Int = 1005
 
-  /** §45.8: the fields a guest composition reads of a `LazyListState` (the wire's `"r"`; its commands stay on the list's own wire). */
-  public const val LazyListState: Int = 1006
+  /** The platform locals (design §45.8): a guest composition's keyboard, link, clipboard and haptic commands, one object (keliver-compose-core-compose's `PlatformCommandsProxy`). */
+  public const val PlatformCommands: Int = 1006
 
-  /** §45.8: `androidx.compose.foundation.ScrollState` (its wire rides the scroll modifier's `state`). */
-  public const val ScrollState: Int = 1007
+  /** §45.9: the fields a guest composition reads of a `LazyListState` and its commands (the list's wire's `"r"`). */
+  public const val LazyListState: Int = 1007
+
+  /** §45.9: `androidx.compose.foundation.ScrollState` (its wire rides the `scrollStateReport` element's `state`). */
+  public const val ScrollState: Int = 1008
 }
 
-/** §45.8: the observed fields of a `LazyListState`, by tag (the host's `LazyListStateRemote` reads the same numbers). */
+/** §45.9: the observed fields of a `LazyListState`, by tag (the host's `LazyListStateRemote` reads the same numbers). */
 @Suppress("ktlint:standard:property-naming")
 @dev.keliver.compose.wire.KeliverGeneratedApi
 public object LazyListStateMembers {

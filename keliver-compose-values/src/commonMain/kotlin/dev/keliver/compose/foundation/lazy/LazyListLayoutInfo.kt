@@ -30,7 +30,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
- * Compose's `LazyListItemInfo` (docs/COMPOSE_GENERATOR_DESIGN.md §45.8): an item the host's list laid out, as of the host's last
+ * Compose's `LazyListItemInfo` (docs/COMPOSE_GENERATOR_DESIGN.md §45.9): an item the host's list laid out, as of the host's last
  * report of [LazyListState.layoutInfo]. [key] is the guest's own key for the item (the `key` it passed to `item`/`items`, or the
  * index); [contentType] is not reported (null).
  */
@@ -44,7 +44,7 @@ public sealed interface LazyListItemInfo {
 }
 
 /**
- * Compose's `LazyListLayoutInfo` (§45.8): the host's layout as of the host's last report. It is the host's real layout info at the
+ * Compose's `LazyListLayoutInfo` (§45.9): the host's layout as of the host's last report. It is the host's real layout info at the
  * frame the host reported it, so after a scroll has settled every value equals Compose's; during a scroll it is at most one frame
  * old, and reported only while a composition reads [LazyListState.layoutInfo].
  */

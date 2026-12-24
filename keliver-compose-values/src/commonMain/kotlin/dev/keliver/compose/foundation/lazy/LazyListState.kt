@@ -37,6 +37,11 @@ import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -61,7 +66,7 @@ import kotlinx.serialization.json.put
  *   (before the list is composed, a command in its `state` property); the host runs them on the real state. The first two return
  *   when the host's scroll has, and a finger cancels the caller, as in Compose.
  * - **Host to guest:** [firstVisibleItemIndex], [firstVisibleItemScrollOffset], [canScrollBackward], [canScrollForward],
- *   [isScrollInProgress], [lastScrolledForward], [lastScrolledBackward] and [layoutInfo] are remote fields (§45.8). Index and offset come in one message, a consistent pair.
+ *   [isScrollInProgress], [lastScrolledForward], [lastScrolledBackward] and [layoutInfo] are remote fields (§45.9). Index and offset come in one message, a consistent pair.
  *   The host always sends the values when a scroll ends (and after the first layout and any other change) and every 300 ms while one
  *   runs, so a first read in an event handler or an effect sees the settled values, or values at most that old during a scroll. A field a composition (or `derivedStateOf`, `snapshotFlow`) reads is
  *   observed from its first read **for the state's whole life** and reported each frame it changes (at most once a frame, never
@@ -98,7 +103,7 @@ public class LazyListState(
   private val stateId: Int = Random.nextInt().let { if (it == 0) 1 else it }
 
   /**
-   * The host's real state's field reports (§45.8). The host always reports the values once the list has been still (the restorable
+   * The host's real state's field reports (§45.9). The host always reports the values once the list has been still (the restorable
    * fields, the first time too); a field a composition reads is observed from its first read, for the state's life, and reported each
    * frame it changes. Every list is named "ll": nothing on the host looks a list up by name (it has no per-frame members), and
    * the wire of a list stays the same from one run to the next (the editor canvas compares it with the compiled screen's).
@@ -290,7 +295,7 @@ public class LazyListState(
     }
   }
 
-  /** As Compose's: returns when the host's list has scrolled; a finger cancels the caller. */
+  /** As Compose's: returns when the host's list has scrolled (before a list shows this state: once one does and has); a finger cancels the caller. */
   public suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
     scroll(index, scrollOffset, animated = false)
   }
@@ -316,16 +321,48 @@ public class LazyListState(
   }
 
   private suspend fun scroll(index: Int, scrollOffset: Int, animated: Boolean) {
-    // Not bound: nothing composes the list yet (or this group's host has no list objects), so the command travels in the wire.
+    require(index >= 0) { "Index should be non-negative ($index)" }
+    var asked: ScrollCommand? = null
+    if (!remote.isBound && !shown && !firstViewport.isCompleted) {
+      // No list has shown this state: the call waits for the first one, as Compose's. A jump travels with that list, so it opens at
+      // the item (Compose's opens at its start and jumps); an animated scroll starts once the list is there.
+      if (!animated) {
+        move(index, scrollOffset, animated = false, onObject = false)
+        asked = command
+      }
+      awaitList(asked)
+    }
+    // Not bound: nothing composes the list now (or this group's host has no list objects), so the command travels in the wire.
     val onObject = remote.isBound
-    move(index, scrollOffset, animated, onObject)
+    if (asked == null) move(index, scrollOffset, animated, onObject)
     if (onObject) {
+      // A jump that opened the list is asked again: it moves nothing, and its answer brings the values the caller reads next.
       val member = if (animated) LazyListStateMembers.AnimateScrollToItem else LazyListStateMembers.ScrollToItem
       remote.call(member, scrollArgs(index, scrollOffset))
-    } else {
-      // Compose's waits for the first list; a state that a list has shown moves at once.
+    } else if (asked == null) {
+      // A state that a list has shown moves at once, as Compose's.
       if (shown) movedUnshown(index, scrollOffset)
       withFrameNanos { }
+    }
+  }
+
+  /** The host's first viewport of this state: what a list of a group without remote objects says instead of binding [remote]. */
+  private val firstViewport = CompletableDeferred<Unit>()
+
+  /** Returns once a list shows this state. A caller cancelled before that takes the command it [asked] for back, as Compose's scroll never ran. */
+  private suspend fun awaitList(asked: ScrollCommand?) {
+    try {
+      coroutineScope {
+        val bound = launch { remote.awaitBound() }
+        select {
+          bound.onJoin { }
+          firstViewport.onAwait { }
+        }
+        bound.cancel()
+      }
+    } catch (e: CancellationException) {
+      if (asked != null && command === asked && !remote.isBound) command = null
+      throw e
     }
   }
 
@@ -338,6 +375,7 @@ public class LazyListState(
     windowIndex = firstIndex
     lastVisibleItemIndex = lastIndex
     ranCommand = command?.id ?: 0
+    firstViewport.complete(Unit)
     if (firstOffset < 0) return
     realIndex = firstIndex
     realOffset = firstOffset
@@ -387,7 +425,7 @@ public class ScrollCommand(public val id: Int, public val index: Int, public val
 
 /**
  * The wire value of a [LazyListState]: where the host's state starts, and the latest command.
- * Wire: `{"i":0,"o":0}`, with `"c":[id,index,offset,animated]` once the guest has scrolled, and (§45.8) `"r"`, the
+ * Wire: `{"i":0,"o":0}`, with `"c":[id,index,offset,animated]` once the guest has scrolled, and (§45.9) `"r"`, the
  * [RemoteObjectWire] of the fields a composition reads, once it reads one (absent from every older bundle: a host reads it as no fields).
  * `"p":[turn,index,offset]` when the state was shown before or takes turns with another ([turn] tells the host that the list got
  * another state, which starts at [startIndex], [startOffset]); absent, it is turn 0 at the initial position.

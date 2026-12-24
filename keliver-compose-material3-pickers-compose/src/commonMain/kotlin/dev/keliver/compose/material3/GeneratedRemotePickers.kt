@@ -81,8 +81,9 @@ public class DatePickerState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberDatePickerState(initialSelectedDateMillis: kotlin.Long? = null): DatePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 1, "DatePickerState", listOf(1)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialSelectedDateMillis", peek(1) ?: if (initialSelectedDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedDateMillis))
@@ -163,8 +164,9 @@ public class DateRangePickerState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberDateRangePickerState(initialSelectedStartDateMillis: kotlin.Long? = null, initialSelectedEndDateMillis: kotlin.Long? = null): DateRangePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 2, "DateRangePickerState", listOf(1, 2)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialSelectedStartDateMillis", peek(1) ?: if (initialSelectedStartDateMillis == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(initialSelectedStartDateMillis))
@@ -245,8 +247,9 @@ public class TimePickerState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberTimePickerState(initialHour: kotlin.Int = 0, initialMinute: kotlin.Int = 0): TimePickerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 3, "TimePickerState", listOf(3, 1)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialHour", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialHour))

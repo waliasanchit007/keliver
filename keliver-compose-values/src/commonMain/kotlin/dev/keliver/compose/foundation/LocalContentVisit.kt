@@ -24,7 +24,8 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
  * composed once and opened for one item after another. It changes when the entry is put away, before the next item is known, so
  * nothing extra runs when the next one opens. Null anywhere else (one composition, one screen, as in Compose).
  *
- * `rememberLazyListState` and `rememberScrollState` make a new state when it changes: in Compose the next item's screen is a new
+ * `rememberLazyListState`, `rememberScrollState` and the generated factories (`rememberPagerState`, `rememberLazyGridState`,
+ * `rememberDrawerState`, …) make a new state when it changes: in Compose the next item's screen is a new
  * composition whose list starts at the top, wherever the state is hoisted.
  */
 @KeliverGeneratedApi

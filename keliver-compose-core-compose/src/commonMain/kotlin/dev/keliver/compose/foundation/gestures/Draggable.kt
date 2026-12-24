@@ -23,6 +23,7 @@ import dev.keliver.compose.core.compose.ExtraDraggableImpl
 import dev.keliver.compose.foundation.MutatePriority
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
 import dev.keliver.compose.internal.ModifierWordsEventElement
+import dev.keliver.compose.internal.interactionReport
 import dev.keliver.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -89,7 +90,7 @@ private fun IntArray.float(at: Int): Float = Float.fromBits((this[at] shl 16) or
  * Compose's `Modifier.draggable` (the overload with `startDragImmediately: Boolean`). [state] gets each delta; [onDragStarted]
  * and [onDragStopped] are called when the drag starts (with its start position) and ends (with its release velocity), and
  * run in the guest as coroutines of the composition (undispatched; cancelled when the modifier leaves). A callback left at its default is not asked for: the host sends
- * only the reports that are wanted.
+ * only the reports that are wanted. [interactionSource] is told the host's drag (`collectIsDraggedAsState`, design §46b).
  */
 public fun Modifier.draggable(
   state: DraggableState,
@@ -100,7 +101,7 @@ public fun Modifier.draggable(
   onDragStarted: suspend CoroutineScope.(startedPosition: Offset) -> Unit = NoDragStarted,
   onDragStopped: suspend CoroutineScope.(velocity: Float) -> Unit = NoDragStopped,
   reverseDirection: Boolean = false,
-): Modifier = then(
+): Modifier = then(interactionReport(interactionSource)).then(
   ModifierWordsEventElement(
     feature = null,
     what = "Modifier.draggable",

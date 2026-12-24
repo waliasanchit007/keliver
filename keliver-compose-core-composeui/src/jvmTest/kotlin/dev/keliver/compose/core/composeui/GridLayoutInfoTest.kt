@@ -44,7 +44,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 
 /**
- * §45.8: a grid's `layoutInfo` as a screen reads it equals Compose's once a scroll has settled, the guest's proxy and the generated
+ * §45.9: a grid's `layoutInfo` as a screen reads it equals Compose's once a scroll has settled, the guest's proxy and the generated
  * host registry both real, both crossing as JSON text. Time is never read: the script is frames.
  */
 class GridLayoutInfoTest {
