@@ -109,7 +109,7 @@ public fun CachedFrameContent(
   hostProtocolFactory: HostProtocol.Factory,
   guestVersion: RedwoodVersion,
   modifier: Modifier = Modifier,
-  json: Json = Json.Default,
+  json: Json = Json { ignoreUnknownKeys = true },
   handOff: FrameHandOff? = null,
   loadingLabel: String = "Loading",
   indicator: @Composable () -> Unit = { FrameIndicator() },

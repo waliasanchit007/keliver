@@ -201,7 +201,7 @@ private typealias Curve = (Long) -> Triple<FloatArray, FloatArray, Boolean>
 private fun curveOf(spec: AnimationSpec<*>, from: AnimationVector, to: AnimationVector, v0: AnimationVector, threshold: Float): Curve {
   val n = from.size
   return when (spec) {
-    // In nanoseconds, as Compose's own: whole milliseconds are up to one behind it (0.3 of 100 at 300 ms).
+    // In nanoseconds, as Compose's tween and snap; its spring's position is in whole milliseconds.
     is TweenSpec<*> -> { play ->
       val delayNanos = spec.delay * 1_000_000L
       val durationNanos = spec.durationMillis * 1_000_000L
@@ -216,7 +216,7 @@ private fun curveOf(spec: AnimationSpec<*>, from: AnimationVector, to: Animation
       Triple(FloatArray(n) { if (done) to[it] else from[it] }, FloatArray(n), done)
     }
     is SpringSpec<*> -> { play ->
-      val seconds = play / 1_000_000_000.0
+      val seconds = (play / 1_000_000L) / 1_000.0
       val values = FloatArray(n)
       val velocities = FloatArray(n)
       var settled = true

@@ -122,15 +122,15 @@ class InventoryItemScreenTest {
     val g = KindGuest(this, ItemKind, inventoryFixtures(), KindCallLog())
     try {
       g.prepare()
-      val shell = g.tree.kindStrings(false)
+      val shell = g.tree.kindStrings()
       assertTrue("Loading…" in shell, "$shell")
       assertTrue(names.none { it in shell } && "No item selected" !in shell, "the shell holds no item's data: $shell")
       g.bind(Route.Item("milk-oat"))
-      val bound = g.tree.kindStrings(true)
+      val bound = g.tree.kindStrings()
       assertTrue("Oat milk 1L" in bound && "On hand: 24" in bound && "Loading…" !in bound, "$bound")
       g.pop()
       g.runFor(30, 100)
-      val parked = g.tree.kindStrings(false)
+      val parked = g.tree.kindStrings()
       assertTrue("Loading…" in parked && names.none { it in parked }, "after the park: $parked")
     } finally {
       g.close()
@@ -146,7 +146,7 @@ class InventoryItemScreenTest {
       g.pop()
       g.runFor(30, 100)
       g.bind(Route.Item("milk-oat"))
-      val bound = g.tree.kindStrings(true)
+      val bound = g.tree.kindStrings()
       assertTrue("Oat milk 1L" in bound && "Espresso beans, dark roast 1kg" !in bound, "$bound")
     } finally {
       g.close()

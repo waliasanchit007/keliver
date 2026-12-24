@@ -123,7 +123,7 @@ public object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = (wire.init["initialSelectedDateMillis"] as? JsonPrimitive)?.longOrNull
+            initialSelectedDateMillis = ((wire.init["initialSelectedDateMillis"] as? JsonPrimitive)?.longOrNull)?.takeIf { it in -2208988800000L..4133980799999L }
       )
       RemoteHost(wire, state, DatePickerStateRemote, report)
       state
@@ -137,8 +137,8 @@ public object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberDateRangePickerState(
-            initialSelectedStartDateMillis = (wire.init["initialSelectedStartDateMillis"] as? JsonPrimitive)?.longOrNull,
-            initialSelectedEndDateMillis = (wire.init["initialSelectedEndDateMillis"] as? JsonPrimitive)?.longOrNull
+            initialSelectedStartDateMillis = ((wire.init["initialSelectedStartDateMillis"] as? JsonPrimitive)?.longOrNull)?.takeIf { it in -2208988800000L..4133980799999L },
+            initialSelectedEndDateMillis = ((wire.init["initialSelectedEndDateMillis"] as? JsonPrimitive)?.longOrNull)?.takeIf { it in -2208988800000L..4133980799999L }
       )
       RemoteHost(wire, state, DateRangePickerStateRemote, report)
       state
@@ -152,8 +152,8 @@ public object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberTimePickerState(
-            initialHour = (wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialMinute = (wire.init["initialMinute"] as? JsonPrimitive)?.intOrNull ?: 0
+            initialHour = ((wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 23),
+            initialMinute = ((wire.init["initialMinute"] as? JsonPrimitive)?.intOrNull ?: 0).coerceIn(0, 59)
       )
       RemoteHost(wire, state, TimePickerStateRemote, report)
       state

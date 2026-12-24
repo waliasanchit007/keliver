@@ -89,4 +89,4 @@ public inline fun <reified T> defaultsArg(value: T): JsonElement = WireJson.enco
 public inline fun <reified T> DefaultsCall.arg(tag: Int): T? = args[tag]?.let { WireJson.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), it) }
 
 @PublishedApi
-internal val WireJson: kotlinx.serialization.json.Json = kotlinx.serialization.json.Json
+internal val WireJson: kotlinx.serialization.json.Json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
