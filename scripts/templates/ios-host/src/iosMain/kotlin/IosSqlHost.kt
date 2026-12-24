@@ -68,26 +68,37 @@ internal const val NOT_BACKED_UP = "keliver-not-backed-up"
  * journals beside the database as it runs), or, when the app chose [backUp], in [directory] itself.
  * When it is in the other place (an earlier version of the app put it there, or the app changed the
  * setting) it is moved, its journals first, so an interrupted move is finished at the next start; one
- * that cannot be moved is used where it is, and said so: the guest's data is never left behind. The
- * Android host's twin is GuestDatabase.kt.
+ * that cannot be moved is used where it is, and said so: the guest's data is never left behind. When
+ * both places have one, the one for this setting is used and the other is kept as it is (it may hold
+ * what the first lacks), which [log] says at each start. The Android host's twin is GuestDatabase.kt.
  */
-internal fun guestDatabasePath(directory: String, fileName: String, backUp: Boolean): String {
+internal fun guestDatabasePath(
+  directory: String,
+  fileName: String,
+  backUp: Boolean,
+  log: (String) -> Unit = { consoleLine("KeliverHost: $it") },
+): String {
   val files = NSFileManager.defaultManager
   val excluded = "$directory/$NOT_BACKED_UP"
   files.createDirectoryAtPath(if (backUp) directory else excluded, withIntermediateDirectories = true, attributes = null, error = null)
   if (!backUp && !NSURL.fileURLWithPath(excluded, isDirectory = true).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)) {
-    consoleLine("KeliverHost: the guest's database could not be excluded from backups")
+    log("the guest's database could not be excluded from backups")
   }
   val here = if (backUp) "$directory/$fileName" else "$excluded/$fileName"
   val other = if (backUp) "$excluded/$fileName" else "$directory/$fileName"
-  if (files.fileExistsAtPath(here) || !files.fileExistsAtPath(other)) return here
+  if (!files.fileExistsAtPath(other)) return here
+  if (files.fileExistsAtPath(here)) {
+    val (used, kept) = if (backUp) "" to "/$NOT_BACKED_UP" else "/$NOT_BACKED_UP" to ""
+    log("two databases of the guest: the one in Application Support$used is used; the other, in Application Support$kept, is kept and not read")
+    return here
+  }
   val moved = ArrayList<String>()
   // The database last: until it has moved, the next start finds it in the other place and goes on.
   for (suffix in listOf("-journal", "-wal", "-shm", "")) {
     if (!files.fileExistsAtPath(other + suffix)) continue
     if (!files.moveItemAtPath(other + suffix, toPath = here + suffix, error = null)) {
       moved.forEach { files.moveItemAtPath(here + it, toPath = other + it, error = null) }
-      consoleLine("KeliverHost: the guest's database could not be moved: it stays where it was")
+      log("the guest's database could not be moved: it stays where it was")
       return other
     }
     moved += suffix

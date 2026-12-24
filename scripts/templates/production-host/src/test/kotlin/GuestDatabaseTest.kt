@@ -60,8 +60,20 @@ class GuestDatabaseTest {
   @Test fun aDatabaseThatIsThereIsNeverReplaced() {
     notBackedUp.with("in use")
     backedUp.with("older")
-    assertEquals(notBackedUp, guestDatabaseFile(notBackedUp, backedUp, backUp = false))
+    val said = mutableListOf<String>()
+    assertEquals(notBackedUp, guestDatabaseFile(notBackedUp, backedUp, backUp = false) { said += it })
     assertEquals("in use" to "older", notBackedUp.readText() to backedUp.readText())
+    // Said once, with both places: the older one may hold what someone misses.
+    val line = said.single()
+    assertTrue(line, "in ${notBackedUp.parent} is used" in line && "in ${backedUp.parent}, is kept" in line)
+  }
+
+  @Test fun oneDatabaseSaysNothing() {
+    val said = mutableListOf<String>()
+    guestDatabaseFile(notBackedUp, backedUp, backUp = false) { said += it }
+    notBackedUp.with("db")
+    guestDatabaseFile(notBackedUp, backedUp, backUp = false) { said += it }
+    assertEquals(emptyList<String>(), said)
   }
 
   @Test fun aDatabaseThatCannotMoveIsUsedWhereItIs() {

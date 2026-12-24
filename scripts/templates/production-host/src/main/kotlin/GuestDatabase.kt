@@ -9,12 +9,18 @@ import java.io.File
  * (keliver.backupGuestDatabase=true: [backedUp], the ordinary databases directory). When the database
  * is in the other place (an earlier version of the app put it there, or the app changed the setting) it
  * is moved, its journals first, so an interrupted move is finished at the next start; one that cannot
- * be moved is used where it is, and [log] says so: the guest's data is never left behind.
+ * be moved is used where it is, and [log] says so: the guest's data is never left behind. When both
+ * places have one, the one for this setting is used and the other is kept as it is (it may hold what
+ * the first lacks), which [log] says once, at each start.
  */
 internal fun guestDatabaseFile(notBackedUp: File, backedUp: File, backUp: Boolean, log: (String) -> Unit = {}): File {
   val (here, other) = if (backUp) backedUp to notBackedUp else notBackedUp to backedUp
   here.parentFile?.mkdirs()
-  if (here.exists() || !other.exists()) return here
+  if (!other.exists()) return here
+  if (here.exists()) {
+    log("two databases of the guest: the one in ${here.parent} is used; the other, in ${other.parent}, is kept and not read")
+    return here
+  }
   val moved = ArrayList<Pair<File, File>>()
   // The database last: until it has moved, the next start finds it in the other place and goes on.
   for (suffix in listOf("-journal", "-wal", "-shm", "")) {

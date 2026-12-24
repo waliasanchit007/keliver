@@ -1918,6 +1918,8 @@ for byte):
   `keliver.backupGuestDatabase=true` (Android; your app's backup rules then decide)
   or `BACKUP_GUEST_DATABASE = true` (iOS). A database an earlier host kept in the
   other place, or one from before you changed the switch, is moved at the next start.
+  If both places have one, the host uses the one for the switch, keeps the other as it
+  is, and logs that once per start.
   The Android standalone host sets `allowBackup="false"`; a library can't, so if your
   app allows backups, also exclude the host's shared preferences (`keliver-host.xml`:
   the floor and the install id) with `dataExtractionRules` and

@@ -97,5 +97,19 @@ class IosSqlHostTest {
     IosSqlHost(directory = support, backUp = false).write("and more")
     assertEquals(listOf("in use", "and more"), IosSqlHost(directory = support, backUp = false).read().map { it.values.single() })
     assertTrue(files.fileExistsAtPath("$support/portal-app.db"))
+    // Said once, with both places: the older one may hold what someone misses.
+    val said = mutableListOf<String>()
+    assertEquals("$excluded/portal-app.db", guestDatabasePath(support, "portal-app.db", backUp = false) { said += it })
+    val line = said.single()
+    assertTrue("Application Support/$NOT_BACKED_UP is used" in line && "in Application Support, is kept" in line, line)
+  }
+
+  @Test
+  fun oneDatabaseSaysNothing() {
+    val said = mutableListOf<String>()
+    guestDatabasePath(support, "portal-app.db", backUp = false) { said += it }
+    IosSqlHost(directory = support, backUp = false).write("kept")
+    guestDatabasePath(support, "portal-app.db", backUp = false) { said += it }
+    assertEquals(emptyList<String>(), said)
   }
 }
