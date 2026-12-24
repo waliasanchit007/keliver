@@ -43,13 +43,13 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class EntryListResetTest {
   /** A guest list as the host builds it: the wire the guest sent (a fresh state, no command) through the real converter. */
-  private class ListWidget : Widget<@Composable (Modifier) -> Unit> {
+  private class ListWidget(private val wire: LazyListStateWire) : Widget<@Composable (Modifier) -> Unit> {
     override var modifier: KeliverModifier = KeliverModifier
     var state: LazyListState? = null
     var visitSeen: Int? = null
     override val value: @Composable (Modifier) -> Unit = { _ ->
       visitSeen = LocalEntryVisit.current
-      val s = LazyListStateWire(0, 0, null).toCompose()
+      val s = wire.toCompose()
       state = s
       LazyColumn(Modifier.size(200.dp, 100.dp), state = s) { items(50) { Text("Row $it", Modifier.height(40.dp)) } }
     }
@@ -61,12 +61,18 @@ class EntryListResetTest {
     },
   )
 
-  private fun DrawHost.listEntry(key: String, state: Int, epoch: Int, kind: String?): ListWidget {
+  private fun DrawHost.listEntry(
+    key: String,
+    state: Int,
+    epoch: Int,
+    kind: String?,
+    wire: LazyListStateWire = LazyListStateWire(0, 0, null),
+  ): ListWidget {
     addEntry(key, state, epoch)
     if (kind != null) entry(key).modifier = kindOf(kind)
     val root = ComposeUiExtraContentEpoch()
     root.epoch(epoch)
-    val list = ListWidget()
+    val list = ListWidget(wire)
     root.content.insert(0, list)
     entry(key).content.insert(0, root)
     return list
@@ -96,6 +102,21 @@ class EntryListResetTest {
     batch { host.move("detail", ENTRY_STATE_SHOWN, 4) } // the bind: item 8
     assertEquals(0, list.state!!.firstVisibleItemIndex, "item 8 opens at the top, not at item 7's position")
     assertEquals(0, list.state!!.firstVisibleItemScrollOffset)
+  }
+
+  /** §45.8: a hoisted state that came back within a visit (a loading spinner gone) starts where it was, in that visit alone. */
+  @Test
+  fun aStateThatCameBackStartsWhereItWasButTheNextVisitStartsAtTheTop() = runComposeUiTest {
+    val host = DrawHost()
+    val back = LazyListStateWire(0, 0, null, startIndex = 7, startOffset = 12)
+    val list = host.listEntry("detail", ENTRY_STATE_SHOWN, 2, "detail", back)
+    startHost(host, Modifier.size(200.dp, 100.dp))
+    waitForIdle()
+    assertEquals(7 to 12, list.state!!.let { it.firstVisibleItemIndex to it.firstVisibleItemScrollOffset })
+
+    batch { host.move("detail", ENTRY_STATE_PREPARED, 3) } // the park
+    batch { host.move("detail", ENTRY_STATE_SHOWN, 4) } // the bind: item 8
+    assertEquals(0 to 0, list.state!!.let { it.firstVisibleItemIndex to it.firstVisibleItemScrollOffset }, "item 8 opens at the top")
   }
 
   @Test

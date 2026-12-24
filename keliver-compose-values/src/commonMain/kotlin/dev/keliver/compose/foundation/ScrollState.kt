@@ -166,11 +166,11 @@ public object ScrollStateWords {
  * takes it shares that one state.
  *
  * - **Host to guest:** [value], [maxValue], [viewportSize], [canScrollForward], [canScrollBackward] and [isScrollInProgress] are
- *   remote fields. The host sends them when the state is first shown and each time it has been still for 300 ms, so a first read in
+ *   remote fields. The host sends them when the state is first shown and as soon as a scroll ends, so a first read in
  *   an event handler or an effect sees the last settled values. A field a composition (or `derivedStateOf`, `snapshotFlow`) reads
  *   is observed from its first read for the state's whole life and reported each frame it changes (never waited for by a scroll).
  *   So a value is at most one frame old during a scroll (plus the guest's queue) and equal to Compose's once it has settled. A first
- *   read of an unwatched field during a scroll answers the last settled value, up to the length of the scroll plus 300 ms old.
+ *   read of an unwatched field during a scroll answers the last settled value, up to the length of the scroll old.
  * - **Guest to host:** [scrollTo], [animateScrollTo] and the `scrollBy`, `animateScrollBy` extensions are host commands that
  *   return when the host's call returned.
  * - **Before the host's first report:** `value` is [initial], `maxValue` is `Int.MAX_VALUE` (as Compose's before its first layout).

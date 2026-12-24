@@ -20,6 +20,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import dev.keliver.compose.foundation.lazy.layoutInfoToJson
 import dev.keliver.compose.foundation.text.input.LazyListStateMembers
 import dev.keliver.compose.remote.RemoteObjectWire
@@ -93,7 +94,10 @@ internal fun ReportListFields(wire: RemoteObjectWire?, state: LazyListState, hos
   host.marksPredicted = wire != null
   if (wire != null && report != null && (wire.observed.isNotEmpty() || wire.restore.isNotEmpty())) {
     // The first settled report is sent too: an unscrolled list's `canScrollForward` and `layoutInfo` are not known to the guest.
-    RemoteHostReporting(wire, state, LazyListStateRemote, reportStart = true, report = report, compareBy = compareLayout(LazyListStateMembers.LayoutInfo))
+    // Another real state (the guest's next turn, the next visit) is read, and reported, from the start.
+    key(state) {
+      RemoteHostReporting(wire, state, LazyListStateRemote, reportStart = true, report = report, compareBy = compareLayout(LazyListStateMembers.LayoutInfo))
+    }
   }
 }
 

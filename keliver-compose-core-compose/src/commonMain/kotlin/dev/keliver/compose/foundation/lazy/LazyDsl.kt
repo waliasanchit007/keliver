@@ -188,7 +188,10 @@ public class LazyWindow internal constructor(
     state: LazyListState,
     site: Int = 0,
     viewports: MeasuredViewports = MeasuredViewports.Shared,
-  ) : this(state.windowIndex, { state.pendingScroll }, state::onHostViewport, site, viewports)
+  ) : this(state.startIndex, { state.pendingScroll }, state::onHostViewport, site, viewports) {
+    // A command that ran before this list showed the state is where the state was sent then, not where it is.
+    lastCommand = state.ranCommand
+  }
 
   private val strategy = ViewportSizedStrategy(
     preload,
@@ -423,7 +426,12 @@ internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any)
 @Composable
 public fun rememberLazyWindow(state: LazyListState, content: LazyListScope.() -> Unit): LazyWindow {
   val site = currentCompositeKeyHash
-  val window = remember(state) { LazyWindow(state, site).also { it.listState = state } }
+  // How many states this place has shown: the host makes a new real state for each turn (two hoisted states on one list).
+  val turns = remember { intArrayOf(0) }
+  val window = remember(state) {
+    state.shownAt(turns[0]++)
+    LazyWindow(state, site).also { it.listState = state }
+  }
   // The binding records the fields a composition reads (§45.8) and moves them to the wire; the host reports only those.
   state.remote.bind()
   window.update(content)

@@ -378,21 +378,25 @@ class ListScrollPositionsTest {
     lateinit var scope: CoroutineScope
     val run = host(guest) { scope = rememberCoroutineScope() }
     settle()
-    lateinit var job: Job
-    mainClock.autoAdvance = false
-    runOnIdle { job = scope.launch { run.real().hostAnimateScrollBy(425f) } }
-    var frames = 0
-    while (!job.isCompleted && frames++ < 200) mainClock.advanceTimeByFrame()
-    repeat(2) { mainClock.advanceTimeByFrame() }
-    val real = run.real()
-    assertEquals(8 to 25, real.firstVisibleItemIndex to real.firstVisibleItemScrollOffset)
-    assertEquals(8 to 25, guest.firstVisibleItemIndex to guest.firstVisibleItemScrollOffset)
-    assertEquals(true, guest.lastScrolledForward)
-    assertEquals(false, guest.isScrollInProgress)
+    fun scrollToTheStop(delta: Float) {
+      lateinit var job: Job
+      mainClock.autoAdvance = false
+      runOnIdle { job = scope.launch { run.real().hostAnimateScrollBy(delta) } }
+      var frames = 0
+      while (!job.isCompleted && frames++ < 200) mainClock.advanceTimeByFrame()
+      repeat(2) { mainClock.advanceTimeByFrame() }
+      mainClock.autoAdvance = true
+    }
+    scrollToTheStop(425f)
     val atStop = run.reports()
-    mainClock.autoAdvance = true
     settle()
     assertEquals(atStop, run.reports(), "the settle after it has nothing new to say")
+    scrollToTheStop(110f)
+    val real = run.real()
+    assertEquals(10 to 35, real.firstVisibleItemIndex to real.firstVisibleItemScrollOffset)
+    assertEquals(10 to 35, guest.firstVisibleItemIndex to guest.firstVisibleItemScrollOffset)
+    assertEquals(true, guest.lastScrolledForward)
+    assertEquals(false, guest.isScrollInProgress)
   }
 
   @Test fun scrollByOnAListThatNothingShowsYetWaits() = runComposeUiTest {
