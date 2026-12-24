@@ -250,7 +250,7 @@ public object ColorSchemeCodec : JsonCodec<ColorScheme>("dev.keliver.compose.Col
 
 private val Light = ColorScheme(ColorRefs.roles.map { Color(ThemeSnapshot.Baseline.colors.getValue("colorScheme.$it")) })
 
-/** Material 3's baseline dark scheme, in the constructor's order (`ThemeScopeValuesTest` compares it with Compose's). */
+/** Material 3's baseline dark scheme, in the constructor's order (`ThemeScopeTest` compares it with Compose's). */
 private val Dark = ColorScheme(
   listOf(
     0xD0BCFF, 0x381E72, 0x4F378B, 0xEADDFF, 0x6750A4, // primary … inversePrimary
