@@ -1227,16 +1227,19 @@ class Emitter(
     |
     |/**
     | * Whether a guest's image [address] would read the device's own files or content providers, which it may not: `file:`,
-    | * `jar:`, `content:`, or no scheme at all (Coil reads that as a file path). The app's own assets,
-    | * `file:///android_asset/`, stay. Said once per scheme, without the address.
+    | * `jar:`, `content:`, no scheme at all (Coil reads that as a file path), or a scheme with a `%` (Coil percent-decodes
+    | * the scheme, so `fi%6Ce:` is `file:`). The app's own assets, `file:///android_asset/`, stay. Said once per scheme,
+    | * without the address.
     | */
     |internal fun refusedImageAddress(address: kotlin.String): kotlin.Boolean {
     |  if (address.isEmpty()) return false
     |  if (address.startsWith("file:///android_asset/") && ".." !in address && !address.contains("%2e", ignoreCase = true)) return false
     |  val colon = address.indexOf(':')
     |  val slash = address.indexOf('/')
-    |  val scheme = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
-    |  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content") return false
+    |  val written = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
+    |  // Every percent-encoded spelling is one refusal, so a guest cannot grow the set below.
+    |  val scheme = if ('%' in written) "percent-encoded" else written
+    |  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content" && scheme != "percent-encoded") return false
     |  if (reportedImageSchemes.add(scheme)) {
     |    println("keliver: an image with ${'$'}{if (scheme == "") "no scheme" else "a ${'$'}scheme: address"} is not loaded: a screen may not read the device's files")
     |  }

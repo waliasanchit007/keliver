@@ -836,7 +836,7 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
   # Every file of the host is one package: a type of the line's files that repeats a name of the shared ones does not compile, and
   # only the reference-app workflow compiles a scaffolded host (#581's second KeliverView, 2026-12-24).
-  twice="$(cat "${KF%/*}"/*.kt | sed -nE 's/^((public|internal|data|sealed|enum|abstract|open|value|annotation|fun) )*(class|object|interface) ([A-Za-z0-9_]+).*/\4/p' | sort | uniq -d | tr '\n' ' ')"
+  twice="$(cat "${KF%/*}"/*.kt | sed -nE 's/^((public|private|internal|data|sealed|enum|abstract|open|value|annotation|fun) )*(class|object|interface) ([A-Za-z0-9_]+).*/\4/p' | sort | uniq -d | tr '\n' ' ')"
   [ -z "$twice" ] && ok "an app on $v: no type is declared twice in the host's package" \
     || bad "an app on $v: declared twice in the host's package: $twice"
   # MS4-32 slice 2 (D1, D4): the 0.5 host is the generated root, generated-only: the generated libraries at the app's

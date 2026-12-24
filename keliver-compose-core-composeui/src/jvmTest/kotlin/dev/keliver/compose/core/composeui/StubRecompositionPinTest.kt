@@ -310,7 +310,38 @@ class StubRecompositionPinTest {
     assertEquals(batches, Probe.host.batches.size)
   }
 
+  /**
+   * The LAST user of a composition's channel leaving does rerun widgets (once each). Every stub reads
+   * `ChannelHolder.published`, and releasing the channel removes this composition's scope from that map, which invalidates
+   * each reader: the carrier has to drop the channel's modifier, and the others are not told apart from it. Keeping the
+   * channel until the composition is disposed would avoid it, but would change when a channel is released (§45.8).
+   */
+  @Test
+  fun theLastUserOfAChannelLeavingRerunsEveryWidgetOnce() {
+    Probe.reset()
+    var used by mutableIntStateOf(1)
+    Probe.host.setContent {
+      Column {
+        Text("static")
+        Row(Modifier) { Text("row") }
+        Box(Modifier) {
+          if (used > 0) LocalHapticFeedback.current
+          Probe.hit("box content used=$used")
+        }
+      }
+    }
+    repeat(4) { Probe.host.pump() }
+    Probe.stubRuns.clear()
+    used = 0
+    repeat(4) { Probe.host.pump() }
+    assertEquals(1, Probe.counts["box content used=0"], "the user left")
+    assertEquals(STUBS_LAST_USER_LEFT, Probe.stubReport())
+  }
+
   private companion object {
+    // The last channel user left: every stub of the composition once (two Texts).
+    const val STUBS_LAST_USER_LEFT = "{core.compose.GenBox1=1, core.compose.GenColumn1=1, core.compose.GenRow1=1, core.compose.GenText1=2, foundation.layout.Box=1, foundation.layout.Column=1, foundation.layout.Row=1, material3.Text=2}"
+
     // How often each generated stub (public, then its `core.compose.Gen*` node function) ran its body. Equal counts
     // are the point: a stub that ran again with unchanged parameters would show here, and not in the app's lambdas.
     // Unchanged: every stub once in three passes. Changed modifier: Row and Column (new click lambda) three times,

@@ -39,10 +39,25 @@ class RefusedImageAddressTest {
     }
   }
 
+  /** Coil percent-decodes a scheme before it uses it: `fi%6Ce:` is read from disk as `file:`. */
+  @Test fun aPercentEncodedSchemeIsRefused() {
+    for (address in listOf(
+      "fi%6Ce:///data/data/app/shared_prefs/a.xml",
+      "ja%72:file:///sdcard/a.zip!/a.png",
+      "FI%4cE:///sdcard/a.png",
+      " fi%6Ce:///sdcard/a.png",
+    )) {
+      assertTrue(refusedImageAddress(address), address)
+    }
+  }
+
   @Test fun networkDataAndAssetAddressesStay() {
     for (address in listOf(
       "https://example.com/a.png",
       "http://example.com/a.png",
+      // A `%` after the scheme is an ordinary escape.
+      "https://host/a%20b.png",
+      "https://host/a:b%6C.png",
       "data:image/png;base64,AAAA",
       "android.resource://com.example/drawable/a",
       "file:///android_asset/images/a.png",
