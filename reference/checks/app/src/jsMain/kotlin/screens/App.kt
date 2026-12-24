@@ -1,0 +1,237 @@
+@file:OptIn(ExperimentalKeliverNavApi::class)
+
+package checks.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import checks.logic.BUNDLE_LABEL
+import checks.logic.ChecksEnv
+import checks.logic.FrameStats
+import checks.logic.SLOW_MILLIS
+import checks.logic.Verdict
+import dev.keliver.compose.BackHandler
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.Row
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.layout.fillMaxWidth
+import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.HorizontalDivider
+import dev.keliver.compose.material3.Surface
+import dev.keliver.compose.material3.Switch
+import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TextButton
+import dev.keliver.compose.ui.Alignment
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.unit.sp
+import dev.keliver.nav.ExperimentalKeliverNavApi
+import dev.keliver.nav.KeliverNavController
+import dev.keliver.nav.KeliverNavDefaults
+import dev.keliver.nav.KeliverNavHost
+import dev.keliver.nav.KeliverNavKinds
+import dev.keliver.nav.LocalKeliverNavDefaults
+import dev.keliver.nav.core.CoreKeliverNavFrame
+import dev.keliver.nav.rememberKeliverNavController
+
+/** The screens: one per row of the phone sheet. */
+sealed interface Route {
+  data object Menu : Route
+
+  data object Typing : Route
+
+  data object ScrollPlain : Route
+
+  data object ScrollReports : Route
+
+  data object ScrollSlow : Route
+
+  data class Row(val n: Int) : Route
+
+  data object Drag : Route
+
+  data object Items : Route
+
+  data class Item(val n: Int) : Route
+
+  data class SlowItem(val n: Int) : Route
+
+  data object Http : Route
+
+  data object Swap : Route
+
+  data object Sheets : Route
+
+  data object Close : Route
+
+  data object Links : Route
+}
+
+/** The menu's entries, in its order. The test opens each. */
+val MENU: List<Pair<String, Route>> = listOf(
+  "Typing" to Route.Typing,
+  "Scroll: Plain" to Route.ScrollPlain,
+  "Scroll: Reports" to Route.ScrollReports,
+  "Scroll: Reports, slow guest" to Route.ScrollSlow,
+  "Drag and slider" to Route.Drag,
+  "List" to Route.Items,
+  "Http" to Route.Http,
+  "Swap" to Route.Swap,
+  "Sheets and tabs" to Route.Sheets,
+  "Close" to Route.Close,
+  "Links" to Route.Links,
+)
+
+/** Rows of the sheet that need an API not in main yet. The ordinary Compose for them is in `reference/checks/waiting/`. */
+val WAITING: List<String> = listOf(
+  "TextFieldValue chat, and a phone field that keeps its caret: waits for #585",
+  "Opening a link from a button, hiding the keyboard, haptics: waits for #581",
+  "Dialog and Popup (ui.window): waits for #601",
+  "Right-to-left on one screen (LocalLayoutDirection): no pull request yet",
+  "The screen and its text back after the process was killed: waits for #596",
+)
+
+/** What all the screens share: the "Slow" switch, what was tapped last, and the device's capabilities. */
+@Stable
+class ChecksState(val env: ChecksEnv) {
+  var slow by mutableStateOf(false)
+  var rowOpens by mutableIntStateOf(0)
+  var lastRow by mutableIntStateOf(-1)
+  var itemOpens by mutableIntStateOf(0)
+  var listIndexAtOpen by mutableIntStateOf(-1)
+
+  /** The "Slow" switch: call it where the app's own work would be. */
+  fun work() {
+    if (slow) env.stall(SLOW_MILLIS)
+  }
+}
+
+val LocalChecks = staticCompositionLocalOf<ChecksState> { error("no ChecksState") }
+val LocalNav = staticCompositionLocalOf<KeliverNavController<Route>> { error("no navigation") }
+
+private val NavDefaults = KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)
+
+@Composable
+fun ChecksApp(env: ChecksEnv, onNavigator: (KeliverNavController<Route>) -> Unit = {}) {
+  val state = remember { ChecksState(env) }
+  val nav = rememberKeliverNavController<Route>(Route.Menu)
+  var slow by rememberSaveable { mutableStateOf(false) }
+  // The screen on top, by its menu name: a swap (a new bundle) starts the composition again, and this opens it again.
+  var open by rememberSaveable { mutableStateOf("") }
+  onNavigator(nav)
+  LaunchedEffect(Unit) {
+    state.slow = slow
+    MENU.firstOrNull { it.first == open }?.let { nav.navigate(it.second) }
+    snapshotFlow { MENU.firstOrNull { it.second == nav.current }?.first ?: if (nav.current == Route.Menu) "" else null }
+      .collect { if (it != null) open = it }
+  }
+  LaunchedEffect(Unit) { snapshotFlow { state.slow }.collect { slow = it } }
+  // Before the host, so that a screen's own BackHandler, registered later, wins.
+  BackHandler(enabled = nav.canPop) { nav.pop() }
+  CompositionLocalProvider(
+    LocalChecks provides state,
+    LocalNav provides nav,
+    LocalKeliverNavDefaults provides NavDefaults,
+  ) {
+    KeliverNavHost(nav, kinds = KeliverNavKinds(SlowItemKind)) { route ->
+      when (route) {
+        Route.Menu -> MenuScreen()
+        Route.Typing -> TypingScreen()
+        Route.ScrollPlain -> ScrollPlainScreen()
+        Route.ScrollReports -> ScrollReportsScreen(slow = false)
+        Route.ScrollSlow -> ScrollReportsScreen(slow = true)
+        is Route.Row -> RowScreen(route.n)
+        Route.Drag -> DragScreen()
+        Route.Items -> ItemsScreen()
+        is Route.Item -> ItemScreen(route.n)
+        is Route.SlowItem -> SlowItemKind.Destination(route)
+        Route.Http -> HttpScreen()
+        Route.Swap -> SwapScreen()
+        Route.Sheets -> SheetsScreen()
+        Route.Close -> CloseScreen()
+        Route.Links -> LinksScreen()
+      }
+    }
+  }
+}
+
+@Composable
+private fun MenuScreen() {
+  val state = LocalChecks.current
+  val nav = LocalNav.current
+  Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+      Text("Keliver checks", fontSize = 24.sp)
+      Text("Bundle $BUNDLE_LABEL")
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Slow (300 ms) ")
+        Switch(checked = state.slow, onCheckedChange = { state.slow = it })
+      }
+      MENU.forEach { (name, route) ->
+        Button(onClick = { nav.navigate(route) }, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) { Text(name) }
+      }
+      HorizontalDivider()
+      WAITING.forEach { Text(it, fontSize = 12.sp) }
+    }
+  }
+}
+
+/** A screen: a back button, its title, the guest's frame counters, and the content. */
+@Composable
+fun Screen(
+  title: String,
+  stats: FrameStats = remember { FrameStats() },
+  content: @Composable () -> Unit,
+) {
+  val nav = LocalNav.current
+  Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { nav.pop() }) { Text("‹ Back") }
+        Text(title, fontSize = 20.sp)
+      }
+      FrameMeter(stats)
+      content()
+    }
+  }
+}
+
+/** The guest's frame gaps, shown every half second or so (each update is itself a small change on screen). */
+@Composable
+private fun FrameMeter(stats: FrameStats) {
+  var line by remember(stats) { mutableStateOf(stats.line()) }
+  LaunchedEffect(stats) {
+    while (true) {
+      withFrameNanos { stats.frame(it) }
+      if (stats.frames % 30 == 0) line = stats.line()
+    }
+  }
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(line, fontSize = 12.sp)
+    TextButton(
+      onClick = {
+        stats.reset()
+        line = stats.line()
+      },
+    ) { Text("Reset frames") }
+  }
+}
+
+/** "PASS", "FAIL", or "(not judged yet)" after a label. */
+@Composable
+fun VerdictLine(label: String, verdict: Verdict) {
+  Text("$label: " + if (verdict == Verdict.WAITING) "waiting" else verdict.name)
+}

@@ -1,0 +1,404 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverHostFeaturesApi::class, RedwoodCodegenApi::class)
+
+package checks
+
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
+import checks.logic.ChecksEnv
+import checks.logic.Crc32
+import checks.logic.FrameStats
+import checks.logic.MIB
+import checks.logic.Verdict
+import checks.logic.Web
+import checks.logic.WebResponse
+import checks.logic.chatVerdict
+import checks.logic.errorKind
+import checks.screens.ChecksApp
+import checks.screens.MENU
+import checks.screens.Route
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
+import dev.keliver.nav.ExperimentalKeliverNavApi
+import dev.keliver.nav.KeliverNavController
+import dev.keliver.nav.testing.GuestNode
+import dev.keliver.nav.testing.TreeFolder
+import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
+import dev.keliver.protocol.Id
+import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
+import dev.keliver.protocol.guest.ProtocolRedwoodComposition
+import dev.keliver.protocol.host.hostRedwoodVersion
+import dev.keliver.ui.Cancellable
+import dev.keliver.ui.OnBackPressedCallback
+import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.UiConfiguration
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * The check app (reference/checks), run as the guest runs it: its real screens on the real guest Compose runtime and protocol,
+ * the changes folded into a tree, taps and typing sent as the host's events. Time is virtual, the host's HTTP is a fake.
+ */
+class ChecksAppTest {
+  @Test fun everyScreenOpensFromTheMenu() = guest {
+    for ((name, route) in MENU) {
+      click(name)
+      assertEquals(route, nav.current, name)
+      assertShows(name)
+      click("‹ Back")
+      assertEquals<Route>(Route.Menu, nav.current, "back from $name")
+    }
+    assertShows("Bundle v1")
+  }
+
+  @Test fun typingFieldsAreJudged() = guest {
+    click("Typing")
+    type("Chat echo", "hello")
+    click("Send echo")
+    type("Chat echo", "you")
+    assertShows("Step 1, echo: PASS")
+    type("Chat StateFlow", "hello")
+    click("Send StateFlow")
+    type("Chat StateFlow", "you")
+    assertShows("Step 1, StateFlow: PASS")
+    type("Chat slow app", "hello")
+    assertTrue(stalls.isNotEmpty(), "the slow app's field did not block")
+    type("Phone", "9876543210")
+    assertShows("Step 6, 9876543210: PASS")
+    type("Digits, filtering", "12a3")
+    assertShows("Step 7, type 12a3: PASS")
+    type("Digits, refusing", "1234")
+    type("Digits, refusing", "12a34")
+    assertShows("Step 11, type 12a34: PASS")
+    type("Upper case", "hello")
+    assertShows("Type hello: PASS")
+    type("At most 10", "abcdefghij")
+    type("At most 10", "abcdefghijkl")
+    assertShows("Type abcdefghijkl: PASS")
+    click("Yes")
+    type("Answer", "Yes please")
+    assertShows("Step 9, chip then \" please\": PASS")
+    for (tag in listOf("a,", "b,", "c,")) type("Tags, a comma adds one", tag)
+    assertShows("Type a,b,c,: PASS")
+  }
+
+  @Test fun theSlowSwitchBlocksOnEveryChange() = guest {
+    click("Typing")
+    type("Chat echo", "a")
+    assertEquals(emptyList<Long>(), stalls)
+    click("‹ Back")
+    set("Slow (300 ms) ", JsonPrimitive(true))
+    click("Typing")
+    type("Chat echo", "ab")
+    assertEquals(listOf(300L), stalls)
+  }
+
+  @Test fun scrollRowsOpenAndTheSliderIsJudged() = guest {
+    click("Scroll: Plain")
+    click("Row 3")
+    assertEquals<Route>(Route.Row(3), nav.current)
+    click("‹ Back")
+    assertShows("Rows opened: 1, last: 3")
+    click("‹ Back")
+    click("Drag and slider")
+    set("Slider 50, lowest 50, highest 50", JsonPrimitive(0))
+    set("Slider 0, lowest 0, highest 50", JsonPrimitive(100))
+    assertShows("Reaches 0 and 100: PASS")
+  }
+
+  @Test fun theListKeepsItsPlaceAndTheSlowItemLoads() = guest {
+    click("List")
+    click("Item 2")
+    assertShows("The details of item 2")
+    click("‹ Back")
+    assertShows("List keeps its place (left at row 0, back at row 0): PASS")
+    click("Open the slow item")
+    assertShows("Loading")
+    runFor(20, 100)
+    assertShows("The details of slow item 1")
+  }
+
+  @Test fun httpIsJudgedByStatusSizeAndCrc() = guest {
+    click("Http")
+    click("Get 1 MiB")
+    runFor(20, 10)
+    assertShows("PASS: get 1 MiB: status 200, size $MIB")
+    click("Post 1 MiB")
+    runFor(20, 10)
+    assertShows("PASS: post 1 MiB: status 200, sent $MIB")
+    click("Request")
+    runFor(5, 10)
+    assertShows("FAIL: hello: error kind \"offline\"")
+  }
+
+  @Test fun closeAsksAndClosesOnce() = guest {
+    click("Close") // the menu's button, then the screen's
+    click("Close")
+    assertShows("Discard?")
+    click("Stay")
+    assertShows("Chose Stay: 1 times")
+    type("A draft", "x")
+    back()
+    assertShows("Discard?")
+    click("Discard")
+    assertEquals(1, closes)
+    assertEquals<Route>(Route.Close, nav.current)
+  }
+
+  @Test fun sheetsDialogsAndTheTabsOwnBack() = guest {
+    click("Sheets and tabs")
+    click("Open dialog")
+    assertShows("A dialog")
+    click("OK")
+    assertShows("Sheets and dialogs closed: 1")
+    click("Open sheet")
+    assertShows("A sheet")
+    click("Close sheet")
+    assertShows("Sheets and dialogs closed: 2")
+    click("Second")
+    assertShows("Tab: Second")
+    back()
+    assertShows("Tab: First")
+    assertShows("Back taken by the tab: 1")
+    assertEquals<Route>(Route.Sheets, nav.current)
+    back()
+    assertEquals<Route>(Route.Menu, nav.current)
+  }
+
+  @Test fun judgesAndCounters() = runTest {
+    assertEquals(Verdict.PASS, chatVerdict(listOf("hello"), "you"))
+    assertEquals(Verdict.FAIL, chatVerdict(listOf("helloyou"), ""))
+    assertEquals(Verdict.FAIL, chatVerdict(listOf("hello"), "helloyou"))
+    assertEquals(Verdict.WAITING, chatVerdict(listOf("hello"), ""))
+    assertEquals("cbf43926", Crc32.of("123456789"))
+    assertEquals("bad certificate", errorKind("javax.net.ssl.SSLHandshakeException: trust anchor"))
+    assertEquals("timeout", errorKind("java.io.InterruptedIOException: timeout"))
+    assertEquals("offline", errorKind("java.net.ConnectException: Failed to connect to /127.0.0.1:8497"))
+    val stats = FrameStats()
+    var now = 0L
+    repeat(30) {
+      now += 16_000_000
+      stats.frame(now)
+    }
+    assertEquals(0, stats.dropped)
+    stats.frame(now + 320_000_000)
+    assertEquals(320L, stats.longestMillis)
+    assertEquals(19, stats.dropped)
+  }
+
+  private fun guest(test: ChecksGuest.() -> Unit) = runTest {
+    val guest = ChecksGuest(this)
+    try {
+      guest.test()
+      assertEquals(emptyList<Throwable>(), guest.uncaught)
+    } finally {
+      guest.close()
+    }
+  }
+}
+
+/** A fake of the check server: the bodies and CRCs it sends, and a request that finds no server. */
+private class FakeWeb : Web {
+  private val body = "a".repeat(MIB)
+  private var crc = ""
+
+  override suspend fun send(method: String, path: String, query: Map<String, String>, body: String?): WebResponse = when (path) {
+    "get" -> {
+      if (crc.isEmpty()) crc = Crc32.of(this.body)
+      WebResponse(200, this.body, mapOf("x-crc32" to crc))
+    }
+    "post" -> WebResponse(200, "size=${body!!.length} crc32=${Crc32.of(body)}")
+    else -> error("java.net.ConnectException: Failed to connect")
+  }
+}
+
+private class ChecksGuest(private val scope: TestScope) {
+  val stalls = mutableListOf<Long>()
+  var closes = 0
+  val uncaught = mutableListOf<Throwable>()
+
+  private val clock = BroadcastFrameClock()
+  private val job = Job()
+  private val guestScope = CoroutineScope(
+    StandardTestDispatcher(scope.testScheduler) + clock + job + CoroutineExceptionHandler { _, e -> uncaught += e },
+  )
+  private val callbacks = mutableListOf<OnBackPressedCallback>()
+  private val adapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
+  private val composition = ProtocolRedwoodComposition(
+    scope = guestScope,
+    guestAdapter = adapter,
+    widgetVersion = UInt.MAX_VALUE,
+    onBackPressedDispatcher = object : OnBackPressedDispatcher {
+      override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
+        callbacks += onBackPressedCallback
+        return object : Cancellable {
+          override fun cancel() {
+            callbacks -= onBackPressedCallback
+          }
+        }
+      }
+    },
+    saveableStateRegistry = null,
+    uiConfigurations = MutableStateFlow(UiConfiguration()),
+  )
+  private val folder = TreeFolder()
+  lateinit var nav: KeliverNavController<Route>
+
+  init {
+    val env = ChecksEnv(web = FakeWeb(), closeScreen = { closes++ }, stall = { stalls += it })
+    composition.setContent {
+      CompositionLocalProvider(
+        LocalHostFeatures provides setOf(
+          KeliverHostFeatures.NAV_RETAINED_CONTAINER_1,
+          KeliverHostFeatures.NAV_RETAINED_CONTAINER_2,
+          KeliverHostFeatures.NAV_REVEAL_1,
+        ),
+      ) {
+        ChecksApp(env, onNavigator = { nav = it })
+      }
+    }
+    settle()
+  }
+
+  private fun frame() {
+    Snapshot.sendApplyNotifications()
+    scope.testScheduler.runCurrent()
+    clock.sendFrame(scope.testScheduler.currentTime * 1_000_000L)
+    Snapshot.sendApplyNotifications()
+    scope.testScheduler.runCurrent()
+    val changes = adapter.takeChanges()
+    if (changes.isNotEmpty()) folder.apply(changes)
+  }
+
+  private fun settle() = repeat(12) { frame() }
+
+  fun runFor(frames: Int, stepMillis: Long) {
+    repeat(frames) {
+      scope.testScheduler.advanceTimeBy(stepMillis)
+      frame()
+    }
+  }
+
+  /**
+   * The nodes of the screen on top. The screens below stay in the tree (retention): the root is the retained container, its
+   * children the entries in stack order, a prepared one after them.
+   */
+  private fun nodes(): List<GuestNode> {
+    val entries = folder.snapshot().root.single().allChildren
+    return entries[nav.backstack.size - 1].descendants()
+  }
+
+  private fun strings(node: GuestNode): List<String> = node.properties.values.flatMap { it.strings() }
+
+  private fun JsonElement.strings(): List<String> = when (this) {
+    is JsonPrimitive -> if (isString) listOf(content) else emptyList()
+    is JsonObject -> values.flatMap { it.strings() }
+    is kotlinx.serialization.json.JsonArray -> flatMap { it.strings() }
+  }
+
+  fun assertShows(text: String) {
+    val all = nodes().flatMap { strings(it) }
+    assertTrue(all.any { it.startsWith(text) }, "\"$text\" is not on screen: ${all.distinct()}")
+  }
+
+  /** The nodes holding [label], the smallest subtree first: a button before the row or column around it. */
+  private fun holding(label: String): List<GuestNode> =
+    nodes().filter { n -> n.descendants().any { label in strings(it) } }.sortedBy { it.descendants().size }
+
+  private fun events(node: GuestNode): List<Pair<Int, List<JsonElement>>> =
+    node.properties.entries.sortedBy { it.key }
+      .filter { (_, v) -> v is JsonPrimitive && !v.isString && v.content == "true" }
+      .flatMap { (tag, _) ->
+        if (tag != MODIFIER_EVENTS) {
+          listOf(tag to emptyList())
+        } else {
+          node.modifier.flatMap { element ->
+            (element.value as? JsonObject)?.get("onClick")?.let { listOf(tag to listOf(it)) }.orEmpty()
+          }
+        }
+      }
+
+  private fun send(node: GuestNode, tag: Int, args: List<JsonElement>): Boolean = try {
+    adapter.sendEvent(Event(Id(node.id), EventTag(tag), args))
+    true
+  } catch (e: SerializationException) {
+    false
+  } catch (e: IndexOutOfBoundsException) {
+    false
+  } catch (e: IllegalArgumentException) {
+    if (e.message.orEmpty().startsWith("Unknown event tag")) false else throw e
+  }
+
+  private fun fire(label: String, args: List<JsonElement>) {
+    for (holder in holding(label)) {
+      for (node in holder.descendants()) {
+        for ((tag, handle) in events(node)) {
+          // A modifier's click carries its handle; a widget's event takes the arguments given.
+          if (send(node, tag, if (tag == MODIFIER_EVENTS) handle else args)) {
+            runFor(4, 20)
+            return
+          }
+        }
+      }
+    }
+    fail("no event near \"$label\" took $args")
+  }
+
+  fun click(label: String) = fire(label, emptyList())
+
+  fun set(label: String, value: JsonElement) = fire(label, listOf(value))
+
+  fun type(field: String, value: String) = fire(field, listOf(JsonPrimitive(value)))
+
+  /** A system back: the latest enabled handler, as the platform's dispatcher picks it. */
+  fun back() {
+    callbacks.last { it.isEnabled }.handleOnBackPressed()
+    runFor(4, 20)
+  }
+
+  fun close() {
+    composition.cancel()
+    guestScope.cancel()
+    job.cancel()
+  }
+
+  private companion object {
+    /** The reserved property carrying modifier events (GuestTree.kt). */
+    const val MODIFIER_EVENTS = 1000
+  }
+}

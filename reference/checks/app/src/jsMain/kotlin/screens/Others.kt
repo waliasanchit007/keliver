@@ -1,0 +1,179 @@
+package checks.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import checks.logic.BUNDLE_LABEL
+import dev.keliver.compose.BackHandler
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.layout.fillMaxWidth
+import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.AlertDialog
+import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.ModalBottomSheet
+import dev.keliver.compose.material3.PrimaryTabRow
+import dev.keliver.compose.material3.Tab
+import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TextButton
+import dev.keliver.compose.material3.TextField
+import dev.keliver.compose.material3.rememberModalBottomSheetState
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.focus.FocusRequester
+import dev.keliver.compose.ui.focus.focusRequester
+import dev.keliver.compose.ui.text.LinkAnnotation
+import dev.keliver.compose.ui.text.buildAnnotatedString
+import dev.keliver.compose.ui.text.withLink
+import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.ui.unit.sp
+
+/** Publish v2, leave the app and come back: the label reads v2, and the focused field still takes text. */
+@Composable
+fun SwapScreen() {
+  var text by rememberSaveable { mutableStateOf("") }
+  val requester = remember { FocusRequester() }
+  LaunchedEffect(Unit) { requester.requestFocus() }
+  Screen("Swap") {
+    Text("Bundle $BUNDLE_LABEL", fontSize = 32.sp)
+    TextField(
+      value = text,
+      onValueChange = { text = it },
+      modifier = Modifier.fillMaxWidth().focusRequester(requester),
+      label = { Text("Focused field") },
+    )
+    Text("Field holds: $text")
+  }
+}
+
+/** Tabs (the second takes Back for itself), a sheet and a dialog: swipe back with each open. */
+@Composable
+fun SheetsScreen() {
+  var tab by rememberSaveable { mutableIntStateOf(0) }
+  var backInTab by remember { mutableIntStateOf(0) }
+  var sheet by remember { mutableStateOf(false) }
+  var dialog by remember { mutableStateOf(false) }
+  var closed by remember { mutableIntStateOf(0) }
+  Screen("Sheets and tabs") {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+      val names = listOf("First", "Second", "Third")
+      PrimaryTabRow(selectedTabIndex = tab) {
+        names.forEachIndexed { i, name -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(name) }) }
+      }
+      Text("Tab: ${names[tab]}")
+      if (tab == 1) {
+        BackHandler {
+          backInTab++
+          tab = 0
+        }
+        Text("Back on this tab goes to First, not out of the screen")
+      }
+      Text("Back taken by the tab: $backInTab")
+      Button(onClick = { sheet = true }) { Text("Open sheet") }
+      Button(onClick = { dialog = true }) { Text("Open dialog") }
+      Text("Sheets and dialogs closed: $closed")
+    }
+  }
+  if (sheet) {
+    ModalBottomSheet(
+      onDismissRequest = {
+        sheet = false
+        closed++
+      },
+      sheetState = rememberModalBottomSheetState(),
+    ) {
+      Column(Modifier.fillMaxWidth().padding(24.dp)) {
+        Text("A sheet")
+        Button(
+          onClick = {
+            sheet = false
+            closed++
+          },
+        ) { Text("Close sheet") }
+      }
+    }
+  }
+  if (dialog) {
+    AlertDialog(
+      onDismissRequest = {
+        dialog = false
+        closed++
+      },
+      title = { Text("A dialog") },
+      text = { Text("The screen under it stays.") },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            dialog = false
+            closed++
+          },
+        ) { Text("OK") }
+      },
+    )
+  }
+}
+
+/** "Discard?" before closing the whole app's screen: the Close button, and Back once something is typed. */
+@Composable
+fun CloseScreen() {
+  val state = LocalChecks.current
+  var draft by rememberSaveable { mutableStateOf("") }
+  var asking by remember { mutableStateOf(false) }
+  var stays by remember { mutableIntStateOf(0) }
+  BackHandler(enabled = draft.isNotEmpty() && !asking) { asking = true }
+  Screen("Close") {
+    TextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("A draft") })
+    Button(onClick = { asking = true }) { Text("Close") }
+    Text("Chose Stay: $stays times")
+  }
+  if (asking) {
+    AlertDialog(
+      onDismissRequest = { asking = false },
+      title = { Text("Discard?") },
+      text = { Text("Closing loses the draft.") },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            asking = false
+            state.env.closeScreen()
+          },
+        ) { Text("Discard") }
+      },
+      dismissButton = {
+        TextButton(
+          onClick = {
+            asking = false
+            stays++
+          },
+        ) { Text("Stay") }
+      },
+    )
+  }
+}
+
+/** A link in text, which the host opens in the browser; and a tap in text that the app counts. */
+@Composable
+fun LinksScreen() {
+  var taps by remember { mutableIntStateOf(0) }
+  Screen("Links") {
+    Text(
+      buildAnnotatedString {
+        withLink(LinkAnnotation.Url("https://example.com")) { append("Open example.com in the browser") }
+      },
+      Modifier.padding(vertical = 16.dp),
+    )
+    Text(
+      buildAnnotatedString {
+        withLink(LinkAnnotation.Clickable("count") { taps++ }) { append("Count a tap in text") }
+      },
+      Modifier.padding(vertical = 16.dp),
+    )
+    Text("Taps counted: $taps")
+  }
+}

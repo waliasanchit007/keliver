@@ -29,7 +29,20 @@ dependencies {
   implementation libs.kotlinx.serialization.json
   testImplementation projects.keliverComposeCoreCompose
   testImplementation projects.keliverComposeIconsCoreCompose
+  testImplementation projects.keliverComposeMaterial3OverlaysCompose
 }
+
+// The phone session's check app (reference/checks): its guest's logic and screens, compiled into this module's tests so that
+// `ChecksAppTest` opens every screen and works the ones that need no finger. device/ (Zipline) is not on the JVM.
+def checksApp = layout.buildDirectory.dir('checks-app')
+def syncChecksApp = tasks.register('syncChecksApp', Sync) {
+  from(rootProject.file('reference/checks/app/src/jsMain/kotlin')) {
+    include 'logic/**', 'screens/**'
+  }
+  into checksApp
+}
+sourceSets.test.kotlin.srcDir(checksApp)
+tasks.matching { it.name == 'compileTestKotlin' }.configureEach { dependsOn syncChecksApp }
 
 // NF5 B2 S10: the reference app's REAL 0.5 port files (its logic and its two screens) are compiled into this module's tests, so
 // that `InventoryKindTest` runs the six generated assertions on the app's own kind declaration, presenter and state, not on a
