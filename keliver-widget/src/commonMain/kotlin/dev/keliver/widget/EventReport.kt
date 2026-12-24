@@ -19,7 +19,7 @@ import dev.keliver.RedwoodCodegenApi
 
 /**
  * What a newer report does to an older one of the same element that the guest has not taken yet
- * (docs/COMPOSE_GENERATOR_DESIGN.md §46). A report sent without one is always delivered.
+ * (docs/COMPOSE_GENERATOR_DESIGN.md §47). A report sent without one is always delivered.
  */
 @RedwoodCodegenApi
 public fun interface EventReportMerge {
@@ -36,7 +36,7 @@ public fun interface EventReportMerge {
 }
 
 /**
- * A report of several words that crosses to the guest as ONE event (docs/COMPOSE_GENERATOR_DESIGN.md §46). A widget's
+ * A report of several words that crosses to the guest as ONE event (docs/COMPOSE_GENERATOR_DESIGN.md §47). A widget's
  * modifier-event callback takes one `Int`, so a report calls it once per word and then with the element's handle; while [send]
  * runs, the protocol's sink collects those calls ([take]) and sends them as one event, in their order. A sink that never calls
  * [take] gets them one by one, as a guest's callback does.

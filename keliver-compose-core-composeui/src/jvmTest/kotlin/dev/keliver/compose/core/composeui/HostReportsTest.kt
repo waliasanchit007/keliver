@@ -163,7 +163,41 @@ class HostReportsTest {
     host.close()
   }
 
-  /** A drag there and back: the deltas each way arrive as their sum, between the start and the stop, and nothing is lost. */
+  /** A drag's start and stop are never replaced, so like a click they keep what was reported before and after them apart. */
+  @Test fun aDragsStartSeesThePositionItWasMadeAt() = runComposeUiTest {
+    val tap = EventTap()
+    val log = mutableListOf<String>()
+    val host = guestOnHost(tap) {
+      GuestBox(
+        GuestModifier.guestFillMaxWidth().guestHeight(2000.guestDp)
+          .guestOnGloballyPositioned { log += "at ${it.positionInRoot().y}" }
+          .guestDraggable(
+            state = guestRememberDraggableState { log += "delta" },
+            orientation = GuestOrientation.Horizontal,
+            startDragImmediately = true,
+            onDragStarted = { log += "start" },
+            onDragStopped = { log += "stop" },
+          ),
+      )
+    }
+    val scroll = ScrollState(0)
+    show(host, scroll)
+    log.clear()
+    tap.hold = true
+    scrollBy(scroll, 5)
+    onNodeWithTag("slot").performTouchInput {
+      down(Offset(50f, 50f))
+      moveBy(Offset(8f, 0f))
+      up()
+    }
+    waitForIdle()
+    scrollBy(scroll, 5)
+    tap.release()
+    assertEquals(listOf("at -5.0", "start", "delta", "stop", "at -10.0"), log)
+    host.close()
+  }
+
+  /** A drag there and back:the deltas each way arrive as their sum, between the start and the stop, and nothing is lost. */
   @Test fun aSlowGuestTakesEveryPixelOfADragThereAndBack() = runComposeUiTest {
     val tap = EventTap()
     val log = mutableListOf<String>()

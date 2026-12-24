@@ -89,7 +89,8 @@ internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWid
       val words = IntArray(1 + 2 * values.size)
       words[0] = kind
       for ((i, v) in values.withIndex()) words.putExact(1 + 2 * i, v)
-      receive.report(words, handle, DragDeltas)
+      // A start or a stop is never replaced, and like a click it closes what waits: no older report is changed behind it.
+      receive.report(words, handle, if (kind == DRAG_DELTA) DragDeltas else null)
     }
   }
   val state = rememberDraggableState { delta -> send(DRAG_DELTA, floatArrayOf(delta)) }

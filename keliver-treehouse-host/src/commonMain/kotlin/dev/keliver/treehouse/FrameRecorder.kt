@@ -430,7 +430,12 @@ public class FrameRecorder(
     val protocol = event.toProtocol()
     val widgetTag = folder.widgetTagOf(protocol.id) ?: return false
     if (protocol.tag.value in reportEvents[widgetTag.value].orEmpty()) return true
-    return protocol.tag.value == MODIFIER_EVENT_TAG && isModifierReport(folder, protocol.id, protocol.args)
+    return when (protocol.tag.value) {
+      MODIFIER_EVENT_TAG -> isModifierReport(folder, protocol.id, protocol.args.singleOrNull())
+      // A report that crosses as one event (§47): the tag negated, the words and then the handle, which says whose it is.
+      -MODIFIER_EVENT_TAG -> isModifierReport(folder, protocol.id, protocol.args.lastOrNull())
+      else -> false
+    }
   }
 
   /**
@@ -439,8 +444,8 @@ public class FrameRecorder(
    * the payload words the host sends before it (a word is sent as `-1 - w`, so it is negative; a handle is not). The
    * handle of any other modifier on the node (a click) is input.
    */
-  private fun isModifierReport(folder: ChangeFolder, id: Id, args: List<JsonElement>): Boolean {
-    val value = (args.singleOrNull() as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
+  private fun isModifierReport(folder: ChangeFolder, id: Id, arg: JsonElement?): Boolean {
+    val value = (arg as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
     val reporters = folder.modifierElementsOf(id).orEmpty().filter { it.tag.value in rules.reportModifierHandles }
     if (reporters.isEmpty()) return false
     if (value < 0) return true
