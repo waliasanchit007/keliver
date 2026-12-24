@@ -31,6 +31,7 @@ import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.platform.LocalHapticFeedback
 import dev.keliver.protocol.Change
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -279,7 +280,68 @@ class StubRecompositionPinTest {
     assertEquals(STUBS_LAZY, Probe.stubReport())
   }
 
+  /**
+   * A second user of a composition's channel (a list row that reads `LocalHapticFeedback.current` as it scrolls in) changes
+   * nothing about what is carried, so no widget reruns and nothing goes over the wire.
+   */
+  @Test
+  fun aSecondUserOfAChannelRerunsNoWidget() {
+    Probe.reset()
+    var second by mutableIntStateOf(0)
+    Probe.host.setContent {
+      LocalHapticFeedback.current
+      Column {
+        Text("static")
+        Row(Modifier) { Text("row") }
+        Box(Modifier) {
+          if (second > 0) LocalHapticFeedback.current
+          Probe.hit("box content second=$second")
+        }
+      }
+    }
+    // Frames by hand: settle() stops at the first frame that sends nothing, which is before the one a rerun would take.
+    repeat(4) { Probe.host.pump() }
+    Probe.stubRuns.clear()
+    val batches = Probe.host.batches.size
+    second = 1
+    repeat(4) { Probe.host.pump() }
+    assertEquals(1, Probe.counts["box content second=1"], "the second user was composed")
+    assertEquals("{}", Probe.stubReport())
+    assertEquals(batches, Probe.host.batches.size)
+  }
+
+  /**
+   * The LAST user of a composition's channel leaving does rerun widgets (once each). Every stub reads
+   * `ChannelHolder.published`, and releasing the channel removes this composition's scope from that map, which invalidates
+   * each reader: the carrier has to drop the channel's modifier, and the others are not told apart from it. Keeping the
+   * channel until the composition is disposed would avoid it, but would change when a channel is released (§45.8).
+   */
+  @Test
+  fun theLastUserOfAChannelLeavingRerunsEveryWidgetOnce() {
+    Probe.reset()
+    var used by mutableIntStateOf(1)
+    Probe.host.setContent {
+      Column {
+        Text("static")
+        Row(Modifier) { Text("row") }
+        Box(Modifier) {
+          if (used > 0) LocalHapticFeedback.current
+          Probe.hit("box content used=$used")
+        }
+      }
+    }
+    repeat(4) { Probe.host.pump() }
+    Probe.stubRuns.clear()
+    used = 0
+    repeat(4) { Probe.host.pump() }
+    assertEquals(1, Probe.counts["box content used=0"], "the user left")
+    assertEquals(STUBS_LAST_USER_LEFT, Probe.stubReport())
+  }
+
   private companion object {
+    // The last channel user left: every stub of the composition once (two Texts).
+    const val STUBS_LAST_USER_LEFT = "{core.compose.GenBox1=1, core.compose.GenColumn1=1, core.compose.GenRow1=1, core.compose.GenText1=2, foundation.layout.Box=1, foundation.layout.Column=1, foundation.layout.Row=1, material3.Text=2}"
+
     // How often each generated stub (public, then its `core.compose.Gen*` node function) ran its body. Equal counts
     // are the point: a stub that ran again with unchanged parameters would show here, and not in the app's lambdas.
     // Unchanged: every stub once in three passes. Changed modifier: Row and Column (new click lambda) three times,
@@ -296,7 +358,9 @@ class StubRecompositionPinTest {
     const val EXPECTED_RECEIVER = "{parent t=0=1, parent t=1=1, row receiver inner=0=1, row receiver inner=1=2, visibility receiver=1} 2 batches, 3030 chars, hash -930340530"
 
     // Lazy items: each index composed once; the parent's rerun and a list of four after three do not rerun the old ones.
-    const val EXPECTED_LAZY = "{item 0=1, item 1=1, item 2=1, item 3=1, parent t=0=1, parent t=1=1} 2 batches, 7031 chars, hash 2145797108"
+    // (7192 chars: a list's report event, `contentScroll`, and the fields its state wire lists for the host to report, §45.9:
+    // about 170 characters once per list.)
+    const val EXPECTED_LAZY = "{item 0=1, item 1=1, item 2=1, item 3=1, parent t=0=1, parent t=1=1} 2 batches, 7192 chars, hash 99206167"
 
     // The stubs ran again (a new click lambda), the content did not, and nothing new went over the wire.
     const val EXPECTED_CHANGED_MODIFIER = "{box content=1, column content=1, parent t=0=1, parent t=1=1, parent t=2=1, row content=1} 1 batches, 2162 chars, hash 1088750733"

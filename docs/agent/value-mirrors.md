@@ -92,6 +92,8 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 - `BorderStroke` — class
 - `ExperimentalFoundationApi` — class
+- `Indication` — interface
+- `LocalIndication` — property
 - `ScrollState` — class
 - `ScrollStateCommand` — class
 - `ScrollStateWire` — class
@@ -100,7 +102,17 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.foundation.gestures.*`
 
 - `AnchoredDraggableDefaults` — object
+- `Orientation` — class
 - `ScrollableDefaults` — object
+
+### `import dev.keliver.compose.foundation.interaction.*`
+
+- `InteractionSource` — interface
+- `MutableInteractionSource` — function; interface
+- `collectIsDraggedAsState` — extension function on `InteractionSource`
+- `collectIsFocusedAsState` — extension function on `InteractionSource`
+- `collectIsHoveredAsState` — extension function on `InteractionSource`
+- `collectIsPressedAsState` — extension function on `InteractionSource`
 
 ### `import dev.keliver.compose.foundation.layout.*`
 
@@ -130,9 +142,12 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 
 ### `import dev.keliver.compose.foundation.lazy.*`
 
+- `LazyListItemInfo` — interface
+- `LazyListLayoutInfo` — interface
 - `LazyListState` — class
 - `LazyListStateWire` — class
 - `ScrollCommand` — class
+- `layoutInfoToJson` — function
 - `rememberLazyListState` — function
 
 ### `import dev.keliver.compose.foundation.lazy.grid.*`
@@ -324,6 +339,10 @@ The values a screen writes besides widgets and modifiers: `Color`, `dp` and `sp`
 ### `import dev.keliver.compose.ui.layout.*`
 
 - `ContentScale` — class
+
+### `import dev.keliver.compose.ui.platform.*`
+
+- `HapticCodes` — object
 
 ### `import dev.keliver.compose.ui.semantics.*`
 

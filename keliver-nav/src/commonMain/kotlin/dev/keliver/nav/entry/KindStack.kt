@@ -24,10 +24,13 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.KeliverScreenPresence
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.LocalHostSignals
+import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavDiscardReason
 import dev.keliver.nav.KeliverNavDropReason
@@ -123,7 +126,7 @@ internal const val ORDINARY_EPOCH: Int = 1
  * Its effects release (R-release) after the bind's recomposition applied, from the `SideEffect` here, which
  * runs after every applied recomposition; at a park the entry reports that it composed the park.
  */
-@OptIn(ExperimentalKeliverNavApi::class)
+@OptIn(ExperimentalKeliverNavApi::class, ExperimentalKeliverBackApi::class)
 @Composable
 internal fun <R : Any> KindContent(
   controller: KindController<R>,
@@ -131,19 +134,24 @@ internal fun <R : Any> KindContent(
   env: KindEnv,
   composition: EntryComposition,
 ) {
-  val epoch = entry.epoch
-  val route = entry.route
+  // What the content reads lags a park by one frame (KindEntry.untold), so the back's frame composes the list only.
+  val epoch = entry.contentVisit.value
+  val route = entry.contentRoute.value
   val context = entry.locals
   val who = remember { Any() }
   SideEffect { composition.held.releaseIfArmed() }
-  if (entry.parkPending) SideEffect { controller.parkComposed(entry, who) }
+  // `route == null`: a composition before the content is told (it recomposed for some other state) has not composed the park.
+  if (entry.parkPending && route == null) SideEffect { controller.parkComposed(entry, who) }
   env.frame.EntryContent {
     env.stateHolder.SaveableStateProvider(entry.nav.id) {
       val body: @Composable () -> Unit = {
         // A kind's shows are counted per VISIT, and its show effects belong to the visit (S4).
+        val enclosing = LocalKeliverScreenPresence.current
+        val presence = remember(enclosing, entry) { KindPresence(enclosing, entry) }
         CompositionLocalProvider(
-          LocalKeliverNavEntryShows provides entry.visitShowsState,
-          LocalKeliverNavEntryVisit provides entry.epochState,
+          LocalKeliverScreenPresence provides presence,
+          LocalKeliverNavEntryShows provides entry.contentShows,
+          LocalKeliverNavEntryVisit provides entry.contentVisit,
         ) {
           // The screen's name is announced when the bound content goes live (B4e): only while a route is bound, never on the shell
           // or a parked entry (their route is null), so it is never read for them. Read here, so a title that changes is observed.
@@ -154,6 +162,17 @@ internal fun <R : Any> KindContent(
       if (context != null) CompositionLocalProvider(context, body) else body()
     }
   }
+}
+
+/**
+ * A kind's entry is seen while the entry it sits in is, it is bound to a route and its visit has been shown (a shell,
+ * prepared or parked, is not; a revealed bind is at `revealLive`). Its visit is the epoch: a park ends it.
+ */
+@OptIn(ExperimentalKeliverBackApi::class)
+private class KindPresence(private val enclosing: KeliverScreenPresence?, private val entry: KindEntry<*>) : KeliverScreenPresence {
+  override val isSeen: Boolean get() = enclosing?.isSeen != false && entry.route != null && entry.visitShows >= 1
+  override val visit: Int get() = entry.epoch
+  override val isGone: Boolean get() = enclosing?.isGone == true || entry.phase == KindPhase.Disposed
 }
 
 @OptIn(ExperimentalKeliverNavApi::class)
@@ -181,6 +200,14 @@ internal fun <R : Any> KindDriver(controller: KindController<R>) {
         if (!ran) snapshotFlow { controller.gateOpen() }.first { it }
       }
     }
+  }
+  // A park is told to the content in the frame AFTER the pop's. The effect starts once the composition of the pop's frame
+  // has applied, and `withFrameNanos` then waits for the next one, whichever of the entry's and this recomposer runs first.
+  // Keyed on HOW MANY parks were held, so every park gets a frame of its own, also one that comes while an earlier one is being
+  // told. Always composed: a group that came with the back and went a frame later shifted the slot table under the whole stack.
+  val heldParks = controller.heldParks
+  LaunchedEffect(controller, heldParks) {
+    if (controller.hasUntold()) withFrameNanos { controller.tellParks(heldParks) }
   }
   // B3: under the idle policy, the gate's timer, its view of what changed in the guest, and preparing again. Nothing here
   // asks for a frame: each part waits on snapshot state.

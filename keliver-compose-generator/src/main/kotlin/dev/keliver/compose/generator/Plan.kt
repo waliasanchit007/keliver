@@ -133,6 +133,16 @@ class Config(
    */
   val handWrittenRemoteObjects: List<String> = emptyList(),
   /**
+   * §45.9:`<class fq>.<property>|<guest type fq>|<guest decode function>|<host encode function>`: a remote object's field of a type that is
+   * not primitive, carried as JSON by the two hand-written functions (a grid's `layoutInfo`). Only a group whose host is core's runtime.
+   */
+  val jsonFields: List<String> = emptyList(),
+  /**
+   * §45.9:a lazy list over a `LazyListState` has the event the fields a screen reads of its state come back by
+   * (`content.scroll`, [listScrollReport]). Only a group whose host runs remote objects (core) can report them.
+   */
+  val listFields: Boolean = false,
+  /**
    * MS4-47 slice 2 (design §41): `<pkg>.<Owner>:<supertype fq>` entries. The guest's `object <Owner>` (a `*Defaults` object) is written by
    * this group's guest, as an owner of object-member widgets is (§32: one object cannot be declared in two modules), and implements the
    * hand-written interface `<supertype>`, whose members have bodies (`TopAppBarDefaults.pinnedScrollBehavior`, which needs the guest's
@@ -145,6 +155,11 @@ class Config(
    * reads the label's position, and `labelPosition`, whose type is not mirrored). The parameter must have a default.
    */
   val dropParams: List<String> = emptyList(),
+  /**
+   * Design §46: `<declaration spec>#<parameter>` to the Kotlin expression the host passes for a parameter that stays in the guest's function
+   * (Compose's own signature) but never crosses: `interactionSource` (the host owns its press state) and `indication` (always null in the guest).
+   */
+  val hostConstants: Map<String, String> = emptyMap(),
   /**
    * MS4-18 remainder (design §32): `<declaration spec>#<parameter>` (a widget) or `<pkg>.<Owner>.<factory>#<parameter>` (a `*Defaults`
    * factory) whose default is a design token of the theme (`NavigationDrawerTokens.ActiveIndicatorShape.value`, internal to Compose).
@@ -175,6 +190,12 @@ class Config(
    * parameter is left to Compose's default, as it was before.
    */
   val enumDefaultFactories: List<String> = emptyList(),
+  /**
+   * Platform locals slice (design §45.8): remote-object COMMANDS (`pkg.Owner.name`) that also send an enum argument whatever its default
+   * is, copied from the source as written (`showSnackbar(duration = if (actionLabel == null) Short else Indefinite)`). The host takes
+   * the argument as optional: a bundle from before it was sent (no key) is the command called without it, so Compose's own default.
+   */
+  val enumDefaultCommands: List<String> = emptyList(),
   /**
    * MS4-18 remainder (design §32): public enums (`androidx.compose.material3.SwipeToDismissBoxValue`) a widget's event may carry
    * (`SwipeToDismissBox.onDismiss`). The value crosses as the entry's name and the guest's stub reads it back to the guest's copy
@@ -219,6 +240,11 @@ class Config(
    * resolves it. Only for a group whose guest module sees the values module (core and the groups based on it); the gatea profile's does not.
    */
   val windowInsets: Boolean = false,
+  /**
+   * §46b: a group based on one that renders `ExtraInteraction` (core): its widgets' `interactionSource` is accepted too. Core says so
+   * with `"Interaction"` in its `extraModifiers`, which a based group does not list.
+   */
+  val interactionSources: Boolean = false,
   /**
    * MS4-51b slice 2a (design §37.1): the remote objects' members that are per-frame inputs, each
    * `<class>#<member>=<lo>..<hi>;<usual lo>..<usual hi>` (a `Float` field by its name, or a no-argument `Float` function
@@ -409,8 +435,8 @@ fun wireNames(params: List<Classified>): List<String> =
     .map { it.param.name }
 
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
-fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = params.filter { it.kind == ParamKind.LAZY }
-  .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
+fun syntheticNames(params: List<Classified>, decl: DeclInfo, listFields: Boolean = false): List<String> = params.filter { it.kind == ParamKind.LAZY }
+  .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } + listOfNotNull("${c.param.name}.scroll".takeIf { listScrollReport(params, listFields) }) } +
   // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
   // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
   listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
@@ -429,6 +455,15 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = par
   }
 
 val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
+
+/**
+ * §45.9:a lazy list over a `LazyListState` (a `LazyColumn`, a `LazyRow`) also has the event its observed fields come back by
+ * (`content.scroll`, a `RemoteReport`): the grids and pagers' states are remote objects with a report event of their own.
+ */
+fun listScrollReport(params: List<Classified>, enabled: Boolean): Boolean =
+  enabled && params.any { it.kind == ParamKind.LAZY } && params.any { it.kind == ParamKind.VALUE && it.param.type.fq == LAZY_LIST_STATE }
+
+const val LAZY_LIST_STATE: String = "androidx.compose.foundation.lazy.LazyListState"
 
 /**
  * The visible overload a hidden one maps to: a configured, visible declaration with the same
@@ -583,7 +618,9 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
     when {
       blocking != null -> Plan.ErrorStub(decl, params, dropMessage(config, blocking))
       decl.kind == DeclKind.WIDGET && !decl.isComposable -> Plan.ErrorStub(decl, params, "Keliver: not a composable widget.")
-      params.count { it.kind == ParamKind.EVENT } > 1 && decl.kind != DeclKind.WIDGET ->
+      // Design §46: several `() -> Unit` events cross (`combinedClickable`'s click, long click and double click); one with an argument does not.
+      params.count { it.kind == ParamKind.EVENT } > 1 && decl.kind != DeclKind.WIDGET &&
+        !params.filter { it.kind == ParamKind.EVENT }.all { it.param.type.functionParams.isEmpty() } ->
         Plan.ErrorStub(decl, params, "Keliver: a modifier with more than one lambda is Gate B ($DESIGN §8).")
       else -> {
         val probe = Plan.Generated(decl, LockEntry(0, "", emptyMap(), 0), params)
@@ -593,7 +630,7 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
         } else {
           val animated = decl.spec in config.animated
           val entry = if (decl.kind == DeclKind.WIDGET) {
-            lock.widget(decl, wireNames(params), syntheticNames(params, decl), animated)
+            lock.widget(decl, wireNames(params), syntheticNames(params, decl, config.listFields), animated)
           } else {
             lock.modifier(decl, wireNames(params), animated)
           }

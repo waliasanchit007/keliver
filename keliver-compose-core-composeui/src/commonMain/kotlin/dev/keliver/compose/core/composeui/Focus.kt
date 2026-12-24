@@ -128,7 +128,7 @@ internal object FocusRequesterRemote : RemoteDispatcher<FocusRequester> {
   }
 }
 
-internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
+internal object FocusManagerRemote : RemoteDispatcher<FocusManager>, OncePerChannel {
   override fun read(state: FocusManager, member: Int): JsonElement? = null
 
   override suspend fun invoke(state: FocusManager, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
@@ -149,7 +149,7 @@ internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
  * (`-1 - (seq * 4 + kind)`, kind 0 ran, 1 failed, 2 cancelled), then [handle]. A failed command (a
  * request to a requester no element has taken) is told as failed, so the guest can say so.
  */
-private fun acknowledge(handle: Int, owner: GeneratedWidget?): (RemoteReport) -> Unit = { report ->
+internal fun acknowledge(handle: Int, owner: GeneratedWidget?): (RemoteReport) -> Unit = { report ->
   val sink = owner?.modifierEventSink
   if (sink != null) acknowledgements(report)?.let { sink.report(it, handle) }
 }

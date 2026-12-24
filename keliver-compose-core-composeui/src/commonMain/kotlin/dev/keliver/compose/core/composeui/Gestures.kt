@@ -31,6 +31,7 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -77,9 +78,10 @@ import kotlinx.serialization.json.jsonPrimitive
  * 16-bit words (exact), so the guest's callback sees the very sequence of deltas Compose gave the host. A guest that is behind
  * gets the deltas that wait together, and go the same way, as their sum ([DragDeltas]).
  * The host consumes nothing and moves nothing itself: a visual that follows the drag is the guest's state, one guest frame later.
+ * [interaction]: the host's source for a guest `interactionSource` that is read (design §46b), here and in the two below.
  */
 @Composable
-internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWidget?): Modifier {
+internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWidget?, interaction: MutableInteractionSource?): Modifier {
   // Read when a report is sent, not when the node was built: a new handle must not rebuild the gesture node.
   val handle by rememberUpdatedState(p.onEvent)
   val sink by rememberUpdatedState(owner)
@@ -105,6 +107,7 @@ internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWid
     state = state,
     orientation = orientation,
     enabled = p.enabled,
+    interactionSource = interaction,
     startDragImmediately = p.startDragImmediately,
     onDragStarted = started,
     onDragStopped = stopped,
@@ -215,7 +218,7 @@ internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: Gene
  * last word the number of the guest's anchors this state has applied (the echo that lets the guest clear an explicit target).
  */
 @Composable
-internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, owner: GeneratedWidget?): Modifier {
+internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, owner: GeneratedWidget?, interaction: MutableInteractionSource?): Modifier {
   val wire = e.state
   val initial = wire.init["initial"]?.jsonPrimitive?.int ?: 0
   val state = remember(wire.id) { AnchoredDraggableState(initialValue = initial) }
@@ -283,9 +286,9 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
   // advance (`pt`: the distance between neighbouring anchors and 0, each with its threshold).
   val fling = remember(e.fling, state) { hostFling(e.fling) }?.let { f -> AnchoredDraggableDefaults.flingBehavior(state, f.positionalThreshold, f.spec) }
   return if (e.reverseDirection < 0) {
-    anchoredDraggable(state = state, orientation = orientation, enabled = e.enabled, flingBehavior = fling)
+    anchoredDraggable(state = state, orientation = orientation, enabled = e.enabled, interactionSource = interaction, flingBehavior = fling)
   } else {
-    anchoredDraggable(state = state, reverseDirection = e.reverseDirection == 1, orientation = orientation, enabled = e.enabled, flingBehavior = fling)
+    anchoredDraggable(state = state, reverseDirection = e.reverseDirection == 1, orientation = orientation, enabled = e.enabled, interactionSource = interaction, flingBehavior = fling)
   }
 }
 
@@ -393,8 +396,8 @@ private fun anchoredAcknowledge(handle: () -> Int, owner: () -> GeneratedWidget?
 
 /** `Modifier.scrollable(ScrollState, …)` (MS4-47 slice 3, §41.2): Compose's own over the real state the wire makes, as `verticalScroll`'s. */
 @Composable
-internal fun Modifier.applyExtraScrollable(e: ExtraScrollable, owner: GeneratedWidget?): Modifier {
+internal fun Modifier.applyExtraScrollable(e: ExtraScrollable, owner: GeneratedWidget?, interaction: MutableInteractionSource?): Modifier {
   val state = e.state.toCompose()
   val orientation = if (e.orientation == 1) Orientation.Horizontal else Orientation.Vertical
-  return scrollable(state = state, orientation = orientation, enabled = e.enabled, reverseDirection = e.reverseDirection)
+  return scrollable(state = state, orientation = orientation, enabled = e.enabled, reverseDirection = e.reverseDirection, interactionSource = interaction)
 }

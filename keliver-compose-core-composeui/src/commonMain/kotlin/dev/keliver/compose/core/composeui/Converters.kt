@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -102,6 +103,7 @@ import dev.keliver.compose.ui.unit.Dp as K_Dp
 import dev.keliver.compose.ui.unit.TextUnit as K_TextUnit
 import dev.keliver.compose.ui.unit.TextUnitType as K_TextUnitType
 import dev.keliver.compose.wire.DefaultsValue
+import dev.keliver.widget.Widget
 
 /*
  * The host half of the value codecs (docs/COMPOSE_GENERATOR_DESIGN.md §6, §7), written by hand
@@ -115,11 +117,48 @@ import dev.keliver.compose.wire.DefaultsValue
 public fun K_Dp.toCompose(): Dp = Dp(value)
 
 @RedwoodCodegenApi
-public fun K_TextUnit.toCompose(): TextUnit = when (type) {
-  K_TextUnitType.Sp -> value.sp
-  K_TextUnitType.Em -> value.em
+public fun K_TextUnit.toCompose(): TextUnit = when {
+  // NaN and infinity throw where text is measured.
+  !value.isFinite() -> TextUnit.Unspecified
+  type == K_TextUnitType.Sp -> value.sp
+  type == K_TextUnitType.Em -> value.em
   else -> TextUnit.Unspecified
 }
+
+/**
+ * A range slider's value inside its range, its end not before its start: Compose throws while composing on one wholly outside.
+ * [range] is already in order (`FloatRangeWire.toRange`).
+ */
+internal fun ClosedFloatingPointRange<Float>.keptWithin(range: ClosedFloatingPointRange<Float>): ClosedFloatingPointRange<Float> {
+  val from = start.coerceIn(range.start, range.endInclusive)
+  val to = endInclusive.coerceIn(from, range.endInclusive)
+  if (from != start || to != endInclusive) reportMismatchOnce("a range slider's value is outside its valueRange; it is kept inside")
+  return from..to
+}
+
+/**
+ * A tab row's selected tab among its tabs: Compose indexes its tab positions with it and throws for one that is not there. The
+ * upper end is known only when every child draws one tab ([drawsOneTab]): an app component may draw several. Reported.
+ */
+internal fun tabIndexWithin(index: Int, tabs: ScopedChildren): Int {
+  val children = tabs.widgets
+  var kept = index.coerceAtLeast(0)
+  if (children.all { it.drawsOneTab() }) kept = kept.coerceAtMost((children.size - 1).coerceAtLeast(0))
+  if (kept != index) reportMismatchOnce("a tab row's selected tab index is not one of its tabs; the nearest is selected")
+  return kept
+}
+
+/**
+ * A `Tab`, or a widget of Compose's own with one root node, which the row lays out as one tab. By type, not by class name: a
+ * release build's R8 renames the classes.
+ */
+private fun Widget<*>.drawsOneTab(): Boolean = this is ComposeUiGenTab1 || this is ComposeUiGenTab2 || this is ComposeUiGenLeadingIconTab1 ||
+  this is ComposeUiGenBox1 || this is ComposeUiGenBox2 || this is ComposeUiGenRow1 || this is ComposeUiGenColumn1 ||
+  this is ComposeUiGenSurface1 || this is ComposeUiGenSurface2 || this is ComposeUiGenSurface3 || this is ComposeUiGenSurface4
+
+/** A negative line height is unspecified (Compose refuses it); letter spacing and the like may be negative. */
+@RedwoodCodegenApi
+public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified && value < 0f) TextUnit.Unspecified else this
 
 @Composable
 @RedwoodCodegenApi
@@ -175,7 +214,12 @@ private fun resolveColor(name: String): Color {
   }
 }
 
-private fun K_CornerSize.toCompose(): CornerSize = percentOrNull()?.let { CornerSize(it) } ?: CornerSize(dpOrNull()!!.toCompose())
+private fun K_CornerSize.toCompose(): CornerSize =
+  // Compose refuses a percent outside 0..100 and a negative size; a bundle can send either, so they are clamped.
+  percentOrNull()?.let { CornerSize(it.coerceIn(0, 100)) } ?: CornerSize(dpOrNull()!!.toCompose().atLeastZero())
+
+/** A negative dp is zero; `Unspecified` stays. */
+private fun Dp.atLeastZero(): Dp = if (value < 0f) Dp(0f) else this
 
 @Composable
 @RedwoodCodegenApi
@@ -262,7 +306,8 @@ public fun K_TextAlign.toCompose(): TextAlign = when (this) {
   K_TextAlign.Justify -> TextAlign.Justify
   K_TextAlign.Start -> TextAlign.Start
   K_TextAlign.End -> TextAlign.End
-  else -> TextAlign.Unspecified
+  K_TextAlign.Unspecified -> TextAlign.Unspecified
+  else -> unknownName("text alignment $value", TextAlign.Unspecified)
 }
 
 @RedwoodCodegenApi
@@ -271,7 +316,14 @@ public fun K_TextOverflow.toCompose(): TextOverflow = when (this) {
   K_TextOverflow.Visible -> TextOverflow.Visible
   K_TextOverflow.StartEllipsis -> TextOverflow.StartEllipsis
   K_TextOverflow.MiddleEllipsis -> TextOverflow.MiddleEllipsis
-  else -> TextOverflow.Clip
+  K_TextOverflow.Clip -> TextOverflow.Clip
+  else -> unknownName("text overflow $value", TextOverflow.Clip)
+}
+
+/** A name or number inside a value that this host does not know: reported once, and [instead] is drawn. */
+private fun <T> unknownName(what: String, instead: T): T {
+  reportMismatchOnce("$what is not known to this host (a newer guest's); a default is used instead")
+  return instead
 }
 
 @RedwoodCodegenApi
@@ -302,7 +354,8 @@ public fun K_Arrangement.Horizontal.toCompose(): Arrangement.Horizontal = when (
   "sp" -> (this as K_Arrangement.SpacedAligned).let { s ->
     s.bias?.let { Arrangement.spacedBy(s.space.toCompose(), BiasAlignment.Horizontal(it)) } ?: Arrangement.spacedBy(s.space.toCompose())
   }
-  else -> Arrangement.Start
+  "start" -> Arrangement.Start
+  else -> unknownName("horizontal arrangement $code", Arrangement.Start)
 }
 
 @RedwoodCodegenApi
@@ -315,7 +368,8 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
   "sp" -> (this as K_Arrangement.SpacedAligned).let { s ->
     s.bias?.let { Arrangement.spacedBy(s.space.toCompose(), BiasAlignment.Vertical(it)) } ?: Arrangement.spacedBy(s.space.toCompose())
   }
-  else -> Arrangement.Top
+  "top" -> Arrangement.Top
+  else -> unknownName("vertical arrangement $code", Arrangement.Top)
 }
 
 @Composable
@@ -328,7 +382,7 @@ public fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.
   // §46: Compose's own `asPaddingValues()` of the described inset: read at layout, so the keyboard's animation moves it.
   insets.toCompose().asPaddingValues()
 } else {
-  PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
+  PaddingValues(start.toCompose().atLeastZero(), top.toCompose().atLeastZero(), end.toCompose().atLeastZero(), bottom.toCompose().atLeastZero())
 }
 
 @RedwoodCodegenApi
@@ -339,7 +393,8 @@ public fun K_ContentScale.toCompose(): ContentScale = when (name) {
   "Inside" -> ContentScale.Inside
   "None" -> ContentScale.None
   "FillBounds" -> ContentScale.FillBounds
-  else -> ContentScale.Fit
+  "Fit" -> ContentScale.Fit
+  else -> unknownName("content scale $name", ContentScale.Fit)
 }
 
 @RedwoodCodegenApi
@@ -387,10 +442,13 @@ public fun K_FilterQuality.toCompose(): FilterQuality = when (this) {
   K_FilterQuality.None -> FilterQuality.None
   K_FilterQuality.Medium -> FilterQuality.Medium
   K_FilterQuality.High -> FilterQuality.High
-  else -> FilterQuality.Low
+  K_FilterQuality.Low -> FilterQuality.Low
+  else -> unknownName("filter quality $value", FilterQuality.Low)
 }
 
-internal fun K_Role.toCompose(): Role = when (this) {
+/** An int this host does not know is null, so no role is set (never Button); as [dev.keliver.calls.composeui] `roleOfInt`. */
+internal fun K_Role.toCompose(): Role? = when (this) {
+  K_Role.Button -> Role.Button
   K_Role.Checkbox -> Role.Checkbox
   K_Role.Switch -> Role.Switch
   K_Role.RadioButton -> Role.RadioButton
@@ -399,7 +457,7 @@ internal fun K_Role.toCompose(): Role = when (this) {
   K_Role.DropdownList -> Role.DropdownList
   K_Role.ValuePicker -> Role.ValuePicker
   K_Role.Carousel -> Role.Carousel
-  else -> Role.Button
+  else -> null
 }
 
 /**
@@ -446,7 +504,10 @@ internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
 @Composable
 @RedwoodCodegenApi
 public fun K_ScrollStateWire.toCompose(): ScrollState {
-  val state = rememberScrollState(initial)
+  // Keyed: two guest states that take turns in this place are two real states, each with its own position.
+  val own = key(stateId) { rememberScrollState(initial) }
+  // §45.9: every place that takes the guest's state shares one real state, as in Compose.
+  val state = if (stateId == 0) own else sharedScrollState(stateId, own)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {
@@ -474,7 +535,18 @@ public fun K_ScrollStateWire.toCompose(): ScrollState {
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
   // A kept (prepared) kind entry's list starts again at the wire's initial position at each visit: the entry is parked, not
   // disposed, so a state that outlived the park would open the next item where the last one was left. Null outside a kind's entry.
-  val state = key(LocalEntryVisit.current) { rememberLazyListState(initialIndex, initialOffset) }
+  // §45.9: another turn is another guest state on this list, and starts where that one was (its start position counts for the visit
+  // it came in; the next visit starts at the initial one).
+  val visit = LocalEntryVisit.current
+  val state = key(turn) {
+    val shownIn = remember { visit }
+    key(visit) {
+      val index = if (visit == shownIn) startIndex else initialIndex
+      val offset = if (visit == shownIn) startOffset else initialOffset
+      // A negative index or offset throws in Compose's list state.
+      rememberLazyListState(index.coerceAtLeast(0), offset.coerceAtLeast(0))
+    }
+  }
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {
@@ -485,7 +557,8 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
     } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
       return@LaunchedEffect
     }
-    if (command.animated) state.animateScrollToItem(command.index, command.offset) else state.scrollToItem(command.index, command.offset)
+    val index = command.index.coerceAtLeast(0)
+    if (command.animated) state.animateScrollToItem(index, command.offset) else state.scrollToItem(index, command.offset)
   }
   return state
 }
@@ -540,7 +613,8 @@ internal fun K_BlendMode.toCompose(): BlendMode = when (this) {
   K_BlendMode.Saturation -> BlendMode.Saturation
   K_BlendMode.Color -> BlendMode.Color
   K_BlendMode.Luminosity -> BlendMode.Luminosity
-  else -> BlendMode.SrcIn
+  K_BlendMode.SrcIn -> BlendMode.SrcIn
+  else -> unknownName("blend mode $value", BlendMode.SrcIn)
 }
 
 /** The guest passed an explicit `null` where Compose's default is not null (design §5). */

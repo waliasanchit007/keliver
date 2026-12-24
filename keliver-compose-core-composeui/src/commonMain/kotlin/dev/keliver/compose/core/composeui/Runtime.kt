@@ -48,6 +48,7 @@ import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.KeepRootUriHandler
 import dev.keliver.widget.compose.LocalHostInput
 import dev.keliver.widget.compose.ProvideRootObjects
 import dev.keliver.widget.compose.keliverVisualModifierApplier
@@ -89,6 +90,23 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
     "$widget: composed where no enclosing slot gives a $scope (its direct parent's gives ${got?.let { it::class.simpleName } ?: "no scope"}; " +
       "a scope-receiving widget takes the nearest enclosing one, design §31); nothing drawn",
   )
+}
+
+@RedwoodCodegenApi
+public fun reportRefusedModifier(modifier: String, why: String?) {
+  reportMismatchOnce("modifier $modifier: $why; it is left out")
+}
+
+/**
+ * [block] applies one modifier to [m]. Compose refuses some numbers when the modifier is made (a negative padding, a zero weight):
+ * a bundle can send them and a released host cannot be patched, so the modifier is left out and reported.
+ */
+@RedwoodCodegenApi
+public inline fun harmlessModifier(m: Modifier, modifier: String, block: () -> Modifier): Modifier = try {
+  block()
+} catch (e: IllegalArgumentException) {
+  reportRefusedModifier(modifier, e.message)
+  m
 }
 
 /**
@@ -510,7 +528,8 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   public fun Render(scope: Any?, window: Boolean) {
     // §41: the outermost Render of a root gives that root its registry of host-made nested-scroll connections, and (MS4-51b
     // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
-    ProvideRootObjects { RenderScoped(scope, window = window) }
+    // A window resets `LocalUriHandler`: the root's is put back in every slot (RootUriHandler.kt).
+    ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = window) } }
   }
 
   @Composable
@@ -533,7 +552,9 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
    * `AnimatedContent`'s real scope of that target) goes down the scope chain as a live slot's does.
    */
   @Composable
-  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderScoped(scope, widgets)
+  internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) {
+    KeepRootUriHandler { RenderScoped(scope, widgets) }
+  }
 
   @OptIn(KeliverWidgetDecoratorApi::class)
   @Composable

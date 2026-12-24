@@ -95,7 +95,8 @@ public class SheetState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean = false): SheetState {
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 1, "SheetState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
         put("skipPartiallyExpanded", kotlinx.serialization.json.JsonPrimitive(skipPartiallyExpanded))
@@ -162,8 +163,9 @@ public class TooltipState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberTooltipState(initialIsVisible: kotlin.Boolean = false, isPersistent: kotlin.Boolean = false): TooltipState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 2, "TooltipState", listOf(1)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialIsVisible", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialIsVisible))

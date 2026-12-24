@@ -16,6 +16,7 @@
 package dev.keliver.protocol.host
 
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.SupersedableEventArg
 import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventSink
 import dev.keliver.protocol.EventTag
@@ -32,8 +33,9 @@ public interface UiEvent {
   public fun toProtocol(): Event
 
   /**
-   * What a newer event of the same widget and event tag replaces an undelivered one by: null for an event that is always
-   * delivered (a click).
+   * A newer event replaces an undelivered one of an equal key (the widget, its event, the kind of report or the modifier's
+   * handle): null for an event that is always delivered (a click). See [dev.keliver.SupersedableEventArg] and
+   * [dev.keliver.widget.EventReport].
    */
   public val supersedeKey: Any? get() = null
 
@@ -54,7 +56,29 @@ public class GeneratedUiEvent(
   private val json: Json?,
   internal val args: Array<Any?>?,
   private val serializationStrategies: Array<out SerializationStrategy<Any?>>?,
+  /** The schema's `@Report`: what the host widget says about its own state (a lazy list's viewport), so a newer one replaces it. */
+  private val report: Boolean = false,
 ) : UiEvent {
+  private val supersedable: SupersedableEventArg? get() = args?.singleOrNull() as? SupersedableEventArg
+
+  override val supersedeKey: Any?
+    get() {
+      val arg = supersedable
+      return when {
+        arg != null -> Triple(id, tag, arg.supersedeKind)
+        // Plain values of the host widget's own state: the newest says it all.
+        report -> id to tag
+        else -> null
+      }
+    }
+
+  override fun superseding(older: UiEvent): UiEvent? {
+    val arg = supersedable ?: return if (report) this else null
+    val olderArg = (older as? GeneratedUiEvent)?.args?.singleOrNull() ?: return null
+    val merged = arg.superseding(olderArg) ?: return null
+    return GeneratedUiEvent(id, tag, json, arrayOf(merged), serializationStrategies, report)
+  }
+
   override fun toProtocol(): Event {
     return Event(
       id = id,

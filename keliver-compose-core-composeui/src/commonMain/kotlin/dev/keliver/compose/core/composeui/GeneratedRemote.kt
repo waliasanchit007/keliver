@@ -31,6 +31,7 @@ import kotlinx.serialization.json.longOrNull
 internal object PagerStateRemote : RemoteDispatcher<androidx.compose.foundation.pager.PagerState> {
   override fun read(state: androidx.compose.foundation.pager.PagerState, member: Int): JsonElement? = when (member) {
     1 -> kotlinx.serialization.json.JsonPrimitive(state.pageCount)
+    14 -> pagerLayoutInfoToJson(state.layoutInfo)
     2 -> kotlinx.serialization.json.JsonPrimitive(state.currentPage)
     3 -> kotlinx.serialization.json.JsonPrimitive(state.settledPage)
     4 -> kotlinx.serialization.json.JsonPrimitive(state.targetPage)
@@ -41,6 +42,11 @@ internal object PagerStateRemote : RemoteDispatcher<androidx.compose.foundation.
     9 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledForward)
     10 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledBackward)
     else -> null
+  }
+
+  override fun changeKey(state: androidx.compose.foundation.pager.PagerState, member: Int): Any? = when (member) {
+    14 -> state.layoutInfo
+    else -> read(state, member)
   }
 
   override suspend fun invoke(state: androidx.compose.foundation.pager.PagerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
@@ -65,12 +71,18 @@ internal object LazyGridStateRemote : RemoteDispatcher<androidx.compose.foundati
   override fun read(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int): JsonElement? = when (member) {
     1 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemIndex)
     2 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemScrollOffset)
+    11 -> lazyGridLayoutInfoToJson(state.layoutInfo)
     3 -> kotlinx.serialization.json.JsonPrimitive(state.isScrollInProgress)
     4 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollForward)
     5 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollBackward)
     6 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledForward)
     7 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledBackward)
     else -> null
+  }
+
+  override fun changeKey(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int): Any? = when (member) {
+    11 -> state.layoutInfo
+    else -> read(state, member)
   }
 
   override suspend fun invoke(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
@@ -95,12 +107,18 @@ internal object LazyStaggeredGridStateRemote : RemoteDispatcher<androidx.compose
   override fun read(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int): JsonElement? = when (member) {
     1 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemIndex)
     2 -> kotlinx.serialization.json.JsonPrimitive(state.firstVisibleItemScrollOffset)
+    11 -> lazyStaggeredGridLayoutInfoToJson(state.layoutInfo)
     3 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollForward)
     4 -> kotlinx.serialization.json.JsonPrimitive(state.canScrollBackward)
     5 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledForward)
     6 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledBackward)
     7 -> kotlinx.serialization.json.JsonPrimitive(state.isScrollInProgress)
     else -> null
+  }
+
+  override fun changeKey(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int): Any? = when (member) {
+    11 -> state.layoutInfo
+    else -> read(state, member)
   }
 
   override suspend fun invoke(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
@@ -282,9 +300,14 @@ internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.mate
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.SnackbarHostState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
-    1 -> kotlinx.serialization.json.JsonPrimitive(state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean).name)
-    else -> null
+  override suspend fun invoke(state: androidx.compose.material3.SnackbarHostState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    return when (member) {
+      1 -> kotlinx.serialization.json.JsonPrimitive(run {
+          val durationSent = args["duration"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { it.jsonPrimitive.content.let { n -> androidx.compose.material3.SnackbarDuration.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.SnackbarDuration"); return null } } }
+          if (durationSent == null) state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean) else state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean, duration = durationSent)
+        }.name)
+      else -> null
+    }
   }
 }
 
@@ -403,11 +426,11 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.pager.rememberPagerState(
-            initialPage = (wire.init["initialPage"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialPageOffsetFraction = (wire.init["initialPageOffsetFraction"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            pageCount = { (init.value["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0 }
+            initialPage = ((wire.init["initialPage"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            initialPageOffsetFraction = ((wire.init["initialPageOffsetFraction"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(-0.5f, 0.5f),
+            pageCount = { ((init.value["pageCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
-      RemoteHost(wire, state, PagerStateRemote, report)
+      RemoteHostReporting(wire, state, PagerStateRemote, reportStart = true, report = report, compareBy = compareLayout(14))
       state
     }
   }
@@ -419,10 +442,10 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState(
-            initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialFirstVisibleItemScrollOffset = (wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0
+            initialFirstVisibleItemIndex = ((wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            initialFirstVisibleItemScrollOffset = ((wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
-      RemoteHost(wire, state, LazyGridStateRemote, report)
+      RemoteHostReporting(wire, state, LazyGridStateRemote, reportStart = true, report = report, compareBy = compareLayout(11))
       state
     }
   }
@@ -434,10 +457,10 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState(
-            initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
-            initialFirstVisibleItemScrollOffset = (wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0
+            initialFirstVisibleItemIndex = ((wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            initialFirstVisibleItemScrollOffset = ((wire.init["initialFirstVisibleItemScrollOffset"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
-      RemoteHost(wire, state, LazyStaggeredGridStateRemote, report)
+      RemoteHostReporting(wire, state, LazyStaggeredGridStateRemote, reportStart = true, report = report, compareBy = compareLayout(11))
       state
     }
   }
@@ -464,7 +487,7 @@ internal object GeneratedRemoteObjects {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberSliderState(
             value = (wire.init["value"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            steps = (wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0
+            steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
       RemoteHost(wire, state, SliderStateRemote, report)
       state
@@ -478,9 +501,9 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberRangeSliderState(
-            activeRangeStart = (wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            activeRangeEnd = (wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f,
-            steps = (wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0
+            activeRangeStart = ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f),
+            activeRangeEnd = maxOf(((wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f).coerceIn(0f, 1f), ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f)),
+            steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
       RemoteHost(wire, state, RangeSliderStateRemote, report)
       state
@@ -562,10 +585,10 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.carousel.rememberCarouselState(
-            initialItem = (wire.init["initialItem"] as? JsonPrimitive)?.intOrNull ?: 0,
-            itemCount = { (init.value["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0 }
+            initialItem = ((wire.init["initialItem"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0),
+            itemCount = { ((init.value["itemCount"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0) }
       )
-      RemoteHost(wire, state, CarouselStateRemote, report)
+      RemoteHostReporting(wire, state, CarouselStateRemote, reportStart = true, report = report)
       state
     }
   }

@@ -112,6 +112,15 @@ class WireDefaultsTest {
     assertEquals(emptyList(), again.lateSynthetic)
   }
 
+  @Test fun onlyAListsReportEventMayBeGainedLater() {
+    val d = decl(DeclKind.WIDGET, "Pane", ParamInfo("content", string, false))
+    val first = LockBuilder(Lock("g")).apply { widget(d, listOf("content")) }.build()
+    val scroll = LockBuilder(first).apply { widget(d, listOf("content"), listOf("content.scroll")) }
+    assertEquals(emptyList(), scroll.lateSynthetic)
+    val other = LockBuilder(first).apply { widget(d, listOf("content"), listOf("title.scroll")) }
+    assertTrue(other.lateSynthetic.single().contains("title.scroll"), other.lateSynthetic.toString())
+  }
+
   @Test fun aLateValuesFieldWithoutAComposeDefaultIsRefused() {
     val existing = ValuesEntry(tag = 7, since = 1, wire = mapOf("a" to 1))
     assertEquals(null, lateRequiredFields("producer", "k", existing, listOf("a", "b"), required = setOf("a")))
@@ -145,6 +154,9 @@ class WireDefaultsTest {
     }
     val specs = listOf("fadeInSpec", "placementSpec", "fadeOutSpec")
     val scopes = listOf("LazyGridItemScope", "LazyStaggeredGridItemScope", "LazyItemScope")
-    assertEquals(scopes.flatMap { s -> specs.map { "core Gen${s}AnimateItem1 $it" } }.toSet(), late.toSet())
+    // Design §46 (core level 33): `role` and `onClickLabel` joined the click modifiers; each has a wire default (null, flagged by `…IsDefault`),
+    // so an older bundle that does not send them is read as "not set".
+    val clicks = listOf("core GenSelectable1 role", "core GenToggleable1 role", "core GenTriStateToggleable1 role", "core GenClickable1 onClickLabel", "core GenClickable1 role")
+    assertEquals((scopes.flatMap { s -> specs.map { "core Gen${s}AnimateItem1 $it" } } + clicks).toSet(), late.toSet())
   }
 }

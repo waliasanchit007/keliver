@@ -112,7 +112,7 @@ class ScrollStateCommandsTest {
     until(guest, "the command returned") { scrolled.isCompleted }
     assertEquals(2000f, scrolled.getCompleted())
     until(guest, "the host scrolled its real state") { isShown("row 20") }
-    assertTrue(guest.wire.size > before && guest.wire.drop(before).any { "\"c\":[" in it }, "the command crossed in the modifier's property")
+    assertTrue(guest.wire.size > before && guest.wire.drop(before).any { "\\\"commands\\\":[{" in it }, "the command crossed in the report element")
     // And an animated one, back to the top.
     val back = GlobalScope.async(Dispatchers.Unconfined + guest.clock) { state.animateScrollTo(0) }
     until(guest, "the animated command returned") { back.isCompleted }
@@ -139,9 +139,8 @@ class ScrollStateCommandsTest {
   }
 
   /**
-   * M2 (hoisted state): a state hoisted above an `if`. When the column leaves and returns the host makes a
-   * fresh state at the top; the guest's last command (`scrollTo(2000)`) must not run on it again (Compose
-   * would run nothing).
+   * M2 (hoisted state): a state hoisted above an `if`. When the column leaves and returns it is where it was (§45.9, as in
+   * Compose), and the guest's last command (`scrollTo(2000)`) does not run again.
    */
   @Test fun aFreshHostStateDoesNotRunTheLastCommandAgain() = runComposeUiTest {
     lateinit var state: ScrollState
@@ -165,8 +164,10 @@ class ScrollStateCommandsTest {
     assertTrue(!isShown("row 20"), "the column is gone")
     show = true
     drainSync(guest)
-    assertTrue(isShown("row 0"), "the new host state starts at the top")
-    assertTrue(!isShown("row 20"), "and did not run the old scrollTo(2000) again")
+    assertTrue(isShown("row 20"), "the state is where it was")
+    onRoot().performTouchInput { repeat(6) { swipeDown() } }
+    drainSync(guest)
+    assertTrue(!isShown("row 20"), "and nothing runs the old scrollTo(2000) again after the user scrolls back")
     guest.close()
   }
 

@@ -122,6 +122,7 @@ class CodecTest {
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(3, 0, null), "{\"i\":3,\"o\":0}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(0, 0, ScrollCommand(2, 42, 8, true)), "{\"i\":0,\"o\":0,\"c\":[2,42,8,true]}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(0, 0, ScrollCommand(2, 42, 8, true), stateId = 9), "{\"i\":0,\"o\":0,\"s\":9,\"c\":[2,42,8,true]}")
+    roundTrip(LazyListStateWire.serializer(), LazyListStateWire(3, 0, null, turn = 2, startIndex = 40, startOffset = 30), "{\"i\":3,\"o\":0,\"p\":[2,40,30]}")
   }
 
   @Test fun defaultsCallArguments() {

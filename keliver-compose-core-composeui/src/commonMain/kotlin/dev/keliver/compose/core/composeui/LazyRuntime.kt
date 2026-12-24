@@ -82,6 +82,38 @@ private object GuestItem
 private object PlaceholderItem
 
 /**
+ * A key per item of a lazy container. Compose throws on a key used twice, and a released host cannot be patched while a server's
+ * data may repeat an id, so one item gets the key and the others are keyed by their place, as a placeholder is. Reported once and
+ * without the key: it is the server's data (a customer's number), and a report may leave the device.
+ *
+ * The one is the item that had the key at the last call ([holders]: key to list index), else the first. The list follows its first
+ * visible row by key, so an earlier repeat that the window grows up to hold must not take the key from it.
+ */
+private fun lazyKeys(items: List<*>, before: Int, holders: MutableMap<String, Int>): (Int) -> Any {
+  val holder = HashMap<String, Int>()
+  val byPlace = HashSet<Int>()
+  for (i in items.indices) {
+    val key = (items[i] as? ComposeUiExtraLazyItem)?.key ?: continue
+    val index = before + i
+    val other = holder[key]
+    when {
+      other == null -> holder[key] = index
+      holders[key] == index -> {
+        holder[key] = index
+        byPlace.add(other)
+      }
+      else -> byPlace.add(index)
+    }
+  }
+  holders.clear()
+  holders.putAll(holder)
+  if (byPlace.isNotEmpty()) reportMismatchOnce("a lazy list has two items with one key, where Compose throws; the others are keyed by their place")
+  return { index ->
+    (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key?.takeUnless { index in byPlace } ?: "\u0000$index"
+  }
+}
+
+/**
  * The items of a generated lazy list: [before] placeholders, the guest's window (each an
  * `ExtraLazyItem` whose children render in the real item scope, so `fillParentMaxWidth` and
  * several root composables behave as in Compose), then [after] placeholders.
@@ -90,7 +122,7 @@ internal fun LazyListScope.lazyWindow(window: ScopedChildren, before: Int, after
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -103,7 +135,7 @@ internal fun LazyGridScope.lazyWindow(window: ScopedChildren, before: Int, after
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -116,7 +148,7 @@ internal fun LazyStaggeredGridScope.lazyWindow(window: ScopedChildren, before: I
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -201,6 +233,12 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
   /** The platform's default fling ([ScrollableDefaults.flingBehavior]), which [fling] runs unchanged. */
   internal var delegate: FlingBehavior? = null
 
+  /**
+   * §45.9: the guest tells a fling's prediction from the real position by offset -1 (set for a guest that reads a list's
+   * fields; an older one keeps the offset 0 it always got).
+   */
+  internal var marksPredicted: Boolean = false
+
   /** The (first, last) window a running fling will come to rest at; null when no fling runs. */
   internal var predicted: Pair<Int, Int>? by mutableStateOf(null)
     private set
@@ -219,6 +257,9 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
 
   private val measured = HashSet<Any>()
   private var measuredSum = 0f
+
+  /** Which list index had each of the window's keys at the last [lazyKeys]: a repeated key stays where it was. */
+  internal val keyHolders = HashMap<String, Int>()
 
   /**
    * The positions, among the guest's [windowSize] rows (placed after [before] placeholders), of the
@@ -592,7 +633,17 @@ internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIn
     // A predicted window is reported with offset 0: the list is not there yet. When the fling ends
     // in that same window, one more report carries the real offset (the window is unchanged, so
     // the guest's window does not move).
-    latest(viewport.first, viewport.last, if (viewport.predicted) 0 else source.firstOffset())
+    latest(
+      viewport.first,
+      viewport.last,
+      if (!viewport.predicted) {
+        source.firstOffset()
+      } else if (host.marksPredicted) {
+        -1
+      } else {
+        0
+      },
+    )
   }
 }
 

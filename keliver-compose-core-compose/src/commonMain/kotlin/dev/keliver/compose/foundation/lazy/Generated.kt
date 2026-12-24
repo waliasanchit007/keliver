@@ -48,6 +48,7 @@ public fun LazyColumn(
     contentBefore = window_content.before,
     contentAfter = window_content.after,
     contentViewport = window_content::onViewport,
+    contentScroll = window_content::onScroll,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -95,6 +96,7 @@ public fun LazyRow(
     contentBefore = window_content.before,
     contentAfter = window_content.after,
     contentViewport = window_content::onViewport,
+    contentScroll = window_content::onScroll,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -180,14 +182,6 @@ public fun rememberLazyListState(initialFirstVisibleItemIndex: Any?, initialFirs
 @Deprecated("Keliver: `rememberLazyListState` (composable function in `androidx.compose.foundation.lazy`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberLazyListState(initialFirstVisibleItemIndex: Any?, initialFirstVisibleItemScrollOffset: Any? = null, prefetchStrategy: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LazyListItemInfo` (class in `androidx.compose.foundation.lazy`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface LazyListItemInfo
-
-@Deprecated("Keliver: `LazyListLayoutInfo` (class in `androidx.compose.foundation.lazy`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface LazyListLayoutInfo
 
 @Deprecated("Keliver: `LazyListPrefetchResultScope` (class in `androidx.compose.foundation.lazy`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

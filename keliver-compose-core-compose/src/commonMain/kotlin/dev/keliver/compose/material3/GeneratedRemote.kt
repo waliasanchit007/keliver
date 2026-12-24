@@ -91,7 +91,8 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled): SwipeToDismissBoxState {
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 9, "SwipeToDismissBoxState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialValue", kotlinx.serialization.json.JsonPrimitive(initialValue.name))
@@ -183,8 +184,9 @@ public class SliderState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberSliderState(value: kotlin.Float = 0f, steps: kotlin.Int = 0): SliderState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 10, "SliderState", listOf(2)) {
       kotlinx.serialization.json.buildJsonObject {
         put("value", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(value))
@@ -259,8 +261,9 @@ public class RangeSliderState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberRangeSliderState(activeRangeStart: kotlin.Float = 0f, activeRangeEnd: kotlin.Float = 1f, steps: kotlin.Int = 0): RangeSliderState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 11, "RangeSliderState", listOf(2, 4)) {
       kotlinx.serialization.json.buildJsonObject {
         put("activeRangeStart", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(activeRangeStart))
@@ -345,8 +348,9 @@ public class TopAppBarState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initialContentOffset: kotlin.Float = 0f): TopAppBarState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 12, "TopAppBarState", listOf(3, 5)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialHeightOffset", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialHeightOffset))
@@ -439,8 +443,9 @@ public class DrawerState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.DrawerValue): DrawerState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 13, "DrawerState", listOf(3)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
@@ -479,11 +484,12 @@ public class SnackbarHostState(public val remote: RemoteObject) {
   @Deprecated("Keliver: `SnackbarHostState.currentSnackbarData` (SnackbarData?) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
   public val currentSnackbarData: Nothing get() = error("not remote")
 
-  /** `showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)` on the host's state; returns when the host's call returns. Left to Compose's defaults: duration. */
-  public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false): dev.keliver.compose.material3.SnackbarResult = (remote.call(1, kotlinx.serialization.json.buildJsonObject {
+  /** `showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)` on the host's state; returns when the host's call returns. */
+  public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false, duration: dev.keliver.compose.material3.SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite): dev.keliver.compose.material3.SnackbarResult = (remote.call(1, kotlinx.serialization.json.buildJsonObject {
       put("message", kotlinx.serialization.json.JsonPrimitive(message))
       put("actionLabel", if (actionLabel == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(actionLabel))
       put("withDismissAction", kotlinx.serialization.json.JsonPrimitive(withDismissAction))
+      put("duration", kotlinx.serialization.json.JsonPrimitive(duration.name))
     }))?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SnackbarResult.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SnackbarResult.entries.first()
 
   @Deprecated("Keliver: `SnackbarHostState.showSnackbar` takes an argument type (`visuals`: SnackbarVisuals), which does not cross to the guest.", level = DeprecationLevel.ERROR)
@@ -496,7 +502,8 @@ public class SnackbarHostState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberSnackbarHostState(): SnackbarHostState {
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 14, "SnackbarHostState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
       }
@@ -569,8 +576,9 @@ public class WideNavigationRailState(public val remote: RemoteObject) {
  */
 @Composable
 public fun rememberWideNavigationRailState(initialValue: dev.keliver.compose.material3.WideNavigationRailValue = WideNavigationRailValue.Collapsed): WideNavigationRailState {
-  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
-  val remote = remember {
+  val visit = dev.keliver.compose.foundation.LocalContentVisit.current
+  val restore = rememberSaveable(visit, saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember(visit) {
     RemoteObject(RemoteObject.nextId(), 16, "WideNavigationRailState", listOf(3)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
@@ -600,6 +608,13 @@ public enum class SwipeToDismissBoxValue {
 public enum class DrawerValue {
   Closed,
   Open,
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.SnackbarDuration`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class SnackbarDuration {
+  Short,
+  Long,
+  Indefinite,
 }
 
 /** The guest's copy of the host's `androidx.compose.material3.SnackbarResult`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */

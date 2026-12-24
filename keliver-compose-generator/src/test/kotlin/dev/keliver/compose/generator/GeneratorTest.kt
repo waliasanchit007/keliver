@@ -218,7 +218,7 @@ class GeneratorTest {
     // ...and the recorded draw scopes (MS4-22, G3) and focus (MS4-44), which the prototype never had.
     assertEquals(
       gatea.extraModifiers,
-      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack"),
+      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack", "PlatformCommands", "Interaction", "ScrollStateReport"),
     )
     // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")
@@ -644,7 +644,9 @@ class GeneratorTest {
     )
     val scroll = hostOf(scrollSpec)
     assertTrue(
-      "m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }" in scroll,
+      // The factory call is inside `harmlessModifier`, as every group's but gatea's is.
+      "harmlessModifier(m, \"verticalScroll\") { m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }" +
+        ".pressScrollContainer(state = state, enabled = enabled, owner = owner) }" in scroll,
       scroll,
     )
     // Without the config entry, nothing is added.

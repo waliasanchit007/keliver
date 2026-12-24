@@ -646,6 +646,8 @@ private class EventBridge(
   override fun sendEvent(uiEvent: UiEvent) {
     // NF5 B4c: inside EventBatch.together (a reveal and the click it belongs to) the events leave as ONE Zipline task.
     if (EventBatch.take(this, uiEvent, ::sendTogether)) return
+    // After cancel() no task runs any more: nothing would take the event off the waiting list.
+    if (ziplineDispatcher == null || bindingScope == null) return
     events.event(uiEvent)
   }
 

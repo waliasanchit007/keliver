@@ -1402,6 +1402,20 @@ lines, when the screen also has a keyboard, are
 (without `imePadding()` the keyboard covers the content; the 0.4 root padded for it). Without either, the screen's top and bottom sit under the system bars. An embedded module follows its app's own
 activity: the app decides whether it is edge to edge.
 
+**The keyboard on iOS: not yet checked.** The iOS host uses `ComposeUIViewController`'s default `onFocusBehavior`,
+`FocusableAboveKeyboard`, which moves the whole scene up by what the keyboard covers of the focused field. The source read
+(`ComposeSceneMediator`, the `jb-main` branch, not the 1.12.2 tag; the offset's own file, `OffsetToFocusedRect`, was not read)
+shows it takes the focused rect and the ime inset, so it may not add to `imePadding()`; third-party reports say it can. The
+simulator row (software keyboard shown, Cmd+K):
+
+| Screen | Do | Expected, as with one owner of the keyboard | A double move looks like |
+|---|---|---|---|
+| `Column(Modifier.fillMaxSize().safeDrawingPadding())` with a `Text` at the top, a `Spacer(Modifier.weight(1f))` and a `TextField` at the bottom | tap the field | the field sits directly on the keyboard, the top `Text` stays at the top | the top `Text` leaves the screen, or a gap above the keyboard |
+| the same with `.imePadding()` removed (`statusBarsPadding()` only) | tap the field | the scene pans up and the field is visible | the field is hidden |
+
+If the first row fails, the host's fix is `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }` in `MainViewController.kt`;
+it then behaves as Android: a screen without `imePadding()` is covered by the keyboard.
+
 ## 3. Your own production iOS host
 
 `keliver-new-ios-host.sh` (run from the app root; scaffolding needs bash and
@@ -1800,6 +1814,31 @@ for byte):
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
   logged.
+- **A screen's own links (the 0.5 line's hosts: Android, embed, iOS).**
+  `LocalUriHandler.current.openUri(uri)` (and a tapped link) goes through the
+  handler KeliverLine.kt installs around the guest (design §45.8). The list
+  to edit is `KELIVER_LINK_SCHEMES` (`https`, `http`, `tel`, `mailto`, `sms`):
+  those open (`https` in the in-app tab on Android). On Android `intent:` and
+  your app's own schemes go to `ExternalLinkPolicy.open`, which refuses what it
+  does not know; iOS has no policy, so add your scheme to the list.
+  `javascript:`, `file:`, `content:`, `data:`, a link with no scheme and
+  anything unknown are refused, logged, and the screen's command is failed.
+  The rules hold in every window of a screen (dialogs, sheets, menus,
+  tooltips, popups, search bars): Compose sets its own handler in a new window,
+  and Keliver puts the host's back (`LocalKeliverUriHandler`,
+  keliver-widget-composeui). A host that renders Keliver content only has to
+  provide `LocalUriHandler` around it; a host widget that wants other link rules
+  below itself provides `LocalKeliverUriHandler` too.
+  **A `LocalUriHandler` your app sets around the Keliver content** is asked
+  first and may only narrow: it gets the links of the listed schemes and no
+  other, and opens or refuses each itself; with it, `intent:` and unlisted
+  schemes are refused. Compose's own platform handler does not count as yours.
+  **A link never opens this app.** On Android the VIEW intent declares
+  `BROWSABLE`, names no component, and is refused when an activity of this app
+  would take it (an `https` app link too); on iOS a scheme this app declares
+  (`CFBundleURLTypes`) is refused, and the app's own universal links go to
+  Safari. Only a well-formed scheme is ever logged. The 0.4 line's hosts install
+  no handler.
 - **Tests**: the standalone host carries the kit's JVM tests
   (`./gradlew -p host-android testDebugUnitTest`): your own client behind the
   policy (allowed with your token, refused before your client, wrong origin,

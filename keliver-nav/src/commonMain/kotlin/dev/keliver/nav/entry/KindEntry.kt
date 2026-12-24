@@ -17,6 +17,8 @@ package dev.keliver.nav.entry
 
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +86,43 @@ internal class KindEntry<R : Any>(
    */
   var awaitingLive: Boolean = false
 
+  /** What a park wrote and the CONTENT has not been told yet (see [untold]); null: the content reads the entry as it is. */
+  private var held: Told? by mutableStateOf(null)
+
+  private class Told(val route: Any?, val epoch: Int, val shows: Int, val park: Int)
+
+  /**
+   * A park is told to the content ONE FRAME LATE: the main composition declares the entry `Prepared` at its new epoch at
+   * once (the host shows the list), while the content, still rooted at the old epoch and so `Pending` on the host and never
+   * drawn (I14), composes the shell in the next frame instead of in the back's. A tap that comes first tells it (and composes
+   * the shell) itself: [KindController.tryBind]. Until [tell], [contentRoute],
+   * [contentVisit] and [contentShows] are what they were before the park. Derived, so that neither the park nor the tell
+   * invalidates a reader whose value did not change.
+   */
+  val untold: Boolean get() = held != null
+
+  /** Which of the controller's held parks (counted from 1) the content waits to be told of; null: none. */
+  val untoldPark: Int? get() = held?.park
+
+  /** [route] as the content reads it. */
+  val contentRoute: State<Any?> = derivedStateOf { held.let { if (it == null) route else it.route } }
+
+  /** [epoch] as the content reads it: its `ContentEpoch` root and the visit's key. */
+  val contentVisit: State<Int> = derivedStateOf { held?.epoch ?: epochState.intValue }
+
+  /** [visitShows] as the content reads it. */
+  val contentShows: State<Int> = derivedStateOf { held?.shows ?: visitShowsState.intValue }
+
+  /** Before the controller's [park]th held park writes: keeps what the content sees. */
+  fun holdContent(park: Int) {
+    held = Told(route, epoch, visitShows, park)
+  }
+
+  /** The content reads the entry as it is from here on. */
+  fun tell() {
+    held = null
+  }
+
   var phase: KindPhase by mutableStateOf(KindPhase.Planned)
     internal set
 
@@ -97,7 +136,7 @@ internal class KindEntry<R : Any>(
   /** Every composition of the entry, with its role. */
   val compositions: MutableList<EntryComposition> = mutableListOf()
 
-  /** The park check's bookkeeping: set at the hold in the pop's task, cleared when every composition has composed the park. */
+  /** The park check's bookkeeping: set at the hold in the pop's task (the record again at a late tell), cleared when every composition has composed the park. */
   var parkRecord: ParkRecord? = null
   var parkPending: Boolean = false
   val parkReported: MutableSet<Any> = HashSet()

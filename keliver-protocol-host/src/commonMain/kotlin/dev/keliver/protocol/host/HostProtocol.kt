@@ -40,7 +40,8 @@ public sealed interface HostProtocol {
   @ObjCName("HostProtocolFactory", exact = true)
   public interface Factory {
     public fun create(
-      json: Json = Json.Default,
+      // As Zipline's: a key a later guest adds is ignored (a released host cannot be patched).
+      json: Json = Json { ignoreUnknownKeys = true },
       mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing,
     ): HostProtocol
   }

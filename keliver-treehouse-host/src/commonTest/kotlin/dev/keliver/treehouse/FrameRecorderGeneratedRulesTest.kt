@@ -152,14 +152,15 @@ class FrameRecorderGeneratedRulesTest {
   }
 
   /**
-   * NF5 A5, precondition 4: the generated rules list a lazy list's viewport report (`@Report`), so the
-   * recorder, given the rules alone (no hand list), does not count it as input; any other event of the
-   * same widget (its modifiers' events, tag 1000) still is.
+   * NF5 A5, precondition 4: the generated rules list a lazy list's reports (`@Report`: its viewport and
+   * its scroll fields), so the recorder, given the rules alone (no hand list), does not count them as
+   * input; any other event of the same widget (its modifiers' events, tag 1000) still is.
    */
-  @Test fun aListsGeneratedViewportReportIsNotInput() {
+  @Test fun aListsGeneratedReportsAreNotInput() {
     val list = Generated.reportEvents.keys.first { it in Generated.atOriginWidgets && it in Generated.replayableWidgets }
-    val viewport = Generated.reportEvents.getValue(list).single()
-    for ((event, written) in listOf(viewport to true, MODIFIER_EVENT to false)) {
+    val reports = Generated.reportEvents.getValue(list)
+    assertThat(reports.isNotEmpty()).isTrue()
+    for ((event, written) in reports.map { it to true } + (MODIFIER_EVENT to false)) {
       val recorder = recorder(mapOf(1 to OriginWidget(atOrigin = true)))
       val sink = recorder.eventSink(UiEventSink { })
       recorder.onBatch(listOf(create(1, list), modifier(1, cachedFrameElement("whole", false)), addRoot(1))) {}

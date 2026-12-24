@@ -15,11 +15,19 @@
  */
 package dev.keliver.treehouse
 
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.SupersedableEventArg
 import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
+import dev.keliver.protocol.Id
+import dev.keliver.protocol.host.GeneratedUiEvent
 import dev.keliver.protocol.host.UiEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 /** Time here is a counter of milliseconds the test advances: a guest that takes 300 ms per event never reads a clock. */
 class SupersedingEventsTest {
@@ -36,24 +44,33 @@ class SupersedingEventsTest {
     override fun toString(): String = "click"
   }
 
-  /** The guest: one queue, each task takes [millisPerEvent] of the virtual time [now]. */
+  /** The guest: one queue; an event takes [millisPerEvent] of the virtual time [now], a task whose event was superseded takes none. */
   private class SlowGuest(val millisPerEvent: Int = 300) {
     private val tasks = ArrayDeque<() -> Unit>()
     var now = 0
       private set
     private var busyUntil = 0
-    val delivered = mutableListOf<Pair<Int, UiEvent>>()
-    val events = SupersedingEvents(post = { tasks.addLast(it) }, send = { delivered += busyUntil to it })
 
-    val queued: Int get() = tasks.size
+    /** Each event with the time the guest began it. */
+    val delivered = mutableListOf<Pair<Int, UiEvent>>()
+    val events = SupersedingEvents(
+      post = { tasks.addLast(it) },
+      send = {
+        val start = maxOf(busyUntil, now)
+        delivered += start to it
+        busyUntil = start + millisPerEvent
+      },
+    )
+
+    /** The guest's own work (a frame of an animation of its own), [millis] long, behind what waits already. */
+    fun work(millis: Int) {
+      tasks.addLast { busyUntil = maxOf(busyUntil, now) + millis }
+    }
 
     /** Advances the virtual clock by [millis], running the tasks that start within it. */
     fun advance(millis: Int) {
       val end = now + millis
-      while (tasks.isNotEmpty() && maxOf(busyUntil, now) < end) {
-        busyUntil = maxOf(busyUntil, now) + millisPerEvent
-        tasks.removeFirst()()
-      }
+      while (tasks.isNotEmpty() && maxOf(busyUntil, now) < end) tasks.removeFirst()()
       now = end
     }
   }
@@ -67,7 +84,6 @@ class SupersedingEventsTest {
       guest.events.event(Report("list", frame))
       last = frame
       guest.advance(16)
-      assertTrue(guest.queued <= 1, "reports pile up: ${guest.queued}")
     }
     guest.advance(10_000)
     assertEquals("list=$last", guest.delivered.last().second.toString())
@@ -111,20 +127,94 @@ class SupersedingEventsTest {
     assertEquals(listOf("list=1", "done(list,2)", "list=3", "done(list,4)", "list=6"), guest.delivered.map { it.second.toString() })
   }
 
-  /** A long scroll reports for a new element per row and nobody clicks: the slots of what was delivered are let go. */
+  /**
+   * Compose reports a frame's size before its position, and a position callback that uses the stored size must not run before it: the
+   * newer position takes the older one's task, not its place in front of the size.
+   */
   @Test
-  fun deliveredSlotsAreNotKeptForEver() {
-    val guest = SlowGuest(millisPerEvent = 1)
-    for (row in 1..10_000) {
-      guest.events.event(Report("row $row", row))
-      guest.advance(2)
-      assertTrue(guest.events.kept <= 64, "slots kept: ${guest.events.kept}")
+  fun aSizeArrivesBeforeThePositionOfItsFrame() {
+    val guest = SlowGuest()
+    guest.events.event(Report("position", 1))
+    guest.events.event(Report("size", 2))
+    guest.events.event(Report("position", 2))
+    guest.events.event(Click())
+    guest.events.event(Report("position", 3))
+    guest.events.event(Report("size", 4))
+    guest.events.event(Report("position", 4))
+    guest.advance(10_000)
+    assertEquals(listOf("size=2", "position=2", "click", "size=4", "position=4"), guest.delivered.map { it.second.toString() })
+  }
+
+  /** A modifier's handle alone (a click) on the `modifierEvent` tag (1000), as the generated host sends it. */
+  @OptIn(RedwoodCodegenApi::class)
+  @Test
+  fun aModifiersHandleAloneIsDeliveredEveryTime() {
+    val guest = SlowGuest()
+    repeat(3) {
+      guest.events.event(GeneratedUiEvent(Id(7), EventTag(1000), Json, arrayOf<Any?>(5), arrayOf(Int.serializer() as SerializationStrategy<Any?>)))
     }
-    assertEquals(10_000, guest.delivered.size)
-    // The ones still waiting are kept, and still replaced.
-    for (row in 1..500) guest.events.event(Report("waiting $row", 1))
-    for (row in 1..500) guest.events.event(Report("waiting $row", 2))
-    assertEquals(500, guest.queued)
+    guest.advance(10_000)
+    assertEquals(3, guest.delivered.size)
+  }
+
+  /** A lazy list's viewport event as the generated host sends it: three Ints, the schema's `@Report`. */
+  @OptIn(RedwoodCodegenApi::class)
+  private fun viewport(first: Int): UiEvent {
+    val int = Int.serializer() as SerializationStrategy<Any?>
+    return GeneratedUiEvent(Id(7), EventTag(13), Json, arrayOf<Any?>(first, first + 8, 0), arrayOf(int, int, int), report = true)
+  }
+
+  @OptIn(RedwoodCodegenApi::class)
+  private fun name(event: UiEvent): String = if (event is GeneratedUiEvent) "viewport=${event.toProtocol().args.first()}" else event.toString()
+
+  @Test
+  fun aClickOnASlowDragWaitsBehindOneReportOfEachKindAndReadsWhatWasTrueWhenItWasMade() {
+    val guest = SlowGuest()
+
+    // A slow drag: each frame moves the offset (a field report) and every fourth one the window (a viewport event).
+    fun drag(frames: IntRange) {
+      for (frame in frames) {
+        if (frame % 4 == 0) guest.events.event(viewport(frame))
+        guest.events.event(Report("list", frame))
+        guest.advance(16)
+      }
+    }
+    drag(1..60)
+    val clickedAt = guest.now
+    guest.events.event(Click())
+    drag(61..120)
+    guest.advance(60_000)
+    val names = guest.delivered.map { name(it.second) }
+    val click = names.indexOf("click")
+    // What was said before the click is delivered before it, the newest of each; what came after it, after it.
+    assertEquals(listOf("viewport=60", "list=60"), names.subList(0, click).takeLast(2))
+    assertTrue(guest.delivered[click].first - clickedAt <= 3 * guest.millisPerEvent, "the click waited: ${guest.delivered[click].first - clickedAt} ms")
+    assertEquals(listOf("viewport=120", "list=120"), names.takeLast(2))
+    assertTrue(names.size < 20, "a backlog: $names")
+    // Neither kind goes back in time, nor does one overtake the other: a dropped report is one that a later one said again.
+    val times = names.filter { it != "click" }.map { it.substringAfter('=').toInt() }
+    assertEquals(times.sorted(), times)
+  }
+
+  /** An argument with two kinds (a list's per-frame fields and its settled values). */
+  private data class Kinded(val kind: String, val value: Int) : SupersedableEventArg {
+    override val supersedeKind: Any get() = kind
+    override fun superseding(older: Any): Any = this
+  }
+
+  @OptIn(RedwoodCodegenApi::class)
+  private fun kinded(kind: String, value: Int): UiEvent = GeneratedUiEvent(Id(7), EventTag(14), null, arrayOf(Kinded(kind, value)), null)
+
+  @Test
+  fun aReportNeverReplacesOneOfAnotherKindOfTheSameEvent() {
+    val delivered = mutableListOf<UiEvent>()
+    val tasks = mutableListOf<() -> Unit>()
+    val events = SupersedingEvents(post = { tasks += it }, send = { delivered += it })
+    val sent = listOf(kinded("settled", 1), kinded("fields", 2), viewport(3), kinded("fields", 4), kinded("settled", 5))
+    for (e in sent) events.event(e)
+    for (t in tasks) t()
+    // In the order the newest of each was sent: the viewport event is not overtaken by a value older than it.
+    assertEquals(sent.takeLast(3).map { it.supersedeKey }, delivered.map { it.supersedeKey })
   }
 
   @Test
@@ -136,5 +226,54 @@ class SupersedingEventsTest {
     }
     guest.advance(10_000)
     assertEquals(listOf("a=10", "b=10"), guest.delivered.map { it.second.toString() })
+  }
+
+  /** A guest whose own animation takes 100 ms a frame, one posted every 96 ms: its queue is never empty. */
+  private fun animatingGuest(events: SlowGuest.(frame: Int) -> Unit): SlowGuest {
+    val guest = SlowGuest(millisPerEvent = 1)
+    for (frame in 0 until 60) {
+      if (frame % 6 == 0) guest.work(100)
+      guest.events(frame)
+      guest.advance(16)
+    }
+    return guest
+  }
+
+  @Test
+  fun aReplacedReportKeepsItsPlaceSoASlowGuestAnimationCannotStarveIt() {
+    val guest = animatingGuest { events.event(Report("list", it)) }
+    val during = guest.delivered.map { it.second.toString() }
+    // One after each of the guest's frames, and each the newest there was when the guest took it.
+    assertTrue(during.size >= 6, "while it scrolled the guest got $during")
+    for ((at, event) in guest.delivered) assertTrue(at / 16 - (event as Report).value <= 1, "$event at $at ms is old")
+  }
+
+  @Test
+  fun twoKindsThatReplaceEachOtherInTurnAreNotStarvedEither() {
+    val guest = animatingGuest {
+      events.event(Report("viewport", it))
+      events.event(Report("list", it))
+    }
+    val during = guest.delivered.map { it.second.toString() }
+    assertTrue(during.count { it.startsWith("list") } >= 6 && during.count { it.startsWith("viewport") } >= 6, "while it scrolled the guest got $during")
+    val times = guest.delivered.map { (it.second as Report).value }
+    assertEquals(times.sorted(), times, "in the order they were sent")
+  }
+
+  @Test
+  fun theTasksPostedAreAsManyAsTheEventsDelivered() {
+    val delivered = mutableListOf<String>()
+    val tasks = mutableListOf<() -> Unit>()
+    val events = SupersedingEvents(post = { tasks += it }, send = { delivered += it.toString() })
+    for (i in 1..5) events.event(Report("list", i))
+    events.event(Click())
+    for (i in 6..9) events.event(Report("list", i))
+    // A batch (a reveal and its click) leaves in a task of its own: what comes after it replaces nothing before it.
+    events.seal()
+    tasks += { delivered += "batch" }
+    for (i in 10..12) events.event(Report("list", i))
+    assertEquals(5, tasks.size)
+    for (t in tasks) t()
+    assertEquals(listOf("list=5", "click", "list=9", "batch", "list=12"), delivered)
   }
 }

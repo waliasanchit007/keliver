@@ -6,7 +6,7 @@ Write a screen once in Kotlin with Jetpack Compose's own API (same names, same p
 
 ## How a screen is written
 
-A host is edge to edge, so, as in any Compose app, keep each screen clear of the system bars and the keyboard: `Modifier.safeDrawingPadding()` on its root, or a `Scaffold`'s `innerPadding`.
+A host is edge to edge, so, as in any Compose app, keep each screen clear of the system bars and the keyboard: `Modifier.safeDrawingPadding()` on its root, or in a `Scaffold` `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()`.
 
 A screen is Compose code in Kotlin, written exactly as for Android: the same names, the same parameters, the same order. It compiles to a signed bundle that runs in a guest and is drawn natively on Android and iOS. The only differences from Compose on Android are what the guest cannot do (see each page's *Not supported* section: every such name exists and fails to compile with a message that says what to use instead).
 

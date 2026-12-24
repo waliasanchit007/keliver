@@ -64,12 +64,15 @@
     "androidx.compose.foundation.border(width,brush,shape)",
     "androidx.compose.foundation.clickable(enabled,onClickLabel,role,interactionSource,onClick)",
     "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)",
+    "androidx.compose.foundation.combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)",
+    "androidx.compose.foundation.combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)",
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.foundation.horizontalScroll(state,overscrollEffect,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.foundation.verticalScroll(state,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.foundation.verticalScroll(state,overscrollEffect,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.ui.draw.clip(shape)",
     "androidx.compose.ui.draw.alpha(alpha)",
+    "androidx.compose.ui.zIndex(zIndex)",
     "androidx.compose.ui.draw.shadow(elevation,shape,clip,ambientColor,spotColor)",
     "androidx.compose.material3.Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)",
     "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",
@@ -188,6 +191,10 @@
     "androidx.compose.material3.carousel.CarouselItemScope#maskBorder(border,shape)",
     "androidx.compose.material3.PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
+    "androidx.compose.material3.PrimaryScrollableTabRow(selectedTabIndex,modifier,scrollState,containerColor,contentColor,edgePadding,indicator,divider,minTabWidth,tabs)",
+    "androidx.compose.material3.SecondaryScrollableTabRow(selectedTabIndex,modifier,scrollState,containerColor,contentColor,edgePadding,indicator,divider,minTabWidth,tabs)",
+    "androidx.compose.material3.ScrollableTabRow(selectedTabIndex,modifier,containerColor,contentColor,edgePadding,indicator,divider,tabs)",
+    "androidx.compose.material3.TabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)",
     "androidx.compose.material3.LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)",
@@ -243,7 +250,7 @@
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)"
   ],
-  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack"],
+  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack", "PlatformCommands", "Interaction", "ScrollStateReport"],
   "errors": [
     {"spec": "androidx.compose.ui.layout.Layout(content,modifier,measurePolicy)",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
@@ -284,7 +291,7 @@
     {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "never",
      "message": "this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
     {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "never",
-     "message": "not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track."},
+     "message": "not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops)."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
      "message": "Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height."},
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",
@@ -355,9 +362,15 @@
     "androidx.compose.foundation.text.input.InputTransformation": "an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers).",
     "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
   },
-  "handWrittenFunctions": ["androidx.compose.foundation.layout.WindowInsets", "androidx.compose.foundation.layout.add", "androidx.compose.foundation.layout.exclude", "androidx.compose.foundation.layout.union", "androidx.compose.foundation.layout.only", "androidx.compose.foundation.layout.asPaddingValues", "androidx.compose.animation.AnimatedContent","androidx.compose.animation.SharedTransitionLayout","androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors", "androidx.compose.ui.text.TextRange"],
+  "handWrittenFunctions": ["androidx.compose.foundation.layout.WindowInsets", "androidx.compose.foundation.layout.add", "androidx.compose.foundation.layout.exclude", "androidx.compose.foundation.layout.union", "androidx.compose.foundation.layout.only", "androidx.compose.foundation.layout.asPaddingValues", "androidx.compose.animation.AnimatedContent", "androidx.compose.animation.SharedTransitionLayout", "androidx.compose.animation.Crossfade", "androidx.compose.animation.togetherWith", "androidx.compose.animation.SizeTransform", "androidx.compose.foundation.gestures.draggable", "androidx.compose.foundation.gestures.rememberDraggableState", "androidx.compose.foundation.gestures.DraggableState", "androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.gestures.rememberScrollableState", "androidx.compose.foundation.gestures.ScrollableState", "androidx.compose.ui.input.nestedscroll.nestedScroll", "androidx.compose.foundation.gestures.TransformableState", "androidx.compose.foundation.gestures.rememberTransformableState", "androidx.compose.foundation.gestures.transformable", "androidx.compose.material3.TopAppBarScrollBehavior", "androidx.compose.foundation.gestures.anchoredDraggable", "androidx.compose.foundation.gestures.DraggableAnchors", "androidx.compose.ui.text.TextRange", "androidx.compose.foundation.LocalIndication", "androidx.compose.material3.ripple"],
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade", "InlineContent", "SharedTransitionLayout", "ContentEpoch", "EntrySection"],
   "scopeWrappers": {"androidx.compose.animation.AnimatedVisibilityScope": "dev.keliver.compose.animation.WithAnimatedVisibilityScope"},
+  "listFields": true,
+  "jsonFields": [
+    "androidx.compose.foundation.lazy.grid.LazyGridState.layoutInfo|dev.keliver.compose.foundation.lazy.grid.LazyGridLayoutInfo|lazyGridLayoutInfoFromJson|lazyGridLayoutInfoToJson",
+    "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState.layoutInfo|dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridLayoutInfo|lazyStaggeredGridLayoutInfoFromJson|lazyStaggeredGridLayoutInfoToJson",
+    "androidx.compose.foundation.pager.PagerState.layoutInfo|dev.keliver.compose.foundation.pager.PagerLayoutInfo|pagerLayoutInfoFromJson|pagerLayoutInfoToJson"
+  ],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",
@@ -372,6 +385,19 @@
     "androidx.compose.material3.WideNavigationRailState|initialValue=currentValue",
     "androidx.compose.material3.carousel.CarouselState|initialItem=currentItem"
   ],
+  "hostConstants": {
+    "androidx.compose.foundation.combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.focusable(enabled,interactionSource)#interactionSource": "null",
+    "androidx.compose.foundation.clickable(enabled,onClickLabel,role,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.selectable(selected,enabled,role,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.selectable(selected,interactionSource,indication,enabled,role,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.toggleable(value,enabled,role,interactionSource,onValueChange)#interactionSource": "null",
+    "androidx.compose.foundation.selection.toggleable(value,interactionSource,indication,enabled,role,onValueChange)#interactionSource": "null",
+    "androidx.compose.foundation.selection.triStateToggleable(state,enabled,role,interactionSource,onClick)#interactionSource": "null",
+    "androidx.compose.foundation.selection.triStateToggleable(state,interactionSource,indication,enabled,role,onClick)#interactionSource": "null"
+  },
   "dropParams": [
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
     "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
@@ -383,6 +409,7 @@
     "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors",
     "androidx.compose.material3.ExposedDropdownMenuDefaults.textFieldColors#selectionColors"
   ],
+  "enumDefaultCommands": ["androidx.compose.material3.SnackbarHostState.showSnackbar"],
   "enumDefaultFactories": [
     "androidx.compose.material3.rememberSwipeToDismissBoxState",
     "androidx.compose.material3.rememberWideNavigationRailState"
@@ -537,6 +564,26 @@
   ],
   "corpus": {
     "exempt": [
+      {
+        "spec": "androidx.compose.foundation.clickable(interactionSource,indication,enabled,onClickLabel,role,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (the guest's MutableInteractionSource is accepted and the host owns its own, design §46); ClickModifiersTest's ClicksPanel (guest and native, imports only) is the same-source sample: pixels, semantics and real taps against Compose"
+      },
+      {
+        "spec": "androidx.compose.foundation.combinedClickable(interactionSource,indication,enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample, with a real long press, double tap and tap against Compose"
+      },
+      {
+        "spec": "androidx.compose.foundation.selection.selectable(selected,interactionSource,indication,enabled,role,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample (`selectableNoRipple`, with a role)"
+      },
+      {
+        "spec": "androidx.compose.foundation.selection.toggleable(value,interactionSource,indication,enabled,role,onValueChange)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample (`toggleNoRipple`, with a role, real taps against Compose)"
+      },
+      {
+        "spec": "androidx.compose.foundation.selection.triStateToggleable(state,interactionSource,indication,enabled,role,onClick)",
+        "reason": "its required `interactionSource` has no representative argument (design §46); ClickModifiersTest's ClicksPanel is the same-source sample (`triNoRipple`, with a role, real taps against Compose)"
+      },
       {
         "spec": "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",
         "reason": "its AnnotatedString (links, spans) and inline content are built with the guest's builder, which the generated sample does not write; hand same-source samples RichTextPanel and InlineContentPanel (RichTextTest, design §38) are its pixel and event gate"

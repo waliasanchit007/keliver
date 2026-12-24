@@ -22,6 +22,8 @@ import dev.keliver.compose.core.compose.ExtraScrollableImpl
 import dev.keliver.compose.foundation.OverscrollEffect
 import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
+import dev.keliver.compose.internal.interactionReport
+import dev.keliver.compose.internal.scrollStateReport
 import dev.keliver.compose.ui.Modifier
 
 /*
@@ -56,12 +58,12 @@ public fun ScrollableState(consumeScrollDelta: (Float) -> Float): Nothing = thro
 
 // A host-owned state is not a K13 case (nothing here must answer a delta): a typed overload resolves before the `Any?` one.
 // MS4-47 slice 3 (§41.2): `scrollable(ScrollState, …)` is Compose's own `scrollable` on the host, over the real state the
-// state's wire makes (the wire `verticalScroll` carries). The host has one real state per widget that takes the guest's: a
-// `ScrollState` given to a `scrollable` and to a `verticalScroll` on DIFFERENT widgets scrolls two host states (and the guest
-// cannot read `value`: the host does not report it), so give it to the one widget whose gesture and layout are the scroll.
+// state's wire makes (the wire `verticalScroll` carries). The host has one real state per guest state (keyed by its id), so a
+// `ScrollState` given to a `scrollable` and to a `verticalScroll` on DIFFERENT widgets scrolls that one state, as in Compose.
 /**
  * Compose's `Modifier.scrollable(state, orientation, enabled, reverseDirection, flingBehavior, interactionSource)` over a
- * [ScrollState]. [flingBehavior] and [interactionSource] are not sent (the host's defaults apply).
+ * [ScrollState]. [flingBehavior] is not sent (the host's default applies); [interactionSource] is told the host's drag
+ * (`collectIsDraggedAsState`, design §46b).
  */
 public fun Modifier.scrollable(
   state: ScrollState,
@@ -70,7 +72,7 @@ public fun Modifier.scrollable(
   reverseDirection: Boolean = false,
   flingBehavior: FlingBehavior? = null,
   interactionSource: MutableInteractionSource? = null,
-): Modifier = then(scrollableElement(state, orientation, enabled, reverseDirection))
+): Modifier = then(interactionReport(interactionSource)).then(scrollableElement(state, orientation, enabled, reverseDirection))
 
 /** As above, with Compose's `overscrollEffect` and `bringIntoViewSpec` (neither has a guest value: only null is possible). */
 public fun Modifier.scrollable(
@@ -82,10 +84,11 @@ public fun Modifier.scrollable(
   flingBehavior: FlingBehavior? = null,
   interactionSource: MutableInteractionSource? = null,
   bringIntoViewSpec: Any? = null,
-): Modifier = then(scrollableElement(state, orientation, enabled, reverseDirection))
+): Modifier = then(interactionReport(interactionSource)).then(scrollableElement(state, orientation, enabled, reverseDirection))
 
 private fun scrollableElement(state: ScrollState, orientation: Orientation, enabled: Boolean, reverseDirection: Boolean): Modifier =
   ExtraScrollableImpl(state = state.wire, orientation = orientation.ordinal, enabled = enabled, reverseDirection = reverseDirection)
+    .then(scrollStateReport(state))
 
 @Deprecated(CONSUME, level = DeprecationLevel.ERROR)
 public fun Modifier.scrollable(

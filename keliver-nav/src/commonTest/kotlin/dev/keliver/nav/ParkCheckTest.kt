@@ -32,9 +32,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /**
- * The park check (docs/nf5-b2/DESIGN.md 4.2, T6): a leak is a coroutine that existed when the park held the
- * dispatchers and is still running once every composition composed the park. The first three are the ones the
- * review of the design asked for first.
+ * The park check (docs/nf5-b2/DESIGN.md 4.2, T6): a leak is a coroutine that existed when the content was told of its park and
+ * is still active once every composition composed the park. The first three are the ones the review of the design asked for
+ * first; an effect created between the pop and the tell is in [KindLateParkTest].
  */
 @OptIn(ExperimentalKeliverNavApi::class)
 class ParkCheckTest {

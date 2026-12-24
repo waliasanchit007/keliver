@@ -26,6 +26,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.moveTo
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.up
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.foundation.clickable
+import dev.keliver.compose.foundation.combinedClickable
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.foundation.layout.fillMaxWidth
@@ -46,7 +48,9 @@ import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Card
 import dev.keliver.compose.material3.Text as GuestText
+import dev.keliver.compose.material3.ripple
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.semantics.Role
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavApi
@@ -131,9 +135,10 @@ class RevealClickTest {
     else -> "event${tag.value}"
   }
 
-  /** The tasks that hold a reveal or a row's click, in words (the lazy list's own viewport reports are not the tests' business). */
+  /** The tasks that hold a reveal or a row's click, in words (the lazy list's own viewport and field reports are not the tests' business). */
   private fun RevealRig.tasks(): List<List<String>> =
-    host.tasks.map { task -> task.map { it.name() } }.filter { task -> task.any { it == "reveal" || it == "click" || it.startsWith("event") && it != "event13" } }
+    host.tasks.map { task -> task.map { it.name() } }
+      .filter { task -> task.any { it == "reveal" || it == "click" || it.startsWith("event") && it != "event13" && it != "event14" } }
 
   private fun ComposeUiTest.tap(text: String) = onNodeWithText(text).performClick()
 
@@ -204,6 +209,68 @@ class RevealClickTest {
     try {
       tap("row 4")
       assertEquals(listOf(listOf("reveal", "click")), r.tasks())
+    } finally {
+      r.host.close()
+    }
+  }
+
+  /** A row through each click of design §46: the mark wraps each one's `onClick`. */
+  private val newClicks: List<Pair<String, (RevealRig) -> GuestModifier>> = listOf(
+    "clickable with a label and a role" to { rig -> GuestModifier.clickable(onClickLabel = "Open", role = Role.Button) { rig.nav.navigate(RevealRoute.Detail(6)) } },
+    "clickable with no ripple" to { rig -> GuestModifier.clickable(interactionSource = null, indication = null) { rig.nav.navigate(RevealRoute.Detail(6)) } },
+    "clickable with a ripple" to { rig -> GuestModifier.clickable(interactionSource = null, indication = ripple(bounded = false)) { rig.nav.navigate(RevealRoute.Detail(6)) } },
+    "combinedClickable with a long click" to { rig -> GuestModifier.combinedClickable(onLongClick = {}) { rig.nav.navigate(RevealRoute.Detail(6)) } },
+    "combinedClickable with no ripple" to { rig -> GuestModifier.combinedClickable(interactionSource = null, indication = null) { rig.nav.navigate(RevealRoute.Detail(6)) } },
+  )
+
+  @Test
+  fun aRowThroughEachNewClickRevealsTheSameWay() {
+    for ((what, click) in newClicks) {
+      runComposeUiTest {
+        val r = begin(
+          RevealRig(
+            features = reveal,
+            list = { rig -> Row(click(rig).fillMaxWidth().height(40.dp).revealsPrepared(rig.kind)) { GuestText("row 6") } },
+          ),
+        )
+        try {
+          val listKey = r.keyOf(ENTRY_STATE_SHOWN)
+          val detailKey = r.keyOf(ENTRY_STATE_PREPARED)
+          tap("row 6")
+          assertEquals(listOf(listOf("reveal", "click")), r.tasks(), what)
+          frame()
+          assertEquals("detail (inert)", r.screen(listKey, detailKey), what)
+          guestFrame(r)
+          assertEquals("detail", r.screen(listKey, detailKey), what)
+          onNodeWithText("detail 6").assertExists()
+        } finally {
+          r.host.close()
+        }
+      }
+    }
+  }
+
+  @Test
+  fun aLongPressOnACombinedRowRevealsNothing() = runComposeUiTest {
+    var held = 0
+    val r = begin(
+      RevealRig(
+        features = reveal,
+        list = { rig ->
+          Row(
+            GuestModifier.fillMaxWidth().height(40.dp)
+              .combinedClickable(onLongClick = { held++ }) { rig.nav.navigate(RevealRoute.Detail(7)) }.revealsPrepared(rig.kind),
+          ) { GuestText("row 7") }
+        },
+      ),
+    )
+    try {
+      onNodeWithText("row 7").performTouchInput { longClick() }
+      // The long press is a modifier event too (tag 1000, "click" in `name()`), sent alone: no reveal.
+      assertEquals(listOf(listOf("click")), r.tasks(), "a long press reveals nothing")
+      guestFrame(r)
+      assertEquals(1, held)
+      assertEquals(null, r.container().revealMachine.state)
     } finally {
       r.host.close()
     }

@@ -68,7 +68,6 @@ class RemoteStubMessageTest {
         s.scroll { }
         s.scroll(1, 2)
         s.dispatchRawDelta(1f)
-        val info = s.layoutInfo
       }
       """.trimIndent(),
     )
@@ -78,6 +77,5 @@ class RemoteStubMessageTest {
     assertTrue(Regex("""Snippet\.kt:3:.*Keliver: `PagerState\.scroll` takes a lambda argument \(`block`\)""").containsMatchIn(text), text)
     assertTrue(Regex("""Snippet\.kt:4:.*Keliver: `PagerState\.scroll` takes a lambda argument""").containsMatchIn(text), text)
     assertTrue("Keliver: `PagerState.dispatchRawDelta` returns a value synchronously" in text, text)
-    assertTrue("Keliver: `PagerState.layoutInfo` (PagerLayoutInfo) is a type that does not cross to the guest" in text, text)
   }
 }

@@ -17,6 +17,7 @@
 
 package dev.keliver.compose.core.composeui
 
+import dev.keliver.compose.foundation.ScrollStateWords
 import dev.keliver.compose.remote.RemoteReport
 import dev.keliver.widget.EventReport
 import dev.keliver.widget.EventReportMerge
@@ -27,6 +28,7 @@ import dev.keliver.widget.EventReportMerge
  *
  * - a state (a position, a size): the newest replaces the older ([EventReportMerge.Newest]);
  * - a drag's deltas: added up while they go the same way ([DragDeltas]);
+ * - a scroll state's fields: the newest of each field ([ScrollStateFields]);
  * - an anchored draggable's snapshot: the newest, unless a settled value would be lost ([AnchoredSnapshots]);
  * - everything else (a start or a stop, a visibility or focus change, a transformation, a semantics action, a command's
  *   acknowledgement): always delivered (null).
@@ -83,6 +85,15 @@ internal val AnchoredSnapshots = EventReportMerge { older, newer ->
     older[ANCHORED_SETTLED] == newer[ANCHORED_SETTLED] &&
     older[ANCHORED_FLAGS] and newer[ANCHORED_FLAGS].inv() == 0
   if (replaces) newer else null
+}
+
+/**
+ * A scroll state's fields, settled ones included: each report has only the fields that changed, so the newer value of a field
+ * replaces the older one, and a field that only the older report has is kept.
+ */
+internal val ScrollStateFields = EventReportMerge { older, newer ->
+  val said = newer.map(ScrollStateWords::kindOf)
+  older.filter { ScrollStateWords.kindOf(it) !in said }.toIntArray() + newer
 }
 
 /**

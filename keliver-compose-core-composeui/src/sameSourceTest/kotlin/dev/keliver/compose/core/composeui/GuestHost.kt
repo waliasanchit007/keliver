@@ -109,8 +109,9 @@ internal class GuestOnHost(
 /**
  * The host's events on their way to the guest: every one is recorded in [sent]; while [hold] is
  * set they wait in a queue, as they wait on the guest's thread while it composes, until [release].
- * A newer report replaces a waiting one by the rule of Treehouse's own queue (`SupersedingEvents`, internal there): the newest
- * waiting report with the same key, unless an event that is never replaced (a click) was sent after it.
+ * A newer report replaces a waiting one by the rule of Treehouse's own queue (`SupersedingEvents`, internal there): it takes
+ * the newest waiting report with the same key off the queue and stands last, unless an event that is never replaced (a click) was
+ * sent after that one.
  */
 internal class EventTap {
   val sent = mutableListOf<dev.keliver.protocol.Event>()
@@ -127,7 +128,8 @@ internal class EventTap {
     val key = event.supersedeKey
     val at = if (key == null) -1 else held.indexOfLast { it.supersedeKey == key || it.supersedeKey == null }
     val merged = if (at >= 0 && held[at].supersedeKey != null) event.superseding(held[at]) else null
-    if (merged != null) held[at] = merged else held += event
+    if (merged != null) held.removeAt(at)
+    held += merged ?: event
   }
 
   /** Delivers the queued events, in order, and stops holding. */
