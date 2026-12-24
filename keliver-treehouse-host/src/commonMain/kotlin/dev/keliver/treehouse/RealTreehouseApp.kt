@@ -25,11 +25,15 @@ import app.cash.zipline.loader.ZiplineLoader
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.host.HostProtocol
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import okio.FileSystem
 import okio.Path
 
@@ -42,11 +46,12 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   private val leakDetector: LeakDetector,
   private val hostProtocolFactory: HostProtocol.Factory,
 ) : TreehouseApp<A>() {
-  /** This property is confined to [TreehouseDispatchers.ui]. */
-  private var closed = false
-
   /** Non-null until this app is closed. This property is confined to [TreehouseDispatchers.ui]. */
   private var eventListenerFactory: EventListener.Factory? = eventListenerFactory
+
+  /** The newest load's Ziplines that no code session has taken over. For tests. */
+  internal var unclaimedZiplines: List<Zipline> = emptyList()
+    private set
 
   private val codeHost = object : CodeHost<A>(
     dispatchers = dispatchers,
@@ -57,7 +62,18 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     override fun codeUpdatesFlow(
       eventListenerFactory: EventListener.Factory,
     ): Flow<CodeSession<A>> {
-      return ziplineFlow(eventListenerFactory).mapNotNull { loadResult ->
+      // Ziplines the loader made that no code session has taken over. A collector that is cancelled
+      // (stop, restart, close) never sees what the loader had already sent it, so nothing else
+      // closes those. A Zipline that is closed anyway, as after a failed load, leaves the list.
+      // Confined to the Zipline dispatcher.
+      val unclaimed = mutableListOf<Zipline>()
+      unclaimedZiplines = unclaimed
+      val loadResults = ziplineFlow(eventListenerFactory, unclaimed)
+        .onEach { if (it is LoadResult.Success) unclaimed -= it.zipline }
+        // A copy: closing a Zipline removes it from the list.
+        .onCompletion { unclaimed.toList().forEach { it.close() } }
+
+      return loadResults.mapNotNull { loadResult ->
         when (loadResult) {
           is LoadResult.Failure -> {
             null // EventListener already notified.
@@ -71,6 +87,11 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     }
   }
 
+  /**
+   * Null once this app is closed. Written on [TreehouseDispatchers.ui] and read on the Zipline
+   * dispatcher, so it is volatile, and each reader reads it once into a local.
+   */
+  @Volatile
   private var spec: Spec<A>? = spec
 
   override val name: String = spec.name
@@ -78,8 +99,14 @@ internal class RealTreehouseApp<A : AppService> private constructor(
   override val zipline: StateFlow<Zipline?>
     get() = codeHost.zipline
 
+  private var loggedContentAfterClose = false
+
   override fun createContent(source: TreehouseContentSource<A>): Content {
     start()
+    if (spec == null && !loggedContentAfterClose) {
+      loggedContentAfterClose = true
+      factory.platform.logDebug("createContent on the closed app $name: it will never show code")
+    }
 
     return TreehouseAppContent(
       codeHost = codeHost,
@@ -107,8 +134,9 @@ internal class RealTreehouseApp<A : AppService> private constructor(
    */
   private fun ziplineFlow(
     eventListenerFactory: EventListener.Factory,
+    unclaimed: MutableList<Zipline>,
   ): Flow<LoadResult> {
-    val spec = spec ?: error("closed")
+    val spec = spec ?: return emptyFlow() // Closed before the load began.
     var loader = ZiplineLoader(
       dispatcher = dispatchers.zipline,
       manifestVerifier = factory.manifestVerifier,
@@ -120,7 +148,8 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     // Adapt [EventListener.Factory] to a [ZiplineEventListener.Factory]
     val ziplineEventListenerFactory = ZiplineEventListener.Factory { _, manifestUrl ->
       val eventListener = eventListenerFactory.create(this@RealTreehouseApp, manifestUrl)
-      RealEventPublisher(eventListener).ziplineEventListener
+      RealEventPublisher(eventListener, onZiplineClosed = { unclaimed -= it })
+        .ziplineEventListener
     }
     loader = loader.withEventListenerFactory(ziplineEventListenerFactory)
 
@@ -144,13 +173,21 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       serializersModule = spec.serializersModule,
       freshnessChecker = spec.freshnessChecker,
     ) { zipline ->
+      unclaimed += zipline
       spec.bindServices(this, zipline)
     }
   }
 
+  /**
+   * Returns null if this app was closed while the code was loading: the code is dropped and its
+   * [zipline] closed here, on the Zipline dispatcher. That is not a failure of the code.
+   */
   @OptIn(ExperimentalKeliverHostFeaturesApi::class)
-  private fun createCodeSession(zipline: Zipline): ZiplineCodeSession<A> {
-    val spec = spec ?: error("closed")
+  internal fun createCodeSession(zipline: Zipline): ZiplineCodeSession<A>? {
+    val spec = spec ?: run {
+      zipline.close()
+      return null
+    }
     val appService = spec.create(zipline)
 
     // Extract the RealEventPublisher() created in ziplineFlow().
@@ -178,18 +215,20 @@ internal class RealTreehouseApp<A : AppService> private constructor(
 
   override fun close() {
     dispatchers.checkUi()
+    // Already closed: the first call releases the Zipline thread, when its loads have ended.
+    if (spec == null) return
 
-    closed = true
     spec = null
     codeHost.close()
     eventListenerFactory?.close()
     eventListenerFactory = null
     stop()
-    dispatchers.close()
+    // Not yet: a load that is still finishing needs the Zipline thread to close what it made.
+    codeHost.whenLoadsEnd(dispatchers::close)
   }
 
   class Factory internal constructor(
-    private val platform: TreehousePlatform,
+    internal val platform: TreehousePlatform,
     internal val httpClient: ZiplineHttpClient,
     internal val frameClockFactory: FrameClock.Factory,
     internal val manifestVerifier: ManifestVerifier,
