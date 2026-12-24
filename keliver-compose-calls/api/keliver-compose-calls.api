@@ -1851,7 +1851,7 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/Path : dev
 	public abstract fun arcToRad (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public abstract fun close ()V
 	public abstract fun cubicTo (FFFFFF)V
-	public abstract fun getFillType ()Ldev/keliver/calls/compose/ui/graphics/PathFillType;
+	public abstract fun getFillType-clLkjDg ()I
 	public fun isConvex ()Ljava/lang/Void;
 	public fun isEmpty ()Ljava/lang/Void;
 	public abstract fun lineTo (FF)V
@@ -1865,7 +1865,7 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/Path : dev
 	public abstract fun relativeQuadraticTo (FFFF)V
 	public abstract fun reset ()V
 	public abstract fun rewind ()V
-	public abstract fun setFillType (Ldev/keliver/calls/compose/ui/graphics/PathFillType;)V
+	public abstract fun setFillType-s5xSIFQ (I)V
 	public abstract fun transform (Ldev/keliver/calls/compose/ui/graphics/Matrix;)V
 	public abstract fun translate-k-4lQ0M (J)V
 }
@@ -1989,7 +1989,7 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingPath : dev/kel
 	public fun arcToRad (Landroidx/compose/ui/geometry/Rect;FFZ)V
 	public fun close ()V
 	public fun cubicTo (FFFFFF)V
-	public fun getFillType ()Ldev/keliver/calls/compose/ui/graphics/PathFillType;
+	public fun getFillType-clLkjDg ()I
 	public fun getStack ()Ldev/keliver/calls/runtime/CommandStack;
 	public fun lineTo (FF)V
 	public fun moveTo (FF)V
@@ -2002,7 +2002,7 @@ public final class dev/keliver/calls/compose/ui/graphics/RecordingPath : dev/kel
 	public fun relativeQuadraticTo (FFFF)V
 	public fun reset ()V
 	public fun rewind ()V
-	public fun setFillType (Ldev/keliver/calls/compose/ui/graphics/PathFillType;)V
+	public fun setFillType-s5xSIFQ (I)V
 	public fun transform (Ldev/keliver/calls/compose/ui/graphics/Matrix;)V
 	public fun translate-k-4lQ0M (J)V
 }

@@ -350,8 +350,8 @@ abstract interface dev.keliver.calls.compose.ui.graphics/Path : dev.keliver.call
         open fun <get-isEmpty>(): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/Path.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
 
     abstract var fillType // dev.keliver.calls.compose.ui.graphics/Path.fillType|{}fillType[0]
-        abstract fun <get-fillType>(): dev.keliver.calls.compose.ui.graphics/PathFillType // dev.keliver.calls.compose.ui.graphics/Path.fillType.<get-fillType>|<get-fillType>(){}[0]
-        abstract fun <set-fillType>(dev.keliver.calls.compose.ui.graphics/PathFillType) // dev.keliver.calls.compose.ui.graphics/Path.fillType.<set-fillType>|<set-fillType>(dev.keliver.calls.compose.ui.graphics.PathFillType){}[0]
+        abstract fun <get-fillType>(): dev.keliver.compose.ui.graphics/PathFillType // dev.keliver.calls.compose.ui.graphics/Path.fillType.<get-fillType>|<get-fillType>(){}[0]
+        abstract fun <set-fillType>(dev.keliver.compose.ui.graphics/PathFillType) // dev.keliver.calls.compose.ui.graphics/Path.fillType.<set-fillType>|<set-fillType>(dev.keliver.compose.ui.graphics.PathFillType){}[0]
 
     abstract fun addArc(androidx.compose.ui.geometry/Rect, kotlin/Float, kotlin/Float) // dev.keliver.calls.compose.ui.graphics/Path.addArc|addArc(androidx.compose.ui.geometry.Rect;kotlin.Float;kotlin.Float){}[0]
     abstract fun addArcRad(androidx.compose.ui.geometry/Rect, kotlin/Float, kotlin/Float) // dev.keliver.calls.compose.ui.graphics/Path.addArcRad|addArcRad(androidx.compose.ui.geometry.Rect;kotlin.Float;kotlin.Float){}[0]
@@ -2230,8 +2230,8 @@ final class dev.keliver.calls.compose.ui.graphics/RecordingPath : dev.keliver.ca
         final fun <get-stack>(): dev.keliver.calls.runtime/CommandStack // dev.keliver.calls.compose.ui.graphics/RecordingPath.stack.<get-stack>|<get-stack>(){}[0]
 
     final var fillType // dev.keliver.calls.compose.ui.graphics/RecordingPath.fillType|{}fillType[0]
-        final fun <get-fillType>(): dev.keliver.calls.compose.ui.graphics/PathFillType // dev.keliver.calls.compose.ui.graphics/RecordingPath.fillType.<get-fillType>|<get-fillType>(){}[0]
-        final fun <set-fillType>(dev.keliver.calls.compose.ui.graphics/PathFillType) // dev.keliver.calls.compose.ui.graphics/RecordingPath.fillType.<set-fillType>|<set-fillType>(dev.keliver.calls.compose.ui.graphics.PathFillType){}[0]
+        final fun <get-fillType>(): dev.keliver.compose.ui.graphics/PathFillType // dev.keliver.calls.compose.ui.graphics/RecordingPath.fillType.<get-fillType>|<get-fillType>(){}[0]
+        final fun <set-fillType>(dev.keliver.compose.ui.graphics/PathFillType) // dev.keliver.calls.compose.ui.graphics/RecordingPath.fillType.<set-fillType>|<set-fillType>(dev.keliver.compose.ui.graphics.PathFillType){}[0]
 
     final fun addArc(androidx.compose.ui.geometry/Rect, kotlin/Float, kotlin/Float) // dev.keliver.calls.compose.ui.graphics/RecordingPath.addArc|addArc(androidx.compose.ui.geometry.Rect;kotlin.Float;kotlin.Float){}[0]
     final fun addArcRad(androidx.compose.ui.geometry/Rect, kotlin/Float, kotlin/Float) // dev.keliver.calls.compose.ui.graphics/RecordingPath.addArcRad|addArcRad(androidx.compose.ui.geometry.Rect;kotlin.Float;kotlin.Float){}[0]
