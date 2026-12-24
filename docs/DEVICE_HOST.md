@@ -1404,8 +1404,10 @@ only to the person and the route it was saved for: the 0.5 host reads the person
 that arrived in between, somebody else signed in. **Call `session(id)` before every `start()`** (as the cached first frame asks too) **and
 before `recreate()`** when you replace the activity at a change of person.
 
-A guest that runs while the person changes may still hold what the person before typed, so nothing of it is saved from then on; the
-screens opened after the change save as usual. Two calls under a running guest count as such a change: one that replaces a person who was
+While an update swaps in, two releases run for a moment. The one on show is saved; the one loading beneath it is not, until it is on show.
+
+A guest that runs while the person changes, on show or loading beneath an update swap, may still hold the data of the person before, so
+nothing of it is saved from then on; the screens opened after the change save as usual. Two calls under a running guest count as such a change: one that replaces a person who was
 signed in, and **the first call of the process, whatever it says**, because until then the host does not know whose the guest is (your app
 may have restored a sign-in without telling it). From signed out (`session(null)`) to signed in is no change: what was typed before is the
 same person's.

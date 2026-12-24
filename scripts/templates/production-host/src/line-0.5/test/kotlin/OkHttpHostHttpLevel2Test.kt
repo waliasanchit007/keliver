@@ -1,5 +1,6 @@
 package @@PACKAGE@@
 
+import app.cash.zipline.loader.asZiplineHttpClient
 import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
 import dev.keliver.capabilities.HostHttpFailed
 import dev.keliver.capabilities.HostHttpFailureKind
@@ -13,6 +14,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -208,6 +210,30 @@ class OkHttpHostHttpLevel2Test {
     OkHttpHostHttp(OkHttpClient(), server.url("/api/"), timeout = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds)
     assertThrows(IllegalArgumentException::class.java) {
       OkHttpHostHttp(OkHttpClient(), server.url("/api/"), timeout = (HOST_HTTP_MAX_TIMEOUT_SECONDS + 1).seconds)
+    }
+  }
+
+  /** Without an app's own client both share the host's: a guest's request may take ten minutes, and a bundle load has far less. */
+  @Test fun manySlowRequestsDoNotHoldUpABundlesDownload() {
+    val answered = java.util.concurrent.CountDownLatch(1)
+    server.dispatcher = object : mockwebserver3.Dispatcher() {
+      override fun dispatch(request: RecordedRequest): MockResponse {
+        if (request.url.encodedPath.startsWith("/api/")) answered.await(20, TimeUnit.SECONDS)
+        return MockResponse.Builder().code(200).body("ok").build()
+      }
+    }
+    val client = OkHttpClient()
+    val http = OkHttpHostHttp(client, server.url("/api/"), timeout = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds)
+    runBlocking {
+      val slow = List(2 * client.dispatcher.maxRequestsPerHost) { async(Dispatchers.IO) { http.execute(HttpRequest("GET", "/report")) } }
+      try {
+        repeat(slow.size) { sent() } // all of them wait for their answer
+        val module = withTimeout(5.seconds) { client.asZiplineHttpClient().download("${server.url("/bundles/app.zipline")}", emptyList()) }
+        assertEquals("ok", module.utf8())
+      } finally {
+        answered.countDown()
+      }
+      assertEquals(setOf("ok"), slow.map { it.await().body }.toSet())
     }
   }
 

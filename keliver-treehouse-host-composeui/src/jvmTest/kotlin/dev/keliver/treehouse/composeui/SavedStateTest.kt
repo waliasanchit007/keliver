@@ -77,6 +77,7 @@ import dev.keliver.widget.Widget
 import dev.keliver.widget.WidgetSystem
 import dev.keliver.widget.compose.ComposeWidgetChildren
 import hosttemplate.KeliverCachedFrames
+import hosttemplate.KeliverSwapContent
 import hosttemplate.KeliverTreehouseContent
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -468,6 +469,112 @@ class SavedStateTest {
       )
       assertEquals(emptyList(), seen.filter { after(it) != "typed" }, "these lost it")
       assertEquals(emptyList(), clean.filter { after(it) != "" }, "these showed it")
+    } finally {
+      KeliverCachedFrames.uninstall()
+    }
+  }
+
+  /** The host templates' screen in an update swap (KeliverLine.kt): [front] is on show, [back] is composed beneath it, hidden. */
+  private inner class Swap(test: ComposeUiTest, first: GuestApp) {
+    var front by mutableStateOf(first)
+    var back by mutableStateOf<GuestApp?>(null)
+
+    init {
+      test.setContent {
+        key(activity.saved) {
+          CompositionLocalProvider(LocalSaveableStateRegistry provides activity.saved) {
+            KeliverSwapContent(front, back) { app, hidden ->
+              KeliverTreehouseContent(
+                app, NoWidgets, source, Modifier, EmptyDynamicContentWidgetFactory, backEnabled = !hidden, route = null, stateKey = "screen",
+              )
+            }
+          }
+        }
+      }
+      test.waitForIdle()
+    }
+  }
+
+  private fun release(sequence: String) = GuestApp(GuestBundle(sequence, "digest $sequence"))
+
+  /** Two releases exist while an update swaps in. What the activity saves is the one's on show, and only that release gets it back. */
+  @Test
+  fun duringAnUpdateSwapTheStateSavedIsTheShownReleases() = runComposeUiTest {
+    KeliverCachedFrames.uninstall() // As a new process.
+    val swap = Swap(this, release("7"))
+    runOnIdle { swap.back = release("8") }
+    waitForIdle()
+    swap.front.screen.typed.value = "typed in 7"
+    swap.back!!.screen.typed.value = "never seen"
+    assertEquals(1, activity.saved.performSave().getValue("dev.keliver.guestState/screen").size)
+
+    recreate()
+    assertEquals("typed in 7", swap.front.screen.typed.value)
+    assertEquals("", swap.back!!.screen.typed.value)
+
+    // Killed in the middle of the swap: the next process begins the same one, or starts from release 8.
+    runOnIdle {
+      activity.recreate()
+      swap.front = release("7")
+      swap.back = release("8")
+    }
+    waitForIdle()
+    assertEquals("typed in 7", swap.front.screen.typed.value)
+    assertEquals("", swap.back!!.screen.typed.value)
+    assertEquals(emptyList(), swap.front.reports + swap.back!!.reports)
+    runOnIdle {
+      activity.recreate()
+      swap.front = release("8")
+      swap.back = null
+    }
+    waitForIdle()
+    assertEquals("", swap.front.screen.typed.value)
+    assertContains(swap.front.reports.single(), "sequence 7, and this one's is 8")
+
+    // The swap: from here on the state is release 9's.
+    val next = release("9")
+    runOnIdle { swap.back = next }
+    waitForIdle()
+    runOnIdle {
+      swap.front = next
+      swap.back = null
+    }
+    waitForIdle()
+    assertEquals(1, next.screens.size, "the swap restarts nothing")
+    next.screen.typed.value = "typed in 9"
+    recreate()
+    assertEquals("typed in 9", next.screen.typed.value)
+    assertEquals(emptyList(), next.reports)
+  }
+
+  /** A release that began loading for one person and is shown to the next one holds the first one's data: nothing of it is saved. */
+  @Test
+  fun aPersonReplacedDuringAnUpdateSwapLeavesNothingInTheNewRelease() = runComposeUiTest {
+    KeliverCachedFrames.uninstall() // As a new process.
+    try {
+      KeliverCachedFrames.session("ada")
+      val swap = Swap(this, release("7"))
+      fun swapIn(next: GuestApp, whileItIsHidden: () -> Unit = {}): GuestApp {
+        runOnIdle { swap.back = next }
+        waitForIdle()
+        whileItIsHidden()
+        runOnIdle {
+          swap.front = next
+          swap.back = null
+        }
+        waitForIdle()
+        next.screen.typed.value = "typed"
+        recreate()
+        return next
+      }
+
+      val startedForAda = swapIn(release("8")) { KeliverCachedFrames.session("grace") }
+      assertEquals("", startedForAda.screen.typed.value)
+      assertContains(startedForAda.reports.single(), "was replaced")
+
+      val startedForGrace = swapIn(release("9"))
+      assertEquals("typed", startedForGrace.screen.typed.value)
+      assertEquals(emptyList(), startedForGrace.reports)
     } finally {
       KeliverCachedFrames.uninstall()
     }
