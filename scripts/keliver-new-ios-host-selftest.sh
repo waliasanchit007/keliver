@@ -662,7 +662,7 @@ if [ "$BUILD" = 1 ]; then
       elif printf '%s\n' 'import KeliverHost' 'func configureKeliver() {' \
             '  Keliver.shared.requestPolicy = RequestPolicy(origin: "https://api.example.com", allowed: [RequestPolicy.Rule(method: "GET", path: "orders")], allowStateChanging: false, allowCleartext: false)' \
             '  Keliver.shared.requestHeaders = { method, path, done in done(method == "GET" && path == "orders" ? ["Authorization": "Bearer t"] : nil) }' \
-            '  _ = KeliverScreen(route: KeliverRoute.companion.from(uri: "example://orders/42?tab=items", allowedQueryKeys: ["tab"]), onClose: {})' \
+            '  _ = KeliverScreen(route: KeliverRoute.companion.from(uri: "example://orders/42?tab=items", allowedQueryKeys: ["tab"], allowedSchemes: ["example"], allowedHosts: []), onClose: {})' \
             '  let callbacks = NSObject()' \
             '  let binding = KeliverBridgeBinding(name: "ShopActions", version: 2, shape: "cd5829702ffe49be") { scope in' \
             '    standInBind(zipline: scope.zipline, callbacks: callbacks, context: scope.main, log: scope.log)' \

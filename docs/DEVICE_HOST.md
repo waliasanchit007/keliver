@@ -1749,10 +1749,16 @@ for byte):
   name addresses and paths. `KeliverView` needs a lifecycle owner
   in its window, like any Compose view: use it in a `ComponentActivity`
   (`AppCompatActivity`) or a `Fragment`, not a plain `android.app.Activity`.
-- **Routes and close** (K1): `KeliverScreen(host, route = KeliverRoute.from(intent.dataString, allowedQueryKeys))`
+- **Routes and close** (K1): `KeliverScreen(host, route = KeliverRoute.from(intent.dataString, allowedQueryKeys, allowedSchemes, allowedHosts))`
   shows the guest's screen for that route. `KeliverRoute` keeps a deep
   link's path and only the query keys you allow, so a link's other
-  parameters never reach the guest. Set a new route (a re-delivered intent's,
+  parameters never reach the guest. **Only your own links are routes**: another
+  app can start an exported activity with any URI, and the guest cannot tell, so a
+  link gives null unless its scheme is in `allowedSchemes` and, for `http` and
+  `https`, its host is in `allowedHosts` (exact names; none by default). Name what
+  your manifest's intent filters declare (the standalone host's `ROUTE_SCHEMES` and
+  `ROUTE_HOSTS`, both empty until you add a deep link). Any app can still send your
+  custom scheme, so a screen that changes something as it opens asks first. Set a new route (a re-delivered intent's,
   from `onNewIntent`; `KeliverView.route` for Views) and the screen launches
   it. The guest receives it as text (`orders/42?tab=items`) in
   `PortalPresenter.launchRoute(route, screen)`, which
@@ -1918,9 +1924,10 @@ plus `KeliverScreen.swift` and `EMBED.md`:
   Treehouse stops that code, so every screen showing it hears it (one report
   each), and so does every screen opened afterwards, until code loads again
   (an update); `currentState` stays `Running`.
-- **Routes and close** (K2): `KeliverScreen(route: KeliverRoute.companion.from(uri: url.absoluteString, allowedQueryKeys: ["tab"]), onClose: …)`
+- **Routes and close** (K2): `KeliverScreen(route: KeliverRoute.companion.from(uri: url.absoluteString, allowedQueryKeys: ["tab"], allowedSchemes: ["myshop"], allowedHosts: []), onClose: …)`
   or `Keliver.shared.viewController(safeArea:onUnavailable:route:onClose:)`
-  shows the guest's screen for that route: a deep link's path and only the
+  shows the guest's screen for that route: one of your own links' path (its
+  scheme, and a web link's host, in the lists you give, as on Android) and only the
   query keys you allow, as the same text the Android host sends
   (`orders/42?tab=items`; one shared `KeliverRoute`) to the guest's
   `launchRoute`. A guest scaffolded before it shows its default screen

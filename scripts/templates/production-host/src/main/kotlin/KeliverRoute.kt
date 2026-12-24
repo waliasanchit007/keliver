@@ -27,19 +27,39 @@ public class KeliverRoute(path: String, query: Map<String, String> = emptyMap())
 
   public companion object {
     /**
-     * The route a deep link [uri] names, keeping only [allowedQueryKeys] of its query:
+     * The route a deep link [uri] names, keeping only [allowedQueryKeys] of its query, or null when
+     * it is not one of this app's links. Any app can hand yours any URI (an exported activity takes
+     * whatever intent names it), and the guest cannot tell which link a route came from, so only
+     * links your app declared become routes: the scheme is in [allowedSchemes], and an `http` or
+     * `https` link's host is in [allowedHosts] too (`example.com`; with its port when that is not
+     * the scheme's own), exactly, with no `user@`.
      * - `example://orders/42`: a custom scheme's authority is the first segment (`orders/42`);
      * - `https://example.com/orders/42`: a web link's host is not part of it (`orders/42`);
      * - `example:orders/42`: no authority, the path as it is.
-     * Null when [uri] is null, has no scheme, or holds a space or a control character. Segments
+     * Null too when [uri] is null, has no scheme, or holds a space or a control character. Segments
      * are percent-decoded (an encoded `/` becomes a separator: a route is a path, not a list); a
      * query key that appears twice keeps its first value.
+     *
+     * A custom scheme proves nothing about who sent the link: any app may use yours. A screen that
+     * changes something as it opens must ask the person first, whatever link opened it.
      */
-    public fun from(uri: String?, allowedQueryKeys: Set<String>): KeliverRoute? {
+    public fun from(
+      uri: String?,
+      allowedQueryKeys: Set<String>,
+      allowedSchemes: Set<String>,
+      allowedHosts: Set<String> = emptySet(),
+    ): KeliverRoute? {
       if (uri == null || uri.any { it <= ' ' || it == '\u007f' }) return null
       val scheme = uri.substringBefore(':', "").lowercase()
       if (scheme.isEmpty() || !scheme.first().isLetter() || scheme.any { !it.isLetterOrDigit() && it !in "+-." }) return null
+      if (allowedSchemes.none { it.lowercase() == scheme }) return null
       var rest = uri.substringAfter(':').substringBefore('#')
+      if (scheme == "http" || scheme == "https") {
+        if (!rest.startsWith("//")) return null
+        val host = rest.removePrefix("//").substringBefore('/').substringBefore('?').lowercase()
+          .removeSuffix(if (scheme == "https") ":443" else ":80")
+        if (host.isEmpty() || allowedHosts.none { it.lowercase() == host }) return null
+      }
       val rawQuery = if ('?' in rest) rest.substringAfter('?') else null
       rest = rest.substringBefore('?')
       var head = ""

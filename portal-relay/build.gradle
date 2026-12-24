@@ -124,6 +124,9 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   // The limit on what the bundle server may send (Android's client) and its tests, on a real socket.
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/BundleDownloads.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/BundleDownloadsTest.kt'))
+  // Which links become routes (KeliverRoute.kt, both hosts) and its vectors.
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/KeliverRoute.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/KeliverRouteTest.kt'))
   // The start policy's decision (StartPolicy.kt, both hosts) and its tests.
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/StartPolicy.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/StartPolicyTest.kt'))

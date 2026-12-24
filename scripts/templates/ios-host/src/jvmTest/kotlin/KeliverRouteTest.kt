@@ -9,7 +9,49 @@ import kotlin.test.assertNull
  * receives. The same file in the Android and iOS hosts, so both are held to the same vectors.
  */
 class KeliverRouteTest {
-  private fun route(uri: String, vararg keys: String) = KeliverRoute.from(uri, keys.toSet())?.encode()
+  private val schemes = setOf("example", "https")
+  private val hosts = setOf("example.com")
+  private fun route(uri: String, vararg keys: String) = KeliverRoute.from(uri, keys.toSet(), schemes, hosts)?.encode()
+
+  /** Another app hands the exported activity a link this app never declared. */
+  @Test fun aLinkOfAnotherSchemeOrHostIsNoRoute() {
+    for (foreign in listOf(
+      "x:orders/42/cancel",
+      "x://orders/42/cancel",
+      "javascript:orders/42",
+      "file:///orders/42",
+      "content://example/orders/42",
+      "http://example.com/orders/42", // http is not among the schemes
+      "https://evil.com/orders/42",
+      "https://example.com.evil.com/orders/42",
+      "https://evil.com/example.com/orders/42",
+      "https://example.com@evil.com/orders/42",
+      "https://user@example.com/orders/42",
+      "https://example.com\\.evil.com/orders/42",
+      "https://example.com:8443/orders/42",
+      "https://example.com./orders/42",
+      "https:///orders/42",
+      "https:orders/42",
+      "https:/example.com/orders/42",
+    )) {
+      assertNull(route(foreign), foreign)
+    }
+    // Nothing declared: no link is a route, whatever it says.
+    for (any in listOf("example://orders/42", "https://example.com/orders/42")) {
+      assertNull(KeliverRoute.from(any, emptySet(), emptySet()), any)
+      assertNull(KeliverRoute.from(any, emptySet(), emptySet(), hosts), any)
+    }
+    assertNull(KeliverRoute.from("https://example.com/orders/42", emptySet(), schemes))
+  }
+
+  @Test fun aDeclaredLinkIsARouteHoweverItIsWritten() {
+    assertEquals("orders/42", route("https://EXAMPLE.com:443/orders/42"))
+    assertEquals("orders/42", route("Example://orders/42"))
+    assertEquals("?tab=x", route("https://example.com?tab=x", "tab"))
+    assertEquals("orders/42", KeliverRoute.from("myApp://orders/42", emptySet(), setOf("myApp"))?.encode())
+    assertEquals("orders/42", KeliverRoute.from("https://Example.com:8443/orders/42", emptySet(), schemes, setOf("example.com:8443"))?.encode())
+    assertEquals("orders/42", KeliverRoute.from("http://example.com:80/orders/42", emptySet(), setOf("http"), hosts)?.encode())
+  }
 
   @Test fun theSameLinkGivesTheSameTextOnEveryHost() {
     val vectors = listOf(
@@ -32,16 +74,16 @@ class KeliverRouteTest {
 
   @Test fun notALinkIsNoRoute() {
     for (bad in listOf("no scheme here", "orders/42", "/orders/42", "example://bad path", "example://x\n", "1x://a")) {
-      assertNull(KeliverRoute.from(bad, emptySet()), bad)
+      assertNull(KeliverRoute.from(bad, emptySet(), schemes, hosts), bad)
     }
-    assertNull(KeliverRoute.from(null, emptySet()))
+    assertNull(KeliverRoute.from(null, emptySet(), schemes, hosts))
   }
 
   @Test fun encodeAndDecodeRoundTrip() {
     val r = KeliverRoute("orders/a b/ü?&=", mapOf("q" to "x&y=z", "tab" to "items"))
     assertEquals("orders/a+b/%C3%BC%3F%26%3D?q=x%26y%3Dz&tab=items", r.encode())
     assertEquals(r, KeliverRoute.decode(r.encode()))
-    val s = KeliverRoute.from("example://search?q=a%26b%3Dc", setOf("q"))!!
+    val s = KeliverRoute.from("example://search?q=a%26b%3Dc", setOf("q"), schemes)!!
     assertEquals("a&b=c", s.query["q"])
     assertEquals(s, KeliverRoute.decode(s.encode()))
   }
