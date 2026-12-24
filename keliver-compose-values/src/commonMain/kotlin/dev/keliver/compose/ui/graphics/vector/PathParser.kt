@@ -75,13 +75,13 @@ private class PathReader(private val text: String) {
 
   private fun numbers(isArc: Boolean): List<Float> {
     val out = ArrayList<Float>()
+    skip { it <= ' ' }
     while (true) {
-      skip { it <= ' ' }
       // An arc's two flags are one character each and may touch what follows (`a2 2 0 013 4`).
-      val value = if (isArc && (out.size == 3 || out.size == 4)) flag() else number()
-      if (value != null) out += value
-      skip { it == ',' }
-      if (value == null || index >= end) return out
+      val value = (if (isArc && (out.size == 3 || out.size == 4)) flag() else number()) ?: return out
+      out += value
+      skip { it <= ' ' || it == ',' }
+      if (index >= end) return out
     }
   }
 
@@ -89,14 +89,8 @@ private class PathReader(private val text: String) {
     while (index < end && what(text[index])) index++
   }
 
-  private fun flag(): Float? {
-    if (index >= end) return null
-    return when (text[index]) {
-      '0' -> 0f.also { index++ }
-      '1' -> 1f.also { index++ }
-      else -> null
-    }
-  }
+  /** One digit; every digit but 0 is set, as in Compose. */
+  private fun flag(): Float? = if (index < end && text[index] in '0'..'9') (text[index++] - '0').toFloat() else null
 
   private fun number(): Float? {
     if (index >= end) return null

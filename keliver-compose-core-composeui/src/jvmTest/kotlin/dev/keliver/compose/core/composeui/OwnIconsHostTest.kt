@@ -21,6 +21,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -30,8 +32,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.ownicons.guest.CheckCircle
+import dev.keliver.compose.material3.Icon as GuestIcon
 import dev.keliver.compose.ui.graphics.vector.ImageVector
+import dev.keliver.compose.ui.graphics.vector.ImageVector as GuestVector
 import dev.keliver.compose.ui.graphics.vector.ImageVectorCodec
+import dev.keliver.compose.ui.graphics.vector.addPathNodes as guestPathNodes
+import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.WireMismatches
 import kotlin.test.AfterTest
@@ -113,6 +119,8 @@ class OwnIconsHostTest {
       """{"s":[24],"p":[]}""",
       """{"s":[0],"p":[]}""",
       """{"s":[0,0,24,24],"p":["M0 0h9v9z"]}""",
+      """{"s":[0.1,4096,24,24],"p":["M0 0h9v9z"]}""",
+      """{"s":[4096,0.1,24,24],"p":["M0 0h9v9z"]}""",
       """{"s":[24,24,1e-30,1e-30],"p":["M0 0h9v9z"]}""",
       """{"s":[24,24,3e38,3e38],"p":["M0 0h9v9z"]}""",
       """{"s":[24],"p":[""]}""",
@@ -144,6 +152,31 @@ class OwnIconsHostTest {
       }
     }
     assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
+  }
+
+  /** An icon built again in a recomposition (an icon file whose getter keeps nothing) is the same value, so nothing is sent. */
+  @Test fun anIconIsSentOnceNotAtEveryRecomposition() {
+    val count = mutableIntStateOf(0)
+    var composed = 0
+    val host = guestOnHost {
+      count.intValue
+      composed++
+      val fresh = GuestVector.Builder("Fresh", 24.guestDp, 24.guestDp, 24f, 24f).addPath(guestPathNodes("M1 2h3z")).build()
+      GuestIcon(fresh, contentDescription = null)
+    }
+    try {
+      assertEquals(1, host.wire.sumOf { it.split("Fresh").size - 1 })
+      val sent = host.wire.size
+      repeat(3) {
+        count.intValue++
+        Snapshot.sendApplyNotifications()
+        host.pump()
+      }
+      assertEquals(4, composed, "it did compose again")
+      assertEquals(sent, host.wire.size, "messages: ${host.wire.drop(sent)}")
+    } finally {
+      host.close()
+    }
   }
 
   @Test fun aGuestsIconIsBuiltFromItsWire() {

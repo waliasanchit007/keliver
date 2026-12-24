@@ -102,7 +102,13 @@ class OwnIconParityTest {
       "M1e 2",
       "M0x10 2",
       "MNaN 1",
+      "M1 , , 2",
+      "M,1 2",
       "M1 1a2 2 0 2 1 3 4",
+      "M1 1a2 2 0 21 3 4",
+      "M1 1a2 2 0 2.5 1 3 4",
+      "M1 1a2 2 0 -1 1 3 4",
+      "M1 1a2 2 0 , 0 , 1 , 3 4",
       "M1 1a2 2 0 1",
       "H",
       "M1 2B3 4",
@@ -191,7 +197,9 @@ class OwnIconParityTest {
     when (node) {
       is GuestGroup -> node.run { "$name $rotation $pivotX $pivotY $scaleX $scaleY $translationX $translationY ${clipPathData.map(::print)} " } + describe(node)
       is GuestPath -> node.run {
-        "$name $pathFillType $fillAlpha $strokeAlpha $strokeLineWidth $strokeLineCap $strokeLineJoin $strokeLineMiter " +
+        val cap = listOf("Butt", "Round", "Square")[strokeLineCap.value]
+        val join = listOf("Miter", "Round", "Bevel")[strokeLineJoin.value]
+        "$name $pathFillType $fillAlpha $strokeAlpha $strokeLineWidth $cap $join $strokeLineMiter " +
           "$trimPathStart $trimPathEnd $trimPathOffset ${fill != null} ${stroke != null} ${pathData.map(::print)}"
       }
     }

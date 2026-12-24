@@ -6,7 +6,7 @@ The Material icons of material-icons-core, used as in Compose (`Icons.Filled.Hom
 
 **Depend on:** `dev.keliver:keliver-compose-icons-core-compose`. Always present.
 
-48 icons, each a property of `Icons` as in Compose: `Icon(Icons.Filled.Home, contentDescription = null)`. Import the one you use: `import dev.keliver.compose.material.icons.Icons` and `import dev.keliver.compose.material.icons.filled.Home` (`...icons.automirrored.filled.ArrowBack` for an `AutoMirrored` one). An icon not in this list is not in the app's host: ask for it to be added to the allowlist.
+48 icons, each a property of `Icons` as in Compose: `Icon(Icons.Filled.Home, contentDescription = null)`. Import the one you use: `import dev.keliver.compose.material.icons.Icons` and `import dev.keliver.compose.material.icons.filled.Home` (`...icons.automirrored.filled.ArrowBack` for an `AutoMirrored` one). An icon not in this list is not in the app's host: put its `ImageVector.Builder` file in the app, as in Compose, with its imports changed (`androidx.compose.ui.graphics.vector.path` is `dev.keliver.compose.ui.graphics.vector.path`), or ask for it to be added to the allowlist. An icon of the app's own is drawn on the device and in the compiled preview; the editor's canvas shows why it does not draw it.
 
 ## Icons
 

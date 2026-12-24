@@ -9,7 +9,7 @@ package dev.keliver.org.jetbrains.compose.resources
 @dev.keliver.compose.KeliverErrorStub
 public fun stringResource(resource: Any? = null, vararg formatArgs: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun painterResource(resource: Any? = null): Nothing = throw UnsupportedOperationException()
 

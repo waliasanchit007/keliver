@@ -4948,14 +4948,18 @@ a host must know the form to draw it.
    per icon, colours and tint; the newest 128 icons (and 500,000 characters of paths) are kept. Rows that draw one icon share one
    vector, so Compose's own vector cache works too. Colours of the theme inside an icon are resolved in the composition.
 4. **Nothing throws in a frame.** An icon over a limit (1,000 paths and groups, groups 32 deep, 100,000 characters of paths,
-   4,096 dp), with a number that is none, or with a path that is no path is the host's placeholder (`Icons.Filled.Info`) and one report
+   0.1 to 4,096 dp), with a number that is none, or with a path that is no path is the host's placeholder (`Icons.Filled.Info`) and one report
    with the icon's name and the reason.
 5. **Same-source proof (`OwnIconsTest`):** five exported shapes (a plain fill; strokes with a cap and join; two paths with alpha and an
    even-odd hole; groups with a rotation, a pivot, a scale and a clip; gradients with `autoMirror`), as they are, tinted, faded, through a
    painter, with a tint of their own and in the theme's colours: 0 differing pixels against Compose, left to right, right to left
    and at density 2.625.
 
-**What it costs.** SIZES_HERE
+**What it costs (`OwnIconParityTest` measures it).** On the wire the five shapes are 94 (a plain fill), 182 (strokes), 184 (two paths), 347
+(groups and a clip) and 373 characters (gradients). An icon crosses with each element that draws it, when the element is made or its
+icon changes; a recomposition that builds an equal icon sends nothing. 200 rows with the plain icon are 18,800 characters in all, and a lazy
+list sends only the rows it holds. A detailed icon costs its path's length per row; a table of icons sent once would save that and needs a new
+form, so it waits for a screen that needs it.
 
 **Not in a guest, and how the author learns it.** The content form of `rememberVectorPainter` (`@Composable VectorScope`, a vector
 composed by the app) is a compile error with the reason. So is `rememberAnimatedVectorPainter`; `AnimatedImageVector` is not declared,

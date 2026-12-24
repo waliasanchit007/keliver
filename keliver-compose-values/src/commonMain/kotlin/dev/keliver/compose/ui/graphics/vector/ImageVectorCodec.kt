@@ -55,7 +55,7 @@ import kotlinx.serialization.json.put
  *   miter, `t0`, `t1` and `to` the trim. A group is an object with `g`: what is in it, `n` its name, `r` its rotation, `px`, `py`
  *   its pivot, `sx`, `sy` its scale, `tx`, `ty` its translation, and `clip` its clip path's text.
  *
- * An icon over the limits ([MAX_NODES], [MAX_DEPTH], [MAX_PATH_TEXT], [MAX_SIZE_DP]) or with a number no icon can have is
+ * An icon over the limits ([MAX_NODES], [MAX_DEPTH], [MAX_PATH_TEXT], [MIN_SIZE_DP], [MAX_SIZE_DP]) or with a number no icon can have is
  * refused: the host draws its placeholder and says why, once.
  *
  * @form image-vector v2
@@ -79,6 +79,9 @@ public object ImageVectorCodec : JsonCodec<ImageVector>("dev.keliver.compose.Ima
   internal const val MAX_PATH_TEXT = 100_000
 
   internal const val MAX_SIZE_DP = 4096f
+
+  /** Compose throws while it measures an icon of no width that a modifier gives a size. */
+  internal const val MIN_SIZE_DP = 0.1f
 
   /** A name no icon group has: the host draws its placeholder. */
   @OptIn(KeliverGeneratedApi::class)
@@ -173,9 +176,8 @@ private class OwnIconReader(private val json: JsonObject) {
     val s = json.getValue("s").jsonArray.map { finite(it.jsonPrimitive.float, "a size") }
     val (w, h) = if (s.size == 1) listOf(s[0], s[0]) else s.take(2)
     val (vw, vh) = if (s.size == 4) s.drop(2) else listOf(w, h)
-    if (w < 0f || h < 0f || w > ImageVectorCodec.MAX_SIZE_DP || h > ImageVectorCodec.MAX_SIZE_DP) {
-      refuse("is $w x $h dp (from 0 to ${ImageVectorCodec.MAX_SIZE_DP.toInt()} is drawn)")
-    }
+    val drawn = ImageVectorCodec.MIN_SIZE_DP..ImageVectorCodec.MAX_SIZE_DP
+    if (w !in drawn || h !in drawn) refuse("is $w x $h dp (from 0.1 to ${ImageVectorCodec.MAX_SIZE_DP.toInt()} is drawn)")
     if (vw <= 0f || vh <= 0f) refuse("has a viewport of $vw x $vh")
     ImageVector.own(
       name = json["n"]?.jsonPrimitive?.content ?: DefaultGroupName,

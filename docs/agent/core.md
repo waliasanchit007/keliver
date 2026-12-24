@@ -432,15 +432,16 @@ These names exist in the guest so that using one fails to compile with a message
 - `dimensionResource`: dimensionResource reads Android resources, and a guest has none. Use a Dp in the guest.
 - `findRootCoordinates`, `positionOnScreen`: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.
 - `layout`, `layoutId`: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.
-- `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
-- `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
+- `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.
+- `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, an icon of your own (ImageVector.Builder), or an image the host registers.
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
 - `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `rememberAnimatedVectorPainter`: Animated vectors read Android resources, and a guest has none. Animate an icon of your own (ImageVector.Builder) with Modifier.graphicsLayer, or cross-fade two icons.
 - `stringResource`: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `stringResource`: stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `ui.node.*`: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.
-- `vectorResource`: vectorResource reads Android resources, and a guest has none. Use an icon from the icon group, or an image the host registers.
+- `vectorResource`: vectorResource reads Android resources, and a guest has none. Use an icon from the icon group, an icon of your own (ImageVector.Builder; Android Studio and the SVG converters write one), or an image the host registers.
 
 ### notYet
 
