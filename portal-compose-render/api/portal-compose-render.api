@@ -30,17 +30,21 @@ public final class dev/keliver/portal/compose/render/ComposableSingletons$Genera
 	public fun <init> ()V
 	public final fun getLambda$-1188717943$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1319208172$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1336703252$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1421041647$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1694553332$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
 	public final fun getLambda$-1734534989$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1793512572$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1943346029$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-430563726$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-444406648$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-462795743$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-488554538$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-646725286$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-892974592$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-903881355$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1046196539$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1396312665$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$468777443$dev_keliver_portal_compose_render ()Lkotlin/jvm/functions/Function2;
 }
 

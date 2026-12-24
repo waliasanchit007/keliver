@@ -276,7 +276,7 @@ public class RemoteObject(
   /** A command the guest awaits: returns the host's result when the host's call returned. */
   public suspend fun call(member: Int, args: JsonObject): JsonElement {
     val d = CompletableDeferred<JsonElement>()
-    val s = enqueue(member, args)
+    val s = enqueue(member, args, gateSource?.invoke())
     waiting[s] = d
     try {
       return d.await()
@@ -298,6 +298,7 @@ public class RemoteObject(
     if (pending.isEmpty()) return
     val seqs = pending.map { it.seq }
     pending.clear()
+    gates.clear()
     for (s in seqs) waiting.remove(s)?.cancel(CancellationException("$name: the widget it was sent to left composition"))
   }
 
@@ -322,11 +323,71 @@ public class RemoteObject(
 
   /** A command the guest does not await. */
   public fun send(member: Int, args: JsonObject) {
-    enqueue(member, args)
+    enqueue(member, args, gateSource?.invoke())
   }
 
-  private fun enqueue(member: Int, args: JsonObject): Int {
-    if (bound == 0) {
+  /** [send], held until [gate] is open and dropped once it is dead (null: sent at once). */
+  public fun send(member: Int, args: JsonObject, gate: CommandGate?) {
+    enqueue(member, args, gate)
+  }
+
+  /**
+   * How many commands may wait while no widget carries this object (0, the default: a command then fails at once).
+   * For a guest composition's channels (`LocalFocusManager`, the platform locals), whose carrier is chosen one
+   * recomposition after the first screen asks: a command sent from a `LaunchedEffect` in that frame waits for it, in
+   * order. Beyond the limit a command is refused.
+   */
+  public var queueLimit: Int = 0
+
+  /** The gate of a command sent with no gate of its own: the screen the target widget is on (a `FocusRequester`'s). */
+  public var gateSource: (() -> CommandGate?)? = null
+
+  /** Names the member of a failed command in messages. */
+  public var memberNames: ((Int) -> String)? = null
+
+  /** Told after a report or a purge leaves no command pending. */
+  public var onDrained: (() -> Unit)? = null
+
+  /** Whether a command is waiting or unacknowledged. */
+  public val hasPending: Boolean get() = Snapshot.withoutReadObservation { pending.isNotEmpty() }
+
+  /** The member of the unacknowledged command [commandSeq], or null. */
+  public fun memberOf(commandSeq: Int): Int? = Snapshot.withoutReadObservation { pending.firstOrNull { it.seq == commandSeq }?.member }
+
+  private val gates = HashMap<Int, CommandGate>()
+
+  /** Takes a held command whose screen is gone off [pending] (a state write: never from [wire]). */
+  public fun purgeDead() {
+    if (gates.isEmpty()) return
+    val dead = gates.filterValues { Snapshot.withoutReadObservation { it.isDead } }.keys.toList()
+    for (s in dead) {
+      gates.remove(s)
+      pending.removeAll { it.seq == s }
+      waiting.remove(s)?.cancel(CancellationException("$name: the screen was left before it was shown"))
+    }
+  }
+
+  private fun onWire(command: RemoteCommand): Boolean {
+    val gate = gates[command.seq] ?: return true
+    if (gate.isDead || !gate.isOpen) return false
+    // Sent once it is on the wire: a later hide does not take it back.
+    gates.remove(command.seq)
+    return true
+  }
+
+  private fun enqueue(member: Int, args: JsonObject, gate: CommandGate?): Int {
+    purgeDead()
+    // Commands held for a screen that is not seen have a bound of their own, so a hidden screen cannot fill the visible one's.
+    val held = gate != null && !Snapshot.withoutReadObservation { gate.isOpen }
+    if (queueLimit > 0) {
+      val waitingForGate = Snapshot.withoutReadObservation { gates.values.count { !it.isOpen } }
+      val count = if (held) waitingForGate else Snapshot.withoutReadObservation { pending.size } - waitingForGate
+      if (count >= queueLimit) {
+        val why = if (held) "screens not on show" else "a widget"
+        throw RemoteCommandException("$name: $queueLimit commands are already waiting for $why; this one is dropped")
+      }
+    }
+    if (bound == 0 && queueLimit == 0) {
       throw RemoteCommandException(
         "$name is not bound to a widget in this host: a state works through the widget it is passed to " +
           "(pass it to the composable that takes it, and call it from there or after it). " +
@@ -334,6 +395,7 @@ public class RemoteObject(
       )
     }
     val s = ++seq
+    if (held) gates[s] = gate!!
     pending += RemoteCommand(s, member, args)
     return s
   }
@@ -405,7 +467,7 @@ public class RemoteObject(
 
   /** The property the guest sends. */
   public val wire: RemoteObjectWire
-    get() = RemoteObjectWire(id, type, init(), observed.toList(), pending.toList(), restore)
+    get() = RemoteObjectWire(id, type, init(), observed.toList(), pending.filter(::onWire), restore)
 
   /** The host's report, from the widget's event. */
   public fun onHostReport(report: RemoteReport) {
@@ -430,6 +492,8 @@ public class RemoteObject(
       pending.removeAll { it.seq == s }
       waiting.remove(s)?.cancel(CancellationException("$name: the host cancelled the command"))
     }
+    purgeDead()
+    if (pending.isEmpty()) onDrained?.invoke()
   }
 
   public companion object {

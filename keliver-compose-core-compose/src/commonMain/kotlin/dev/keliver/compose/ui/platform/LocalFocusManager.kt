@@ -13,15 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalKeliverBackApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
 package dev.keliver.compose.ui.platform
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.RememberObserver
-import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.remember
+import dev.keliver.compose.ExperimentalKeliverBackApi
+import dev.keliver.compose.KeliverScreenPresence
+import dev.keliver.compose.LocalKeliverScreenPresence
+import dev.keliver.compose.internal.gateNow
+import dev.keliver.compose.internal.rememberFocusChannel
+import dev.keliver.compose.ui.focus.FocusDirection
 import dev.keliver.compose.ui.focus.FocusManager
-import dev.keliver.compose.ui.focus.FocusManagerHolder
-import dev.keliver.compose.ui.focus.FocusScope
+import dev.keliver.compose.ui.focus.FocusManagerProxy
 
 /**
  * `LocalFocusManager.current` (MS4-44): the guest's focus manager, whose `clearFocus` and `moveFocus` run
@@ -31,32 +36,16 @@ import dev.keliver.compose.ui.focus.FocusScope
 public object LocalFocusManager {
   public val current: FocusManager
     @Composable get() {
-      val composer = currentComposer
-      val scope = remember(composer) { FocusManagerHolder.scope(composer) }
-      // Published once composed (and withdrawn when the last screen asking for it leaves), so the widgets
-      // of this composition recompose and one takes it.
-      remember(scope) { Publication(scope) }
-      return scope.proxy
+      // Published once composed (and released when the last screen asking for it has left and its commands are sent),
+      // so the widgets of this composition recompose and one takes it.
+      val proxy = rememberFocusChannel()
+      // On a screen that is not seen (design §45.8) the commands wait until it is.
+      val presence = LocalKeliverScreenPresence.current ?: return proxy
+      return remember(proxy, presence) { ScreenFocusManager(proxy, presence) }
     }
 
-  private class Publication(private val scope: FocusScope) : RememberObserver {
-    private var remembered = false
-
-    override fun onRemembered() {
-      remembered = true
-      scope.users++
-      FocusManagerHolder.publish(scope)
-    }
-
-    override fun onForgotten() = release()
-    override fun onAbandoned() = release()
-
-    private fun release() {
-      if (remembered) {
-        remembered = false
-        scope.users--
-      }
-      if (scope.users <= 0) FocusManagerHolder.drop(scope)
-    }
+  private class ScreenFocusManager(private val proxy: FocusManagerProxy, private val presence: KeliverScreenPresence) : FocusManager {
+    override fun clearFocus(force: Boolean) = proxy.clearFocus(force, presence.gateNow())
+    override fun moveFocus(focusDirection: FocusDirection) = proxy.moveFocus(focusDirection, presence.gateNow())
   }
 }

@@ -207,15 +207,47 @@ class ExtrasLockTest {
   }
 
   /**
-   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51) is the extras level 9 addition: one new widget (511), so nothing level 8
-   * locked moved. Its values are typed, so a changed type is refused; their own forms are the codecs' (`ThemeScopeCodecTest`).
+   * The platform locals (design §45.8): one new modifier (522) at extras level 9, whose two members have no default (a new entry is
+   * not a late field: no older bundle's modifier of this tag exists), so nothing level 8 locked moved.
    */
-  @Test fun theThemeScopeIsLockedAtLevelNine() {
+  @Test fun thePlatformCommandsAreLockedAtLevelNine() {
     historyUpTo(9)
     assertTrue(checkedIn.level >= 9)
+    val m = checkedIn.modifiers.getValue("522")
+    assertEquals("ExtraPlatformCommands", m.name)
+    assertEquals(9, m.since)
+    assertEquals("dev.keliver.compose.remote.RemoteObjectWire", m.members.getValue("property:commands").type)
+    assertEquals("kotlin.Int", m.members.getValue("property:onReport").type)
+    assertEquals(8, checkedIn.modifiers.getValue("521").since)
+    // What the commands carry, with the haptic codes, is wire of ours and is locked as text (design §45.8).
+    val shape = checkedIn.jsonShapes.getValue("modifier:522:property:commands")
+    for (part in listOf("1:openUri", "2:setClipboardText", "3:showKeyboard", "4:hideKeyboard", "5:performHapticFeedback", "11:VirtualKey", "12:KeyboardTap")) {
+      assertTrue(part in shape, "$part: $shape")
+    }
+  }
+
+  /** The reported interaction source (design §46b): one new modifier (523) at extras level 10, its target a number (0 the element itself). */
+  @Test fun theInteractionReportIsLockedAtLevelTen() {
+    historyUpTo(10)
+    assertTrue(checkedIn.level >= 10)
+    val m = checkedIn.modifiers.getValue("523")
+    assertEquals("ExtraInteraction", m.name)
+    assertEquals(10, m.since)
+    assertEquals(setOf("property:onState", "property:mask", "property:ack", "property:target"), m.members.keys)
+    assertTrue(m.members.values.all { it.type == "kotlin.Int" })
+    assertEquals(9, checkedIn.modifiers.getValue("522").since)
+  }
+
+  /**
+   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51) is the extras level 11 addition: one new widget (511), so nothing level 10
+   * locked moved. Its values are typed, so a changed type is refused; their own forms are the codecs' (`ThemeScopeCodecTest`).
+   */
+  @Test fun theThemeScopeIsLockedAtLevelEleven() {
+    historyUpTo(11)
+    assertTrue(checkedIn.level >= 11)
     val w = checkedIn.widgets.getValue("511")
     assertEquals("ExtraThemeScope", w.name)
-    assertEquals(9, w.since)
+    assertEquals(11, w.since)
     assertEquals(
       mapOf(
         "property:1" to "kotlin.Boolean",
@@ -230,7 +262,7 @@ class ExtrasLockTest {
       w.members.filterKeys { it.startsWith("property:") }.mapValues { it.value.type },
     )
     assertTrue(w.members.filterKeys { it.startsWith("property:") }.values.all { it.default }, "every value is optional")
-    assertEquals(8, checkedIn.modifiers.getValue("521").since)
+    assertEquals(10, checkedIn.modifiers.getValue("523").since)
   }
 
   @Test fun aFreshLockIsLevelOne() {
@@ -333,6 +365,8 @@ class ExtrasLockTest {
         "modifier:511:property:actions",
         "modifier:516:property:fling",
         "modifier:518:property:boundsTransform",
+        // The platform commands' members, arguments and haptic codes (design §45.8).
+        "modifier:522:property:commands",
         // NF5 B4a: the reveal's answers and ack on the retained container (extras level 6).
         "widget:502:property:3",
         "widget:502:property:4",

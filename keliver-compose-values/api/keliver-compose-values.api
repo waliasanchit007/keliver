@@ -611,6 +611,15 @@ public final class dev/keliver/compose/foundation/BorderStrokeCodec : dev/kelive
 public abstract interface annotation class dev/keliver/compose/foundation/ExperimentalFoundationApi : java/lang/annotation/Annotation {
 }
 
+public abstract interface class dev/keliver/compose/foundation/Indication {
+}
+
+public final class dev/keliver/compose/foundation/IndicationKt {
+	public static final fun getLocalIndication ()Landroidx/compose/runtime/CompositionLocal;
+	public static final fun indicationFromCall (Ljava/lang/String;)Ldev/keliver/compose/foundation/Indication;
+	public static final fun indicationWire (Ldev/keliver/compose/foundation/Indication;)Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/foundation/ScrollState {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/ScrollState$Companion;
@@ -692,6 +701,38 @@ public final class dev/keliver/compose/foundation/gestures/ScrollableDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/gestures/ScrollableDefaults;
 	public final fun flingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/foundation/interaction/InteractionBits {
+	public static final field $stable I
+	public static final field DRAGGED I
+	public static final field FOCUSED I
+	public static final field HOVERED I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/interaction/InteractionBits;
+	public static final field PRESSED I
+}
+
+public final class dev/keliver/compose/foundation/interaction/InteractionSlot {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)V
+	public final fun getReportCount ()I
+	public final fun release ()V
+	public final fun report (I)V
+}
+
+public abstract interface class dev/keliver/compose/foundation/interaction/InteractionSource {
+}
+
+public abstract interface class dev/keliver/compose/foundation/interaction/MutableInteractionSource : dev/keliver/compose/foundation/interaction/InteractionSource {
+}
+
+public final class dev/keliver/compose/foundation/interaction/MutableInteractionSourceKt {
+	public static final fun MutableInteractionSource ()Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;
+	public static final fun collectIsDraggedAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectIsFocusedAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectIsHoveredAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun collectIsPressedAsState (Ldev/keliver/compose/foundation/interaction/InteractionSource;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+	public static final fun getReadMask (Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;)I
 }
 
 public final class dev/keliver/compose/foundation/layout/Arrangement {
@@ -1304,6 +1345,7 @@ public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTy
 	public static final field FocusManager I
 	public static final field FocusRequester I
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes;
+	public static final field PlatformCommands I
 	public static final field TextFieldState I
 	public static final field TopAppBarScrollBehavior I
 }
@@ -2686,6 +2728,11 @@ public final class dev/keliver/compose/perframe/RememberedLayer {
 	public final fun getValue ()Ljava/lang/Object;
 }
 
+public abstract interface class dev/keliver/compose/remote/CommandGate {
+	public abstract fun isDead ()Z
+	public abstract fun isOpen ()Z
+}
+
 public final class dev/keliver/compose/remote/CommandLedger {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/remote/CommandLedger;
@@ -2750,20 +2797,32 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun bind (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun call (ILkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun cancelPending ()V
+	public final fun getGateSource ()Lkotlin/jvm/functions/Function0;
+	public final fun getHasPending ()Z
 	public final fun getId ()Ljava/lang/String;
+	public final fun getMemberNames ()Lkotlin/jvm/functions/Function1;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getOnDrained ()Lkotlin/jvm/functions/Function0;
+	public final fun getQueueLimit ()I
 	public final fun getType ()I
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun isBound ()Z
+	public final fun memberOf (I)Ljava/lang/Integer;
 	public final fun observe (I)V
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun peek (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun perFrame (ILdev/keliver/compose/remote/PerFrameField;)V
 	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun probedFloat (I)Ljava/lang/Float;
+	public final fun purgeDead ()V
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun send (ILkotlinx/serialization/json/JsonObject;)V
+	public final fun send (ILkotlinx/serialization/json/JsonObject;Ldev/keliver/compose/remote/CommandGate;)V
+	public final fun setGateSource (Lkotlin/jvm/functions/Function0;)V
+	public final fun setMemberNames (Lkotlin/jvm/functions/Function1;)V
+	public final fun setOnDrained (Lkotlin/jvm/functions/Function0;)V
+	public final fun setQueueLimit (I)V
 	public final fun targetEntered ()V
 	public final fun targetLeft ()V
 }
@@ -3541,6 +3600,34 @@ public final class dev/keliver/compose/ui/layout/ContentScaleCodec : dev/keliver
 	public synthetic fun harmless ()Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/layout/ContentScale;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/platform/HapticCodes {
+	public static final field $stable I
+	public static final field Confirm I
+	public static final field ContextClick I
+	public static final field GestureEnd I
+	public static final field GestureThresholdActivate I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/HapticCodes;
+	public static final field KeyboardTap I
+	public static final field LongPress I
+	public static final field Reject I
+	public static final field SegmentFrequentTick I
+	public static final field SegmentTick I
+	public static final field TextHandleMove I
+	public static final field ToggleOff I
+	public static final field ToggleOn I
+	public static final field VirtualKey I
+}
+
+public final class dev/keliver/compose/ui/platform/PlatformRemoteMembers {
+	public static final field $stable I
+	public static final field HideKeyboard I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/PlatformRemoteMembers;
+	public static final field OpenUri I
+	public static final field PerformHapticFeedback I
+	public static final field SetClipboardText I
+	public static final field ShowKeyboard I
 }
 
 public final class dev/keliver/compose/ui/semantics/Role {

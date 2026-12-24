@@ -158,6 +158,12 @@ tasks.named('test').configure {
     rootProject.file('keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt').absolutePath,
   )
   inputs.file(rootProject.file('keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt'))
+  // C6: the reference app's and the sample's own screens (ShippedScreensRoundTripTest).
+  systemProperty('dev.keliver.portal.c6.repo', rootProject.projectDir.absolutePath)
+  inputs.files(fileTree(rootProject.file('reference/inventory')) { include('app*/src/jsMain/kotlin/screens/*.kt') })
+    .withPropertyName('c6ReferenceScreens').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(fileTree(rootProject.file('sample/guest/src/jsMain/kotlin')) { include('**/Workouts*.kt') })
+    .withPropertyName('c6SampleScreens').withPathSensitivity(PathSensitivity.RELATIVE)
   // MS4-32: the screen keliver-new-screen.sh writes on the 0.5 line (ScaffoldedScreenIngestTest: 0 RawCode).
   systemProperty('dev.keliver.portal.newScreenScript', rootProject.file('scripts/keliver-new-screen.sh').absolutePath)
   inputs.file(rootProject.file('scripts/keliver-new-screen.sh'))
