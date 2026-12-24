@@ -1190,9 +1190,9 @@ grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" &&
 grep -rq 'OWNS_WINDOW: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_WINDOW: Boolean = true' "$EXF/keliver-host/src/main" \
   && ok "MS4-14b: an --embed host leaves the adopter's window and system bars alone" \
   || bad "MS4-14b: the window ownership of the embedded 0.5 host"
-printf '%s' "$out" | grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" \
-  && printf '%s' "$out" | grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" \
-  && ! printf '%s' "$out" | grep -q "could not read .*AGP version" \
+grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" <<<"$out" \
+  && grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" <<<"$out" \
+  && ! grep -q "could not read .*AGP version" <<<"$out" \
   && ok "L1: --embed read the app's AGP 9.3.3 from its build.gradle, and says so" || bad "L1: --embed's Kotlin plugin summary: $(printf '%s' "$out" | grep -E 'Kotlin plugin|Keliver  ' | tr '\n' ' ')"
 # L1 (review of #299): the Kotlin plugin line follows the APP's AGP and android.builtInKotlin, not
 # the line's AGP. <label> <app's version> <its gradle.properties or -> <build file name> <its text> <want: applied|builtin|builtin-false>
