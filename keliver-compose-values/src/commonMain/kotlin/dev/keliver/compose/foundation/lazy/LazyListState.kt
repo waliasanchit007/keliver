@@ -45,7 +45,8 @@ import kotlinx.serialization.json.put
 
 private const val CAN_SCROLL_FORWARD: String =
   "Keliver: not yet (0.5.x): the host does not report whether a LazyColumn can scroll further. " +
-    "Use canScrollBackward, or compare firstVisibleItemIndex with the number of items."
+    "Use canScrollBackward. Nothing says whether the end is on screen; to load more, run an effect in the list's last item " +
+    "(`LaunchedEffect(Unit) { loadMore() }`), which runs when the guest composes it, near the end."
 
 private const val SCROLL_IN_PROGRESS: String =
   "Keliver: not yet (0.5.x): the host scrolls a LazyColumn by itself and reports where it is, not that it is moving. " +
