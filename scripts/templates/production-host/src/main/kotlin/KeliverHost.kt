@@ -74,9 +74,10 @@
  * own unavailable screen calls start() itself); before it says "No bundle", a
  * lookup with nothing cached asks again after a stall (askAgain), at most
  * twice within its budget. A first load that fails falls back to the last
- * good bundle, or shows "Bundle did not load"; the next update check (a live
- * event, a resume with on-resume or live updates, or the app's own
- * [checkForUpdate]) then looks up and loads again in the same process.
+ * good bundle, or shows "Bundle did not load"; the same retries as for "No
+ * bundle", and the next update check (a live event, a resume with on-resume
+ * or live updates, or the app's own [checkForUpdate]), then look up and load
+ * again in the same process.
  *
  * Updates (W5): checkForUpdate() looks up again and, after a network start,
  * applies a newer bundle in place (Zipline loads it while the old code runs;
@@ -547,7 +548,8 @@ sealed interface KeliverHostState {
    * (the lookup failed and nothing is cached; the next screen to open looks
    * again), `refused` (the build's key or bundle server is unusable),
    * `not-loaded` (the bundle did not load, and no last good one did either;
-   * the next update check loads again), `crash-rollback` (WS6: the bundle was
+   * the next screen to open, or the next update check, loads again),
+   * `crash-rollback` (WS6: the bundle was
    * set aside for failing on this install, and none proved healthy here before
    * it; the next screen to open looks for a newer one),
    * or `screen-failed` (the code threw while screens showed it: Treehouse
@@ -560,7 +562,14 @@ sealed interface KeliverHostState {
    * unavailable outcomes in this process, so the same failure on a retry is a
    * new state, and `onUnavailable` is called for it again.
    */
-  data class Unavailable(val outcome: String, val reason: String, val title: String, val message: String, val attempt: Int = 0) : KeliverHostState
+  data class Unavailable(val outcome: String, val reason: String, val title: String, val message: String, val attempt: Int = 0) : KeliverHostState {
+    /**
+     * Whether another try can change it, so that the default screen offers Try again and a return
+     * to the front tries by itself: the network or the server failed ("no bundle"), or the bundle
+     * did not arrive whole ("not loaded").
+     */
+    internal val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"
+  }
 
   /** The bundle is running; screens show it. */
   class Running internal constructor(internal val app: TreehouseApp<PortalPresenter>) : KeliverHostState
@@ -910,15 +919,33 @@ class KeliverHost private constructor(context: Context, private val config: Keli
 
   /**
    * Looks up and loads the bundle, once per process; later calls do nothing, except after
-   * "no bundle", when the next call looks again. From any thread.
+   * "no bundle" or "not loaded", when the next call tries again. From any thread.
    */
   fun start() {
     registerDebugCheckForUpdate()
     watchForUiStart()
-    if (!started.compareAndSet(false, true)) return
+    if (!started.compareAndSet(false, true)) {
+      scope.launch { tryNotLoadedAgain() } // at once on the main thread
+      return
+    }
     // A retried start (after "no bundle") is loading again: a screen must not act on the old failure.
     mutableState.value = KeliverHostState.Loading
     scope.launch { run() }
+  }
+
+  /** A later [start] after "not loaded" ([loadNotLoadedAgain], StartPolicy.kt). Main thread. */
+  private suspend fun tryNotLoadedAgain() {
+    val s = session ?: return
+    loadNotLoadedAgain<KeliverHostState, KeliverHostState.Unavailable>(
+      notLoaded = { s.notLoaded },
+      state = { mutableState.value },
+      setState = { mutableState.value = it },
+      loading = KeliverHostState.Loading,
+      failure = { state -> (state as? KeliverHostState.Unavailable)?.takeIf { it.canTryAgain } },
+      nextAttempt = { it.copy(attempt = unavailableAttempts.incrementAndGet()) },
+      log = { Log.w(TAG, it) },
+      loadAgain = { loadAgain(s) },
+    )
   }
 
   /**
@@ -1911,10 +1938,10 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   /** A [KeliverScreen] started showing (its lifecycle reached STARTED); it also opens a new bundle's crash window (WS6). Main thread. */
   fun screenShown() {
     screensShown++
-    // "No bundle" (the lookup failed, nothing is cached, nothing was created): a screen that comes
-    // back to the front looks again, as one composed later does; the first screen's own start is
-    // not this (the state is Loading then).
-    if ((mutableState.value as? KeliverHostState.Unavailable)?.outcome == "no-bundle") start()
+    // "No bundle" (the lookup failed, nothing is cached, nothing was created) or "not loaded" (the
+    // bundle did not arrive): a screen that comes back to the front tries again, as one composed
+    // later does; the first screen's own start is not this (the state is Loading then).
+    if ((mutableState.value as? KeliverHostState.Unavailable)?.canTryAgain == true) start()
     syncLiveListener()
     crash?.screens(true) // WS6: code still loading has its marker set only while a screen shows
     syncCrashWindow()

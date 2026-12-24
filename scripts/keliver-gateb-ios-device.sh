@@ -40,8 +40,8 @@
 #   6. warm timing: N process-cold launches per route (terminate, 1 s, launch), alternating, of
 #      orders (default 10). The guest's Zipline cache is warm, so a guest launch is the manifest
 #      over Wi-Fi plus modules from the local cache;
-#   7. empty-cache timing: N times, a `clear-cache` launch (the app deletes Library/Caches/gateb and
-#      shows nothing), then a guest launch, which downloads every module as a fresh install does;
+#   7. empty-cache timing: N times, a `clear-cache` launch (the app deletes the bundle cache, Library/Application
+#      Support/gateb, and shows nothing), then a guest launch, which downloads every module as a fresh install does;
 #   8. whatever happened once the install began (even an install that failed partway): the server
 #      stopped, the app uninstalled, the phone's apps listed again.
 # Results: DIR/results.md, DIR/*.png, DIR/logs/ (each launch's console; the app also writes its lines

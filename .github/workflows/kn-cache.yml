@@ -144,6 +144,8 @@ jobs:
           :keliver-compose-core-composeui:linkDebugTestIosSimulatorArm64
           :keliver-compose-calls-composeui:linkDebugTestIosSimulatorArm64
           :keliver-image:linkDebugTestIosSimulatorArm64
+          :keliver-treehouse-host-composeui:linkDebugTestIosSimulatorArm64
+          :keliver-treehouse-host:linkDebugTestIosSimulatorArm64
           -DRELEASE_SIGNING_ENABLED=false
       # If main's Build job saved the same key first (it does, about three hours into a cold run),
       # this save finds the entry existing and only warns; continue-on-error makes that harmless.

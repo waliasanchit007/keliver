@@ -19,6 +19,11 @@ previews, and one-click **Export Kotlin** (the output is real code).
 > `dev.keliver:portal-sql` (the SDUI data layer). Start a new app in seconds
 > with **keliver-init** (below). Pre-`1.0`, API may still evolve; the wire
 > format is stable within a line.
+>
+> **The paragraph above, the code below and `keliver-material` are the 0.4 line.** The 0.5 line
+> (**0.5.0, not yet published**) is written in Jetpack Compose's own API: start at the
+> [0.5 quick start](docs/QUICKSTART_0.5.md), and see
+> [moving a Compose screen](docs/MOVING_A_COMPOSE_SCREEN.md).
 
 ---
 
@@ -178,7 +183,8 @@ inside two existing apps (`docs/ADOPTION_RETRO_2026-10.md`).
 
 ## Getting started
 
-**New project in 60 seconds** — grab `keliver-portal-tools` from the
+**New project in 60 seconds** (the 0.4 line; for 0.5 see the [quick start](docs/QUICKSTART_0.5.md)).
+Grab `keliver-portal-tools` from the
 [latest release](https://github.com/waliasanchit007/keliver/releases), then:
 
 ```bash
@@ -208,10 +214,11 @@ Or just poke the hosted playground: **http://keliver.me/keliver/**.
   `Constraint`, Yoga child-layout, universal-modifier, and widget-specific
   sizing rules.
 
-The [`sample/`](./sample) directory is a complete, runnable **starter** — a
+The [`sample/`](./sample) directory is a complete, runnable **demo** — a
 Workouts screen (an API call + a host database + live search) built in both
-architecture styles, with a green unit test. Copy it and rename, or run it
-first to see the loop.
+architecture styles, with a green unit test. Run it to see the loop; do not
+copy it for a new app (it has its own widget schema and an old library
+version). A new app starts with `keliver-init`.
 
 The repository is public and the libraries are on Maven Central; a docs
 site is not built yet, so these guides are the documentation.

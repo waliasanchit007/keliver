@@ -397,7 +397,7 @@ internal fun checkWireKey(sent: MutableMap<String, Any>, wire: String, key: Any)
     "Keliver: the lazy list keys $earlier and $key differ but have the same toString(), which is how a key " +
       "that is not a String, Int or Long reaches the host. Use a String, Int or Long key, or give the key type a distinct toString()."
   }
-  // An equal key twice is Compose's own error, which the host reports as Compose does.
+  // An equal key twice is Compose's own error. A host draws every row anyway and reports the key (design §46).
 }
 
 @Composable

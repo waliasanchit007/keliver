@@ -28,11 +28,13 @@
 #                      bundles/index.json besides stable (W4.4), e.g. beta for
 #                      testers: lower-case letters, digits and '-'.
 #   --pickers          Keliver 0.5 and later (the generated host, MS4-32): ship the
-#   --overlays         Material 3 pickers group (TimePicker and the picker states) or
-#                      overlays group (sheets, tooltips). A 0.5 host ships core, values,
-#                      icons-core and coil by default and these two only on request, as
-#                      each adds code and a declared level; a bundle that needs a group
-#                      the host lacks is refused (compose-missing). The 0.4 line has no
+#   --overlays         Material 3 pickers group (date and time pickers and their dialogs)
+#                      or overlays group (AlertDialog, DropdownMenu, sheets, search bars,
+#                      tooltips). A 0.5 host ships core, values, icons-core and coil by
+#                      default and these two only on request, as each adds code and a
+#                      declared level; a bundle that needs a group the host lacks is
+#                      refused (compose-missing), so without them no later bundle can use
+#                      those until you ship a new build. The 0.4 line has no
 #                      such groups: the flags are refused there. The set is also the
 #                      editor's (MS4-53): written to keliver.portal.json's composeGroups
 #                      when it names none; refused when it names a group this host
@@ -117,7 +119,7 @@ while [ $# -gt 0 ]; do
     --overlays)        OVERLAYS=true; shift ;;
     --into)            need "$1" $#; INTO="$2"; shift 2 ;;
     --module)          need "$1" $#; MODULE="$2"; shift 2 ;;
-    -h|--help)         sed -n '2,89p' "$SELF"; exit 0 ;;
+    -h|--help)         sed -n '2,94p' "$SELF"; exit 0 ;;
     *)                 echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -919,8 +921,12 @@ if $EMBED; then
   echo "                   commit $MODULE/src/main/assets/keliver/portal_ed25519.pub"
   echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
   ac_report
-  [ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
+  [ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
   echo "next, in YOUR app (nothing of it was changed):"
+  if [ "$TOOLCHAIN_AGP_MIN" != - ]; then
+    echo "  toolchain:            Kotlin $KOTLIN_VERSION, AGP $TOOLCHAIN_AGP_MIN or newer, compileSdk $TOOLCHAIN_COMPILE_SDK"
+    echo "  plugins:              org.jetbrains.kotlin.plugin.compose $KOTLIN_VERSION, $ZIPLINE_PLUGIN_ID $ZIPLINE_VERSION"
+  fi
   echo "  settings.gradle:      include ':$MODULE'"
   echo "  app/build.gradle:     implementation project(':$MODULE')"
   echo "  your Application:     val keliver by lazy { $PACKAGE.KeliverHost.create(this) }   (one per process)"
@@ -956,7 +962,7 @@ echo "  trusts the key   ${KEY_HEX:0:8}… from $KEY_ORIGIN"
 echo "                   commit host-android/src/main/assets/keliver/portal_ed25519.pub"
 echo "  debug link       $DEBUG_LINK_SCHEME://keliver-debug/bundles?server=<the device proxy>   (debug builds only)"
 ac_report
-[ -z "$GROUPS_LINE" ] || echo "  editor groups    $GROUPS_LINE"
+[ -z "$GROUPS_LINE" ] || { echo "  editor groups    $GROUPS_LINE"; keliver_compose_groups_missing_report "$PICKERS" "$OVERLAYS"; }
 echo "next:"
 echo "  ./gradlew -p host-android assembleDebug     (needs an Android SDK: ANDROID_HOME, or host-android/local.properties)"
 echo "  a release build needs https:// servers and your own signing config in host-android/build.gradle"

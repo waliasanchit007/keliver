@@ -21,6 +21,7 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ObjCAction
 import kotlinx.cinterop.convert
 import platform.Foundation.NSRunLoop
+import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSSelectorFromString
 import platform.QuartzCore.CADisplayLink
 import platform.darwin.NSObject
@@ -36,8 +37,10 @@ public object DisplayLinkClock : MonotonicFrameClock {
   )
 
   private val clock = BroadcastFrameClock {
-    // We only want to listen to the DisplayLink run loop if we have frame awaiters.
-    displayLink.addToRunLoop(NSRunLoop.currentRunLoop, NSRunLoop.currentRunLoop.currentMode)
+    // We only want to listen to the DisplayLink run loop if we have frame awaiters. In the common modes, not the loop's current
+    // one: a link added while a UIScrollView moves (UITrackingRunLoopMode) alone never fired once the scroll had ended, and no
+    // later awaiter adds it again.
+    displayLink.addToRunLoop(NSRunLoop.mainRunLoop, NSRunLoopCommonModes)
   }
 
   override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
@@ -49,7 +52,7 @@ public object DisplayLinkClock : MonotonicFrameClock {
     clock.sendFrame(nanos)
 
     // Detach from the run loop. We will re-attach if new frame awaiters appear.
-    displayLink.removeFromRunLoop(NSRunLoop.currentRunLoop, NSRunLoop.currentRunLoop.currentMode)
+    displayLink.removeFromRunLoop(NSRunLoop.mainRunLoop, NSRunLoopCommonModes)
   }
 
   /**

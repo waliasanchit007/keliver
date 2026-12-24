@@ -53,8 +53,18 @@ kotlin {
         implementation libs.androidx.activity.compose
       }
     }
+    // The guest's back swipe against a real UINavigationController, and what it does to the content under it (src/swipeTest,
+    // the JVM tests' too; not commonTest, which Android's unit tests would run without a device).
+    iosTest {
+      kotlin.srcDir('src/swipeTest/kotlin')
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.jetbrains.compose.ui.test
+      }
+    }
     // TreehouseContent's back gate (NF5 H0), with Compose UI headless on the desktop JVM.
     jvmTest {
+      kotlin.srcDir('src/swipeTest/kotlin')
       kotlin.srcDir(hostTemplateLineSource)
       dependencies {
         implementation libs.kotlin.test

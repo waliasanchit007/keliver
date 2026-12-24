@@ -345,7 +345,9 @@ grep -q 'public class KeliverRoute(path: String, query: Map<String, String> = em
   && grep -q '^    if (debugBinary) KeliverRoute.onDropped = { log(it) }$' "$K/MainViewController.kt" \
   && grep -q 'fun launchRoute(route: String, screen: KeliverScreenHost): ZiplineTreehouseUi' "$K/GuestContract.kt" \
   && grep -q 'catch (e: app.cash.zipline.ZiplineApiMismatchException)' "$K/MainViewController.kt" \
-  && grep -q 'override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route, close))' "$K/MainViewController.kt" \
+  && grep -q 'override fun get(app: PortalPresenter) = KeliverTiming.firstFrame(launch(app, treehouseApp, route) { closer.ask() })' "$K/MainViewController.kt" \
+  && grep -q 'DisposableEffect(closer) { onDispose { closer.gone() } }' "$K/MainViewController.kt" \
+  && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/ScreenCloseTest.kt" ] \
   && grep -q 'nav.popToViewController(stack\[i - 1\] as UIViewController, animated = true)' "$K/MainViewController.kt" \
   && grep -q 'runCatching(close).onFailure' "$K/MainViewController.kt" && grep -q 'noRouteCode = code' "$K/MainViewController.kt" \
   && grep -q '^import dev.keliver.hostkit.KeliverScreenHost$' "$K/GuestContract.kt" \
@@ -554,6 +556,20 @@ C="$H/src/commonMain/kotlin/com/example/demo/host/CrashRollback.kt"
   && ! grep -q 'rollbackProblem(manifestSequence(manifest.metadata), floor())' "$V" \
   && ok "WS6: crash rollback counts verified failures (load, exception, process end), sets aside at the threshold, keeps the floor's one exception, reports it" \
   || bad "WS6: crash rollback is not wired"
+# WS6: the marker of a bundle on trial is cleared by UIKit's own word that the app went to the
+# background too, not only by the lifecycle a hosted view controller reports (ScreenSignals.kt).
+SG="$H/src/commonMain/kotlin/com/example/demo/host/ScreenSignals.kt"
+grep -q '^internal class ScreenOnShow(' "$SG" && [ -f "$H/src/jvmTest/kotlin/com/example/demo/host/ScreenSignalsTest.kt" ] \
+  && grep -q 'val onShow = ScreenOnShow(onShown = { screenShown() }, onHidden = { screenHidden() })' "$V" \
+  && grep -q 'AppBackgroundWatch(onBackground = { onShow.appInBackground() }, onForeground = { onShow.appInForeground() })' "$V" \
+  && ok "WS6: a screen is off show when the app goes to the background, by the lifecycle or by UIKit, once per change" \
+  || bad "WS6: a screen's end of show hangs on the lifecycle alone"
+# "Bundle did not load" is tried again as "No bundle" is: Try again, a later screen, a return to the front.
+grep -q 'val canTryAgain: Boolean get() = outcome == "no-bundle" || outcome == "not-loaded"$' "$V" \
+  && grep -q 'if (started) return tryNotLoadedAgain()' "$V" && grep -q 'val tryAgain = if (s.canTryAgain) ({ Keliver.start() }) else null' "$V" \
+  && [ "$(grep -c 'tryAgainOnReturn.watch()' "$V")" = 2 ] \
+  && ok "a bundle that did not load is tried again: Try again, a later screen, the app's return to the front" \
+  || bad "a bundle that did not load is not tried again"
 # Start policy, as on Android: the decision (src/commonMain/StartPolicy.kt, the Android host's file)
 # and its JVM tests; HostConfig's START_POLICY (parallel when empty); crash rollback decides
 # as network-first; each start logs its policy; every index read keeps the override for the next
@@ -888,6 +904,10 @@ GI="$APPG/host-ios/src/iosMain/kotlin/com/example/demo/host"; GC="$APPG/host-ios
   && sub05 overlays.kt | cmp -s - "$GI/OverlaysGroup.kt" && sub05 overlays-level.kt | cmp -s - "$GC/OverlaysLevel.kt" \
   && ok "MS4-32 (D4): --pickers --overlays ship both optional groups in the iOS host (iosMain and commonMain dependencies, renderers, levels)" \
   || bad "MS4-32 (D4): --pickers --overlays on iOS (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+printf '%s' "$out" | grep -q '^  cannot show ' && printf '%s' "$out" | grep -q '^    icons-extended ' \
+  && ! printf '%s' "$out" | grep -qE '^    material3-(overlays|pickers) ' \
+  && ok "groups: an iOS host with --pickers --overlays says it cannot show icons-extended, and only that" \
+  || bad "groups: what a --pickers --overlays iOS host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
 groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1], encoding="utf-8")).get("composeGroups") or ["-"]))' "$1" 2>/dev/null; }
 [ "$(groups_of "$APPF/keliver.portal.json")" = "core,coil,values,icons-core" ] \

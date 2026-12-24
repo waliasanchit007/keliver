@@ -153,3 +153,15 @@ Changes since:
   - two databases of the guest are logged once and both kept; a release log has a refusal's category and no URL or
     server's answer; a debug build says why a link was dropped, and a host listed with its scheme's own port matches.
   Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
+- All four, deliberately (the iOS parity fixes). On both hosts "Not loaded" (offline, with no bundle on the phone) can be
+  tried again as "No bundle" already could, and a screen that comes back to the front does so itself: `KeliverHost.kt` and
+  `KeliverScreen.kt` on Android, `MainViewController.kt` on iOS. The iOS manifests also gain `ScreenSignals.kt` and
+  `ScreenSignalsTest.kt`: the crash marker is cleared by UIKit's background notice too, not only by the lifecycle's. All
+  four gain `ScreenClose.kt` (and its test, but for the Android library module, which carries no tests): a guest's second close of
+  a screen, or one that arrives after it went, closes nothing. The shared `StartPolicy.kt` gains `loadNotLoadedAgain`, with its tests. A 0.4.x app's host gets all of it, because the host
+  Kotlin is one source for every line; the bundle cache's place and the back swipe are the 0.5 libraries' and do not
+  reach it. Hashes taken from the selftests' own FAIL lines; nothing else moved.
+- All four, deliberately (review of #598): a screen that stayed after its `onClose` can close again. The shared
+  `ScreenClose.kt` ignores further closes for a second after `onClose` returned or threw and while the screen is
+  stopped, not until the screen is next shown. `ScreenClose.kt` and `ScreenCloseTest.kt` move, `KeliverScreen.kt` in the
+  two Android manifests and `MainViewController.kt` in the two iOS ones. Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.

@@ -640,6 +640,9 @@ on iOS), so most of the host side is common code.
 - **Back, iOS.** The iOS Treehouse back dispatcher is a no-op (`TreehouseContent.ios.kt:25`): a
   guest never receives back on iOS. Back is the scene's own (an edge swipe in the app's navigation
   controller), as on the loading screen. The I3 test checks this on the simulator.
+  *Changed 2026-12-24 (#598):* a guest does receive back on iOS now, by a swipe from the leading edge
+  while one of its callbacks is enabled. Hidden content (`backEnabled = false`) still gets none, as on
+  Android. The later lines of this document that say iOS guests never receive back predate this.
 
 ### 2.7 Hand-off and time limits
 

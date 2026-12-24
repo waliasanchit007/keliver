@@ -241,7 +241,7 @@ origin:
 |---|---|
 | answers | the newest compatible bundle, from the network; once it loads, Zipline pins it in its cache |
 | fails, and a bundle loaded before | the bundle pinned in Zipline's cache — the last one that loaded from the network — with its manifest verified again against the key; it stays in use until the process restarts |
-| fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again (Android: so does a Keliver screen that comes back to the front, and the default screen's Try again) |
+| fails, nothing loaded before | a "No bundle" screen; the next screen to open looks again, and so does a Keliver screen that comes back to the front, and the default screen's Try again |
 
 With nothing loaded before and no kept crash-rollback bundle to start from, a lookup request whose
 connection STALLED or BROKE (a connect or read timeout, a connection refused or closed before a
@@ -282,7 +282,8 @@ host signals' "app in front" (what makes a guest drop prepared screens in the ba
 listen to UIKit's `UIApplicationDidEnterBackgroundNotification` and
 `UIApplicationWillEnterForegroundNotification` (`AppBackgroundWatch`, once per transition), not only
 to the lifecycle of the hosted view controller (`ON_STOP`); the summary line is written once per
-change, whichever signal comes first.
+change, whichever signal comes first. On every line, so does what a screen on show means to the host
+(`ScreenOnShow`): crash rollback's "started, not yet healthy" marker and the live listener.
 
 The cache is used only on that second row because of how Zipline 1.22 loads:
 it reads its cache *before* the network and only if the `FreshnessChecker`
@@ -302,9 +303,12 @@ the host **falls back to the last good bundle**: the one pinned in Zipline's
 cache, which it restarts from exactly as in the second row above (the floor
 holds, and the manifest is verified against the key again). Only when no
 bundle has loaded before for this key and server, or the cached one fails too,
-does it show "Bundle did not load". The next update check then looks up and
-loads again in the same process (both hosts, from tools 0.3.16; before
-it, only a process restart did):
+does it show "Bundle did not load". The host then looks up and loads again in
+the same process (both hosts; the first three from the release after tools
+0.3.18, the others from 0.3.16):
+- the default screen's **Try again** button, or the app's own call to `start()`;
+- a Keliver screen that opens later, or comes back to the front;
+- on iOS, also the app's return to the front;
 - a live-update event (a debug build);
 - a return to the foreground with `on-resume` or `live` updates, at least
   30 s after the last lookup, the failed start's included (on Android, an
@@ -319,8 +323,7 @@ bundle that failed (the same manifest and sha256), and that bundle cannot
 load whatever the link does (it is below the floor, or its signature did not
 verify), it is not fetched again. A sha256 mismatch is fetched again: it can
 be a stale CDN copy that refreshes.
-With `next-launch` updates and no call of its own, the app still needs a
-restart. With a static server, the failures include:
+With a static server, the failures include:
 - an index entry whose `manifestSha256` isn't the manifest served (a `v<N>/`
   overwritten, or a stale CDN copy);
 - a `v<N>/` that isn't there yet because the index was uploaded first;
@@ -398,8 +401,17 @@ What the swap does and does not promise:
   press during the swap window goes to the app on show. On the 0.4 line (whose `TreehouseContent`
   has no such gate) the hidden guest's back handlers register with the activity at once, and a
   later handler wins: a back press during the swap window goes to the new app's enabled root
-  `BackHandler`, if it has one. iOS hands guest back handlers to no system dispatcher, so it has no
-  such case on either line.
+  `BackHandler`, if it has one. iOS on the 0.4 line hands guest back handlers to nothing, so it has
+  no such case.
+- **Back on iOS, from the 0.5 line:** while the guest has a `BackHandler` enabled (keliver-nav's
+  stack has one whenever there is a screen to go back to), a swipe from the leading edge (the right
+  one where Compose lays the Keliver content out right to left) runs the newest one when the finger
+  lifts, as a back press does on Android. Once the swipe has begun, what is under the finger gets a
+  cancelled gesture: a row is not clicked, a slider or a pager lets go. Neither the app's code nor
+  the host's adds anything for it. If the Keliver screen sits in a `UINavigationController` (SwiftUI's `NavigationStack` is one), the guest's back comes first and the
+  navigation controller's own pop, iOS 26's swipe from anywhere in the content included, waits; with
+  no guest handler enabled, the swipe is the navigation controller's again. The screen does not
+  follow the finger.
 
 Set it with `keliver.startPolicy` in `gradle.properties` (Android; `KeliverConfig(startPolicy = …)`
 in code) or `START_POLICY` in `HostConfig.kt` (iOS), to `network-first`, `parallel` or
@@ -932,7 +944,7 @@ carry `constraints`:
   last good bundle too, until a fixed build is installed. The bridges' log
   (a failed call's message) is written in debug builds only.
   [`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md), section "B5". The
-  generated code itself (`keliver-bridge*`) is not published yet.
+  generated code itself (`keliver-bridge*`) publishes with 0.5.0, not before.
 - **`engine`** (NF2, from the templates after tools 0.3.18; see "Engines" below):
   the QuickJS engine the bundle was compiled for, when it is not the default
   `quickjs-2021`. Copied from the manifest's **signed** `keliver.engine`, never
@@ -1796,7 +1808,7 @@ for byte):
   outcome `screen-failed` when the code throws while it shows: Treehouse stops
   that code, so every screen showing it hears it (one report each), and so
   does every screen opened afterwards, until code loads again (an update);
-  `state` stays `Running`. After "no bundle", a
+  `state` stays `Running`. After "no bundle" or "not loaded", a
   screen composed later looks up again (`Loading` meanwhile), and so does a
   screen that comes back to the front (its lifecycle STARTED again) and the
   default `unavailable`'s Try again button. **`loading`**
@@ -1826,8 +1838,11 @@ for byte):
   the same link on Android and iOS (one shared `KeliverRoute`). A screen
   closes itself with `screen.closeScreen()`: `KeliverScreen`'s `onClose`, on
   the main thread; without one its activity finishes. In a navigation stack,
-  pass `onClose` (pop your entry). A close that arrives after the screen went
-  (a late reply) closes nothing.
+  pass `onClose` (pop your entry). A second `closeScreen()` would pop the
+  screen beneath, so further ones are ignored until 1 second after `onClose`
+  returned or threw, and while the screen is stopped; none after it went (a
+  late reply); iOS does the same. An `onClose` that asks "Discard?" and leaves
+  the screen up is therefore called again by a close more than a second later.
 - **`RequestPolicy`**: what a guest's HostHttp requests may reach, checked in
   Keliver code before anything is sent:
   `KeliverHost.create(this, KeliverConfig.fromBuild(this, RequestPolicy(origin, allowed, allowStateChanging, allowCleartext)))`.
@@ -1965,7 +1980,10 @@ for byte):
   renders (X7 below).
 - **Your build supplies the plugins**: `com.android.library`,
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
-  Kotlin 2.2.0. The scaffolder warns when it can't find them.
+  Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0, not yet published):** Kotlin
+  2.4.21, AGP 9.1.0 or later, compileSdk 37 and `dev.keliver.zipline`
+  1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
+  warns when it can't find them.
 
 **iOS: a framework build.** `DIR/keliver-host-ios/` is the `KeliverHost`
 framework's Gradle build (the same Kotlin as `host-ios/`) with its own wrapper,
@@ -2063,8 +2081,8 @@ your app is affected:
   front, and by the default screen's Try again);
 - a bundle that the lookup named but that then fails (another key's signature,
   a sha256 mismatch, a sequence below the floor): the cached last good bundle,
-  if one ran before (§2); otherwise "Bundle did not load", until the next
-  update check loads it (§2) or the process restarts.
+  if one ran before (§2); otherwise "Bundle did not load", tried again as
+  "No bundle" is, and by the next update check (§2).
 
 A running process keeps the bundle it loaded; a newer one is picked up on the
 next process start (§2, "Lifecycle").
@@ -2108,8 +2126,9 @@ server fed by `keliver-publish`:
 - physical devices.
 
 **Limits:**
-- **Kotlin, on Android.** The module is compiled by your app's Kotlin, and
-  Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0. An app on another Kotlin
+- **Kotlin, on Android.** The module is compiled by your app's Kotlin, and on the
+  0.4 line Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0 (the 0.5 line:
+  Kotlin 2.4.21 with `dev.keliver.zipline`). An app on another Kotlin
   can't embed it as source. A prebuilt, published host library would remove
   that; it isn't published.
 - **The theme.** Your own Material theme doesn't reach the Keliver screen. A

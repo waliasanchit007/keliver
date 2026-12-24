@@ -180,11 +180,8 @@ public class KeliverNavController<R : Any> internal constructor(initialRoute: R)
 
   /**
    * Pops the top entry. Returns `true` if a pop happened, `false` if
-   * already at the root (no-op). System-back integration typically does:
-   *
-   * ```
-   * BackHandler(enabled = nav.canPop) { nav.pop() }
-   * ```
+   * already at the root (no-op). [KeliverNavHost] already calls it on a system back press; call it
+   * from a back button of your own.
    */
   public fun pop(): Boolean {
     prepared = null

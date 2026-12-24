@@ -42,6 +42,10 @@ tasks.withType(Test).configureEach {
   // MS4-53 slice 4: E2EGeneratedFixtureTest reads the editor E2E suite's generated fixture (declared, same reason).
   systemProperty('keliver.e2e.generatedFixture', rootProject.file('editor-e2e/fixture-generated').absolutePath)
   inputs.dir(rootProject.file('editor-e2e/fixture-generated')).withPropertyName('e2eGeneratedFixture').withPathSensitivity(PathSensitivity.RELATIVE)
+  // IosHostSourceTest reads the iOS sources of the host libraries (declared, same reason).
+  ['keliver-treehouse-host', 'keliver-treehouse-host-composeui', 'keliver-compose'].each { module ->
+    inputs.dir(rootProject.file("$module/src/iosMain")).withPropertyName("iosMain-$module").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
 }
 
 dependencies {
@@ -133,6 +137,12 @@ def hostTemplateTestSource = tasks.register('hostTemplateTestSource', Copy) {
   // The start policy's decision (StartPolicy.kt, both hosts) and its tests.
   from(rootProject.file('scripts/templates/production-host/src/main/kotlin/StartPolicy.kt'))
   from(rootProject.file('scripts/templates/production-host/src/test/kotlin/StartPolicyTest.kt'))
+  // A guest's close of its screen (ScreenClose.kt, both hosts) and its tests.
+  from(rootProject.file('scripts/templates/production-host/src/main/kotlin/ScreenClose.kt'))
+  from(rootProject.file('scripts/templates/production-host/src/test/kotlin/ScreenCloseTest.kt'))
+  // The iOS host's own pure Kotlin: whether a screen is on show (crash rollback's marker) and its tests.
+  from(rootProject.file('scripts/templates/ios-host/src/commonMain/kotlin/ScreenSignals.kt'))
+  from(rootProject.file('scripts/templates/ios-host/src/jvmTest/kotlin/ScreenSignalsTest.kt'))
   // ED3: the debug link's check (src/debug; both hosts' debug builds use it) and its vectors;
   // DeviceProxyTest holds the relay's links to what that check accepts.
   from(rootProject.file('scripts/templates/production-host/src/debug/kotlin/DebugBundleLink.kt'))

@@ -529,6 +529,15 @@ class BundleIndexTest {
       File("../scripts/templates/production-host/src/test/kotlin/StartPolicyTest.kt").readText(),
       File("../scripts/templates/ios-host/src/jvmTest/kotlin/StartPolicyTest.kt").readText(),
     )
+    // A guest's close of its screen, and its tests, the same on both.
+    assertEquals(
+      File("../scripts/templates/production-host/src/main/kotlin/ScreenClose.kt").readText(),
+      File("../scripts/templates/ios-host/src/commonMain/kotlin/ScreenClose.kt").readText(),
+    )
+    assertEquals(
+      File("../scripts/templates/production-host/src/test/kotlin/ScreenCloseTest.kt").readText(),
+      File("../scripts/templates/ios-host/src/jvmTest/kotlin/ScreenCloseTest.kt").readText(),
+    )
     // A held app's calls out (HostHttp, the bridges' context), the same on both.
     assertEquals(
       File("../scripts/templates/production-host/src/main/kotlin/CallGates.kt").readText(),

@@ -6,6 +6,10 @@ and **python3**. `VERSION.json` records this bundle's tools version, the source
 commit it was built from, and the Maven dependency version its scaffolders wire
 into new projects — those are two independent version lines.
 
+A tools release before the one that follows 0.5.0 makes only 0.4 apps (0.3.18 does). For 0.5
+(**not yet published**) see the
+[0.5 quick start](https://github.com/waliasanchit007/keliver/blob/main/docs/QUICKSTART_0.5.md).
+
 ```
 bin/keliver-init <AppName> [dir]   # scaffold a new keliver SDUI project
 bin/keliver-portal [app-dir]       # run the visual editor + server against an app
@@ -227,7 +231,9 @@ With `--embed` (from 0.3.8) it writes the same host as a library module,
 per process, made in your `Application`), the `KeliverScreen` Composable and
 `KeliverView`. It edits none of your files and prints the lines to add. Your
 build must supply Kotlin 2.2.0, its Compose plugin and `app.cash.zipline`
-1.22.0. `host/README.md` §4 has the details.
+1.22.0 (a 0.4 host). A 0.5 host (0.5.0, not yet published) needs Kotlin 2.4.21,
+AGP 9.1.0 or later, compileSdk 37 and `dev.keliver.zipline` 1.28.0-keliver.2.
+`host/README.md` §4 has the details.
 From 0.3.15 it first prints the module's dependency floor: Kotlin,
 coroutines, Compose, activity-compose, OkHttp, Coil, Zipline and the rest, as
 the module resolves them (`templates/production-host-embed/dependency-floor.json`),
