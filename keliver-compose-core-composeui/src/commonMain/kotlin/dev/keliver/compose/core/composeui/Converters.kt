@@ -20,6 +20,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -322,6 +323,9 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
 public fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
   // MS4-09: Scaffold's innerPadding, resolved in the slot that was passed it (Slots.kt); none in scope: reported, zero padding.
   resolveHostPadding(handle)
+} else if (this is dev.keliver.compose.foundation.layout.InsetsPaddingValues) {
+  // §46: Compose's own `asPaddingValues()` of the described inset: read at layout, so the keyboard's animation moves it.
+  insets.toCompose().asPaddingValues()
 } else {
   PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
 }
@@ -411,6 +415,15 @@ internal object GeneratedMismatches {
 
   /** For tests: forget what was reported. */
   fun reset() = seen.clear()
+}
+
+/**
+ * The values library's reports (a name or form inside a value that this host does not know, [dev.keliver.compose.wire.WireMismatches])
+ * go to this host's channel. The core widget factory calls it when the host is built, before any value is decoded.
+ */
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+internal fun connectWireMismatches() {
+  dev.keliver.compose.wire.WireMismatches.sink = { reportMismatchOnce(it) }
 }
 
 @PublishedApi // MS4-17h: the public inline `replayAs` reports through it

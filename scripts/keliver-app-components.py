@@ -219,7 +219,27 @@ def describe(app):
     d['protocolModule'] = proto
     d['composeuiProject'] = d.get('hostProjectGiven') or project_path(app, host_module)
     d['protocolProject'] = project_path(app, proto)
+    d['widgetNames'] = widget_names(comp_dir, d['schemaPackage'] + '.' + d['schemaName'])
     return d
+
+
+def widget_names(comp_dir, schema_fqn):
+    """{wire tag: the widget's name as the app author wrote it} from the app's two lock files (key * 1000000 + tag), for the host's
+    debug log of a screen the recorder refuses. Empty when a lock is missing or unreadable: the log then carries the tag only."""
+    def load(name):
+        try:
+            return json.loads(read(os.path.join(comp_dir, name)))
+        except ValueError:
+            return {}
+    key = (load('keliver-app-root.lock.json').get('dependencies', {}).get(schema_fqn) or {}).get('tag')
+    if not isinstance(key, int):
+        return {}
+    names = {}
+    for spec, w in (load('keliver-app.lock.json').get('widgets') or {}).items():
+        m = re.match(r'^[^/(]*/([A-Za-z_][A-Za-z0-9_]*)\(', spec)
+        if m and isinstance(w.get('tag'), int):
+            names[key * 1000000 + w['tag']] = m.group(1)
+    return names
 
 
 def guest_info(app):
@@ -391,6 +411,9 @@ def stage(kind, app, stage_dir, package, templates, include_path, pickers, overl
                      "import %s.protocol.host.%sHostProtocol\n" % (root_pkg, root_name), 'KeliverLine.kt protocol import')
     t = must_replace(t, "import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem\n", '', 'KeliverLine.kt widget system import')
     t = must_replace(t, "import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory\n", '', 'KeliverLine.kt coil import')
+    t = must_replace(t, "internal fun appComponentNames(): Map<Int, String> = emptyMap()\n",
+                     "internal fun appComponentNames(): Map<Int, String> = mapOf(%s)\n" %
+                     ', '.join('%d to "%s"' % (tag, n) for tag, n in sorted(d['widgetNames'].items())), 'KeliverLine.kt app component names')
     write(kl, t)
     # HostFeatures.kt: the key-100 declaration beside the generated groups'.
     hf = os.path.join(level_dir, 'HostFeatures.kt')

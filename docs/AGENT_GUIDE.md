@@ -6,6 +6,8 @@ Write a screen once in Kotlin with Jetpack Compose's own API (same names, same p
 
 ## How a screen is written
 
+A host is edge to edge, so, as in any Compose app, keep each screen clear of the system bars and the keyboard: `Modifier.safeDrawingPadding()` on its root, or a `Scaffold`'s `innerPadding`.
+
 A screen is Compose code in Kotlin, written exactly as for Android: the same names, the same parameters, the same order. It compiles to a signed bundle that runs in a guest and is drawn natively on Android and iOS. The only differences from Compose on Android are what the guest cannot do (see each page's *Not supported* section: every such name exists and fails to compile with a message that says what to use instead).
 
 Structure a screen with the **Screen / Presenter / Bindings** shape (Style B), as the worked screen below does:
@@ -33,6 +35,7 @@ import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.safeDrawingPadding
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TextField
@@ -69,7 +72,7 @@ fun TapPresenter(): TapBindings {
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun TapScreen(b: TapBindings) {
-  Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text("${b.label}: ${b.count}")
     TextField(
       value = b.label,

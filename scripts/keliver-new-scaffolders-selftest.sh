@@ -75,6 +75,8 @@ for kv in 0.4.1 0.5.0 0.5.3; do
     *)
       if [ "$rc" = 0 ] && grep -q '^import dev.keliver.compose.material3.Text$' "$VS" && grep -q 'onClick = { b.onPrimary() }' "$VS" \
          && grep -q '^interface ProfileScreenBindings' "$VS" && grep -q 'fun onPrimary()' "$VL" \
+         && grep -q '^    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),$' "$VS" \
+         && grep -q '^import dev.keliver.compose.foundation.layout.safeDrawingPadding$' "$VS" \
          && ! grep -qE 'StyledText|dev\.keliver\.(layout|material)\.compose' "$VS" "$VL" \
          && ! grep -q '[$]' "$VS" "$VL"; then
         ok "MS4-32: an app on $kv gets the Bindings-form screen on the generated core widgets (no StyledText), and a presenter for it"

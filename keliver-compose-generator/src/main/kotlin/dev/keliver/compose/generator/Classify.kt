@@ -109,6 +109,21 @@ object TypeMap {
   /** Types whose wire form can say "explicitly null" (design §5's wrap). */
   fun hasExplicitNull(t: TypeRef): Boolean = t.fq == "androidx.compose.foundation.BorderStroke" || t.fq in opaque
 
+  /**
+   * §46: Compose's `WindowInsets`. A widget parameter of it with a default (`ScaffoldDefaults.contentWindowInsets`, a composable the
+   * guest cannot write) is sent as null for "the host's own default", whose guest-side value is [WINDOW_INSETS_DEFAULT].
+   */
+  const val WINDOW_INSETS = "androidx.compose.foundation.layout.WindowInsets"
+  const val WINDOW_INSETS_DEFAULT = "dev.keliver.compose.foundation.layout.HostDefaultWindowInsets"
+  const val WINDOW_INSETS_LAMBDA_DEFAULT = "dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda"
+
+  /**
+   * §46: `ModalBottomSheet`'s `contentWindowInsets: @Composable () -> WindowInsets`. The guest evaluates the lambda in composition and sends
+   * the description it returns (it only describes, so it is safe to run there); the host hands Compose a lambda that resolves it.
+   */
+  fun isInsetsLambda(t: TypeRef): Boolean =
+    t.isFunction && t.composable && !t.suspend && t.receiver == null && t.functionParams.isEmpty() && t.functionReturn?.fq == WINDOW_INSETS
+
   /** Compose's `model: Any?` (Coil): a URL string on the wire. */
   const val IMAGE_MODEL = "kotlin.Any"
 
@@ -194,6 +209,9 @@ object TypeMap {
   const val PER_FRAME_WIRE = "dev.keliver.compose.wire.PerFrameForm"
   var perFrameEnabled: Boolean = false
 
+  /** §46: the group mirrors `WindowInsets` (the config's `windowInsets`; reset by every run). */
+  var windowInsetsEnabled: Boolean = false
+
   /** The binding of a per-frame lambda parameter of type [t], or null (not bound: the K12 error stub stays). */
   fun perFrameOf(t: TypeRef): PerFrameBinding? =
     if (perFrameEnabled && t.isFunction && !t.composable && !t.suspend && !t.nullable) perFrame[t.canonical()] else null
@@ -208,7 +226,8 @@ object TypeMap {
 
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
-      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
+      // §46: window insets are DESCRIBED by the guest and resolved by the host's own Compose (named insets, fixed values, only/union/add/exclude).
+      (t.args.isEmpty() && (t.fq in mirrored || (windowInsetsEnabled && t.fq == WINDOW_INSETS) || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
         (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs }) ||
         isFloatRange(t)
       )
@@ -279,12 +298,16 @@ object TypeMap {
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
 
   /** The value a stub sends for a parameter of this type: `.wire` for a handle or a generic type. */
-  fun sendExpr(t: TypeRef, name: String): String = when (t.fq) {
-    in wireValue, in generic -> "$name.wire"
-    // MS4-17d: a call record travels as the record the guest's mirror holds.
-    in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
-    FLOAT_RANGE -> "dev.keliver.compose.wire.floatRangeWire($name)"
-    else -> name
+  fun sendExpr(t: TypeRef, name: String): String = if (isInsetsLambda(t)) {
+    "$name()"
+  } else {
+    when (t.fq) {
+      in wireValue, in generic -> "$name.wire"
+      // MS4-17d: a call record travels as the record the guest's mirror holds.
+      in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
+      FLOAT_RANGE -> "dev.keliver.compose.wire.floatRangeWire($name)"
+      else -> name
+    }
   }
 
   /**
@@ -310,6 +333,8 @@ object TypeMap {
   /** The type as the guest and the schema write it. */
   fun wireType(t: TypeRef, nullable: Boolean): String = if (perFrameOf(t) != null) {
     PER_FRAME_WIRE
+  } else if (isInsetsLambda(t)) {
+    mirrorFq(WINDOW_INSETS) + "?"
   } else {
     when (t.fq) {
       IMAGE_MODEL -> "kotlin.String?"
@@ -462,6 +487,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val defaultProblem = p.defaultText?.takeIf { p.hasDefault && !isLiteralDefault(it) }?.let(unsupportedDefault)
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
+    // §46: a sheet's `contentWindowInsets` lambda: the guest sends what it describes (a widget's parameter with a default only).
+    decl.kind == DeclKind.WIDGET && p.hasDefault && TypeMap.isInsetsLambda(t) && p.defaultText == TypeMap.WINDOW_INSETS_LAMBDA_DEFAULT -> ParamKind.VALUE
     // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the
     // guest has not got, with values it cannot read), or one the config leaves out: Compose's default applies on the host. A
     // presence split (MS4-08) would let a guest pass its own.

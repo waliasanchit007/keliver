@@ -25,8 +25,9 @@ import kotlin.math.roundToInt
  * host also gives the guest as `UiConfiguration.density`), `Dp.toPx()`, `Dp.roundToPx()`, `Int.toDp()` and `Float.toDp()`.
  * The probe of a per-frame lambda runs with the host's density, so a conversion becomes a constant of the form; a change of
  * the host's density (a window moved to another display) is a change of state the probe read, so the lambda is probed
- * again. **`fontScale` and the `sp` conversions do not compile:** the guest does not know the host's font scale, so they are
- * `@Deprecated(level = ERROR)` members with Keliver's message rather than give a value the host would not.
+ * again. [fontScale] is the host's, as `UiConfiguration.fontScale` carries it (a change of it is a change of state, as the density's is).
+ * **The `sp` conversions do not compile:** the host may scale text non-linearly (Android 14 and later), so `sp * fontScale` is not
+ * always the host's own number; they are `@Deprecated(level = ERROR)` members with Keliver's message rather than give a value the host would not.
  */
 public interface Density {
   /** The host's density: pixels per `dp`. */
@@ -54,20 +55,25 @@ public interface Density {
   /** Pixels in `dp`. */
   public fun Float.toDp(): Dp = Dp(this / density)
 
-  // The conversions that need the host's font scale: named, so a user gets Keliver's reason and not "Unresolved reference".
-  @Deprecated(FONT_SCALE_MESSAGE, level = DeprecationLevel.ERROR)
-  public val fontScale: Nothing get() = error(FONT_SCALE_MESSAGE)
+  /** The host's font scale (the user's text size setting), as `UiConfiguration.fontScale` carries it. */
+  public val fontScale: Float
 
-  @Deprecated(FONT_SCALE_MESSAGE, level = DeprecationLevel.ERROR)
-  public fun TextUnit.toPx(): Nothing = error(FONT_SCALE_MESSAGE)
+  // The conversions between `sp` and pixels: named, so a user gets Keliver's reason and not "Unresolved reference". The host
+  // may scale text non-linearly (Android 14 and later), so `sp * fontScale` is not the host's own number at every size.
+  @Deprecated(SP_MESSAGE, level = DeprecationLevel.ERROR)
+  public fun TextUnit.toPx(): Nothing = error(SP_MESSAGE)
 
-  @Deprecated(FONT_SCALE_MESSAGE, level = DeprecationLevel.ERROR)
-  public fun TextUnit.roundToPx(): Nothing = error(FONT_SCALE_MESSAGE)
+  @Deprecated(SP_MESSAGE, level = DeprecationLevel.ERROR)
+  public fun TextUnit.roundToPx(): Nothing = error(SP_MESSAGE)
 
-  @Deprecated(FONT_SCALE_MESSAGE, level = DeprecationLevel.ERROR)
-  public fun Dp.toSp(): Nothing = error(FONT_SCALE_MESSAGE)
+  @Deprecated(SP_MESSAGE, level = DeprecationLevel.ERROR)
+  public fun TextUnit.toDp(): Nothing = error(SP_MESSAGE)
+
+  @Deprecated(SP_MESSAGE, level = DeprecationLevel.ERROR)
+  public fun Dp.toSp(): Nothing = error(SP_MESSAGE)
 }
 
-private const val FONT_SCALE_MESSAGE: String =
-  "Keliver: `Density.fontScale` and the `sp` conversions (`TextUnit.toPx()`, `TextUnit.roundToPx()`, `Dp.toSp()`) are not available " +
-    "in a per-frame lambda: the guest does not know the host's font scale. Use `dp`, or read the scale on the host."
+private const val SP_MESSAGE: String =
+  "Keliver: the `sp` conversions (`TextUnit.toPx()`, `TextUnit.roundToPx()`, `TextUnit.toDp()`, `Dp.toSp()`) are not available: the host may scale " +
+    "text non-linearly, so the guest cannot compute the host's own number from `fontScale`. Use `dp`, read `fontScale` (the host's scale), " +
+    "or let a `Text` size itself in `sp`."

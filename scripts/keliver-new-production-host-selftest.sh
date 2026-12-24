@@ -816,6 +816,24 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q '^internal abstract class KeliverEventListener : EventListener() {$' "$KF" \
     && ok "MS4-04: an app on $v declares schema-mismatch reports, with the 0.5 line's own test of them" \
     || bad "MS4-04: the schema-mismatch declaration or its test, for an app on $v"
+  # NF5 A5: the 0.5 line's edits to the shared host files (src/line-0.5/patches/*.edits, keliver-line-edits.py): the cached first
+  # frame's calls in the start (mode, lookup, loaded release, stop), session() beside a deprecated discardPrefetched(), the loading
+  # screen's frame and the route; every one a no-op while HostFeatures.cachedFrames is off. The 0.4 line's files are byte for byte
+  # (L2, below).
+  KH="${KF%/*}/KeliverHost.kt"; KS="${KF%/*}/KeliverScreen.kt"
+  [ -n "$PHL" ] && grep -q '^    KeliverCachedFrames.beginStart()$' "$KH" \
+    && grep -q 'KeliverCachedFrames.startChosen($' "$KH" && grep -q 'belowFloor = HostFeatures.cachedFrames && cachedBelowFloor(prefs.longOrNull(lastGoodSequenceKey(cacheName)), floor()),' "$KH" \
+    && grep -q 'else -> KeliverCachedFrames.lookupNamed(latest.manifestSha256)' "$KH" \
+    && grep -q 'KeliverCachedFrames.codeLoaded(release.sequence, sha256, release.moduleDigest)' "$KH" \
+    && grep -q 'if (manifestUrl == null) KeliverCachedFrames.codeLoadedFromCache(release.sequence, release.moduleDigest)' "$KH" \
+    && grep -q 'KeliverCachedFrames.loadFailed()' "$KH" && grep -q '^  fun session(id: String?) {$' "$KH" \
+    && grep -q 'KeliverCachedFrames.session(id, frameStore)' "$KH" && ! grep -q 'ReplaceWith' "$KH" \
+    && grep -B8 '^  fun discardPrefetched() {$' "$KH" | grep -q '^  @Deprecated($' \
+    && grep -q 'KeliverLoadingFrame(frameWidgets, route?.encode(), loading)' "$KS" && grep -q 'route = route?.encode(),' "$KS" \
+    && grep -q 'keliver.session(userId)' "${KF%/*}/HostApp.kt" && ! grep -q 'keliver.discardPrefetched()' "${KF%/*}/HostApp.kt" \
+    && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
+    && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
+    || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
   # MS4-32 slice 2 (D1, D4): the 0.5 host is the generated root, generated-only: the generated libraries at the app's
   # version and no keliver-material; pickers and overlays are the line's "no-" files (no dependency, no level).
   KD="${KF%/*}"
@@ -836,6 +854,13 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && grep -q 'val servesLegacySchema: Boolean = false' "$KD/HostFeatures.kt" \
     && ok "MS4-32: an app on $v gets the generated root (core, coil, values, icons-core; no pickers, no overlays, no keliver-material), generated-only" \
     || bad "MS4-32: the generated host of an app on $v: $(grep -hE 'keliver-' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+  grep -q 'enableEdgeToEdge()' "$KD/MainActivity.kt" && grep -q 'BuildConfig.KELIVER_PAD_ROOT' "$KD/MainActivity.kt" \
+    && grep -q 'android:windowSoftInputMode="adjustResize"' "$APPF/host-android/src/main/AndroidManifest.xml" \
+    && grep -q "buildConfigField 'boolean', 'KELIVER_PAD_ROOT'" "$APPF/host-android/build.gradle" \
+    && grep -qx 'keliver.padRoot=' "$APPF/host-android/gradle.properties" \
+    && grep -q '^    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),$' "$KD/KeliverScreen.kt" \
+    && ok "edge to edge: an app on $v gets enableEdgeToEdge, adjustResize, no root padding, the keliver.padRoot switch and padded host screens" \
+    || bad "edge to edge: the generated host of an app on $v"
 done
 # MS4-32 slice 2 (D4): --pickers and --overlays ship the optional groups: their dependency, renderers and level; the 0.4 line refuses them.
 APPG="$DISP/fork-0-5-0-groups"; mkdir -p "$APPG/src/jsMain/kotlin/screens"
@@ -914,6 +939,7 @@ CD="$APPC/host-android/src/main/kotlin/com/example/demo/host"; CB="$APPC/host-an
   && grep -q '^internal fun appRootWidgetSystem(): DemoRootWidgetSystem<@Composable (Modifier) -> Unit> {$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^    DemoComponents = ComposeUiDemoComponentsWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^    KeliverComposeCoil = ComposeUiKeliverComposeCoilWidgetFactory(),$' "$CD/AppComponentsGroup.kt" \
+  && grep -q '^internal fun appComponentNames(): Map<Int, String> = mapOf(100000001 to "StyledText")$' "$CD/KeliverLine.kt" \
   && grep -q '^import com.example.demo.schema.composeui.ComposeUiDemoComponentsWidgetFactory$' "$CD/AppComponentsGroup.kt" \
   && grep -q '^import com.example.demo.root.widget.DemoRootWidgetSystem$' "$CD/AppComponentsGroup.kt" \
   && ! grep -q 'MaterialPickers\|pickersFactory' "$CD/AppComponentsGroup.kt" \

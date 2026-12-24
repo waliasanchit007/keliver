@@ -67,6 +67,8 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_scrimColor: Any? = null
   override fun scrimColor(scrimColor: dev.keliver.compose.ui.graphics.Color?) { if (p_scrimColor != scrimColor) { p_scrimColor = scrimColor; version++ } }
+  private var p_contentWindowInsets: Any? = null
+  override fun contentWindowInsets(contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_contentWindowInsets != contentWindowInsets) { p_contentWindowInsets = contentWindowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -81,6 +83,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val scrimColor = (p_scrimColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: BottomSheetDefaults.ScrimColor
+      val contentWindowInsets = (p_contentWindowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toInsetsLambda() ?: dev.keliver.compose.core.composeui.insetsDefault({ BottomSheetDefaults.windowInsets })
       RegisterHostSheetMotion(sheetState)
       androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -93,6 +96,7 @@ internal class ComposeUiGenModalBottomSheet1 : GenModalBottomSheet1<@Composable 
         contentColor = contentColor,
         tonalElevation = tonalElevation,
         scrimColor = scrimColor,
+        contentWindowInsets = contentWindowInsets,
         content = { this@ComposeUiGenModalBottomSheet1.content.Render(this, window = true) },
       )
     }
@@ -372,6 +376,8 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
   override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
   private var p_shadowElevation: Any? = null
   override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
+  private var p_windowInsets: Any? = null
+  override fun windowInsets(windowInsets: dev.keliver.compose.foundation.layout.WindowInsets?) { if (p_windowInsets != windowInsets) { p_windowInsets = windowInsets; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -382,6 +388,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SearchBarDefaults.inputFieldShape
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.TonalElevation
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: SearchBarDefaults.ShadowElevation
+      val windowInsets = (p_windowInsets as dev.keliver.compose.foundation.layout.WindowInsets?)?.toCompose() ?: SearchBarDefaults.windowInsets
       androidx.compose.material3.SearchBar(
         inputField = { this@ComposeUiGenSearchBar1.inputField.Render(null) },
         expanded = expanded,
@@ -390,6 +397,7 @@ internal class ComposeUiGenSearchBar1 : GenSearchBar1<@Composable (Modifier) -> 
         shape = shape,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
+        windowInsets = windowInsets,
         content = { this@ComposeUiGenSearchBar1.content.Render(this) },
       )
     }

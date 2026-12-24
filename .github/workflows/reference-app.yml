@@ -138,6 +138,12 @@ on:
         description: "local-maven: also run the NF5 B2 S10 row (the item screen as a prepared kind, ci/nf5/android-kind.sh)"
         type: boolean
         default: false
+      # NF5 A5: the cached first frame's cold-start rows C1 and C2 (ci/nf5/android-cached.sh), local-maven only. By hand only, like
+      # nf5_kind: it has not been run on an emulator by its author.
+      nf5_cached:
+        description: "local-maven: also run the NF5 A5 rows (the cached first frame on a cold start, ci/nf5/android-cached.sh)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -172,6 +178,8 @@ jobs:
       KELIVER_DEVICE: ${{ inputs.device_route || 'emulator' }}
       # NF5 B2 S10: set only by a run started by hand with nf5_kind (device.sh sources ci/nf5/android-kind.sh on local-maven).
       KELIVER_NF5_KIND: ${{ (github.event_name == 'workflow_dispatch' && inputs.nf5_kind) && '1' || '' }}
+      # NF5 A5: set only by a run started by hand with nf5_cached (device.sh sources ci/nf5/android-cached.sh on local-maven).
+      KELIVER_NF5_CACHED: ${{ (github.event_name == 'workflow_dispatch' && inputs.nf5_cached) && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

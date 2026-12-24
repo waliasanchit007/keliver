@@ -34,6 +34,11 @@ import org.gradle.testkit.runner.TaskOutcome.SUCCESS
 import org.gradle.testkit.runner.TaskOutcome.UP_TO_DATE
 import org.junit.Test
 
+/**
+ * Each test starts a Gradle build of its own with an empty TestKit home. In CI those builds read the outer job's resolved dependencies
+ * from `GRADLE_RO_DEP_CACHE` (scripts/keliver-seed-ro-dep-cache.sh), so they do not ask Maven Central for hundreds of files each time and
+ * meet its 429; without the variable they download as before.
+ */
 class FixtureTest {
   @Test fun schemaProjectAccessor() {
     val fixtureDir = File("src/test/fixture/schema-project-accessor")
