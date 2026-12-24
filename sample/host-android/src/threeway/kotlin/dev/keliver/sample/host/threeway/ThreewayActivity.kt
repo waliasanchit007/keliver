@@ -625,21 +625,30 @@ class ThreewayActivity : ComponentActivity() {
             if (bench == "back" || bench == "reload") windowStartUs = B5Clock.nowUs()
             // The container's reveal report for this open comes in the frame that ends it, which may be after the data's draw: on the
             // core form the line is written REPORT_SETTLE_MILLIS later (every time in it is already stamped), and the tally read then.
+            // A core back with a normal pause is logged near the END of its pause (the pause itself is as long as ever), so that the
+            // line can say what the guest still did after the back's own frame (BackFrames).
+            val lateBack = core && b5Probes && before == null && bench == "back" && pause > AFTER_BACK_MARGIN_MILLIS
+            val left = if (lateBack) AFTER_BACK_MARGIN_MILLIS else pause
             fun finish() {
               if (before == null) {
-                log(result(bench, i, tapAt, seq, marks = stepMarks(seq), extra = pressExtra()))
-                main.postDelayed({ next() }, pause)
+                val after = if (lateBack) BackFrames.fields(ThreewayListener.frameLog.between(upUs, B5Clock.nowUs()), upUs) else emptyMap()
+                log(result(bench, i, tapAt, seq, marks = stepMarks(seq), extra = pressExtra() + after))
+                main.postDelayed({ next() }, left)
               } else {
                 val marks = stepMarks(seq)
                 readQuickJsMemory { after ->
                   log(result(bench, i, tapAt, seq, marks, memory(before, after) + pressExtra()))
-                  main.postDelayed({ next() }, pause)
+                  main.postDelayed({ next() }, left)
                 }
               }
             }
-            // Only an open has a reveal report to wait for: a back or a reload is logged at once (so the next step's aimed tap, which
-            // follows a reload's data, is armed while the preparation it aims at is still ahead).
-            if (core && (bench == "open" || bench == "open-prep")) main.postDelayed(::finish, REPORT_SETTLE_MILLIS) else finish()
+            // Only an open has a reveal report to wait for: a reload, or a back with no pause, is logged at once (so the next step's
+            // aimed tap, which follows a reload's data, is armed while the preparation it aims at is still ahead).
+            when {
+              core && isOpenStep(bench) -> main.postDelayed(::finish, REPORT_SETTLE_MILLIS)
+              lateBack -> main.postDelayed(::finish, pause - AFTER_BACK_MARGIN_MILLIS)
+              else -> finish()
+            }
           }
         }
         main.postDelayed(timeout, 20_000)
@@ -660,6 +669,7 @@ class ThreewayActivity : ComponentActivity() {
       val labels = when (bench) {
         "nav", "sysback", "browse" -> listOf("open", "back")
         "navprep" -> listOf("reload", "open-prep", "back")
+        "sysretap" -> listOf("open", "back", "open-re")
         "scroll", "b1" -> emptyList()
         else -> listOf(bench)
       }
@@ -739,6 +749,15 @@ class ThreewayActivity : ComponentActivity() {
         // only: as shipped, the guest has no BackHandler and the press would finish the activity).
         "sysback" -> for (i in 1..n) {
           iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
+          iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, backPause, press = ::systemBack)
+        }
+        // NF5 B5, the quick re-tap: a system back, and ANOTHER row tapped as soon as the list is drawn (no pause: the finger is down in
+        // the message after the draw and lifts after the usual hold), while the guest may still compose the popped detail's shell.
+        // Then an ordinary back, so that the next lap's `open` is an ordinary open of the kept entry: the re-tap's comparison in its own launch.
+        "sysretap" -> for (i in 1..n) {
+          iteration("open", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * ((i - 1) % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
+          iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, 0, press = ::systemBack)
+          iteration("open-re", i, widthDp() / 2, ROWS_TOP_DP + ROW_DP * (i % 5) + ROW_DP / 2, { s, _ -> s == "detail" }, 700)
           iteration("back", i, 0f, 0f, { s, _ -> s == "list" }, backPause, press = ::systemBack)
         }
         "api-small", "api-large" -> for (i in 1..n) {
@@ -1050,7 +1069,7 @@ class ThreewayActivity : ComponentActivity() {
     if (b5Probes) {
       upUs = B5Clock.nowUs()
       upFrameStartUs = ThreewayListener.frameLog.inFlightSinceUs()
-      if (bench == "open" || bench == "open-prep") destination.arm() else destination.disarm()
+      if (isOpenStep(bench)) destination.arm() else destination.disarm()
       if (core) {
         tallyAtTap = tally.snapshot()
         framesWindow = ThreewayListener.frameLog.between(windowStartUs, upUs)
@@ -1152,7 +1171,7 @@ class ThreewayActivity : ComponentActivity() {
       }
     }
     for ((name, value) in extra) if (name != "n_downFrameUs" && name != "n_upFrameUs") o.put(name, value)
-    if (core && b5Probes && (bench == "open" || bench == "open-prep")) callEvidence(marks, extra).forEach { (name, value) -> o.put(name, value) }
+    if (core && b5Probes && isOpenStep(bench)) callEvidence(marks, extra).forEach { (name, value) -> o.put(name, value) }
     stepResults.getOrPut(bench) { mutableListOf() } += o
     return o.toString()
   }
@@ -1235,6 +1254,9 @@ class ThreewayActivity : ComponentActivity() {
 
     /** NF5 B5 (core form): the wait between an open's data drawn and its result line, for the container's reveal report. */
     const val REPORT_SETTLE_MILLIS = 150L
+
+    /** NF5 B5 (core form): how long before the end of its pause a back's line is written, with what the guest did since (BackFrames). */
+    const val AFTER_BACK_MARGIN_MILLIS = 100L
 
     /** Between a QuickJS memory read and the tap it precedes (memory reads only). */
     const val MEMORY_PAUSE_MILLIS = 300L
