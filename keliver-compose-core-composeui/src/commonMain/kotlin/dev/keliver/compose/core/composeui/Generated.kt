@@ -159,6 +159,8 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.asLineHeight
 import dev.keliver.compose.core.composeui.harmlessModifier
+import dev.keliver.compose.core.composeui.keptWithin
+import dev.keliver.compose.core.composeui.tabIndexWithin
 import dev.keliver.compose.core.modifier.ExtraAnchoredDraggable
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDraggable
@@ -3525,7 +3527,7 @@ internal class ComposeUiGenRangeSlider1 : GenRangeSlider1<@Composable (Modifier)
       val onValueChangeFinished = (p_onValueChangeFinished as (() -> Unit)?)
       val colors = (p_colors as dev.keliver.compose.material3.SliderColors?)?.toCompose() ?: SliderDefaults.colors()
       androidx.compose.material3.RangeSlider(
-        value = value,
+        value = value.keptWithin(valueRange),
         onValueChange = onValueChange,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenRangeSlider1),
         enabled = enabled,
@@ -5206,7 +5208,7 @@ internal class ComposeUiGenPrimaryTabRow1 : GenPrimaryTabRow1<@Composable (Modif
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContainerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.primaryContentColor
       androidx.compose.material3.PrimaryTabRow(
-        selectedTabIndex = selectedTabIndex,
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenPrimaryTabRow1),
         containerColor = containerColor,
         contentColor = contentColor,
@@ -5240,7 +5242,7 @@ internal class ComposeUiGenSecondaryTabRow1 : GenSecondaryTabRow1<@Composable (M
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContainerColor
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TabRowDefaults.secondaryContentColor
       androidx.compose.material3.SecondaryTabRow(
-        selectedTabIndex = selectedTabIndex,
+        selectedTabIndex = tabIndexWithin(selectedTabIndex, tabs),
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSecondaryTabRow1),
         containerColor = containerColor,
         contentColor = contentColor,

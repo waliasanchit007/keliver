@@ -478,8 +478,8 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberRangeSliderState(
-            activeRangeStart = (wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f,
-            activeRangeEnd = (wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f,
+            activeRangeStart = ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f),
+            activeRangeEnd = maxOf(((wire.init["activeRangeEnd"] as? JsonPrimitive)?.floatOrNull ?: 1f).coerceIn(0f, 1f), ((wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f).coerceIn(0f, 1f)),
             steps = ((wire.init["steps"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
       )
       RemoteHost(wire, state, RangeSliderStateRemote, report)
