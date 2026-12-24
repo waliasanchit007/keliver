@@ -199,7 +199,10 @@ private fun fit(what: String, signed: Boolean, offset: (size: Int, other: Int) -
     twice = once
     if (abs(slope) > MAX_SLOPE) continue
     // Each answer is less than 1 px from the line, so the slope is within 1 / span of the lambda's own (or a `Float` factor's error).
-    val factors = listOf(fraction(slope, maxOf(1.5e-7, 1.0 / span)), round(slope * 1e7) / 1e7).distinct()
+    val error = maxOf(1.5e-7, 1.0 / span)
+    // `it * 1234 / 10000` first: a simpler fraction as near to the slope can give the same answers at every size of PROBES, and not between.
+    val decimal = (round(slope * 1e4) / 1e4).takeIf { abs(it - slope) <= error }
+    val factors = listOfNotNull(decimal, fraction(slope, error), round(slope * 1e7) / 1e7).distinct()
     val lines = factors.flatMap { k -> SlideOffset.MODES.map { SlideOffset(k, c, it) } }
     lines.firstOrNull { line -> answers.all { (size, answer) -> line.at(size) == answer } }?.let { return it }
     lines.firstOrNull { line -> answers.all { (size, answer) -> line.at(size) == answer || line.isNear(size, answer) } }?.let { return it }
