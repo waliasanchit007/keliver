@@ -5,11 +5,11 @@
 package dev.keliver.compose.ui.input.pointer
 
 
-@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.pointerInput(
   key1: kotlin.Any?,
   block: suspend dev.keliver.compose.ui.input.pointer.PointerInputScope.() -> kotlin.Unit,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.")
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.")
 
 /** Placeholder: Compose's `PointerInputScope` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class PointerInputScope private constructor()
@@ -26,11 +26,11 @@ public fun PointerIcon(cursor: Any?): Nothing = throw UnsupportedOperationExcept
 @dev.keliver.compose.KeliverErrorStub
 public fun PointerKeyboardModifiers(isCtrlPressed: Any? = null, isMetaPressed: Any? = null, isAltPressed: Any? = null, isShiftPressed: Any? = null, isAltGraphPressed: Any? = null, isSymPressed: Any? = null, isFunctionPressed: Any? = null, isCapsLockOn: Any? = null, isScrollLockOn: Any? = null, isNumLockOn: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun SuspendingPointerInputModifierNode(pointerInputEventHandler: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'onEvent': `androidx.compose.ui.input.pointer.AwaitPointerEventScope.(androidx.compose.ui.input.pointer.PointerEvent)->kotlin.Unit` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onEvent': `androidx.compose.ui.input.pointer.AwaitPointerEventScope.(androidx.compose.ui.input.pointer.PointerEvent)->kotlin.Unit` runs on every pointer event, on the host (K14). Use `Modifier.clickable` for a tap, `Modifier.draggable` or `anchoredDraggable` for a drag, and `Modifier.transformable` for a pinch (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onPointerEvent(eventType: Any?, pass: Any? = null, onEvent: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -38,15 +38,15 @@ public fun dev.keliver.compose.ui.Modifier.onPointerEvent(eventType: Any?, pass:
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerHoverIcon(icon: Any?, overrideDescendants: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerInput(block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerInput(key1: Any?, key2: Any?, block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerInput(vararg keys: Any?, block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -58,7 +58,7 @@ public fun dev.keliver.compose.ui.Modifier.pointerMoveFilter(onMove: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.stylusHoverIcon(icon: Any?, overrideDescendants: Any? = null, touchBoundsExpansion: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface AwaitPointerEventScope
 
@@ -78,7 +78,7 @@ public class PointerButton private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class PointerButtons private constructor()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PointerEvent private constructor()
 
@@ -102,11 +102,11 @@ public interface PointerIcon
 @dev.keliver.compose.KeliverErrorStub
 public class PointerId private constructor()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PointerInputChange private constructor()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface PointerInputEventHandler
 

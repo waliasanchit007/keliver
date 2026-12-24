@@ -127,7 +127,7 @@ public fun VerticalPager(
 @dev.keliver.compose.KeliverErrorStub
 public fun LazyLayoutScrollScope(state: Any?, scrollScope: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'pageCount': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`pageCount = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'pageCount': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`pageCount = …`) where the widget has an overload for it; `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` give animated ones. (docs/COMPOSE_GENERATOR_DESIGN.md §10)", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PagerState(currentPage: Any?, currentPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
 

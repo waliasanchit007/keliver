@@ -20,15 +20,15 @@ public fun FocusTargetModifierNode(focusability: Any? = null, onFocusChange: Any
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.focusModifier(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'focusOrderReceiver': `androidx.compose.ui.focus.FocusOrder.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'focusOrderReceiver': `androidx.compose.ui.focus.FocusOrder.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use Modifier.focusProperties { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.focusOrder(focusOrderReceiver: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'focusOrderReceiver': `androidx.compose.ui.focus.FocusOrder.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'focusOrderReceiver': `androidx.compose.ui.focus.FocusOrder.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use Modifier.focusProperties { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.focusOrder(focusRequester: Any?, focusOrderReceiver: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'scope': `androidx.compose.ui.focus.FocusProperties.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'scope': `androidx.compose.ui.focus.FocusProperties.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Use Modifier.focusProperties { … } (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.focusProperties(scope: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

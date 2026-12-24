@@ -10,24 +10,269 @@ A host is edge to edge, so, as in any Compose app, keep each screen clear of the
 
 A screen is Compose code in Kotlin, written exactly as for Android: the same names, the same parameters, the same order. It compiles to a signed bundle that runs in a guest and is drawn natively on Android and iOS. The only differences from Compose on Android are what the guest cannot do (see each page's *Not supported* section: every such name exists and fails to compile with a message that says what to use instead).
 
-Structure a screen with the **Screen / Presenter / Bindings** shape (Style B), as the worked screen below does:
+**A plain composable screen is fine:** parameters in, callbacks out, `remember` and `LaunchedEffect`, as in the example app below. Data (HTTP, storage, secrets) comes from the host as services, never from the guest itself.
+
+**Only a screen that you edit in the portal's visual editor** needs the **Screen / Presenter / Bindings** shape (Style B, the worked screen below). The editor reads and writes back events that are calls on the bindings; in a plain screen it shows the rest as code it does not edit. On a device both run the same.
 
 - the **Bindings** are an interface: the properties the screen shows and the functions the user can trigger;
 - the **Presenter** is a `@Composable` function that owns the state (`remember`, `LaunchedEffect`) and returns the bindings;
-- the **Screen** is a `@Composable` function `(b: Bindings)` that only draws them; an event is a call on the bindings (`onClick = { b.tap() }` or `onValueChange = b::rename`), the form the portal's editor reads and writes back;
-- data (HTTP, storage, secrets) comes from the host as services, never from the guest itself. For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/SCREEN_ARCHITECTURE.md); its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.
+- the **Screen** is a `@Composable` function `(b: Bindings)` that only draws them; an event is a call on the bindings (`onClick = { b.tap() }` or `onValueChange = b::rename`).
+
+More on that shape and on host services: sections 2 and 3 of [SCREEN_ARCHITECTURE.md](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/SCREEN_ARCHITECTURE.md); its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the examples below and the catalog pages, not from there.
 
 New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/ADOPTER_NOTES_0.5.0.md) say what a first app needs and where Google's samples serve as examples.
 
 ### A second screen, your data, a screen you already have
 
 - For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host has none, so give a pushed screen a back button.
-- For your API add `dev.keliver:keliver-http` to the guest and give the host your base URL; the development host never calls a real API.
-- Replace `viewModel()`, Hilt and `collectAsStateWithLifecycle` with a presenter that takes its repository as a parameter and uses `collectAsState`.
+- There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).
+- For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.
 - To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*`, then follow each compiler message ([moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md)).
 - Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.
 
-### A worked screen
+### Data over HTTP
+
+The host makes the calls, to your app's base URL. Add `dev.keliver:keliver-http` to the guest (`keliver-new-device-target.sh` does) and take the host's service in `device/Main.kt`, where the bundle starts:
+
+```kotlin
+import app.cash.zipline.Zipline
+import dev.keliver.http.HostHttpProvider
+import dev.keliver.http.KeliverHttp
+
+private val products = ProductsState(ProductsRepository(KeliverHttp(Zipline.get().take<HostHttpProvider>("HostHttp"))))
+
+// in AppUi.Show(): ShopApp(products)
+```
+
+Then `http.get<List<Product>>("/products")`, where `Product` is `@Serializable`, as in the example app. `post`, `put` and `delete` are there too; a status outside 200 to 299 throws `KeliverHttpException`. Give a production host your base URL (`--api-base-url`): without it that host has no HTTP service. The development host never calls a real API; it answers from recorded responses.
+
+### Instead of a ViewModel
+
+Android's `viewModel()` and Hilt are not in a guest. Write an ordinary class that holds the state, make it once in `device/Main.kt` and pass it down (`ProductsState` in the example app). Read a `Flow` with `collectAsState`. What each kind of state survives:
+
+| state in | back from a screen opened over it | rotation (Android) | the end of the app's process |
+|---|---|---|---|
+| `remember` | **lost**; kept with retention | lost | lost |
+| `rememberSaveable` | kept | **lost**, unlike Android | **lost**, unlike Android |
+| the navigation stack (`rememberKeliverNavController`) | kept | **lost**: the app is at its start route again | lost |
+| your class, made in `device/Main.kt` | kept | kept | lost |
+| the host's storage, or your server | kept | kept | kept |
+
+- **Without retention (the default)** only the top screen is composed. A covered screen leaves the composition: on back its `LaunchedEffect`s run again, and its data loads again unless a class above it holds it.
+- **With retention** the last 2 covered screens stay composed: `remember` is kept, and a `LaunchedEffect` does not run again on back (`LaunchedOnReturn` does). It is opt-in and experimental: add `dev.keliver:keliver-nav-core-frame` and put `CompositionLocalProvider(LocalKeliverNavDefaults provides KeliverNavDefaults(hostFrame = CoreKeliverNavFrame)) { … }` around the app. It needs a 0.5 host; on an older one the app works as without it.
+- A screen that is popped loses its state either way.
+- On iOS a rotation loses nothing. On Android the scaffolded host's activity is made again.
+
+### Not a JVM
+
+The guest is Kotlin/JS: no `java.*`, `String.format`, `SimpleDateFormat` or `NumberFormat`. Format in Kotlin, as `dollars()` in the example app does: `val cents = (price * 100).roundToLong()`, then `"$" + cents / 100 + "." + (cents % 100).toString().padStart(2, '0')` (prices of 0 or more). For a text field that groups digits, format in `onValueChange`: a guest cannot implement `VisualTransformation`.
+
+### Your own icons
+
+For an icon that is not on the icons page, put its `ImageVector` file (from Android Studio, Figma or an SVG converter) in the app and change `androidx.compose.` to `dev.keliver.compose.` in its imports. The visual editor's canvas does not draw it; the device and the compiled preview do.
+
+### An example app of plain screens
+
+Data over HTTP, a sign-in that back does not return to, a search that survives back, and prices. The build compiles this file (`AgentGuideApp.kt` in `keliver-compose-core-composeui`).
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import dev.keliver.compose.foundation.clickable
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.layout.fillMaxWidth
+import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.safeDrawingPadding
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.items
+import dev.keliver.compose.material3.Button
+import dev.keliver.compose.material3.CircularProgressIndicator
+import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TextField
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.unit.dp
+import dev.keliver.http.KeliverHttp
+import dev.keliver.nav.KeliverNavHost
+import dev.keliver.nav.rememberKeliverNavController
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToLong
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Product(val id: String, val name: String, val price: Double)
+
+/** Your API. A status outside 200 to 299 is thrown as a KeliverHttpException. */
+class ProductsRepository(private val http: KeliverHttp) {
+  suspend fun products(): List<Product> = http.get("/products")
+}
+
+/** What an Android app keeps in a ViewModel: a class of your own, made once in `device/Main.kt`, above the screens. */
+class ProductsState(private val repository: ProductsRepository) {
+  var products by mutableStateOf<List<Product>?>(null)
+    private set
+  var failed by mutableStateOf(false)
+    private set
+
+  suspend fun load() {
+    if (products != null) return
+    failed = false
+    try {
+      products = repository.products()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      failed = true
+    }
+  }
+}
+
+/** There is no `String.format` in a guest: a price of 0 or more as `$12.50`. */
+fun Double.dollars(): String {
+  val cents = (this * 100).roundToLong()
+  return "$" + cents / 100 + "." + (cents % 100).toString().padStart(2, '0')
+}
+
+fun List<Product>.matching(query: String): List<Product> = filter { it.name.contains(query.trim(), ignoreCase = true) }
+
+sealed interface Route {
+  data object SignIn : Route
+  data object Products : Route
+  data class Details(val product: Product) : Route
+}
+
+@Composable
+fun ShopApp(state: ProductsState) {
+  val nav = rememberKeliverNavController<Route>(Route.SignIn)
+  KeliverNavHost(nav) { route ->
+    when (route) {
+      // Compose's `navigate(Products) { popUpTo(SignIn) { inclusive = true } }`: back does not return to the sign-in.
+      Route.SignIn -> SignInScreen(onSignIn = { nav.replaceAll(Route.Products) })
+      Route.Products -> ProductsScreen(state, onOpen = { nav.navigate(Route.Details(it)) })
+      // Compose's `popBackStack(Products, inclusive = false)`: back to a screen, however many are above it.
+      is Route.Details -> DetailsScreen(route.product, onDone = { nav.popUntil { it == Route.Products } })
+    }
+  }
+}
+
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun SignInScreen(onSignIn: () -> Unit) {
+  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+    Button(onClick = onSignIn) { Text("Sign in") }
+  }
+}
+
+/** A plain composable screen. The list is in [state], so it is still there on back; the query is saved with the screen. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ProductsScreen(state: ProductsState, onOpen: (Product) -> Unit) {
+  var query by rememberSaveable { mutableStateOf("") }
+  var attempt by remember { mutableIntStateOf(0) }
+  LaunchedEffect(attempt) { state.load() }
+
+  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+    TextField(value = query, onValueChange = { query = it }, label = { Text("Search") }, modifier = Modifier.fillMaxWidth())
+    val products = state.products
+    when {
+      products != null -> LazyColumn {
+        items(products.matching(query), key = { it.id }) { product ->
+          Text("${product.name}  ${product.price.dollars()}", Modifier.fillMaxWidth().clickable { onOpen(product) }.padding(16.dp))
+        }
+      }
+      state.failed -> Button(onClick = { attempt++ }) { Text("Try again") }
+      else -> CircularProgressIndicator()
+    }
+  }
+}
+
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun DetailsScreen(product: Product, onDone: () -> Unit) {
+  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+    Text(product.name)
+    Text(product.price.dollars())
+    Button(onClick = onDone) { Text("Done") }
+  }
+}
+```
+
+### Test a screen
+
+There is no `createComposeRule` for a guest yet, so a test cannot click through a composed screen. What works today:
+
+- **Test the logic with `kotlin.test`:** the functions, the repository with a fake `HostHttpProvider`, and the class that holds the state. Keep what you want to test out of the composable.
+- **Check that the screens compile:** `./gradlew compileKotlinJs`.
+- **Look at a screen:** the portal's preview (`keliver-portal .`), or an emulator with the development host.
+
+In the app's `build.gradle`, add `nodejs()` beside `browser()` (then the tests need no Chrome), and beside `jsMain`:
+
+```groovy
+jsTest {
+  dependencies {
+    implementation 'org.jetbrains.kotlin:kotlin-test'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:<the version of kotlinx-coroutines-core>'
+  }
+}
+```
+
+Put a test in `src/jsTest/kotlin` and run `./gradlew jsNodeTest`. This one tests the example app, and Keliver's build runs it:
+
+```kotlin
+import dev.keliver.http.HostHttpProvider
+import dev.keliver.http.HttpRequest
+import dev.keliver.http.HttpResponse
+import dev.keliver.http.KeliverHttp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+
+/** The host's HTTP, answered by the test. */
+class FakeHttp(var status: Int, var body: String) : HostHttpProvider {
+  val paths = mutableListOf<String>()
+
+  override suspend fun execute(request: HttpRequest): HttpResponse {
+    paths += request.path
+    return HttpResponse(status, body)
+  }
+}
+
+class ProductsTest {
+  private val fake = FakeHttp(200, """[{"id": "1", "name": "Green tea", "price": 4.5}, {"id": "2", "name": "Cup", "price": 12}]""")
+  private val state = ProductsState(ProductsRepository(KeliverHttp(fake)))
+
+  @Test fun loadsTheProductsOnce() = runTest {
+    state.load()
+    state.load()
+    assertEquals(listOf("Green tea", "Cup"), state.products?.map { it.name })
+    assertEquals(listOf("/products"), fake.paths)
+  }
+
+  @Test fun aFailureCanBeTriedAgain() = runTest {
+    fake.status = 500
+    state.load()
+    assertTrue(state.failed)
+    fake.status = 200
+    state.load()
+    assertEquals(2, state.products?.size)
+  }
+
+  @Test fun showsPricesAndSearches() = runTest {
+    state.load()
+    assertEquals(listOf("$4.50", "$12.00"), state.products?.map { it.price.dollars() })
+    assertEquals(listOf("Green tea"), state.products?.matching(" TEA ")?.map { it.name })
+  }
+}
+```
+
+### A worked screen for the visual editor
 
 This file is compiled by the build (`AgentGuideScreenTest` in `keliver-compose-core-composeui`), so the imports and calls are real.
 

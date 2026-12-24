@@ -113,15 +113,15 @@ public fun exponentialDecay(frictionMultiplier: Any? = null, absVelocityThreshol
 @dev.keliver.compose.KeliverErrorStub
 public fun infiniteRepeatable(animation: Any?, repeatMode: Any? = null, initialStartOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesSpec.KeyframesSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesSpec.KeyframesSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframes(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block the host runs (K10), and the guest does not record it here. Leave it out (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(periodicBias: Any?, init: Any?): Nothing = throw UnsupportedOperationException()
 

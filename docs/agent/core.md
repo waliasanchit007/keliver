@@ -311,6 +311,91 @@ Widgets: 105 (overloads: 129). Modifiers: 75 (overloads: 101). Write them exactl
 - `Modifier.onSizeChanged(onSizeChanged: (IntSize) -> Unit)` — Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes.
 - `Modifier.onVisibilityChanged(minDurationMs: Long = 0, minFractionVisible: Float = 1f, viewportBounds: unsupported = null (leave it out), callback: (Boolean) -> Unit)` — Registers a callback to monitor whether or not the node is inside of the viewport of the window or not.
 
+## More modifiers and functions
+
+Gestures, focus, drawing, semantics, a lazy list's `items` and more, also with Compose's names and parameters. Drag something with `Modifier.draggable(rememberDraggableState { delta -> … }, Orientation.Vertical)`. The visual editor does not offer them; a screen written by hand may call every one.
+
+### `import dev.keliver.compose.animation.*`
+
+- `AnimatedContent(targetState: S, modifier: Modifier = Modifier, transitionSpec: AnimatedContentTransitionScope<S>.() -> ContentTransform = { defaultContentTransform() }, contentAlignment: Alignment = Alignment.TopStart, label: String = "AnimatedContent", contentKey: (targetState: S) -> Any? = { it }, content: @Composable AnimatedContentScope.(targetState: S) -> Unit)`
+- `Crossfade(targetState: T, modifier: Modifier = Modifier, animationSpec: FiniteAnimationSpec<Float> = tween(), label: String = "Crossfade", contentKey: (targetState: T) -> Any? = { it }, content: @Composable (targetState: T) -> Unit)`
+- `SharedTransitionLayout(modifier: Modifier = Modifier, content: @Composable SharedTransitionScope.() -> Unit)`
+
+### `import dev.keliver.compose.foundation.*`
+
+- `Canvas(modifier: Modifier = Modifier, onDraw: DrawScope.() -> Unit)`
+- `Modifier.progressSemantics()`
+- `Modifier.progressSemantics(value: Float, valueRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0)`
+
+### `import dev.keliver.compose.foundation.gestures.*`
+
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: AnchoredFlingBehavior<T>)`
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: FlingBehavior? = null)`
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, reverseDirection: Boolean, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: AnchoredFlingBehavior<T>)`
+- `Modifier.anchoredDraggable(state: AnchoredDraggableState<T>, reverseDirection: Boolean, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, overscrollEffect: OverscrollEffect? = null, flingBehavior: FlingBehavior? = null)`
+- `Modifier.draggable(state: DraggableState, orientation: Orientation, enabled: Boolean = true, interactionSource: MutableInteractionSource? = null, startDragImmediately: Boolean = false, onDragStarted: suspend CoroutineScope.(startedPosition: Offset) -> Unit = …, onDragStopped: suspend CoroutineScope.(velocity: Float) -> Unit = …, reverseDirection: Boolean = false)`
+- `Modifier.scrollable(state: ScrollState, orientation: Orientation, enabled: Boolean = true, reverseDirection: Boolean = false, flingBehavior: FlingBehavior? = null, interactionSource: MutableInteractionSource? = null)`
+- `Modifier.scrollable(state: ScrollState, orientation: Orientation, overscrollEffect: OverscrollEffect?, enabled: Boolean = true, reverseDirection: Boolean = false, flingBehavior: FlingBehavior? = null, interactionSource: MutableInteractionSource? = null, bringIntoViewSpec: Any? = null)`
+- `Modifier.transformable(state: TransformableState, lockRotationOnZoomPan: Boolean = false, enabled: Boolean = true)`
+- `rememberDraggableState(onDelta: (Float) -> Unit)`
+- `rememberTransformableState(onTransformation: (zoomChange: Float, panChange: Offset, rotationChange: Float) -> Unit)`
+
+### `import dev.keliver.compose.foundation.lazy.*`
+
+- `LazyListScope.items(items: Array<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyItemScope.(item: T) -> Unit)`
+- `LazyListScope.items(items: List<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyItemScope.(item: T) -> Unit)`
+- `LazyListScope.itemsIndexed(items: Array<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit)`
+- `LazyListScope.itemsIndexed(items: List<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit)`
+
+### `import dev.keliver.compose.foundation.lazy.grid.*`
+
+- `LazyGridScope.items(items: Array<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyGridItemScope.(item: T) -> Unit)`
+- `LazyGridScope.items(items: List<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyGridItemScope.(item: T) -> Unit)`
+- `LazyGridScope.itemsIndexed(items: Array<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyGridItemScope.(index: Int, item: T) -> Unit)`
+- `LazyGridScope.itemsIndexed(items: List<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyGridItemScope.(index: Int, item: T) -> Unit)`
+
+### `import dev.keliver.compose.foundation.lazy.staggeredgrid.*`
+
+- `LazyStaggeredGridScope.items(items: Array<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyStaggeredGridItemScope.(item: T) -> Unit)`
+- `LazyStaggeredGridScope.items(items: List<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, itemContent: @Composable LazyStaggeredGridItemScope.(item: T) -> Unit)`
+- `LazyStaggeredGridScope.itemsIndexed(items: Array<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyStaggeredGridItemScope.(index: Int, item: T) -> Unit)`
+- `LazyStaggeredGridScope.itemsIndexed(items: List<T>, key: ((index: Int, item: T) -> Any)? = null, contentType: (index: Int, item: T) -> Any? = { _, _ -> null }, itemContent: @Composable LazyStaggeredGridItemScope.(index: Int, item: T) -> Unit)`
+
+### `import dev.keliver.compose.ui.autofill.*`
+
+- `Modifier.contentType(contentType: ContentType)`
+
+### `import dev.keliver.compose.ui.draw.*`
+
+- `Modifier.drawBehind(onDraw: DrawScope.() -> Unit)`
+- `Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit)`
+
+### `import dev.keliver.compose.ui.focus.*`
+
+- `Modifier.focusProperties(scope: FocusProperties.() -> Unit)`
+- `Modifier.focusRequester(focusRequester: FocusRequester)`
+- `Modifier.focusRestorer(fallback: FocusRequester? = null)`
+- `Modifier.onFocusChanged(onFocusChanged: (FocusState) -> Unit)`
+- `Modifier.onFocusEvent(onFocusEvent: (FocusState) -> Unit)`
+
+### `import dev.keliver.compose.ui.graphics.*`
+
+- `Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit)`
+- `Modifier.graphicsLayer(scaleX: Float = 1f, scaleY: Float = 1f, alpha: Float = 1f, translationX: Float = 0f, translationY: Float = 0f, shadowElevation: Float = 0f, rotationX: Float = 0f, rotationY: Float = 0f, rotationZ: Float = 0f, cameraDistance: Float = 8f, transformOrigin: TransformOrigin = TransformOrigin.Center, shape: Shape = RectangleShape, clip: Boolean = false, ambientShadowColor: Color = Color.Black, spotShadowColor: Color = Color.Black, compositingStrategy: CompositingStrategy = CompositingStrategy.Auto, blendMode: BlendMode = BlendMode.SrcOver, colorFilter: ColorFilter? = null)`
+
+### `import dev.keliver.compose.ui.input.nestedscroll.*`
+
+- `Modifier.nestedScroll(connection: NestedScrollConnection)`
+
+### `import dev.keliver.compose.ui.platform.*`
+
+- `Modifier.testTag(tag: String)`
+
+### `import dev.keliver.compose.ui.semantics.*`
+
+- `Modifier.clearAndSetSemantics(properties: SemanticsPropertyReceiver.() -> Unit)`
+- `Modifier.semantics(mergeDescendants: Boolean = false, properties: SemanticsPropertyReceiver.() -> Unit)`
+
 ## Default factories
 
 Call these as in Compose (`ButtonDefaults.buttonColors(containerColor = …)`); each returns a value the widget takes.
@@ -431,26 +516,26 @@ These names exist in the guest so that using one fails to compile with a message
 - `Font`: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a font the host registers.
 - `Layout`, `SubcomposeLayout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - `Layout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
-- other overloads of `CircularProgressIndicator`, other overloads of `LinearProgressIndicator`: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().
+- other overloads of `CircularProgressIndicator`, other overloads of `LinearProgressIndicator`: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame, or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().
 - `LocalActivity`: LocalActivity is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalConfiguration`: LocalConfiguration is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalContext`: LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalLifecycleOwner`: LocalLifecycleOwner is Android's, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `LocalView`: LocalView is an Android View, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md).
 - `IntrinsicMeasurable`, `LayoutModifier`, `Measurable`, `MeasurePolicy`, `MeasureScope`, `ParentDataModifier`, `Placeable`, `SubcomposeMeasureScope`: custom layouts measure and place per frame on the host and can never run in the guest. Use Row, Column or Box with weight and align, FlowRow, or an app component.
-- `AwaitPointerEventScope`, `PointerEvent`, `PointerInputChange`, `PointerInputEventHandler`, `PointerInputScope`: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `AwaitPointerEventScope`, `PointerEvent`, `PointerInputChange`, `PointerInputEventHandler`, `PointerInputScope`: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
 - other overloads of `RangeSlider`, other overloads of `Slider`: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track. The RangeSlider that takes startInteractionSource and endInteractionSource is this one too, so whether one of its thumbs is dragged or pressed cannot be read yet (onValueChange and onValueChangeFinished say when the range moves and when it stops).
 - `Density`, `ViewConfiguration`, `WindowInfo`: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.
 - `colorResource`: colorResource reads Android resources, and a guest has none. Use a Color in the guest, or a MaterialTheme colour.
-- `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
+- `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
 - `dimensionResource`: dimensionResource reads Android resources, and a guest has none. Use a Dp in the guest.
 - `findRootCoordinates`, `positionOnScreen`: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.
 - `layout`, `layoutId`: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.
 - `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
 - `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
-- `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
-- `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
+- `pointerInput`: raw pointer handlers run per event on the host. Use Modifier.clickable for a tap, Modifier.draggable or anchoredDraggable for a drag, and Modifier.transformable for a pinch.
+- `rememberSwipeToDismissBoxState`: the guest's rememberSwipeToDismissBoxState takes only initialValue: confirmValueChange and positionalThreshold must answer the host during the drag (K13). Use rememberSwipeToDismissBoxState(), and act on the swipe in SwipeToDismissBox(state, onDismiss = { value -> … }).
 - `stringResource`: Compose resources are packaged with the app, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `stringResource`: stringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.
 - `ui.node.*`: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.
@@ -461,12 +546,13 @@ These names exist in the guest so that using one fails to compile with a message
 - `Flex*`, `FlexBox*`, `Grid*`: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow.
 - `LayoutBoundsHolder`, `layoutBounds`: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.
 - `foundation.style.*`: not yet: Style is Compose 1.12's experimental API. Keliver generates it in a 0.5.x once Compose stabilises it. For now use modifiers and the theme.
-- `scrollable`, `scrollableArea`: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host, and MS4-15 delivers it. Modifier.scrollable over a ScrollState is generated (MS4-47). Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.
+- other overloads of `scrollable`, `scrollableArea`: Modifier.scrollableArea is not yet generated (0.5.x): it reads scroll state and per-frame deltas on the host. Use Modifier.scrollable(state, orientation) over a ScrollState, or verticalScroll, horizontalScroll, LazyColumn or LazyRow.
 
 ### curated
 
 - `Indication`, `IndicationNodeFactory`, `indication`: a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies.
 - `DisableSelection`, `Selection*`, `SelectionContainer`, `foundation.text.selection.*`: text selection is not available in the guest: selection state is the host's. Leave it out.
+- `takeOrElse`: takeOrElse is not in the generated API. Use `if (value.isSpecified) value else other`.
 
 ### Parameter types that do not cross
 

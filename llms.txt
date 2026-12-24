@@ -6,7 +6,7 @@ Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms
 
 ## Start here
 
-- [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules
+- [Agent guide](docs/AGENT_GUIDE.md): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel, tests, and the rules
 - [0.5 quick start](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/QUICKSTART_0.5.md): a new app, a second screen, your API, your hosts
 - [Moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md): imports, `viewModel()` and Hilt, navigation and back, icons
 - [Notes for a new adopter (0.5.0)](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/ADOPTER_NOTES_0.5.0.md): what this release is, what a first app needs, Google's samples as examples
