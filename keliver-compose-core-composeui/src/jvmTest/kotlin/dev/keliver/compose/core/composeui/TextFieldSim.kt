@@ -52,8 +52,9 @@ internal sealed interface Act {
   /** The app sets the text: a quick-reply chip, or an answer that arrives. */
   data class Set(val text: String) : Act
 
-  /** A key of the keyboard that changes no text (Next, Done). */
+  /** A key of the keyboard after which the app clears nothing: Next, which goes to another field, and Done, which in other apps may. */
   data object Next : Act
+  data object Done : Act
 
   /** An event of one of the field's modifiers: its size, the focus. */
   data object Field : Act
@@ -104,8 +105,15 @@ internal fun edited(v: TextFieldValue, a: Act): TextFieldValue? {
     Act.Home -> TextFieldValue(v.text, TextRange(0))
     Act.End -> TextFieldValue(v.text, TextRange(v.text.length))
     Act.SelectAll -> TextFieldValue(v.text, TextRange(0, v.text.length))
-    is Act.Send, is Act.Set, Act.Next, Act.Field, Act.Leave, Act.Return -> null
+    is Act.Send, is Act.Set, Act.Next, Act.Done, Act.Field, Act.Leave, Act.Return -> null
   }
+}
+
+/** All of [other]'s characters are here, in their order. */
+internal fun String.holds(other: String): Boolean {
+  var i = 0
+  for (c in this) if (i < other.length && other[i] == c) i++
+  return i == other.length
 }
 
 private fun String.before(i: Int): Int = when {
@@ -153,7 +161,8 @@ internal class InstantRun(private val app: GuestApp, private val values: Boolean
           messages += guest
           guest = ""
         }
-        Act.Return -> if (!values) shown = TextFieldValue(guest)
+        // A field that loses the focus gives up its selection, and tells the app.
+        Act.Return -> shown = if (values) shown.copy(selection = TextRange(shown.selection.max)) else TextFieldValue(guest)
         else -> Unit
       }
     }
@@ -188,7 +197,7 @@ internal enum class Drawn {
 internal class DelayedRun(
   private val app: GuestApp,
   val values: Boolean,
-  private val late: Boolean = false,
+  val late: Boolean = false,
   /** What crosses: `^n text` is an event, `vn text` a frame the host read, `=text` what the field then drew. */
   private val log: MutableList<String> = mutableListOf(),
   /** How many of the host's frames a late state takes at most to be drawn: a busy guest draws less often than its host. */
@@ -254,7 +263,11 @@ internal class DelayedRun(
     }
     stale = false
     if (shown.text != before.text) log += "='${shown.text}'"
+    if (late && before.text.holds(state.text) && !shown.text.holds(state.text)) flashed = true
   }
+
+  /** An answer of a late app took characters off the screen that the app still has, for a moment: no caret can come back with them. */
+  var flashed = false
 
   init {
     compose()
@@ -282,7 +295,7 @@ internal class DelayedRun(
       host = field(last.value, last.answered)
       compose()
     } else if (new == null) {
-      if ((a is Act.Send && a.keyboard) || a == Act.Next || a == Act.Field) host.flushHeld(action = a != Act.Field)
+      if ((a is Act.Send && a.keyboard) || a == Act.Next || a == Act.Done || a == Act.Field) host.flushHeld(action = a is Act.Send || a == Act.Done)
       uplink += a
     } else if (new != shown) {
       host.onValueChange(new)
@@ -384,10 +397,11 @@ internal class DelayedRun(
     frames.clear()
     compose()
     asked.forEach { it(now) }
-    stale = asked.isNotEmpty()
+    stale = asked.isNotEmpty() && host.unsettled
   }
 
-  val idle get() = uplink.isEmpty() && downlink.isEmpty() && frames.isEmpty() && drawn == state && !stale
+  /** Nothing is under way. (A frame may still be asked for only to forget: rule 10.) */
+  val idle get() = uplink.isEmpty() && downlink.isEmpty() && drawn == state && !stale && (away || !host.unsettled)
 
   /** One event handled, drawn, seen, and a host frame. */
   fun turn() {

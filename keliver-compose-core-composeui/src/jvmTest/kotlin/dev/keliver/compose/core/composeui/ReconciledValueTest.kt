@@ -188,21 +188,25 @@ class ReconciledValueTest {
     assertEquals(TextRange(3), f.show(v("xyz"), 1).selection)
   }
 
-  /** Whatever held the text a field had before the guest cleared it: nothing does ([TextFieldMachine], rule 10). */
+  /** Whatever held the text a field had before the guest cleared it: nothing does, half a second later ([TextFieldMachine], rule 10). */
   @Test fun aClearedTextIsNotKept() {
     for (values in listOf(false, true)) {
-      // The clear with a frame of its own, and in the frame that answers the last keystroke.
-      for (together in listOf(false, true)) {
+      // The guest drew all of it before the clear, all but the last letter, or nothing.
+      for (drawn in listOf(6, 5, 0)) {
         val m = TextFieldMachine(TextFieldValue(""), 0, values)
         val typed = "secret"
         for (i in 1..typed.length) {
           m.edit(v(typed.take(i)))
-          if (i < typed.length || !together) m.answer(i, v(typed.take(i)))
+          if (i <= drawn) m.answer(i, v(typed.take(i)))
         }
+        m.flush(action = true)
         m.answer(typed.length, v(""))
         assertEquals("", m.shown.text)
+        var frames = 0
+        while (m.waiting || m.forgets) m.frame(++frames * FRAME)
+        assertTrue(frames <= 31, "$frames frames")
         val held = stringsIn(m).filter { it.length > 1 && it in typed }
-        assertEquals(emptyList(), held, "values=$values together=$together")
+        assertEquals(emptyList(), held, "values=$values drawn=$drawn")
       }
     }
   }

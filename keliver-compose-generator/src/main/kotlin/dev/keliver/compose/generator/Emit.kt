@@ -1497,9 +1497,9 @@ class Emitter(
     // (an old guest): Compose's default.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.actionBinding) {
       val factory = TypeMap.actionBinding.getValue(t.fq).second
-      // U76: a text field sends what it holds back (a caret move, a merged text) before the action, so the guest's handler reads it; an action,
-      // unlike a modifier's event, may be a Send that empties the field.
-      val flush = if (d.spec in config.reconcileStringValue) "flushHeld(true); " else ""
+      // U76: a text field sends what it holds back (a caret move, a merged text) before the action, so the guest's handler reads it; some
+      // actions, unlike a modifier's event, may empty the field (a Send).
+      val flush = if (d.spec in config.reconcileStringValue) "flushHeld(mayEmptyField(code)); " else ""
       return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> ${flush}p_${n}Event?.invoke(code) }"
     }
     // MS4-51b (§37): a lambda Compose reads in its own phase, evaluating the form against the host's input each frame.

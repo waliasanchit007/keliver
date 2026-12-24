@@ -223,7 +223,7 @@ class TextFieldOracleTest {
 
   /** A field in a chat grows with the text pasted into it, and reports its size before a late app has drawn anything. */
   @Test fun aPastedTextInAFieldThatGrowsIsKeptByALateApp() {
-    for (event in listOf(Act.Field, Act.Next)) {
+    for (event in listOf(Act.Field, Act.Next, Act.Done)) {
       for (turns in 0..3) {
         both(echo, late = true) {
           act(Act.Type("wide world"))
@@ -237,29 +237,42 @@ class TextFieldOracleTest {
   }
 
   @Test fun theLastLetterBeforeNextIsNotLostWithOneLateFrame() {
-    for (values in listOf(false, true)) {
-      for (lag in 1..7) {
-        var draws = Drawn.Now
-        with(DelayedRun(echo, values, late = true, lag = lag, draws = { draws })) {
-          type("hell")
-          drain()
-          draws = Drawn.Before
-          type("o")
-          act(Act.Next)
-          drain()
-          check("hello", about = "values=$values lag=$lag")
+    for (key in listOf(Act.Next, Act.Done)) {
+      for (values in listOf(false, true)) {
+        for (lag in 1..7) {
+          var draws = Drawn.Now
+          with(DelayedRun(echo, values, late = true, lag = lag, draws = { draws })) {
+            type("hell")
+            drain()
+            draws = Drawn.Before
+            type("o")
+            act(key)
+            drain()
+            check("hello", about = "$key values=$values lag=$lag")
+          }
         }
       }
     }
   }
 
-  @Test fun charactersRefusedWithABadOneBeforeNextAreNotLost() = both(refuses) {
-    type("12")
-    drain()
-    type("a34")
-    act(Act.Next)
-    drain()
-    check("1234", about = it)
+  @Test fun charactersRefusedWithABadOneBeforeNextAreNotLost() {
+    for (key in listOf(Act.Next, Act.Done)) {
+      both(refuses) {
+        type("12")
+        drain()
+        type("a34")
+        act(key)
+        drain()
+        check("1234", about = "$key $it")
+      }
+    }
+    // In a field that was empty, an app that refuses the whole value leaves it as a Send does: Next is known not to be one.
+    both(refuses) {
+      type("a34")
+      act(Act.Next)
+      drain()
+      check("34", about = it)
+    }
   }
 
   /** `text.value = it.uppercase()` over a `StateFlow`: no answer is ever what the user typed. */
@@ -291,11 +304,31 @@ class TextFieldOracleTest {
           drain()
           draws = Drawn.Same
           type("ab")
+          repeat(2) {
+            guestStep()
+            hostStep()
+          }
+          repeat(lag) { frame() }
           drain()
           check("xab", about = "values=$values lag=$lag $log")
         }
       }
     }
+  }
+
+  /** A field that makes a tag of what is before a comma: the comma goes with the app's first answer, also after Done and the focus. */
+  @Test fun aCommaInATagFieldGoesAtOnce() = both(GuestApp("tags") { _, new -> if (new.endsWith(",")) "" else new }) {
+    type("tag")
+    drain()
+    act(Act.Done)
+    act(Act.Field)
+    drain()
+    type(",")
+    turn()
+    assertEquals("", shown.text, it)
+    type("b")
+    drain()
+    check("b", about = it)
   }
 
   // Random sessions. The seed is all that is needed to run one again.
@@ -318,7 +351,7 @@ class TextFieldOracleTest {
     println("U76 oracle, $kind: ${seeds.size} sessions, ${failed.size} failed")
     // The shortest sessions say most.
     if (failed.isNotEmpty()) {
-      fail("$kind: ${failed.size} of ${seeds.size} sessions failed\n" + failed.sortedBy { it.first }.take(6).joinToString("\n") { it.second })
+      fail("$kind: ${failed.size} of ${seeds.size} sessions failed\n" + failed.sortedBy { it.first }.take(4).joinToString("\n") { it.second })
     }
   }
 
@@ -348,11 +381,12 @@ class TextFieldOracleTest {
    * What else a field does, or has done to it, at any moment: a key that changes no text, its size, the focus, a list scrolled away and back. With
    * [stays] it does not leave: what the app does to a text still on its way finds no field to put right (a stated limit).
    */
-  private fun DelayedRun.more(instant: InstantRun, r: Random, log: MutableList<String>, stays: Boolean) {
+  private fun DelayedRun.more(instant: InstantRun, r: Random, log: MutableList<String>, stays: Boolean, refuses: Boolean = false) {
     val a = when {
       away -> Act.Return
       r.nextInt(6) == 0 && !stays -> Act.Leave
-      else -> if (r.nextBoolean()) Act.Next else Act.Field
+      // An app that refused all there is in an empty field looks after Done as after a Send (a stated limit).
+      else -> listOf(Act.Next, Act.Field, if (refuses && seen.isEmpty() && !idle) Act.Next else Act.Done).random(r)
     }
     // The keyboard goes with the field.
     if (a == Act.Return) return comeBack(instant, log)
@@ -361,6 +395,8 @@ class TextFieldOracleTest {
       instant.person(x)
       act(x)
     }
+    // Done closed the keyboard: by the time the person is back, an app nobody knew to be late has drawn (a stated limit).
+    if (a == Act.Done && late && !known) drain()
   }
 
   // A person has to find the field again, and to tap into it: the app has answered by then.
@@ -397,6 +433,15 @@ class TextFieldOracleTest {
       // An app later than the host waits (rule 8) takes the last letters off the screen for a while: a person who types on then does so on
       // another text (a stated limit). One who waits loses nothing.
       if (veryLate && !(slow.idle || slow.shown == instant.shown)) return@repeat slow.wait(r, log)
+      // A chip and what is typed at that moment, with an app that is late now and then: which of the two it answers cannot be told (a stated limit).
+      if (some && set) return@repeat slow.wait(r, log)
+      // The caret is not where it was before the text went away and came back: the person taps at the end.
+      if (slow.flashed) {
+        slow.flashed = false
+        log += "End"
+        instant.act(Act.End)
+        slow.act(Act.End)
+      }
       val composed = slow.shown.composition != null
       val acts: List<Act> = when (r.nextInt(12)) {
         0, 1, 2, 3 -> listOf(Act.Type(pieces.random(r)))
@@ -413,7 +458,7 @@ class TextFieldOracleTest {
           own || (veryLate && !slow.idle) -> emptyList()
           sets && r.nextBoolean() -> listOf(Act.Compose(null), Act.End, Act.Set(listOf("Yes", "No thanks", "\uD83C\uDF89").random(r)))
           // A button before a late app drew anything typed: its clear looks like that of an app that draws at once (a stated limit).
-          else -> listOf(Act.Compose(null), Act.Send(keyboard = !slow.drew || (late && !slow.known) || r.nextBoolean()))
+          else -> listOf(Act.Compose(null), Act.Send(keyboard = !slow.drew || (late && !slow.known) || (some && !slow.idle) || r.nextBoolean()))
         }
       }
       for (a in acts) {
@@ -441,7 +486,7 @@ class TextFieldOracleTest {
     }
     slow.finish(instant)
     // Uncertain after a chip, and where the text itself was off the screen for a while (a selection cannot come back with it).
-    if (!sets && !veryLate) slow.sameCaret(instant)
+    if (!sets && !veryLate && !slow.flashed) slow.sameCaret(instant)
   }
 
   private fun DelayedRun.finish(instant: InstantRun) {
@@ -484,7 +529,7 @@ class TextFieldOracleTest {
       val send = !own && r.nextInt(8) == 0
       if (send) own = true
       val a = if (send) {
-        Act.Send(keyboard = !slow.drew || (late && !slow.known) || r.nextBoolean())
+        Act.Send(keyboard = !slow.drew || (late && !slow.known) || (some && !slow.idle) || r.nextBoolean())
       } else {
         Act.Type(listOf("1", "2", "3", "x", "l", "l").random(r))
       }
@@ -539,7 +584,7 @@ class TextFieldOracleTest {
     log += "$app values=$values late=$late lag=${lag(seed)}"
     repeat(steps(seed)) {
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
-      if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = !slow.idle)
+      if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = !slow.idle, refuses = true)
       // A late app's answer took a letter off the screen that it still holds: typed on, that is another text.
       if (!slow.shown.text.holds(instant.shown.text)) return@repeat slow.wait(r, log)
       val a = if (slow.idle && r.nextInt(3) == 0) {
@@ -554,13 +599,6 @@ class TextFieldOracleTest {
     }
     slow.finish(instant)
     assertEquals(TextRange(slow.shown.text.length), slow.shown.selection, "the caret")
-  }
-
-  /** All of [other]'s characters are here, in their order. */
-  private fun String.holds(other: String): Boolean {
-    var i = 0
-    for (c in this) if (i < other.length && other[i] == c) i++
-    return i == other.length
   }
 
   /** The caret is moved while the app has not answered, and the app then reformats: the same characters are after it. */

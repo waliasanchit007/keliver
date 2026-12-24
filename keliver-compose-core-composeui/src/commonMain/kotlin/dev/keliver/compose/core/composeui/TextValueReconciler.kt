@@ -81,7 +81,7 @@ internal class ReconciledText private constructor(
     machine.answer(answered, guest)
     if (machine.waiting) scheduleFlush()
     machine.settle()
-    if (machine.waiting) scheduleFlush()
+    if (machine.waiting || machine.forgets) scheduleFlush()
     return machine.shown
   }
 
@@ -100,13 +100,13 @@ internal class ReconciledText private constructor(
       flushScheduled = false
       machine.frame(nanos).forEach { send(it) }
       if (machine.due) tick++
-      if (machine.waiting) scheduleFlush()
+      if (machine.waiting || machine.forgets) scheduleFlush()
     }
   }
 
   /**
    * Sends what is held back now, whatever the guest has answered: before the field's other events and when it leaves. [action]: before a key of
-   * the keyboard (Send, Done, Next), which is what empties a field; a size, the focus or a key event of a modifier is not one.
+   * the keyboard that may empty the field ([mayEmptyField]); a size, the focus or a key event of a modifier is not one.
    */
   fun flushHeld(action: Boolean) {
     machine.flush(action).forEach { send(it) }
@@ -114,6 +114,9 @@ internal class ReconciledText private constructor(
 
   /** Whether a selection move waits to be sent (for tests). */
   internal val hasPendingSelection: Boolean get() = machine.selectionHeld
+
+  /** Whether a coming frame can still change the field or send something (for tests). */
+  internal val unsettled: Boolean get() = machine.waiting || machine.due
 
   /** The events not yet handled by the guest, as of [answered] (for tests). */
   internal fun unanswered(answered: Int): Int = (machine.sent - answered).coerceAtLeast(0)
