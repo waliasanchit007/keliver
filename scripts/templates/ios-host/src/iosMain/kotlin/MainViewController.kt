@@ -597,7 +597,7 @@ public object Keliver {
   private fun setState(s: KeliverHostState) {
     mutableState.value = s
     // The app's handler must not take the host down with it.
-    runCatching { onStateChange?.invoke(s) }.onFailure { log("onStateChange threw: ${it.message}") }
+    runCatching { onStateChange?.invoke(s) }.onFailure { log("onStateChange threw: ${failureForLog(it, debugBinary)}") }
   }
 
   /** The host cannot show a screen: says so on [state] (W6's [outcome] and its reason) and reports it. Main thread. */
@@ -736,7 +736,7 @@ public object Keliver {
     if (outcome == "no-bundle") { if (reportedNoBundle) return; reportedNoBundle = true }
     val r = KeliverReport(installId(), CHANNEL, hostVersion() ?: -1, sequence ?: -1, source, outcome, reportReason(outcome, detail), detail.take(300))
     // The app's handler must not take the host down with it.
-    runCatching { onReport?.invoke(r) }.onFailure { log("onReport threw: ${it.message}") }
+    runCatching { onReport?.invoke(r) }.onFailure { log("onReport threw: ${failureForLog(it, debugBinary)}") }
     if (REPORT_URL.isEmpty()) return
     // Not the URL: it is the app's.
     log("report: $outcome sequence=${sequence ?: "none"} reason=${r.reason.ifEmpty { "-" }}")
@@ -749,7 +749,7 @@ public object Keliver {
 
   /** Hands [event] to [onUpdateEvent]; the app's handler must not take the host down with it. */
   private fun emit(event: KeliverUpdateEvent) {
-    runCatching { onUpdateEvent?.invoke(event) }.onFailure { log("onUpdateEvent threw: ${it.message}") }
+    runCatching { onUpdateEvent?.invoke(event) }.onFailure { log("onUpdateEvent threw: ${failureForLog(it, debugBinary)}") }
   }
 
   /** One image loader for every screen. */
@@ -922,7 +922,7 @@ public object Keliver {
     val p = pending ?: return
     pending = null
     failedUpdates += p.url // not tried again in this process
-    log("update failed: sequence ${p.sequence} did not load ($reason); the running bundle stays")
+    log("update failed: sequence ${p.sequence} did not load${reasonForLog(reason, debugBinary)}; the running bundle stays")
     emit(KeliverUpdateEvent("failed", p.sequence, reason))
     report("update-failed", p.sequence, "network", reason)
   }
@@ -1296,7 +1296,7 @@ public object Keliver {
     // Zipline calls in on its own dispatcher; the app's onClose runs on the main thread, and a
     // throw there must not end the process.
     override fun closeScreen() {
-      appScope.launch { runCatching(close).onFailure { log("onClose threw: ${it.message}") } }
+      appScope.launch { runCatching(close).onFailure { log("onClose threw: ${failureForLog(it, debugBinary)}") } }
     }
   }
 
@@ -1342,7 +1342,7 @@ public object Keliver {
         // Still the state? A screen created on an old "no bundle" restarts the host just before
         // this runs (the start() effect is earlier), and must not act on that failure.
         LaunchedEffect(s) {
-          if (mutableState.value == s) runCatching { onUnavailable?.invoke(s) }.onFailure { log("onUnavailable threw: ${it.message}") }
+          if (mutableState.value == s) runCatching { onUnavailable?.invoke(s) }.onFailure { log("onUnavailable threw: ${failureForLog(it, debugBinary)}") }
         }
         UnavailableScreen(s, safeArea)
       }
@@ -1508,7 +1508,7 @@ private class ScreenFailedWidgets(
 
   @Composable
   private fun Failed(f: KeliverHostState.Unavailable) {
-    LaunchedEffect(f) { runCatching { onUnavailable()?.invoke(f) }.onFailure { log("onUnavailable threw: ${it.message}") } }
+    LaunchedEffect(f) { runCatching { onUnavailable()?.invoke(f) }.onFailure { log("onUnavailable threw: ${failureForLog(it, debugBinary)}") } }
     UnavailableScreen(f, safeArea)
   }
 }
@@ -1962,7 +1962,7 @@ private fun createApp(
       // the network, held to the index's sha256, as network-first loads it (once).
       val (url, sha256) = checkNotNull(retryFromNetwork)
       retryFromNetwork = null
-      log("start policy: parallel: the cached release did not load ($reason); loading $url from the network, as network-first would")
+      log("start policy: parallel: the cached release did not load${reasonForLog(reason, debugBinary)}; loading $url from the network, as network-first would")
       freshnessSwitch.current = DefaultFreshnessCheckerNotFresh
       pinning.pin(url, sha256)
       app.stop()
@@ -2300,7 +2300,7 @@ private class LoggingEventListener(
     if (fence.live) onSkipped()
   }
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-    log("codeLoadFailed: ${exception.message}")
+    log("codeLoadFailed: ${failureForLog(exception, debugBinary)}")
     // Counted only when its code failed (CodeLoadProgress): a download, the network, the floor or
     // the signature is not the bundle's.
     val theBundles = progress.failureIsTheBundles(exception) { it is okio.IOException }
@@ -2314,10 +2314,10 @@ private class LoggingEventListener(
   override fun uncaughtException(exception: Throwable) {
     // A replaced app's close, sent after its Zipline closed: noise, not a crash (LoadFence.isLateClose).
     if (fence.isLateClose(exception)) {
-      log("a replaced app's late close is ignored: ${exception.message}")
+      log("a replaced app's late close is ignored: ${failureForLog(exception, debugBinary)}")
       return
     }
-    log("uncaughtException: ${exception.message}")
+    log("uncaughtException: ${failureForLog(exception, debugBinary)}")
     fence.run { onUncaught(count { crash.failed(sequence, CrashKind.EXCEPTION) }) }
   }
   // The memory profile (M5): QuickJS before any code loads. Debug and Benchmark builds only.
@@ -2327,7 +2327,7 @@ private class LoggingEventListener(
   override fun callEnd(call: ZiplineCall, result: CallResult, startValue: Any?) = KeliverTiming.callEnd(call, startValue)
 }
 
-/** A DEBUG binary: it has no lowest sequence. */
+/** A DEBUG binary: its log lines may carry an exception's own text ([failureForLog]), and it has no lowest sequence. */
 @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
 private val debugBinary: Boolean get() = kotlin.native.Platform.isDebugBinary
 

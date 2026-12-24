@@ -908,6 +908,20 @@ internal fun reportReason(outcome: String, detail: String): String {
   }
 }
 
+/**
+ * What a log line says of [e]: its message in a debug build ([debugBuild]), its class alone in any
+ * other. A guest's exception can quote what it was handling (a JSON parser's error quotes the answer,
+ * so a name or a phone number), and a release build's log ends up in bug reports. The app still gets
+ * the whole text (KeliverHost.reports / Keliver.onReport), to send where it chooses.
+ */
+internal fun failureForLog(e: Throwable, debugBuild: Boolean): String {
+  val name = e::class.simpleName ?: "an exception"
+  return if (debugBuild) e.message ?: name else name
+}
+
+/** [failureForLog] for a failure known by its text only: ` (<text>)` in a debug build, nothing in any other. */
+internal fun reasonForLog(reason: String?, debugBuild: Boolean): String = if (debugBuild && reason != null) " ($reason)" else ""
+
 /*
  * W8, signing-key rotation (docs/KEY_ROTATION.md). A host trusts this app's key
  * and, during a rotation, the next one. Zipline 1.22's ManifestVerifier checks

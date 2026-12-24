@@ -585,6 +585,9 @@ Where the records go:
   replays the newest to a new collector, and iOS `Keliver.shared.onReport`.
   - Here the record also carries `detail`, the full error message. It can hold
     addresses, file paths or URLs, so it is never sent anywhere by the host.
+  - It can also quote what the guest was handling (a JSON parser's error quotes the
+    answer), so a release build's log names the exception's class only; a debug
+    build's log has the message and the stack.
   - Forward what you need to your own analytics.
 - **To a URL**, only if you set one: `keliver.reportUrl` (Android) or
   `REPORT_URL` (iOS `HostConfig.kt`).

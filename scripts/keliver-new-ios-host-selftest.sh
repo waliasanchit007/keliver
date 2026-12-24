@@ -174,6 +174,11 @@ grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostCo
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/IosSqlHostTest.kt" ] \
   && ok "the guest's database is kept out of backups unless BACKUP_GUEST_DATABASE says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
+# A release log names a guest's exception, never its text.
+grep -q 'log("codeLoadFailed: ${failureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
+  && grep -q 'log("uncaughtException: ${failureForLog(exception, debugBinary)}")' "$K/MainViewController.kt" \
+  && ! grep -qE 'log\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$K/MainViewController.kt" \
+  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
 # W2: one host per process (Keliver), started once; every view controller only observes it.
 grep -q '^public object Keliver {' "$K/MainViewController.kt" && grep -q 'if (started) return' "$K/MainViewController.kt" \
   && grep -q 'public fun MainViewController(): UIViewController = Keliver.viewController()' "$K/MainViewController.kt" \

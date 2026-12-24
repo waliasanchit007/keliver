@@ -205,6 +205,10 @@ grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/GuestDatabaseTest.kt" ] \
   && ok "the guest's database is kept out of backups unless keliver.backupGuestDatabase says otherwise; its tests are scaffolded" \
   || bad "the guest's database is not kept out of backups"
+# A release log names a guest's exception, never its text or its stack.
+[ "$(grep -c 'logFailure("' "$M")" = 2 ] && grep -q 'if (BuildConfig.DEBUG) Log.e(TAG, text, exception) else Log.e(TAG, text)' "$M" \
+  && ! grep -qE 'Log\.[a-z]\(.*exception\.message|did not load \(\$reason\)|threw: \$\{it\.message\}' "$M" \
+  && ok "a release build's log names an exception's class only" || bad "a release build's log can carry an exception's text"
 # B4: the bridge check runs where the floor's does: on the cache start (the network load's is
 # inside ManifestPinningHttpClient, in BundleIndex.kt), and a refused manifest is unloadable.
 grep -A20 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \

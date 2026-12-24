@@ -662,7 +662,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
   private inner class ScreenHost(private val onClose: () -> Unit) : dev.keliver.hostkit.KeliverScreenHost {
     // Zipline calls in on its own dispatcher; the app's onClose runs on the main thread.
     override fun closeScreen() {
-      scope.launch { runCatching(onClose).onFailure { Log.w(TAG, "onClose threw: ${it.message}") } }
+      scope.launch { runCatching(onClose).onFailure { Log.w(TAG, "onClose threw: ${failureForLog(it, BuildConfig.DEBUG)}") } }
     }
   }
 
@@ -1547,7 +1547,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         val p = pending ?: return
         pending = null
         failedUpdates += p.url
-        Log.d(TAG, "update failed: sequence ${p.sequence} did not load ($reason); the running bundle stays")
+        Log.d(TAG, "update failed: sequence ${p.sequence} did not load${reasonForLog(reason, BuildConfig.DEBUG)}; the running bundle stays")
         mutableResumeCheck.value = false
         mutableEvents.tryEmit(KeliverUpdateEvent.Failed(p.sequence, reason))
         report("update-failed", p.sequence, "network", reason)
@@ -1563,7 +1563,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         // the network, held to the index's sha256, as network-first loads it (once).
         val (url, sha256) = checkNotNull(retryFromNetwork)
         retryFromNetwork = null
-        Log.w(TAG, "start policy: parallel: the cached release did not load ($reason); loading $url from the network, as network-first would")
+        Log.w(TAG, "start policy: parallel: the cached release did not load${reasonForLog(reason, BuildConfig.DEBUG)}; loading $url from the network, as network-first would")
         freshnessSwitch.current = DefaultFreshnessCheckerNotFresh
         ziplineHttp.pin(url, sha256)
         app.stop()
@@ -2099,6 +2099,13 @@ private class LoggingEventListenerFactory(
   override fun close() {}
 }
 
+/** A failed load's or a guest's exception in the log: all of it in a debug build, its class alone in any other ([failureForLog]). */
+private fun logFailure(what: String, exception: Throwable) {
+  val text = "$what: ${failureForLog(exception, BuildConfig.DEBUG)}"
+  // The stack trace prints every cause's message too.
+  if (BuildConfig.DEBUG) Log.e(TAG, text, exception) else Log.e(TAG, text)
+}
+
 /** One per code load. WS6: it counts at most one failure for the bundle it loads (from Zipline's thread, before returning, for the host's app). */
 private class LoggingEventListener(
   private val manifestUrl: String?,
@@ -2188,7 +2195,7 @@ private class LoggingEventListener(
     if (fence.live) onSkipped()
   }
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-    Log.e(TAG, "codeLoadFailed: ${exception.message}", exception)
+    logFailure("codeLoadFailed", exception)
     // Counted only when its code failed (CodeLoadProgress): a download, the network, the floor or
     // the signature is not the bundle's.
     val theBundles = progress.failureIsTheBundles(exception) { it is java.io.IOException }
@@ -2204,10 +2211,10 @@ private class LoggingEventListener(
   override fun uncaughtException(exception: Throwable) {
     // A replaced app's close, sent after its Zipline closed: noise, not a crash (LoadFence.isLateClose).
     if (fence.isLateClose(exception)) {
-      Log.d(TAG, "a replaced app's late close is ignored: ${exception.message}")
+      Log.d(TAG, "a replaced app's late close is ignored: ${failureForLog(exception, BuildConfig.DEBUG)}")
       return
     }
-    Log.e(TAG, "uncaughtException: ${exception.message}", exception)
+    logFailure("uncaughtException", exception)
     fence.run { onUncaught(count(CrashKind.EXCEPTION)) }
   }
   // The memory profile (M5): a runtime, before any code loaded.
