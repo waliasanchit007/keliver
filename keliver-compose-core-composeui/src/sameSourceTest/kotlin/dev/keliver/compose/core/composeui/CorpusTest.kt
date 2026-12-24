@@ -228,14 +228,19 @@ class CorpusTest {
         "frame by frame against native Compose (MS4-20c)"
       val popup = "the tooltip is a popup, which this corpus's capture of the slot does not include (the anchor is all it draws); TooltipsTest draws both tooltips " +
         "and compares them pixel by pixel (MS4-17b)"
+      val window = "`usePlatformDefaultWidth = false` changes nothing for content narrower than the platform's width; WindowsAndDatesTest compares a " +
+        "full-width dialog pixel by pixel (design section 47)"
       mapOf(
-        "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "its only crossing argument is the modifier (`properties` does not cross), and the " +
-          "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
+        "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "$window; and a padding with no background moves nothing in a dialog that " +
+          "centres its content",
+        "Dialog(onDismissRequest,properties,content)#explicit" to window,
         "ExposedDropdownMenuBoxScope.menuAnchor(type,enabled)#explicit" to "the anchor draws nothing itself: it tells the menu where its field is and makes the field open it; " +
           "ExposedDropdownTest draws the open menu at the anchor and compares it pixel by pixel, and its taps reach the guest (MS4-17h)",
         "LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit" to item,
         "LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit" to item,
         "LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)#explicit" to item,
+        "Popup(popupPositionProvider,onDismissRequest,properties,content)#explicit" to "a popup that takes the focus looks the same; WindowsAndDatesTest taps outside " +
+          "one that does and one that does not close (design section 47)",
         "TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#explicit" to popup,
         "TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit" to popup,
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,

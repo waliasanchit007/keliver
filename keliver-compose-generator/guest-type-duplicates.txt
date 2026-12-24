@@ -58,6 +58,7 @@ compose.material3.ChipColors values
 compose.material3.ChipElevation values
 compose.material3.ColorScheme values
 compose.material3.DefaultTooltipCaretShape stub
+compose.material3.DisplayMode values
 compose.material3.DragHandleColors stub
 compose.material3.DragHandleShapes stub
 compose.material3.DragHandleSizes stub
