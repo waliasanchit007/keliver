@@ -63,11 +63,17 @@ class ErrorStubsTest {
    * [fixtures] of the test (`package → text`; a name they declare is not faked). Returns the compiler's errors, one line each, and
    * the files' directory's snippet file `snippets.kt` is [snippetText]; the caller deletes nothing (the directory is removed here).
    */
-  private fun <T> withStubsCompiled(snippetText: String, fixtures: Map<String, String> = emptyMap(), reserved: Set<String> = emptySet(), then: (errors: List<String>, snippetFile: File) -> T): T {
+  private fun <T> withStubsCompiled(
+    snippetText: String,
+    fixtures: Map<String, String> = emptyMap(),
+    reserved: Set<String> = emptySet(),
+    extraStubs: List<ErrorStubs.Stub> = emptyList(),
+    then: (errors: List<String>, snippetFile: File) -> T,
+  ): T {
     val dir = Files.createTempDirectory("keliver-stubs").toFile()
     try {
       val files = mutableListOf<File>()
-      val stubs = core.errorStubs.filter { !it.member }
+      val stubs = core.errorStubs.filter { !it.member } + extraStubs
       for ((pkg, group) in stubs.groupBy { it.pkg }) {
         val f = File(dir, "stubs_${pkg.replace('.', '_')}.kt")
         f.writeText("@file:Suppress(\"UNUSED_PARAMETER\")\npackage $pkg\n\n" + group.joinToString("") { it.text })
@@ -348,6 +354,7 @@ class ErrorStubsTest {
       fun f() = Modifier.absoluteOffset()
       """.trimIndent() + "\n",
       mapOf("dev.keliver.compose.foundation.layout" to "fun dev.keliver.compose.ui.Modifier.absoluteOffset(offset: Any.() -> Any): dev.keliver.compose.ui.Modifier = this"),
+      extraStubs = listOf(stub),
     ) { errors, _ ->
       assertEquals(1, errors.size, errors.toString())
       assertTrue("is deprecated" in errors.single() || "Deprecated" in errors.single() || "Keliver" in errors.single(), errors.single())

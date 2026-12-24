@@ -4922,6 +4922,7 @@ What an ordinary screen writes and the guest lacked, though nothing new has to c
 - 14 more packages are stubbed whole (`ui.input.key`, `ui.window`, `ui.graphics.painter`, `ui.graphics.vector`, `foundation.relocation`, …), and `ViewModel`, `viewModelScope`, `viewModel()`, `collectAsStateWithLifecycle`, `PredictiveBackHandler` and `rememberLauncherForActivityResult` have a reason of their own.
 - **Icons:** each icon of material-icons-core that `icons-core.json` does not list (`Icons.Outlined.Home`, `Icons.Default.ArrowBack`) names the listed one to use (`"stubs": true`).
 - **`*Defaults` objects:** each public member the mirror does not have (`BottomAppBarDefaults.bottomAppBarFabColor`) says that the host makes it by name (`DefaultsMirror.describeRest`). It carries the stub marker, so mirroring it later is no API removal.
+- **§45.5's list** changes with this: 15 call-record types of `ui.text.input` (`TransformedText`, `OffsetMapping`, the edit commands) now have a stub beside the record (before, Compose's name did not resolve), and `DpSize` and `DpOffset` are values classes instead of stubs: 91 stub, 89 values. Only the call-record modules' own signatures take the record of any of them (no widget, modifier or draw member does), so an alias stays additive.
 
 **What an app author must write that Compose does not have: nothing.**
 

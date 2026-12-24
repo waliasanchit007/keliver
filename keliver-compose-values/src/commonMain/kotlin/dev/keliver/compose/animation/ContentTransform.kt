@@ -20,6 +20,7 @@ package dev.keliver.compose.animation
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import dev.keliver.compose.animation.core.FiniteAnimationSpec
+import dev.keliver.compose.animation.core.Transition
 import dev.keliver.compose.animation.core.VisibilityThreshold
 import dev.keliver.compose.animation.core.spring
 import dev.keliver.compose.animation.core.wire

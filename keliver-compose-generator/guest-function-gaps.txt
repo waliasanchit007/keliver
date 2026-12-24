@@ -19,4 +19,3 @@ compose.ui.text.lerp
 compose.ui.text.resolveDefaults
 compose.ui.text.style.lerp
 compose.ui.text.textRangeWire
-compose.ui.unit.lerp
