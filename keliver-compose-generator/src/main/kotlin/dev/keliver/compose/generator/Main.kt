@@ -72,10 +72,12 @@ fun loadConfig(file: File): Config {
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     objectSupertypes = strings("objectSupertypes"),
     dropParams = strings("dropParams"),
+    hostConstants = o["hostConstants"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
+    enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
@@ -83,6 +85,7 @@ fun loadConfig(file: File): Config {
     ownScopes = strings("ownScopes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
     windowInsets = o["windowInsets"]?.jsonPrimitive?.boolean ?: false,
+    interactionSources = o["interactionSources"]?.jsonPrimitive?.boolean ?: false,
     perFrameFields = strings("perFrameFields"),
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
@@ -350,6 +353,9 @@ fun generate(
   TypeMap.windowInsetsEnabled = config.windowInsets
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
+  TypeMap.hostConstants.clear()
+  TypeMap.hostConstants += config.hostConstants
+  TypeMap.reportsInteraction = "Interaction" in config.extraModifiers || config.interactionSources
   TypeMap.reconciled.clear()
   TypeMap.reconciled += config.reconcileStringValue
   TypeMap.handWrittenRemote.clear()

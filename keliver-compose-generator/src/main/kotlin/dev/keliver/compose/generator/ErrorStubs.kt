@@ -297,6 +297,8 @@ class ErrorStubs(
   }
 
   private fun propertyStub(p: KmProperty, pkg: String, member: Boolean): Stub? {
+    // Design §46: a property the guest writes by hand (`LocalIndication`): no stub twin.
+    if ("$pkg.${p.name}" in config.handWrittenFunctions) return null
     val (msg, kind) = messageFor(
       pkg,
       p.name,

@@ -23,6 +23,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import dev.keliver.widget.testing.AbstractWidgetChildrenTest
 import kotlinx.coroutines.Job
 
@@ -47,7 +49,7 @@ class ComposeWidgetChildrenTest : AbstractWidgetChildrenTest<@Composable (Modifi
     // record the names and then immediately cancel the composition.
     val names = mutableListOf<String>()
     composition.setContent {
-      CompositionLocalProvider(LocalNames provides names) {
+      CompositionLocalProvider(LocalNames provides names, LocalUriHandler provides NoLinks) {
         children.Render()
       }
     }
@@ -57,6 +59,11 @@ class ComposeWidgetChildrenTest : AbstractWidgetChildrenTest<@Composable (Modifi
 
     return names
   }
+}
+
+/** What a host's window provides; these compositions have no window ([KeepRootUriHandler] reads it at the root). */
+internal object NoLinks : UriHandler {
+  override fun openUri(uri: String) = error("no link is opened here: $uri")
 }
 
 private val LocalNames = compositionLocalOf<MutableList<String>> {

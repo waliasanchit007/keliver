@@ -4,7 +4,15 @@
 
 package dev.keliver.compose.ui
 
+import dev.keliver.compose.core.compose.GenZIndex1Impl
 
+/** Creates a modifier that controls the drawing order for the children of the same layout parent. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.zIndex(
+  zIndex: kotlin.Float,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenZIndex1Impl(zIndex = zIndex))
+}
 /** As Compose's `androidx.compose.ui.ExperimentalComposeUiApi`: the marker only, so a screen's `@OptIn(ExperimentalComposeUiApi::class)` compiles. The guest's declarations do not carry it. */
 @RequiresOptIn("This API is experimental in Compose and is likely to change or be removed in the future.")
 @Retention(AnnotationRetention.BINARY)
@@ -71,10 +79,6 @@ public fun renderComposeScene(width: Any?, height: Any?, density: Any? = null, c
 @Deprecated("Keliver: `sensitiveContent` (modifier in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.sensitiveContent(isContentSensitive: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `zIndex` (modifier in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.zIndex(zIndex: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LocalSystemTheme` (property in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

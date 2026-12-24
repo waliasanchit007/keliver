@@ -6,7 +6,6 @@ compose.animation.slideInHorizontally
 compose.animation.slideOutHorizontally
 compose.animation.unveilIn
 compose.animation.veilOut
-compose.material3.ripple
 compose.ui.geometry.lerp
 compose.ui.geometry.offsetWire
 compose.ui.geometry.rectWire

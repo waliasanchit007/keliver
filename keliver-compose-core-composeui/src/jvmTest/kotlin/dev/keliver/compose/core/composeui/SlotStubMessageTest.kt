@@ -55,7 +55,7 @@ class SlotStubMessageTest {
       """
       import dev.keliver.compose.foundation.layout.offset
       import dev.keliver.compose.material3.LinearProgressIndicator
-      import dev.keliver.compose.material3.TabRow
+      import dev.keliver.compose.material3.SnackbarHost
       import dev.keliver.compose.ui.Modifier
       import dev.keliver.compose.ui.graphics.Color
       import dev.keliver.compose.ui.graphics.takeOrElse
@@ -63,7 +63,7 @@ class SlotStubMessageTest {
       @androidx.compose.runtime.Composable fun bad() {
         LinearProgressIndicator(progress = { 0.4f })
         Modifier.offset { IntOffset(8, 4) }
-        TabRow(selectedTabIndex = 0, indicator = {}) {}
+        SnackbarHost(dev.keliver.compose.material3.SnackbarHostState(), snackbar = {})
         Color.Red.takeOrElse { Color.Blue }
       }
       """.trimIndent(),
@@ -72,7 +72,7 @@ class SlotStubMessageTest {
     // MS4-51b binds these two K12 parameters: they compile (the guest probes the lambda at its first composition).
     assertTrue(text.lines().none { "Snippet.kt:9:" in it || "Snippet.kt:10:" in it }, "progress = { } and offset { } compile: $text")
     // K7: a composable the host chooses, still a compile error (MS4-51b's gate).
-    assertTrue(Regex("""Snippet\.kt:11:.*If you pass 'indicator':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    assertTrue(Regex("""Snippet\.kt:11:.*Keliver: 'snackbar':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
     // A K12 parameter this slice does not bind (a `() -> Color`) keeps its message, with the alternative in its own type.
     val colorLine = text.lines().firstOrNull { "Snippet.kt:12:" in it }
     assertTrue(colorLine != null && "'block'" in colorLine && "(K12)" in colorLine && "animateColorAsState" in colorLine && "0.4f" !in colorLine, text)
@@ -123,24 +123,26 @@ class SlotStubMessageTest {
 
   /**
    * Review of #351b, item 2: a stub whose slot parameter is OPTIONAL also catches calls that never passed it, so its
-   * message must not tell the caller to "leave out" what they left out. `TabRow(selectedTabIndex) { }` is the usual call.
+   * message must not tell the caller to "leave out" what they left out. (It was `TabRow(selectedTabIndex) { }` until the tab rows
+   * were generated; `ExpandedFullScreenSearchBar` is a stub with an optional `windowInsets` slot of the K13 kind. The window-insets
+   * work will generate that parameter: pick another stub with an optional slot of a kind message then.)
    */
   @Test fun anOptionalSlotParameterTheCallerOmittedIsNotNamedAsTheProblem() {
     val (code, text) = compile(
       """
-      import dev.keliver.compose.material3.TabRow
+      import dev.keliver.compose.material3.ExpandedFullScreenSearchBar
       fun omitted() {
-        TabRow(selectedTabIndex = 0) {}
-        TabRow(selectedTabIndex = 0, indicator = {}) {}
+        ExpandedFullScreenSearchBar(state = 0, inputField = {}) {}
+        ExpandedFullScreenSearchBar(state = 0, inputField = {}, windowInsets = { 0 }) {}
       }
       """.trimIndent(),
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     val omitted = text.lines().first { "Snippet.kt:3:" in it }
     assertTrue("not in the generated API" in omitted, omitted)
-    assertTrue("Keliver: 'indicator'" !in omitted, omitted)
+    assertTrue("Keliver: 'windowInsets'" !in omitted, omitted)
     val passed = text.lines().first { "Snippet.kt:4:" in it }
-    assertTrue("If you pass 'indicator'" in passed && "(K7)" in passed, passed)
+    assertTrue("If you pass 'windowInsets'" in passed && "(K13)" in passed, passed)
   }
 
   /**

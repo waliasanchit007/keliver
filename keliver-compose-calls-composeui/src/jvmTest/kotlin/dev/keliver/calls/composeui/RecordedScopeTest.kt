@@ -751,16 +751,29 @@ class RecordedScopeTest {
     assertEquals(0, differing(commands, native), "differing pixels")
   }
 
-  /** A dash effect has no call yet (its `FloatArray` does not cross): refused at the call, with the reason, never drawn without the dashes. */
-  @Test fun aDashPathEffectIsRefusedAndStampedDoesNotCompile() {
-    val styled = assertFailsWith<IllegalArgumentException> {
-      record { drawRect(Color.Red, size = Size(10f, 10f), style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f)))) }
+  /** Design §46b: a dash crosses as call 960 (intervals and phase), on a `Stroke` and on a draw member's `pathEffect`, and draws as in Compose. */
+  @Test fun aDashPathEffectDrawsAsInCompose() {
+    val commands = record {
+      drawRect(Color.Red, topLeft = Offset(8f, 8f), size = Size(40f, 40f), style = Stroke(width = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 5f))))
+      drawLine(Color.Blue, Offset(10f, 70f), Offset(90f, 90f), strokeWidth = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 3f, 2f, 3f), 4f))
+      drawCircle(Color.Black, radius = 20f, center = Offset(70f, 30f), style = Stroke(width = 2f, pathEffect = PathEffect.chainPathEffect(PathEffect.dashPathEffect(floatArrayOf(8f, 4f)), PathEffect.cornerPathEffect(3f))))
     }
-    assertTrue("dash" in styled.message.orEmpty(), styled.message)
-    val member = assertFailsWith<IllegalArgumentException> {
-      record { drawLine(Color.Red, Offset(0f, 0f), Offset(10f, 10f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f), 1f)) }
+    val native: HostDrawScope.() -> Unit = {
+      drawRect(HostColor.Red, topLeft = HostOffset(8f, 8f), size = HostSize(40f, 40f), style = HostStroke(width = 3f, pathEffect = HostPathEffect.dashPathEffect(floatArrayOf(10f, 5f))))
+      drawLine(HostColor.Blue, HostOffset(10f, 70f), HostOffset(90f, 90f), strokeWidth = 4f, pathEffect = HostPathEffect.dashPathEffect(floatArrayOf(6f, 3f, 2f, 3f), 4f))
+      drawCircle(HostColor.Black, radius = 20f, center = HostOffset(70f, 30f), style = HostStroke(width = 2f, pathEffect = HostPathEffect.chainPathEffect(HostPathEffect.dashPathEffect(floatArrayOf(8f, 4f)), HostPathEffect.cornerPathEffect(3f))))
     }
-    assertTrue("dash" in member.message.orEmpty(), member.message)
+    assertEquals(0, differing(commands, native), "differing pixels")
+    // The dashes are really there: a solid stroke differs from the dashed one.
+    val solid: HostDrawScope.() -> Unit = {
+      drawRect(HostColor.Red, topLeft = HostOffset(8f, 8f), size = HostSize(40f, 40f), style = HostStroke(width = 3f))
+      drawLine(HostColor.Blue, HostOffset(10f, 70f), HostOffset(90f, 90f), strokeWidth = 4f)
+      drawCircle(HostColor.Black, radius = 20f, center = HostOffset(70f, 30f), style = HostStroke(width = 2f))
+    }
+    assertTrue(differing(commands, solid) > 0, "a dashed stroke must differ from a solid one")
+  }
+
+  @Test fun stampedDoesNotCompileAndTheIntervalsRuleHolds() {
     assertEquals(PathEffect.dashPathEffect(floatArrayOf(2f, 3f), 1f), PathEffect.dashPathEffect(floatArrayOf(2f, 3f), 1f))
     assertFailsWith<IllegalArgumentException> { PathEffect.dashPathEffect(floatArrayOf(1f)) } // Compose's rule: an even count, at least two
   }

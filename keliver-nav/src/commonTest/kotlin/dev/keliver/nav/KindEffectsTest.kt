@@ -25,6 +25,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import dev.keliver.compose.ExperimentalKeliverBackApi
+import dev.keliver.compose.KeliverScreenPresence
+import dev.keliver.compose.LocalKeliverScreenPresence
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,6 +50,35 @@ class KindEffectsTest {
     lateinit var rig: KindRig
     rig = KindRig(this, isolated = isolated) { route -> content(route, rig.probe) }
     return rig
+  }
+
+  // --- the screen presence a kind's content reads (design 45.8: what holds its platform commands) ---
+
+  @OptIn(ExperimentalKeliverBackApi::class)
+  @Test
+  fun aPreparedShellIsNotSeenAndABoundEntryIs() = runTest {
+    var presence: KeliverScreenPresence? = null
+    val r = rig { route, _ ->
+      Leaf("profile:${route?.id}")
+      presence = LocalKeliverScreenPresence.current
+    }
+    try {
+      r.prepare()
+      val shell = presence!!
+      assertFalse(shell.isSeen, "a prepared shell is not seen")
+      val visit = shell.visit
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertTrue(shell.isSeen, "bound and shown")
+      assertTrue(shell.visit != visit, "the bind is a new visit")
+      val bound = shell.visit
+      r.nav.pop()
+      r.h.settle()
+      assertFalse(shell.isSeen, "parked")
+      assertTrue(shell.visit != bound, "the park ends the visit, so its held commands are dropped")
+    } finally {
+      r.close()
+    }
   }
 
   // --- I6: every coroutine builder waits for the bind ---
