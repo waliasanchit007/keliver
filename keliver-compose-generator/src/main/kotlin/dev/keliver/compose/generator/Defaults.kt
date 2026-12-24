@@ -599,6 +599,8 @@ class DefaultsMirror(
       "androidx.compose.ui.graphics.TileMode",
       "androidx.compose.ui.graphics.Brush",
       "androidx.compose.ui.graphics.Shadow",
+      "androidx.compose.ui.unit.DpOffset",
+      "androidx.compose.ui.unit.DpSize",
     )
 
     /** Types a snapshot can be written as. */

@@ -3757,9 +3757,9 @@ public object TooltipDefaults {
   @dev.keliver.compose.KeliverErrorStub
   public fun caretShape(vararg args: Any?): Nothing = throw UnsupportedOperationException()
 
-  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val caretSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    get() = throw UnsupportedOperationException("Keliver: `TooltipDefaults.caretSize`: a androidx.compose.ui.unit.DpSize has a mirror, but a default of it cannot be written in the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
   public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color

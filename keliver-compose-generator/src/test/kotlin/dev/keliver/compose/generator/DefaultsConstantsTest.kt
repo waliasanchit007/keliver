@@ -38,6 +38,7 @@ class DefaultsConstantsTest {
   private val mirror = DefaultsMirror(ApiReader(classpath), SourceReader(sources), classpath).also { m ->
     for (o in listOf(
       "SwitchDefaults.colors(",
+      "TooltipDefaults.caretSize",
       "ButtonDefaults.shape",
       "InputChipDefaults.shape",
       "FloatingActionButtonDefaults.shape",
@@ -190,6 +191,11 @@ class DefaultsConstantsTest {
     val m = assertIs<DefaultsMirror.Member.Unsupported>(member("ProgressIndicatorDefaults", "ProgressAnimationSpec"))
     assertTrue("has no mirror" in m.reason, m.reason)
     assertTrue(mirror.excludedConstants.any { it.startsWith("$pkg.ProgressIndicatorDefaults.ProgressAnimationSpec: ") }, mirror.excludedConstants.toString())
+  }
+
+  @Test fun `a constant of a hand-written value type says the mirror exists`() {
+    val m = assertIs<DefaultsMirror.Member.Unsupported>(member("TooltipDefaults", "caretSize"))
+    assertTrue("has a mirror" in m.reason, m.reason)
   }
 
   @Test fun `a composable getter nothing named is not mirrored by the sweep`() {
