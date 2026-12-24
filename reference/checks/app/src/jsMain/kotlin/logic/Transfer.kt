@@ -115,9 +115,11 @@ fun errorKind(message: String): String {
       else -> name
     }
   }
-  val m = message.lowercase()
+  // The messages only: a stack frame (`okio.AsyncTimeout`) is not a timeout.
+  val m = message.lineSequence().filterIndexed { i, line -> i == 0 || line.trimStart().startsWith("Caused by") }.joinToString("\n").lowercase()
   return when {
-    "ssl" in m || "certificate" in m || "certpath" in m || "trust anchor" in m -> ErrorKinds.BAD_CERTIFICATE
+    // Not "ssl": a handshake also fails when the server goes away.
+    "certificate" in m || "certpath" in m || "trust anchor" in m -> ErrorKinds.BAD_CERTIFICATE
     "timeout" in m || "timed out" in m -> ErrorKinds.TIMEOUT
     "connect" in m || "offline" in m || "unknownhost" in m || "unreachable" in m ||
       "end of stream" in m || "reset" in m || "closed" in m || "eof" in m -> ErrorKinds.OFFLINE

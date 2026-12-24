@@ -404,6 +404,9 @@ class ChecksAppTest {
     assertEquals("cbf43926", Crc32.of("123456789"))
     assertEquals("bad certificate", errorKind("javax.net.ssl.SSLHandshakeException: trust anchor"))
     assertEquals("timeout", errorKind("java.io.InterruptedIOException: timeout"))
+    // The server is gone in the middle of the handshake: no certificate was tested.
+    assertEquals("offline", errorKind("javax.net.ssl.SSLHandshakeException: connection closed\n\tat okio.AsyncTimeout.exit(AsyncTimeout.kt)"))
+    assertEquals("bad certificate", errorKind("x.HostException: call failed\nCaused by: java.security.cert.CertPathValidatorException: Trust anchor for certification path not found."))
     assertEquals("offline", errorKind("java.net.ConnectException: Failed to connect to /127.0.0.1:8497"))
     assertEquals("offline", errorKind("The Internet connection appears to be offline."))
     assertEquals("timeout", errorKind("x.UrlSessionError: The request timed out."))
