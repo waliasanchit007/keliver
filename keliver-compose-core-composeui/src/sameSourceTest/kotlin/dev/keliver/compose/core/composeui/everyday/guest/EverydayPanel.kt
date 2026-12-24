@@ -44,6 +44,9 @@ import dev.keliver.compose.ui.text.font.FontWeight
 import dev.keliver.compose.ui.text.rememberTextMeasurer
 import dev.keliver.compose.ui.text.style.TextAlign
 import dev.keliver.compose.ui.text.style.TextOverflow
+import dev.keliver.compose.ui.tooling.preview.PreviewLightDark
+import dev.keliver.compose.ui.tooling.preview.PreviewParameter
+import dev.keliver.compose.ui.tooling.preview.PreviewParameterProvider
 import dev.keliver.compose.ui.unit.DpOffset
 import dev.keliver.compose.ui.unit.DpSize
 import dev.keliver.compose.ui.unit.IntOffset
@@ -128,4 +131,20 @@ private fun Chart() {
       )
     }
   }
+}
+
+/** A screen file's previews as Android Studio's users write them: they only have to compile (no test runs a preview). */
+private class PreviewNames : PreviewParameterProvider<String> {
+  override val values: Sequence<String> = sequenceOf("Ada", "Grace")
+
+  override fun getDisplayName(index: Int): String? = "name $index"
+}
+
+@Suppress("ktlint:compose:modifier-missing-check")
+@PreviewLightDark
+@Composable
+private fun NamePreview(
+  @PreviewParameter(PreviewNames::class, limit = 1) name: String,
+) {
+  Text(name)
 }

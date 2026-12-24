@@ -58,5 +58,15 @@ public class Configuration internal constructor(
     public const val ORIENTATION_UNDEFINED: Int = 0
     public const val ORIENTATION_PORTRAIT: Int = 1
     public const val ORIENTATION_LANDSCAPE: Int = 2
+
+    // Android's numbers, for a preview's `uiMode` (`@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)`). The guest's [uiMode]
+    // stays an error: use `isSystemInDarkTheme()`.
+    public const val UI_MODE_TYPE_MASK: Int = 0x0f
+    public const val UI_MODE_TYPE_UNDEFINED: Int = 0x00
+    public const val UI_MODE_TYPE_NORMAL: Int = 0x01
+    public const val UI_MODE_NIGHT_MASK: Int = 0x30
+    public const val UI_MODE_NIGHT_UNDEFINED: Int = 0x00
+    public const val UI_MODE_NIGHT_NO: Int = 0x10
+    public const val UI_MODE_NIGHT_YES: Int = 0x20
   }
 }

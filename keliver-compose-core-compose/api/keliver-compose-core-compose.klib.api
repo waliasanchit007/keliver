@@ -109,6 +109,19 @@ open annotation class dev.keliver.compose.ui.tooling.preview/Preview : kotlin/An
         final fun <get-widthDp>(): kotlin/Int // dev.keliver.compose.ui.tooling.preview/Preview.widthDp.<get-widthDp>|<get-widthDp>(){}[0]
 }
 
+open annotation class dev.keliver.compose.ui.tooling.preview/PreviewLightDark : kotlin/Annotation { // dev.keliver.compose.ui.tooling.preview/PreviewLightDark|null[0]
+    constructor <init>() // dev.keliver.compose.ui.tooling.preview/PreviewLightDark.<init>|<init>(){}[0]
+}
+
+open annotation class dev.keliver.compose.ui.tooling.preview/PreviewParameter : kotlin/Annotation { // dev.keliver.compose.ui.tooling.preview/PreviewParameter|null[0]
+    constructor <init>(kotlin.reflect/KClass<out dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider<*>>, kotlin/Int = ...) // dev.keliver.compose.ui.tooling.preview/PreviewParameter.<init>|<init>(kotlin.reflect.KClass<out|dev.keliver.compose.ui.tooling.preview.PreviewParameterProvider<*>>;kotlin.Int){}[0]
+
+    final val limit // dev.keliver.compose.ui.tooling.preview/PreviewParameter.limit|{}limit[0]
+        final fun <get-limit>(): kotlin/Int // dev.keliver.compose.ui.tooling.preview/PreviewParameter.limit.<get-limit>|<get-limit>(){}[0]
+    final val provider // dev.keliver.compose.ui.tooling.preview/PreviewParameter.provider|{}provider[0]
+        final fun <get-provider>(): kotlin.reflect/KClass<out dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider<*>> // dev.keliver.compose.ui.tooling.preview/PreviewParameter.provider.<get-provider>|<get-provider>(){}[0]
+}
+
 open annotation class dev.keliver.compose.ui.unit/ExperimentalUnitApi : kotlin/Annotation { // dev.keliver.compose.ui.unit/ExperimentalUnitApi|null[0]
     constructor <init>() // dev.keliver.compose.ui.unit/ExperimentalUnitApi.<init>|<init>(){}[0]
 }
@@ -213,6 +226,15 @@ abstract interface <#A: kotlin/Any?> dev.keliver.compose.foundation.gestures/Dra
     abstract fun minPosition(): kotlin/Float // dev.keliver.compose.foundation.gestures/DraggableAnchors.minPosition|minPosition(){}[0]
     abstract fun positionAt(kotlin/Int): kotlin/Float // dev.keliver.compose.foundation.gestures/DraggableAnchors.positionAt|positionAt(kotlin.Int){}[0]
     abstract fun positionOf(#A): kotlin/Float // dev.keliver.compose.foundation.gestures/DraggableAnchors.positionOf|positionOf(1:0){}[0]
+}
+
+abstract interface <#A: kotlin/Any?> dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider { // dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider|null[0]
+    abstract val values // dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider.values|{}values[0]
+        abstract fun <get-values>(): kotlin.sequences/Sequence<#A> // dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider.values.<get-values>|<get-values>(){}[0]
+    open val count // dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider.count|{}count[0]
+        open fun <get-count>(): kotlin/Int // dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider.count.<get-count>|<get-count>(){}[0]
+
+    open fun getDisplayName(kotlin/Int): kotlin/String? // dev.keliver.compose.ui.tooling.preview/PreviewParameterProvider.getDisplayName|getDisplayName(kotlin.Int){}[0]
 }
 
 abstract interface dev.keliver.compose.animation/AnimatedContentScope : dev.keliver.compose.animation/AnimatedVisibilityScope // dev.keliver.compose.animation/AnimatedContentScope|null[0]
@@ -545,6 +567,20 @@ final class dev.keliver.android.content.res/Configuration { // dev.keliver.andro
             final fun <get-ORIENTATION_PORTRAIT>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.ORIENTATION_PORTRAIT.<get-ORIENTATION_PORTRAIT>|<get-ORIENTATION_PORTRAIT>(){}[0]
         final const val ORIENTATION_UNDEFINED // dev.keliver.android.content.res/Configuration.Companion.ORIENTATION_UNDEFINED|{}ORIENTATION_UNDEFINED[0]
             final fun <get-ORIENTATION_UNDEFINED>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.ORIENTATION_UNDEFINED.<get-ORIENTATION_UNDEFINED>|<get-ORIENTATION_UNDEFINED>(){}[0]
+        final const val UI_MODE_NIGHT_MASK // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_MASK|{}UI_MODE_NIGHT_MASK[0]
+            final fun <get-UI_MODE_NIGHT_MASK>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_MASK.<get-UI_MODE_NIGHT_MASK>|<get-UI_MODE_NIGHT_MASK>(){}[0]
+        final const val UI_MODE_NIGHT_NO // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_NO|{}UI_MODE_NIGHT_NO[0]
+            final fun <get-UI_MODE_NIGHT_NO>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_NO.<get-UI_MODE_NIGHT_NO>|<get-UI_MODE_NIGHT_NO>(){}[0]
+        final const val UI_MODE_NIGHT_UNDEFINED // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_UNDEFINED|{}UI_MODE_NIGHT_UNDEFINED[0]
+            final fun <get-UI_MODE_NIGHT_UNDEFINED>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_UNDEFINED.<get-UI_MODE_NIGHT_UNDEFINED>|<get-UI_MODE_NIGHT_UNDEFINED>(){}[0]
+        final const val UI_MODE_NIGHT_YES // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_YES|{}UI_MODE_NIGHT_YES[0]
+            final fun <get-UI_MODE_NIGHT_YES>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_NIGHT_YES.<get-UI_MODE_NIGHT_YES>|<get-UI_MODE_NIGHT_YES>(){}[0]
+        final const val UI_MODE_TYPE_MASK // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_TYPE_MASK|{}UI_MODE_TYPE_MASK[0]
+            final fun <get-UI_MODE_TYPE_MASK>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_TYPE_MASK.<get-UI_MODE_TYPE_MASK>|<get-UI_MODE_TYPE_MASK>(){}[0]
+        final const val UI_MODE_TYPE_NORMAL // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_TYPE_NORMAL|{}UI_MODE_TYPE_NORMAL[0]
+            final fun <get-UI_MODE_TYPE_NORMAL>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_TYPE_NORMAL.<get-UI_MODE_TYPE_NORMAL>|<get-UI_MODE_TYPE_NORMAL>(){}[0]
+        final const val UI_MODE_TYPE_UNDEFINED // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_TYPE_UNDEFINED|{}UI_MODE_TYPE_UNDEFINED[0]
+            final fun <get-UI_MODE_TYPE_UNDEFINED>(): kotlin/Int // dev.keliver.android.content.res/Configuration.Companion.UI_MODE_TYPE_UNDEFINED.<get-UI_MODE_TYPE_UNDEFINED>|<get-UI_MODE_TYPE_UNDEFINED>(){}[0]
     }
 }
 

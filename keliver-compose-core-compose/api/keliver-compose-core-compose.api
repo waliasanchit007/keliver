@@ -8,6 +8,13 @@ public final class dev/keliver/android/content/res/Configuration {
 	public static final field ORIENTATION_LANDSCAPE I
 	public static final field ORIENTATION_PORTRAIT I
 	public static final field ORIENTATION_UNDEFINED I
+	public static final field UI_MODE_NIGHT_MASK I
+	public static final field UI_MODE_NIGHT_NO I
+	public static final field UI_MODE_NIGHT_UNDEFINED I
+	public static final field UI_MODE_NIGHT_YES I
+	public static final field UI_MODE_TYPE_MASK I
+	public static final field UI_MODE_TYPE_NORMAL I
+	public static final field UI_MODE_TYPE_UNDEFINED I
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDensityDpi ()Ljava/lang/Void;
 	public final fun getFontScale ()F
@@ -2915,6 +2922,20 @@ public abstract interface annotation class dev/keliver/compose/ui/tooling/previe
 
 public abstract interface annotation class dev/keliver/compose/ui/tooling/preview/Preview$Container : java/lang/annotation/Annotation {
 	public abstract fun value ()[Ldev/keliver/compose/ui/tooling/preview/Preview;
+}
+
+public abstract interface annotation class dev/keliver/compose/ui/tooling/preview/PreviewLightDark : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class dev/keliver/compose/ui/tooling/preview/PreviewParameter : java/lang/annotation/Annotation {
+	public abstract fun limit ()I
+	public abstract fun provider ()Ljava/lang/Class;
+}
+
+public abstract interface class dev/keliver/compose/ui/tooling/preview/PreviewParameterProvider {
+	public fun getCount ()I
+	public fun getDisplayName (I)Ljava/lang/String;
+	public abstract fun getValues ()Lkotlin/sequences/Sequence;
 }
 
 public abstract interface annotation class dev/keliver/compose/ui/unit/ExperimentalUnitApi : java/lang/annotation/Annotation {

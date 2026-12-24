@@ -15,6 +15,9 @@
  */
 package dev.keliver.compose.ui.tooling.preview
 
+import dev.keliver.android.content.res.Configuration
+import kotlin.reflect.KClass
+
 /**
  * As `androidx.compose.ui.tooling.preview.Preview`, so a screen file's previews compile in the guest. The annotation only: Android
  * Studio does not preview a guest's composables (the portal's editor does, docs/PORTAL_USAGE.md).
@@ -38,3 +41,29 @@ public annotation class Preview(
   val device: String = "",
   val wallpaper: Int = -1,
 )
+
+/** As `androidx.compose.ui.tooling.preview.PreviewLightDark`: a light and a dark preview of one function. */
+@MustBeDocumented
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.ANNOTATION_CLASS, AnnotationTarget.FUNCTION)
+@Preview(name = "Light")
+@Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL)
+public annotation class PreviewLightDark
+
+/** As `androidx.compose.ui.tooling.preview.PreviewParameter`: the values a preview's parameter is shown with. Nothing reads them in the guest. */
+@MustBeDocumented
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.VALUE_PARAMETER)
+public annotation class PreviewParameter(
+  val provider: KClass<out PreviewParameterProvider<*>>,
+  val limit: Int = Int.MAX_VALUE,
+)
+
+/** As `androidx.compose.ui.tooling.preview.PreviewParameterProvider`. */
+public interface PreviewParameterProvider<T> {
+  public val values: Sequence<T>
+
+  public val count: Int get() = values.count()
+
+  public fun getDisplayName(index: Int): String? = null
+}
