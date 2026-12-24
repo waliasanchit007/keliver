@@ -1422,13 +1422,13 @@ public object Keliver {
     }
     val widgetSystem = remember { lineWidgetSystem(imageLoader) }
     val treehouseApp = app
-    // One close each time this content is on show, none after it went (ScreenClose.kt). ([close] is
-    // this view controller's, fixed for its life.)
-    val closer = remember { ScreenClose(close) }
+    // One close at a time, none after it went (ScreenClose.kt). ([close] is this view
+    // controller's, fixed for its life.)
+    val closer = remember { ScreenClose(kotlin.time.TimeSource.Monotonic, close) }
     DisposableEffect(closer) { onDispose { closer.gone() } }
     androidx.lifecycle.compose.LifecycleStartEffect(closer) {
       closer.shown()
-      onStopOrDispose { }
+      onStopOrDispose { closer.hidden() }
     }
     val contentSource = remember(app) {
       object : TreehouseContentSource<PortalPresenter> {

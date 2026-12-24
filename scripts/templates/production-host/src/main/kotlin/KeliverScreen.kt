@@ -191,13 +191,13 @@ private fun AppContent(
   // K1's routes and close: a new route is a new content source, so the guest launches it
   // (TreehouseContent rebinds). Without onClose, closing finishes the activity (not a back
   // press: the guest's own back handlers, a NavHost's or a sheet's would take that).
-  // One close each time this content is on show, none after it went (ScreenClose.kt).
+  // One close at a time, none after it went (ScreenClose.kt).
   val latestOnClose by rememberUpdatedState(onClose)
-  val closer = remember(route) { ScreenClose { latestOnClose() } }
+  val closer = remember(route) { ScreenClose(kotlin.time.TimeSource.Monotonic) { latestOnClose() } }
   DisposableEffect(closer) { onDispose { closer.gone() } }
   androidx.lifecycle.compose.LifecycleStartEffect(closer) {
     closer.shown()
-    onStopOrDispose { }
+    onStopOrDispose { closer.hidden() }
   }
   val treehouseApp = app
   val contentSource = remember(app, route) {

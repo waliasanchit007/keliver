@@ -140,3 +140,7 @@ Changes since:
   a screen, or one that arrives after it went, closes nothing. The shared `StartPolicy.kt` gains `loadNotLoadedAgain`, with its tests. A 0.4.x app's host gets all of it, because the host
   Kotlin is one source for every line; the bundle cache's place and the back swipe are the 0.5 libraries' and do not
   reach it. Hashes taken from the selftests' own FAIL lines; nothing else moved.
+- All four, deliberately (review of #598): a screen that stayed after its `onClose` can close again. The shared
+  `ScreenClose.kt` ignores further closes for a second after `onClose` returned or threw and while the screen is
+  stopped, not until the screen is next shown. `ScreenClose.kt` and `ScreenCloseTest.kt` move, `KeliverScreen.kt` in the
+  two Android manifests and `MainViewController.kt` in the two iOS ones. Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
