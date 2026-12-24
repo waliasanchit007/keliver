@@ -105,6 +105,7 @@ class SavedStateTest {
 
   private val activity = Activity()
   private var session: String? = "ada"
+  private var personChanges = 0
   private val source = TreehouseContentSource<FakeAppService> { error("the fake content makes its own UI") }
 
   private fun ComposeUiTest.show(app: () -> GuestApp, backEnabled: () -> Boolean = { true }) {
@@ -112,7 +113,7 @@ class SavedStateTest {
       key(activity.saved) {
         CompositionLocalProvider(
           LocalSaveableStateRegistry provides activity.saved,
-          LocalGuestStateOwner provides { mapOf("session" to session, "route" to null) },
+          LocalGuestStateOwner provides { GuestStateOwner(mapOf("session" to session, "route" to null), personChanges) },
         ) {
           // As the host templates have it: `key(app)` hashes by identity, so nothing under it finds its own key in another process.
           val shown = app()
@@ -195,6 +196,25 @@ class SavedStateTest {
     assertEquals("", otherBuild.screen.typed.value)
     assertEquals("not restored: it belongs to another session", otherBuild.reports.last())
     assertFalse(otherBuild.reports.any { "ada" in it || "grace" in it }, "no report names a person")
+  }
+
+  /** Somebody else signs in while the guest runs: what it holds is the first person's, whoever is signed in when it is saved. */
+  @Test
+  fun aPersonReplacedUnderARunningGuestLeavesNothingToTheNextOne() = runComposeUiTest {
+    val app = GuestApp()
+    show({ app })
+    app.screen.typed.value = "Ada's address"
+    session = "grace"
+    personChanges++
+
+    recreate()
+
+    assertEquals("", app.screen.typed.value)
+    assertContains(app.reports.single(), "not saved: the person signed in was replaced")
+    // The guest that started for the new person saves again.
+    app.screen.typed.value = "Grace's address"
+    recreate()
+    assertEquals("Grace's address", app.screen.typed.value)
   }
 
   /** The app loaded beneath the one on show, before an update swap: the saved state is the shown one's. */
@@ -281,6 +301,21 @@ class SavedStateTest {
       waitForIdle()
       assertEquals("", app.screen.typed.value)
       assertEquals("not restored: it belongs to another session", app.reports.last())
+
+      // A first sign-in replaces nobody: what was typed before it stays.
+      app.screen.typed.value = "typed before signing in"
+      KeliverCachedFrames.session("ada")
+      recreate()
+      assertEquals("typed before signing in", app.screen.typed.value)
+
+      // Under the running guest, before the recreation: another person, or the same one again. The guest may hold either's.
+      for (next in listOf(listOf("grace"), listOf(null, "grace"), listOf("ada", "grace"))) {
+        app.screen.typed.value = "somebody's comment"
+        next.forEach { KeliverCachedFrames.session(it) }
+        recreate()
+        assertEquals("", app.screen.typed.value, "after $next")
+        assertContains(app.reports.last(), "was replaced")
+      }
     } finally {
       KeliverCachedFrames.uninstall()
     }
@@ -320,7 +355,7 @@ class SavedStateTest {
   }
 
   private fun saver(waitFor: (kotlinx.coroutines.Job, Long) -> Boolean = { _, _ -> error("the answer is there: no wait") }) =
-    GuestStateSaver(null, { emptyMap() }) { job, millis -> job.isCompleted || waitFor(job, millis) }
+    GuestStateSaver(null, { GuestStateOwner(emptyMap()) }) { job, millis -> job.isCompleted || waitFor(job, millis) }
 
   @Test
   fun aStateOverTheLimitIsNotSavedAndIsReported() {
@@ -371,11 +406,11 @@ class SavedStateTest {
   fun anotherFormatStartsClean() {
     val guest = Asked(bundle, CompletableDeferred())
     for (bytes in listOf("keliver-state 2\n7\ndigest\n\n{}", "", "keliver-state 1\n7")) {
-      val saver = GuestStateSaver(bytes.encodeToByteArray(), { emptyMap() })
+      val saver = GuestStateSaver(bytes.encodeToByteArray(), { GuestStateOwner(emptyMap()) })
       assertEquals(null, saver.guestStarting(guest))
       assertContains(guest.reports.last(), "another format")
     }
-    assertEquals("{\n}", GuestStateSaver("keliver-state 1\n7\ndigest\n\n{\n}".encodeToByteArray(), { emptyMap() }).guestStarting(guest)?.content)
+    assertEquals("{\n}", GuestStateSaver("keliver-state 1\n7\ndigest\n\n{\n}".encodeToByteArray(), { GuestStateOwner(emptyMap()) }).guestStarting(guest)?.content)
   }
 }
 

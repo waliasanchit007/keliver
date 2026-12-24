@@ -82,6 +82,7 @@ import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.CachedFrameContent
 import dev.keliver.treehouse.composeui.FrameHandOff
+import dev.keliver.treehouse.composeui.GuestStateOwner
 import dev.keliver.treehouse.composeui.LocalGuestStateOwner
 import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
@@ -590,15 +591,16 @@ internal object KeliverCachedFrames {
   /** Forgets the installed wiring: for tests that install one per case (a host installs once per process). */
   fun uninstall() {
     installed = null
-    sessionSeen = false
-    sessionId = null
+    account = Account()
     guestStarted = false
     savedFramesOff = false
   }
 
-  // The account the host was last told of (hosts call [session] under their own lock).
-  @Volatile private var sessionSeen = false
-  @Volatile private var sessionId: String? = null
+  /** The account the host was last told of ([seen]: at all; [id] null: signed out), and how many times one that was signed in was replaced. */
+  private class Account(val seen: Boolean = false, val id: String? = null, val replaced: Int = 0)
+
+  // One value, so a reader on another thread never sees one account's id with another's count (hosts call [session] under their own lock).
+  @Volatile private var account = Account()
 
   // THE RULE: once the user changes under a guest this process started, nothing is recorded or shown from a saved frame until the guest
   // starts again ([beginStart]: the next process start, or a start() that makes a new guest). The guest's memory may hold the old user's
@@ -617,16 +619,17 @@ internal object KeliverCachedFrames {
    * first call of the process too (a response fetched before the host knew who was signed in may be another user's), and on every change.
    */
   fun session(id: String?, store: FrameStore? = null, follow: (FrameStore, String?) -> Unit = { target, account -> target.session(account) }): Boolean {
-    val seen = sessionSeen
-    val changed = seen && sessionId != id
+    val before = account
+    val seen = before.seen
+    val changed = seen && before.id != id
     val wiring = installed
     // A change under a running guest, and also a first call after the guest started (whose it was is not known): the flag first,
     // before the store is asked to follow or does any file work, then the counter. A first call before the guest starts changes nothing.
     val underGuest = guestStarted && (changed || !seen)
     if (underGuest) savedFramesOff = true
     if (!seen || changed) wiring?.sessionChanging()
-    sessionSeen = true
-    sessionId = id
+    // A first sign-in replaces nobody: what was typed before it is the same person's.
+    account = Account(seen = true, id = id, replaced = if (changed && before.id != null) before.replaced + 1 else before.replaced)
     // Before the store's file work, so a frame on screen goes at once ([CachedFrameWiring.userChanged] again after it).
     if (changed || underGuest) wiring?.startMode = null
     try {
@@ -641,16 +644,17 @@ internal object KeliverCachedFrames {
 
   /**
    * Whose state a screen saves with the activity (`LocalGuestStateOwner`; docs/DEVICE_HOST.md, "What a screen saves"): it comes back only to
-   * the same person on the same [route]. An app that never calls [session] has one owner. The library keeps a hash of each, no id.
+   * the same person on the same [route], and a guest that ran while a signed-in person was replaced saves nothing. An app that never calls
+   * [session] has one owner. The library keeps a hash of each, no id.
    */
-  fun stateOwner(route: String?): Map<String, String?> {
-    val id = sessionId
+  fun stateOwner(route: String?): GuestStateOwner {
+    val now = account
     val session = when {
-      !sessionSeen -> null
-      id == null -> "signed out"
-      else -> "id:$id"
+      !now.seen -> null
+      now.id == null -> "signed out"
+      else -> "id:${now.id}"
     }
-    return mapOf("session" to session, "route" to route)
+    return GuestStateOwner(mapOf("session" to session, "route" to route), now.replaced)
   }
 
   /** The app changed data on a native screen (D12): the frames of [route] go. */

@@ -36,14 +36,27 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okio.ByteString.Companion.encodeUtf8
 
 /**
- * Whom and what a [TreehouseContent]'s saved state belongs to besides its release: the host's names and values, such as `session` (the
- * person signed in) and `route`. Read when the state is saved and again when it comes back; the state goes to the guest only when every
- * value is the same, so nobody gets the screens of the person who used the app before. Empty by default: a host with sign-in provides it
- * (the host templates do, from `session(id)`).
+ * Whom and what a [TreehouseContent]'s saved state belongs to besides its release.
  *
- * Only a hash of each value is saved. A name says in a debug host's log what differed; it holds no `=` and no line break.
+ * [values]: the host's names and values, such as `session` (the person signed in) and `route`. The state goes to a guest only when every
+ * value is what it was at the save. Only a hash of each is saved. A name says in a debug host's log what differed; it holds no `=` and no
+ * line break.
+ *
+ * [personChanges]: how many times in this process a person who WAS signed in has been replaced, by another one or by nobody. A guest that
+ * runs through such a change may hold both people's data (the back stack, what was typed), so nothing of it is saved from then on, until a
+ * guest starts again. A first sign-in is not such a change: what was done before it is the same person's.
  */
-public val LocalGuestStateOwner: ProvidableCompositionLocal<() -> Map<String, String?>> = staticCompositionLocalOf { { emptyMap() } }
+public class GuestStateOwner(
+  public val values: Map<String, String?>,
+  public val personChanges: Int = 0,
+)
+
+/**
+ * The [GuestStateOwner] of each [TreehouseContent] below. Asked on the main thread when a guest starts and when its state is saved; the
+ * two parts of one answer must be of one moment. Nobody by default: a host with sign-in provides it, so that nobody gets the screens of
+ * the person who used the app before (the host templates do, from `session(id)`).
+ */
+public val LocalGuestStateOwner: ProvidableCompositionLocal<() -> GuestStateOwner> = staticCompositionLocalOf { { GuestStateOwner(emptyMap()) } }
 
 /**
  * Whether the platform brought this screen back (a rotation, a process death) rather than opened it: what it saved is restored, so its
@@ -94,7 +107,7 @@ internal fun rememberGuestStateSaver(shown: Boolean): GuestStateSaver {
  */
 internal class GuestStateSaver(
   restored: ByteArray?,
-  var owner: () -> Map<String, String?>,
+  var owner: () -> GuestStateOwner,
   /** Waits for a job at most that many milliseconds, and returns whether it ended; a test passes its own. */
   private val waitFor: (Job, Long) -> Boolean = ::blockFor,
 ) : GuestStateKeeper {
@@ -102,11 +115,16 @@ internal class GuestStateSaver(
   private var pending: ByteArray? = restored
   private var guest: RunningGuest? = null
 
+  /** [GuestStateOwner.personChanges] when [guest] started. */
+  private var startedAfterChanges: Int = 0
+
   override fun guestStarting(guest: RunningGuest): StateSnapshot? {
     if (this.guest?.started == true) pending = null
     this.guest = guest
+    val owner = owner()
+    startedAfterChanges = owner.personChanges
     val bytes = pending ?: return null
-    return when (val read = readGuestState(bytes, guest.bundle, owner())) {
+    return when (val read = readGuestState(bytes, guest.bundle, owner.values)) {
       is GuestStateRead.Restore -> StateSnapshot(read.text)
 
       is GuestStateRead.Refused -> {
@@ -129,6 +147,11 @@ internal class GuestStateSaver(
     // Its code is loading, or it composes for the first time: nobody has touched it, so what it was given is still what it is.
     if (!guest.started) return pending
     pending = null
+    val owner = owner()
+    if (owner.personChanges != startedAfterChanges) {
+      guest.stateNotSaved(PERSON_REPLACED)
+      return null
+    }
     val bundle = guest.bundle ?: return null.also { guest.stateNotSaved("the guest's code was not loaded from a manifest") }
     val snapshot = try {
       val answer = guest.requestSnapshot()
@@ -153,7 +176,7 @@ internal class GuestStateSaver(
       guest.stateNotSaved("it is ${text.size} bytes, over the limit of $SIZE_LIMIT_BYTES: save what finds a thing again (an id), not the thing")
       return null
     }
-    return writeGuestStateHeader(bundle, owner()) + text
+    return writeGuestStateHeader(bundle, owner.values) + text
   }
 
   companion object {
@@ -218,5 +241,8 @@ private fun Map<String, String?>.ownerLine(): String = entries
   .sortedBy { it.key }
   .joinToString(" ") { (name, value) -> "$name=${value?.encodeUtf8()?.sha256()?.hex() ?: "none"}" }
 
-private const val GUEST_STATE_KEY = "dev.keliver.guestState"
+private const val PERSON_REPLACED =
+  "the person signed in was replaced while this guest ran, so it may hold the one before's data; the next guest to start saves again"
+
+private const val GUEST_STATE_KEY ="dev.keliver.guestState"
 private const val BROUGHT_BACK_KEY = "dev.keliver.broughtBack"
