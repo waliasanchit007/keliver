@@ -8,9 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import checks.logic.SLOW_MILLIS
-import checks.logic.Verdict
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
@@ -45,34 +43,27 @@ val SlowItemKind: KeliverNavKind<Route, Route.SlowItem> = KeliverNavKind.simple<
   SlowItemScreen(route?.n)
 }
 
+/** The list's entry [index]: the slow item's row, then the items. */
+private fun entryName(index: Int): String = if (index <= 0) "\"Open the slow item\"" else "Item ${index - 1}"
+
 @Composable
 fun ItemsScreen() {
   val state = LocalChecks.current
   val nav = LocalNav.current
   val listState = rememberLazyListState()
-  var back by remember { mutableStateOf<Int?>(null) }
-  // The row the list is on when an item closes, against the row it was on when the item opened.
-  LaunchedEffect(Unit) {
-    snapshotFlow { nav.current == Route.Items }.collect { onTop ->
-      if (onTop && state.listIndexAtOpen >= 0) back = listState.firstVisibleItemIndex
-    }
-  }
   Screen("List") {
     Text("Items opened: ${state.itemOpens}")
+    // No verdict: the app hears where the list is only when the host says so, so whether the list really kept its place
+    // only the eyes can tell.
     val left = state.listIndexAtOpen
-    val now = back
-    VerdictLine(
-      "List keeps its place (left at row $left, back at row ${now ?: "-"})",
-      when (now) {
-        null -> Verdict.WAITING
-        left -> Verdict.PASS
-        else -> Verdict.FAIL
-      },
+    Text(
+      "List keeps its place: look, after back the top entry must be the one you left" +
+        if (left < 0) "." else " (the app was last told ${entryName(left)}).",
     )
+    Text("Now the app is told: ${entryName(listState.firstVisibleItemIndex)}")
     fun open(route: Route) {
       state.itemOpens++
       state.listIndexAtOpen = listState.firstVisibleItemIndex
-      back = null
       nav.navigate(route)
     }
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
@@ -118,6 +109,7 @@ private fun SlowItemScreen(n: Int?) {
   }
   Screen("Slow item") {
     val shown = text
+    Text("Look: \"Loading\" must show at your tap, with no blank frame before it.")
     if (shown == null) {
       CircularProgressIndicator()
       Text("Loading")

@@ -141,12 +141,24 @@ class ChecksAppTest {
     assertShows("Reaches 0 and 100: PASS")
   }
 
-  @Test fun theListKeepsItsPlaceAndTheSlowItemLoads() = guest {
+  /** Whether the list really kept its place only the eyes can tell: whatever the host reports, no verdict. */
+  @Test fun theListPositionIsForThePersonToJudge() = guest {
+    click("List")
+    viewport(6, 20, 0)
+    click("Item 7")
+    click("‹ Back")
+    assertShows("List keeps its place: look, after back the top entry must be the one you left (the app was last told Item 5).")
+    viewport(0, 14, 0)
+    assertShows("Now the app is told: \"Open the slow item\"")
+    assertShowsNo("List keeps its place: PASS")
+    assertShowsNo("List keeps its place: FAIL")
+  }
+
+  @Test fun theSlowItemLoads() = guest {
     click("List")
     click("Item 2")
     assertShows("The details of item 2")
     click("‹ Back")
-    assertShows("List keeps its place (left at row 0, back at row 0): PASS")
     click("Open the slow item")
     assertShows("Loading")
     runFor(20, 100)
@@ -407,6 +419,15 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
   fun set(label: String, value: JsonElement) = fire(label, listOf(value))
 
   fun type(field: String, value: String) = fire(field, listOf(JsonPrimitive(value)))
+
+  /** The lazy list's report, as the host sends it: the first and last visible entries, and the first one's offset. */
+  fun viewport(first: Int, last: Int, offset: Int) {
+    val list = nodes().filter { n -> events(n).any { it.first != MODIFIER_EVENTS } && n.descendants().any { "Item 3" in strings(it) } }
+      .minBy { it.descendants().size }
+    val args = listOf(JsonPrimitive(first), JsonPrimitive(last), JsonPrimitive(offset))
+    check(events(list).any { (tag, _) -> tag != MODIFIER_EVENTS && send(list, tag, args) }) { "the list took no report" }
+    runFor(4, 20)
+  }
 
   /** A system back: the latest enabled handler, as the platform's dispatcher picks it. */
   fun back() {
