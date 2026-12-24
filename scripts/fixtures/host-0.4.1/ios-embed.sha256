@@ -10,8 +10,9 @@ d490c30eae957bb66113bfd5bd7672df4e1796f61b6a69d063770bab1a673a40  ./src/commonMa
 59feb964d9f4084edb2056c8e1414177f5c864f5aad2e7ee1739da64f8643585  ./src/commonMain/kotlin/com/example/demo/host/KeliverRoute.kt
 9fcb04a55d27f0c291f9dfa662b005473ca89edbc586cf460b054cabd8f1f895  ./src/commonMain/kotlin/com/example/demo/host/LookupStall.kt
 f497b502ce8ca1851896c0de410887577c6d840c237d977a1e80f184e89057f4  ./src/commonMain/kotlin/com/example/demo/host/RequestPolicy.kt
-80afe17efdd0135db8c0f1abda03c872c420dcd03db5f7482ac9a7731d3d8093  ./src/commonMain/kotlin/com/example/demo/host/ScreenSignals.kt
-ef83a052add7c3ffdb2320ca8ba8ebc4c6cae029553578bc09fd6e6528c9c914  ./src/commonMain/kotlin/com/example/demo/host/StartPolicy.kt
+09b67d6305d6f94242c4082ef8b381a0951d3a2b9af7ae2dbac596a0b5feddbe  ./src/commonMain/kotlin/com/example/demo/host/ScreenClose.kt
+8d65b9d64a2cfb24100a11c51139ae48c78d440dbb08b85ffe73383a0c1b23d6  ./src/commonMain/kotlin/com/example/demo/host/ScreenSignals.kt
+e1f06efdffa2227fcece430bb1d1c78c9ee416b899baf4a7dc01d6927d35c5d4  ./src/commonMain/kotlin/com/example/demo/host/StartPolicy.kt
 cb9e986b7d3f5504b0b87daa2068395e8541b658bd23fa6344b6dae7f9872682  ./src/debuglink/kotlin/com/example/demo/host/DebugBundleLink.kt
 4fedfb7b4d4eca523d850e8d7f5a466929bf72a435e31e48378ab1b0a9d9c662  ./src/debuglink/kotlin/com/example/demo/host/KeliverDebugLink.kt
 b0d02f05ff7f3551095decf7cc419a00b824e0c1e152ffa979d16ec74f5f85be  ./src/iosMain/kotlin/com/example/demo/host/Bridges.kt
@@ -26,7 +27,7 @@ d49af96bd55252eac27c3f9e730d15f237ef8773682a280e775118e9531a1147  ./src/iosMain/
 fed38b62a7486070f86fedd8e569829a94af4f277c80d788dd764944587e683b  ./src/iosMain/kotlin/com/example/demo/host/IosSqlHost.kt
 fe6338a6a84972a9aac5e25d4a7a46a1003f1c9b15d00a6dd37c375cdde1256d  ./src/iosMain/kotlin/com/example/demo/host/KeliverLine.kt
 6a0dec49e48417739172f71e390dd018dea6fba0b1a86f2fa3276b5ec0109942  ./src/iosMain/kotlin/com/example/demo/host/KeliverScreenHost.kt
-9eff5f87ebcda893d58758d8aa82c1457fbe7f04c38102f362ce20ae4f5e7f35  ./src/iosMain/kotlin/com/example/demo/host/MainViewController.kt
+d648a690bf91b20f2d3dc5fb8248db1a274979b1533c062a20df14b1d2cc733a  ./src/iosMain/kotlin/com/example/demo/host/MainViewController.kt
 01aff706e8a5f8667c09ace7cfb30b6ea0562f375d37377ca58d139385bea2a4  ./src/iosMain/kotlin/com/example/demo/host/Origins.kt
 4f26879e225d29762060c931644d7a34076331917d19bb9c7512cbbe3a2b869c  ./src/iosMain/kotlin/com/example/demo/host/ProductionTrust.kt
 ece8cc69f913789b15dd5e214dc7abb321ee4f5c473effb9640e6077f0268aed  ./src/iosMain/kotlin/com/example/demo/host/ReleaseIdentity.kt
@@ -45,8 +46,9 @@ f2a60c78a9c0d282ccb3c091579dffeba6de061a66bacd7b4b912238e0e4a2df  ./src/jvmTest/
 1b36f644a119b1db8761e73fb4148bb0ce0f6322ec9804f4527d13eb62434fb8  ./src/jvmTest/kotlin/com/example/demo/host/KeliverRouteTest.kt
 f4db86518e7c820dae4f345e0606802f8882107307231c36eea925bc3e3a1a10  ./src/jvmTest/kotlin/com/example/demo/host/LookupStallTest.kt
 4510976ebfb1fd1ecb5cfb6a448728a37ac0ae53e680a91df23bbf8f55c1cb80  ./src/jvmTest/kotlin/com/example/demo/host/RequestPolicyTest.kt
-8e98c53557034c9bb2f7840be9495434f948440f4dba2746928dd96c8a1af00d  ./src/jvmTest/kotlin/com/example/demo/host/ScreenSignalsTest.kt
-4c8e8fa5a667cad892ac2f542bf1d079001cef0a0a307baf15ffcdf99bd312e8  ./src/jvmTest/kotlin/com/example/demo/host/StartPolicyTest.kt
+bf1d26cbcca5694a2da9e87db0cff77b328d7a206c8fde3dc3edcc33f83fd9d7  ./src/jvmTest/kotlin/com/example/demo/host/ScreenCloseTest.kt
+90a3881bedb59a124911a46a7943a1e196b787fba20b54c64ef980bdc208c8e8  ./src/jvmTest/kotlin/com/example/demo/host/ScreenSignalsTest.kt
+74ad7f75d5ebbce7b1cef9ba5a4b6c83b0b94a5719b926f21c9d39e660aad0d5  ./src/jvmTest/kotlin/com/example/demo/host/StartPolicyTest.kt
 a63a2f797a5f9c273efa79454af1beecc007fb0771617b66317143b85b2ec926  ./src/nativeInterop/cinterop/sqlite3.def
 039820cd474c7f16e498df798a9f53f7002d29cfd82b8e9d20717536f181fd0d  ./src/nodebuglink/kotlin/com/example/demo/host/KeliverDebugLink.kt
 8167185b03260e589ffb75ba5bb513a38428fd948265a991360100c1f9c70c86  ./src/notiming/kotlin/com/example/demo/host/KeliverTiming.kt
