@@ -153,7 +153,10 @@ class InteractionSlotsTest {
   }
 
   private companion object {
-    /** The slot-table groups of a composition that is one `rememberModifierEvents` call with a plain modifier (Compose 1.12). */
-    const val GROUPS_OF_A_PLAIN_CHAIN = 5
+    /**
+     * The slot-table groups of a composition that is one `rememberModifierEvents` call with a plain modifier (Compose 1.12). That
+     * widget is its composition's first, which also watches the channels; one more adds a single group (ModifierEventsCostTest).
+     */
+    const val GROUPS_OF_A_PLAIN_CHAIN = 13
   }
 }

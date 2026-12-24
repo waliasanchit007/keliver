@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class, dev.keliver.RedwoodCodegenApi::class)
 
 package dev.keliver.compose.internal
 
@@ -32,6 +32,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.Modifier
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalComponentRerun
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.LocalKeliverScreenPresence
 import dev.keliver.compose.animation.core.AnimationMismatches
@@ -429,19 +430,19 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier =
 @Composable
 public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
   // EVERY widget with a modifier runs this, and most chains hold nothing for it: such a widget pays for this function's group,
-  // the generations, one walk and one state read, and leaves before anything that takes a group.
+  // the generations, one walk and one lookup, and leaves before anything that takes a group or reads state
+  // (ModifierEventsCostTest holds the counts).
   //
   // U64 (6): the generations of this widget's event slots, kept while the widget is composed (only a chain with events has one).
   // Taken by every stub, a chain with no events included: the removal of the last event element must reach it (one small
   // object per widget that takes a modifier; its tables are allocated on the first claim).
   val generations = remember { ChainGenerations() }
   val held = chainContents(modifier)
-  // The one state read every stub makes: null until a screen asks for a channel.
-  val scope = ChannelHolder.published[currentComposer]
-  if (scope == null && held and NEEDS_COMPOSITION == 0 && !dev.keliver.compose.perframe.perFrameRefusalsPending()) {
+  val watcher = ChannelHolder.watches(currentComposer, generations)
+  if (!watcher && held and NEEDS_COMPOSITION == 0 && !dev.keliver.compose.perframe.perFrameRefusalsPending()) {
     return split(modifier, held != 0, features = null, append = emptyList(), generations = generations)
   }
-  return rememberComposedModifierEvents(held, scope, generations, modifier)
+  return rememberComposedModifierEvents(held, watcher, generations, modifier)
 }
 
 // What a chain holds, one bit each: see chainContents.
@@ -555,13 +556,14 @@ private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
 }
 
 /**
- * [rememberModifierEvents] for a widget that needs the composition: its chain holds something of [NEEDS_COMPOSITION], or
- * some screen has asked for a channel ([scope]). [held]: [chainContents] of [modifier].
+ * [rememberModifierEvents] for a widget that needs the composition: its chain holds something of [NEEDS_COMPOSITION], or it is
+ * its composition's [watcher] of the channels. [held]: [chainContents] of [modifier].
  */
 @Composable
-private fun rememberComposedModifierEvents(held: Int, scope: ChannelScope?, generations: ChainGenerations, modifier: Modifier = Modifier): SplitModifier {
-  // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier.
-  val channels = if (scope != null) rememberCarriedChannels(scope) else null
+private fun rememberComposedModifierEvents(held: Int, watcher: Boolean, generations: ChainGenerations, modifier: Modifier = Modifier): SplitModifier {
+  // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier. First, so that
+  // the widget that took the watch gives it back when it leaves, or when this composition fails below.
+  val channels = if (watcher) rememberWatchedChannels(generations) else null
   // The elements it leaves are wire elements, so [held] is right for what follows, but for HOLDS_SHARED.
   val chain = if (held and HOLDS_SHARED != 0) resolveSharedElements(modifier) else modifier
   // MS4-51b: a per-frame modifier's refusal (`Modifier.offset { … }`, made outside a composable call) waits for this, the
@@ -673,10 +675,16 @@ private fun rememberComposedModifierEvents(held: Int, scope: ChannelScope?, gene
 }
 
 /**
- * This composition's channels, when the widget that calls this is the one that carries them; else null.
+ * This composition's channels, when some screen has asked for one and the widget that calls this is the one that carries them;
+ * else null. The one state read a widget makes for its chain, made by the composition's watcher alone ([ChannelHolder.watches]).
  */
 @Composable
-private fun rememberCarriedChannels(scope: ChannelScope): ChannelScope? {
+private fun rememberWatchedChannels(widget: ChainGenerations): ChannelScope? {
+  val composer = currentComposer
+  remember(composer) { ChannelHolder.watch(composer, widget) }
+  // No way to run a widget again once this one has left (a composition whose root provides none): then every widget watches.
+  if (LocalComponentRerun.current == null) ChannelHolder.everyWidgetWatches(composer)
+  val scope = ChannelHolder.published[composer] ?: return null
   scope.epoch // a carrier left, or a channel came or went
   val claim = remember(scope) { ChannelScope.Claim(scope) }
   if (scope.carrier == null) scope.carrier = claim
