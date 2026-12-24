@@ -315,6 +315,50 @@ class KindEntryEpochTest {
     }
   }
 
+  // Another row tapped in the frame after the back, before the content was told of the park: the tap composes the park and binds the
+  // same entry. The host draws the list until item 8's content is there, whichever recomposer's changes come first.
+
+  @Test
+  fun aTapRightAfterABackBindsTheKeptEntryWithTheMainRecomposerFirst() = quickTapShowsOnlyTheNewItem(mainFirst = true)
+
+  @Test
+  fun aTapRightAfterABackBindsTheKeptEntryWithTheEntrysRecomposerFirst() = quickTapShowsOnlyTheNewItem(mainFirst = false)
+
+  private fun quickTapShowsOnlyTheNewItem(mainFirst: Boolean) = runComposeUiTest {
+    val r = Rig()
+    try {
+      r.start(this)
+      r.nav.navigate(Route.Detail(7))
+      r.sync(this)
+      val entry = r.entries().single { it.state == ENTRY_STATE_SHOWN }
+      r.nav.pop()
+      val clocks = listOf(r.host.mainClock, r.host.entryClocks.single()).let { if (mainFirst) it else it.reversed() }
+      clocks.forEach {
+        r.host.pump(it)
+        waitForIdle()
+      }
+      assertDrawn("list")
+      assertEquals(2, entry.contentEpoch, "the content has not been told of the park")
+      r.nav.navigate(Route.Detail(8))
+      r.host.pump(clocks[0])
+      waitForIdle()
+      assertDrawn("list")
+      assertNoNode("detail 7", "detail null", "detail 8")
+      r.host.pump(clocks[1])
+      waitForIdle()
+      assertDrawn("detail 8")
+      assertNoNode("list", "detail 7", "detail null")
+      r.sync(this)
+      assertDrawn("detail 8")
+      assertEquals(ENTRY_STATE_SHOWN to 4, entry.state to entry.epoch, "the kept entry itself")
+      assertEquals(4, entry.contentEpoch)
+      assertEquals(listOf("load 7", "load 8"), r.effects, "the shell's own effect never ran")
+      assertEquals(1, r.host.entryClocks.size, "no other entry was composed")
+    } finally {
+      r.host.close()
+    }
+  }
+
   @Test
   fun aBoundSimpleKindKeepsItsPreparedHostNodes() = runComposeUiTest {
     // I4b: binding is a property update on the nodes the entry already has.

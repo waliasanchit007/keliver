@@ -271,7 +271,8 @@ then, B0b). A section the skeleton failed to place by C1's apply is the late-sec
   it was parked, has composed: B1's `bindOnlyComposedParks`, owner ruling 2 of 2026-12-05): *one*
   `Snapshot.withMutableSnapshot { route = a; epoch++; visitShows = 0 }`, the entry joins the top of the stack
   (nothing moves on the wire: section 5), and each composition's held dispatcher is **armed to release after that
-  composition's bind recomposition applies** (4.2). The click's task does no composition work of its own.
+  composition's bind recomposition applies** (4.2). The click's task does no composition work of its own, but for a park
+  that has not composed yet (below).
   An entry still being prepared is **dropped** (every composition disposed) and the route is composed **fresh
   through the inline path** (3.2), held effects released at once.
 - **Park** (pop, or the host's back to an entry below): `route = null; epoch++` in one snapshot; **in the same
@@ -279,8 +280,15 @@ then, B0b). A section the skeleton failed to place by C1's apply is the late-sec
   prepared set unless its kind already has an entry there (then it is disposed). The check runs when every
   composition has composed the park. **The content composes the park after the back's frame** (2026-12-23,
   `docs/nf5-b5/BIND_GAP.md`): until the next frame it reads the visit's route, epoch and shows, so the back's frame
-  composes the list only; its root keeps the old epoch meanwhile, so no host draws it (I14). A tap on a row before
-  then composes fresh, as a tap in the pop's own task does.
+  composes the list only; its root keeps the old epoch meanwhile, so no host draws it (I14).
+  **A tap before the park has composed binds the kept entry too** (2026-12-24; until then it dropped the entry, and on the A12
+  no tap of a person who browses quickly was ever bound: `docs/nf5-b5/BIND_GAP.md`). The tap tells the content and composes the
+  park in its own task (`composeParkNow`), the check runs, and then the entry is bound as any other: the shell lies between two
+  visits as always, so nothing a visit remembered shows in the next one, and a leaked park is still found (that entry is dropped
+  as leaked and the route composed fresh). It costs the tap the park's composition (45 ms simple, 91 ms heavy on the A12), which
+  the back's frame no longer pays, against 200 to 400 ms more for a fresh open. The host cannot show the shell for such a tap:
+  the content is not at its declared epoch yet when the finger lifts, so the reveal is skipped and the list stays until the data.
+  For this each entry's recomposer runs on a loop that can be run at once (`EntryLoop`).
 - **Unpark** is a bind of a parked entry. A parked **inline** entry binds in place as a single composition.
 - **Disposal** (memory trim, tap during preparation, leak at the park, a second entry of a kind, the controller
   leaving composition): sections, the presenter, the skeleton, each `EntryComposition.dispose()`.
@@ -644,7 +652,8 @@ that are the park composition's own relaunches and never count.
   and it can recompose in between for its own state. An effect it creates there holds the visit's route in a held
   dispatcher; kept, it would start at the next bind for the wrong item. So `tellParks` records the job tree again,
   in the same call that tells the content, and that record replaces the hold's
-  (`anEffectCreatedBetweenThePopAndTheTellIsTheVisitsAndALeakIfTheParkKeepsIt`).
+  (`anEffectCreatedBetweenThePopAndTheTellIsTheVisitsAndALeakIfTheParkKeepsIt`). A tap that comes before the tell takes the
+  same record at the tap (`KindQuickRetapTest`).
 - **The check.** When every composition (skeleton, presenter, each section) has composed the park, the leak count
   is `recorded jobs that are still active`. Coroutines of the visit keyed on the old item were cancelled by the
   park composition's key change (inactive, not counted); a flow collector under `LaunchedEffect(Unit)` is still
@@ -926,6 +935,7 @@ are priced in the slices).
 - `entry/HeldDispatcher.kt`, `entry/EntryApplier.kt`, `entry/EntryComposition.kt`: the spike's classes
   productized (from `b1Guest/EntryComposition.kt`), with R-release (a dispatcher armed to release after its
   composition's bind recomposition applies; `hold()` in the pop's task) and **no start classification**.
+  `entry/EntryLoop.kt` (2026-12-24) runs a composition's recomposer, in the guest's frames or at once (a tap before the park composed).
 - `entry/ParkRecord.kt`: the park check of 4.2: at `holdAll()`, and again when a park is told a frame late, the
   record of active **coroutines** (not bare `Job()`s) under each composition's effect job; at "every composition has composed the park", the count of
   recorded ones still active.

@@ -402,9 +402,9 @@ class RevealEngineTest {
   }
 
   @Test
-  fun backThenARetapWithNoFrameBetweenComposesItem8FreshAndDisposesTheRevealedEntry() = runTest {
+  fun backThenARetapWithNoFrameBetweenRebindsTheRevealedEntryInPlaceAtEPlus3() = runTest {
     // Round 4, N2: click(t), cancel(t), click(item 8) in this order, no frame between. The cancel parked the entry in this
-    // task and its park has not composed, so item 8 is composed FRESH (S1's rule); the revealed entry is disposed.
+    // task; item 8's click composes that park and binds the same entry. The ack still names e+2 (the host waits for `≥`).
     val s = rig()
     try {
       val key = s.key
@@ -414,9 +414,10 @@ class RevealEngineTest {
       s.r.nav.navigate(KRoute.Profile(8))
       s.r.h.frame()
       assertEquals(listOf<KRoute>(KRoute.Home, KRoute.Profile(8)), s.stack)
-      assertTrue(s.r.nav.entries.last().id.toString() != key, "item 8 is another entry, composed fresh")
-      assertEquals(KindPhase.Disposed, revealed.phase, "the revealed entry is disposed")
-      assertEquals(RevealAck(1, mapOf(key to 3)), s.ch.last.ack, "the ack lists it at e+2: the host's Cancelled waits for it")
+      assertEquals(key, s.r.nav.entries.last().id.toString(), "rebound in place")
+      assertEquals(KindPhase.Bound, revealed.phase)
+      assertEquals(4, revealed.epoch)
+      assertEquals(RevealAck(1, mapOf(key to 3)), s.ch.last.ack, "the ack lists it at e+2: the host's Cancelled ends at 3 or more")
       assertEquals(RevealOutcome.Decline(RevealDeclineReason.Cancelled), s.answers().single().outcome)
     } finally {
       s.r.close()

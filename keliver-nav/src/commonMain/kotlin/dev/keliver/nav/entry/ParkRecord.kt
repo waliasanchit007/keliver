@@ -23,8 +23,8 @@ import kotlinx.coroutines.Job
  * was told of its park and is still active once every composition has composed the park; coroutines
  * created after that are the park composition's own relaunches and never count.
  *
- * The content is told in the pop's task (the record is then the one taken at the hold), or one frame later
- * ([KindEntry.untold]): the record is then taken AGAIN just before it is told, because until then the content
+ * The content is told in the pop's task (the record is then the one taken at the hold), or one frame later, or at the tap that
+ * comes before that ([KindEntry.untold]): the record is then taken AGAIN just before it is told, because until then the content
  * can recompose with the visit's route, and an effect created there is the visit's too
  * ([KindController.tellParks]).
  *

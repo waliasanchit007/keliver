@@ -94,7 +94,8 @@ internal class KindEntry<R : Any>(
   /**
    * A park is told to the content ONE FRAME LATE: the main composition declares the entry `Prepared` at its new epoch at
    * once (the host shows the list), while the content, still rooted at the old epoch and so `Pending` on the host and never
-   * drawn (I14), composes the shell in the next frame instead of in the back's. Until [tell], [contentRoute],
+   * drawn (I14), composes the shell in the next frame instead of in the back's. A tap that comes first tells it (and composes
+   * the shell) itself: [KindController.tryBind]. Until [tell], [contentRoute],
    * [contentVisit] and [contentShows] are what they were before the park. Derived, so that neither the park nor the tell
    * invalidates a reader whose value did not change.
    */

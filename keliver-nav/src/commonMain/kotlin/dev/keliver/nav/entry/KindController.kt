@@ -79,7 +79,7 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
    * B1's finding ("Coalesced park"): a parked entry is bound only once its park has been COMPOSED. A park
    * and a bind that coalesce into one composition would recompose `Detail(1)` straight into `Detail(3)`,
    * and state remembered without the route as a key would show item 1's data under item 3. With the rule
-   * such a tap composes fresh. False only to show the hazard in a test.
+   * such a tap composes the park first, in its own task ([composeParkNow]). False only to show the hazard in a test.
    */
   var bindOnlyComposedParks: Boolean = true
 
@@ -463,19 +463,33 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val due = prepared.filter { entry -> entry.untoldPark.let { it != null && it <= upTo } }
     if (due.isEmpty()) return
     ownWrites = true
-    // Every composition of a held park had applied its bind (afterRemove), so the record is of all of them.
-    due.forEach { it.parkRecord = ParkRecord(it.compositions.map { composition -> composition.effectsRoot }) }
-    Snapshot.withMutableSnapshot { due.forEach { it.tell() } }
+    tell(due)
     settleOwnWrites()
   }
 
+  private fun tell(due: List<KindEntry<R>>) {
+    // Every composition of a held park had applied its bind (afterRemove), so the record is of all of them.
+    due.forEach { it.parkRecord = ParkRecord(it.compositions.map { composition -> composition.effectsRoot }) }
+    Snapshot.withMutableSnapshot { due.forEach { it.tell() } }
+  }
+
   /**
-   * [route] to a kind whose entry is Prepared and complete (or parked and its park composed): BINDS it in place
+   * A tap wants [entry] and its content has not composed the park yet (a tap within two frames of the back): the content is told
+   * and composes the park HERE, in the tap's task, and [parkComposed] runs the check, exactly as they would have a frame or two
+   * later. So the bind that follows starts from the shell. The check may dispose the entry (a coroutine of the visit outlived it).
+   */
+  private fun composeParkNow(entry: KindEntry<R>) {
+    if (entry.untold) tell(listOf(entry))
+    entry.compositions.toList().forEach { it.recomposeNow() }
+  }
+
+  /**
+   * [route] to a kind whose entry is Prepared and complete, or parked: BINDS it in place
    * (same id and compositions; route and epoch written in ONE snapshot; its stack entry pushed), and arms the
    * release of its held effects for after each composition's bind recomposition applies (R-release). The
-   * click's task does no composition work of its own. An entry still being prepared, or whose park has not
-   * composed, is dropped and null is returned: the route is composed fresh, inline. Null too for a route of no
-   * prepared kind.
+   * click's task does no composition work of its own, but for a park that has not been composed ([composeParkNow]). An entry
+   * still being prepared, or whose park leaked or could not be composed (the content threw), is dropped and null is returned:
+   * the route is composed fresh, inline. Null too for a route of no prepared kind.
    */
   fun tryBind(route: R): NavEntry<R>? {
     val kind = kinds?.kindOf(route) ?: return null
@@ -486,6 +500,10 @@ internal class KindController<R : Any>(private val controller: KeliverNavControl
     val entry = (named?.let { key -> prepared.firstOrNull { it.kind === kind && it.nav.id.toString() == key } })
       ?: prepared.firstOrNull { it.kind === kind }
       ?: return null
+    if (entry.phase == KindPhase.Parked && entry.parkPending && bindOnlyComposedParks) {
+      composeParkNow(entry)
+      if (entry.phase == KindPhase.Disposed) return null // a leaked park, reported as one
+    }
     val ready = entry.phase == KindPhase.Prepared ||
       (entry.phase == KindPhase.Parked && (!entry.parkPending || !bindOnlyComposedParks))
     if (!ready) {

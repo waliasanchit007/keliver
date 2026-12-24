@@ -167,24 +167,6 @@ class KindLateParkTest {
   }
 
   @Test
-  fun aTapOnTheSameRowBeforeTheContentIsToldComposesFresh() = runTest {
-    // As a tap in the pop's own task always did: the park has not composed, so the entry is not bound again.
-    val r = rig()
-    try {
-      r.open(7)
-      r.nav.pop()
-      r.h.frame()
-      r.nav.navigate(KRoute.Profile(7))
-      r.h.settle()
-      assertEquals(1, r.dropped().count { it.startsWith("dropped profile Tap") }, "${r.dropped()}")
-      assertTrue(r.dump.endsWith("[epoch(1)[profile:7]]]]"), r.dump)
-      assertEquals(0, r.nav.kindController.prepared.size)
-    } finally {
-      r.close()
-    }
-  }
-
-  @Test
   fun aKindDiscardedBeforeItsContentIsToldIsDisposedAndNothingWaitsForAFrame() = runTest {
     val r = rig()
     try {

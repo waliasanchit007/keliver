@@ -213,8 +213,9 @@ class KindEntryLifecycleTest {
   }
 
   @Test
-  fun aTapBeforeTheParkComposedComposesFreshNotARebind() = runTest {
-    // B1's "coalesced park": the pop and the tap in one task would rebind Profile(7) straight into Profile(8).
+  fun aTapBeforeTheParkComposedComposesTheParkAndThenBinds() = runTest {
+    // B1's "coalesced park": the pop and the tap in one task would rebind Profile(7) straight into Profile(8). The tap composes
+    // the park first, so the entry is bound (KindQuickRetapTest has what a visit remembered, the leak check and the reveal).
     val r = rig(content = { route ->
       Leaf("profile:${route?.id}")
     })
@@ -226,16 +227,12 @@ class KindEntryLifecycleTest {
       r.nav.pop()
       r.nav.navigate(KRoute.Profile(8))
       r.h.settle()
-      assertNotNullLog(r)
-      assertTrue(r.nav.entries.last().id != id, "composed fresh, not rebound")
-      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S1][epoch(1)[profile:8]]]]", r.dump)
+      assertEquals(emptyList(), r.recorded.events.filter { it.startsWith("dropped") })
+      assertEquals(id, r.nav.entries.last().id, "the kept entry, rebound")
+      assertEquals("root[stack[entry[R1][epoch(1)[home]],entry[S4][epoch(4)[profile:8]]]]", r.dump)
     } finally {
       r.close()
     }
-  }
-
-  private fun assertNotNullLog(r: KindRig) {
-    assertEquals(1, r.recorded.events.count { it.startsWith("dropped profile Tap") }, "${r.recorded.events}")
   }
 
   @Test
