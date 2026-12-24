@@ -17,11 +17,13 @@ package dev.keliver.compose.internal
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.ui.Cancellable
@@ -53,7 +55,7 @@ public class WindowBack internal constructor() : OnBackPressedDispatcher {
   /** One slot of the window. */
   @Composable
   public fun Content(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalOnBackPressedDispatcher provides this, content = content)
+    CompositionLocalProvider(LocalOnBackPressedDispatcher provides this, LocalGuestWindow provides this, content = content)
   }
 
   override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable {
@@ -86,5 +88,10 @@ public class WindowBack internal constructor() : OnBackPressedDispatcher {
 public fun rememberWindowBack(onDismiss: (() -> Unit)?): WindowBack {
   val back = remember { WindowBack() }
   SideEffect { back.onDismiss = onDismiss }
+  DisposableEffect(back) { onDispose { ChannelHolder.windowLeft(back) } }
   return back
 }
+
+/** The window whose content this is, null on the screen itself: a window has a focus and a keyboard controller of its own ([ChannelScope]). */
+@OptIn(KeliverGeneratedApi::class)
+internal val LocalGuestWindow = staticCompositionLocalOf<WindowBack?> { null }

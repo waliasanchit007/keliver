@@ -37,8 +37,12 @@ import dev.keliver.compose.ui.platform.PlatformCommandsProxy
  *
  * A proxy is released once no screen asks for it and it has nothing to send, and the scope with the last of them, so that no
  * widget goes on paying; a disposed composition releases everything, its commands with it.
+ *
+ * A window (a dialog, a sheet, a menu, a popup) has a focus and a keyboard controller of its own, on the host as in Compose. So a
+ * window whose content asks for one of the two has a scope of its own (keyed by [window]) that only a widget of the window carries, and
+ * that goes with the window. The other platform locals are the composition's in a window too: a link opened as its dialog closes opens.
  */
-internal class ChannelScope(val key: Any, private val composition: Composition) {
+internal class ChannelScope(val key: Any, private val composition: Composition, val window: WindowBack? = null) {
   var focus: FocusManagerProxy? = null
     private set
   var platform: PlatformCommandsProxy? = null
@@ -48,9 +52,29 @@ internal class ChannelScope(val key: Any, private val composition: Composition) 
 
   /** The claim of the widget carrying the wires now (plain: set in composition, cleared when it leaves). */
   var carrier: Claim? = null
+    private set
 
-  /** Read by the widgets, written when the carrier leaves and when a proxy comes or goes. */
+  /** Read by the widgets, written when the carrier leaves or gives way, and when a proxy comes or goes. */
   var epoch: Int by mutableIntStateOf(0)
+    private set
+
+  /** The window is gone, and what waited for it with it (its focus is, natively). */
+  var windowLeft = false
+
+  /**
+   * Whether [claim]'s widget carries the wires: the first one does, but a widget of a window gives way to one of the screen, whose own
+   * focus the screen's manager is, and which the host has also while the window is closed.
+   */
+  fun isCarriedBy(claim: Claim): Boolean {
+    val now = carrier
+    if (now == null) {
+      carrier = claim
+    } else if (now.inWindow && !claim.inWindow) {
+      carrier = claim
+      epoch++ // the one that carried it runs again, and carries it no more (the host runs each command once)
+    }
+    return carrier === claim
+  }
 
   /** Said once for this composition: a host without `keliver.focus@1`. */
   var missingFeatureSaid = false
@@ -89,7 +113,7 @@ internal class ChannelScope(val key: Any, private val composition: Composition) 
 
   /** Drops what nothing uses and nothing waits on; a command whose screen is gone waits on nothing. */
   fun release() {
-    val disposed = composition.isDisposed
+    val disposed = composition.isDisposed || windowLeft
     var changed = false
     focus?.remote?.let {
       it.purgeDead()
@@ -114,8 +138,8 @@ internal class ChannelScope(val key: Any, private val composition: Composition) 
     }
   }
 
-  /** A widget's claim to carry its composition's wires. */
-  class Claim(private val scope: ChannelScope) : RememberObserver {
+  /** A widget's claim to carry its composition's wires. [inWindow]: a widget of a window, for the scope of the composition around it. */
+  class Claim(private val scope: ChannelScope, val inWindow: Boolean) : RememberObserver {
     override fun onRemembered() {}
     override fun onForgotten() = leave()
     override fun onAbandoned() = leave()
@@ -140,7 +164,18 @@ internal object ChannelHolder {
   /** The scopes some screen has asked a channel of (set once composed): the stubs of that composition read this. */
   val published = mutableStateMapOf<Any, ChannelScope>()
 
-  fun scope(composer: Composer): ChannelScope = scopes.getOrPut(composer) { ChannelScope(composer, composer.composition) }
+  /** The scope of [composer]'s composition, or of a [window] in it. */
+  fun scope(composer: Composer, window: WindowBack? = null): ChannelScope {
+    val key: Any = window ?: composer
+    return scopes.getOrPut(key) { ChannelScope(key, composer.composition, window) }
+  }
+
+  /** The window has left the composition. */
+  fun windowLeft(window: WindowBack) {
+    val scope = scopes[window] ?: return
+    scope.windowLeft = true
+    scope.release()
+  }
 
   fun publish(scope: ChannelScope) {
     scopes[scope.key] = scope
@@ -161,20 +196,23 @@ internal object ChannelHolder {
   val size: Int get() = scopes.size
 }
 
-/** This composition's scope, with its user counted once composed. */
+/** The focus manager of this composition, or of the window around, with its user counted once composed. */
 @Composable
 internal fun rememberFocusChannel(): FocusManagerProxy {
   val composer = currentComposer
-  val scope = remember(composer) { ChannelHolder.scope(composer) }
+  val window = LocalGuestWindow.current
+  val scope = remember(composer, window) { ChannelHolder.scope(composer, window) }
   val proxy = remember(scope) { scope.focusProxy() }
   remember(proxy) { ChannelUser(scope, focus = proxy, platform = null) }
   return proxy
 }
 
+/** The platform commands of this composition; [ofWindow]: of the window around, if there is one (the keyboard's). */
 @Composable
-internal fun rememberPlatformChannel(): PlatformCommandsProxy {
+internal fun rememberPlatformChannel(ofWindow: Boolean = false): PlatformCommandsProxy {
   val composer = currentComposer
-  val scope = remember(composer) { ChannelHolder.scope(composer) }
+  val window = if (ofWindow) LocalGuestWindow.current else null
+  val scope = remember(composer, window) { ChannelHolder.scope(composer, window) }
   val proxy = remember(scope) { scope.platformProxy() }
   remember(proxy) { ChannelUser(scope, focus = null, platform = proxy) }
   return proxy

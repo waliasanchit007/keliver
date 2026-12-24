@@ -45,8 +45,6 @@ import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
-import dev.keliver.compose.ui.focus.FocusManagerProxy
-import dev.keliver.compose.ui.platform.PlatformCommandsProxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -519,23 +517,13 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   modifier.forEach { if (it is ModifierWordsEventElement && it.scopedLambda != null) hasScoped = true }
   val gestureScope = if (hasScoped) rememberCoroutineScope() else null
   // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier. The one
-  // state read every stub makes: null until a screen asks for one. The scope is this composition's (its composer is the key).
-  val scope = ChannelHolder.published[currentComposer]
-  var manager: FocusManagerProxy? = null
-  // The platform commands need no host feature (the extras level gates them).
-  var platform: PlatformCommandsProxy? = null
-  if (scope != null) {
-    scope.epoch // a carrier left, or a channel came or went
-    val claim = remember(scope) { ChannelScope.Claim(scope) }
-    if (scope.carrier == null) scope.carrier = claim
-    if (scope.carrier === claim) {
-      manager = scope.focus
-      platform = scope.platform
-      // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
-      SideEffect { scope.release() }
-    }
-  }
-  val plain = !needsFeature && !hasRemote && manager == null && platform == null
+  // state read every stub makes: null until a screen asks for one. The scope is this composition's (its composer is the key),
+  // and in a window's content the window's own besides (the focus and the keyboard; the window is the key).
+  val window = LocalGuestWindow.current
+  val ofScreen = ChannelHolder.published[currentComposer]
+  val ofWindow = if (window == null) null else ChannelHolder.published[window]
+  val carried = if (ofScreen == null && ofWindow == null) null else carriedOf(ofScreen, ofWindow, inWindow = window != null)
+  val plain = !needsFeature && !hasRemote && carried == null
   // A chain with no source leaves here, before the block below, which costs a slot-table group.
   if (plain && interactions == null) {
     return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
@@ -566,11 +554,16 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
       if (e.feature != null) focusRemotes += e.remote
     }
   }
-  if (manager != null) {
-    remotes += manager.remote
-    focusRemotes += manager.remote
+  val channels = ArrayList<RemoteObject>()
+  carried?.forEach { scope ->
+    scope.focus?.let {
+      channels += it.remote
+      focusRemotes += it.remote
+    }
+    // The platform commands need no host feature (the extras level gates them).
+    scope.platform?.let { channels += it.remote }
   }
-  if (platform != null) remotes += platform.remote
+  remotes += channels
   // A requester on a screen that is not seen holds its commands until it is (design §45.8).
   val presence = if (focusRemotes.isNotEmpty()) LocalKeliverScreenPresence.current else null
   for (remote in remotes) {
@@ -581,7 +574,7 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
       remote.bind()
       // The channels (the focus manager's and the platform commands') have no target: a command waits for the next widget
       // that carries them, and the host runs each once (design §45.8).
-      if (remote !== manager?.remote && remote !== platform?.remote) {
+      if (remote !in channels) {
         // A command waiting for a target that left composition must not run when the object is bound again.
         // Only when the LAST widget the object is bound to leaves: one requester may be on several targets.
         DisposableEffect(remote) {
@@ -593,25 +586,48 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   }
   if (!focus) {
     ReportMissingFeature(modifier)
-    if (manager != null && scope != null && !scope.missingFeatureSaid) {
-      scope.missingFeatureSaid = true
-      println("keliver: `LocalFocusManager` needs the host feature ${KeliverHostFeatures.FOCUS_1}, which this host has not declared; its commands are not sent, so they have no effect.")
+    carried?.forEach { scope ->
+      if (scope.focus != null && !scope.missingFeatureSaid) {
+        scope.missingFeatureSaid = true
+        println("keliver: `LocalFocusManager` needs the host feature ${KeliverHostFeatures.FOCUS_1}, which this host has not declared; its commands are not sent, so they have no effect.")
+      }
     }
     for (remote in focusRemotes) DropCommandsOnce(remote)
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
   val append = ArrayList<ModifierRemoteElement>(2)
-  if (manager != null && focus) {
-    append += ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
-      ExtraFocusManagerImpl(manager = wire, onReport = handle)
-    }, onFailed = manager.reports::say)
-  }
-  if (platform != null) {
-    append += ModifierRemoteElement(null, "PlatformCommands", platform.remote, factory = { wire, handle ->
-      ExtraPlatformCommandsImpl(commands = wire, onReport = handle)
-    }, onFailed = platform.reports::say)
+  carried?.forEach { scope ->
+    scope.focus?.takeIf { focus }?.let { manager ->
+      append += ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
+        ExtraFocusManagerImpl(manager = wire, onReport = handle)
+      }, onFailed = manager.reports::say)
+    }
+    scope.platform?.let { platform ->
+      append += ModifierRemoteElement(null, "PlatformCommands", platform.remote, factory = { wire, handle ->
+        ExtraPlatformCommandsImpl(commands = wire, onReport = handle)
+      }, onFailed = platform.reports::say)
+    }
   }
   return split(modifier, features, append, gestureScope, generations, slots)
+}
+
+/** Of the two scopes, those whose wires this widget carries; null for none. */
+@Composable
+private fun carriedOf(ofScreen: ChannelScope?, ofWindow: ChannelScope?, inWindow: Boolean): List<ChannelScope>? {
+  val screens = ofScreen?.takeIf { carries(it, inWindow) }
+  val windows = ofWindow?.takeIf { carries(it, inWindow = false) }
+  return if (screens == null && windows == null) null else listOfNotNull(screens, windows)
+}
+
+/** Whether this widget is the one that carries the wires of [scope], and has some to carry. [inWindow]: see [ChannelScope.isCarriedBy]. */
+@Composable
+private fun carries(scope: ChannelScope, inWindow: Boolean): Boolean {
+  scope.epoch // a carrier left, or a channel came or went
+  val claim = remember(scope) { ChannelScope.Claim(scope, inWindow) }
+  if (!scope.isCarriedBy(claim)) return false
+  // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
+  SideEffect { scope.release() }
+  return scope.focus != null || scope.platform != null
 }
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
