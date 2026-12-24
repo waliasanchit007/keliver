@@ -72,11 +72,11 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
         val frameWidgets = remember { lineWidgetSystem(imageLoader) }
         Box(modifier) {
           KeliverLoadingFrame(frameWidgets, route?.encode()) {
-            if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", false) else MessageScreen("Loading…", null, false)
+            if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", false) else MessageScreen(platformLoadingLabel(), null, false)
           }
         }
       } else {
-        if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", safeArea) else MessageScreen("Loading…", null, safeArea)
+        if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", safeArea) else MessageScreen(platformLoadingLabel(), null, safeArea)
       }
 @@@END
 

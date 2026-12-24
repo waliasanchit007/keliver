@@ -841,6 +841,8 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ "$(grep -c 'loadingLabel = platformLoadingLabel(),' "$KF")" = 2 ] \
     && grep -q '{frameAccessibilityKey(contrast, bold)}"$' "${KF%/*}/KeliverPlatformFrames.kt" \
     && grep -q 'KeliverSwapContent(front, back) { app, hidden ->' "$KS" \
+    && grep -q 'else MessageScreen(platformLoadingLabel(), null)$' "$KS" \
+    && grep -q "implementation 'dev.keliver:keliver-widget-composeui:$v'" "$HF" \
     && ok "accessibility: an app on $v gets the translatable loading label, contrast and bold text in the frame key, and the announced update swap" \
     || bad "accessibility: the loading label, the frame key or the announced update swap, for an app on $v"
   # Every file of the host is one package: a type of the line's files that repeats a name of the shared ones does not compile, and

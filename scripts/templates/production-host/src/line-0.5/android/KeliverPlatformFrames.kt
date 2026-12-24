@@ -44,8 +44,9 @@ internal fun platformFrameConfiguration(context: Context): String {
 }
 
 /**
- * What a screen reader hears while a saved frame is up: `keliver_loading` (res/values/keliver_strings.xml, in English). The app
- * translates it, or words it otherwise, by defining that name in its own `values` folders; no edit of this file.
+ * What a screen reader hears while a saved frame is up, and what the loading screen shows: `keliver_loading`
+ * (res/values/keliver_strings.xml, in English). The app words it otherwise by editing that file, and translates it by adding
+ * the name in `values-<language>`; no edit of this file.
  */
 @Composable
 internal fun platformLoadingLabel(): String = stringResource(R.string.keliver_loading)

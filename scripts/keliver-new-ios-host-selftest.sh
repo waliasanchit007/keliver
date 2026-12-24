@@ -816,6 +816,10 @@ sub05() { sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/groups/$1
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/test/kotlin/HostFeaturesTest.kt" | cmp -s - "$APPF/host-ios/src/jvmTest/kotlin/com/example/demo/host/HostFeaturesTest.kt" \
   && ok "MS4-32: an app on 0.5.0 gets the generated root in its iOS host (core, coil, values, icons-core; no pickers, no overlays, no keliver-material)" \
   || bad "MS4-32: the generated iOS host of an app on 0.5.0: $(grep -hE 'keliver-compose|commonMain' "$HF" 2>/dev/null | tr -s ' ' | tr '\n' '|')"
+[ "$(grep -c 'MessageScreen(platformLoadingLabel(), null' "$MV")" = 2 ] && ! grep -q 'MessageScreen("Loading…"' "$MV" \
+  && [ "$(grep -c "implementation 'dev.keliver:keliver-widget-composeui:0.5.0'" "$HF")" = 2 ] \
+  && ok "accessibility: an app on 0.5.0 gets the translated label on its iOS loading screen" \
+  || bad "accessibility: the iOS loading screen's label, or the swap's widget-composeui dependency, for an app on 0.5.0"
 IH="$APPF/host-ios/src/iosMain/kotlin/com/example/demo/host"
 grep -qx 'internal const val PAD_ROOT: Boolean = false' "$IH/HostConfig.kt" \
   && grep -q 'public fun viewController(safeArea: Boolean = PAD_ROOT): UIViewController' "$IH/MainViewController.kt" \
