@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import okio.Closeable
 
 /**
@@ -169,6 +170,9 @@ internal abstract class CodeHost<A : AppService>(
     // Not a child of appScope, which may be cancelled by now.
     CoroutineScope(dispatchers.ui).launch {
       for (job in jobs) job.cancelAndJoin()
+      // A load can end before the UI dispatcher has run the last thing it queued here, the install
+      // of its code, which needs the Zipline dispatcher. Queue behind that.
+      yield()
       block()
     }
   }
