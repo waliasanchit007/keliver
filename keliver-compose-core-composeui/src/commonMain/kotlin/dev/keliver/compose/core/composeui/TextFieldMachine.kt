@@ -86,6 +86,9 @@ internal class TextFieldMachine(
   /** The field shows a merge the guest does not know. */
   private var merged = false
 
+  /** The number of the last event that carried a merge, or -1. */
+  private var mergedAt = -1
+
   /** A selection move not yet sent. */
   var selectionHeld: Boolean = false
     private set
@@ -157,6 +160,7 @@ internal class TextFieldMachine(
       // What was refused, or set, was in another text.
       refused.clear()
       doubt = null
+      mergedAt = sent + 1
     }
     merged = false
     suspect = null
@@ -180,9 +184,13 @@ internal class TextFieldMachine(
     val behind = moved && !echo && (g.text == guest.text || (older && (late || g.text.isNotEmpty())))
     // The text of an event after another one for the same event: what it drew before was its state before the event.
     val overtaken = !moved && echo && !echoed && (late || g.text.isNotEmpty())
-    if (overtaken || ((lagging || (wasSet && !echo)) && older && g.text != guest.text)) late = true
+    // An earlier text of the user's with characters the event does not have: no rule makes that.
+    val foreign = older && !echo && g.text != guest.text && g.ids.any { it !in event.set }
+    // The very text it had not drawn when it answered that event: no rule makes that either.
+    val caughtUp = older && g.text != guest.text && (lagging || (wasSet && !echo)) && events[answered]?.text == g.text
+    if (overtaken || foreign || caughtUp) late = true
     if (moved && echo && !older) late = false
-    if (moved && g.text != guest.text) refused.clear()
+    if (moved && (g.text != guest.text || mergedAt in answered + 1..count)) refused.clear()
     wasSet = moved && !behind && g.text.isNotEmpty() && strange(g, event)
     val action = if (moved && actionAt in answered..count) events[actionAt] else null
     val sentAway = action != null && !late && actionAt > answered && (g.text == guest.text || g.text.isEmpty())
@@ -194,7 +202,7 @@ internal class TextFieldMachine(
     val brought = late && behind && g.ids.any { it in adoptedAway && it !in shownIds }
     val judged = !settled || overtaken || brought || sentAway || (echo && doubt != null) ||
       (late && moved && !echo && dropped(g, event).isNotEmpty())
-    if (judged) judge(g, event, moved, echo, overtaken, behind, action, sentAway)
+    if (judged) judge(count, g, event, moved, echo, overtaken, behind, action, sentAway)
     if (settled && overtaken) {
       last = event
       merged = true
@@ -212,6 +220,7 @@ internal class TextFieldMachine(
     }
     // The guest changed the text of the event since: that is what it has now, for the answers to come.
     if (!moved && !echo && !lagging) events[count] = g
+    if (!moved && !echo && actionAt <= count) actionAt = -1
     guestValue = value
     guest = g
     answered = count
@@ -220,7 +229,17 @@ internal class TextFieldMachine(
   }
 
   // Rules 4, 5, 6 and 8, while something is unanswered or a merge waits.
-  private fun judge(g: Doc, event: Doc, moved: Boolean, echo: Boolean, overtaken: Boolean, behind: Boolean, action: Doc?, sentAway: Boolean) {
+  private fun judge(
+    count: Int,
+    g: Doc,
+    event: Doc,
+    moved: Boolean,
+    echo: Boolean,
+    overtaken: Boolean,
+    behind: Boolean,
+    action: Doc?,
+    sentAway: Boolean,
+  ) {
     val inShown = shownIds.toHashSet()
     val brought: (Int) -> Boolean = { it in adoptedAway && it !in inShown }
     val earlier = doubt
@@ -235,16 +254,17 @@ internal class TextFieldMachine(
       } else {
         // No event between: the guest's own doing.
         val had = guest.set
-        apply(guest.set + event.set - g.set, g) { it !in had && it !in inShown && (it !in event.set || it in adoptedAway) }
+        apply(guest.set + event.set - g.set, g) { it !in had && it !in inShown }
       }
       return
     }
     when {
       echo -> {
-        if (earlier != null && (earlier.removed.isNotEmpty() || earlier.strange) && event.set.containsAll(earlier.removed)) {
+        // An event sent after a merge says nothing of what the guest did to a text before it.
+        if (earlier != null && mergedAt !in answered + 1..count && event.set.containsAll(earlier.removed)) {
           // The event before has the same text (a caret, a composing region): a late guest's may be that one's.
           val taken = if (late && events[answered]?.text == event.text) emptySet() else earlier.removed
-          adoptedAway += taken
+          taken.filterTo(adoptedAway) { it in inShown }
           apply(taken, earlier.doc) { it in earlier.own && it !in inShown }
         }
       }
@@ -258,7 +278,7 @@ internal class TextFieldMachine(
         val strange = strange(g, event)
         val all = event.set - g.set
         // What the guest had not drawn goes too, but a guest that turns out to be late can still bring it.
-        if (!late && action == null && (dropped.isNotEmpty() || g.text.isEmpty())) adoptedAway += all - dropped
+        if (!late && action == null && (dropped.isNotEmpty() || g.text.isEmpty())) (all - dropped).filterTo(adoptedAway) { it in inShown }
         when {
           g.text.isEmpty() && action != null -> apply(action.set + dropped, g) { false }
           dropped.isNotEmpty() -> apply(if (late) dropped else all, g) { true }
@@ -271,7 +291,7 @@ internal class TextFieldMachine(
 
   private fun doubt(g: Doc, event: Doc): Doubt {
     val removed = event.set - g.set
-    return Doubt(removed, removed.filterTo(HashSet()) { it in guest.set }, g, strange(g, event), g.set - event.set)
+    return Doubt(removed, removed.filterTo(HashSet()) { it in guest.set }, g, event.ids.none { it in g.set }, g.set - event.set)
   }
 
   private fun strange(g: Doc, event: Doc) = event.ids.none { it in g.set } && guest.ids.none { it in g.set }
@@ -298,11 +318,9 @@ internal class TextFieldMachine(
     doubt = null
     refused.clear()
     adoptedAway.clear()
-    if (g.text != shown.text) {
-      event.ids.filterTo(adoptedAway) { it !in g.set && it !in drawn }
-      shownIds = g.ids
-    }
-    last = Doc(g.text, shownIds)
+    if (g.text != shown.text) event.ids.filterTo(adoptedAway) { it !in g.set && it !in drawn }
+    shownIds = g.ids
+    last = g
     if (values) {
       if (value != agreed) {
         agreed = value
@@ -370,6 +388,7 @@ internal class TextFieldMachine(
     val left = old.composition?.let { c -> (c.min until c.max).filter { oldIds[it] !in gone } }.orEmpty()
     val region = left.takeIf { it.isNotEmpty() && (left.first() + 1..left.last()).none { i -> i in put } }
     shownIds = ids.toIntArray()
+    adoptedAway.removeAll(shownIds.toHashSet())
     shown = TextFieldValue(
       text.toString(),
       TextRange(to[old.selection.start], to[old.selection.end]),
@@ -380,20 +399,24 @@ internal class TextFieldMachine(
 
   /** The guest's [text] with the identities it shares with the event it answers and with what it drew before. */
   private fun label(text: String, event: Doc, moved: Boolean, count: Int): Doc {
-    val exact = when (text) {
-      event.text -> event
-      guest.text -> guest
-      else -> events.entries.firstOrNull { moved && it.key in answered..count && it.value.text == text }?.value
-    }
-    if (exact != null) return exact
+    if (text == event.text) return event
+    if (text == guest.text && !moved) return guest
     val ids = IntArray(text.length) { NONE }
     val used = HashSet<Int>()
-    val first = if (moved) event else guest
-    val second = if (moved) guest else event
-    align(first.text, text) { base, i -> if (used.add(first.ids[base])) ids[i] = first.ids[base] }
-    align(second.text, text) { base, i ->
-      val id = second.ids[base]
-      if (ids[i] == NONE && id !in first.set && used.add(id)) ids[i] = id
+    if (moved) {
+      // The text of the event it answered last, which it had not drawn then: that text, late.
+      if (text != guest.text) events[answered]?.takeIf { it.text == text }?.let { return it }
+      align(event.text, text) { base, i -> if (used.add(event.ids[base])) ids[i] = event.ids[base] }
+      // The same letters as before: the same characters, unless the event has newer ones ("3" sent and cleared, "x3" typed, a filter).
+      if (text == guest.text && guest.ids.count { it in event.set } >= used.size) return guest
+      // An earlier text, unless it is made of the event's own characters.
+      if (used.size < text.length && !text.equals(event.text, ignoreCase = true)) {
+        events.entries.firstOrNull { it.key in answered until count && it.value.text == text }?.let { return it.value }
+      }
+    }
+    align(guest.text, text) { base, i ->
+      val id = guest.ids[base]
+      if (ids[i] == NONE && (!moved || id !in event.set) && used.add(id)) ids[i] = id
     }
     for (i in ids.indices) if (ids[i] == NONE) ids[i] = nextId++
     return Doc(text, ids)
@@ -412,23 +435,28 @@ internal class TextFieldMachine(
 /** Longer changed parts than this (the product of both lengths) are not aligned inside. */
 private const val ALIGNED = 40_000
 
-/** Pairs the characters [new] kept from [base]: the common ends, and a common subsequence of the rest if it is most of it (a filter, separators). */
+/**
+ * Pairs the characters [new] kept from [base]: the common ends, and a common subsequence between them (a filter, separators). None when they are
+ * less than half of [new]: it is another text then, not an edited one ("Yes" and "No thanks"). An uppercase is an edited one.
+ */
 private fun align(base: String, new: String, pair: (base: Int, new: Int) -> Unit) {
   val c = change(base, new)
-  for (i in 0 until c.start) pair(i, i)
-  for (i in c.end until base.length) pair(i, i + new.length - base.length)
   val rows = c.end - c.start
   val cols = c.inserted.length
-  if (rows == 0 || cols == 0 || rows.toLong() * cols > ALIGNED) return
-  val best = Array(rows + 1) { IntArray(cols + 1) }
-  for (r in rows - 1 downTo 0) {
-    for (k in cols - 1 downTo 0) {
-      best[r][k] = if (base[c.start + r] == c.inserted[k]) best[r + 1][k + 1] + 1 else maxOf(best[r + 1][k], best[r][k + 1])
+  val long = rows.toLong() * cols > ALIGNED
+  val best = Array(if (long) 1 else rows + 1) { IntArray(if (long) 1 else cols + 1) }
+  if (!long) {
+    for (r in rows - 1 downTo 0) {
+      for (k in cols - 1 downTo 0) {
+        best[r][k] = if (base[c.start + r] == c.inserted[k]) best[r + 1][k + 1] + 1 else maxOf(best[r + 1][k], best[r][k + 1])
+      }
     }
   }
-  val kept = best[0][0]
-  // Nothing in common at either end and little inside: another text (but not an uppercase of this one).
-  if (rows == base.length && cols == new.length && kept * 2 < cols && !base.equals(new, ignoreCase = true)) return
+  val kept = new.length - cols + best[0][0]
+  if (kept * 2 < new.length && !base.equals(new, ignoreCase = true)) return
+  for (i in 0 until c.start) pair(i, i)
+  for (i in c.end until base.length) pair(i, i + new.length - base.length)
+  if (long) return
   var r = 0
   var k = 0
   while (r < rows && k < cols) {

@@ -155,6 +155,10 @@ internal class DelayedRun(
   /** How many events the field sent. */
   var sent = 0
     private set
+  private val texts = mutableListOf<String>()
+
+  /** [text] is that of an event the host has not seen a later answer than. */
+  fun inFlight(text: String) = text in texts.drop((last.answered - 1).coerceAtLeast(0))
   private var emptyAt = 0
   override val messages = mutableListOf<String>()
   override val guest get() = state.text
@@ -170,6 +174,7 @@ internal class DelayedRun(
 
   private fun put(v: TextFieldValue) {
     sent++
+    texts += v.text
     log += "^$sent '${v.text}'"
     if (v.text.isEmpty()) emptyAt = sent
     uplink += Ime(v)

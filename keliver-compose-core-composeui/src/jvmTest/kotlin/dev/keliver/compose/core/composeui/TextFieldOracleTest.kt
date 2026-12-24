@@ -157,7 +157,7 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val sessions = 100_000
+  private val sessions = 500_000
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
@@ -213,8 +213,9 @@ class TextFieldOracleTest {
       val acts: List<Act> = when (r.nextInt(12)) {
         0, 1, 2, 3 -> listOf(Act.Type(pieces.random(r)))
         4 -> if (set || (own && composed)) emptyList() else listOf(Act.Compose(composing.random(r)))
-        // Right after a chip a late app's answer to an event with the same text says nothing (a stated limit).
-        5 -> if (late && set) emptyList() else listOf(if (!front && r.nextBoolean()) Act.Region else Act.Compose(null))
+        // Right after a chip a late app's answer to an event with the same text says nothing (a stated limit), and a region would take letters
+        // that only the slow screen still shows.
+        5 -> if (set) emptyList() else listOf(if (!front && r.nextBoolean()) Act.Region else Act.Compose(null))
         6 -> if (set) emptyList() else listOf(Act.Backspace)
         7 -> if (front) emptyList() else listOf(if (own) Act.End else Act.Left)
         8 -> if (set) emptyList() else listOf(Act.Home)
@@ -231,8 +232,16 @@ class TextFieldOracleTest {
         if (typed != null && !slow.shown.selection.collapsed && typed.text == slow.shown.text) continue
         // A composition the app's change ended in one of the runs only: the keyboard starts anew there.
         if (a is Act.Compose && a.text != null && (slow.shown.composition == null) != (instant.shown.composition == null)) continue
+        // The person sees another text selected, or an empty field, on the slow screen: what they do next is another intent.
+        val edit = a is Act.Type || a is Act.Compose || a == Act.Backspace
+        if (edit && slow.shown.selection.collapsed != instant.shown.selection.collapsed && instant.shown.text.isNotEmpty()) continue
+        if (edit && !slow.shown.selection.collapsed && instant.shown.text !in slow.shown.text) continue
+        // A late app's first answer can empty the field for a frame, and the caret with it.
+        if (late && edit && (slow.shown.selection.end == slow.shown.text.length) != (instant.shown.selection.end == instant.shown.text.length)) continue
+        if (a == Act.Backspace && slow.shown.text.isEmpty() && instant.shown.text.isNotEmpty()) continue
         if (a == Act.Home || (a is Act.Send && slow.shown.selection.min < slow.shown.text.length)) front = true
-        if (a is Act.Set && (a.text == slow.seen || a.text == slow.guest)) continue
+        // A chip that sets the text of an event in flight again draws as that event's echo (a stated limit).
+        if (a is Act.Set && (a.text == slow.seen || a.text == slow.guest || slow.inFlight(a.text))) continue
         if (a is Act.Set) set = true
         if (a is Act.Set || a is Act.Send) own = true
         log += "$a"
