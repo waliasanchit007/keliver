@@ -22,7 +22,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isTrue
 import dev.keliver.Modifier
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Generated
+import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Generated
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventTag
@@ -44,8 +44,8 @@ private class OriginWidget(override var atOrigin: Boolean) :
 }
 
 /**
- * NF5 A3c: the recorder builds its rules from the generated `<Schema>FrameRules` of the prototype's
- * group (`gatea`), with no hand-copied list. The frame is the group's own tags, so a tag the schema
+ * NF5 A3c: the recorder builds its rules from the generated `<Schema>FrameRules` of the root (the
+ * product groups' union; MS4-40 S4), with no hand-copied list. The frame is the group's own tags, so a tag the schema
  * calls replayable is recorded and a tag it does not is refused, whatever number it has.
  */
 class FrameRecorderGeneratedRulesTest {
@@ -56,7 +56,7 @@ class FrameRecorderGeneratedRulesTest {
     FileSystem.SYSTEM.deleteRecursively(parent, mustExist = false)
   }
 
-  private val rules = gateaRecordingRules()
+  private val rules = productRecordingRules()
 
   private fun recorder(hosted: Map<Int, Widget<*>>): FrameRecorder {
     val store = FrameStore(FileSystem.SYSTEM, dir, "build-1", FakeFrameClock(), SequentialRandom().bytes)

@@ -21,8 +21,8 @@ import androidx.compose.runtime.snapshots.Snapshot
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
-import dev.keliver.compose.gatea.compose.ExtraRetained
-import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
+import dev.keliver.compose.core.compose.ExtraRetained
+import dev.keliver.compose.core.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.nf5.b1.EntryComposition
@@ -39,13 +39,13 @@ import kotlinx.coroutines.Dispatchers
  * NF5 B1's A12 kit (`x=b1`, the host's `bench=b1`; docs/nf5-b1/README.md, "A12 shells run"). Bench
  * code only. The app as shipped, plus a stack that composes a loading shell (B1Shells.kt) or the
  * detail HIDDEN in its own sub-composition (the spike's EntryComposition, compiled in from
- * keliver-compose-gatea-composeui/src/b1Guest), started by the host through [ThreewayB1]: in one go
+ * keliver-compose-bench/src/b1Guest), started by the host through [ThreewayB1]: in one go
  * (`now`), or as a pausable composition the host resumes one slice per call (`start`, `slice`). Each
  * call is synchronous on the Zipline thread, so the host times it with its own clock.
  */
 
 /**
- * The kit's stack: the shown screens as plain entries of gate A's retained container, and, while
+ * The kit's stack: the shown screens as plain entries of core's retained container, and, while
  * [target] is set, one hidden entry FIRST (the container shows its last entry, so the list stays on
  * screen and the hidden entry is never laid out).
  */

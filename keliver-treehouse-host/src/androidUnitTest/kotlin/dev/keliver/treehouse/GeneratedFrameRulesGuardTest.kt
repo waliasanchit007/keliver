@@ -20,13 +20,13 @@ package dev.keliver.treehouse
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEmpty
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Generated
+import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Generated
 import kotlin.test.Test
 
 /**
  * The generated `<Schema>FrameRules` object and [RecordingRules] carry the same lists, by name and by
- * value (review of A1f, L1): a list the generator adds that [RecordingRules] and [gateaRecordingRules]
- * do not take fails here, with no naming of each list.
+ * value (review of A1f, L1): a list the generator adds that [RecordingRules] and [productRecordingRules]
+ * do not take fails here, with no naming of each list. The object is the root's (the product groups' union).
  */
 class GeneratedFrameRulesGuardTest {
   private fun getters(type: Class<*>): Map<String, java.lang.reflect.Method> = type.declaredMethods
@@ -39,7 +39,7 @@ class GeneratedFrameRulesGuardTest {
     assertThat(generated.keys).isNotEmpty()
     assertThat(recording.keys).isEqualTo(generated.keys)
 
-    val rules = gateaRecordingRules()
+    val rules = productRecordingRules()
     for ((name, getter) in generated) {
       assertThat(recording.getValue(name).invoke(rules)).isEqualTo(getter.invoke(Generated))
     }
