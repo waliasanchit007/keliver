@@ -6,7 +6,7 @@ Foundation layout, text and input, Material 3 widgets, lazy lists and pagers, an
 
 **Depend on:** `dev.keliver:keliver-compose-core-compose`. Always present.
 
-Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 94). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
+Widgets: 101 (overloads: 125). Modifiers: 77 (overloads: 100). Write them exactly as in Compose; the parameter order and names are Compose's. A parameter shown as `unsupported` must be left out; an event is shown as its callback type, `onValueChange: (String) -> Unit` (a nullable one `onCheckedChange: ((Boolean) -> Unit)?`): the guest receives each call with those arguments, and an argument Compose names is shown with its name;`() -> …` is a lambda the host evaluates every frame; a slot shown `(optional)` may be omitted. The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.
 
 ## Widgets
 
@@ -194,6 +194,8 @@ Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 94). Write them exactly
 - `Modifier.align(alignment: Alignment)` (in `BoxScope`) — Pull the content element to a specific Alignment within the Box.
 - `Modifier.align(alignment: Horizontal)` (in `ColumnScope`) — Align the element horizontally within the Column.
 - `Modifier.align(alignment: Vertical)` (in `RowScope`) — Align the element vertically within the Row.
+- `Modifier.alignBy(alignmentLine: HorizontalAlignmentLine)` (in `RowScope`) — Position the element vertically such that its alignmentLine aligns with sibling elements also configured to `alignBy`.
+- `Modifier.alignByBaseline()` (in `RowScope`) — Position the element vertically such that its first baseline aligns with sibling elements also configured to `alignByBaseline` or `alignBy`.
 - `Modifier.aspectRatio(ratio: Float, matchHeightConstraintsFirst: Boolean = false)` — Attempts to size the content to match a specified aspect ratio by trying to match one of the incoming constraints in the following order: Constraints.maxWidth, Constrain…
 - `Modifier.captionBarPadding()` — Adds padding to accommodate the caption barWindowInsets.Companion.captionBar insets.
 - `Modifier.consumeWindowInsets(insets: WindowInsets)` — Consume insets that haven't been consumed yet by other insets Modifiers similar to windowInsetsPadding without adding any padding.
@@ -216,6 +218,10 @@ Widgets: 101 (overloads: 125). Modifiers: 73 (overloads: 94). Write them exactly
 - `Modifier.padding(horizontal: Dp = 0.dp, vertical: Dp = 0.dp)` — Apply horizontal dp space along the left and right edges of the content, and vertical dp space along the top and bottom edges.
 - `Modifier.padding(paddingValues: PaddingValues)` — Apply PaddingValues to the component as additional space along each edge of the content's left, top, right and bottom.
 - `Modifier.padding(start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp)` — Apply additional space along each edge of the content in Dp: start, top, end and bottom.
+- `Modifier.paddingFrom(alignmentLine: AlignmentLine, before: Dp = Dp.Unspecified, after: Dp = Dp.Unspecified)` — A Modifier that can add padding to position the content according to specified distances from its bounds to an alignment lineAlignmentLine.
+- `Modifier.paddingFrom(alignmentLine: AlignmentLine, before: TextUnit = TextUnit.Unspecified, after: TextUnit = TextUnit.Unspecified)` — A Modifier that can add padding to position the content according to specified distances from its bounds to an alignment lineAlignmentLine.
+- `Modifier.paddingFromBaseline(top: Dp = Dp.Unspecified, bottom: Dp = Dp.Unspecified)` — A Modifier that positions the content in a layout such that the distance from the top of the layout to the baseline of the first line of text in the contentFirstBaseline…
+- `Modifier.paddingFromBaseline(top: TextUnit = TextUnit.Unspecified, bottom: TextUnit = TextUnit.Unspecified)` — A Modifier that positions the content in a layout such that the distance from the top of the layout to the baseline of the first line of text in the contentFirstBaseline…
 - `Modifier.requiredHeight(height: Dp)` — Declare the height of the content to be exactly heightdp.
 - `Modifier.requiredHeight(intrinsicSize: IntrinsicSize)` — Declare the height of the content to be exactly the same as the min or max intrinsic height of the content.
 - `Modifier.requiredHeightIn(min: Dp = Dp.Unspecified, max: Dp = Dp.Unspecified)` — Constrain the height of the content to be between mindp and maxdp.
@@ -415,6 +421,7 @@ These names exist in the guest so that using one fails to compile with a message
 - `BackHandler`: use dev.keliver.compose.BackHandler, which the host routes. androidx.activity's runs on the Android back dispatcher.
 - `Divider`: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.
 - `Font`: Font(R.font...) reads Android resources, and a guest has none. Use the theme's typography, or a font the host registers.
+- `HorizontalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. Use FirstBaseline or LastBaseline, or an app component.
 - `Layout`, `SubcomposeLayout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - `Layout`: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - other overloads of `CircularProgressIndicator`, other overloads of `LinearProgressIndicator`: this overload is not generated (Material 3 deprecates it). Use the one with gapSize: `LinearProgressIndicator(progress = { … })` or `CircularProgressIndicator(progress = { … })`, whose lambda the host evaluates each frame (MS4-51b), or the indeterminate LinearProgressIndicator() or CircularProgressIndicator().
@@ -426,12 +433,15 @@ These names exist in the guest so that using one fails to compile with a message
 - `IntrinsicMeasurable`, `LayoutModifier`, `Measurable`, `MeasurePolicy`, `MeasureScope`, `ParentDataModifier`, `Placeable`, `SubcomposeMeasureScope`: custom layouts measure and place per frame on the host and can never run in the guest. Use Row, Column or Box with weight and align, FlowRow, or an app component.
 - `AwaitPointerEventScope`, `PointerEvent`, `PointerInputChange`, `PointerInputEventHandler`, `PointerInputScope`: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.
 - other overloads of `RangeSlider`, other overloads of `Slider`: not generated, by design (K7): this Slider or RangeSlider takes a SliderState or RangeSliderState, or a thumb/track slot that is handed one, and Compose reads it every drag frame, which a guest cannot answer. Use Slider(value, onValueChange, valueRange, steps, ...) or RangeSlider(value, onValueChange, valueRange, steps, ...) with the default thumb and track.
+- `VerticalAlignmentLine`: Compose has no vertical alignment line of its own, and one of yours is measured on the host. In a Column use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.
+- `VerticalAlignmentLine`: an alignment line of your own is measured on the host, by a layout of your own. In a Column use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.
 - `Density`, `ViewConfiguration`, `WindowInfo`: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.
+- other overloads of `alignBy`: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline); in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.
 - `colorResource`: colorResource reads Android resources, and a guest has none. Use a Color in the guest, or a MaterialTheme colour.
 - `awaitEachGesture`, `awaitFirstDown`, `detect*Gesture`, `detect*Gestures`: gesture detectors read raw pointer events on the host. Use Modifier.clickable, draggable, anchoredDraggable or transformable (MS4-47).
 - `dimensionResource`: dimensionResource reads Android resources, and a guest has none. Use a Dp in the guest.
 - `findRootCoordinates`, `positionOnScreen`: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.
-- `layout`, `layoutId`: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.
+- `layout`, `layoutId`: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, paddingFromBaseline, size or offset, Row/Column/Box with weight and align, or an app component.
 - `painterResource`: Compose resources are packaged with the app, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
 - `painterResource`: painterResource reads Android resources, and a guest has none. Use AsyncImage, an icon from the icon group, or an image the host registers.
 - `pluralStringResource`: pluralStringResource reads Android resources, and a guest has none. Keep strings in the guest's Kotlin, or register them on the host.

@@ -42,6 +42,8 @@ import androidx.compose.foundation.layout.mandatorySystemGesturesPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFrom
+import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.requiredSize
@@ -157,6 +159,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.composeui.asBaselineDistance
 import dev.keliver.compose.core.composeui.asLineHeight
 import dev.keliver.compose.core.composeui.harmlessModifier
 import dev.keliver.compose.core.composeui.keptWithin
@@ -236,6 +239,10 @@ import dev.keliver.compose.core.modifier.GenPadding1
 import dev.keliver.compose.core.modifier.GenPadding2
 import dev.keliver.compose.core.modifier.GenPadding3
 import dev.keliver.compose.core.modifier.GenPadding4
+import dev.keliver.compose.core.modifier.GenPaddingFrom1
+import dev.keliver.compose.core.modifier.GenPaddingFrom2
+import dev.keliver.compose.core.modifier.GenPaddingFromBaseline1
+import dev.keliver.compose.core.modifier.GenPaddingFromBaseline2
 import dev.keliver.compose.core.modifier.GenRequiredHeight1
 import dev.keliver.compose.core.modifier.GenRequiredHeight2
 import dev.keliver.compose.core.modifier.GenRequiredHeightIn1
@@ -247,6 +254,8 @@ import dev.keliver.compose.core.modifier.GenRequiredWidth2
 import dev.keliver.compose.core.modifier.GenRequiredWidthIn1
 import dev.keliver.compose.core.modifier.GenRotate1
 import dev.keliver.compose.core.modifier.GenRowScopeAlign1
+import dev.keliver.compose.core.modifier.GenRowScopeAlignBy1
+import dev.keliver.compose.core.modifier.GenRowScopeAlignByBaseline1
 import dev.keliver.compose.core.modifier.GenRowScopeWeight1
 import dev.keliver.compose.core.modifier.GenSafeContentPadding1
 import dev.keliver.compose.core.modifier.GenSafeDrawingPadding1
@@ -6401,6 +6410,10 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenWaterfallPadding1(value: @Composable (Modifier) -> Unit, modifier: GenWaterfallPadding1) {}
   override fun GenSystemGesturesPadding1(value: @Composable (Modifier) -> Unit, modifier: GenSystemGesturesPadding1) {}
   override fun GenMandatorySystemGesturesPadding1(value: @Composable (Modifier) -> Unit, modifier: GenMandatorySystemGesturesPadding1) {}
+  override fun GenPaddingFromBaseline1(value: @Composable (Modifier) -> Unit, modifier: GenPaddingFromBaseline1) {}
+  override fun GenPaddingFromBaseline2(value: @Composable (Modifier) -> Unit, modifier: GenPaddingFromBaseline2) {}
+  override fun GenPaddingFrom1(value: @Composable (Modifier) -> Unit, modifier: GenPaddingFrom1) {}
+  override fun GenPaddingFrom2(value: @Composable (Modifier) -> Unit, modifier: GenPaddingFrom2) {}
   override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}
   override fun ExtraPress(value: @Composable (Modifier) -> Unit, modifier: ExtraPress) {}
   override fun ExtraDrawBehind(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawBehind) {}
@@ -6528,6 +6541,10 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenWaterfallPadding1 -> harmlessModifier(m, "waterfallPadding") { m.waterfallPadding() }
         is GenSystemGesturesPadding1 -> harmlessModifier(m, "systemGesturesPadding") { m.systemGesturesPadding() }
         is GenMandatorySystemGesturesPadding1 -> harmlessModifier(m, "mandatorySystemGesturesPadding") { m.mandatorySystemGesturesPadding() }
+        is GenPaddingFromBaseline1 -> run { val top = e.top.toCompose().asBaselineDistance(); val bottom = e.bottom.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
+        is GenPaddingFromBaseline2 -> run { val top = e.top.toCompose().asBaselineDistance(); val bottom = e.bottom.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFromBaseline") { m.paddingFromBaseline(top = top, bottom = bottom) } }
+        is GenPaddingFrom1 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
+        is GenPaddingFrom2 -> run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.AlignmentLine>() ?: return@run m; val before = e.before.toCompose().asBaselineDistance(); val after = e.after.toCompose().asBaselineDistance(); harmlessModifier(m, "paddingFrom") { m.paddingFrom(alignmentLine = alignmentLine, before = before, after = after) } }
         is GenCarouselItemScopeMaskClip1 -> run {
           val scope = nearestScope(null, androidx.compose.material3.carousel.CarouselItemScope::class) as? androidx.compose.material3.carousel.CarouselItemScope
           if (scope == null) { reportMissingModifierScope("CarouselItemScope.maskClip", "androidx.compose.material3.carousel.CarouselItemScope", null); m } else with(scope) { run { val shape = e.shape.toCompose(); harmlessModifier(m, "maskClip") { m.maskClip(shape = shape) } } }
@@ -6584,6 +6601,8 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
       e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
       e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { run { val fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeInSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeInSpec.isExplicitNull()) null else e.fadeInSpec.toCompose<kotlin.Float>(); val placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>? = if (e.placementSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold, ) else if (e.placementSpec.isExplicitNull()) null else e.placementSpec.toCompose<androidx.compose.ui.unit.IntOffset>(); val fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? = if (e.fadeOutSpecIsDefault) spring(stiffness = Spring.StiffnessMediumLow) else if (e.fadeOutSpec.isExplicitNull()) null else e.fadeOutSpec.toCompose<kotlin.Float>(); harmlessModifier(m, "animateItem") { m.animateItem(fadeInSpec = fadeInSpec, placementSpec = placementSpec, fadeOutSpec = fadeOutSpec) } } }
+      e is GenRowScopeAlignByBaseline1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { harmlessModifier(m, "alignByBaseline") { m.alignByBaseline() } }
+      e is GenRowScopeAlignBy1 && scope is androidx.compose.foundation.layout.RowScope -> with(scope) { run { val alignmentLine = e.alignmentLine.replayAs<androidx.compose.ui.layout.HorizontalAlignmentLine>() ?: return@run m; harmlessModifier(m, "alignBy") { m.alignBy(alignmentLine = alignmentLine) } } }
       else -> ScopedModifiers.apply(e, scope, m)
     }
   }

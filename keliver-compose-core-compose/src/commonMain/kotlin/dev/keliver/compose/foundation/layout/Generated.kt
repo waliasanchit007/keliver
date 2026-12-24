@@ -37,6 +37,10 @@ import dev.keliver.compose.core.compose.GenPadding1Impl
 import dev.keliver.compose.core.compose.GenPadding2Impl
 import dev.keliver.compose.core.compose.GenPadding3Impl
 import dev.keliver.compose.core.compose.GenPadding4Impl
+import dev.keliver.compose.core.compose.GenPaddingFrom1Impl
+import dev.keliver.compose.core.compose.GenPaddingFrom2Impl
+import dev.keliver.compose.core.compose.GenPaddingFromBaseline1Impl
+import dev.keliver.compose.core.compose.GenPaddingFromBaseline2Impl
 import dev.keliver.compose.core.compose.GenRequiredHeight1Impl
 import dev.keliver.compose.core.compose.GenRequiredHeight2Impl
 import dev.keliver.compose.core.compose.GenRequiredHeightIn1Impl
@@ -48,6 +52,8 @@ import dev.keliver.compose.core.compose.GenRequiredWidth2Impl
 import dev.keliver.compose.core.compose.GenRequiredWidthIn1Impl
 import dev.keliver.compose.core.compose.GenRow1
 import dev.keliver.compose.core.compose.GenRowScopeAlign1Impl
+import dev.keliver.compose.core.compose.GenRowScopeAlignBy1Impl
+import dev.keliver.compose.core.compose.GenRowScopeAlignByBaseline1Impl
 import dev.keliver.compose.core.compose.GenRowScopeWeight1Impl
 import dev.keliver.compose.core.compose.GenSafeContentPadding1Impl
 import dev.keliver.compose.core.compose.GenSafeDrawingPadding1Impl
@@ -73,6 +79,7 @@ import dev.keliver.compose.core.compose.GenWrapContentSize1Impl
 import dev.keliver.compose.core.compose.GenWrapContentWidth1Impl
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
 
 /** A layout composable with [content]. */
@@ -631,6 +638,40 @@ public fun dev.keliver.compose.ui.Modifier.mandatorySystemGesturesPadding(
 ): dev.keliver.compose.ui.Modifier {
   return then(GenMandatorySystemGesturesPadding1Impl)
 }
+/** A [Modifier] that positions the content in a layout such that the distance from the top of the layout to the [baseline of the first line of text in the content][FirstBaseline] is [top], and the distance from the [baseline of the last line of text in the content][LastBaseline] to the bottom of the layout is [bottom]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.paddingFromBaseline(
+  top: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  bottom: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenPaddingFromBaseline1Impl(top = top, bottom = bottom))
+}
+/** A [Modifier] that positions the content in a layout such that the distance from the top of the layout to the [baseline of the first line of text in the content][FirstBaseline] is [top], and the distance from the [baseline of the last line of text in the content][LastBaseline] to the bottom of the layout is [bottom]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.paddingFromBaseline(
+  top: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  bottom: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenPaddingFromBaseline2Impl(top = top, bottom = bottom))
+}
+/** A [Modifier] that can add padding to position the content according to specified distances from its bounds to an [alignment line][AlignmentLine]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.paddingFrom(
+  alignmentLine: dev.keliver.compose.ui.layout.AlignmentLine,
+  before: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  after: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenPaddingFrom1Impl(alignmentLine = dev.keliver.compose.internal.callRecordWire(alignmentLine), before = before, after = after))
+}
+/** A [Modifier] that can add padding to position the content according to specified distances from its bounds to an [alignment line][AlignmentLine]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.paddingFrom(
+  alignmentLine: dev.keliver.compose.ui.layout.AlignmentLine,
+  before: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+  after: dev.keliver.compose.ui.unit.TextUnit = TextUnit.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenPaddingFrom2Impl(alignmentLine = dev.keliver.compose.internal.callRecordWire(alignmentLine), before = before, after = after))
+}
 /** The guest's `androidx.compose.foundation.layout.BoxScope`. */
 @androidx.compose.runtime.Immutable
 @dev.keliver.compose.foundation.layout.LayoutScopeMarker
@@ -701,7 +742,7 @@ public interface ColumnScope {
     return then(GenColumnScopeAlign1Impl(alignment = alignment))
   }
   
-  @Deprecated("Keliver: `alignBy` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline); in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
   public fun dev.keliver.compose.ui.Modifier.alignBy(alignmentLine: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -757,13 +798,24 @@ public interface RowScope {
     return then(GenRowScopeAlign1Impl(alignment = alignment))
   }
   
-  @Deprecated("Keliver: `alignBy` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  /** Position the element vertically such that its first baseline aligns with sibling elements also configured to `alignByBaseline` or `alignBy`. */
+  @androidx.compose.runtime.Stable
+  public fun dev.keliver.compose.ui.Modifier.alignByBaseline(
+  ): dev.keliver.compose.ui.Modifier {
+    return then(GenRowScopeAlignByBaseline1Impl)
+  }
+  
+  /** Position the element vertically such that its [alignmentLine] aligns with sibling elements also configured to `alignBy`. */
+  @androidx.compose.runtime.Stable
+  public fun dev.keliver.compose.ui.Modifier.alignBy(
+    alignmentLine: dev.keliver.compose.ui.layout.HorizontalAlignmentLine,
+  ): dev.keliver.compose.ui.Modifier {
+    return then(GenRowScopeAlignBy1Impl(alignmentLine = dev.keliver.compose.internal.callRecordWire(alignmentLine)))
+  }
+  
+  @Deprecated("Keliver: alignBy with a block, or in a Column, needs a line of your own, which is read from the measured child while the host lays out. In a Row or FlowRow use alignByBaseline(), alignBy(FirstBaseline) or alignBy(LastBaseline); in a Column (Compose has no vertical line of its own) use align(Alignment.Start), CenterHorizontally or End; otherwise an app component.", level = DeprecationLevel.ERROR)
   @dev.keliver.compose.KeliverErrorStub
-  public fun dev.keliver.compose.ui.Modifier.alignBy(alignmentLine: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-  @Deprecated("Keliver: `alignByBaseline` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-  @dev.keliver.compose.KeliverErrorStub
-  public fun dev.keliver.compose.ui.Modifier.alignByBaseline(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+  public fun dev.keliver.compose.ui.Modifier.alignBy(alignmentLineBlock: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 }
 
@@ -867,14 +919,6 @@ public fun dev.keliver.compose.ui.Modifier.fitOutside(rulers: Any?): dev.keliver
 @Deprecated("Keliver: `onConsumedWindowInsetsChanged` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onConsumedWindowInsetsChanged(block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `paddingFrom` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.paddingFrom(alignmentLine: Any?, before: Any? = null, after: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `paddingFromBaseline` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.paddingFromBaseline(top: Any? = null, bottom: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `recalculateWindowInsets` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

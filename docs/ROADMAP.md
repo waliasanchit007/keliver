@@ -751,7 +751,7 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
 
 ## One guest class per Compose type: the recorded draw and layer scopes (added 2026-12-23; BEFORE the 0.5.0 freeze, in part)
 
-Design §45.5 and KNOWN_BUGS U77. `AnnotatedString` is one class and 15 call-record types have Compose's name; 176 Compose types still have two guest classes (`guest-type-duplicates.txt`).
+Design §45.5 and KNOWN_BUGS U77. `AnnotatedString` is one class and 17 call-record types have Compose's name; 173 Compose types still have two guest classes (`guest-type-duplicates.txt`).
 What a screen meets: the recorded `DrawScope`/`DrawTransform`/`GraphicsLayerScope`/`Path` members take the call records, and their extension functions are in `dev.keliver.calls.…`. In order: (1) remove values'
 placeholder `DrawScope`, give the scope interface its companion constants, write the scope types in the API package (`apiPackage`): 0.5 to 1 day, **before the freeze, DECIDED**; (2) mark the call-record classes
 that appear in no signature a screen can reach with an opt-in marker (NOT those in recorded-scope members, semantics properties or alias targets: a marked parameter type would make `drawCircle(Color.Red)` need an opt-in), with a test that

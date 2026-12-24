@@ -512,6 +512,8 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.ui.graphics.PointMode" to "androidx.compose.ui.graphics.PointMode",
     "dev.keliver.compose.ui.graphics.TransformOrigin" to "androidx.compose.ui.graphics.TransformOrigin",
     "dev.keliver.compose.ui.graphics.VertexMode" to "androidx.compose.ui.graphics.VertexMode",
+    "dev.keliver.compose.ui.layout.AlignmentLine" to "androidx.compose.ui.layout.AlignmentLine",
+    "dev.keliver.compose.ui.layout.HorizontalAlignmentLine" to "androidx.compose.ui.layout.HorizontalAlignmentLine",
     "dev.keliver.compose.ui.semantics.CollectionInfo" to "androidx.compose.ui.semantics.CollectionInfo",
     "dev.keliver.compose.ui.semantics.CollectionItemInfo" to "androidx.compose.ui.semantics.CollectionItemInfo",
     "dev.keliver.compose.ui.semantics.InputTextSuggestionState" to "androidx.compose.ui.semantics.InputTextSuggestionState",
@@ -524,9 +526,11 @@ internal object GeneratedComposeValueTable {
     "dev.keliver.compose.ui.text.input.KeyboardType" to "androidx.compose.ui.text.input.KeyboardType",
     "dev.keliver.compose.ui.text.input.PasswordVisualTransformation" to "androidx.compose.ui.text.input.PasswordVisualTransformation",
     "dev.keliver.compose.ui.text.input.TextFieldValue" to "androidx.compose.ui.text.input.TextFieldValue",
+  )
+  private fun aliases20(): Map<String, String> = mapOf(
     "dev.keliver.compose.ui.text.input.VisualTransformation" to "androidx.compose.ui.text.input.VisualTransformation",
   )
-  private val typeAliases: Map<String, String> = listOf(aliases0(), aliases1(), aliases2(), aliases3(), aliases4(), aliases5(), aliases6(), aliases7(), aliases8(), aliases9(), aliases10(), aliases11(), aliases12(), aliases13(), aliases14(), aliases15(), aliases16(), aliases17(), aliases18(), aliases19()).flatMap { it.entries }.associate { it.key to it.value }
+  private val typeAliases: Map<String, String> = listOf(aliases0(), aliases1(), aliases2(), aliases3(), aliases4(), aliases5(), aliases6(), aliases7(), aliases8(), aliases9(), aliases10(), aliases11(), aliases12(), aliases13(), aliases14(), aliases15(), aliases16(), aliases17(), aliases18(), aliases19(), aliases20()).flatMap { it.entries }.associate { it.key to it.value }
 
   private fun producers0(): List<Producer> = listOf(
     Producer(1, "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)", "ctor", "androidx.compose.animation.ContentTransform", "ContentTransform", "androidx.compose.animation.ContentTransform", setOf("androidx.compose.animation.ContentTransform"), listOf(Parameter("targetContentEnter", "androidx.compose.animation.EnterTransition", false, false), Parameter("initialContentExit", "androidx.compose.animation.ExitTransition", false, false), Parameter("targetContentZIndex", "kotlin.Float", true, false), Parameter("sizeTransform", "androidx.compose.animation.SizeTransform?", true, false))),
