@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-/** NF5 A1: the frame-rule emitter (FrameRules.kt) on synthetic declarations and on `gatea`. */
+/** NF5 A1: the frame-rule emitter (FrameRules.kt) on synthetic declarations and on the frozen fixture config. */
 class FrameRuleEmitterTest {
   private val unit = TypeRef("kotlin.Unit")
   private val onClick = TypeRef("kotlin.Function0", args = listOf(unit))
@@ -184,7 +184,7 @@ class FrameRuleEmitterTest {
     val message = runCatching { FrameRuleEmitter(config, plans).checkExceptions() }.exceptionOrNull()?.message.orEmpty()
     assertTrue("g.json frameRules: this exception matches no generated parameter: *#nope" in message, message)
     // One that matches passes. Each generation runs this check over the whole group, so
-    // checkComposeApi fails on a stale exception in gatea.json.
+    // checkComposeApi fails on a stale exception in a group's config.
     FrameRuleEmitter(config(rules(FrameRuleException(label.spec, "text", "StyleToken", false, "x"))), plans).checkExceptions()
   }
 
@@ -199,8 +199,8 @@ class FrameRuleEmitterTest {
   @Test fun everyGeneratedGroupHasFrameRules() {
     // MS4_PLAN 2.2: A1 classified the prototype's group; MS4-36 carries the rules to the product's groups.
     // icons-core has no schema (an icon resolver, not a widget group: loadConfig does not read it), so it has none.
-    for (group in listOf("gatea", "core", "coil", "material3-pickers", "material3-overlays")) {
-      assertNotNull(loadConfig(File("$group.json")).frameRules, "$group.json has frameRules")
+    for (group in listOf("rich", "core", "coil", "material3-pickers", "material3-overlays")) {
+      assertNotNull(loadConfig(configFile("$group.json")).frameRules, "$group.json has frameRules")
     }
     assertFalse("frameRules" in File("icons-core.json").readText())
   }
@@ -384,14 +384,23 @@ class FrameRuleEmitterTest {
     }
   }
 
-  @Test fun everyGeneratedMemberOfThePrototypeIsReplayableExceptWhatTheConfigTakesOff() {
-    // The checked-in schema (its staleness guard is checkComposeApi): every generated member is
-    // replayable, so a gatea screen built from them can be recorded, except the declarations the
-    // config takes off (a dialog, a sheet, ...): a correct exclusion must not fail this test.
-    val schema = File("../keliver-compose-gatea-schema/src/main/kotlin/dev/keliver/compose/gatea/Generated.kt").readText()
+  /** The frozen fixture's schema as the emitter writes it now (MS4-40 S4: the checked-in prototype schema is no longer read). */
+  private fun richSchema(): String {
+    val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+    val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+    val lock = lockJson.decodeFromString(Lock.serializer(), fixture("rich.lock.json").readText())
+    return generate(loadConfig(fixture("rich.json")), lock, classpath.split(File.pathSeparator).map(::File), sources.split(File.pathSeparator).map(::File))
+      .schema.values.single()
+  }
+
+  @Test fun everyGeneratedMemberOfTheFixtureIsReplayableExceptWhatTheConfigTakesOff() {
+    // The fixture's schema: every generated member is replayable, so a screen built from them can be
+    // recorded, except the declarations the config takes off (a dialog, a sheet, ...): a correct
+    // exclusion must not fail this test.
+    val schema = richSchema()
     val members = Regex("""^@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
     val replayable = Regex("""^@Replayable\n(@AtOrigin\n)?@(Widget|Modifier)\(""", RegexOption.MULTILINE).findAll(schema).count()
-    val takenOff = loadConfig(File("gatea.json")).frameRules!!.exceptions.filter { it.notReplayable }.map { it.spec }.toSet()
+    val takenOff = loadConfig(fixture("rich.json")).frameRules!!.exceptions.filter { it.notReplayable }.map { it.spec }.toSet()
     val generatedOff = members - replayable
     // Each spec the config takes off is one generated member (or none, before it is in the lock).
     assertTrue(generatedOff <= takenOff.size, "$generatedOff members are not @Replayable but the config takes off only ${takenOff.size}")
@@ -402,7 +411,7 @@ class FrameRuleEmitterTest {
   @Test fun theRenderersOwnReportsAreReportsAndAUsersEventIsNot() {
     // NF5 A5, precondition 4: a lazy list's viewport report is not input, so a screen with a list can
     // be recorded; a Compose event parameter (a click) is the user's and stays unannotated.
-    val schema = File("../keliver-compose-gatea-schema/src/main/kotlin/dev/keliver/compose/gatea/Generated.kt").readText()
+    val schema = richSchema()
     val reports = Regex("""^ {2}@Property\(\d+\) @Report val (\w+):""", RegexOption.MULTILINE).findAll(schema).map { it.groupValues[1] }.toList()
     assertEquals(listOf("contentViewport", "contentViewport"), reports, "the two lazy lists' viewports")
     assertTrue("import dev.keliver.schema.Report\n" in schema, schema)
@@ -411,11 +420,10 @@ class FrameRuleEmitterTest {
   }
 
   @Test fun everyRenderedImageModelGoesThroughTheReplayCacheOnlyHelper() {
-    // NF5 A5, precondition 1: in both groups that draw images (the checked-in renderers; staleness guard
+    // NF5 A5, precondition 1: in the group that draws images (the checked-in renderers; staleness guard
     // checkComposeApi), every AsyncImage model is frameReplayImage(...), which reads only the caches in
     // a replayed frame (FrameReplayImageTest runs it through Coil's own NetworkFetcher).
     for (path in listOf(
-      "../keliver-compose-gatea-composeui/src/commonMain/kotlin/dev/keliver/compose/gatea/composeui/Generated.kt",
       "../keliver-compose-coil-composeui/src/commonMain/kotlin/dev/keliver/compose/coil/composeui/Generated.kt",
     )) {
       val renderers = File(path).readText()

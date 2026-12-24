@@ -269,6 +269,10 @@ dependencies {
 tasks.matching { it.name == 'jvmTest' }.configureEach {
   inputs.files(rootProject.files('keliver-compose-generator/core.lock.json', 'keliver-compose-generator/root.lock.json'))
     .withPropertyName('productLocks').withPathSensitivity(PathSensitivity.RELATIVE)
+  // SameSourceFilesTest compares the iOS simulator app's sample data with the tests' (MS4-40 S3): declared, or a
+  // cached pass would hide an edit or a deletion of the app's file.
+  inputs.file(rootProject.file('keliver-compose-gatea-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gatea/sample/GateBSamples.kt'))
+    .withPropertyName('simulatorAppData').withPathSensitivity(PathSensitivity.RELATIVE)
   // ProductCorpusFrameGateTest (MS4-36) reads its expected list from the working directory.
   inputs.file('frame-gate.expected.txt').withPropertyName('frameGateExpected').withPathSensitivity(PathSensitivity.RELATIVE)
   // RetainedEmitterLockTest (NF5 B4a) pins the hand-written retained container emitter against the extras lock.

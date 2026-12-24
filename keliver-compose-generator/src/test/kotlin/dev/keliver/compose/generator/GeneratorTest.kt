@@ -87,7 +87,7 @@ class GeneratorTest {
 
   @Test fun editorMetadataHasWhatED0Reads() {
     // ED0 (docs/ED0_SPIKE.md): every parameter in Compose's order (modifier too), guest names, types and scopes.
-    val o = kotlinx.serialization.json.Json.parseToJsonElement(File("../keliver-compose-gatea-schema/gatea.editor.json").readText()).jsonObject
+    val o = kotlinx.serialization.json.Json.parseToJsonElement(File("../keliver-compose-core-schema/core.editor.json").readText()).jsonObject
     fun entries(k: String) = o.getValue(k).jsonArray.map { it.jsonObject }
     fun s(e: kotlinx.serialization.json.JsonObject, k: String) = e[k]?.jsonPrimitive?.content
     val text = entries("widgets").first { s(it, "name") == "Text" }
@@ -169,7 +169,7 @@ class GeneratorTest {
       factory(f2, listOf("containerColor"))
       factory(f1, emptyList())
     }.build()
-    val own = Lock("gatea", level = 3)
+    val own = Lock("rich", level = 3)
     val beside = LockBuilder(own, factoryOwner = owner)
     assertEquals(owner.factories.getValue(f1.key), beside.factory(f1, emptyList()))
     assertEquals(2, beside.factory(f1, emptyList()).tag, "the owner's tag, not the next free one of this group")
@@ -186,7 +186,7 @@ class GeneratorTest {
 
   @Test fun eachGroupsFilesNameItsOwnConfig() {
     assertTrue("keliver-compose-generator/core.json" in header("core"))
-    assertTrue("keliver-compose-generator/gatea.json" in header("gatea"))
+    assertTrue("keliver-compose-generator/coil.json" in header("coil"))
     // keliver-compose-values is written by core, the group that owns its factory tags.
     val values = File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt").readText()
     assertTrue(values.startsWith(header("core")), values.lineSequence().take(2).joinToString("\n"))
@@ -235,7 +235,7 @@ class GeneratorTest {
     fun hidden(config: Config) = config.declarations.filter { api.find(it).also(src::complete).isHidden }
     assertEquals(emptyList(), hidden(loadConfig(File("core.json"))) + hidden(loadConfig(File("coil.json"))))
     // The prototype keeps Gate A's two.
-    assertEquals(2, hidden(loadConfig(File("gatea.json"))).size)
+    assertEquals(2, hidden(loadConfig(fixture("rich.json"))).size)
   }
 
   @Test fun theSourceReaderReadsParameterKdocAndOptIns() {
@@ -576,7 +576,7 @@ class GeneratorTest {
     assertTrue(LockBuilder(animated).apply { modifier(alphaDecl) }.build().modifiers.values.single().animated)
     assertTrue(checkAppendOnly(animated, plain).isNotEmpty())
     // The checked-in lock marks the configured entries.
-    val lock = lockJson.decodeFromString(Lock.serializer(), File("gatea.lock.json").readText())
+    val lock = lockJson.decodeFromString(Lock.serializer(), fixture("rich.lock.json").readText())
     assertTrue(lock.modifiers.filterKeys { it.startsWith("androidx.compose.ui.draw/alpha(") }.values.single().animated)
     assertFalse(lock.modifiers.filterKeys { it.startsWith("androidx.compose.ui.draw/clip(") }.values.single().animated)
   }
@@ -612,7 +612,7 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val config = loadConfig(File("gatea.json"))
+    val config = loadConfig(fixture("rich.json"))
     fun hostOf(name: String): String {
       val spec = config.declarations.single { it.startsWith("androidx.compose.foundation.lazy.$name(") }
       return Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
@@ -631,7 +631,7 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val config = loadConfig(File("gatea.json"))
+    val config = loadConfig(fixture("rich.json"))
     fun hostOf(spec: String, configured: Config = config): String =
       Emitter(configured, plan(configured, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
     val lazySpec = config.declarations.single { it.startsWith("androidx.compose.foundation.lazy.LazyColumn(") }
@@ -663,7 +663,7 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val config = loadConfig(File("gatea.json"))
+    val config = loadConfig(fixture("rich.json"))
     fun hostOf(spec: String): String =
       Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
     val textSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Text(") && "autoSize" in it }
@@ -702,10 +702,10 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val listedFile = File("gatea.json")
-    val unlisted = File.createTempFile("gatea-unlisted", ".json")
+    val listedFile = fixture("rich.json")
+    val unlisted = File.createTempFile("rich-unlisted", ".json")
     try {
-      assertTrue("\"notDrawnStrings\": [\"contentDescription\"]," in listedFile.readText(), "gatea.json lists contentDescription")
+      assertTrue("\"notDrawnStrings\": [\"contentDescription\"]," in listedFile.readText(), "rich.json lists contentDescription")
       unlisted.writeText(listedFile.readText().replace("\"notDrawnStrings\": [\"contentDescription\"],", ""))
       val config = loadConfig(unlisted)
       val iconSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Icon(") && "contentDescription" in it }
@@ -718,14 +718,14 @@ class GeneratorTest {
   }
 
   @Test fun aNotDrawnStringThatNamesNoStringParameterIsRefused() {
-    val listed = File("gatea.json").readText()
-    val bad = File.createTempFile("gatea-bad", ".json")
+    val listed = fixture("rich.json").readText()
+    val bad = File.createTempFile("rich-bad", ".json")
     try {
       bad.writeText(listed.replace("\"notDrawnStrings\": [\"contentDescription\"],", "\"notDrawnStrings\": [\"noSuchString\"],"))
       val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
       val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
       val config = loadConfig(bad)
-      val lock = lockJson.decodeFromString(Lock.serializer(), File("gatea.lock.json").readText())
+      val lock = lockJson.decodeFromString(Lock.serializer(), fixture("rich.lock.json").readText())
       val failure = runCatching {
         generate(config, lock, classpath.split(File.pathSeparator).map(::File), sources.split(File.pathSeparator).map(::File))
       }.exceptionOrNull()
@@ -742,7 +742,7 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val config = loadConfig(File("gatea.json"))
+    val config = loadConfig(fixture("rich.json"))
     val spec = config.declarations.first { it.startsWith("androidx.compose.foundation.lazy.LazyColumn(") }
     val lazy = Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
     assertTrue("  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)\n" in lazy, lazy)
@@ -757,7 +757,7 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val config = loadConfig(File("gatea.json"))
+    val config = loadConfig(fixture("rich.json"))
     fun hostOf(prefix: String): String {
       val spec = config.declarations.first { it.startsWith(prefix) }
       return Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
@@ -807,8 +807,8 @@ class GeneratorTest {
     // is the exception: it was a plain field before NF1, called from an effect, never composed.
     val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
-    val config = loadConfig(File("gatea.json"))
-    val lock = lockJson.decodeFromString(Lock.serializer(), File("gatea.lock.json").readText())
+    val config = loadConfig(fixture("rich.json"))
+    val lock = lockJson.decodeFromString(Lock.serializer(), fixture("rich.lock.json").readText())
     val host = generate(config, lock, classpath.split(File.pathSeparator).map(::File), sources.split(File.pathSeparator).map(::File))
       .host.values.single()
     val renderers = host.split("\ninternal class ").drop(1).filter { "override val value: @Composable (Modifier) -> Unit = { incoming ->" in it }
@@ -855,8 +855,8 @@ class GeneratorTest {
 
   @Test fun checkedInLockMatchesItsConfig() {
     // The lock lives beside the config; every configured declaration that is generated has an entry.
-    val lock = lockJson.decodeFromString(Lock.serializer(), File("gatea.lock.json").readText())
-    assertEquals("gatea", lock.group)
+    val lock = lockJson.decodeFromString(Lock.serializer(), fixture("rich.lock.json").readText())
+    assertEquals("rich", lock.group)
     assertTrue(lock.widgets.keys.any { it.startsWith("androidx.compose.material3/Text(") })
     assertTrue(lock.modifiers.values.all { it.since <= lock.level })
   }
@@ -864,8 +864,8 @@ class GeneratorTest {
   @Test fun theLockCarriesGateAsWithAppendsOnly() {
     // Gate A's lock (level 2, written from Compose Multiplatform 1.8.2), kept as it was merged. Every
     // regeneration since (the stack's Compose, then Gate B's wider set) may only append to it.
-    val gateA = lockJson.decodeFromString(Lock.serializer(), File("src/test/resources/gate-a.lock.json").readText())
-    val now = lockJson.decodeFromString(Lock.serializer(), File("gatea.lock.json").readText())
+    val gateA = lockJson.decodeFromString(Lock.serializer(), fixture("rich-early.lock.json").readText())
+    val now = lockJson.decodeFromString(Lock.serializer(), fixture("rich.lock.json").readText())
     assertEquals(2, gateA.level)
     assertEquals(emptyList(), checkAppendOnly(gateA, now))
     for ((key, entry) in gateA.widgets + gateA.modifiers) {

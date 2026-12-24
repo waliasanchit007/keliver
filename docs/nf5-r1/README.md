@@ -8,6 +8,12 @@ holds the phone session's scripts and queries, laid out as R0's ([`../nf5-r0/`](
 step below was run end to end on an emulator on 2026-11-26 ("Dry runs", at the end). Nothing here
 has been run on a phone.
 
+**Retired (MS4-40 S3, 2026-12-23).** The arm (`r1prep`, with `reveal`, `idlemeasure` and `listenonly`; `RevealStack.kt`,
+`R1Reveal.kt`, `RevealKeys.kt`) needed the prototype's host reveal policy, which the product container does not have
+(it has its own reveal, B4), so it is gone from `sample/`. Its measurements are recorded here, in
+[`a12-2026-11-28/`](a12-2026-11-28/); the scripts below no longer run against this checkout. To repeat them, check out a
+commit before this change.
+
 ## The arm
 
 Prototype and bench only: gate A's container (`keliver-compose-gatea-composeui`, `Retained.kt`)

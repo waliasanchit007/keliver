@@ -25,7 +25,7 @@ class A6KeysTest {
     )
 
   private fun fields(configuration: String = configuration(), session: String = "h:abc", release: String = "1/aa/bb", route: String = "list") =
-    A6Keys.fields(release, "engine", "1", "gatea", route, configuration, "default", session, "android:1:2")
+    A6Keys.fields(release, "engine", "1", "core", route, configuration, "default", session, "android:1:2")
 
   @Test fun configurationRoundsSizeAndFontScale() {
     assertEquals(
