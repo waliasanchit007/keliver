@@ -479,11 +479,12 @@ public class SnackbarHostState(public val remote: RemoteObject) {
   @Deprecated("Keliver: `SnackbarHostState.currentSnackbarData` (SnackbarData?) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
   public val currentSnackbarData: Nothing get() = error("not remote")
 
-  /** `showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)` on the host's state; returns when the host's call returns. Left to Compose's defaults: duration. */
-  public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false): dev.keliver.compose.material3.SnackbarResult = (remote.call(1, kotlinx.serialization.json.buildJsonObject {
+  /** `showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)` on the host's state; returns when the host's call returns. */
+  public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false, duration: dev.keliver.compose.material3.SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite): dev.keliver.compose.material3.SnackbarResult = (remote.call(1, kotlinx.serialization.json.buildJsonObject {
       put("message", kotlinx.serialization.json.JsonPrimitive(message))
       put("actionLabel", if (actionLabel == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(actionLabel))
       put("withDismissAction", kotlinx.serialization.json.JsonPrimitive(withDismissAction))
+      put("duration", kotlinx.serialization.json.JsonPrimitive(duration.name))
     }))?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SnackbarResult.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SnackbarResult.entries.first()
 
   @Deprecated("Keliver: `SnackbarHostState.showSnackbar` takes an argument type (`visuals`: SnackbarVisuals), which does not cross to the guest.", level = DeprecationLevel.ERROR)
@@ -600,6 +601,13 @@ public enum class SwipeToDismissBoxValue {
 public enum class DrawerValue {
   Closed,
   Open,
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.SnackbarDuration`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class SnackbarDuration {
+  Short,
+  Long,
+  Indefinite,
 }
 
 /** The guest's copy of the host's `androidx.compose.material3.SnackbarResult`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */

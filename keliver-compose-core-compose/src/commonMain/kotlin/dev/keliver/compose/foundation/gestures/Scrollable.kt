@@ -22,6 +22,7 @@ import dev.keliver.compose.core.compose.ExtraScrollableImpl
 import dev.keliver.compose.foundation.OverscrollEffect
 import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.interaction.MutableInteractionSource
+import dev.keliver.compose.internal.interactionReport
 import dev.keliver.compose.ui.Modifier
 
 /*
@@ -61,7 +62,8 @@ public fun ScrollableState(consumeScrollDelta: (Float) -> Float): Nothing = thro
 // cannot read `value`: the host does not report it), so give it to the one widget whose gesture and layout are the scroll.
 /**
  * Compose's `Modifier.scrollable(state, orientation, enabled, reverseDirection, flingBehavior, interactionSource)` over a
- * [ScrollState]. [flingBehavior] and [interactionSource] are not sent (the host's defaults apply).
+ * [ScrollState]. [flingBehavior] is not sent (the host's default applies); [interactionSource] is told the host's drag
+ * (`collectIsDraggedAsState`, design §46b).
  */
 public fun Modifier.scrollable(
   state: ScrollState,
@@ -70,7 +72,7 @@ public fun Modifier.scrollable(
   reverseDirection: Boolean = false,
   flingBehavior: FlingBehavior? = null,
   interactionSource: MutableInteractionSource? = null,
-): Modifier = then(scrollableElement(state, orientation, enabled, reverseDirection))
+): Modifier = then(interactionReport(interactionSource)).then(scrollableElement(state, orientation, enabled, reverseDirection))
 
 /** As above, with Compose's `overscrollEffect` and `bringIntoViewSpec` (neither has a guest value: only null is possible). */
 public fun Modifier.scrollable(
@@ -82,7 +84,7 @@ public fun Modifier.scrollable(
   flingBehavior: FlingBehavior? = null,
   interactionSource: MutableInteractionSource? = null,
   bringIntoViewSpec: Any? = null,
-): Modifier = then(scrollableElement(state, orientation, enabled, reverseDirection))
+): Modifier = then(interactionReport(interactionSource)).then(scrollableElement(state, orientation, enabled, reverseDirection))
 
 private fun scrollableElement(state: ScrollState, orientation: Orientation, enabled: Boolean, reverseDirection: Boolean): Modifier =
   ExtraScrollableImpl(state = state.wire, orientation = orientation.ordinal, enabled = enabled, reverseDirection = reverseDirection)
