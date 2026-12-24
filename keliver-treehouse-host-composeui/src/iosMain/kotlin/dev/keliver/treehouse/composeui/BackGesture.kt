@@ -125,7 +125,9 @@ internal class BackGesture private constructor(viewController: UIViewController)
 
   private fun UINavigationController.contentPop(): Any? = if (content != null) valueForKey(CONTENT_POP) else null
 
-  private inner class Delegate : NSObject(), UIGestureRecognizerDelegateProtocol {
+  private inner class Delegate :
+    NSObject(),
+    UIGestureRecognizerDelegateProtocol {
     @ObjCSignatureOverride
     override fun gestureRecognizer(
       gestureRecognizer: UIGestureRecognizer,
