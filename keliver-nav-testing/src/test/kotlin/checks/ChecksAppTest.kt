@@ -175,9 +175,27 @@ class ChecksAppTest {
     type("A draft", "x")
     back()
     assertShows("Discard?")
+    assertShows("Close: look")
     click("Discard")
     assertEquals(1, closes)
     assertEquals<Route>(Route.Close, nav.current)
+    assertShowsNo("Close: PASS")
+    assertShowsNo("Close: FAIL")
+  }
+
+  /** The fake's close does nothing, as a host that lost it: the screen is still here, and says so. */
+  @Test fun aScreenThatDoesNotCloseFails() = guest {
+    click("Close")
+    click("Close")
+    click("Discard")
+    runFor(5, 500)
+    assertShows("Close: FAIL. Discard asked")
+  }
+
+  @Test fun aScreenWithoutARouteFails() = guest(canClose = false) {
+    click("Close")
+    assertShows("Close: FAIL. Opened without a route")
+    assertShowsNo("Close: PASS")
   }
 
   @Test fun sheetsDialogsAndTheTabsOwnBack() = guest {
@@ -221,8 +239,8 @@ class ChecksAppTest {
     assertEquals(19, stats.dropped)
   }
 
-  private fun guest(test: ChecksGuest.() -> Unit) = runTest {
-    val guest = ChecksGuest(this)
+  private fun guest(canClose: Boolean = true, web: Web = FakeWeb(), test: ChecksGuest.() -> Unit) = runTest {
+    val guest = ChecksGuest(this, canClose, web)
     try {
       guest.test()
       assertEquals(emptyList<Throwable>(), guest.uncaught)
@@ -247,7 +265,7 @@ private class FakeWeb : Web {
   }
 }
 
-private class ChecksGuest(private val scope: TestScope) {
+private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: Web) {
   val stalls = mutableListOf<Long>()
   var closes = 0
   val uncaught = mutableListOf<Throwable>()
@@ -280,7 +298,7 @@ private class ChecksGuest(private val scope: TestScope) {
   lateinit var nav: KeliverNavController<Route>
 
   init {
-    val env = ChecksEnv(web = FakeWeb(), closeScreen = { closes++ }, stall = { stalls += it })
+    val env = ChecksEnv(web = web, closeScreen = if (canClose) ({ closes++ }) else null, stall = { stalls += it })
     composition.setContent {
       CompositionLocalProvider(
         LocalHostFeatures provides setOf(
@@ -334,6 +352,11 @@ private class ChecksGuest(private val scope: TestScope) {
   fun assertShows(text: String) {
     val all = nodes().flatMap { strings(it) }
     assertTrue(all.any { it.startsWith(text) }, "\"$text\" is not on screen: ${all.distinct()}")
+  }
+
+  fun assertShowsNo(text: String) {
+    val all = nodes().flatMap { strings(it) }
+    assertTrue(all.none { it.startsWith(text) }, "\"$text\" is on screen: ${all.distinct()}")
   }
 
   /** The nodes holding [label], the smallest subtree first: a button before the row or column around it. */

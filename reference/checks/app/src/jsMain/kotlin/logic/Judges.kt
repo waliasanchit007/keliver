@@ -3,6 +3,15 @@ package checks.logic
 /** What the app can say by itself about one row of the sheet. WAITING: not done yet, or only a person can tell. */
 enum class Verdict { WAITING, PASS, FAIL }
 
+/** How long after `closeScreen` a screen that is still composing is called a failure. */
+const val CLOSE_GRACE_MILLIS = 2_000L
+
+/**
+ * The Close check. A screen without a way to close itself, or one still here after it asked, FAILS. That the whole screen
+ * went away (and only once) the app cannot see: the person does, so it never says PASS.
+ */
+fun closeVerdict(canClose: Boolean, stillHere: Boolean): Verdict = if (!canClose || stillHere) Verdict.FAIL else Verdict.WAITING
+
 /** Typing step 1: type `hello`, send, type `you` at once. One `hello` sent, and the field reads `you`. */
 fun chatVerdict(sent: List<String>, field: String): Verdict = when {
   sent.isEmpty() -> Verdict.WAITING

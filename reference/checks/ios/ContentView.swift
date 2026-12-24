@@ -32,8 +32,13 @@ struct ComposeView: UIViewControllerRepresentable {
     let close: () -> Void
 
     func makeUIViewController(context: Context) -> UIViewController {
-        // The guest pads its own screens (safeDrawingPadding).
-        Keliver.shared.viewController(safeArea: false, onUnavailable: nil, route: nil, onClose: close)
+        // The guest pads its own screens (safeDrawingPadding). A route, so that the guest gets its screen's close
+        // (without one the host calls launch(), which has none).
+        Keliver.shared.viewController(
+            safeArea: false,
+            onUnavailable: nil,
+            route: KeliverRoute.companion.from(uri: "checks://app", allowedQueryKeys: []),
+            onClose: close)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

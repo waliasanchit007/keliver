@@ -38,7 +38,7 @@ private object HostWeb : Web {
 private class AppUi(private val screen: KeliverScreenHost? = null) : TreehouseUi {
   @Composable
   override fun Show() {
-    val env = remember { ChecksEnv(web = HostWeb, closeScreen = { screen?.closeScreen() }) }
+    val env = remember { ChecksEnv(web = HostWeb, closeScreen = screen?.let { { it.closeScreen() } }) }
     ChecksApp(env)
     LaunchedEffect(Unit) { KeliverTiming.mark("content") }
   }

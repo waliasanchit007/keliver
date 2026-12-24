@@ -9,6 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import checks.logic.BUNDLE_LABEL
+import checks.logic.CLOSE_GRACE_MILLIS
+import checks.logic.Verdict
+import checks.logic.closeVerdict
 import dev.keliver.compose.BackHandler
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
@@ -33,6 +36,7 @@ import dev.keliver.compose.ui.text.buildAnnotatedString
 import dev.keliver.compose.ui.text.withLink
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /** Publish v2, leave the app and come back: the label reads v2, and the focused field still takes text. */
 @Composable
@@ -126,11 +130,29 @@ fun CloseScreen() {
   var draft by rememberSaveable { mutableStateOf("") }
   var asking by remember { mutableStateOf(false) }
   var stays by remember { mutableIntStateOf(0) }
+  var asked by remember { mutableIntStateOf(0) }
+  var stillHere by remember { mutableStateOf(false) }
+  // A screen that closes takes this effect with it; one still here after a moment did not close.
+  LaunchedEffect(asked) {
+    if (asked > 0) {
+      delay(CLOSE_GRACE_MILLIS)
+      stillHere = true
+    }
+  }
   BackHandler(enabled = draft.isNotEmpty() && !asking) { asking = true }
   Screen("Close") {
     TextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("A draft") })
     Button(onClick = { asking = true }) { Text("Close") }
     Text("Chose Stay: $stays times")
+    val canClose = state.env.closeScreen != null
+    val failed = closeVerdict(canClose, stillHere) == Verdict.FAIL
+    Text(
+      when {
+        !canClose -> "Close: FAIL. Opened without a route, so this screen has no way to close itself."
+        failed -> "Close: FAIL. Discard asked the screen to close, and it is still here."
+        else -> "Close: look, after Discard the whole Keliver screen must close once (home on Android, the chooser on iPhone)."
+      },
+    )
   }
   if (asking) {
     AlertDialog(
@@ -141,7 +163,8 @@ fun CloseScreen() {
         TextButton(
           onClick = {
             asking = false
-            state.env.closeScreen()
+            state.env.closeScreen?.invoke()
+            asked++
           },
         ) { Text("Discard") }
       },

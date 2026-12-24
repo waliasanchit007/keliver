@@ -132,6 +132,14 @@ if [ "$ANDROID" = 1 ]; then
     bash "$REPO/reference/inventory/ci/w7/android-test-ca.sh" host-android/src/benchmark "$WORK/tls/ca.pem" > /dev/null
   )
   lm_add_repository "$APP/host-android/settings.gradle" || { echo "$LM_ERROR" >&2; exit 1; }
+  # A guest gets its screen's close only with a route (without one the host calls launch()), and the launcher's intent has
+  # none: the Close check needs it, so this app's screen is always opened with the route `app`.
+  ACTIVITY="$(find "$APP/host-android/src" -name MainActivity.kt | head -1)"
+  [ -n "$ACTIVITY" ] || { echo "no MainActivity.kt in the Android host" >&2; exit 1; }
+  sed -e 's|KeliverRoute.from(intent?.dataString, |KeliverRoute.from(intent?.dataString ?: "checks://app", |' \
+      -e 's|KeliverRoute.from(intent.dataString, |KeliverRoute.from(intent.dataString ?: "checks://app", |' \
+      "$ACTIVITY" > "$ACTIVITY.new" && mv "$ACTIVITY.new" "$ACTIVITY"
+  [ "$(grep -c '?: "checks://app"' "$ACTIVITY")" = 2 ] || { echo "could not give the Android host a route: $ACTIVITY" >&2; exit 1; }
   printf 'sdk.dir=%s\n' "$ANDROID_HOME" > "$APP/host-android/local.properties"
   ( cd "$APP" && ./gradlew --console=plain -q -p host-android assembleBenchmark -Pkeliver.updates=on-resume )
   APK="$(find "$APP/host-android/build/outputs/apk/benchmark" -name '*.apk' | head -1)"

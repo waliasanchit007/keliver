@@ -16,8 +16,11 @@ class WebResponse(val status: Int, val body: String, val headers: Map<String, St
 
 class ChecksEnv(
   val web: Web,
-  /** Closes the whole Keliver screen (on Android: the activity; on iOS: back to the chooser). */
-  val closeScreen: () -> Unit,
+  /**
+   * Closes the whole Keliver screen (on Android: the activity; on iOS: back to the chooser). Null when the screen was
+   * opened without a route: the host then gives the guest nothing to close itself with (the Close check says so).
+   */
+  val closeScreen: (() -> Unit)?,
   /** Blocks the guest for this long: the "Slow" switch. The test passes a fake that records instead. */
   val stall: (Long) -> Unit = ::busyWait,
 )
