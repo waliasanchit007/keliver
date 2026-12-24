@@ -59,6 +59,8 @@ class LlmsGroup(
   val icons: List<String>,
   /** The public declarations of the hand-written value mirrors (a `mirrors` group). */
   val mirrors: List<MirrorDecl> = emptyList(),
+  /** The modifiers and functions a screen calls that are written by hand, so the editor metadata has none of them (`Modifier.draggable`). */
+  val handWritten: List<HandWritten> = emptyList(),
 )
 
 /** One public top-level declaration of the value mirrors: `Color` in `dev.keliver.compose.ui.graphics`. */
@@ -78,6 +80,10 @@ class LlmsInput(
    * not 404 in an adopter's app that carries a copy of these files. Empty: the links stay relative.
    */
   val repoDocsBase: String = "",
+  /** An app of plain composable screens with navigation and data (compiled, like [workedScreen]); empty: the guide has none. */
+  val appExample: String = "",
+  /** The test of [appExample], the guide's "Test a screen" example. */
+  val appTestExample: String = "",
 )
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -121,6 +127,7 @@ fun loadLlmsInput(configFile: File): LlmsInput {
       config = configPath?.takeIf { it.isFile }?.let { json.parseToJsonElement(it.readText()).jsonObject },
       icons = iconsFile?.let { f -> json.parseToJsonElement(f.readText()).jsonObject.arr("icons").map { it.jsonPrimitive.content } } ?: emptyList(),
       mirrors = sourceRoots.flatMap { scanMirrors(it) } + defaultsRoots.flatMap { scanMirrors(it, defaultsOnly = true) },
+      handWritten = g.arr("handWrittenSources").flatMap { scanHandWritten(file(it.jsonPrimitive.content)) },
     )
   }
   val screenSource = file(o.getValue("workedScreen").jsonPrimitive.content).readText()
@@ -131,6 +138,8 @@ fun loadLlmsInput(configFile: File): LlmsInput {
     workedScreen = workedScreenRegion(screenSource),
     workedScreenValueImports = o.arr("workedScreenValueImports").map { it.jsonPrimitive.content }.toSet(),
     repoDocsBase = o.str("repoDocsBase").orEmpty().trimEnd('/'),
+    appExample = o.str("appExample")?.let { workedScreenRegion(file(it).readText()) }.orEmpty(),
+    appTestExample = o.str("appTestExample")?.let { workedScreenRegion(file(it).readText(), isTest = true) }.orEmpty(),
   )
 }
 
@@ -143,7 +152,7 @@ private val declaration = Regex(
  * The annotation that marks a declaration as the generated API's own (not for a screen). Only the marker itself counts:
  * `@OptIn(KeliverGeneratedApi::class)` on a public mirror (`IntOffset`, `PaddingValues`) uses the marker and stays listed.
  */
-private val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi|KeliverErrorStub|dev\\.keliver\\.compose\\.KeliverErrorStub)\\b")
+internal val internalMarker = Regex("@(?:RedwoodCodegenApi|KeliverGeneratedApi|KeliverErrorStub|dev\\.keliver\\.compose\\.KeliverErrorStub)\\b")
 
 /** Packages of the value mirrors that are wire plumbing, not something a screen writes. */
 private val plumbingPackages = setOf("wire", "remote", "perframe")
@@ -195,15 +204,15 @@ internal fun scanMirrors(root: File, defaultsOnly: Boolean = false): List<Mirror
 private const val REGION_START = "// region keliver-agent-guide-screen"
 private const val REGION_END = "// endregion"
 
-/** The text between the region markers, trimmed. */
-fun workedScreenRegion(source: String): String {
+/** The text between the region markers, trimmed. [isTest] keeps the `kotlin.test` imports. */
+fun workedScreenRegion(source: String, isTest: Boolean = false): String {
   val start = source.indexOf(REGION_START)
   require(start >= 0) { "the worked screen's file has no `$REGION_START` marker" }
   val from = source.indexOf('\n', start) + 1
   val end = source.indexOf(REGION_END, from)
   require(end >= 0) { "the worked screen's file has no `$REGION_END` marker after the start marker" }
   // The test's own imports sit in the same import block (ktlint keeps one sorted block) but are not the screen's.
-  return source.substring(from, end).lines().filter { !it.startsWith("import kotlin.test.") }.joinToString("\n").trim('\n')
+  return source.substring(from, end).lines().filter { isTest || !it.startsWith("import kotlin.test.") }.joinToString("\n").trim('\n')
 }
 
 /** What one `--llms` run found. */
@@ -477,13 +486,15 @@ private fun StringBuilder.widgetsBody(g: LlmsGroup, input: LlmsInput) {
   append("The value types (`Color`, `Dp`, `Arrangement`, `Alignment`, `TextStyle`, …) and their imports are on the *Value mirrors* page; `Modifier` has no import beyond `dev.keliver.compose.ui.Modifier`.\n\n")
   entriesSection("Widgets", widgets, modifier = false)
   entriesSection("Modifiers", modifiers, modifier = true)
+  handWrittenSection(g)
   factoriesSection(editor)
   unsupportedSection(g, catalogNames(input))
 }
 
-/** The simple name of every widget and modifier any group generates: a stub with one of these names is about other overloads. */
+/** The simple name of every widget and modifier any group has: a stub with one of these names is about other overloads. */
 private fun catalogNames(input: LlmsInput): Set<String> =
-  input.groups.flatMap { g -> g.editor?.let { it.objs("widgets") + it.objs("modifiers") }.orEmpty() }.map { it.getValue("name").jsonPrimitive.content }.toSet()
+  input.groups.flatMap { g -> g.editor?.let { it.objs("widgets") + it.objs("modifiers") }.orEmpty() }.map { it.getValue("name").jsonPrimitive.content }.toSet() +
+    input.groups.flatMap { g -> g.handWritten.map { it.name } }
 
 private fun StringBuilder.factoriesSection(editor: JsonObject) {
   val factories = editor.objs("factories")
@@ -654,24 +665,21 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("It compiles to a signed bundle that runs in a guest and is drawn natively on Android and iOS. ")
   append("The only differences from Compose on Android are what the guest cannot do (see each page's *Not supported* section: ")
   append("every such name exists and fails to compile with a message that says what to use instead).\n\n")
-  append("Structure a screen with the **Screen / Presenter / Bindings** shape (Style B), as the worked screen below does:\n\n")
-  append("- the **Bindings** are an interface: the properties the screen shows and the functions the user can trigger;\n")
-  append("- the **Presenter** is a `@Composable` function that owns the state (`remember`, `LaunchedEffect`) and returns the bindings;\n")
-  append("- the **Screen** is a `@Composable` function `(b: Bindings)` that only draws them; an event is a call on the bindings (`onClick = { b.tap() }` or `onValueChange = b::rename`), the form the portal's editor reads and writes back;\n")
-  append("- data (HTTP, storage, secrets) comes from the host as services, never from the guest itself. ")
-  append("For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](${repoDoc(input, "docs/SCREEN_ARCHITECTURE.md", "SCREEN_ARCHITECTURE.md")}); ")
-  append("its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.\n\n")
+  shapeSection()
+  append("More on that shape and on host services: sections 2 and 3 of [SCREEN_ARCHITECTURE.md](${repoDoc(input, "docs/SCREEN_ARCHITECTURE.md", "SCREEN_ARCHITECTURE.md")}); ")
+  append("its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the examples below and the catalog pages, not from there.\n\n")
   append("New to Keliver 0.5.0: [the notes for a new adopter](${repoDoc(input, ADOPTER_NOTES, ADOPTER_NOTES.removePrefix("docs/"))}) say what a first app needs and where Google's samples serve as examples.\n\n")
   append("### A second screen, your data, a screen you already have\n\n")
   append("- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. ")
   append("It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. ")
   append("On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host has none, so give a pushed screen a back button.\n")
-  append("- For your API add `dev.keliver:keliver-http` to the guest and give the host your base URL; the development host never calls a real API.\n")
-  append("- Replace `viewModel()`, Hilt and `collectAsStateWithLifecycle` with a presenter that takes its repository as a parameter and uses `collectAsState`.\n")
+  append("- There is no `popUpTo`: call `nav.replaceAll(Route.Home)` after a sign-in, and `nav.popUntil { it == Route.Home }` to go back to a screen (then `nav.navigate(…)` to open another from there).\n")
+  append("- For your API see *Data over HTTP* below. For `viewModel()`, Hilt and `collectAsStateWithLifecycle` see *Instead of a ViewModel*.\n")
   append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*`, ")
   append("then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
   append("- Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.\n\n")
-  append("### A worked screen\n\n")
+  appSections(input)
+  append("### A worked screen for the visual editor\n\n")
   append("This file is compiled by the build (`AgentGuideScreenTest` in `keliver-compose-core-composeui`), so the imports and calls are real.\n\n")
   append("```kotlin\n").append(input.workedScreen).append("\n```\n\n")
   append("## The catalog\n\n")
@@ -699,7 +707,7 @@ private fun llmsTxt(input: LlmsInput, baseUrl: String?): String = buildString {
   append("Generated from the catalog by `:keliver-compose-generator:generateComposeApiLlms`; do not edit. ")
   append("Paths are relative to the repository root; documents that live only in the repository are linked absolutely.\n\n")
   append("## Start here\n\n")
-  append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules\n")
+  append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (compiled examples), data over HTTP, what replaces a ViewModel, tests, and the rules\n")
   append("- [0.5 quick start](${repoDoc(input, QUICKSTART)}): a new app, a second screen, your API, your hosts\n")
   append("- [Moving a Compose screen](${repoDoc(input, MOVING)}): imports, `viewModel()` and Hilt, navigation and back, icons\n")
   append("- [Notes for a new adopter (0.5.0)](${repoDoc(input, ADOPTER_NOTES)}): what this release is, what a first app needs, Google's samples as examples\n\n")
@@ -722,7 +730,7 @@ private fun llmsTxt(input: LlmsInput, baseUrl: String?): String = buildString {
 }
 
 /**
- * The worked screen must use only names the catalog has: an import under `dev.keliver.compose` is either
+ * The worked screen and the example app must use only names the catalog has: an import under `dev.keliver.compose` is either
  * a widget or modifier of some group (by its guest name) or one of the declared value imports. A rename
  * or removal in the catalog then fails the generation (and so the check) instead of leaving a stale example.
  */
@@ -731,7 +739,8 @@ private fun validateWorkedScreen(input: LlmsInput) {
     .map { it.getValue("guest").jsonPrimitive.content }.toSet() + input.groups.flatMap { it.icons }.map { "dev.keliver.compose.material.icons.filled.${it.substringAfterLast('.')}" }
   // The mirrors' own declarations (`Arrangement`, `Modifier`, the extension `dp`) are imported by their leaf name.
   val mirrors = input.groups.flatMap { it.mirrors }.map { "${it.pkg}.${it.name.substringAfterLast('.')}" }.toSet()
-  val unknown = Regex("^import (dev\\.keliver\\.compose\\.\\S+)$", RegexOption.MULTILINE).findAll(input.workedScreen).map { it.groupValues[1] }
-    .filter { it !in known && it !in mirrors && it !in input.workedScreenValueImports }.toList()
-  require(unknown.isEmpty()) { "the worked screen imports names neither the catalog nor the value mirrors have: $unknown" }
+  val handWritten = input.groups.flatMap { it.handWritten }.map { "${it.pkg}.${it.name.substringAfterLast('.')}" }.toSet()
+  val unknown = Regex("^import (dev\\.keliver\\.compose\\.\\S+)$", RegexOption.MULTILINE).findAll(input.workedScreen + "\n" + input.appExample).map { it.groupValues[1] }
+    .filter { it !in known && it !in mirrors && it !in handWritten && it !in input.workedScreenValueImports }.toList()
+  require(unknown.isEmpty()) { "a worked example imports names neither the catalog nor the value mirrors have: $unknown" }
 }

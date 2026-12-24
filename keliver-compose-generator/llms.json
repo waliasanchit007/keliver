@@ -2,6 +2,8 @@
   "title": "Keliver",
   "summary": "Write a screen once in Kotlin with Jetpack Compose's own API (same names, same parameters), ship it over the air as a signed bundle, and draw it natively on Android and iOS. This file and the agent guide are generated from the catalog of what compiles.",
   "workedScreen": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/AgentGuideScreenTest.kt",
+  "appExample": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/guide/AgentGuideApp.kt",
+  "appTestExample": "../keliver-compose-core-composeui/src/jvmTest/kotlin/dev/keliver/compose/core/composeui/guide/AgentGuideAppTest.kt",
   "repoDocsBase": "https://github.com/waliasanchit007/keliver/blob/v0.5.0",
   "groups": [
     {
@@ -12,7 +14,8 @@
       "optional": false,
       "artifacts": ["dev.keliver:keliver-compose-core-compose"],
       "editor": "../keliver-compose-core-schema/core.editor.json",
-      "config": "core.json"
+      "config": "core.json",
+      "handWrittenSources": ["../keliver-compose-core-compose/src/commonMain/kotlin"]
     },
     {
       "name": "values",
