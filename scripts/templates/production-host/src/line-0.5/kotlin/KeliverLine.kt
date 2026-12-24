@@ -29,14 +29,18 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -186,6 +190,43 @@ internal fun <A : AppService> KeliverTreehouseContent(
       CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
         LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
       }
+    }
+  }
+}
+
+/**
+ * A screen's content across an update swap, for a person who uses a screen reader. [front] is the app on show; [back], when
+ * there is one, is composed beneath it, hidden, until its first changes arrive and the screen makes it the front
+ * (KeliverScreen.kt, MainViewController.kt). At that swap every node the reader knew is gone, so once the screen has shown
+ * another app, the new content is announced and the reader's position goes to it: on Android by a pane title on it
+ * ([platformSwapPaneTitle]), on iOS by `.screenChanged` ([platformScreenChanged], while the screen is shown). The first app
+ * of a screen is not announced: opening the screen already was.
+ */
+@Composable
+internal fun <A : Any> KeliverSwapContent(front: A, back: A?, content: @Composable (app: A, hidden: Boolean) -> Unit) {
+  // Counts the fronts this screen has had, and keeps no reference to an app that went.
+  val fronts = remember { intArrayOf(0) }
+  val replaced = remember(front) { ++fronts[0] > 1 }
+  val title = platformSwapPaneTitle()
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  LaunchedEffect(front) {
+    if (replaced) {
+      withFrameNanos { } // posted once the new content is in the tree
+      if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) platformScreenChanged()
+    }
+  }
+  // Drawn in this order: the new app (when there is one) beneath, the front one on top.
+  for (app in listOfNotNull(back, front)) {
+    key(app) {
+      val pane = if (replaced && app === front && title != null) {
+        Modifier.semantics {
+          paneTitle = title
+          isTraversalGroup = true
+        }
+      } else {
+        Modifier
+      }
+      Box(Modifier.fillMaxSize().then(pane)) { content(app, app === back) }
     }
   }
 }

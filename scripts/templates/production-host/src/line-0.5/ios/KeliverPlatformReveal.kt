@@ -38,6 +38,10 @@ internal fun PlatformAppBackground(onBackground: () -> Unit, onForeground: () ->
 /** Posts `.screenChanged` with no argument: VoiceOver moves to the first element of the new screen. */
 internal fun platformScreenChanged() = UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, null)
 
+/** No pane title on iOS: an update swap is told by [platformScreenChanged] alone (KeliverLine.kt's KeliverSwapContent). */
+@Composable
+internal fun platformSwapPaneTitle(): String? = null
+
 // The timing mark of a report (PLATFORM_REVEAL_MARKS, platformRevealMark) is in src/timing (Debug and Benchmark) and src/notiming
 // (everything else): ios-timing/ and ios-notiming/KeliverRevealMarks.kt, so a release build builds no mark text.
 

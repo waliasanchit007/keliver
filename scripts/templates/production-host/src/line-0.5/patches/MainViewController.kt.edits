@@ -81,6 +81,24 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
 @@@END
 
 @@@FIND
+          // Drawn in this order: the new app (when there is one) beneath, the front one on top.
+          for (app in listOfNotNull(back, front)) {
+            androidx.compose.runtime.key(app) {
+              AppContent(app, route, close, onUnavailable, safeArea, hidden = app === back) {
+                if (app === latestApp) front = app
+              }
+            }
+          }
+@@@WITH
+          // The same two, and an update swap is told to the screen reader (KeliverLine.kt).
+          KeliverSwapContent(front, back) { app, hidden ->
+            AppContent(app, route, close, onUnavailable, safeArea, hidden = hidden) {
+              if (app === latestApp) front = app
+            }
+          }
+@@@END
+
+@@@FIND
         dynamicContentWidgetFactory = failureWidgets,
         backEnabled = !hidden,
       )

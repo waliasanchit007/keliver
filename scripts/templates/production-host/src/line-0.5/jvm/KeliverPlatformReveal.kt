@@ -24,6 +24,12 @@ internal fun platformScreenChanged() {
   screenChangedPosts++
 }
 
+/** Android's half: the pane title of content that replaced another at an update swap. */
+internal const val SWAP_PANE_TITLE = "The app"
+
+@Composable
+internal fun platformSwapPaneTitle(): String? = SWAP_PANE_TITLE
+
 internal const val PLATFORM_REVEAL_MARKS: Boolean = false
 
 internal const val PLATFORM_MEASURES_SHIFT: Boolean = false
