@@ -29,11 +29,8 @@ import dev.keliver.compose.material3.contentColorFor
 import dev.keliver.compose.material3.darkColorScheme
 import dev.keliver.compose.material3.lightColorScheme
 import dev.keliver.compose.ui.graphics.Color
-import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.text.TextStyle
-import dev.keliver.compose.ui.text.TextStyleCodec
 import dev.keliver.compose.ui.text.font.FontWeight
-import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.ui.unit.sp
 import kotlin.test.AfterTest
@@ -111,51 +108,6 @@ class ThemeScopeCodecTest {
     assertEquals(Typography.Host, Json.decodeFromString(TypographyCodec, "\"zz\""))
     assertEquals(Shapes.Host, Json.decodeFromString(ShapesCodec, "3"))
     assertEquals(6, reported.size, "$reported")
-  }
-
-  /** `LocalContentColor.current` in a scope reads as what the scope provided and is still sent as the plain reference. */
-  @Test fun aScopesContentColorIsReadButNeverSent() {
-    val plain = Color.reference("LocalContentColor")
-    val red = Color.contentColorReading(Color(0x80FF0000))
-    assertEquals(1f, red.red)
-    assertEquals(0f, red.green)
-    assertEquals(0x80 / 255f, red.alpha)
-    assertEquals(0x80FF0000.toInt(), red.themeArgbOrNull())
-    assertEquals("""{"ref":"LocalContentColor"}""", ColorCodec.toJson(red).toString())
-    // Its alpha changed: that alpha is sent, and the channels read on.
-    val faded = red.copy(alpha = 0.2f)
-    assertEquals(0.2f, faded.alpha)
-    assertEquals(1f, faded.red)
-    assertEquals("""{"ref":"LocalContentColor","a":0.2}""", ColorCodec.toJson(faded).toString())
-    // A theme colour with an alpha: the reads follow the host's theme (the baseline here).
-    val primary = Color.contentColorReading(ColorScheme.Host.primary.copy(alpha = 0.6f))
-    assertEquals(ColorScheme.Host.primary.green, primary.green)
-    assertEquals(0.6f, primary.alpha)
-    assertEquals("LocalContentColor", primary.referenceName)
-    // Provided from the scope's own: `LocalContentColor provides LocalContentColor.current.copy(alpha = …)`.
-    val again = Color.contentColorReading(faded)
-    assertEquals(faded.red to faded.alpha, again.red to again.alpha)
-    assertEquals("""{"ref":"LocalContentColor"}""", ColorCodec.toJson(again).toString())
-    assertNotEquals(plain, red)
-    assertEquals(plain, Color.reference(0))
-  }
-
-  /** The same for `LocalTextStyle.current`: every field reads, none becomes the style's own. */
-  @Test fun aScopesTextStyleIsReadButNeverSent() {
-    val root = TextStyle.reference("LocalTextStyle")
-    val outer = TextStyle.localReading(TextStyle(fontSize = 20.sp, color = Color.Blue), root, merged = true)
-    val inner = TextStyle.localReading(TextStyle(fontWeight = FontWeight.Bold, color = Color.Red), outer, merged = true)
-    assertEquals(Triple(20.sp, FontWeight.Bold, Color.Red), Triple(inner.fontSize, inner.fontWeight, inner.color))
-    assertEquals(TextUnit.Unspecified, inner.lineHeight)
-    assertEquals("""{"ref":"LocalTextStyle"}""", TextStyleCodec.toJson(inner).toString())
-    // A copy and a merge set their own field only, and read the rest on.
-    val copy = inner.copy(lineHeight = 30.sp)
-    assertEquals("""{"ref":"LocalTextStyle","set":{"lineHeight":"30sp"}}""", TextStyleCodec.toJson(copy).toString())
-    assertEquals(20.sp to Color.Red, copy.fontSize to copy.color)
-    // `LocalTextStyle provides …` replaces: nothing of the outer one is read.
-    val replaced = TextStyle.localReading(TextStyle(fontWeight = FontWeight.Bold), outer, merged = false)
-    assertEquals(TextUnit.Unspecified to Color.Unspecified, replaced.fontSize to replaced.color)
-    assertNotEquals(root, inner)
   }
 
   @Test fun contentColorForMatchesByNameWithoutAHostsThemeAndByValueOnTheGuests() {

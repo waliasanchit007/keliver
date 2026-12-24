@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.ui.graphics
 
@@ -29,6 +29,8 @@ import dev.keliver.compose.foundation.shape.ZeroCornerSize
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
 import dev.keliver.ui.ShapeSnapshot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -36,6 +38,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -46,7 +49,7 @@ import kotlinx.serialization.json.put
  * shape (per-layout code) is not possible (docs/COMPOSE_GENERATOR_DESIGN.md §6, §11).
  *
  * Wire: `"rect"`, `{"rr":[ts,te,be,bs]}`, `{"cut":[…]}` (each corner a dp number or `"50%"`), or
- * `{"ref":"shapes.medium"}`.
+ * `{"ref":"shapes.medium"}` (with `"up"` for a `*Defaults` shape read outside a theme scope and used inside it, §51 "Places").
  */
 @Immutable
 @Serializable(with = ShapeCodec::class)
@@ -58,15 +61,34 @@ public abstract class Shape internal constructor()
  * docs/COMPOSE_GENERATOR_DESIGN.md §44.1), and zero where the host sent none. The wire is the name only; a read is never part of it.
  */
 @Immutable
-public class ShapeReference internal constructor(public val name: String) : CornerBasedShape(ZeroCornerSize, ZeroCornerSize, ZeroCornerSize, ZeroCornerSize) {
+public class ShapeReference private constructor(
+  public val name: String,
+  /** The theme a `*Defaults` shape (`CardDefaults.shape`) was read in; null for `MaterialTheme.shapes`' own, which are the host's anywhere. */
+  private val place: Place?,
+  /** As `Color.up`: how many places further out than the widget that carries it this shape was read (§51, "Places"). For the host's converters. */
+  @property:KeliverGeneratedApi public val up: Int,
+) : CornerBasedShape(ZeroCornerSize, ZeroCornerSize, ZeroCornerSize, ZeroCornerSize) {
+  internal constructor(name: String) : this(name, null, 0)
+
   public companion object {
     public fun of(name: String): ShapeReference = ShapeReference(name)
+
+    internal fun of(name: String, up: Int): ShapeReference = ShapeReference(name, null, if (up >= 0) up else Place.UNKNOWN)
+
+    /** The `*Defaults` shape [name] as read in the theme of [place]. */
+    internal fun readIn(name: String, place: Place): ShapeReference = ShapeReference(name, place, 0)
   }
+
+  /** Whether this shape means something else in another place (`Shape.at`). */
+  internal val placed: Boolean get() = place != null
+
+  /** This [placed] shape as [use] sends it. */
+  internal fun inPlace(use: Place): Shape = if (use.themePlace === place) this else ShapeReference(name, null, use.upTo(place!!))
 
   private fun themed(): ShapeSnapshot? = ThemeSnapshotState.current.shapes[name]
 
   /** The corner sizes the host's theme snapshot holds for this shape (a state read), or null: no snapshot, or a shape that is not rounded. For the recorded draw members. */
-  @dev.keliver.compose.wire.KeliverGeneratedApi
+  @KeliverGeneratedApi
   public fun themeCorners(): ShapeSnapshot? = themed()
 
   override val topStart: CornerSize get() = themed()?.let { CornerSize(Dp(it.topStart)) } ?: ZeroCornerSize
@@ -74,7 +96,7 @@ public class ShapeReference internal constructor(public val name: String) : Corn
   override val bottomEnd: CornerSize get() = themed()?.let { CornerSize(Dp(it.bottomEnd)) } ?: ZeroCornerSize
   override val bottomStart: CornerSize get() = themed()?.let { CornerSize(Dp(it.bottomStart)) } ?: ZeroCornerSize
 
-  override fun equals(other: Any?): Boolean = other is ShapeReference && other.name == name
+  override fun equals(other: Any?): Boolean = other is ShapeReference && other.name == name && other.place === place && other.up == up
   override fun hashCode(): Int = name.hashCode()
 
   /**
@@ -103,13 +125,16 @@ public object ShapeCodec : JsonCodec<Shape>("dev.keliver.compose.Shape") {
   override fun toJson(value: Shape): JsonElement = when (value) {
     is RoundedCornerShape -> buildJsonObject { put("rr", corners(value.topStart, value.topEnd, value.bottomEnd, value.bottomStart)) }
     is CutCornerShape -> buildJsonObject { put("cut", corners(value.topStart, value.topEnd, value.bottomEnd, value.bottomStart)) }
-    is ShapeReference -> buildJsonObject { put("ref", value.name) }
+    is ShapeReference -> buildJsonObject {
+      put("ref", value.name)
+      if (value.up != 0) put("up", value.up)
+    }
     else -> JsonPrimitive("rect")
   }
 
   override fun fromJson(json: JsonElement): Shape {
     if (json !is JsonObject) return RectangleShape
-    json["ref"]?.let { return ShapeReference(it.jsonPrimitive.content) }
+    json["ref"]?.let { return ShapeReference.of(it.jsonPrimitive.content, json["up"]?.jsonPrimitive?.int ?: 0) }
     val rounded = json["rr"]
     val c = (rounded ?: json["cut"]!!).jsonArray.map(::corner)
     return if (rounded != null) RoundedCornerShape(c[0], c[1], c[2], c[3]) else CutCornerShape(c[0], c[1], c[2], c[3])

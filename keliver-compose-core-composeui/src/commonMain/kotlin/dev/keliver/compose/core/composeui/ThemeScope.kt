@@ -29,12 +29,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.core.widget.ExtraThemeScope
@@ -54,15 +59,27 @@ import dev.keliver.widget.compose.ProvideRootObjects
  * provided with Compose's own MaterialTheme and locals, so every real function below reads it as it would natively.
  */
 
-/** The host's own theme, kept at the outermost guest scope: what a `colorScheme`, `typography` or `shapes` reference means below it. */
+/** A theme's three: the host's own, kept at the outermost guest scope ([LocalHostTheme]), or a guest's `MaterialTheme(…)` ([HostPlace.theme]). */
 @Immutable
 internal class HostTheme(
   val colorScheme: ColorScheme,
   val typography: Typography,
   val shapes: Shapes,
-)
+) {
+  companion object {
+    /** The theme around this call. */
+    @Composable
+    fun current(): HostTheme {
+      val s = MaterialTheme.colorScheme
+      val t = MaterialTheme.typography
+      val sh = MaterialTheme.shapes
+      return remember(s, t, sh) { HostTheme(s, t, sh) }
+    }
+  }
+}
 
-private val LocalHostTheme = staticCompositionLocalOf<HostTheme?> { null }
+/** The host's own theme below a guest's scope: what a `colorScheme`, `typography` or `shapes` reference means there. */
+internal val LocalHostTheme = staticCompositionLocalOf<HostTheme?> { null }
 
 // Outside every guest scope the theme around the widget is the host's own.
 @Composable
@@ -141,41 +158,52 @@ internal class ComposeUiExtraThemeScope :
 
   @Composable
   override fun RenderThrough(scope: Any?, window: Boolean) {
-    // Everything is resolved here, before it is provided: a reference in a value means what is around this scope.
-    val outer = LocalHostTheme.current
-    val host = if (outer != null) {
-      outer
-    } else {
-      val s = MaterialTheme.colorScheme
-      val t = MaterialTheme.typography
-      val sh = MaterialTheme.shapes
-      remember(s, t, sh) { HostTheme(s, t, sh) }
-    }
-    val content = contentColor?.toCompose()
+    // Everything is resolved here, before any of it is provided: a reference in a value means what is around this scope, and its `up`
+    // counts from there.
+    val host = LocalHostTheme.current ?: HostTheme.current()
+    // A colour the host cannot read is Unspecified, which would draw black text: nothing is provided then.
+    val content = contentColor?.toCompose()?.takeIf { it != Color.Unspecified }
     val style = textStyle?.toCompose()?.let { if (textStyleMerges) LocalTextStyle.current.merge(it) else it }
-    val size = minimumInteractiveComponentSize?.toCompose()
+    val size = minimumInteractiveComponentSize?.toCompose()?.asTapTarget()
+    val theme = if (materialTheme) {
+      val scheme = colorScheme?.toCompose() ?: MaterialTheme.colorScheme
+      val type = typography?.toCompose() ?: MaterialTheme.typography
+      val corners = shapes?.toCompose() ?: MaterialTheme.shapes
+      remember(scheme, type, corners) { HostTheme(scheme, type, corners) }
+    } else {
+      null
+    }
+    val place = rememberHostPlace()
+    place.theme = theme
     // One provider whatever is set, so a value that comes or goes moves nothing below it.
     val values = listOfNotNull(
       LocalHostTheme provides host,
+      LocalHostPlace provides place,
       content?.let { LocalContentColor provides it },
       style?.let { LocalTextStyle provides it },
       size?.let { LocalMinimumInteractiveComponentSize provides it },
     )
     CompositionLocalProvider(*values.toTypedArray()) {
-      if (materialTheme) {
-        MaterialTheme(
-          colorScheme = colorScheme?.toCompose() ?: MaterialTheme.colorScheme,
-          shapes = shapes?.toCompose() ?: MaterialTheme.shapes,
-          typography = typography?.toCompose() ?: MaterialTheme.typography,
-        ) {
+      if (theme != null) {
+        MaterialTheme(colorScheme = theme.colorScheme, shapes = theme.shapes, typography = theme.typography) {
+          place.locals = currentComposer.currentCompositionLocalMap
           this.content.RenderThrough(scope, window)
         }
       } else {
+        place.locals = currentComposer.currentCompositionLocalMap
         this.content.RenderThrough(scope, window)
       }
     }
   }
 }
+
+/**
+ * A smallest tap target Compose can lay out: `Dp.Unspecified` (none) as it is, a negative one 0, and one no screen can hold, which
+ * fails the layout in Compose, [LARGEST_TAP_TARGET].
+ */
+private fun Dp.asTapTarget(): Dp = if (value.isNaN()) this else coerceIn(0.dp, LARGEST_TAP_TARGET).also { if (it != this) reportMismatchOnce("a minimum interactive component size of $this; $it instead") }
+
+private val LARGEST_TAP_TARGET = 1000.dp
 
 // Remembered by what the guest's roles resolve to: Compose compares schemes by identity, and a new one composes the whole scope again.
 @Composable

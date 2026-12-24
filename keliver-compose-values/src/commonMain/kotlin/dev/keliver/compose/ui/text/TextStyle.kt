@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class, KeliverGeneratedApi::class)
 
 package dev.keliver.compose.ui.text
 
@@ -64,6 +64,8 @@ import dev.keliver.compose.ui.unit.TextUnit
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import dev.keliver.compose.ui.unit.sp
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
 import dev.keliver.ui.TextStyleSnapshot
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -71,6 +73,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -104,7 +107,8 @@ public class PlatformTextStyle(
  * in [SpanStyle]).
  *
  * Wire: `{"ref":"typography.titleMedium","set":{"fontWeight":700}}`; `set` holds the fields as the span and paragraph styles
- * write them (one top-level key per field; the shape of a value is frozen at 0.5.0, §38).
+ * write them (one top-level key per field; the shape of a value is frozen at 0.5.0, §38). `{"ref":"LocalTextStyle","up":1}` when the
+ * reference was read further out than the widget it is sent to ([up], §51 "Places").
  */
 @Immutable
 @Serializable(with = TextStyleCodec::class)
@@ -190,10 +194,37 @@ public class TextStyle private constructor(
   public var wireProblems: List<String> = emptyList()
     internal set
 
-  // Design §51: `LocalTextStyle.current` inside a guest text-style scope. The host has the style (the wire carries the reference and the
-  // stored fields only); a READ of a field this style does not set answers from what the scope provided, then from what it provided over.
+  // Design §51: `LocalTextStyle.current` where the host decides the style (a Button's slot, `ProvideTextStyle(MaterialTheme.typography.
+  // titleMedium)`). The wire carries the reference and the stored fields; a READ of a field this style does not set answers from what the
+  // guest knows was given there, then from what that was merged over.
   private var scopeStyle: TextStyle? = null
   private var scopeOuter: TextStyle? = null
+
+  /** Where `LocalTextStyle.current` was read, or null: another reference, or a style built from scratch. */
+  private var place: Place? = null
+
+  /** As [Color.up]: how many places further out than the widget that carries it this `LocalTextStyle` was read. For the host's converters. */
+  @KeliverGeneratedApi
+  public var up: Int = 0
+    private set
+
+  /** Whether this style means something else in another place ([TextStyle.at]). */
+  internal val placed: Boolean get() = place != null || spanStyle.placed
+
+  /** This [placed] style as [use] sends it. */
+  internal fun inPlace(use: Place): TextStyle {
+    val span = if (spanStyle.placed) spanStyle.inPlace(use) else spanStyle
+    val p = place
+    val up = if (p == null || use.textStylePlace === p) 0 else use.upTo(p)
+    if (up == 0) return if (span === spanStyle) this else of(span, paragraphStyle)
+    val known = scopeStyle
+    // Read in a place that is not around the widget: the theme's style there still is what it was, without what it was merged over.
+    if (up == Place.UNKNOWN && known != null) return known.merge(span).merge(paragraphStyle).let { if (it.placed) it.inPlace(use) else it }
+    return TextStyle(span, paragraphStyle).also {
+      it.reference = reference
+      it.up = up
+    }
+  }
 
   /** [stored] if the guest set it, else what the enclosing text-style scopes provided, else [unset]. */
   private inline fun <T> read(stored: T, unset: T, get: (TextStyle) -> T): T {
@@ -250,6 +281,8 @@ public class TextStyle private constructor(
     it.reference = reference
     it.scopeStyle = scopeStyle
     it.scopeOuter = scopeOuter
+    it.place = place
+    it.up = up
   }
 
   // Every default is the STORED field: a getter may answer the theme's or a scope's value, which is not this style's own.
@@ -399,12 +432,17 @@ public class TextStyle private constructor(
   /** The paragraph fields of this style (Compose's `toParagraphStyle`). */
   public fun toParagraphStyle(): ParagraphStyle = paragraphStyle
 
-  override fun equals(other: Any?): Boolean = other is TextStyle &&
-    other.reference == reference &&
-    other.spanStyle == spanStyle &&
-    other.paragraphStyle == paragraphStyle &&
-    other.scopeStyle == scopeStyle &&
-    other.scopeOuter == scopeOuter
+  override fun equals(other: Any?): Boolean = other === this ||
+    (
+      other is TextStyle &&
+        other.reference == reference &&
+        other.place === place &&
+        other.up == up &&
+        other.spanStyle == spanStyle &&
+        other.paragraphStyle == paragraphStyle &&
+        other.scopeStyle == scopeStyle &&
+        other.scopeOuter == scopeOuter
+      )
 
   override fun hashCode(): Int = listOf(reference, spanStyle, paragraphStyle).hashCode()
 
@@ -417,13 +455,21 @@ public class TextStyle private constructor(
     public fun reference(name: String): TextStyle = TextStyle().also { it.reference = name }
 
     /**
-     * `LocalTextStyle.current` under a guest scope that provided [provided] ([merged] with [outer], the style around it, as
-     * `ProvideTextStyle` does): on the wire the plain reference, for a read what the scope provided.
+     * `LocalTextStyle.current` in [place], where the host decides the style: what crosses is the reference. [style] is what a read of a
+     * field answers, as far as the guest knows (a library slot's: `SlotTextStyles`), and then [over], the style it is merged over.
      */
-    internal fun localReading(provided: TextStyle, outer: TextStyle, merged: Boolean): TextStyle = reference("LocalTextStyle").also {
-      it.scopeStyle = provided
-      it.scopeOuter = if (merged) outer else null
+    internal fun localOf(place: Place, style: TextStyle? = null, over: TextStyle? = null): TextStyle = reference("LocalTextStyle").also {
+      it.place = place
+      it.scopeStyle = style
+      it.scopeOuter = over
     }
+
+    /** `LocalTextStyle.current` in [place], a `ProvideTextStyle([provided])` where [outer] is around it. */
+    internal fun localMerged(outer: TextStyle, provided: TextStyle, place: Place): TextStyle =
+      // Fields the guest set itself, merged as Compose does. A theme's style has fields only the host knows, so the host merges it.
+      if (provided.reference == null) outer.merge(provided) else localOf(place, provided, outer)
+
+    internal fun reference(name: String, up: Int): TextStyle = reference(name).also { it.up = if (up >= 0) up else Place.UNKNOWN }
   }
 }
 
@@ -440,6 +486,7 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
 
   override fun toJson(value: TextStyle): JsonElement = buildJsonObject {
     value.reference?.let { put("ref", JsonPrimitive(it)) }
+    if (value.up != 0) put("up", JsonPrimitive(value.up))
     val set = buildJsonObject {
       // The stored fields, never a getter: a getter answers the host's theme value for a reference, which is not an override.
       val span = value.toSpanStyle()
@@ -528,6 +575,6 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
       (if (lineHeightRejected) listOf("lineHeight is negative, which Compose throws on; left out") else emptyList()) +
       s.keys.filter { it !in KEYS }.map { "a field '${it.take(24)}' this host does not know" }
     val ref = o["ref"]?.jsonPrimitive?.content ?: return style.also { it.wireProblems = problems }
-    return TextStyle.reference(ref).merge(style).also { it.wireProblems = problems }
+    return TextStyle.reference(ref, o["up"]?.jsonPrimitive?.int ?: 0).merge(style).also { it.wireProblems = problems }
   }
 }

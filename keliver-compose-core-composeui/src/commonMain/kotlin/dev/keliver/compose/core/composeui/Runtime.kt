@@ -27,6 +27,7 @@ import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -530,6 +531,18 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     // slice 2a) of the remote objects its per-frame forms read: both are `RootObjects` entries.
     // A window resets `LocalUriHandler`: the root's is put back in every slot (RootUriHandler.kt).
     ProvideRootObjects { KeepRootUriHandler { RenderScoped(scope, window = window) } }
+  }
+
+  /**
+   * [Render], for a slot whose widget may give its content a colour or a text style of its own (a Button's, a Card's, a TopAppBar's
+   * title): a place of the guest's (design §51, "Places"), as the generated stub's `PlaceSlot` around the same slot. Generated code only.
+   */
+  @Composable
+  @RedwoodCodegenApi
+  public fun RenderPlace(scope: Any?, window: Boolean) {
+    val place = rememberHostPlace()
+    place.locals = currentComposer.currentCompositionLocalMap
+    CompositionLocalProvider(LocalHostPlace provides place) { Render(scope, window) }
   }
 
   @Composable

@@ -22,6 +22,7 @@ import dev.keliver.compose.core.compose.ExtraThemeScope
 import dev.keliver.compose.material3.GuestThemeScope
 import dev.keliver.compose.material3.HostProvidedValue
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.atThisPlace
 import kotlin.jvm.JvmName
 
 /*
@@ -51,8 +52,9 @@ private fun ProvideAll(values: List<Any>, content: @Composable () -> Unit) {
   val contentColor = host.lastOrNull { it.contentColor != null }?.contentColor
   val textStyle = host.lastOrNull { it.textStyle != null }?.textStyle
   val size = host.lastOrNull { it.minimumInteractiveComponentSize != null }?.minimumInteractiveComponentSize
-  ExtraThemeScope(contentColor = contentColor, textStyle = textStyle, minimumInteractiveComponentSize = size) {
+  ExtraThemeScope(contentColor = contentColor?.atThisPlace(), textStyle = textStyle?.atThisPlace(), minimumInteractiveComponentSize = size) {
     GuestThemeScope.Provide(
+      isTheme = false,
       colorScheme = null,
       typography = null,
       shapes = null,

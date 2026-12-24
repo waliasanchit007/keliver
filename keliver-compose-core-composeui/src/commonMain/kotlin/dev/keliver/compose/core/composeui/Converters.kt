@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.BorderStroke
@@ -29,8 +31,6 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -162,14 +162,14 @@ public fun TextUnit.asLineHeight(): TextUnit = if (this != TextUnit.Unspecified 
 @RedwoodCodegenApi
 public fun K_Color.toCompose(): Color {
   val ref = referenceName ?: return if (this == K_Color.Unspecified) Color.Unspecified else Color(argb)
-  val base = resolveColor(ref)
+  val base = resolveColor(ref, up)
   return if (alpha == 1f) base else base.copy(alpha = alpha)
 }
 
 @Composable
-private fun resolveColor(name: String): Color {
-  if (name == "LocalContentColor") return LocalContentColor.current
-  if (!name.startsWith("colorScheme.")) return defaultsColor(name) ?: Color.Unspecified
+private fun resolveColor(name: String, up: Int): Color {
+  if (name == "LocalContentColor") return contentColorAt(up)
+  if (!name.startsWith("colorScheme.")) return (if (up == 0) defaultsColor(name) else atPlace(up, "the colour $name") { defaultsColor(name) }) ?: Color.Unspecified
   val s = hostColorScheme() // the host's own, inside a guest's theme scope too (ThemeScope.kt)
   return when (name.removePrefix("colorScheme.")) {
     "primary" -> s.primary
@@ -238,7 +238,8 @@ public fun K_Shape.toCompose(): Shape = when (this) {
   is K_CutCornerShape -> CutCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
   // A reference is a CornerBasedShape too (MS4-14d), so it comes first: its own corners are the guest's READ of the theme, not a shape to build.
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
-    defaultsShape(name) ?: RectangleShape // a generated `*Defaults` shape (`ButtonDefaults.shape`)
+    // A generated `*Defaults` shape (`ButtonDefaults.shape`).
+    (if (up == 0) defaultsShape(name) else atPlace(up, "the shape $name") { defaultsShape(name) }) ?: RectangleShape
   } else {
     hostShapes().let { s ->
       when (name.removePrefix("shapes.")) {
@@ -260,7 +261,7 @@ public fun K_Shape.toCompose(): Shape = when (this) {
 public fun K_TextStyle.toCompose(): TextStyle {
   val base = when (val r = reference) {
     null -> TextStyle.Default
-    "LocalTextStyle" -> LocalTextStyle.current
+    "LocalTextStyle" -> textStyleAt(up)
     // `baselineTypography.` is Material 3's own style, a default of the guest's `Typography()`; `typography.` the host's.
     else -> (if (r.startsWith("baselineTypography.")) BaselineTypography else hostTypography()).let { t ->
       when (r.removePrefix("baselineTypography.").removePrefix("typography.")) {
@@ -385,7 +386,6 @@ public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code
 }
 
 @Composable
-@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
 @RedwoodCodegenApi
 public fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
   // MS4-09: Scaffold's innerPadding, resolved in the slot that was passed it (Slots.kt); none in scope: reported, zero padding.
@@ -492,7 +492,6 @@ internal object GeneratedMismatches {
  * The values library's reports (a name or form inside a value that this host does not know, [dev.keliver.compose.wire.WireMismatches])
  * go to this host's channel. The core widget factory calls it when the host is built, before any value is decoded.
  */
-@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
 internal fun connectWireMismatches() {
   dev.keliver.compose.wire.WireMismatches.sink = { reportMismatchOnce(it) }
 }
@@ -566,7 +565,7 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
 @Composable
 @RedwoodCodegenApi
 public fun K_BorderStroke.toCompose(): BorderStroke =
-  call?.let { defaultsBorderStroke(it) }
+  call?.let { c -> if (c.up == 0) defaultsBorderStroke(c) else atPlace(c.up, "a border") { defaultsBorderStroke(c) } }
     ?: brush.let { b -> if (b is dev.keliver.compose.ui.graphics.SolidColor) BorderStroke(width.toCompose(), color.toCompose()) else BorderStroke(width.toCompose(), b.toCompose()) }
 
 /** An icon's vector painter or a colour painter (the painters a guest can describe, §6). */

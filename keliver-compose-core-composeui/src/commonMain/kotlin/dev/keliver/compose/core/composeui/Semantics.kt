@@ -117,8 +117,9 @@ internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWid
   val vValue = rememberUpdatedState(s.verticalValue)
   val vMax = rememberUpdatedState(s.verticalMaxValue)
   val content by rememberUpdatedState(androidx.compose.material3.LocalContentColor.current)
+  val place = LocalHostPlace.current
   val replay: SemanticsPropertyReceiver.() -> Unit = {
-    commands?.let { c -> dev.keliver.calls.composeui.ReplayContentColor.provide(content) { replaySemanticsPropertyReceiver(c) } }
+    commands?.let { c -> dev.keliver.calls.composeui.ReplayContentColor.provide(content, place) { replaySemanticsPropertyReceiver(c) } }
     // MS4-36 (8): a replayed frame has no guest to answer an action, and its labels may be placeholders: it offers none.
     if (!replaying) applySemanticsActions(actions, fire)
     if (s.hasHorizontalRange) horizontalScrollAxisRange = ScrollAxisRange({ hValue.value }, { hMax.value }, s.horizontalReverse)

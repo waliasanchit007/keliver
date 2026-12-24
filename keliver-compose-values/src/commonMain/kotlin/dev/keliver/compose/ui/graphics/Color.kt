@@ -23,6 +23,7 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.ThemeSnapshotState
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
 import dev.keliver.ui.ThemeSnapshot
 import kotlin.jvm.JvmInline
 import kotlin.math.pow
@@ -33,6 +34,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
@@ -47,7 +49,8 @@ import kotlinx.serialization.json.put
  *   alpha byte, so `.copy(alpha = …)` works on it and the host resolves it under its own theme
  *   (docs/COMPOSE_GENERATOR_DESIGN.md §7).
  *
- * Wire: an ARGB number, `"u"`, or `{"ref":"colorScheme.primary","a":0.5}`.
+ * Wire: an ARGB number, `"u"`, or `{"ref":"colorScheme.primary","a":0.5}`; `{"ref":"LocalContentColor","up":2}` when the reference was
+ * read further out than the widget it is sent to ([up], §51 "Places").
  */
 @Immutable
 @JvmInline
@@ -60,22 +63,35 @@ public value class Color(public val value: ULong) {
 
   internal val referenceIndex: Int get() = ((value shr 16) and 0xFFFFUL).toInt()
 
-  /** The alpha this reference carries (`copy(alpha = …)`): the only one the wire has. */
-  internal val ownAlpha: Float get() = ((value shr 8) and 0xFFUL).toInt() / 255f
+  /** Where this reference was read ([Place.serial]), in bits 32 to 47: only `LocalContentColor` and `*Defaults` colours have one. */
+  private val placeSerial: Int get() = ((value shr 32) and 0xFFFFUL).toInt()
 
   /**
-   * What `LocalContentColor.current` answers a read inside a guest theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51): the colour the
-   * scope provided, kept in the reference's high bits ([contentColorReading]). Null for every other colour.
+   * How many places further out than the widget that carries it this reference was read (docs/COMPOSE_GENERATOR_DESIGN.md §51, "Places"):
+   * 0 the widget's own, -1 a place that is not around the widget. For the host's converters.
    */
-  private val scopeValue: Color?
-    get() = when {
-      !isReference || (value and SCOPE_BITS) == 0UL -> null
-      (value and SCOPE_REFERENCE) != 0UL -> Color((value shr 32 shl 8) or REF_SPACE)
-      else -> Color((value shr 32) shl 32)
-    }
+  @KeliverGeneratedApi
+  public val up: Int get() = if (isReference) (value shr 48).toInt().let { if (it == NO_PLACE) Place.UNKNOWN else it } else 0
+
+  /** Whether this colour means something else in another place ([Color.at]). */
+  internal val placed: Boolean
+    get() = isReference && (value shr 48) == 0UL && referenceIndex.let { it == ColorRefs.CONTENT_COLOR || it > ColorRefs.LAST_ROLE }
+
+  /** This `*Defaults` colour as read in [place]. */
+  internal fun readIn(place: Place): Color = Color(value or (place.serial.toULong() shl 32))
+
+  /** This [placed] colour as [use] sends it. */
+  internal fun inPlace(use: Place): Color {
+    val here = if (referenceIndex == ColorRefs.CONTENT_COLOR) use.contentColorPlace else use.themePlace
+    if (here.hasSerial(placeSerial)) return this
+    val up = use.upToSerial(placeSerial)
+    return if (up == 0) this else withUp(up)
+  }
+
+  private fun withUp(up: Int): Color = Color((value and 0xFFFFFFFFUL) or ((up and NO_PLACE).toULong() shl 48))
 
   public val alpha: Float get() = when {
-    isReference -> if (ownAlpha != 1f) ownAlpha else scopeValue?.alpha ?: ownAlpha
+    isReference -> ((value shr 8) and 0xFFUL).toInt() / 255f
     this == Unspecified -> 0f
     else -> ((argb ushr 24) and 0xFF) / 255f
   }
@@ -96,7 +112,6 @@ public value class Color(public val value: ULong) {
   @KeliverGeneratedApi
   public fun themeArgbOrNull(): Int? {
     if (!isReference) return null
-    scopeValue?.let { return it.themeArgbOrNull() ?: it.argb }
     return ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]
   }
 
@@ -111,7 +126,6 @@ public value class Color(public val value: ULong) {
     green: Float = this.green,
     blue: Float = this.blue,
   ): Color = when {
-    // The scope's value stays (bits 6, 7 and the high half): a copy of a scope's content colour still reads as that colour.
     isReference -> Color((value and 0xFF00UL.inv()) or (alphaByte(alpha) shl 8))
     else -> Color(red = red, green = green, blue = blue, alpha = alpha)
   }
@@ -158,23 +172,14 @@ public value class Color(public val value: ULong) {
     public fun reference(name: String, alpha: Float = 1f): Color =
       Color((ColorRefs.indexOf(name).toULong() shl 16) or (alphaByte(alpha) shl 8) or REF_SPACE)
 
+    internal fun reference(name: String, alpha: Float, up: Int): Color =
+      reference(name, alpha).let { if (up == 0) it else it.withUp(if (up in 1 until NO_PLACE) up else Place.UNKNOWN) }
+
     /** The reference with [ColorRefs]' index [index], without looking a name up. */
     internal fun reference(index: Int): Color = Color((index.toULong() shl 16) or 0xFF00UL or REF_SPACE)
 
-    /**
-     * `LocalContentColor.current` under a guest scope that provided [provided]: on the wire the plain reference (the host resolves it
-     * where the widget renders, so a Button inside the scope still gives its own content colour), for a read [provided]'s colour.
-     */
-    internal fun contentColorReading(provided: Color): Color {
-      val plain = reference(ColorRefs.CONTENT_COLOR)
-      // `LocalContentColor provides LocalContentColor.current.copy(alpha = …)`: what it read, with the alpha it was given.
-      val seen = provided.scopeValue?.let { if (provided.ownAlpha == 1f) it else it.copy(alpha = provided.ownAlpha) } ?: provided
-      return if (seen.isReference) {
-        Color((((seen.value shr 8) and 0xFFFFFFUL) shl 32) or SCOPE_REFERENCE or plain.value)
-      } else {
-        Color((seen.value shr 32 shl 32) or SCOPE_LITERAL or plain.value)
-      }
-    }
+    /** `LocalContentColor.current` in the place [serial], whose content colour only the host knows. */
+    internal fun contentColorOf(serial: Int): Color = Color((serial.toULong() shl 32) or reference(ColorRefs.CONTENT_COLOR).value)
   }
 }
 
@@ -182,10 +187,8 @@ private fun alphaByte(alpha: Float): ULong = (alpha.coerceIn(0f, 1f) * 255f).rou
 
 private const val REF_SPACE: ULong = 0x3FUL
 
-// Bits 6 and 7 of a reference: its high half holds an ARGB colour, or another reference's index and alpha.
-private const val SCOPE_LITERAL: ULong = 0x40UL
-private const val SCOPE_REFERENCE: ULong = 0x80UL
-private const val SCOPE_BITS: ULong = 0xC0UL
+/** [Color.up]'s bits (48 to 63) for a place that is not around the widget. */
+private const val NO_PLACE: Int = 0xFFFF
 
 @Stable public fun Color(color: Long): Color = Color((color.toULong() and 0xFFFFFFFFUL) shl 32)
 
@@ -227,15 +230,16 @@ public object ColorCodec : JsonCodec<Color>("dev.keliver.compose.Color") {
   override fun toJson(value: Color): JsonElement = when {
     value.isReference -> buildJsonObject {
       put("ref", value.referenceName)
-      // The reference's own alpha, never the one a read answers inside a guest theme scope: the host has that colour.
-      if (value.ownAlpha != 1f) put("a", value.ownAlpha)
+      if (value.alpha != 1f) put("a", value.alpha)
+      if (value.up != 0) put("up", value.up)
     }
     value == Color.Unspecified -> JsonPrimitive("u")
     else -> JsonPrimitive(value.argb.toLong() and 0xFFFFFFFFL)
   }
 
   override fun fromJson(json: JsonElement): Color = when {
-    json is JsonObject -> Color.reference(json["ref"]!!.jsonPrimitive.content, json["a"]?.jsonPrimitive?.float ?: 1f)
+    json is JsonObject ->
+      Color.reference(json["ref"]!!.jsonPrimitive.content, json["a"]?.jsonPrimitive?.float ?: 1f, json["up"]?.jsonPrimitive?.int ?: 0)
     json.jsonPrimitive.isString -> Color.Unspecified
     else -> Color(json.jsonPrimitive.long)
   }

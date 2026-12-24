@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.foundation
 
 import androidx.compose.runtime.Immutable
@@ -25,6 +27,9 @@ import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.DefaultsCall
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.at
 import dev.keliver.compose.wire.floatOrUnspecified
 import dev.keliver.compose.wire.toCompact
 import kotlinx.serialization.Serializable
@@ -59,6 +64,13 @@ public class BorderStroke private constructor(
     null,
     brush.takeUnless { it is SolidColor },
   )
+
+  /** Whether this border means something else in another place (docs/COMPOSE_GENERATOR_DESIGN.md §51). */
+  internal val placed: Boolean get() = call?.placed ?: (gradient?.placed ?: color.placed)
+
+  /** This [placed] border as [use] sends it. */
+  internal fun inPlace(use: Place): BorderStroke =
+    if (call != null) BorderStroke(width, color, call.inPlace(use)) else BorderStroke(width, color.at(use), null, gradient?.at(use))
 
   /** Compose's `BorderStroke.brush`: a solid colour is a [SolidColor]. */
   public val brush: Brush get() = gradient ?: SolidColor(color)

@@ -39,6 +39,9 @@ public object ColorRefs {
     "tertiaryFixed", "tertiaryFixedDim", "onTertiaryFixed", "onTertiaryFixedVariant",
   )
 
+  /** The last colour scheme role's index; the `*Defaults` colours follow it. */
+  internal val LAST_ROLE: Int = roles.size
+
   private val all: MutableList<String> = (listOf("LocalContentColor") + roles.map { "colorScheme.$it" }).toMutableList()
 
   public val names: List<String> get() = all

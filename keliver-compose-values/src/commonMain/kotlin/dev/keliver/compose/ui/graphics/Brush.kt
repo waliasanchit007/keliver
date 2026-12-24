@@ -13,12 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.at
 import dev.keliver.compose.wire.unknownForm
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
@@ -113,6 +118,12 @@ public class Shadow(
 public sealed class Brush {
   internal abstract fun toJson(): JsonElement
 
+  /** Whether a colour of this brush means something else in another place (docs/COMPOSE_GENERATOR_DESIGN.md §51). */
+  internal abstract val placed: Boolean
+
+  /** This [placed] brush as [use] sends it. */
+  internal abstract fun inPlace(use: Place): Brush
+
   public companion object {
     public fun linearGradient(
       vararg colorStops: Pair<Float, Color>,
@@ -181,16 +192,24 @@ public sealed class Brush {
     ): Brush = Gradient.sweep(colors, null, center)
   }
 
-  /** A gradient, by its description. */
-  internal class Gradient private constructor(private val description: JsonElement) : Brush() {
+  /** A gradient, by its description; [placedColors] are its colours when one of them is [placed] (the description does not say where). */
+  internal class Gradient private constructor(private val description: JsonArray, private val placedColors: List<Color>? = null) : Brush() {
     override fun toJson(): JsonElement = description
-    override fun equals(other: Any?): Boolean = other is Gradient && other.description == description
+    override val placed: Boolean get() = placedColors != null
+    override fun inPlace(use: Place): Brush = Gradient(JsonArray(description.mapIndexed { i, part -> if (i == COLORS) colors(placedColors!!.map { it.at(use) }) else part }))
+    override fun equals(other: Any?): Boolean = other is Gradient && other.description == description && other.placedColors == placedColors
     override fun hashCode(): Int = description.hashCode()
     override fun toString(): String = "Brush$description"
 
     companion object {
       /** A gradient read back from its description (already checked by [BrushCodec.parts]). */
-      fun of(description: JsonElement): Gradient = Gradient(description)
+      fun of(description: JsonElement): Gradient = Gradient(description.jsonArray)
+
+      /** The colours' index in the description of every kind. */
+      private const val COLORS = 1
+
+      private fun gradient(colors: List<Color>, vararg parts: JsonElement): Gradient =
+        Gradient(JsonArray(parts.asList()), colors.takeIf { it.any(Color::placed) })
 
       private fun num(v: Float): JsonElement = if (v.isNaN() || v.isInfinite()) JsonNull else JsonPrimitive(v)
       private fun colors(c: List<Color>): JsonElement = JsonArray(c.map { ColorCodec.toJson(it) })
@@ -198,13 +217,13 @@ public sealed class Brush {
       private fun point(o: Offset): JsonElement = if (o == Offset.Unspecified) JsonNull else JsonArray(listOf(num(o.x), num(o.y)))
 
       fun linear(colors: List<Color>, stops: List<Float>?, sx: Float, sy: Float, ex: Float, ey: Float, tile: TileMode): Gradient =
-        Gradient(JsonArray(listOf(JsonPrimitive("l"), colors(colors), stops(stops), JsonArray(listOf(num(sx), num(sy))), JsonArray(listOf(num(ex), num(ey))), JsonPrimitive(tile.value))))
+        gradient(colors, JsonPrimitive("l"), colors(colors), stops(stops), JsonArray(listOf(num(sx), num(sy))), JsonArray(listOf(num(ex), num(ey))), JsonPrimitive(tile.value))
 
       fun radial(colors: List<Color>, stops: List<Float>?, center: Offset, radius: Float, tile: TileMode): Gradient =
-        Gradient(JsonArray(listOf(JsonPrimitive("r"), colors(colors), stops(stops), point(center), num(radius), JsonPrimitive(tile.value))))
+        gradient(colors, JsonPrimitive("r"), colors(colors), stops(stops), point(center), num(radius), JsonPrimitive(tile.value))
 
       fun sweep(colors: List<Color>, stops: List<Float>?, center: Offset): Gradient =
-        Gradient(JsonArray(listOf(JsonPrimitive("w"), colors(colors), stops(stops), point(center))))
+        gradient(colors, JsonPrimitive("w"), colors(colors), stops(stops), point(center))
     }
   }
 }
@@ -213,6 +232,8 @@ public sealed class Brush {
 @Immutable
 public class SolidColor(public val value: Color) : Brush() {
   override fun toJson(): JsonElement = JsonArray(listOf(JsonPrimitive("s"), ColorCodec.toJson(value)))
+  override val placed: Boolean get() = value.placed
+  override fun inPlace(use: Place): Brush = SolidColor(value.inPlace(use))
   override fun equals(other: Any?): Boolean = other is SolidColor && other.value == value
   override fun hashCode(): Int = value.hashCode()
   override fun toString(): String = "SolidColor(value=$value)"

@@ -24,6 +24,7 @@ import dev.keliver.compose.ui.graphics.isSpecified
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.LocalPlace
 
 /**
  * The guest's `MaterialTheme`. A screen that provides no theme gets the host's: every value is a reference the host resolves
@@ -60,13 +61,14 @@ private const val NO_DEFAULT = "Keliver: this local's value is the host's where 
 private const val NO_COMPUTED = "Keliver: this local's value is the host's where the widget renders, so it cannot be computed in the guest from the one it replaces. Use `provides` with `.current`."
 
 /**
- * `LocalTextStyle.current` is a reference to the host's text style where the widget renders; inside `ProvideTextStyle` or
- * `CompositionLocalProvider(LocalTextStyle provides …)` a read of its fields answers what was provided.
+ * `LocalTextStyle.current` is the host's text style of the place where it is READ, as in Compose: a style read outside a Button and used
+ * inside it stays the outer one (docs/COMPOSE_GENERATOR_DESIGN.md §51, "Places"). A read of its fields answers what the enclosing
+ * `ProvideTextStyle`, `LocalTextStyle provides …` or library slot gives.
  */
 public object LocalTextStyle {
   public val current: TextStyle
     @Composable @ReadOnlyComposable
-    get() = LocalScopeTextStyle.current
+    get() = LocalPlace.current.textStyle(LocalScopeTypography.current)
 
   public infix fun provides(value: TextStyle): HostProvidedValue = HostProvidedValue(textStyle = value)
 
@@ -78,13 +80,13 @@ public object LocalTextStyle {
 }
 
 /**
- * `LocalContentColor.current` is a reference to the host's content colour where the widget renders; inside
- * `CompositionLocalProvider(LocalContentColor provides …)` a read of its channels answers what was provided.
+ * `LocalContentColor.current` is the host's content colour of the place where it is READ, as in Compose (§51, "Places"); inside
+ * `CompositionLocalProvider(LocalContentColor provides …)` it is what was provided.
  */
 public object LocalContentColor {
   public val current: Color
     @Composable @ReadOnlyComposable
-    get() = LocalScopeContentColor.current
+    get() = LocalPlace.current.contentColor
 
   public infix fun provides(value: Color): HostProvidedValue = HostProvidedValue(contentColor = value)
 

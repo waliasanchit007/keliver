@@ -13,20 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.material3
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.compose.ui.graphics.Color
-import dev.keliver.compose.ui.graphics.ColorRefs
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.LocalPlace
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.ScopePlace
 
 /**
  * What `LocalContentColor provides …` and its siblings make: a value the HOST must provide too, so it goes to
@@ -40,16 +44,11 @@ public class HostProvidedValue internal constructor(
   @property:KeliverGeneratedApi public val minimumInteractiveComponentSize: Dp? = null,
 )
 
-private val HostContentColor = Color.reference(ColorRefs.CONTENT_COLOR)
-private val HostTextStyle = TextStyle.reference("LocalTextStyle")
-
-// What a scope provides in the guest. As in Compose: the theme's three are static (a change composes the whole scope again), the two
-// that change often are not.
+// What a scope provides in the guest. As in Compose the theme's three are static (a change composes the whole scope again). The content
+// colour and the text style, which depend on the library's slots too, are the place's ([Place]).
 internal val LocalScopeColorScheme: ProvidableCompositionLocal<ColorScheme> = staticCompositionLocalOf { ColorScheme.Host }
 internal val LocalScopeTypography: ProvidableCompositionLocal<Typography> = staticCompositionLocalOf { Typography.Host }
 internal val LocalScopeShapes: ProvidableCompositionLocal<Shapes> = staticCompositionLocalOf { Shapes.Host }
-internal val LocalScopeContentColor: ProvidableCompositionLocal<Color> = compositionLocalOf { HostContentColor }
-internal val LocalScopeTextStyle: ProvidableCompositionLocal<TextStyle> = compositionLocalOf { HostTextStyle }
 internal val LocalScopeMinimumSize: ProvidableCompositionLocal<Dp> = staticCompositionLocalOf { 48.dp }
 
 /**
@@ -60,9 +59,13 @@ internal val LocalScopeMinimumSize: ProvidableCompositionLocal<Dp> = staticCompo
  */
 @KeliverGeneratedApi
 public object GuestThemeScope {
-  /** Null is "not provided". [textStyleMerges]: [textStyle] is merged over the one around it (`ProvideTextStyle`), else replaces it. */
+  /**
+   * Null is "not provided". [isTheme]: a `MaterialTheme(…)` call, so a `*Defaults` value read in [content] is this theme's.
+   * [textStyleMerges]: [textStyle] is merged over the one around it (`ProvideTextStyle`), else replaces it.
+   */
   @Composable
   public fun Provide(
+    isTheme: Boolean,
     colorScheme: ColorScheme?,
     typography: Typography?,
     shapes: Shapes?,
@@ -72,13 +75,17 @@ public object GuestThemeScope {
     minimumInteractiveComponentSize: Dp?,
     content: @Composable () -> Unit,
   ) {
-    val outerTextStyle = LocalScopeTextStyle.current
+    val parent = LocalPlace.current
+    val place = remember(parent) { ScopePlace(parent, isTheme) }
+    place.outerTypography = LocalScopeTypography.current
+    place.providedColor = contentColor
+    place.providedStyle = textStyle
+    place.styleMerges = textStyleMerges
     val values = listOfNotNull(
+      LocalPlace provides place,
       colorScheme?.let { LocalScopeColorScheme provides it },
       typography?.let { LocalScopeTypography provides it },
       shapes?.let { LocalScopeShapes provides it },
-      contentColor?.let { LocalScopeContentColor provides Color.contentColorReading(it) },
-      textStyle?.let { LocalScopeTextStyle provides TextStyle.localReading(it, outerTextStyle, textStyleMerges) },
       minimumInteractiveComponentSize?.let { LocalScopeMinimumSize provides it },
     )
     CompositionLocalProvider(*values.toTypedArray(), content = content)
