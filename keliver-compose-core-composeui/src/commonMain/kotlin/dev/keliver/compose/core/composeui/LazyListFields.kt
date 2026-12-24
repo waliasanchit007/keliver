@@ -26,8 +26,10 @@ import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /**
  * §45.8: a list's state as the guest reads it. The guest observes a field from its first read (the wire's `r`), and
@@ -42,11 +44,26 @@ internal object LazyListStateRemote : RemoteDispatcher<LazyListState> {
     LazyListStateMembers.CanScrollForward -> JsonPrimitive(state.canScrollForward)
     LazyListStateMembers.IsScrollInProgress -> JsonPrimitive(state.isScrollInProgress)
     LazyListStateMembers.LayoutInfo -> layout(state)
+    LazyListStateMembers.LastScrolledForward -> JsonPrimitive(state.lastScrolledForward)
+    LazyListStateMembers.LastScrolledBackward -> JsonPrimitive(state.lastScrolledBackward)
     else -> null
   }
 
-  // None of its own: `scrollBy` is the runtime's (§45.9), and `scrollToItem` travels in the list's own wire (`LazyListStateWire.command`).
-  override suspend fun invoke(state: LazyListState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = null
+  override fun changeKey(state: LazyListState, member: Int): Any? =
+    if (member == LazyListStateMembers.LayoutInfo) state.layoutInfo else read(state, member)
+
+  // `scrollBy` is the runtime's (§45.9).
+  override suspend fun invoke(state: LazyListState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    val index = (args["index"] as? JsonPrimitive)?.intOrNull ?: return null
+    val offset = (args["offset"] as? JsonPrimitive)?.intOrNull ?: 0
+    when (member) {
+      LazyListStateMembers.ScrollToItem -> state.scrollToItem(index, offset)
+      LazyListStateMembers.AnimateScrollToItem -> state.animateScrollToItem(index, offset)
+      LazyListStateMembers.RequestScrollToItem -> state.requestScrollToItem(index, offset)
+      else -> return null
+    }
+    return JsonNull
+  }
 
   private fun layout(state: LazyListState): JsonObject {
     val info = state.layoutInfo

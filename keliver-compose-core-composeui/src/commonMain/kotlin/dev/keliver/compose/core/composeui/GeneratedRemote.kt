@@ -44,6 +44,11 @@ internal object PagerStateRemote : RemoteDispatcher<androidx.compose.foundation.
     else -> null
   }
 
+  override fun changeKey(state: androidx.compose.foundation.pager.PagerState, member: Int): Any? = when (member) {
+    14 -> state.layoutInfo
+    else -> read(state, member)
+  }
+
   override suspend fun invoke(state: androidx.compose.foundation.pager.PagerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     11 -> {
       state.scrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = args.getValue("pageOffsetFraction").jsonPrimitive.float)
@@ -75,6 +80,11 @@ internal object LazyGridStateRemote : RemoteDispatcher<androidx.compose.foundati
     else -> null
   }
 
+  override fun changeKey(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int): Any? = when (member) {
+    11 -> state.layoutInfo
+    else -> read(state, member)
+  }
+
   override suspend fun invoke(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     8 -> {
       state.scrollToItem(index = args.getValue("index").jsonPrimitive.int, scrollOffset = args.getValue("scrollOffset").jsonPrimitive.int)
@@ -104,6 +114,11 @@ internal object LazyStaggeredGridStateRemote : RemoteDispatcher<androidx.compose
     6 -> kotlinx.serialization.json.JsonPrimitive(state.lastScrolledBackward)
     7 -> kotlinx.serialization.json.JsonPrimitive(state.isScrollInProgress)
     else -> null
+  }
+
+  override fun changeKey(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int): Any? = when (member) {
+    11 -> state.layoutInfo
+    else -> read(state, member)
   }
 
   override suspend fun invoke(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {

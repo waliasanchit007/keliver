@@ -26,8 +26,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +54,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -254,6 +258,117 @@ class ListScrollPositionsTest {
     assertEquals(-130f, consumed, 0.5f)
     assertEquals(0, run.real().firstVisibleItemIndex)
     assertEquals(0, guest.firstVisibleItemIndex)
+  }
+
+  @Test fun theLineAfterScrollToItemRunsWhenTheListHasScrolled() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    lateinit var scope: CoroutineScope
+    var atReturn = -1
+    var flags = false to false
+    val run = host(guest) { scope = rememberCoroutineScope() }
+    settle()
+    runOnIdle {
+      scope.launch {
+        guest.scrollToItem(40)
+        atReturn = guest.firstVisibleItemIndex
+        flags = guest.lastScrolledForward to guest.lastScrolledBackward
+      }
+    }
+    settle()
+    assertEquals(40, run.real().firstVisibleItemIndex)
+    assertEquals(40, atReturn)
+    assertEquals(run.real().lastScrolledForward to run.real().lastScrolledBackward, flags)
+    atReturn = -1
+    runOnIdle {
+      scope.launch {
+        guest.animateScrollToItem(3)
+        atReturn = guest.firstVisibleItemIndex
+      }
+    }
+    settle()
+    mainClock.advanceTimeBy(3_000)
+    settle()
+    assertEquals(3, run.real().firstVisibleItemIndex)
+    assertEquals(3, atReturn)
+    assertEquals(false, guest.lastScrolledForward)
+    assertEquals(true, guest.lastScrolledBackward)
+  }
+
+  @Test fun aFingerCancelsTheCallerOfAnimateScrollToItem() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    lateinit var scope: CoroutineScope
+    val run = host(guest) { scope = rememberCoroutineScope() }
+    settle()
+    var returned = false
+    lateinit var job: Job
+    mainClock.autoAdvance = false
+    runOnIdle {
+      job = scope.launch {
+        guest.animateScrollToItem(90)
+        returned = true
+      }
+    }
+    repeat(8) { mainClock.advanceTimeByFrame() }
+    assertEquals(false, job.isCompleted, "it waits for the scroll, not one frame")
+    onNodeWithTag("list").performTouchInput { down(center) }
+    repeat(8) { mainClock.advanceTimeByFrame() }
+    onNodeWithTag("list").performTouchInput { up() }
+    mainClock.autoAdvance = true
+    settle()
+    assertTrue(job.isCancelled, "cancelled by the finger")
+    assertEquals(false, returned)
+    assertTrue(run.real().firstVisibleItemIndex < 90)
+  }
+
+  @Test fun requestScrollToItemMovesTheHostWithoutAWait() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    val run = host(guest) { }
+    settle()
+    runOnIdle { guest.requestScrollToItem(20) }
+    settle()
+    assertEquals(20, run.real().firstVisibleItemIndex)
+    assertEquals(20, guest.firstVisibleItemIndex)
+  }
+
+  @Test fun aReaderOfTheIndexAlonePaysPerItemAndTheOffsetComesWithIt() = runComposeUiTest {
+    // A scroll-to-top button.
+    val guest = GuestLazyListState()
+    var index = 0
+    val run = host(guest) { index = it.firstVisibleItemIndex }
+    val before = run.reports()
+    scroll(run, frames = 60, delta = 7f)
+    val during = run.reports() - before
+    assertTrue(during in 1..12, "a report per item passed (8), not per frame: $during in 60 frames")
+    assertEquals(run.real().firstVisibleItemIndex, index)
+    println("MESSAGES index reader: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
+  }
+
+  @Test fun scrollByOnAListThatNothingShowsYetWaits() = runComposeUiTest {
+    val guest = GuestLazyListState()
+    lateinit var scope: CoroutineScope
+    var shown by mutableStateOf(false)
+    var consumed = Float.NaN
+    lateinit var real: LazyListState
+    setContent {
+      scope = rememberCoroutineScope()
+      if (shown) {
+        guest.remote.bind()
+        val wire = Json.decodeFromString(LazyListStateWire.serializer(), Json.encodeToString(LazyListStateWire.serializer(), guest.wire))
+        real = rememberLazyListState()
+        val host = rememberLazyHost(real)
+        LazyColumn(Modifier.height(200.dp).width(100.dp), state = real) { items(100) { Box(Modifier.height(50.dp)) } }
+        ReportListFields(wire.fields, real, host) { report ->
+          guest.remote.onHostReport(Json.decodeFromString(RemoteReport.serializer(), Json.encodeToString(RemoteReport.serializer(), report)))
+        }
+      }
+    }
+    runOnIdle { scope.launch { consumed = guest.scrollBy(120f) } }
+    settle()
+    assertTrue(consumed.isNaN(), "returned before the list was shown")
+    shown = true
+    settle()
+    assertEquals(120f, consumed)
+    assertEquals(2, real.firstVisibleItemIndex)
   }
 
   @Test fun derivedStateOfAndSnapshotFlowReadersFollowTheHost() = runComposeUiTest {

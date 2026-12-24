@@ -47,6 +47,11 @@ public fun interface UiEventSink {
   public fun sendEvent(uiEvent: UiEvent)
 }
 
+/** The event tag of a Compose widget's `modifierEvent` property (`@Property(1000)`). */
+private const val MODIFIER_EVENT_TAG = 1000
+private const val HOST_FIELD = 0x8000
+private const val HOST_FIELD_KEY_SHIFT = 25
+
 /** @suppress For generated code use only. */
 @RedwoodCodegenApi
 public class GeneratedUiEvent(
@@ -58,9 +63,22 @@ public class GeneratedUiEvent(
 ) : UiEvent {
   private val supersedable: SupersedableEventArg? get() = args?.singleOrNull() as? SupersedableEventArg
 
-  override val supersedeKey: Any? get() = if (supersedable != null) id to tag else null
+  /**
+   * A one-event field report of a Compose modifier (`dev.keliver.compose.foundation.ScrollStateWords.direct`: a
+   * `modifierEvent` whose Int is non-negative with bit 15 set). Its value is replaced by a newer one of the same element and
+   * field, the bits from 25 up, as a [SupersedableEventArg] is.
+   */
+  private val hostField: Int?
+    get() = if (tag.value != MODIFIER_EVENT_TAG) null else (args?.singleOrNull() as? Int)?.takeIf { it >= 0 && it and HOST_FIELD != 0 }
+
+  override val supersedeKey: Any?
+    get() = when {
+      supersedable != null -> id to tag
+      else -> hostField?.let { Triple(id, tag, it ushr HOST_FIELD_KEY_SHIFT) }
+    }
 
   override fun superseding(older: UiEvent): UiEvent? {
+    if (hostField != null) return this
     val arg = supersedable ?: return null
     val olderArg = (older as? GeneratedUiEvent)?.args?.singleOrNull() ?: return null
     val merged = arg.superseding(olderArg) ?: return null

@@ -34,7 +34,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 // As Compose's `ScrollableState.scrollBy` and `animateScrollBy`: host commands that return what the state consumed, once it has.
-// They work while the state is shown (as every command of a state); its fields are current, or a frame behind, when they return.
+// On a state nothing shows yet they wait until something does, as Compose's; its fields are current, or a frame behind, when they return.
 
 public suspend fun LazyListState.scrollBy(value: Float): Float = remote.scroll(value, null)
 
@@ -67,5 +67,6 @@ private suspend fun RemoteObject.scroll(value: Float, animationSpec: AnimationSp
     animationSpec?.let { put("spec", it.wire.json) }
   }
   val member = if (animationSpec != null) ScrollByMembers.ANIMATE_SCROLL_BY else ScrollByMembers.SCROLL_BY
+  awaitBound()
   return call(member, args).jsonPrimitive.float
 }

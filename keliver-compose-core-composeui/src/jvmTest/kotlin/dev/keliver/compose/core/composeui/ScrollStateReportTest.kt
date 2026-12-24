@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.DelicateCoroutinesApi::class)
+@file:OptIn(ExperimentalTestApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.DelicateCoroutinesApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -30,6 +30,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.ScrollState
+import dev.keliver.compose.foundation.ScrollStateMembers
+import dev.keliver.compose.foundation.ScrollStateWords
+import dev.keliver.compose.remote.RemoteReport
+import kotlinx.serialization.json.JsonPrimitive
 import dev.keliver.compose.foundation.gestures.animateScrollBy
 import dev.keliver.compose.foundation.gestures.scrollBy
 import dev.keliver.compose.foundation.horizontalScroll
@@ -96,6 +100,36 @@ class ScrollStateReportTest {
     assertEquals(r.canScrollForward, state.canScrollForward, "$where: canScrollForward")
     assertEquals(r.canScrollBackward, state.canScrollBackward, "$where: canScrollBackward")
     assertEquals(r.isScrollInProgress, state.isScrollInProgress, "$where: isScrollInProgress")
+    assertEquals(r.lastScrolledForward, state.lastScrolledForward, "$where: lastScrolledForward")
+    assertEquals(r.lastScrolledBackward, state.lastScrolledBackward, "$where: lastScrolledBackward")
+  }
+
+  /** One event per scrolled frame for the value; the flags only when one of them flips. */
+  @Test fun aReportSendsOneEventPerChangedFieldAndNothingForTheRest() {
+    val events = mutableListOf<Int>()
+    val sent = SentScrollFields()
+    val sink: (Int) -> Unit = { events += it }
+    fun report(value: Int, flags: Int) = scrollStateReportWords(
+      RemoteReport(
+        fields = mapOf(ScrollStateMembers.VALUE to JsonPrimitive(value), ScrollStateMembers.FLAGS to JsonPrimitive(flags)),
+      ),
+      handle = 3,
+      sent = sent,
+      sink = sink,
+    )
+    report(10, 2)
+    assertEquals(2, events.size)
+    report(11, 2)
+    report(12, 2)
+    assertEquals(4, events.size)
+    for (e in events) assertTrue(ScrollStateWords.isDirect(e) && ScrollStateWords.slotOf(e) == 3)
+    assertEquals(12, ScrollStateWords.valueOf(events.last()))
+    assertEquals(ScrollStateMembers.VALUE, ScrollStateWords.memberOf(events.last()))
+    assertEquals(
+      0xFFFFFF to (ScrollStateMembers.VIEWPORT_SIZE to 15),
+      ScrollStateWords.direct(ScrollStateMembers.VIEWPORT_SIZE, Int.MAX_VALUE, 15)
+        .let { ScrollStateWords.valueOf(it) to (ScrollStateWords.memberOf(it) to ScrollStateWords.slotOf(it)) },
+    )
   }
 
   private fun column(state: ScrollState): @androidx.compose.runtime.Composable () -> Unit = {

@@ -81,11 +81,13 @@ internal fun sharedScrollState(id: Int, own: ScrollState): ScrollState {
 
 internal object ScrollStateRemote : RemoteDispatcher<ScrollState> {
   override fun read(state: ScrollState, member: Int): JsonElement? = when (member) {
-    ScrollStateMembers.PACKED -> JsonPrimitive(
-      state.value.coerceAtMost(ScrollStateMembers.UNBOUNDED) * 8 +
-        (if (state.canScrollBackward) ScrollStateMembers.CAN_SCROLL_BACKWARD else 0) +
-        (if (state.canScrollForward) ScrollStateMembers.CAN_SCROLL_FORWARD else 0) +
-        (if (state.isScrollInProgress) ScrollStateMembers.IN_PROGRESS else 0),
+    ScrollStateMembers.VALUE -> JsonPrimitive(state.value.coerceAtMost(ScrollStateMembers.UNBOUNDED))
+    ScrollStateMembers.FLAGS -> JsonPrimitive(
+      (if (state.canScrollBackward) ScrollStateMembers.CAN_SCROLL_BACKWARD else 0) or
+        (if (state.canScrollForward) ScrollStateMembers.CAN_SCROLL_FORWARD else 0) or
+        (if (state.isScrollInProgress) ScrollStateMembers.IN_PROGRESS else 0) or
+        (if (state.lastScrolledForward) ScrollStateMembers.LAST_SCROLLED_FORWARD else 0) or
+        (if (state.lastScrolledBackward) ScrollStateMembers.LAST_SCROLLED_BACKWARD else 0),
     )
     ScrollStateMembers.MAX_VALUE -> JsonPrimitive(state.maxValue.coerceAtMost(ScrollStateMembers.UNBOUNDED))
     ScrollStateMembers.VIEWPORT_SIZE -> JsonPrimitive(state.viewportSize)
@@ -106,12 +108,31 @@ internal object ScrollStateRemote : RemoteDispatcher<ScrollState> {
   }
 }
 
-/** The report as the guest's words ([ScrollStateWords]), then the handle: fields first, then what was consumed and the acks. */
-internal fun scrollStateReportWords(report: RemoteReport, handle: Int, sink: (Int) -> Unit) {
+/** What a report element last sent of each field, so an unchanged field is not sent again (a new handle or sink starts afresh). */
+internal class SentScrollFields {
+  val values = HashMap<Int, Int>()
+  var handle = -1
+  var sink: ((Int) -> Unit)? = null
+}
+
+/**
+ * The report as the guest's events ([ScrollStateWords]): each changed field as one event, then what was consumed and the acks
+ * as words and the handle.
+ */
+internal fun scrollStateReportWords(report: RemoteReport, handle: Int, sent: SentScrollFields, sink: (Int) -> Unit) {
   if (handle < 0) return
-  val fields = report.fields + report.settled
+  if (handle != sent.handle || sink !== sent.sink) {
+    sent.values.clear()
+    sent.handle = handle
+    sent.sink = sink
+  }
+  val slot = handle and 0xFFFF
   val words = ArrayList<Int>()
-  for ((tag, v) in fields) (v as? JsonPrimitive)?.intOrNull?.let { words += ScrollStateWords.field(tag, it) }
+  for ((tag, v) in report.fields + report.settled) {
+    val value = (v as? JsonPrimitive)?.intOrNull ?: continue
+    if (sent.values.put(tag, value) == value) continue
+    if (slot <= ScrollStateWords.MAX_DIRECT_SLOT) sink(ScrollStateWords.direct(tag, value, slot)) else words += ScrollStateWords.field(tag, value)
+  }
   for (v in report.done.values) (v as? JsonPrimitive)?.takeIf { it !is JsonNull }?.floatOrNull?.let { words += ScrollStateWords.consumed(it) }
   if (words.isNotEmpty()) {
     for (w in words) sink(-1 - w)
@@ -146,8 +167,9 @@ internal fun Modifier.applyExtraScrollStateReport(e: ExtraScrollStateReport, own
   }
   val state = registry.scrollStates[id]?.state
   if (state != null && reporters.firstOrNull() === token) {
+    val sent = remember { SentScrollFields() }
     RemoteHostReporting(wire, state, ScrollStateRemote, reportStart = true, report = { r ->
-      owner?.modifierEventSink?.let { scrollStateReportWords(r, e.onReport, it) }
+      owner?.modifierEventSink?.let { scrollStateReportWords(r, e.onReport, sent, it) }
     })
   }
   return this

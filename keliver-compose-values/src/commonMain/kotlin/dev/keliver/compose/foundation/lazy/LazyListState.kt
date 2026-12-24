@@ -55,11 +55,11 @@ import kotlinx.serialization.json.put
  * The guest's handle on a host-owned `androidx.compose.foundation.lazy.LazyListState`
  * (docs/COMPOSE_GENERATOR_DESIGN.md §10). The host creates the real state where the list renders.
  *
- * - **Guest to host:** [scrollToItem] and [animateScrollToItem] are commands carried in the list's
- *   `state` property ([wire]); the host runs them on the real state. Each suspends for one frame,
- *   not until the host has scrolled (Gate B, part b, decides whether completion is reported).
+ * - **Guest to host:** [scrollToItem], [animateScrollToItem] and [requestScrollToItem] are commands of the list's remote object
+ *   (before the list is composed, a command in its `state` property); the host runs them on the real state. The first two return
+ *   when the host's scroll has, and a finger cancels the caller, as in Compose.
  * - **Host to guest:** [firstVisibleItemIndex], [firstVisibleItemScrollOffset], [canScrollBackward], [canScrollForward],
- *   [isScrollInProgress] and [layoutInfo] are remote fields (§45.8). Index and offset come in one message, a consistent pair.
+ *   [isScrollInProgress], [lastScrolledForward], [lastScrolledBackward] and [layoutInfo] are remote fields (§45.8). Index and offset come in one message, a consistent pair.
  *   The host always sends the values once the list has been still for 300 ms (after its first layout too), so a first read in an
  *   event handler or an effect sees the last settled values. A field a composition (or `derivedStateOf`, `snapshotFlow`) reads is
  *   observed from its first read **for the state's whole life** and reported each frame it changes (at most once a frame, never
@@ -70,9 +70,7 @@ import kotlinx.serialization.json.put
  * `scrollBy` and `animateScrollBy` are extensions (`dev.keliver.compose.foundation.gestures`, as Compose's): host commands that
  * return what the list consumed (the fields are current when they return).
  *
- * Not mirrored, each a compile error that says so: `interactionSource`, `requestScrollToItem`,
- * `dispatchRawDelta`, `lastScrolledForward`,
- * `lastScrolledBackward`, `scrollIndicatorState`.
+ * Not mirrored, each a compile error that says so: `interactionSource`, `dispatchRawDelta`, `scrollIndicatorState`.
  */
 @Stable
 public class LazyListState(
@@ -115,6 +113,8 @@ public class LazyListState(
       LazyListStateMembers.IsScrollInProgress,
       LazyListStateMembers.LayoutInfo,
       LazyListStateMembers.FirstVisibleItemIndex,
+      LazyListStateMembers.LastScrolledForward,
+      LazyListStateMembers.LastScrolledBackward,
     ),
   )
 
@@ -129,7 +129,9 @@ public class LazyListState(
   public val firstVisibleItemIndex: Int
     get() {
       val v = remote.read(LazyListStateMembers.FirstVisibleItemIndex)?.jsonPrimitive?.intOrNull
-      if (reported()) remote.observe(LazyListStateMembers.FirstVisibleItemScrollOffset)
+      // The offset comes with every report of the index, so the two stay one pair; a reader of the index alone is not sent
+      // the offset's changes (a scroll-to-top button pays per item, not per frame).
+      if (reported()) remote.observeAlong(LazyListStateMembers.FirstVisibleItemScrollOffset)
       // Before the host's first report of the fields (a frame after the list's first layout), or when the viewport is newer
       // than a value nobody reads, the viewport's.
       return v ?: realIndex
@@ -161,6 +163,14 @@ public class LazyListState(
   public val isScrollInProgress: Boolean
     get() = remote.read(LazyListStateMembers.IsScrollInProgress)?.jsonPrimitive?.booleanOrNull ?: false
 
+  /** As Compose's: whether the last scroll was towards the end (false until the host's first report). */
+  public val lastScrolledForward: Boolean
+    get() = remote.read(LazyListStateMembers.LastScrolledForward)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /** As Compose's: whether the last scroll was towards the start (false until the host's first report). */
+  public val lastScrolledBackward: Boolean
+    get() = remote.read(LazyListStateMembers.LastScrolledBackward)?.jsonPrimitive?.booleanOrNull ?: false
+
   /**
    * Resolves the guest's key for an item index (the list's content block); set by the list's window. The host reports only
    * indices, offsets and sizes: the keys are the guest's own.
@@ -189,6 +199,9 @@ public class LazyListState(
 
   private var command: ScrollCommand? by mutableStateOf(null)
 
+  // The command runs on the list's remote object (awaited), so the list's wire does not carry it: it only moves the guest's window.
+  private var commandOnObject = false
+
   /**
    * The id of the last command this state issued. A new state starts from a random id and a
    * restored one from its saved id, so neither reuses an id the host has already run: the host
@@ -207,41 +220,60 @@ public class LazyListState(
     get() {
       // The host reports the settled values of every bound list; observed fields are reported each frame.
       val fields = remote.wire.takeIf { reported() || it.observed.isNotEmpty() }
-      return LazyListStateWire(initialIndex, initialOffset, command, if (command != null) stateId else 0, fields)
+      val sent = command.takeUnless { commandOnObject }
+      return LazyListStateWire(initialIndex, initialOffset, sent, if (sent != null) stateId else 0, fields)
     }
 
   @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
   public val interactionSource: Nothing get() = error("not remote")
 
   @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
-  public val lastScrolledForward: Nothing get() = error("not remote")
-
-  @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
-  public val lastScrolledBackward: Nothing get() = error("not remote")
-
-  @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
   public val scrollIndicatorState: Nothing get() = error("not remote")
-
-  @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
-  public fun requestScrollToItem(index: Int, scrollOffset: Int = 0): Nothing = error("not remote")
 
   @Deprecated(NOT_MIRRORED, level = DeprecationLevel.ERROR)
   public fun dispatchRawDelta(delta: Float): Nothing = error("not remote")
 
+  /** As Compose's: at the next layout, without cancelling or waiting; a running scroll is cancelled by the host's state. */
+  public fun requestScrollToItem(index: Int, scrollOffset: Int = 0) {
+    val onObject = remote.isBound
+    move(index, scrollOffset, animated = false, onObject = onObject)
+    if (onObject) remote.send(LazyListStateMembers.RequestScrollToItem, scrollArgs(index, scrollOffset))
+  }
+
+  /** As Compose's: returns when the host's list has scrolled; a finger cancels the caller. */
   public suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
     scroll(index, scrollOffset, animated = false)
   }
 
+  /** As [scrollToItem], animated by the host. */
   public suspend fun animateScrollToItem(index: Int, scrollOffset: Int = 0) {
     scroll(index, scrollOffset, animated = true)
   }
 
-  private suspend fun scroll(index: Int, scrollOffset: Int, animated: Boolean) {
+  private fun scrollArgs(index: Int, scrollOffset: Int) = buildJsonObject {
+    put("index", index)
+    put("offset", scrollOffset)
+  }
+
+  /** Tells the guest's window of a scroll; [onObject] false: the list's wire carries the command to the host. */
+  private fun move(index: Int, scrollOffset: Int, animated: Boolean, onObject: Boolean) {
     require(index >= 0) { "Index should be non-negative ($index)" }
     // 0 is never sent: it is the id a list that has not run a command yet holds.
     lastCommandId = (lastCommandId + 1).let { if (it == 0) 1 else it }
+    commandOnObject = onObject
     command = ScrollCommand(lastCommandId, index, scrollOffset, animated)
-    withFrameNanos { }
+  }
+
+  private suspend fun scroll(index: Int, scrollOffset: Int, animated: Boolean) {
+    // Not bound: nothing composes the list yet (or this group's host has no list objects), so the command travels in the wire.
+    val onObject = remote.isBound
+    move(index, scrollOffset, animated, onObject)
+    if (onObject) {
+      val member = if (animated) LazyListStateMembers.AnimateScrollToItem else LazyListStateMembers.ScrollToItem
+      remote.call(member, scrollArgs(index, scrollOffset))
+    } else {
+      withFrameNanos { }
+    }
   }
 
   /**
@@ -263,8 +295,8 @@ public class LazyListState(
 
   public companion object {
     private const val NOT_MIRRORED =
-      "Keliver: this LazyListState member is not available to the guest: it is a pixel scroll, an interaction stream or a " +
-        "last-direction flag of the host's real state, not yet reported or commanded (use scrollToItem/animateScrollToItem, " +
+      "Keliver: this LazyListState member is not available to the guest: it is a delta, an interaction stream or an " +
+        "indicator of the host's real state, not reported or commanded (use scrollToItem/animateScrollToItem, " +
         "firstVisibleItemScrollOffset, canScrollForward/Backward, isScrollInProgress or layoutInfo)"
 
     /**

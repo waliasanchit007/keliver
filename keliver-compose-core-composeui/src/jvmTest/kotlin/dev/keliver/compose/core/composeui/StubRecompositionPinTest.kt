@@ -296,9 +296,9 @@ class StubRecompositionPinTest {
     const val EXPECTED_RECEIVER = "{parent t=0=1, parent t=1=1, row receiver inner=0=1, row receiver inner=1=2, visibility receiver=1} 2 batches, 3030 chars, hash -930340530"
 
     // Lazy items: each index composed once; the parent's rerun and a list of four after three do not rerun the old ones.
-    // (7197 chars: a list's report event, `contentScroll`, and the fields its state wire lists for the host to report, §45.8:
+    // (7192 chars: a list's report event, `contentScroll`, and the fields its state wire lists for the host to report, §45.8:
     // about 170 characters once per list.)
-    const val EXPECTED_LAZY = "{item 0=1, item 1=1, item 2=1, item 3=1, parent t=0=1, parent t=1=1} 2 batches, 7188 chars, hash 1564850509"
+    const val EXPECTED_LAZY = "{item 0=1, item 1=1, item 2=1, item 3=1, parent t=0=1, parent t=1=1} 2 batches, 7192 chars, hash 1748577686"
 
     // The stubs ran again (a new click lambda), the content did not, and nothing new went over the wire.
     const val EXPECTED_CHANGED_MODIFIER = "{box content=1, column content=1, parent t=0=1, parent t=1=1, parent t=2=1, row content=1} 1 batches, 2162 chars, hash 1088750733"

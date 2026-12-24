@@ -77,6 +77,14 @@ public object LazyListStateMembers {
 
   public const val FirstVisibleItemIndex: Int = 6
 
+  public const val LastScrolledForward: Int = 7
+  public const val LastScrolledBackward: Int = 8
+
+  /** Commands (the list's object): `scrollToItem`, `animateScrollToItem`, `requestScrollToItem`. */
+  public const val ScrollToItem: Int = 10
+  public const val AnimateScrollToItem: Int = 11
+  public const val RequestScrollToItem: Int = 12
+
   /** Not a field: the guest has read an item's offset in [LayoutInfo], so the host reports it when offsets alone change. */
   public const val LayoutOffsets: Int = 1000
 }

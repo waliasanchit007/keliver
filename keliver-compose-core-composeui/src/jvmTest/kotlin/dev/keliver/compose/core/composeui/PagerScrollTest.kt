@@ -95,6 +95,57 @@ class PagerScrollTest {
     assertEquals(before + 60f, real.currentPage * real.layoutInfo.pageSize + real.currentPageOffsetFraction * real.layoutInfo.pageSize, 0.5f)
   }
 
+  /** Nothing composes over the fields: a click handler's first read of each must be Compose's (the settled report). */
+  @Test fun everyFieldOfAPagerAndAGridIsRightAtTheFirstReadOutsideComposition() = runComposeUiTest {
+    lateinit var guestPager: GuestPagerState
+    lateinit var realPager: PagerState
+    lateinit var guestGrid: GuestLazyGridState
+    lateinit var realGrid: LazyGridState
+    setContent {
+      guestPager = rememberPagerState(initialPage = 2) { 10 }
+      guestGrid = rememberLazyGridState(initialFirstVisibleItemIndex = 30, initialFirstVisibleItemScrollOffset = 7)
+      val p = wire(guestPager.remote.bind())
+      val g = wire(guestGrid.remote.bind())
+      realPager = GeneratedRemoteObjects.hostPagerState(p) { guestPager.onHostReport(report(it)) }!!
+      realGrid = GeneratedRemoteObjects.hostLazyGridState(g) { guestGrid.onHostReport(report(it)) }!!
+      androidx.compose.foundation.layout.Column {
+        HorizontalPager(state = realPager, modifier = Modifier.height(100.dp).width(200.dp)) { Box(Modifier.fillMaxSize()) }
+        LazyVerticalGrid(GridCells.Fixed(3), Modifier.height(200.dp).width(150.dp), state = realGrid) {
+          items(300) { Box(Modifier.height(50.dp)) }
+        }
+      }
+    }
+    settle()
+    runOnIdle {
+      val p = realPager
+      val pager = listOf(
+        "pageCount" to (p.pageCount to guestPager.pageCount),
+        "currentPage" to (p.currentPage to guestPager.currentPage),
+        "settledPage" to (p.settledPage to guestPager.settledPage),
+        "targetPage" to (p.targetPage to guestPager.targetPage),
+        "currentPageOffsetFraction" to (p.currentPageOffsetFraction to guestPager.currentPageOffsetFraction),
+        "isScrollInProgress" to (p.isScrollInProgress to guestPager.isScrollInProgress),
+        "canScrollForward" to (p.canScrollForward to guestPager.canScrollForward),
+        "canScrollBackward" to (p.canScrollBackward to guestPager.canScrollBackward),
+        "lastScrolledForward" to (p.lastScrolledForward to guestPager.lastScrolledForward),
+        "lastScrolledBackward" to (p.lastScrolledBackward to guestPager.lastScrolledBackward),
+      )
+      val g = realGrid
+      val grid = listOf(
+        "firstVisibleItemIndex" to (g.firstVisibleItemIndex to guestGrid.firstVisibleItemIndex),
+        "firstVisibleItemScrollOffset" to (g.firstVisibleItemScrollOffset to guestGrid.firstVisibleItemScrollOffset),
+        "isScrollInProgress" to (g.isScrollInProgress to guestGrid.isScrollInProgress),
+        "canScrollForward" to (g.canScrollForward to guestGrid.canScrollForward),
+        "canScrollBackward" to (g.canScrollBackward to guestGrid.canScrollBackward),
+        "lastScrolledForward" to (g.lastScrolledForward to guestGrid.lastScrolledForward),
+        "lastScrolledBackward" to (g.lastScrolledBackward to guestGrid.lastScrolledBackward),
+      )
+      val wrong = (pager.map { "pager.${it.first}" to it.second } + grid.map { "grid.${it.first}" to it.second })
+        .filter { it.second.first != it.second.second }
+      assertEquals(emptyList(), wrong)
+    }
+  }
+
   @Test fun aGridsScrollByAndAnimateScrollByReturnWhatItConsumed() = runComposeUiTest {
     lateinit var guest: GuestLazyGridState
     lateinit var real: LazyGridState

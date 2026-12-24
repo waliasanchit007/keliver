@@ -102,6 +102,9 @@ public interface FrameRecorderListener {
 /** The tag of a widget's `modifierEvent` property in every Keliver schema (`@Property(1000)`): modifiers' callbacks come back on it. */
 private const val MODIFIER_EVENT_TAG = 1000
 
+/** The bit of a modifier event that carries a field in one `Int` (`ScrollStateWords.direct`). */
+private const val ONE_EVENT_REPORT = 0x8000L
+
 /**
  * The generated `<Schema>FrameRules` (docs/SHOW_BEFORE_COMPUTE.md 2.4) in one value. The generated
  * object carries the lists under these names, so wiring is one call:
@@ -443,7 +446,8 @@ public class FrameRecorder(
     val value = (args.singleOrNull() as? JsonPrimitive)?.content?.toLongOrNull() ?: return false
     val reporters = folder.modifierElementsOf(id).orEmpty().filter { it.tag.value in rules.reportModifierHandles }
     if (reporters.isEmpty()) return false
-    if (value < 0) return true
+    // A one-event field report (bit 15 set, which no handle has) is a report too.
+    if (value < 0 || value and ONE_EVENT_REPORT != 0L) return true
     return reporters.any { reporter ->
       val fields = reporter.value as? JsonObject ?: return@any false
       rules.reportModifierHandles.getValue(reporter.tag.value).any { name ->

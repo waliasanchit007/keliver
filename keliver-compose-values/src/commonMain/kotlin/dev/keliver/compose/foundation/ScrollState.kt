@@ -57,8 +57,8 @@ public object ScrollStateMembers {
   /** The remote object's class tag. */
   public const val TYPE: Int = 1010
 
-  /** `value * 8` plus [CAN_SCROLL_BACKWARD], [CAN_SCROLL_FORWARD] and [IN_PROGRESS]: one field, one value per frame. */
-  public const val PACKED: Int = 1
+  /** `value`: it changes on every scrolled frame. */
+  public const val VALUE: Int = 1
 
   /** `maxValue`; [UNBOUNDED] stands for `Int.MAX_VALUE` (before the first layout). */
   public const val MAX_VALUE: Int = 2
@@ -66,9 +66,17 @@ public object ScrollStateMembers {
   /** `viewportSize`. */
   public const val VIEWPORT_SIZE: Int = 3
 
+  /**
+   * [CAN_SCROLL_BACKWARD], [CAN_SCROLL_FORWARD], [IN_PROGRESS] and the last-scrolled flags: a field of its own, so a reader pays
+   * only when one flips.
+   */
+  public const val FLAGS: Int = 4
+
   public const val CAN_SCROLL_BACKWARD: Int = 1
   public const val CAN_SCROLL_FORWARD: Int = 2
   public const val IN_PROGRESS: Int = 4
+  public const val LAST_SCROLLED_FORWARD: Int = 8
+  public const val LAST_SCROLLED_BACKWARD: Int = 16
 
   /** `scrollTo(value)` and `animateScrollTo(value, spec)`. */
   public const val SCROLL_TO: Int = 10
@@ -79,23 +87,52 @@ public object ScrollStateMembers {
 }
 
 /**
- * What a host sends of a scroll state: a modifier's event carries Ints, so each report is one word `payload * 8 + kind` per field
- * (never zero, which is the command acknowledgements' kind word). Pure, so the guest and the host share it.
+ * What a host sends of a scroll state: a modifier's event carries Ints. A field is sent as ONE event, [direct]: a
+ * non-negative Int with bit 15 set, which no handle has (a chain has fewer than 32768 event slots), carrying the value, the
+ * report element's slot and the field. It needs no handle event, and the host's queue replaces an undelivered one of the same
+ * slot and field with the newer. What a command consumed, and a field whose slot does not fit, are words `payload * 8 + kind`
+ * followed by the handle (never zero, which is the command acknowledgements' kind word). Pure, so the guest and the host share it.
  */
 @KeliverGeneratedApi
 public object ScrollStateWords {
-  private const val KIND_PACKED = 1
+  private const val KIND_VALUE = 1
   private const val KIND_MAX = 2
   private const val KIND_VIEWPORT = 3
   private const val KIND_CONSUMED = 4
   private const val KIND_CONSUMED_NEGATIVE = 5
+  private const val KIND_FLAGS = 6
   private const val MAX_PAYLOAD = 0x0FFFFFFF
   private const val FRACTION = 256f
 
-  /** The word of field [member] (`PACKED`, `MAX_VALUE` or `VIEWPORT_SIZE`) with [value]. */
+  private const val DIRECT = 0x8000
+  private const val VALUE_BITS = 0xFFFFFF
+
+  /** The largest slot a [direct] event can name. */
+  public const val MAX_DIRECT_SLOT: Int = 15
+
+  /** The single event of field [member] with [value] (clamped to 24 bits) for the report element in [slot]. */
+  public fun direct(member: Int, value: Int, slot: Int): Int {
+    require(slot in 0..MAX_DIRECT_SLOT) { "slot $slot does not fit a direct event" }
+    val payload = value.coerceIn(0, VALUE_BITS) or (slot shl 24) or ((member - 1) shl 28)
+    return ((payload ushr 15) shl 16) or DIRECT or (payload and (DIRECT - 1))
+  }
+
+  /** Whether [event] is a [direct] one (a handle never is). */
+  public fun isDirect(event: Int): Boolean = event >= 0 && event and DIRECT != 0
+
+  private fun payloadOf(event: Int): Int = ((event ushr 16) shl 15) or (event and (DIRECT - 1))
+
+  public fun slotOf(event: Int): Int = (payloadOf(event) ushr 24) and MAX_DIRECT_SLOT
+
+  public fun memberOf(event: Int): Int = (payloadOf(event) ushr 28) + 1
+
+  public fun valueOf(event: Int): Int = payloadOf(event) and VALUE_BITS
+
+  /** The word of field [member] (`VALUE`, `MAX_VALUE`, `VIEWPORT_SIZE` or `FLAGS`) with [value]. */
   public fun field(member: Int, value: Int): Int = when (member) {
-    ScrollStateMembers.PACKED -> pack(value.coerceIn(0, MAX_PAYLOAD), KIND_PACKED)
+    ScrollStateMembers.VALUE -> pack(value.coerceIn(0, MAX_PAYLOAD), KIND_VALUE)
     ScrollStateMembers.MAX_VALUE -> pack(value.coerceIn(0, ScrollStateMembers.UNBOUNDED), KIND_MAX)
+    ScrollStateMembers.FLAGS -> pack(value.coerceIn(0, MAX_PAYLOAD), KIND_FLAGS)
     else -> pack(value.coerceIn(0, MAX_PAYLOAD), KIND_VIEWPORT)
   }
 
@@ -111,7 +148,8 @@ public object ScrollStateWords {
   internal fun decode(word: Int, fields: MutableMap<Int, JsonElement>): Float? {
     val payload = word ushr 3
     when (word and 7) {
-      KIND_PACKED -> fields[ScrollStateMembers.PACKED] = JsonPrimitive(payload)
+      KIND_VALUE -> fields[ScrollStateMembers.VALUE] = JsonPrimitive(payload)
+      KIND_FLAGS -> fields[ScrollStateMembers.FLAGS] = JsonPrimitive(payload)
       KIND_MAX -> fields[ScrollStateMembers.MAX_VALUE] = JsonPrimitive(payload)
       KIND_VIEWPORT -> fields[ScrollStateMembers.VIEWPORT_SIZE] = JsonPrimitive(payload)
       KIND_CONSUMED -> return payload / FRACTION
@@ -137,8 +175,7 @@ public object ScrollStateWords {
  *   return when the host's call returned.
  * - **Before the host's first report:** `value` is [initial], `maxValue` is `Int.MAX_VALUE` (as Compose's before its first layout).
  *
- * Not mirrored, each a compile error that says so: `interactionSource`, `dispatchRawDelta`, `scroll { }`, `lastScrolledForward`,
- * `lastScrolledBackward`.
+ * Not mirrored, each a compile error that says so: `interactionSource`, `dispatchRawDelta`, `scroll { }`.
  */
 @Stable
 public class ScrollState(public val initial: Int) {
@@ -157,7 +194,7 @@ public class ScrollState(public val initial: Int) {
     "ss$stateId",
     ScrollStateMembers.TYPE,
     "ScrollState",
-    restore = listOf(ScrollStateMembers.PACKED, ScrollStateMembers.MAX_VALUE, ScrollStateMembers.VIEWPORT_SIZE),
+    restore = listOf(ScrollStateMembers.VALUE, ScrollStateMembers.FLAGS, ScrollStateMembers.MAX_VALUE, ScrollStateMembers.VIEWPORT_SIZE),
   )
 
   // The position a new host state starts at: the last one reported, taken only while nothing shows this state (so a recomposition
@@ -172,11 +209,11 @@ public class ScrollState(public val initial: Int) {
     }
 
   private fun knownValue(): Int =
-    Snapshot.withoutReadObservation { remote.peek(ScrollStateMembers.PACKED)?.jsonPrimitive?.intOrNull?.let { it ushr 3 } ?: startAt }
+    Snapshot.withoutReadObservation { remote.peek(ScrollStateMembers.VALUE)?.jsonPrimitive?.intOrNull ?: startAt }
 
-  private fun packed(): Int? = remote.read(ScrollStateMembers.PACKED)?.jsonPrimitive?.intOrNull
+  private fun flags(): Int? = remote.read(ScrollStateMembers.FLAGS)?.jsonPrimitive?.intOrNull
 
-  public val value: Int get() = packed()?.let { it ushr 3 } ?: startAt
+  public val value: Int get() = remote.read(ScrollStateMembers.VALUE)?.jsonPrimitive?.intOrNull ?: startAt
 
   public val maxValue: Int
     get() {
@@ -187,12 +224,22 @@ public class ScrollState(public val initial: Int) {
   public val viewportSize: Int get() = remote.read(ScrollStateMembers.VIEWPORT_SIZE)?.jsonPrimitive?.intOrNull ?: 0
 
   public val canScrollBackward: Boolean
-    get() = packed()?.let { it and ScrollStateMembers.CAN_SCROLL_BACKWARD != 0 } ?: (startAt > 0)
+    get() = flags()?.let { it and ScrollStateMembers.CAN_SCROLL_BACKWARD != 0 } ?: (startAt > 0)
 
   public val canScrollForward: Boolean
-    get() = packed()?.let { it and ScrollStateMembers.CAN_SCROLL_FORWARD != 0 } ?: true
+    get() = flags()?.let { it and ScrollStateMembers.CAN_SCROLL_FORWARD != 0 } ?: true
 
-  public val isScrollInProgress: Boolean get() = packed()?.let { it and ScrollStateMembers.IN_PROGRESS != 0 } ?: false
+  public val isScrollInProgress: Boolean get() = flags()?.let { it and ScrollStateMembers.IN_PROGRESS != 0 } ?: false
+
+  public val lastScrolledForward: Boolean get() = flags()?.let { it and ScrollStateMembers.LAST_SCROLLED_FORWARD != 0 } ?: false
+
+  public val lastScrolledBackward: Boolean get() = flags()?.let { it and ScrollStateMembers.LAST_SCROLLED_BACKWARD != 0 } ?: false
+
+  /** One field's [ScrollStateWords.direct] event. */
+  @KeliverGeneratedApi
+  public fun onHostField(member: Int, value: Int) {
+    remote.onHostReport(dev.keliver.compose.remote.RemoteReport(fields = mapOf(member to JsonPrimitive(value))))
+  }
 
   /**
    * Scrolls the host's state to [value] (px, clamped by the host) and returns what it consumed once it has. While nothing shows
@@ -216,6 +263,8 @@ public class ScrollState(public val initial: Int) {
     // A host of a group without reports (the property's command), or nothing composed yet.
     lastCommandId++
     command = ScrollStateCommand(lastCommandId, value, animated)
+    // As Compose's: the state says where it was told to go, until the host says where it went.
+    remote.preset(ScrollStateMembers.VALUE, JsonPrimitive(value))
     withFrameNanos { }
     return value.toFloat()
   }
@@ -249,14 +298,9 @@ public class ScrollState(public val initial: Int) {
       animationSpec?.let { put("spec", it) }
     }
     val member = if (animated) ScrollByMembers.ANIMATE_SCROLL_BY else ScrollByMembers.SCROLL_BY
+    remote.awaitBound()
     return consumed(remote.call(member, args))
   }
-
-  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
-  public val lastScrolledForward: Nothing get() = error("not remote")
-
-  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
-  public val lastScrolledBackward: Nothing get() = error("not remote")
 
   @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
   public val interactionSource: Nothing get() = error("not remote")
@@ -269,8 +313,8 @@ public class ScrollState(public val initial: Int) {
 
   public companion object {
     private const val NOT_REPORTED =
-      "Keliver: this ScrollState member is not available to the guest: it is a delta, an interaction stream or a last-direction " +
-        "flag of the host's state; use value, maxValue, viewportSize, canScrollForward/Backward, isScrollInProgress, scrollTo or scrollBy"
+      "Keliver: this ScrollState member is not available to the guest: it is a delta or an interaction stream of the host's state; " +
+        "use value, maxValue, viewportSize, canScrollForward/Backward, isScrollInProgress, scrollTo or scrollBy"
 
     /** As Compose's `ScrollState.Saver`: the position last reported. */
     public val Saver: Saver<ScrollState, *> = Saver<ScrollState, Int>(

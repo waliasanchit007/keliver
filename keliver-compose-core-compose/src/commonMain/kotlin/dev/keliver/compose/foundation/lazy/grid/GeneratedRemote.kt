@@ -111,7 +111,7 @@ public class LazyGridState(public val remote: RemoteObject) {
 public fun rememberLazyGridState(initialFirstVisibleItemIndex: kotlin.Int = 0, initialFirstVisibleItemScrollOffset: kotlin.Int = 0): LazyGridState {
   val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 2, "LazyGridState", listOf(1, 2, 11)) {
+    RemoteObject(RemoteObject.nextId(), 2, "LazyGridState", listOf(1, 2, 11, 3, 4, 5, 6, 7)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialFirstVisibleItemIndex", peek(1) ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemIndex))
         put("initialFirstVisibleItemScrollOffset", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemScrollOffset))

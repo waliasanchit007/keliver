@@ -66,6 +66,12 @@ public interface RemoteDispatcher<S> {
   public fun read(state: S, member: Int): JsonElement?
   public suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
 
+  /**
+   * §45.8: a value that changes when [member] does, read from the state without building its wire form. The settled report
+   * watches this, so a layout nobody reads is encoded once the state is still, not on every scrolled frame.
+   */
+  public fun changeKey(state: S, member: Int): Any? = read(state, member)
+
   /** MS4-51b slice 2a: whether the class has `perFrameFields` (the generator overrides it): only such a class registers for forms. */
   public val hasPerFrameMembers: Boolean get() = false
 
@@ -247,10 +253,10 @@ internal fun <S> RemoteHostReporting(
       // A list's first report is a frame later (its layout is done by then), not a settle later: a first read in an event
       // handler sees the values from the start.
       var started = false
-      snapshotFlow { readFields(state, dispatcher, restore) }.drop(if (reportStart) 0 else 1).collectLatest {
+      snapshotFlow { restore.map { changeKey(state, dispatcher, it) } }.drop(if (reportStart) 0 else 1).collectLatest {
         if (reportStart && !started) withFrameNanos { } else delay(SETTLE_MILLIS)
         started = true
-        currentReport(RemoteReport(settled = it))
+        currentReport(RemoteReport(settled = readFields(state, dispatcher, restore)))
       }
     }
   }
@@ -268,6 +274,14 @@ private fun sides(value: JsonElement, thresholds: List<Float>): Any {
       0
     }
   }
+}
+
+private fun <S> changeKey(state: S, dispatcher: RemoteDispatcher<S>, tag: Int): Any? = try {
+  dispatcher.changeKey(state, tag)
+} catch (e: CancellationException) {
+  throw e
+} catch (e: Exception) {
+  null
 }
 
 private fun <S> readFields(state: S, dispatcher: RemoteDispatcher<S>, tags: List<Int>): Map<Int, JsonElement> {

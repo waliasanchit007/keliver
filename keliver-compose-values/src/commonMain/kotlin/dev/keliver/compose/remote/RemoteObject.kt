@@ -17,11 +17,16 @@ package dev.keliver.compose.remote
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.SupersedableEventArg
@@ -51,7 +56,9 @@ import kotlinx.serialization.json.floatOrNull
  * number (the host runs each once), [member] the command's lock tag, [args] its arguments by
  * parameter name, in each type's wire form.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonIgnoreUnknownKeys
 public data class RemoteCommand(val seq: Int, val member: Int, val args: JsonObject)
 
 /**
@@ -91,7 +98,9 @@ public data class RemoteObjectWire(
  * [failed] (the message), and the commands Compose cancelled (an interrupted scroll) in [cancelled].
  * [settled] carries the restorable fields' values after the state has been still.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonIgnoreUnknownKeys
 public data class RemoteReport(
   val fields: Map<Int, JsonElement> = emptyMap(),
   val done: Map<Int, JsonElement> = emptyMap(),
@@ -175,7 +184,27 @@ public class RemoteObject(
   observeAtStart: List<Int> = emptyList(),
   private val init: RemoteObject.() -> JsonObject = { JsonObject(emptyMap()) },
 ) {
-  private val fields = mutableStateMapOf<Int, JsonElement>()
+  // One state per field, so a report of one field invalidates only its readers. A state is made by the first value of its field
+  // (never by a read, which may run in a read-only snapshot); a reader of a field with none yet watches [added].
+  private val fields = HashMap<Int, MutableState<JsonElement?>>()
+  private var added by mutableIntStateOf(0)
+
+  private fun fieldValue(member: Int): JsonElement? {
+    val state = fields[member]
+    if (state != null) return state.value
+    added
+    return null
+  }
+
+  private fun setField(member: Int, value: JsonElement?) {
+    val state = fields[member]
+    if (state != null) {
+      state.value = value
+    } else if (value != null) {
+      fields[member] = mutableStateOf<JsonElement?>(value)
+      added++
+    }
+  }
 
   // What the field's first read recorded (plain, so a read can run in a read-only snapshot), and what has
   // been moved to [observed] by the binding's effect. A field is in [seen] only once it is in [observed].
@@ -255,8 +284,25 @@ public class RemoteObject(
         )
       }
     }
+    // A real read ends a quiet observation: from now on a change of this field alone is reported.
+    if (quiet.remove(member)) signal.trySend(Unit)
     if (member !in seen && queued.add(member)) signal.trySend(Unit)
-    return fields[member] ?: seeds[member]
+    return fieldValue(member) ?: seeds[member]
+  }
+
+  private val quiet = HashSet<Int>()
+  private var publishedQuiet by mutableStateOf(emptySet<Int>())
+
+  /**
+   * Observes [member] (a numeric field) without asking for its changes: the host sends its value with the reports of other fields
+   * that change, so a pair read together is never torn, and a change of [member] alone costs nothing. A [read] of [member]
+   * ends this. It writes no Compose state.
+   */
+  public fun observeAlong(member: Int) {
+    if (member in seen || member in queued) return
+    quiet += member
+    queued.add(member)
+    signal.trySend(Unit)
   }
 
   /**
@@ -287,12 +333,12 @@ public class RemoteObject(
 
   /** The newest value known of [member], without observing it: the last settled or reported one, else its seed. */
   public fun peek(member: Int): JsonElement? =
-    Snapshot.withoutReadObservation { settled[member] ?: fields[member] ?: seeds[member] }
+    Snapshot.withoutReadObservation { settled[member] ?: fieldValue(member) ?: seeds[member] }
 
   /** Drops the value kept of [member] if nothing observes it: a newer source (a list's viewport event) has replaced it. */
   public fun forgetUnobserved(member: Int) {
     if (member in seen || member in queued) return
-    fields.remove(member)
+    setField(member, null)
     settled.remove(member)
   }
 
@@ -308,7 +354,7 @@ public class RemoteObject(
    * set, not the older settled one the saver would otherwise save.
    */
   public fun preset(field: Int, value: JsonElement) {
-    fields[field] = value
+    setField(field, value)
     if (field in restore) settled[field] = value
   }
 
@@ -359,6 +405,18 @@ public class RemoteObject(
   /** Whether a widget that takes this object is composed (MS4-17: a state edited while its field is hidden has no host state to command). */
   public val isBound: Boolean get() = bound > 0
 
+  private var boundSignal: CompletableDeferred<Unit>? = null
+
+  /**
+   * Returns once a widget composes this object, at once if one does: what a call that Compose would suspend until the state is
+   * laid out (`scrollBy` on a state nothing shows yet) waits for. Cancel the caller to stop waiting.
+   */
+  public suspend fun awaitBound() {
+    while (bound == 0) {
+      (boundSignal ?: CompletableDeferred<Unit>().also { boundSignal = it }).await()
+    }
+  }
+
   /** A command the guest does not await. */
   public fun send(member: Int, args: JsonObject) {
     enqueue(member, args)
@@ -385,6 +443,8 @@ public class RemoteObject(
   public fun bind(): RemoteObjectWire {
     remember(this) { Binding() }
     LaunchedEffect(this) {
+      boundSignal?.complete(Unit)
+      boundSignal = null
       flush()
       // A read signals from wherever it ran (a composition, a `snapshotFlow`'s read-only snapshot); the
       // fields are recorded on the next frame, never inside the read, even if a dispatcher resumes this
@@ -435,6 +495,7 @@ public class RemoteObject(
 
   /** Moves the fields read since the last flush into the observed set, which [wire] reads. */
   private fun flush() {
+    if (publishedQuiet != quiet) publishedQuiet = quiet.toSet()
     if (queued.isEmpty()) return
     for (m in queued.toList()) {
       if (seen.add(m)) observed += m
@@ -444,18 +505,27 @@ public class RemoteObject(
 
   /** The property the guest sends. */
   public val wire: RemoteObjectWire
-    get() = RemoteObjectWire(id, type, init(), observed.toList(), pending.toList(), restore, thresholds.toMap())
+    get() = RemoteObjectWire(
+      id,
+      type,
+      init(),
+      observed.toList(),
+      pending.toList(),
+      restore,
+      // A quiet field has a threshold nothing crosses.
+      thresholds.toMap() + publishedQuiet.associateWith { listOf(Float.MAX_VALUE) },
+    )
 
   /** The host's report, from the widget's event. */
   public fun onHostReport(report: RemoteReport) {
     for ((k, v) in report.fields) {
-      fields[k] = v
+      setField(k, v)
       if (k in restore) settled[k] = v
     }
     // A settled value is the newest the host knows of the field: a read before any `fields` report sees it too.
     for ((k, v) in report.settled) {
       settled[k] = v
-      fields[k] = v
+      setField(k, v)
     }
     for ((s, result) in report.done) {
       pending.removeAll { it.seq == s }

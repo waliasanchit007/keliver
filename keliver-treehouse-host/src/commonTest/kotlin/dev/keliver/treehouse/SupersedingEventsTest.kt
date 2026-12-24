@@ -15,11 +15,18 @@
  */
 package dev.keliver.treehouse
 
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
+import dev.keliver.protocol.Id
+import dev.keliver.protocol.host.GeneratedUiEvent
 import dev.keliver.protocol.host.UiEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 /** Time here is a counter of milliseconds the test advances: a guest that takes 300 ms per event never reads a clock. */
 class SupersedingEventsTest {
@@ -109,6 +116,35 @@ class SupersedingEventsTest {
     guest.events.event(Report("list", 6))
     guest.advance(10_000)
     assertEquals(listOf("list=1", "done(list,2)", "list=3", "done(list,4)", "list=6"), guest.delivered.map { it.second.toString() })
+  }
+
+  /** A Compose modifier's one-event field report: an Int with bit 15 set on the `modifierEvent` tag (1000). */
+  @OptIn(RedwoodCodegenApi::class)
+  private fun field(event: Int): UiEvent =
+    GeneratedUiEvent(Id(7), EventTag(1000), Json, arrayOf<Any?>(event), arrayOf(Int.serializer() as SerializationStrategy<Any?>))
+
+  private fun UiEvent.value(): String = toProtocol().args.single().toString()
+
+  @Test
+  fun aOneEventFieldReportIsReplacedByANewerOneOfItsFieldAndAClickWaitsBehindIt() {
+    val guest = SlowGuest()
+    val value = 0x8000 // field 0 of slot 0; the value is in the low bits
+    val flags = 0x8000 or (1 shl 25) // another field of the same element
+    for (v in 1..30) guest.events.event(field(value or v))
+    guest.events.event(field(flags or 1))
+    for (v in 31..40) guest.events.event(field(value or v))
+    guest.events.event(Click())
+    guest.events.event(field(value or 41))
+    guest.advance(10_000)
+    assertEquals(
+      listOf("${value or 40}", "${flags or 1}", "click", "${value or 41}"),
+      guest.delivered.map { (_, e) -> if (e is Click) "click" else e.value() },
+    )
+    // A handle (bit 15 clear) and an Int of another tag are delivered every time.
+    val plain = SlowGuest()
+    repeat(3) { plain.events.event(field(5)) }
+    plain.advance(10_000)
+    assertEquals(3, plain.delivered.size)
   }
 
   @Test

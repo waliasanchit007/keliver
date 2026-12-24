@@ -449,7 +449,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       // A JSON field (a grid's `layoutInfo`) is sent settled, so that a first read in a handler has it.
       val jsonTags = members.filter { jsonFields.containsKey("$fq.${it.name}") }.map { tag(it) }
       require(jsonTags.isEmpty() || (!ctor && config.base == null)) { "$spec: jsonFields need a factory and core's runtime" }
-      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines, jsonTags)
+      // A state whose layout the host reports (a grid, a pager) sends every field settled, so a first read outside composition is right.
+      val settledTags = if (jsonTags.isEmpty()) jsonTags else members.filter { it.kind == Member.Kind.OBSERVED }.map { tag(it) }
+      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags, initialSeeds(fq, members, tag, factoryParams(pkg, factory), factory), perFrameLines, settledTags)
       hostBodies += hostDispatcher(fq, sn, members, tag, commands)
       creatorBranches += "    ${entry.tag} -> ${creatorName(sn)}(wire, report)\n"
       registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg, jsonTags)
@@ -588,7 +590,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     restore: Map<String, Int>,
     seeds: Map<Int, String> = emptyMap(),
     perFrameLines: List<String> = emptyList(),
-    jsonTags: List<Int> = emptyList(),
+    settledTags: List<Int> = emptyList(),
   ) {
     val params = ps.sent.joinToString(", ") { p ->
       val t = if (isSupplier(p.type)) "() -> ${guestTypeOf(p.type.arguments.single().type!!)}" else guestTypeOf(p.type)
@@ -601,7 +603,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     g.append("\n */\n@Composable\npublic fun $factoryName($params): $sn {\n")
     for (p in ps.sent.filter { isSupplier(it.type) }) g.append("  val ${p.name}Latest by rememberUpdatedState(${p.name})\n")
     if (restore.isNotEmpty()) g.append("  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }\n")
-    g.append("  val remote = remember {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${(restore.values + jsonTags).joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
+    g.append("  val remote = remember {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${(restore.values + settledTags).distinct().joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
     for (p in ps.sent) {
       val v = if (isSupplier(p.type)) "${p.name}Latest()" else p.name
       val t = if (isSupplier(p.type)) p.type.arguments.single().type!! else p.type
@@ -702,6 +704,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       append("    ${tag(m)} -> try {\n      kotlinx.serialization.json.JsonPrimitive(state.${m.name}())\n    } catch (e: IllegalStateException) {\n      null\n    }\n")
     }
     append("    else -> null\n  }\n\n")
+    // §45.8: a JSON field is encoded only when it is sent; while the state moves, its Compose object says that it changed.
+    val jsonMembers = members.filter { it.kind == Member.Kind.OBSERVED && jsonFields.containsKey("$fq.${it.name}") }
+    if (jsonMembers.isNotEmpty()) {
+      append("  override fun changeKey(state: $fq, member: Int): Any? = when (member) {\n")
+      for (m in jsonMembers) append("    ${tag(m)} -> state.${m.name}\n")
+      append("    else -> read(state, member)\n  }\n\n")
+    }
     // MS4-51b slice 2a (design §37.1): the per-frame members, typed, for a form the host evaluates each frame (no JSON; the
     // Float is boxed on the JVM by the function types it passes through). NaN where Compose has no value yet; the form then
     // draws its fallback. Only a class with such members registers in the root's registry (`hasPerFrameMembers`).

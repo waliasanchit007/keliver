@@ -124,7 +124,7 @@ public fun rememberPagerState(initialPage: kotlin.Int = 0, initialPageOffsetFrac
   val pageCountLatest by rememberUpdatedState(pageCount)
   val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 1, "PagerState", listOf(2, 5, 14)) {
+    RemoteObject(RemoteObject.nextId(), 1, "PagerState", listOf(2, 5, 1, 14, 3, 4, 6, 7, 8, 9, 10)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialPage", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(initialPage))
         put("initialPageOffsetFraction", peek(5) ?: kotlinx.serialization.json.JsonPrimitive(initialPageOffsetFraction))

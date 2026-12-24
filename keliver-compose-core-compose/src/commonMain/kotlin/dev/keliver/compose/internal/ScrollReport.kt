@@ -36,6 +36,7 @@ public fun scrollStateReport(state: ScrollState): Modifier {
       remote = state.remote,
       onReport = state::onHostWords,
       settings = state.stateId,
+      onDirect = state::onHostField,
       factory = { wire, handle ->
         ExtraScrollStateReportImpl(state = Json.encodeToString(RemoteObjectWire.serializer(), wire), stateId = state.stateId.toString(), onReport = handle)
       },

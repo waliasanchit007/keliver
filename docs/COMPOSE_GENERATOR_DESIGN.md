@@ -4886,25 +4886,29 @@ stayed off while the list scrolled inside its first item, and stayed on when it 
 2. A field is observed from its first read, by the same mechanism as the grids' and pagers' (`RemoteObject.read`, recorded by the binding's effect one frame later). The guest
    reads it as `remote.read(tag)` and falls back to what it had before the first report (the viewport's offset; `false`; an empty layout).
 3. The list's `state` wire gains `"r"`, the object's `RemoteObjectWire` (the `observed` tags, and the fields as `restore`), for every list a widget binds.
-4. The list gains one event, `content.scroll: ((RemoteReport) -> Unit)?` (a `@Report` synthetic, the lock's `content.scroll`, level 33), for `LazyColumn` and `LazyRow` only (the
+4. The list gains one event, `content.scroll: ((RemoteReport) -> Unit)?` (a `@Report` synthetic, the lock's `content.scroll`, level 34), for `LazyColumn` and `LazyRow` only (the
    config key `listFields`; grids and pagers are remote objects with a report event of their own; the prototype group `gatea` has no remote objects and is not changed).
 5. The host's generated renderer calls `ReportListFields(wire.fields, state, p_contentScroll)`: the real state is read by `RemoteHost`'s `snapshotFlow` (the same code the grids
    use), so a report goes out when an observed field changes, at most once a frame, from the layout phase's own snapshot writes. Nothing is sent for an unobserved field and no
    scroll waits for the guest: the guest's value is a frame behind the host's, never the other way round.
 6. Tags (`LazyListStateMembers`): 1 `firstVisibleItemScrollOffset`, 2 `canScrollBackward`, 3 `canScrollForward`, 4 `isScrollInProgress`, 5 `layoutInfo` (a JSON object: total count,
-   viewport start and end and size, content paddings, spacing, orientation, reverse, and the visible items as `[index, offset, size]`).
+   viewport start and end and size, content paddings, spacing, orientation, reverse, and the visible items as `[index, offset, size]`), 6 `firstVisibleItemIndex`,
+   7 `lastScrolledForward`, 8 `lastScrolledBackward`. Commands: 10 `scrollToItem`, 11 `animateScrollToItem`, 12 `requestScrollToItem`.
 7. `layoutInfo.visibleItemsInfo[i].key` is the guest's own key: the host reports indices and the guest's list content gives the key back (`LazyWindow` sets
    `LazyListState.itemKeyOf` from the intervals; a list with no `key` reports the index, where Compose has its internal `DefaultLazyKey(index)`, which no app can name).
    `contentType` is null.
 8. `Orientation` moved from keliver-compose-core-compose to keliver-compose-values (same package and name) so that `LazyListLayoutInfo.orientation` can name it.
 
 **Index and offset are one pair.** `firstVisibleItemIndex` is a remote field too (tag 6): reading either of index or offset observes both, and the host reads both in one
-`snapshotFlow`, so no frame of a fling or an `animateScrollToItem` shows the index of one position with the offset of another. The viewport event still moves the guest's window
+`snapshotFlow`, so no frame of a fling or an `animateScrollToItem` shows the index of one position with the offset of another. A reader of the index ALONE observes the offset
+quietly (`RemoteObject.observeAlong`: a threshold nothing crosses), so it is sent with each index change and never for its own, and a scroll-to-top button pays per item, not per
+frame; the first read of the offset ends that. The viewport event still moves the guest's window
 (`LazyListState.windowIndex`), and at a fling's start names where the fling will rest; it says so with offset -1 (only to a guest that sends `"r"`), and no public field follows it.
 
 **What the host always sends.** Every bound list's `"r"` lists the fields as restorable, so the host sends them once the list has been still for 300 ms, and once a frame after its
 first layout. A first read in a click handler or an effect therefore sees the last settled values, an unscrolled list's `canScrollForward` and `layoutInfo` included, and a newer
-viewport event replaces an unread index, offset or `canScrollBackward`. A scroll nobody watches costs one message when it stops.
+viewport event replaces an unread index, offset or `canScrollBackward`. A scroll nobody watches costs one message when it stops. The host does not build the layout's JSON
+while a list nobody reads moves: the settled report watches Compose's `layoutInfo` object (`RemoteDispatcher.changeKey`) and encodes it once the list is still.
 
 **When reports stop: they do not.** A field read by a composition, `derivedStateOf` or `snapshotFlow` is reported each frame it changes for the state's whole life. Compose has no public
 hook that says a state lost its last reader, so un-observing needs read tracking of our own (not done; no host change needed, so it can come after 0.5.0).
@@ -4913,12 +4917,14 @@ hook that says a state lost its last reader, so un-observing needs read tracking
 (`SupersedingEvents`, `SupersedableEventArg`); a report with `done`, `failed` or `cancelled` never does. A click closes the slot, so it waits behind at most the report that was newest
 when it was clicked (and the one in flight), never behind a backlog, and its handler reads what the host had at the click.
 
-**Cheaper reports (the wire, this level raise).** `RemoteObjectWire.thresholds` (tag -> values) makes the host report a numeric field only when it crosses one of them; its
-decoder ignores unknown keys from now on. No guest sets it yet (`RemoteObject.threshold`). A list's `layoutInfo` is reported only when indices, sizes, the total or the viewport
+**Cheaper reports (the wire, this level raise).** `RemoteObjectWire.thresholds` (tag -> values) makes the host report a numeric field only when it crosses one of them; every
+object of the wire (the command and the report too) ignores unknown keys from now on. No guest sets it yet (`RemoteObject.threshold`). A list's `layoutInfo` is reported only when indices, sizes, the total or the viewport
 change; the first read of an item's `offset` observes tag 7 and then offsets alone count. The guest parses one report once.
 
-**Pixel scrolls.** `scrollBy` and `animateScrollBy` (extensions in `dev.keliver.compose.foundation.gestures`) are host commands on the list's object (tags 8, 9); the answer
-carries the observed values, so the caller reads the new position when the call returns. Grids, the pager and `ScrollState` do not have them yet.
+**Scrolls are host commands, awaited.** `scrollToItem` and `animateScrollToItem` run on the list's object (before the list is composed, in the list's `state` property,
+and they return after a frame); they return when the host's scroll has, and a finger cancels the caller, as in Compose. `requestScrollToItem` is sent without a wait.
+`scrollBy` and `animateScrollBy` (extensions in `dev.keliver.compose.foundation.gestures`, lists, grids, pager and `ScrollState`) wait for the state to be shown; the answer
+carries the observed values, so the caller reads the new position when the call returns.
 
 **Measured, messages in 60 frames of 7 px (one second at 60 Hz; 12 viewport reports always go out).**
 
@@ -4932,8 +4938,9 @@ carries the observed values, so the caller reads the new position when the call 
 **How old a value can be.** After a scroll has settled every value equals Compose's (the test below). During a scroll a read field is at most one host frame old (reported once a frame
 from the frame's layout) plus the guest's own queue (one report, however slow the guest) and frame; the first read of a field costs one frame, before which it has the last settled value.
 
-**The lock.** One raise for the core lock (32 to 33): 2 entries (`LazyColumn`, `LazyRow`) gain `content.scroll`; `LockBuilder.lateSynthetic` still refuses a late synthetic counter, and allows
-this one by name (an event: an older bundle never sends it, the host's property is null and reports nothing). A host below level 33 refuses a bundle that sends it. The values lock has no
+**The lock.** One raise for the core lock (33 to 34) and one for the extras lock (8 to 9) for the whole of §45.8 and §45.9: 2 entries (`LazyColumn`, `LazyRow`) gain `content.scroll`;
+`LockBuilder.lateSynthetic` still refuses a late synthetic counter, and allows this one by name (an event: an older bundle never sends it, the host's property is null and reports
+nothing). A host below level 34 refuses a bundle that sends it. The values lock has no
 entry for the wire (a hand-written codec); `LazyListStateWire`'s new `"r"` is read as no fields by a host without it (`o["r"]` absent).
 
 **Measured** (`ListScrollPositionsTest`, Compose's own `LazyColumn`, 50 dp rows in a 200 dp viewport, 60 frames of 7 px, scripted frames, no clock): without a reader 0 field reports and 12 viewport
@@ -4943,13 +4950,14 @@ reports; a reader of `firstVisibleItemScrollOffset` 60 field reports (one per fr
 guest's offset, `canScrollBackward`, `canScrollForward`, `isScrollInProgress`, `totalItemsCount`, viewport offsets and size, paddings, and each visible item's index, offset and size are equal.
 
 **What an app author must write that Compose does not have: nothing.** The code is Compose's with its imports changed. Each `LazyListState` member that is not mirrored (`interactionSource`,
-`requestScrollToItem`, `dispatchRawDelta`, `lastScrolledForward`, `lastScrolledBackward`, `scrollIndicatorState`) is a compile error that says so.
+`dispatchRawDelta`, `scrollIndicatorState`) is a compile error that says so.
 
 **Grids.** `LazyGridState.layoutInfo` and `LazyStaggeredGridState.layoutInfo` are remote fields of a JSON type (the config key `jsonFields`: the guest type and decoder are hand
 written in the guest package, the encoder in the host): items with index, key, offset, size and row and column (or lane), the total, viewport, paddings, spacing and `maxSpan`. They
 are also restorable, so the host sends them settled from the first frame (a first read in a handler has them), and, as a list's, per frame only what is read. Their keys are the guest's
 own (the lazy window tells the state how to find one). `GridLayoutInfoTest` compares every value with Compose's own grids after each scripted scroll; "load more" on a grid of 3 columns
-reports 10 times in 60 frames. The lock: two more remote members at the same level 33.
+reports 10 times in 60 frames. The lock: two more remote members at the same level. Every field of a grid and a pager is restorable (sent settled), so a first read in a
+handler of `pageCount`, `canScrollForward` and the others is right too.
 
 **Since closed (§45.9):** `ScrollState`, the pager's `layoutInfo` and `scrollBy` everywhere. Only un-observing is left, and it needs no host change.
 
@@ -4966,17 +4974,17 @@ guest and runs no command), the guest state's id, and the event handle. The gene
 as in Compose. The first report element of a state reports and runs commands. A state shown again (its places all left and came back) starts where the last report
 said (`ScrollStateWire.initial`), and `rememberScrollState` saves that position.
 
-**Fields.** `value` and the three booleans are one field (`value * 8 + flags`, so one frame moves one word), `maxValue` and `viewportSize` two more. Each is a
-word `payload * 8 + kind` on the modifier's event, then the handle: 2 events per scrolled frame, and 0 when nothing reads and nothing scrolls. The
-settled values are sent once the state is first shown and each time it has been still for 300 ms, so a first read in a handler is right. A field a composition
-reads is observed for the state's life. **A first read of an unwatched field during a scroll** answers the last settled value, so it is at most the scroll's
-length plus 300 ms old; the KDoc says so. The words are not dropped for a slow guest as a `RemoteReport` is: a modifier event is an `Int`, and the backlog is
-what every modifier event has.
+**Fields.** `value`, `maxValue`, `viewportSize` and the flags (`canScrollForward`, `canScrollBackward`, `isScrollInProgress`, `lastScrolledForward`,
+`lastScrolledBackward`) are four fields, so a reader of a flag pays only when one flips. A changed field is **one** event on the modifier's event (`ScrollStateWords.direct`:
+a non-negative `Int` with bit 15 set, which no handle has, naming the element's slot, the field and the value), and 0 are sent for an unchanged field. The settled values
+are sent once the state is first shown and each time it has been still for 300 ms, so a first read in a handler is right. A field a composition reads is observed for
+the state's life. **A first read of an unwatched field during a scroll** answers the last settled value, so it is at most the scroll's length plus 300 ms old; the KDoc
+says so. These events are superseded as list reports are (`GeneratedUiEvent`: the same widget, slot and field), so a click never waits behind a backlog of them.
 
 **Commands.** `scrollTo`, `animateScrollTo(value, animationSpec)`, `scrollBy` and `animateScrollBy(value, animationSpec)` return when the host's call has, with
 what it consumed. `scrollBy` and `animateScrollBy` on lists, grids, the pager and `ScrollState` are one host command (`ScrollByMembers`), run on the real
-`ScrollableState`. A call while nothing shows a `ScrollState` falls back to the property's command (`scrollTo`, as before) or throws (`scrollBy`), as a list's
-command does. A host without the element (the prototype group `gatea`) keeps the property's commands, and its guest's `ScrollState` reads stay at `initial`:
+`ScrollableState`, and wait while nothing shows the state, as Compose's do. `scrollTo` while nothing shows a `ScrollState` is the property's command and `value`
+reads the target. A host without the element (the prototype group `gatea`) keeps the property's commands, and its guest's `ScrollState` reads stay at `initial`:
 that group is not published.
 
 **Pager.** `PagerState.layoutInfo` crosses by the grids' `jsonFields` route: the pages' indices and offsets, `pageSize`, `pageSpacing`, the viewport and paddings.
