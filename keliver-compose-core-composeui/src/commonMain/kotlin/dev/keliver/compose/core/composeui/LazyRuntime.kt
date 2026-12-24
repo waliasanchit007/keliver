@@ -83,19 +83,37 @@ private object PlaceholderItem
 
 /**
  * A key per item of a lazy container. Compose throws on a key used twice, and a released host cannot be patched while a server's
- * data may repeat an id, so the first item keeps its key and a later one is keyed by its place, as a placeholder is. Reported.
+ * data may repeat an id, so one item gets the key and the others are keyed by their place, as a placeholder is. Reported, with the
+ * first repeated key.
+ *
+ * The one is the item that had the key at the last call ([holders]: key to list index), else the first. The list follows its first
+ * visible row by key, so an earlier repeat that the window grows up to hold must not take the key from it.
  */
-private fun lazyKeys(items: List<*>, before: Int): (Int) -> Any {
-  val seen = HashSet<String>()
-  val repeated = HashSet<Int>()
+private fun lazyKeys(items: List<*>, before: Int, holders: MutableMap<String, Int>): (Int) -> Any {
+  val holder = HashMap<String, Int>()
+  val copies = ArrayList<Pair<String, Int>>()
   for (i in items.indices) {
     val key = (items[i] as? ComposeUiExtraLazyItem)?.key ?: continue
-    if (!seen.add(key)) repeated.add(i)
+    val index = before + i
+    val other = holder[key]
+    when {
+      other == null -> holder[key] = index
+      holders[key] == index -> {
+        holder[key] = index
+        copies.add(key to other)
+      }
+      else -> copies.add(key to index)
+    }
   }
-  if (repeated.isNotEmpty()) reportMismatchOnce("a lazy list has two items with one key; the later ones are keyed by their place")
+  holders.clear()
+  holders.putAll(holder)
+  // The guest's wire form is typed (`s:…`, `i:…`); the report names the key without the type.
+  copies.firstOrNull()?.let { (key, _) ->
+    reportMismatchOnce("a lazy list has two items with the key '${key.substringAfter(':').take(80)}'; the others are keyed by their place")
+  }
+  val byPlace = copies.mapTo(HashSet()) { it.second }
   return { index ->
-    val i = index - before
-    (items.getOrNull(i) as? ComposeUiExtraLazyItem)?.key?.takeUnless { i in repeated } ?: "\u0000$index"
+    (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key?.takeUnless { index in byPlace } ?: "\u0000$index"
   }
 }
 
@@ -108,7 +126,7 @@ internal fun LazyListScope.lazyWindow(window: ScopedChildren, before: Int, after
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = lazyKeys(items, before),
+    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -121,7 +139,7 @@ internal fun LazyGridScope.lazyWindow(window: ScopedChildren, before: Int, after
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = lazyKeys(items, before),
+    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -134,7 +152,7 @@ internal fun LazyStaggeredGridScope.lazyWindow(window: ScopedChildren, before: I
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = lazyKeys(items, before),
+    key = lazyKeys(items, before, host?.keyHolders ?: HashMap()),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -237,6 +255,9 @@ internal class LazyHost(internal val source: LazySource, internal val vertical: 
 
   private val measured = HashSet<Any>()
   private var measuredSum = 0f
+
+  /** Which list index had each of the window's keys at the last [lazyKeys]: a repeated key stays where it was. */
+  internal val keyHolders = HashMap<String, Int>()
 
   /**
    * The positions, among the guest's [windowSize] rows (placed after [before] placeholders), of the
