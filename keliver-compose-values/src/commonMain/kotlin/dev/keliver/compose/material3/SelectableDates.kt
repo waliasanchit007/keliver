@@ -163,16 +163,13 @@ public object SelectableDatesAnswerCodec : JsonCodec<SelectableDatesAnswer>("dev
  * A rule that throws: for the month shown it throws here, in the app's composition, as Compose's calendar would. For any other month, which
  * Compose would ask only once the user opens it, the answer is no and is reported once; so it stays if the user opens that month.
  *
- * [previous]: what the rule before this one was asked. A rule written without `remember` is another instance at each composition with the
- * same answers, so as long as every new answer is the previous one the months not asked yet keep theirs, and no day is disabled for a
- * moment. The first answer that differs shows another rule: then the months it was not asked about have no answer.
+ * Every rule starts without an answer, also one that looks like the rule before it: a yes of another rule must never be taken for its own.
  */
 @KeliverGeneratedApi
 public class SelectableDatesQuestions(
   private val dates: SelectableDates,
   years: IntRange,
   shownMonth: Int,
-  previous: SelectableDatesQuestions? = null,
 ) {
   private val years: IntRange = shownMonth.floorDiv(12).let { maxOf(years.first, it - REACH)..minOf(years.last, it + REACH) }
   private val all: IntRange = if (this.years.isEmpty()) IntRange.EMPTY else this.years.first * 12..this.years.last * 12 + 11
@@ -183,10 +180,6 @@ public class SelectableDatesQuestions(
   // The months asked about are [first] until [end].
   private var first = shown
   private var end = first
-
-  /** The previous rule's answers, while this one's are the same. */
-  private var kept: SelectableDatesAnswer? =
-    previous?.current()?.takeIf { shown - it.firstMonth in it.months.indices && it.years == selectableYears.sorted().asRanges() }
 
   /** The answers so far, as [publish] last gave them. */
   public var answer: SelectableDatesAnswer by mutableStateOf(current())
@@ -201,13 +194,10 @@ public class SelectableDatesQuestions(
   /** Asks about [count] more months after the ones asked about, and [count] before them. */
   public fun askMore(count: Int) {
     if (all.isEmpty()) return
-    val before = kept
     repeat(count) {
-      if (end <= all.last) months.addLast(ask(end++))
-      if (first > all.first) months.addFirst(ask(--first))
+      if (end <= all.last) months.addLast(maskOf(end++))
+      if (first > all.first) months.addFirst(maskOf(--first))
     }
-    // Another rule after all: the host must not go on with the old one's answers.
-    if (kept !== before) publish()
   }
 
   /** Gives the host the answers so far. */
@@ -215,21 +205,7 @@ public class SelectableDatesQuestions(
     answer = current()
   }
 
-  private fun current(): SelectableDatesAnswer {
-    val years = selectableYears.sorted().asRanges()
-    val kept = kept ?: return SelectableDatesAnswer(years, first, months.toList())
-    // Both hold the month shown, so together they have no gap.
-    val from = minOf(first, kept.firstMonth)
-    val until = maxOf(end, kept.firstMonth + kept.months.size)
-    return SelectableDatesAnswer(years, from, (from until until).map { months.getOrNull(it - first) ?: kept.months[it - kept.firstMonth] })
-  }
-
-  private fun ask(monthIndex: Int): Int {
-    val mask = maskOf(monthIndex)
-    val before = kept?.let { it.months.getOrNull(monthIndex - it.firstMonth) }
-    if (before != null && before != mask) kept = null
-    return mask
-  }
+  private fun current() = SelectableDatesAnswer(selectableYears.sorted().asRanges(), first, months.toList())
 
   private fun maskOf(monthIndex: Int): Int {
     if (monthIndex.floorDiv(12) !in selectableYears) return 0

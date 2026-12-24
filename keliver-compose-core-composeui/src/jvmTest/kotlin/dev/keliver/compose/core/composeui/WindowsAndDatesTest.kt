@@ -347,10 +347,43 @@ class WindowsAndDatesTest {
       title = "two"
       frames(30)
       assertEquals(2, compositions, "one more for the title")
-      assertEquals(emptySet(), months().drop(before).toSet() - 7 * 12, "the new instance answers the same: no month is without an answer meanwhile")
+      // Nothing says the new instance is the same rule: it is asked about the months around the one shown first, and never lends an old yes.
+      assertEquals(24, months()[before], "the new instance starts with what it was asked itself")
       assertEquals(7 * 12, months().last())
     } finally {
       host.close()
+    }
+  }
+
+  /**
+   * A screen that recomposes all the time (a clock) with a rule written in the call, whose newest instance refuses a date far from the month
+   * shown: an instance never says yes for a month it was not asked about, however many instances came before it.
+   */
+  @Test fun aNewRuleNeverGivesAnOldRulesYes() = runComposeUiTest {
+    var closed by mutableIntStateOf(2100)
+    var tick by mutableIntStateOf(0)
+    val far = day(2060, 5, 5)
+    val run = Run()
+    mainClock.autoAdvance = false
+    start(run) {
+      val until = remember(tick, closed) { closed }
+      val rule = remember(tick, closed) {
+        object : GuestSelectableDates {
+          override fun isSelectableDate(utcTimeMillis: Long): Boolean = CivilDate.of(utcTimeMillis).year < until
+        }
+      }
+      guestDatePickerState(initialDisplayedMonthMillis = day(2023, 4, 1), yearRange = 1990..2070, selectableDates = rule)
+    }
+    repeat(100) { mainClock.advanceTimeByFrame() }
+    assertTrue(run.real!!.selectableDates.isSelectableDate(far), "every month is answered")
+    closed = 2050
+    repeat(20) {
+      tick++
+      Snapshot.sendApplyNotifications()
+      mainClock.advanceTimeByFrame()
+      mainClock.advanceTimeByFrame()
+      assertFalse(run.real!!.selectableDates.isSelectableDate(far), "tick $it: the rule on screen refuses it")
+      assertTrue(run.real!!.selectableDates.isSelectableDate(day(2023, 4, 3)), "tick $it: the month shown is answered at once")
     }
   }
 

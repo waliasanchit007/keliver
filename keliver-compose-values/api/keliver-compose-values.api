@@ -2399,8 +2399,7 @@ public final class dev/keliver/compose/material3/SelectableDatesAnswerCodec : de
 public final class dev/keliver/compose/material3/SelectableDatesQuestions {
 	public static final field $stable I
 	public static final field REACH I
-	public fun <init> (Ldev/keliver/compose/material3/SelectableDates;Lkotlin/ranges/IntRange;ILdev/keliver/compose/material3/SelectableDatesQuestions;)V
-	public synthetic fun <init> (Ldev/keliver/compose/material3/SelectableDates;Lkotlin/ranges/IntRange;ILdev/keliver/compose/material3/SelectableDatesQuestions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/keliver/compose/material3/SelectableDates;Lkotlin/ranges/IntRange;I)V
 	public final fun askMore (I)V
 	public final fun getAnswer ()Ldev/keliver/compose/material3/SelectableDatesAnswer;
 	public final fun getAnswered ()I

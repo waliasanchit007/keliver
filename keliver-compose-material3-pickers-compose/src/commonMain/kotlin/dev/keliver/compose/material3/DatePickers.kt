@@ -47,11 +47,12 @@ import kotlinx.serialization.json.longOrNull
 /**
  * Compose's `rememberDatePickerState`. The state itself lives on the host. [selectableDates] is asked here, ahead of the host: first for
  * a year on each side of the month shown, then, a few months a frame, for the rest of [yearRange]. A day that has no answer yet is drawn
- * disabled. As in Compose, the other arguments count when the state is made, a new [selectableDates] is taken by the state there is (asked
- * again from the month shown, at each composition that brings another instance, so `remember` one that has much to work out), a rule that
- * reads state is asked again when that state changes, a preset date
- * outside [yearRange] is refused, and the state is saved: the date, the month shown, the mode and the range survive a process death (the
- * host's app must persist the guest's saved state).
+ * disabled. As in Compose, the other arguments count when the state is made, a new [selectableDates] is taken by the state there is, a rule
+ * that reads state is asked again when that state changes, a preset date outside [yearRange] is refused, and the state is saved: the date,
+ * the month shown, the mode and the range survive a process death (the host's app must persist the guest's saved state).
+ *
+ * `remember` the rule: another instance is another rule, asked anew from the month shown, and the months further away are disabled until it
+ * has been.
  */
 @Composable
 public fun rememberDatePickerState(
@@ -198,13 +199,12 @@ private class GuestDates(
   }
 
   /**
-   * Takes a new rule as Compose's factory does, and asks it at once about the months around the one shown. A new instance that answers as
-   * the one before it keeps the other months' answers meanwhile; after a change of the state a rule read, they are dropped.
+   * Takes a new rule as Compose's factory does, and asks it at once about the months around the one shown. Another instance, or a change of
+   * the state a rule read, starts without an answer for the other months: they are disabled until they are asked about ([askTheRest]).
    */
   fun ask(dates: SelectableDates): SelectableDatesQuestions? {
     val now = changes
     if (dates == asked && now == changesAsked) return newest
-    val before = newest.takeIf { now == changesAsked }
     asked = dates
     changesAsked = now
     reads.clear()
@@ -212,7 +212,7 @@ private class GuestDates(
       null
     } else {
       val shown = (remote.peek(kind.displayedMonth) as? JsonPrimitive)?.longOrNull ?: 0L
-      observed { SelectableDatesQuestions(dates, years, CivilDate.of(shown).monthIndex, before).also { it.askMore(MONTHS_AT_ONCE) } }.also { it.publish() }
+      observed { SelectableDatesQuestions(dates, years, CivilDate.of(shown).monthIndex).also { it.askMore(MONTHS_AT_ONCE) } }.also { it.publish() }
     }
     questions = newest
     return newest

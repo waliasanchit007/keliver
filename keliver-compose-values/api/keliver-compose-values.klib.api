@@ -1532,7 +1532,7 @@ final class dev.keliver.compose.material3/SelectableDatesAnswer { // dev.keliver
 }
 
 final class dev.keliver.compose.material3/SelectableDatesQuestions { // dev.keliver.compose.material3/SelectableDatesQuestions|null[0]
-    constructor <init>(dev.keliver.compose.material3/SelectableDates, kotlin.ranges/IntRange, kotlin/Int, dev.keliver.compose.material3/SelectableDatesQuestions? = ...) // dev.keliver.compose.material3/SelectableDatesQuestions.<init>|<init>(dev.keliver.compose.material3.SelectableDates;kotlin.ranges.IntRange;kotlin.Int;dev.keliver.compose.material3.SelectableDatesQuestions?){}[0]
+    constructor <init>(dev.keliver.compose.material3/SelectableDates, kotlin.ranges/IntRange, kotlin/Int) // dev.keliver.compose.material3/SelectableDatesQuestions.<init>|<init>(dev.keliver.compose.material3.SelectableDates;kotlin.ranges.IntRange;kotlin.Int){}[0]
 
     final val answered // dev.keliver.compose.material3/SelectableDatesQuestions.answered|{}answered[0]
         final fun <get-answered>(): kotlin/Int // dev.keliver.compose.material3/SelectableDatesQuestions.answered.<get-answered>|<get-answered>(){}[0]

@@ -150,60 +150,19 @@ class SelectableDatesTest {
     assertEquals(emptyList(), reported)
   }
 
-  private fun from(from: Long, other: (Long) -> Boolean = { true }) = object : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= from && other(utcTimeMillis)
-  }
-
-  @Test fun aNewInstanceOfTheSameRuleKeepsTheAnswersMeanwhile() {
+  @Test fun aRuleHasNoAnswerButItsOwn() {
     val shown = 2026 * 12 + 5
-    val before = SelectableDatesQuestions(from(day(2022, 2, 2)), 2020..2030, shown)
-    while (!before.isDone) before.askMore(12)
-    before.publish()
-    val again = SelectableDatesQuestions(from(day(2022, 2, 2)), 2020..2030, shown, previous = before)
-    assertEquals(before.answer, again.answer, "before it is asked")
-    while (!again.isDone) {
-      again.askMore(12)
-      again.publish()
-      assertEquals(before.answer, again.answer)
+    val rule = object : SelectableDates {
+      override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= day(2026, 6, 10)
     }
-    // One that had not finished either: what both know. It goes on where the month shown is now.
-    val half = SelectableDatesQuestions(from(day(2022, 2, 2)), 2020..2030, shown)
-    half.askMore(12)
-    val moved = SelectableDatesQuestions(from(day(2022, 2, 2)), 2020..2030, shown + 10, previous = half)
-    moved.askMore(6)
-    moved.publish()
-    for (month in 0 until 11 * 12) {
-      val first = CivilDate.epochDayOfMonth(2020 * 12 + month) * CivilDate.MILLIS_PER_DAY
-      assertEquals(2020 * 12 + month in shown - 12 until shown + 16, moved.answer.isSelectableDate(first), "month $month")
-    }
-  }
-
-  @Test fun aRuleThatAnswersDifferentlyDropsTheOldAnswersAtOnce() {
-    val shown = 2026 * 12 + 5
-    val before = SelectableDatesQuestions(from(day(2020, 1, 1)), 2020..2030, shown)
-    while (!before.isDone) before.askMore(12)
-    // Different near the month shown.
-    val near = SelectableDatesQuestions(from(day(2026, 6, 10)), 2020..2030, shown, previous = before)
-    near.askMore(1)
-    near.publish()
-    assertFalse(near.answer.isSelectableDate(day(2026, 6, 9)))
-    assertTrue(near.answer.isSelectableDate(day(2026, 6, 10)))
-    assertFalse(near.answer.isSelectableDate(day(2030, 1, 1)), "not asked yet, and the old yes is another rule's")
-    // Different far from it only: the host is told with the batch that finds it, without a publish.
-    val far = SelectableDatesQuestions(from(day(2020, 1, 1)) { it < day(2029, 1, 1) }, 2020..2030, shown, previous = before)
-    far.askMore(12)
-    assertTrue(far.answer.isSelectableDate(day(2030, 1, 1)), "nothing tells the two rules apart yet")
-    far.askMore(24)
-    assertFalse(far.answer.isSelectableDate(day(2030, 1, 1)))
-    assertTrue(far.answer.isSelectableDate(day(2028, 12, 31)))
-    // Other years: another rule from the start.
-    val years = object : SelectableDates {
-      override fun isSelectableYear(year: Int) = year != 2020
-    }
-    assertFalse(SelectableDatesQuestions(years, 2020..2030, shown, previous = before).answer.isSelectableDate(day(2026, 6, 1)))
-    // The month shown is none the rule before was asked about: nothing says it is the same rule.
-    val short = SelectableDatesQuestions(from(day(2020, 1, 1)), 2020..2030, shown).also { it.askMore(2) }
-    assertEquals(0, SelectableDatesQuestions(from(day(2020, 1, 1)), 2020..2030, shown + 20, previous = short).answer.months.size)
+    val asked = SelectableDatesQuestions(rule, 2020..2030, shown)
+    assertEquals(0, asked.answer.months.size, "before it is asked")
+    assertFalse(asked.answer.isSelectableDate(day(2026, 6, 10)))
+    asked.askMore(1)
+    asked.publish()
+    assertFalse(asked.answer.isSelectableDate(day(2026, 6, 9)))
+    assertTrue(asked.answer.isSelectableDate(day(2026, 6, 10)))
+    assertFalse(asked.answer.isSelectableDate(day(2030, 1, 1)), "not asked yet")
   }
 
   @Test fun aRangeWithoutYearsAndAVeryLongOneAreBounded() {
