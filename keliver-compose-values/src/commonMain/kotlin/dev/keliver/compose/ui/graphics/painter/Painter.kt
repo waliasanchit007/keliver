@@ -20,6 +20,7 @@ import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.ColorCodec
 import dev.keliver.compose.ui.graphics.vector.ImageVector
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
@@ -33,11 +34,25 @@ import kotlinx.serialization.json.put
  * (`rememberVectorPainter(Icons.Filled.Search)`) and a [ColorPainter]. A guest-drawn painter is
  * per-frame code; `painterResource` names the host app's resources (§11, open question 6).
  *
- * Wire: `{"vec":"Filled.Search"}`, `{"color":<color>}` or `{"res":"<registered name>"}` ([HostPainter]).
+ * Wire: `{"vec":"Filled.Search"}`, `{"color":<color>}` or `{"res":"<registered name>"}` ([HostPainter]);
+ * `{"null":1}` for an explicit `null` ([ExplicitNull]).
  */
 @Immutable
 @Serializable(with = PainterCodec::class)
-public abstract class Painter internal constructor()
+public abstract class Painter internal constructor() {
+  public companion object {
+    /**
+     * MS4-08 (design §5): an explicit `null` where the parameter's default is a painter (`AsyncImage(fallback)`, whose default is `error`).
+     * Wire: `{"null":1}`. The stub writes it and the renderer asks for it before it reads the painter: a screen passes `null`.
+     */
+    @KeliverGeneratedApi
+    public val ExplicitNull: Painter get() = NoPainter // a getter: on the JVM a field would be null when NoPainter is loaded first
+  }
+}
+
+private object NoPainter : Painter() {
+  override fun toString(): String = "Painter(explicit null)"
+}
 
 /** As `androidx.compose.ui.graphics.painter.ColorPainter`. */
 @Immutable
@@ -81,11 +96,13 @@ public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
     is HostPainter -> buildJsonObject { put("res", value.name) }
     is VectorPainter -> buildJsonObject { put("vec", value.image.name) }
     is ColorPainter -> buildJsonObject { put("color", ColorCodec.toJson(value.color)) }
+    NoPainter -> buildJsonObject { put("null", 1) }
     else -> error("unsupported painter $value")
   }
 
   override fun fromJson(json: JsonElement): Painter {
     val o = json.jsonObject
+    if ("null" in o) return NoPainter
     o["res"]?.let { return HostPainter(it.jsonPrimitive.content) }
     o["vec"]?.let { return VectorPainter(ImageVector(it.jsonPrimitive.content)) }
     return ColorPainter(ColorCodec.fromJson(o.getValue("color")))

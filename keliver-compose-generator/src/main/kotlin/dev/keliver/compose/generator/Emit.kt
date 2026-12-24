@@ -219,7 +219,8 @@ class Emitter(
               val p = w.entry.params
               append("  @Children($tag) val $n: ${childScope(t)?.let { scopeMarker(it) + "." } ?: ""}() -> Unit,\n")
               // MS4-09: a nullable slot's "present" flag, a padding slot's handle, a constraints slot's event.
-              if (c.present) append("  @Property(${p.getValue("$n.present")}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean,\n")
+              // MS4-08: null is "not passed" where only the host knows the slot's default.
+              if (c.present) append("  @Property(${p.getValue("$n.present")}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean${if (c.hostDefaultSlot) "?" else ""},\n")
               if (c.slotArg == SlotArg.PADDING) {
                 append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
                 // The host's padding after layout, sent only when the guest reads a value (HostPaddingValues.reporter).
@@ -546,6 +547,8 @@ class Emitter(
       p.name == "modifier" -> "dev.keliver.compose.ui.Modifier"
       else -> p.defaultText!!.also { imports += expressionImports(it, c.param.let { _ -> currentDecl!! }, mirror = true) }
     }
+    // MS4-08: the stand-ins for a default only the host knows, and a painter's explicit null, are the generated API's.
+    if (default == TypeMap.BORDER_STROKE_DEFAULT || default == TypeMap.SLOT_DEFAULT || (c.explicitNull && p.type.fq == TypeMap.PAINTER)) generatedApiPkgs += currentDecl!!.mirrorPkg
     return "  ${p.name}: $type${default?.let { " = $it" } ?: ""},\n"
   }
 
@@ -660,7 +663,7 @@ class Emitter(
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
           append("    $n = { $body },\n")
-          if (c.present) append("    ${n}Present = $n != null,\n")
+          if (c.present) append("    ${n}Present = ${if (c.hostDefaultSlot) "if ($n === ${TypeMap.SLOT_DEFAULT}) null else " else ""}$n != null,\n")
           if (c.slotArg == SlotArg.PADDING) {
             append("    ${n}Padding = ${n}Values.handle,\n")
             append("    ${n}PaddingReport = ${n}Values.reporter(),\n")
@@ -987,7 +990,7 @@ class Emitter(
             // the constraints event is the host's way back, so it needs no recomposition when it is set.
             if (c.present) {
               body.append("  private var p_${n}Present: Boolean? = null\n")
-              body.append("  override fun ${n}Present(${n}Present: kotlin.Boolean) { if (p_${n}Present != ${n}Present) { p_${n}Present = ${n}Present; version++ } }\n")
+              body.append("  override fun ${n}Present(${n}Present: kotlin.Boolean${if (c.hostDefaultSlot) "?" else ""}) { if (p_${n}Present != ${n}Present) { p_${n}Present = ${n}Present; version++ } }\n")
             }
             if (c.slotArg == SlotArg.PADDING) {
               body.append("  private var p_${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null\n")
@@ -1125,6 +1128,7 @@ class Emitter(
       // then, but a wrapper still draws what it wraps (the `else` below).
       val madeRequired = required.filter { it.param.type.fq in TypeMap.opaque && !it.param.type.nullable && w.called.any { c -> c.param.name == it.param.name } }
       if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
+      val callStart = body.length
       if (scopeReceiver != null) {
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
         // A MEMBER of the scope class (MS4-17h, §40) is called as a member: no import.
@@ -1135,6 +1139,8 @@ class Emitter(
       } else {
         body.append("      ${d.pkg}.${d.objectOwner?.let { "$it." } ?: ""}${d.name}(\n")
       }
+      // MS4-08: the argument lines of the slots the call may leave out ([splitOnPresence]).
+      val splitLines = linkedMapOf<String, String>()
       for (c in w.called) {
         val n = c.param.name
         if (reconcile && (n == "value" || n == "onValueChange")) {
@@ -1143,7 +1149,11 @@ class Emitter(
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
-          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name }, window = isWindow(w))},\n")
+          ParamKind.SLOT -> {
+            val line = "        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name }, window = isWindow(w))},\n"
+            if (c.hostDefaultSlot) splitLines[n] = line
+            body.append(line)
+          }
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
               // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
@@ -1169,6 +1179,12 @@ class Emitter(
         body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else $notListening,\n")
       }
       body.append("      )\n")
+      if (splitLines.isNotEmpty()) {
+        require(scopeReceiver == null && madeRequired.isEmpty()) { "${d.spec}: a presence split of an extension's or a factory-valued widget's call is not generated" }
+        val call = body.substring(callStart)
+        body.setLength(callStart)
+        body.append(splitOnPresence(d, call, splitLines))
+      }
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
       if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
         body.append("      else this@$cls.content.Render(null)\n")
@@ -1502,6 +1518,26 @@ class Emitter(
     }
     // Parenthesised: after `if (…)` a bare `{` would be a block, not the lambda.
     return if (c.present) "if (p_${n}Present == true) ($lambda) else null" else lambda
+  }
+
+  /**
+   * MS4-08 (design §5, case 3): [call], once per combination of the slots the guest did or did not pass ([lines], the argument line of
+   * each): a slot that was not passed is left out, so Compose's own default applies, which neither side can write. A guest's call passes
+   * a slot or leaves it out for as long as it lives (a `null` is passed), so a widget never moves from one branch to another.
+   */
+  private fun splitOnPresence(d: DeclInfo, call: String, lines: Map<String, String>): String {
+    val names = lines.keys.toList()
+    require(names.size <= 2) { "${d.spec}: $names have defaults only the host knows; design §5 splits at most two (2^n calls)" }
+    return buildString {
+      append("      when {\n")
+      for (mask in (1 shl names.size) - 1 downTo 0) {
+        val left = names.filterIndexed { i, _ -> mask shr i and 1 == 1 }
+        val condition = names.joinToString(" && ") { "p_${it}Present ${if (it in left) "==" else "!="} null" }
+        append("        ${if (mask == 0) "else" else condition} ->\n")
+        append(left.fold(call) { text, n -> text.replace(lines.getValue(n), "") })
+      }
+      append("      }\n")
+    }
   }
 
   /**
@@ -2156,6 +2192,8 @@ class Emitter(
             val default = c.param.defaultText?.takeIf { c.param.hasDefault && !t.nullable && c.slotArg == SlotArg.NONE }
             if (default != null) imports += expressionImports(default, d, mirror = true)
             args += "$n = ${when {
+              // MS4-08: a slot the document does not have is one the screen left out (an explicit `null` does not ingest), so Compose's default.
+              c.hostDefaultSlot -> "if (slots.has(\"$n\")) ($lambda) else ${TypeMap.SLOT_DEFAULT}"
               c.present -> "if (slots.has(\"$n\")) ($lambda) else null"
               default != null -> "if (slots.has(\"$n\")) ($lambda) else ($default)"
               else -> lambda

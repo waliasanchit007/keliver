@@ -107,7 +107,16 @@ object TypeMap {
     decl.kind != DeclKind.WIDGET && p.type.nullable && p.type.fq in generic && p.hasDefault && p.defaultText != "null" && p.defaultText != null
 
   /** Types whose wire form can say "explicitly null" (design §5's wrap). */
-  fun hasExplicitNull(t: TypeRef): Boolean = t.fq == "androidx.compose.foundation.BorderStroke" || t.fq in opaque
+  fun hasExplicitNull(t: TypeRef): Boolean = t.fq == BORDER_STROKE || t.fq == PAINTER || t.fq in opaque
+
+  /**
+   * MS4-08 (design §5, case 3): the guest's stand-ins for a nullable parameter's default it cannot write (`FilterChip(border)`,
+   * `DatePicker(title)`): [splitHostOnlyDefaults] makes them the guest's defaults.
+   */
+  const val BORDER_STROKE = "androidx.compose.foundation.BorderStroke"
+  const val BORDER_STROKE_DEFAULT = "dev.keliver.compose.foundation.HostDefaultBorderStroke"
+  const val SLOT_DEFAULT = "dev.keliver.compose.wire.HostDefaultSlot"
+  const val PAINTER = "androidx.compose.ui.graphics.painter.Painter"
 
   /**
    * §46: Compose's `WindowInsets`. A widget parameter of it with a default (`ScaffoldDefaults.contentWindowInsets`, a composable the
@@ -514,6 +523,12 @@ data class Classified(
 
   /** A nullable slot (K4, design §9): a hidden "present" boolean tells the host to pass `null`, not an empty slot. */
   val present: Boolean get() = kind == ParamKind.SLOT && param.type.nullable
+
+  /**
+   * MS4-08 (design §5, case 3): a nullable slot whose default only the host knows (`DatePicker(title)`). Its "present" flag is nullable:
+   * null for "not passed", and the host then leaves the argument out of its call.
+   */
+  val hostDefaultSlot: Boolean get() = present && param.defaultText == TypeMap.SLOT_DEFAULT
 }
 
 private val literalPatterns = listOf(
@@ -542,8 +557,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // §46: a sheet's `contentWindowInsets` lambda: the guest sends what it describes (a widget's parameter with a default only).
     decl.kind == DeclKind.WIDGET && p.hasDefault && TypeMap.isInsetsLambda(t) && p.defaultText == TypeMap.WINDOW_INSETS_LAMBDA_DEFAULT -> ParamKind.VALUE
     // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the
-    // guest has not got, with values it cannot read), or one the config leaves out: Compose's default applies on the host. A
-    // presence split (MS4-08) would let a guest pass its own.
+    // guest has not got, with values it cannot read), or one the config leaves out: Compose's default applies on the host. (A
+    // nullable widget slot of the first kind crosses: MS4-08's [splitHostOnlyDefaults] has given it a default the guest can write.)
     slotArg(t) != null && p.hasDefault && (defaultProblem != null || "${decl.spec}#${p.name}" in TypeMap.droppedParams) -> ParamKind.DROP
     slotArg(t) != null -> ParamKind.SLOT
     decl.kind == DeclKind.WIDGET && lazyScopeOf(t) != null -> ParamKind.LAZY

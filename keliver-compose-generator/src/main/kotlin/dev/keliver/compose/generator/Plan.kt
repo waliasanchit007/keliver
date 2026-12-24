@@ -461,7 +461,7 @@ fun successorOf(hidden: DeclInfo, decls: List<DeclInfo>): DeclInfo? = decls
 /** What a plan's wire carries, parameter by parameter: equal shapes mean an equal wire apart from tags. */
 private fun wireShape(p: Plan.Generated): List<String> = p.wire.map { c ->
   val t = c.param.type
-  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}"
+  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}:${c.hostDefaultSlot}"
 }
 
 /**
@@ -482,6 +482,34 @@ fun sentAs(plans: List<Plan.Generated>): Map<Plan.Generated, Plan.Generated> = p
 fun defaultsProblem(defaults: DefaultsMirror?, expr: String, decl: DeclInfo): String? =
   defaults?.resolve(expr, decl.imports, decl.pkg)?.filterIsInstance<DefaultsMirror.Member.Unsupported>()?.firstOrNull()
     ?.let { "`${it.ownerFq.substringAfterLast('.')}.${it.name}`: ${it.reason}" }
+
+/**
+ * MS4-08 (design §5, case 3): a widget's nullable parameter whose default the guest cannot write has three values that mean different
+ * things: left out (Compose's own default), an explicit `null`, and a value. The guest's default becomes a stand-in no screen passes:
+ *
+ * - a border (`FilterChip(border)`): sent as null, and the host evaluates Compose's text ([ParamInfo.hostDefaultText]); an explicit
+ *   `null` is sent as `BorderStroke.ExplicitNull`, as where the guest can write the default.
+ * - a slot (`DatePicker(title)`, whose default names Compose's internal paddings): its "present" flag is null, and the host leaves the
+ *   argument out of its call ([Classified.hostDefaultSlot]).
+ *
+ * Every other parameter with such a default is not nullable (an explicit `null` does not compile in Compose either) and stays the host's.
+ * A hidden overload has no stub and keeps its wire.
+ */
+fun splitHostOnlyDefaults(d: DeclInfo, defaults: DefaultsMirror) {
+  if (d.kind != DeclKind.WIDGET || d.isHidden) return
+  for (p in d.params) {
+    val text = p.defaultText?.takeIf { p.hasDefault && p.type.nullable && p.hostDefaultText == null } ?: continue
+    if ("${d.spec}#${p.name}" in TypeMap.droppedParams || isLiteralDefault(text)) continue
+    val nonPublic = defaults.nonPublicOwner(text, d.imports, d.pkg) != null
+    if (defaultsProblem(defaults, text, d) == null && !nonPublic) continue
+    if (p.type.fq == TypeMap.BORDER_STROKE && !nonPublic) {
+      p.hostDefaultText = text
+      p.defaultText = TypeMap.BORDER_STROKE_DEFAULT
+    } else if (slotArg(p.type) == SlotArg.NONE && p.type.receiver == null) {
+      p.defaultText = TypeMap.SLOT_DEFAULT
+    }
+  }
+}
 
 /**
  * A `*Defaults` factory overload: a call the guest records and the host makes (design §6). As for a

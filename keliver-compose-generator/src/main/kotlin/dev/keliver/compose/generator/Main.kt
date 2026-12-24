@@ -401,6 +401,7 @@ fun generate(
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+  for (d in decls) splitHostOnlyDefaults(d, defaults)
   // A widget this group gave to another (`moved`), or another group's widget it writes the factories of (`factoriesOf`,
   // design §29), still has its `*Defaults` factories generated here: the group that owns the values (core) writes every
   // factory's guest stub and host replay, and the other group only names them.
