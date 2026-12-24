@@ -591,6 +591,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
 
   init {
     KeliverTiming.start(this.context) // debug and benchmark builds only (M0); nothing elsewhere
+    if (BuildConfig.DEBUG) KeliverRoute.onDropped = { Log.w(TAG, it) }
   }
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private val started = AtomicBoolean(false)

@@ -423,6 +423,10 @@ internal class LookupContext(
  * the bundle once; [viewController] makes a screen that shows it.
  */
 public object Keliver {
+  init {
+    if (debugBinary) KeliverRoute.onDropped = { log(it) }
+  }
+
   private val mutableState = MutableStateFlow<KeliverHostState>(KeliverHostState.Loading)
 
   /** What screens show (K2). Main thread. */

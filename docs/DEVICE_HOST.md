@@ -1793,7 +1793,8 @@ for byte):
   parameters never reach the guest. **Only your own links are routes**: another
   app can start an exported activity with any URI, and the guest cannot tell, so a
   link gives null unless its scheme is in `allowedSchemes` and, for `http` and
-  `https`, its host is in `allowedHosts` (exact names; none by default). Name what
+  `https`, its host is in `allowedHosts` (exact names; none by default; `example.com:443`
+  is `example.com` for `https`). A debug build logs why a link was dropped. Name what
   your manifest's intent filters declare (the standalone host's `ROUTE_SCHEMES` and
   `ROUTE_HOSTS`, both empty until you add a deep link). Any app can still send your
   custom scheme, so a screen that changes something as it opens asks first. Set a new route (a re-delivered intent's,

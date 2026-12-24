@@ -336,6 +336,7 @@ grep -q 'fun launchRoute(route: String, screen: KeliverScreenHost): ZiplineTreeh
   && [ "$(grep -c 'dataString, ROUTE_QUERY_KEYS, ROUTE_SCHEMES, ROUTE_HOSTS)' "$H/src/main/kotlin/com/example/demo/host/MainActivity.kt")" = 2 ] \
   && [ "$(grep -c 'val ROUTE_[A-Z_]*: Set<String> = emptySet()' "$H/src/main/kotlin/com/example/demo/host/MainActivity.kt")" = 3 ] \
   && [ -f "$H/src/test/kotlin/com/example/demo/host/KeliverRouteTest.kt" ] \
+  && grep -q '^    if (BuildConfig.DEBUG) KeliverRoute.onDropped = { Log.w(TAG, it) }$' "$M" \
   && ok "host kit: routes (allowed query keys only, a new route relaunches, older guests still open) and close" \
   || bad "host kit: routes and close are not wired"
 # Zipline matches launchRoute by its signature, parameter types' packages included: the guest

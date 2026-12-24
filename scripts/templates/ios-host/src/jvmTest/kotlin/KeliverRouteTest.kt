@@ -53,6 +53,48 @@ class KeliverRouteTest {
     assertEquals("orders/42", KeliverRoute.from("http://example.com:80/orders/42", emptySet(), setOf("http"), hosts)?.encode())
   }
 
+  /** An app that lists its host with the scheme's own port means the same host. */
+  @Test fun aHostListedWithTheSchemesOwnPortIsTheHost() {
+    fun from(uri: String, host: String) = KeliverRoute.from(uri, emptySet(), setOf("http", "https"), setOf(host))?.encode()
+    assertEquals("a", from("https://example.com/a", "Example.com:443"))
+    assertEquals("a", from("https://example.com:443/a", "example.com:443"))
+    assertEquals("a", from("http://example.com/a", "example.com:80"))
+    assertNull(from("http://example.com/a", "example.com:443"))
+    assertNull(from("https://example.com/a", "example.com:80"))
+    assertNull(from("https://example.com:8443/a", "example.com:443"))
+  }
+
+  /** Why a link was no route is said (a debug build logs it), without the link's path or query. */
+  @Test fun aDroppedLinkIsSaid() {
+    val said = mutableListOf<String>()
+    try {
+      // The link that opened the app comes before the host that logs it.
+      route("https://evil.com/orders/42?token=secret")
+      KeliverRoute.onDropped = { said += it }
+      route("other://orders/42?token=secret")
+      route("https://me:secret@example.com/orders/42")
+      route("orders/42")
+      route("https:orders/42")
+      route("example://orders/ 42")
+      // A route, and no link at all, are not said.
+      route("https://example.com/orders/42")
+      KeliverRoute.from(null, emptySet(), schemes, hosts)
+    } finally {
+      KeliverRoute.onDropped = null
+    }
+    assertEquals(
+      listOf(
+        "its host, evil.com, is not in allowedHosts",
+        "its scheme, other, is not in allowedSchemes",
+        "it has a user@ before its host",
+        "it has no scheme",
+        "it names no host",
+        "it holds a space or a control character",
+      ).map { "a link was dropped, so no route: $it" },
+      said.toList(),
+    )
+  }
+
   @Test fun theSameLinkGivesTheSameTextOnEveryHost() {
     val vectors = listOf(
       "example://orders/42?tab=items&token=secret&utm_source=x" to "orders/42?tab=items",
