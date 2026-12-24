@@ -68,15 +68,18 @@ internal class ChannelScope(val key: Any, private val composition: Composition) 
   /** A screen asks for one of the two, from its composition until it leaves. */
   fun userEntered(focusUser: Boolean, focusProxy: FocusManagerProxy?, platformProxy: PlatformCommandsProxy?) {
     // The proxy the screen holds is the one carried, also when the channel was released between its composition and now.
+    val first: Boolean
     if (focusUser) {
-      focusUsers++
+      first = focusUsers++ == 0
       if (focusProxy != null && focus == null) focus = focusProxy.also { it.remote.onDrained = ::release }
     } else {
-      platformUsers++
+      first = platformUsers++ == 0
       if (platformProxy != null && platform == null) platform = platformProxy.also { it.remote.onDrained = ::release }
     }
     ChannelHolder.publish(this)
-    epoch++
+    // Every widget with a modifier reads [epoch], so only a channel's first user raises it: what is carried changes then,
+    // and a further user (a list row that asks for a local as it scrolls in) reruns no other widget.
+    if (first) epoch++
   }
 
   fun userLeft(focusUser: Boolean) {

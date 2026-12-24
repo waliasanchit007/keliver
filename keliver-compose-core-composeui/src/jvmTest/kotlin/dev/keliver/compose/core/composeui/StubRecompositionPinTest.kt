@@ -31,6 +31,7 @@ import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.platform.LocalHapticFeedback
 import dev.keliver.protocol.Change
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -277,6 +278,36 @@ class StubRecompositionPinTest {
     Probe.host.settle()
     assertEquals(EXPECTED_LAZY, Probe.report())
     assertEquals(STUBS_LAZY, Probe.stubReport())
+  }
+
+  /**
+   * A second user of a composition's channel (a list row that reads `LocalHapticFeedback.current` as it scrolls in) changes
+   * nothing about what is carried, so no widget reruns and nothing goes over the wire.
+   */
+  @Test
+  fun aSecondUserOfAChannelRerunsNoWidget() {
+    Probe.reset()
+    var second by mutableIntStateOf(0)
+    Probe.host.setContent {
+      LocalHapticFeedback.current
+      Column {
+        Text("static")
+        Row(Modifier) { Text("row") }
+        Box(Modifier) {
+          if (second > 0) LocalHapticFeedback.current
+          Probe.hit("box content second=$second")
+        }
+      }
+    }
+    // Frames by hand: settle() stops at the first frame that sends nothing, which is before the one a rerun would take.
+    repeat(4) { Probe.host.pump() }
+    Probe.stubRuns.clear()
+    val batches = Probe.host.batches.size
+    second = 1
+    repeat(4) { Probe.host.pump() }
+    assertEquals(1, Probe.counts["box content second=1"], "the second user was composed")
+    assertEquals("{}", Probe.stubReport())
+    assertEquals(batches, Probe.host.batches.size)
   }
 
   private companion object {
