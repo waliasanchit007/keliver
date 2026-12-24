@@ -4940,11 +4940,12 @@ public final class dev/keliver/compose/wire/ImageStateWire {
 	public static final field LOADING Ljava/lang/String;
 	public static final field SUCCESS Ljava/lang/String;
 	public static final field UNKNOWN Ljava/lang/String;
-	public fun <init> (Ljava/lang/String;IILjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;IILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;IILjava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getHeight ()I
 	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRequest ()Ljava/lang/Integer;
 	public final fun getState ()Ljava/lang/String;
 	public final fun getWidth ()I
 	public fun hashCode ()I

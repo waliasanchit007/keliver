@@ -15,6 +15,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.coil.widget/GenAsyncImag
     abstract fun contentScale(dev.keliver.compose.ui.layout/ContentScale) // dev.keliver.compose.coil.widget/GenAsyncImage1.contentScale|contentScale(dev.keliver.compose.ui.layout.ContentScale){}[0]
     abstract fun filterQuality(dev.keliver.compose.ui.graphics/FilterQuality?) // dev.keliver.compose.coil.widget/GenAsyncImage1.filterQuality|filterQuality(dev.keliver.compose.ui.graphics.FilterQuality?){}[0]
     abstract fun model(kotlin/String?) // dev.keliver.compose.coil.widget/GenAsyncImage1.model|model(kotlin.String?){}[0]
+    abstract fun modelRequest(kotlin/Int?) // dev.keliver.compose.coil.widget/GenAsyncImage1.modelRequest|modelRequest(kotlin.Int?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.coil.widget/GenAsyncImage1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onState(kotlin/Function1<dev.keliver.compose.wire/ImageStateWire, kotlin/Unit>?) // dev.keliver.compose.coil.widget/GenAsyncImage1.onState|onState(kotlin.Function1<dev.keliver.compose.wire.ImageStateWire,kotlin.Unit>?){}[0]
 }
@@ -29,6 +30,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.coil.widget/GenAsyncImag
     abstract fun error(dev.keliver.compose.ui.graphics.painter/Painter?) // dev.keliver.compose.coil.widget/GenAsyncImage2.error|error(dev.keliver.compose.ui.graphics.painter.Painter?){}[0]
     abstract fun filterQuality(dev.keliver.compose.ui.graphics/FilterQuality?) // dev.keliver.compose.coil.widget/GenAsyncImage2.filterQuality|filterQuality(dev.keliver.compose.ui.graphics.FilterQuality?){}[0]
     abstract fun model(kotlin/String?) // dev.keliver.compose.coil.widget/GenAsyncImage2.model|model(kotlin.String?){}[0]
+    abstract fun modelRequest(kotlin/Int?) // dev.keliver.compose.coil.widget/GenAsyncImage2.modelRequest|modelRequest(kotlin.Int?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.coil.widget/GenAsyncImage2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onError(kotlin/Function1<dev.keliver.compose.wire/ImageStateWire, kotlin/Unit>?) // dev.keliver.compose.coil.widget/GenAsyncImage2.onError|onError(kotlin.Function1<dev.keliver.compose.wire.ImageStateWire,kotlin.Unit>?){}[0]
     abstract fun onLoading(kotlin/Function1<dev.keliver.compose.wire/ImageStateWire, kotlin/Unit>?) // dev.keliver.compose.coil.widget/GenAsyncImage2.onLoading|onLoading(kotlin.Function1<dev.keliver.compose.wire.ImageStateWire,kotlin.Unit>?){}[0]
