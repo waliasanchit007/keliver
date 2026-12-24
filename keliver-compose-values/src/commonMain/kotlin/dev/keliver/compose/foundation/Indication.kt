@@ -13,11 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverGeneratedApi::class)
+
 package dev.keliver.compose.foundation
 
 import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.Place
+import dev.keliver.compose.wire.at
+import dev.keliver.compose.wire.isPlaced
 
 /**
  * The guest's `androidx.compose.foundation.Indication` (docs/COMPOSE_GENERATOR_DESIGN.md §46), closed: only Keliver makes one, so a
@@ -36,6 +42,16 @@ private class CallIndication(val json: String) : Indication {
   override fun hashCode(): Int = json.hashCode()
 }
 
+/** A recorded `ripple(color = LocalContentColor.current)`: the widget that carries it says where that colour was read (design §51, "Places"). */
+internal class PlacedIndication(private val color: Color, private val record: (Color) -> String) : Indication {
+  val json: String = record(color)
+
+  fun inPlace(use: Place): Indication = CallIndication(record(color.at(use)))
+
+  override fun equals(other: Any?): Boolean = other is PlacedIndication && other.color == color && other.json == json
+  override fun hashCode(): Int = json.hashCode()
+}
+
 /** The word on the wire for `LocalIndication.current`. */
 private const val THEME_WIRE = "theme"
 
@@ -45,9 +61,10 @@ private const val THEME_WIRE = "theme"
  */
 public val LocalIndication: CompositionLocal<Indication> = staticCompositionLocalOf<Indication> { ThemeIndication }
 
-/** The host's recorded ripple, made by Keliver's `ripple()`. */
+/** The host's recorded ripple, made by Keliver's `ripple()`: [record] gives the call with the ripple's [color]. */
 @KeliverGeneratedApi
-public fun indicationFromCall(json: String): Indication = CallIndication(json)
+public fun indicationFromCall(color: Color, record: (Color) -> String): Indication =
+  if (color.isPlaced) PlacedIndication(color, record) else CallIndication(record(color))
 
 /** What the generated stubs send: "" for no ripple, `theme`, or the recorded call. */
 @KeliverGeneratedApi
@@ -55,4 +72,5 @@ public fun indicationWire(indication: Indication?): String = when (indication) {
   null -> ""
   ThemeIndication -> THEME_WIRE
   is CallIndication -> indication.json
+  is PlacedIndication -> indication.json
 }

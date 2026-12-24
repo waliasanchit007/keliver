@@ -493,6 +493,16 @@ private const val SHARED_NOT_AN_ANCESTOR =
     "sibling). It was left out, so the element is not shared. Apply the modifier inside the scopes it names. " +
     "(docs/COMPOSE_GENERATOR_DESIGN.md §42.2)"
 
+/**
+ * A generated modifier with a colour, a shape or the like: [make]'s element, given the place of the widget that carries it only when one of
+ * the values [isPlaced]. Inlined: an ordinary modifier makes its element and nothing else.
+ */
+@KeliverGeneratedApi
+public inline fun placedElement(isPlaced: Boolean, crossinline make: (Place?) -> Modifier.Element): Modifier.Element {
+  val element = make(null)
+  return if (isPlaced) ModifierPlacedElement(element) { place -> make(place) } else element
+}
+
 /** Replaces the elements of [modifier] that depend on where it is used ([ModifierPlacedElement], [ModifierSharedElement]); almost no chain has one. */
 @Composable
 private fun resolvePlaceDependent(modifier: Modifier = Modifier): Modifier {

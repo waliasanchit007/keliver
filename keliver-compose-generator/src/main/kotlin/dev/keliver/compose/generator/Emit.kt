@@ -75,6 +75,9 @@ const val GENERATED_DEFAULTS = "GeneratedDefaults.kt"
 /** The editor interpreter's dispatcher file (MS4-41, G0): calls each group's interpreter in order. */
 const val EDITOR_DISPATCHER = "Generated.kt"
 
+/** Compose's own packages whose widgets draw their slots with the colour and text style around them (design §51, "Places"). */
+private val PLAIN_SLOT_PACKAGES = listOf("androidx.compose.foundation", "androidx.compose.ui", "androidx.compose.animation", "androidx.compose.runtime")
+
 // A hyphenated group (`material3-pickers`) becomes camel case: the suffix names a Kotlin function and a file.
 private fun groupSuffix(group: String) = group.split('-').joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
 
@@ -554,6 +557,37 @@ class Emitter(
   /** Guest packages whose stubs use a mirror's `@KeliverGeneratedApi` members (`LazyListState.wire`). */
   private val generatedApiPkgs = mutableSetOf<String>()
 
+  // ---------------------------------------------------------------------------------------------
+  // Places (design §51): a value read in one place and used in another. The prototype's group (`gatea`) has none.
+
+  private val places: Boolean get() = config.sharedRuntime || config.base != null
+
+  /** Whether a value of type [t] may mean something else in another place (`Place.kt`'s `isPlaced`). */
+  private fun isPlaced(t: TypeRef): Boolean = places && (t.fq in TypeMap.placed || TypeMap.isPlacedDefaults(t))
+
+  /** [expr], a value of a widget's parameter, as the widget says it from where it is; [expr] itself for a type that has no place. */
+  private fun atThisPlace(t: TypeRef, expr: String, nullable: Boolean, pkg: String, imports: MutableSet<String>): String {
+    if (!isPlaced(t)) return expr
+    generatedApiPkgs += pkg
+    imports += "dev.keliver.compose.wire.atThisPlace"
+    val call = "$expr${if (nullable) "?." else "."}atThisPlace"
+    return if (TypeMap.isPlacedDefaults(t)) "$call { ${mirrorFq(t.fq)}(it) }" else "$call()"
+  }
+
+  /**
+   * The name of the place slot [c] of widget [p] is, for the guest (`PlaceSlot("Button.content")`), or null when it is none. The ONE
+   * rule: the guest and the host must count the same slots. A library's slot is one, because the library may give its content a colour
+   * and a text style (a Button's `onPrimary` and `labelLarge`); Compose's own layouts, windows and animations give none. The material3
+   * names are those of `SlotTextStyles`; another library's are in full, so none is taken for a material3 slot.
+   */
+  internal fun slotPlace(p: Plan.Generated, c: Classified): String? {
+    val d = p.decl
+    if (!places || c.kind != ParamKind.SLOT || c.slotArg == SlotArg.INLINE) return null
+    if (PLAIN_SLOT_PACKAGES.any { d.pkg == it || d.pkg.startsWith("$it.") }) return null
+    val name = "${d.objectOwner?.let { "$it." } ?: ""}${d.name}.${c.param.name}"
+    return if (d.pkg.startsWith("androidx.compose.material3")) name else "${d.pkg}.$name"
+  }
+
   private fun widgetStub(p: Plan.Generated, imports: MutableSet<String>, member: Boolean = false): String = buildString {
     val d = p.decl
     currentDecl = d
@@ -651,11 +685,13 @@ class Emitter(
               "dev.keliver.compose.internal.ComposeInlineContent($string, $f)"
             }
           }
+          val place = slotPlace(p, c)?.also { generatedApiPkgs += d.mirrorPkg }
+          fun placed(content: String) = if (place == null) content else "dev.keliver.compose.wire.PlaceSlot(\"$place\") { $content }"
           val call = when {
-            c.slotArg == SlotArg.NONE && !c.present && wrapper != null -> "$wrapper { scope__ -> scope__.$n() }"
-            c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"
-            c.present -> "$n?.let { f -> ${invoke("f")} }"
-            else -> invoke(n)
+            c.slotArg == SlotArg.NONE && !c.present && wrapper != null -> placed("$wrapper { scope__ -> scope__.$n() }")
+            c.slotArg == SlotArg.NONE && !c.present -> placed("${inst?.let { "$it." } ?: ""}$n()")
+            c.present -> "$n?.let { f -> ${placed(invoke("f"))} }"
+            else -> placed(invoke(n))
           }
           // Until the host reports its constraints, a measured slot has nothing to compose against.
           val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
@@ -693,13 +729,19 @@ class Emitter(
             generatedApiPkgs += d.mirrorPkg
           }
           c.param.type.fq == TypeMap.IMAGE_MODEL -> append("    $n = dev.keliver.compose.internal.imageModel($n),\n")
-          c.explicitNull -> append("    $n = if ($n == default_$n) null else ($n ?: ${mirrorFq(c.param.type.fq)}.ExplicitNull),\n")
-          c.defaultCase == DefaultCase.EXPRESSION -> append("    $n = if ($n == default_$n) null else ${TypeMap.sendExpr(c.param.type, n)},\n")
+          c.explicitNull -> {
+            val here = atThisPlace(c.param.type, n, nullable = true, d.mirrorPkg, imports)
+            append("    $n = if ($n == default_$n) null else ($here ?: ${mirrorFq(c.param.type.fq)}.ExplicitNull),\n")
+          }
+          c.defaultCase == DefaultCase.EXPRESSION -> {
+            val here = atThisPlace(c.param.type, n, c.param.type.nullable, d.mirrorPkg, imports)
+            append("    $n = if ($n == default_$n) null else ${TypeMap.sendExpr(c.param.type, here)},\n")
+          }
           c.param.type.fq in TypeMap.wireValue -> {
             append("    $n = $n.wire,\n")
             generatedApiPkgs += d.mirrorPkg
           }
-          else -> append("    $n = ${TypeMap.sendExpr(c.param.type, n)},\n")
+          else -> append("    $n = ${TypeMap.sendExpr(c.param.type, atThisPlace(c.param.type, n, c.param.type.nullable, d.mirrorPkg, imports))},\n")
         }
         ParamKind.EVENT -> append(
           when {
@@ -734,6 +776,23 @@ class Emitter(
     append(animatedPrologue(animated))
     genericWireImports(p, imports)
     val manyEvents = p.params.count { it.kind == ParamKind.EVENT } > 1
+    // Design §51: a modifier is made outside a composition, so what its colours and shapes mean is settled by the widget that carries it.
+    val placed = p.params.filter { it.kind == ParamKind.VALUE && isPlaced(it.param.type) }
+    if (placed.isNotEmpty()) {
+      generatedApiPkgs += d.mirrorPkg
+      imports += "dev.keliver.compose.wire.at"
+      imports += "dev.keliver.compose.wire.isPlaced"
+    }
+    fun sentValue(c: Classified): String {
+      val n = c.param.name
+      return TypeMap.sendExpr(c.param.type, if (c in placed) "$n${if (c.param.type.nullable) "?." else "."}at(place)" else n)
+    }
+    fun element(construct: String) = if (placed.isEmpty()) {
+      construct
+    } else {
+      val any = placed.joinToString(" || ") { if (it.param.type.nullable) "${it.param.name}?.isPlaced == true" else "${it.param.name}.isPlaced" }
+      "dev.keliver.compose.internal.placedElement($any) { place -> $construct }"
+    }
     val args = buildList {
       for (c in p.params) {
         val n = c.param.name
@@ -758,13 +817,13 @@ class Emitter(
             if (TypeMap.modifierExplicitNull(d, c.param)) {
               add("$n = $n?.wire ?: ${TypeMap.generic.getValue(c.param.type.fq)}.ExplicitNull")
             } else {
-              add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
+              add("$n = ${sentValue(c)}")
             }
             add("${n}IsDefault = $n == default_$n")
           } else {
             // Design §46: `indicationWire` is the generated API's own.
             if (c.param.type.fq == TypeMap.INDICATION) generatedApiPkgs += d.mirrorPkg
-            add("$n = ${TypeMap.sendExpr(c.param.type, n)}")
+            add("$n = ${sentValue(c)}")
           }
           ParamKind.EVENT -> if (manyEvents) {
             add("$n = handle_$n")
@@ -798,7 +857,8 @@ class Emitter(
         val n = c.param.name
         if (c.param.type.nullable) "val handle_$n = if ($n != null) handles[$i] else 0" else "val handle_$n = handles[$i]"
       }.joinToString("; ")
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventListElement(listOf($lambdas)) { handles -> $takes; $construct })\n}\n")
+      val list = "dev.keliver.compose.internal.ModifierEventListElement(listOf($lambdas)) { handles -> $takes; $construct }"
+      append("  return ${before}then(${element(list)})\n}\n")
     } else if (event != null) {
       // A modifier's event travels as a bare handle, with no arguments (MS4-12). The one with an
       // argument is `toggleable`'s `onValueChange(Boolean)`: Compose calls it with the negation of
@@ -822,7 +882,8 @@ class Emitter(
         val lambda = "{ w -> $decode?.let { ${event.param.name}(it) } }"
         // No host feature (null: every host renders it); equal to another element of the same modifier
         // with the same callback (identity) and the same wire element.
-        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda, identity = ${event.param.name}) { handle -> $construct })\n}\n")
+        val words = "dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda, identity = ${event.param.name}) { handle -> $construct }"
+        append("  return ${before}then(${element(words)})\n}\n")
         return@buildString
       }
       val lambda = when (arg) {
@@ -836,9 +897,10 @@ class Emitter(
       }
       // The adapter above is a new lambda on each call: the user's callback is the element's identity.
       val identity = if (arg == null) "" else ", identity = ${event.param.name}"
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda$identity) { handle -> $construct })\n}\n")
+      val click = "dev.keliver.compose.internal.ModifierEventElement($lambda$identity) { handle -> $construct }"
+      append("  return ${before}then(${element(click)})\n}\n")
     } else {
-      append("  return ${before}then($construct)\n}\n")
+      append("  return ${before}then(${element(construct)})\n}\n")
     }
   }
 
@@ -1143,7 +1205,7 @@ class Emitter(
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
-          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name }, window = isWindow(w))},\n")
+          ParamKind.SLOT -> body.append("        $n = ${hostSlot(w, cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name }, imports)},\n")
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
               // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
@@ -1171,7 +1233,9 @@ class Emitter(
       body.append("      )\n")
       // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
       if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
-        body.append("      else this@$cls.content.Render(null)\n")
+        // With the place the guest counts for the slot, as the widget's own lambda has (§51).
+        val wrapped = w.called.first { it.kind == ParamKind.SLOT && it.param.name == "content" }
+        body.append("      else ${slotRender(w, wrapped, cls, "null", window = false, imports)}\n")
       }
       for (c in lazyParams) {
         val n = c.param.name
@@ -1446,6 +1510,8 @@ class Emitter(
       // The shared runtime's applier and converters (MS4-03), in the group that owns them and its users,
       // and the frame hooks every renderer reaches the recorder through (`FrameReporting`, `hooks()`).
       add("dev.keliver.RedwoodCodegenApi::class")
+      // `DefaultsCall.up` (design §51).
+      if (body.contains("(call.up == 0)")) add("dev.keliver.compose.wire.KeliverGeneratedApi::class")
     }
     val text = buildString {
       append(header(config.group))
@@ -1483,13 +1549,23 @@ class Emitter(
   /** The renderer classes of the `TopAppBar` family whose `navigationIcon` slot hears the reveal's back (`ComposeUiGen…TopAppBar1`). */
   private val topBarClass = Regex("ComposeUiGen(CenterAligned|Medium|Large)?TopAppBar\\d*")
 
-  private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList(), window: Boolean = false): String {
+  /**
+   * The call that draws slot [c]'s children. A slot the guest counts as a place ([slotPlace]) is one here too; a window's slot has its
+   * children observe the host's input (`ScopedChildren.Render`), as the window is a root of its own.
+   */
+  private fun slotRender(p: Plan.Generated, c: Classified, cls: String, scope: String, window: Boolean, imports: MutableSet<String>): String {
+    val children = "this@$cls.${c.param.name}"
+    if (slotPlace(p, c) == null) return "$children.Render($scope${if (window) ", window = true" else ""})"
+    imports += "dev.keliver.compose.core.composeui.RenderPlace"
+    return "$children.RenderPlace($scope, window = $window)"
+  }
+
+  private fun hostSlot(p: Plan.Generated, cls: String, c: Classified, hostedStates: List<String>, imports: MutableSet<String>): String {
     val n = c.param.name
     // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
     if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
-    // A window's slot: its children observe the host's input (ScopedChildren.Render), as the window is a root of its own.
-    val plain = "this@$cls.$n.Render($scope${if (window) ", window = true" else ""})"
+    val plain = slotRender(p, c, cls, scope, isWindow(p), imports)
     val hosted = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     // NF5 B4d: the navigation icon of core's top bars is the shell's back button in a reveal, whatever the app put in it.
     val render = if (revealsClicks && n == "navigationIcon" && topBarClass.matches(cls)) "RevealNavigationIcon { $hosted }" else hosted
@@ -1814,8 +1890,10 @@ class Emitter(
       val pkg = path.substringBeforeLast('/').replace('/', '.')
       buildString {
         append(header(config.group))
-        append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"unused\")\n\n")
-        append("package $pkg\n\n")
+        append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"unused\")\n")
+        // The members that keep the place they are read in (design §51).
+        if (listOf("wire.defaultsCallHere(", "wire.defaultsColorHere(", "wire.defaultsShapeHere(").any { it in sb }) append("@file:OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)\n")
+        append("\npackage $pkg\n\n")
         importsByPkg[pkg].orEmpty().filter { it.substringBeforeLast('.') != pkg }.forEach { append("import $it\n") }
         append('\n').append(sb.toString().trimEnd()).append('\n')
       }
@@ -1846,10 +1924,15 @@ class Emitter(
       for (m in group.sortedBy { it.name }.filter { it.name !in computedNames }) {
         when (m) {
           is DefaultsMirror.Member.Reference -> {
+            // Design §51: what a composable getter gives is the theme's where it is read. (A constant is the same in every theme.)
+            val here = places && m.composable
+            if (here && m.type.fq != TypeMap.WINDOW_INSETS) generatedApiPkgs += mirrorPackage(packageOf(ownerFq))
             val (type, value) = when (m.type.fq) {
-              "androidx.compose.ui.graphics.Color" -> "dev.keliver.compose.ui.graphics.Color" to "dev.keliver.compose.ui.graphics.Color.reference(\"$simple.${m.name}\")"
+              "androidx.compose.ui.graphics.Color" ->
+                "dev.keliver.compose.ui.graphics.Color" to if (here) "dev.keliver.compose.wire.defaultsColorHere(\"$simple.${m.name}\")" else "dev.keliver.compose.ui.graphics.Color.reference(\"$simple.${m.name}\")"
               TypeMap.WINDOW_INSETS -> "dev.keliver.compose.foundation.layout.WindowInsets" to "dev.keliver.compose.foundation.layout.hostDefaultsInsets(\"$simple.${m.name}\")"
-              else -> "dev.keliver.compose.ui.graphics.Shape" to "dev.keliver.compose.ui.graphics.ShapeReference.of(\"$simple.${m.name}\")"
+              else ->
+                "dev.keliver.compose.ui.graphics.Shape" to if (here) "dev.keliver.compose.wire.defaultsShapeHere(\"$simple.${m.name}\")" else "dev.keliver.compose.ui.graphics.ShapeReference.of(\"$simple.${m.name}\")"
             }
             sb.append("  /** A reference: the host reads `$simple.${m.name}` where the widget renders. */\n")
             // rv-417 M1: `@Composable` only where Compose's getter is (a constant shape reads outside composition, as in Compose).
@@ -1922,8 +2005,13 @@ class Emitter(
       return@buildString
     }
     val make = if (d.returns.fq in TypeMap.opaque) ret else "$ret.ofCall"
+    // Design §51: a composable factory of colours reads the theme and the content colour where it is called, so the call keeps its place.
+    val pkg = mirrorPackage(d.pkg)
+    val here = d.isComposable && isPlaced(d.returns)
+    if (here) generatedApiPkgs += pkg
+    val recorded = if (here) "dev.keliver.compose.wire.defaultsCallHere" else "dev.keliver.compose.wire.DefaultsCall"
     if (f.params.isEmpty()) {
-      append("): $ret = $make(dev.keliver.compose.wire.DefaultsCall(${f.entry!!.tag}))")
+      append("): $ret = $make($recorded(${f.entry!!.tag}))")
       return@buildString
     }
     // Only the arguments that differ from their defaults travel; the host evaluates the rest (§5).
@@ -1931,12 +2019,16 @@ class Emitter(
     for (c in f.params) {
       val n = c.param.name
       // MS4-17h (§40): a call record travels as the record the guest's mirror holds, as a widget's parameter does (§30).
-      val sent = if (c.param.type.fq in TypeMap.callRecord) "dev.keliver.compose.internal.callRecordWire($n)" else n
+      val sent = when {
+        c.param.type.fq in TypeMap.callRecord -> "dev.keliver.compose.internal.callRecordWire($n)"
+        d.isComposable -> atThisPlace(c.param.type, n, c.param.type.nullable, pkg, imports)
+        else -> n
+      }
       val put = "args[${f.entry!!.params.getValue(n)}] = dev.keliver.compose.wire.defaultsArg($sent)"
       val default = f.guestDefaults[n]
       append(if (default == null) "  $put\n" else "  if ($n != ($default)) $put\n")
     }
-    append("  return $make(dev.keliver.compose.wire.DefaultsCall(${f.entry!!.tag}, args))\n}")
+    append("  return $make($recorded(${f.entry!!.tag}, args))\n}")
   }
 
   /** The host half: each factory-made type calls the real factory; references resolve by name. */
@@ -1951,7 +2043,14 @@ class Emitter(
       // step 3, TimeInput's colours, design §29) is public behind @RedwoodCodegenApi, so that group's host module can call it;
       // the others stay internal.
       val visibility = if (fq in config.publicConverterTypes) "@dev.keliver.RedwoodCodegenApi\npublic" else "internal"
-      append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
+      if (places && fq.endsWith("Colors")) {
+        // Design §51: called further out than the widget the colours are given to, it is made under that place's theme and content colour.
+        append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? =\n")
+        append("  if (call.up == 0) made() else dev.keliver.compose.core.composeui.atPlace(call.up, \"a ${fq.substringAfterLast('.')}\") { made() }\n\n")
+        append("@Composable\nprivate fun ${mirrorFq(fq)}.made(): $fq? = when (call.factory) {\n")
+      } else {
+        append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
+      }
       for (f in made.filter { it.decl.returns.fq == fq }) append("  ${f.entry!!.tag} -> ${factoryCall(f, imports)}\n")
       append("  else -> { reportMismatchOnce(\"${fq.substringAfterLast('.')}: unknown factory \${call.factory}; Compose's default instead\"); null }\n}\n\n")
     }

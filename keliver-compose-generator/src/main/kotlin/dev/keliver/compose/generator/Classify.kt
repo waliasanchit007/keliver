@@ -302,6 +302,25 @@ object TypeMap {
     mirrorFq(t.fq)
   }
 
+  /**
+   * Design §51 ("Places"): the mirrors whose value may be, or hold, `LocalContentColor.current`, `LocalTextStyle.current` or a `*Defaults`
+   * colour or shape, which mean something else where another content colour, text style or theme is. Each has `isPlaced`, `at` and
+   * `atThisPlace` in `Place.kt`. [isPlacedDefaults] are the other ones.
+   */
+  val placed: Set<String> = setOf(
+    "androidx.compose.ui.graphics.Color",
+    "androidx.compose.ui.graphics.Shape",
+    "androidx.compose.ui.graphics.Brush",
+    "androidx.compose.ui.graphics.ColorFilter",
+    "androidx.compose.ui.graphics.painter.Painter",
+    "androidx.compose.ui.text.TextStyle",
+    "androidx.compose.foundation.BorderStroke",
+    INDICATION,
+  )
+
+  /** The factory-made types that hold colours: `ButtonColors`. An elevation, a formatter or a position provider reads no theme. */
+  fun isPlacedDefaults(t: TypeRef): Boolean = t.fq in opaque && t.fq.endsWith("Colors")
+
   /** Type arguments a generic wire type may carry that are not themselves sent (`IntSize`). */
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
 

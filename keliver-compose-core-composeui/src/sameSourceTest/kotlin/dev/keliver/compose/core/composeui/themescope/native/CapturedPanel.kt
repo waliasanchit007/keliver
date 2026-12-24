@@ -237,8 +237,7 @@ fun CapturedInHolderPanel(dark: Boolean) {
     AppTheme(!dark) { Surface { Text("Held", color = held.color.copy(alpha = 0.7f), style = held.style) } }
     Button(onClick = {}) {
       Text("Held", color = held.color, style = held.style.copy(fontWeight = FontWeight.Normal))
-      if (dark) movable()
+      movable()
     }
-    if (!dark) movable()
   }
 }

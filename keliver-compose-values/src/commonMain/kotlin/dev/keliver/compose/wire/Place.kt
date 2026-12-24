@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.compose.foundation.BorderStroke
+import dev.keliver.compose.foundation.Indication
+import dev.keliver.compose.foundation.PlacedIndication
 import dev.keliver.compose.material3.ColorScheme
 import dev.keliver.compose.material3.SlotTextStyles
 import dev.keliver.compose.material3.Typography
@@ -216,7 +218,7 @@ public inline fun PlaceSlot(slot: String, content: @Composable () -> Unit) {
 /*
  * What a generated stub sends for a value that may be from another place. Each is the value itself when it is not such a value, or is
  * from here. The two-part form (`isPlaced`, `at`) is for a modifier, which is made outside a composition and resolved by the widget that
- * carries it.
+ * carries it (null: no widget has been asked, so the value as it was read).
  */
 
 /** Whether this colour means something else in another place. */
@@ -225,7 +227,7 @@ public val Color.isPlaced: Boolean get() = placed
 
 /** This colour as [use] says it. */
 @KeliverGeneratedApi
-public fun Color.at(use: Place): Color = if (placed) inPlace(use) else this
+public fun Color.at(use: Place?): Color = if (use != null && placed) inPlace(use) else this
 
 @Composable
 @ReadOnlyComposable
@@ -236,7 +238,7 @@ public fun Color.atThisPlace(): Color = if (placed) inPlace(LocalPlace.current) 
 public val TextStyle.isPlaced: Boolean get() = placed
 
 @KeliverGeneratedApi
-public fun TextStyle.at(use: Place): TextStyle = if (placed) inPlace(use) else this
+public fun TextStyle.at(use: Place?): TextStyle = if (use != null && placed) inPlace(use) else this
 
 @Composable
 @ReadOnlyComposable
@@ -247,7 +249,7 @@ public fun TextStyle.atThisPlace(): TextStyle = if (placed) inPlace(LocalPlace.c
 public val Shape.isPlaced: Boolean get() = this is ShapeReference && placed
 
 @KeliverGeneratedApi
-public fun Shape.at(use: Place): Shape = if (this is ShapeReference && placed) inPlace(use) else this
+public fun Shape.at(use: Place?): Shape = if (use != null && this is ShapeReference && placed) inPlace(use) else this
 
 @Composable
 @ReadOnlyComposable
@@ -258,7 +260,7 @@ public fun Shape.atThisPlace(): Shape = if (this is ShapeReference && placed) in
 public val Brush.isPlaced: Boolean get() = placed
 
 @KeliverGeneratedApi
-public fun Brush.at(use: Place): Brush = if (placed) inPlace(use) else this
+public fun Brush.at(use: Place?): Brush = if (use != null && placed) inPlace(use) else this
 
 @Composable
 @ReadOnlyComposable
@@ -269,7 +271,7 @@ public fun Brush.atThisPlace(): Brush = if (placed) inPlace(LocalPlace.current) 
 public val BorderStroke.isPlaced: Boolean get() = placed
 
 @KeliverGeneratedApi
-public fun BorderStroke.at(use: Place): BorderStroke = if (placed) inPlace(use) else this
+public fun BorderStroke.at(use: Place?): BorderStroke = if (use != null && placed) inPlace(use) else this
 
 @Composable
 @ReadOnlyComposable
@@ -280,7 +282,7 @@ public fun BorderStroke.atThisPlace(): BorderStroke = if (placed) inPlace(LocalP
 public val ColorFilter.isPlaced: Boolean get() = color.placed
 
 @KeliverGeneratedApi
-public fun ColorFilter.at(use: Place): ColorFilter = if (color.placed) inPlace(use) else this
+public fun ColorFilter.at(use: Place?): ColorFilter = if (use != null && color.placed) inPlace(use) else this
 
 @Composable
 @ReadOnlyComposable
@@ -291,12 +293,19 @@ public fun ColorFilter.atThisPlace(): ColorFilter = if (color.placed) inPlace(Lo
 public val Painter.isPlaced: Boolean get() = placed
 
 @KeliverGeneratedApi
-public fun Painter.at(use: Place): Painter = if (placed) inPlace(use) else this
+public fun Painter.at(use: Place?): Painter = if (use != null && placed) inPlace(use) else this
 
 @Composable
 @ReadOnlyComposable
 @KeliverGeneratedApi
 public fun Painter.atThisPlace(): Painter = if (placed) inPlace(LocalPlace.current) else this
+
+/** `ripple(color = LocalContentColor.current)`. Only a modifier takes one. */
+@KeliverGeneratedApi
+public val Indication.isPlaced: Boolean get() = this is PlacedIndication
+
+@KeliverGeneratedApi
+public fun Indication.at(use: Place?): Indication = if (use != null && this is PlacedIndication) inPlace(use) else this
 
 /** A theme whose colours were read in different places: `MaterialTheme(colorScheme = scheme.copy(primary = LocalContentColor.current))`. */
 @Composable
