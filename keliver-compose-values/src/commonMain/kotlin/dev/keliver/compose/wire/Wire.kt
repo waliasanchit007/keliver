@@ -86,9 +86,10 @@ internal fun <T> decodeOrElse(what: String, json: JsonElement, read: (JsonElemen
 internal fun JsonElement.finiteFloatOrNull(): Float? {
   val p = this as? JsonPrimitive ?: return null
   if (p.isString) return null
-  val d = p.doubleOrNull ?: return null
-  // Rounded to a real Float through its bits (on Kotlin/JS `toFloat()` alone keeps the double, so 1e39 would pass).
-  return Float.fromBits(d.toFloat().toRawBits()).takeIf { it.isFinite() }
+  val f = (p.doubleOrNull ?: return null).toFloat()
+  // Finite as a real Float, seen through its bits: on Kotlin/JS `toFloat()` alone keeps the double, so 1e39 would pass. The
+  // value itself is left as `toFloat()` gives it, so that what a guest wrote reads back equal.
+  return f.takeIf { Float.fromBits(f.toRawBits()).isFinite() }
 }
 
 /** A float from a JSON number, or NaN for the unspecified marker `"u"`. */

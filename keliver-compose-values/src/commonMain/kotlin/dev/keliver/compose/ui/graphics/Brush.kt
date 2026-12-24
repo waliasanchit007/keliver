@@ -198,6 +198,7 @@ public sealed class Brush {
 
       private fun num(v: Float): JsonElement = if (v.isNaN() || v.isInfinite()) JsonNull else JsonPrimitive(v)
       private fun colors(c: List<Color>): JsonElement = JsonArray(c.map { ColorCodec.toJson(it) })
+
       // A stop that is not finite has no JSON number: a string, which the reader refuses.
       private fun stops(s: List<Float>?): JsonElement =
         if (s == null) JsonNull else JsonArray(s.map { if (it.isNaN() || it.isInfinite()) JsonPrimitive("NaN") else JsonPrimitive(it) })
