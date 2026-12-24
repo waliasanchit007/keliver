@@ -27,7 +27,7 @@ import kotlin.test.assertNull
  */
 class ReconciledTextTest {
   private val sent = mutableListOf<String>()
-  private fun field(initial: String = "") = ReconciledText(initial).also { it.current(initial, 0) { text -> sent += text } }
+  private fun field(initial: String = "") = ReconciledText(initial, 0, framesAtOnce()).also { it.current(initial, 0) { text -> sent += text } }
 
   private fun ReconciledText.type(text: String, caret: Int = text.length, composition: TextRange? = null) =
     onValueChange(TextFieldValue(text, TextRange(caret), composition))
@@ -127,7 +127,7 @@ class ReconciledTextTest {
 
   /** Review R1: a field made anew over a guest widget that already answered 7 events counts from 7. */
   @Test fun aFieldMadeAnewOverAGuestThatAlreadyAnsweredKeepsTheFirstKeystroke() {
-    val f = ReconciledText("hello", initialAnswered = 7)
+    val f = ReconciledText("hello", initialAnswered = 7, framesAtOnce())
     f.current("hello", 7) { text -> sent += text }
     f.type("hellox")
     assertEquals(listOf("hellox"), sent)

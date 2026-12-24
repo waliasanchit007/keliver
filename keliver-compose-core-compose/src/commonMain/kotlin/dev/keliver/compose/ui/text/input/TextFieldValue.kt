@@ -15,10 +15,15 @@
  */
 package dev.keliver.compose.ui.text.input
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import dev.keliver.calls.runtime.CallRecord
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.ui.text.AnnotatedString
 import dev.keliver.compose.ui.text.TextRange
 import dev.keliver.compose.ui.text.coerceIn
@@ -38,8 +43,8 @@ import kotlinx.serialization.json.buildJsonObject
  *
  * Still different from Compose: (a) an [annotatedString] with annotations (spans, links) is readable here but does not cross (the
  * wire's 646 takes the text only: the guest's one `AnnotatedString` crosses as call 495 and annotated text is refused, §45.5; [textFieldValueWire] refuses it, loudly), and [Saver]
- * saves the text and the selection only. (b) The text field overloads that take a `TextFieldValue` are not generated yet
- * (docs/ROADMAP.md): no widget takes this class today.
+ * saves the text and the selection only. (b) The text fields that take a `TextFieldValue` (`BasicTextField`, `TextField`,
+ * `OutlinedTextField`, U76) send it as `TextFieldValueWire` ([textFieldValueToWire], [textFieldValue]), not as the calls above.
  */
 @Immutable
 public class TextFieldValue(
@@ -149,3 +154,37 @@ private fun rangeWire(range: TextRange): JsonElement =
 private const val TEXT_RANGE_INDEX_CALL = 530
 private const val TEXT_RANGE_CALL = 531
 private const val TEXT_FIELD_VALUE_TEXT_CALL = 647
+
+private const val ANNOTATED_VALUE =
+  "Keliver: a TextFieldValue with annotations (spans, links) cannot cross to the host yet: a text field's value is plain text"
+
+/**
+ * The wire of [value] as a text field's `value` property (U76): the text and the two ranges. Annotations (spans, links) cannot
+ * cross: a debug host (one that declares `keliver.animationAudit@1`) throws, any other reports it once (the guest's
+ * console, which the host's schema-mismatch listener reads) and sends the plain text.
+ */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+@KeliverGeneratedApi
+@Composable
+public fun textFieldValueToWire(value: TextFieldValue): dev.keliver.compose.wire.TextFieldValueWire {
+  if (value.annotatedString.hasAnnotations()) {
+    require(KeliverHostFeatures.ANIMATION_AUDIT_1 !in LocalHostFeatures.current) { ANNOTATED_VALUE }
+    AnimationMismatches.report("$ANNOTATED_VALUE; it is sent without them")
+  }
+  val c = value.composition
+  return dev.keliver.compose.wire.TextFieldValueWire(
+    value.text,
+    value.selection.start,
+    value.selection.end,
+    c?.start ?: dev.keliver.compose.wire.TextFieldValueWire.NO_COMPOSITION,
+    c?.end ?: dev.keliver.compose.wire.TextFieldValueWire.NO_COMPOSITION,
+  )
+}
+
+/** The guest's [TextFieldValue] for a value the host reported (a text field's `onValueChange` argument). */
+@KeliverGeneratedApi
+public fun textFieldValue(wire: dev.keliver.compose.wire.TextFieldValueWire): TextFieldValue = TextFieldValue(
+  wire.text,
+  TextRange(wire.selectionStart, wire.selectionEnd),
+  if (wire.hasComposition) TextRange(wire.compositionStart, wire.compositionEnd) else null,
+)

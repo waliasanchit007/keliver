@@ -4017,10 +4017,27 @@ A fix would send the edit as a change against the text the guest read (a version
 so the host's undo history holds two entries, and one undo step restores the selection or the text but not both. Compose's `edit` commits text and selection as one
 change, one undo entry. Sending them as one command (a new member appended to the `TextFieldState` remote object's tags) would fix it; not done in 0.5.0 unless asked.
 
-### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — OPEN (found 2026-12-23, review of PR #570, item 6)
-Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
+### U76. `BasicTextField`, `TextField` and `OutlinedTextField` have no `TextFieldValue` overload in the guest — FIXED in `feat/text-field-value` (design §45.2; core lock level 36; found 2026-12-23, review of PR #570, item 6)
+**Fixed:** the three overloads are generated (the `value` property and the `onValueChange` argument cross as `TextFieldValueWire`), the host keeps text, selection and composition locally until the guest
+has answered (`ReconciledText`, one class for the `String` and the value fields), a caret drag is at most one event per frame; `var v by remember { mutableStateOf(TextFieldValue("")) }` compiles with Compose's
+imports. Annotated text in the value: a debug host throws, a release host reports once and sends plain text. A guest's own change while the user typed on (a clear on Send, a formatter) is applied with that typing
+(the chat case, `String` and value fields: `TextFieldMachine`, one state machine, checked by `TextFieldOracleTest`, which runs random sessions against an app that answers at once). What still differs is listed in design §45.2 ("Still different from Compose"). Not run on a device (A12, iPhone): the JVM harness only.
+**Was:** Compose has the `value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit` overloads; the guest has the `String` and the `TextFieldState` ones only, so a screen that
 holds a `TextFieldValue` (to read or set the selection or the composing region by hand) does not compile in the guest. The class itself is there now (hand-written in
 core-compose, Compose's public API, crossing as calls 647, 530, 531; PR #570), the overloads are not. Loud: a compile error, never a different draw. Plan and cost: ROADMAP, "TextFieldValue overloads".
+
+### U87. A text an app clears and then handles queued keystrokes before it draws comes back, for good — OPEN (older than U76: `main` has it too; found 2026-12-24, review of PR #585)
+A chat clears its text on Send, and a keystroke typed right after Send reaches the app's thread **after the Send and before the app's next frame**. A text event carries the whole text the field had
+(`helloy`), so that keystroke's handler writes the sent text back over the clear. The app then draws `helloy`, which is exactly what the host sent: an echo. The clear was never drawn, so **no correction ever
+comes**: `helloyou` stays in the field until the user deletes it, and the next Send sends it. A second Send pressed in that gap sends the earlier text again. `String` and `TextFieldValue` fields alike
+(`ReconciledMergeTest.aClearNeverDrawnBringsTheSentTextBack` pins it).
+**How likely:** the gap is normally 10 to 30 ms, so almost never. It is real when the app's thread is blocked for 100 ms or more (a large JSON, a long list): a busy chat on a slow phone. Not measured on a device.
+**The fix, not built (decided 2026-12-24: it can ship later):** it is in the runtime inside the app's bundle only, with no wire change, no lock level and no host change, so it can follow the freeze.
+`FastGuestProtocolAdapter.sendEvent` (`keliver-treehouse-guest/.../ProtocolBridgeJs.kt`) hands each event straight to its widget. It must hold a *text value-change event* until the next
+`StandardAppLifecycle.sendFrame` has composed and sent its changes, if a handler has changed state since the last frame, and every later event must queue behind a held one (order is what the
+fields' count of handled events rests on). The clear is then drawn with the count of the events before it, the host sees it, and its merge (design §45.2, "the chat case") does the rest. To check when it is built: the
+cost of one frame for a keystroke that follows another in one frame, a handler that changes no state, and an app closed with events queued.
+An argument on the event naming the text it was made on (a wire change) would not fix this alone: the app's wrapper cannot see a clear that was never drawn.
 
 ### U77. A recorded draw or layer block takes the call-record types, not the classes a screen imports; the scope's extension functions are in `dev.keliver.calls.…` — FIXED in `feat/drawing-compose-types` (design §45.6; found 2026-12-23, the sweep of design §45.5)
 **Fixed (§45.6):** `DrawScope` is one type, the scope's extension functions resolve from Compose's imports, and the draw, layer and semantics members take the screen's `Brush`, `ColorFilter`, `BlendMode`, `Shape`, `StrokeCap`, `StrokeJoin`, `Stroke`/`Fill`, `TextStyle` and `TextOverflow`

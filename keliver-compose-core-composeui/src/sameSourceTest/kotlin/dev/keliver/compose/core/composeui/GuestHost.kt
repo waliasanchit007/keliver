@@ -121,6 +121,14 @@ internal class EventTap {
     if (hold) held += event else deliver(event)
   }
 
+  /** Delivers the oldest queued event, if any, and keeps holding. */
+  fun releaseOne() {
+    held.removeFirstOrNull()?.let(deliver)
+  }
+
+  /** How many events wait. */
+  val queued: Int get() = held.size
+
   /** Delivers the queued events, in order, and stops holding. */
   fun release() {
     hold = false

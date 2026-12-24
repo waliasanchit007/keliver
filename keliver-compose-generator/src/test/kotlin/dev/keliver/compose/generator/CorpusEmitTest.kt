@@ -154,7 +154,8 @@ class CorpusEmitTest {
       // §46b (core level 35): the five overloads with `indication` have a required `interactionSource` no generated sample can pass:
       // exempt, none (the click panels are the same-source sample); the overloads with `role` and `onClickLabel` stay partial, and
       // `focusable` is partial now that its `interactionSource` crosses: 306 full, 16 partial.
-      listOf(306, 16, 0, 25),
+      // U76 (core level 36): the three TextFieldValue fields join, exempt (hand samples): 28 none.
+      listOf(306, 16, 0, 28),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

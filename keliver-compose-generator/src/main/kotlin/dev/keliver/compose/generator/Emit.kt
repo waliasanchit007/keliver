@@ -703,6 +703,9 @@ class Emitter(
         }
         ParamKind.EVENT -> append(
           when {
+            // U76: a `TextFieldValue` arrives as its wire; the guest's handler takes its own class.
+            acknowledges && n == "onValueChange" && c.param.type.functionParams.singleOrNull()?.let { TypeMap.isTextFieldValue(it) } == true ->
+              "    $n = { w -> valueAnswered.intValue++; $n(dev.keliver.compose.ui.text.input.textFieldValue(w)) },\n"
             acknowledges && n == "onValueChange" -> "    $n = { v -> valueAnswered.intValue++; $n(v) },\n"
             // MS4-18 remainder (§32): an enum event arrives as the entry's name; the guest's copy of the enum is read back by name
             // (a name this guest does not know, an entry of a newer host, calls nothing).
@@ -1042,7 +1045,13 @@ class Emitter(
           }
         }
       }
-      body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
+      if (d.spec in config.reconcileStringValue) {
+        // U76: every event of the field's modifiers (focus, keys, a tap) goes after what the field holds back.
+        body.append("  private var flushHeld: (action: Boolean) -> Unit = {}\n")
+        body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent?.let { send -> { handle -> flushHeld(false); send(handle) } } }\n")
+      } else {
+        body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
+      }
       val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault && !frameRules.replaysEmpty(d.spec, it.param.name) }
       if (scopeReceiver != null) {
         // Outside a parent's slot there is no scope: RenderIn draws nothing and reports once.
@@ -1111,7 +1120,10 @@ class Emitter(
       // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
       val reconcile = d.spec in config.reconcileStringValue
       if (reconcile) {
-        body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
+        // U76: the `TextFieldValue` overloads keep the selection and the composing region too (one class, two entry points).
+        val remember = if (w.called.any { it.param.name == "value" && TypeMap.isTextFieldValue(it.param.type) }) "rememberReconciledValue" else "rememberReconciledText"
+        body.append("      val reconciled = $remember(value, p_valueAnswered, onValueChange)\n")
+        body.append("      flushHeld = reconciled.flush\n")
       }
       // NF5 B3b follow-up: a window's own motion is "user input active" while it moves, as a scroll container's is: a menu's
       // `scrollState`, a sheet's drag (from its handle) and settle. Nothing is registered where the host has no HostInput.
@@ -1551,6 +1563,8 @@ class Emitter(
     // (`@NeverCached`), so the host draws what the field has when nothing was typed: "" and a fresh state.
     if (c.kind == ParamKind.VALUE && frameRules.replaysEmpty(d.spec, n)) {
       if (t.fq == "kotlin.String") return "val $n = (p_$n as kotlin.String?) ?: \"\""
+      // U76: an empty value, the cursor at 0 and no composing region.
+      if (TypeMap.isTextFieldValue(t)) return "val $n = (p_$n as ${TypeMap.TEXT_FIELD_VALUE_WIRE}?)?.toCompose() ?: ${TypeMap.TEXT_FIELD_VALUE}(\"\")"
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
       return "val $n = (p_$n as? ${TypeMap.REMOTE_WIRE})?.let { w_$n -> $factory(w_$n) { r -> (p_${n}Report as? ((${TypeMap.REMOTE_REPORT}) -> Unit))?.invoke(r) } as? ${t.fq} } ?: androidx.compose.runtime.remember { ${t.fq}() }"
     }
@@ -1574,7 +1588,10 @@ class Emitter(
     // (an old guest): Compose's default.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.actionBinding) {
       val factory = TypeMap.actionBinding.getValue(t.fq).second
-      return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> p_${n}Event?.invoke(code) }"
+      // U76: a text field sends what it holds back (a caret move, a merged text) before the action, so the guest's handler reads it; some
+      // actions, unlike a modifier's event, may empty the field (a Send).
+      val flush = if (d.spec in config.reconcileStringValue) "flushHeld(mayEmptyField(code)); " else ""
+      return "val $n = $factory(p_$n as ${TypeMap.bindingWire(t.fq)}?) { code -> ${flush}p_${n}Event?.invoke(code) }"
     }
     // MS4-51b (§37): a lambda Compose reads in its own phase, evaluating the form against the host's input each frame.
     if (c.kind == ParamKind.VALUE) {
@@ -2266,7 +2283,7 @@ class Emitter(
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
     // A call record (MS4-17d) has no document codec yet: the stub's default. Nor IME-action handlers (guest code).
     // A per-frame lambda (MS4-51b) has no document value either: guest code.
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable)) {
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t) || TypeMap.isTextFieldValue(t) || TypeMap.perFrameOf(t) != null || (t.fq in TypeMap.remoteState && t.nullable)) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"

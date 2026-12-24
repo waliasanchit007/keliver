@@ -761,7 +761,9 @@ refused loudly, 3 to 4 with the complete encoders, **before the freeze, DECIDED*
 `graphicsLayer`'s parameter form is written too), stacked on `feat/one-class-per-type`; (2), the marker, is NOT built (a throwaway compile confirmed the caveat; about 0.5 day). A member left on a record type later takes the
 `@Deprecated(HIDDEN)` route (add the values-typed member, hide the record one). (5) aliases for the 81 stubs: minutes each, additive.
 
-## TextFieldValue overloads of the text fields (added 2026-12-23; not scheduled)
+## TextFieldValue overloads of the text fields (added 2026-12-23; BUILT on `feat/text-field-value`, design §45.2; left: an A12 and an iPhone run, about 0.5 day)
+
+*(Built before the freeze; the text below is the plan it was costed as.)*
 
 `BasicTextField`, `TextField` and `OutlinedTextField` with `value: TextFieldValue` and `onValueChange: (TextFieldValue) -> Unit` (KNOWN_BUGS U76). The guest's
 `TextFieldValue` class exists (PR #570); the rest is, from the PR #570 review (item 6): a decoder for the `onValueChange` event argument on the host; three new

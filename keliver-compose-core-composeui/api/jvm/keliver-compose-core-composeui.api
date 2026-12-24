@@ -86,6 +86,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenBasicText2 ()Ldev/keliver/compose/core/widget/GenBasicText2;
 	public fun GenBasicTextField1 ()Ldev/keliver/compose/core/widget/GenBasicTextField1;
 	public fun GenBasicTextField2 ()Ldev/keliver/compose/core/widget/GenBasicTextField2;
+	public fun GenBasicTextField3 ()Ldev/keliver/compose/core/widget/GenBasicTextField3;
 	public synthetic fun GenBorder1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder1;)V
 	public fun GenBorder1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenBorder1;)V
 	public synthetic fun GenBorder2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder2;)V
@@ -229,6 +230,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenOutlinedSecureTextField1 ()Ldev/keliver/compose/core/widget/GenOutlinedSecureTextField1;
 	public fun GenOutlinedTextField1 ()Ldev/keliver/compose/core/widget/GenOutlinedTextField1;
 	public fun GenOutlinedTextField2 ()Ldev/keliver/compose/core/widget/GenOutlinedTextField2;
+	public fun GenOutlinedTextField3 ()Ldev/keliver/compose/core/widget/GenOutlinedTextField3;
 	public synthetic fun GenPadding1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding1;)V
 	public fun GenPadding1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenPadding1;)V
 	public synthetic fun GenPadding2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding2;)V
@@ -325,6 +327,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenTextButton1 ()Ldev/keliver/compose/core/widget/GenTextButton1;
 	public fun GenTextField1 ()Ldev/keliver/compose/core/widget/GenTextField1;
 	public fun GenTextField2 ()Ldev/keliver/compose/core/widget/GenTextField2;
+	public fun GenTextField3 ()Ldev/keliver/compose/core/widget/GenTextField3;
 	public synthetic fun GenToggleable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenToggleable1;)V
 	public fun GenToggleable1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenToggleable1;)V
 	public synthetic fun GenToggleable2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenToggleable2;)V

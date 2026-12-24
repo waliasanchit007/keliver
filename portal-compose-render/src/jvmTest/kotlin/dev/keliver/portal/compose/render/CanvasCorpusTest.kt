@@ -37,15 +37,18 @@ import dev.keliver.compose.core.composeui.samples.guest.M3DrawerItemStyled
 import dev.keliver.compose.core.composeui.samples.guest.M3HiddenField
 import dev.keliver.compose.core.composeui.samples.guest.M3InputsPanel
 import dev.keliver.compose.core.composeui.samples.guest.M3LoginForm
+import dev.keliver.compose.core.composeui.samples.guest.M3MentionField
 import dev.keliver.compose.core.composeui.samples.guest.M3NoopField
 import dev.keliver.compose.core.composeui.samples.guest.M3OpenMenu
 import dev.keliver.compose.core.composeui.samples.guest.M3Panel
 import dev.keliver.compose.core.composeui.samples.guest.M3PanelMore
+import dev.keliver.compose.core.composeui.samples.guest.M3PhoneField
 import dev.keliver.compose.core.composeui.samples.guest.M3Progress
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshBranching
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshIndicator
 import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete
+import dev.keliver.compose.core.composeui.samples.guest.M3SelectAllOnFocus
 import dev.keliver.compose.core.composeui.samples.guest.M3SheetCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarDismissed
@@ -53,6 +56,7 @@ import dev.keliver.compose.core.composeui.samples.guest.M3StringFields
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismiss
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissCallback
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissInitial
+import dev.keliver.compose.core.composeui.samples.guest.M3ValueFields
 import dev.keliver.compose.core.composeui.samples.guest.NavigationPanel
 import dev.keliver.compose.core.composeui.samples.guest.NestedScopesPanel
 import dev.keliver.compose.core.composeui.samples.guest.PerFrameCurvePanel
@@ -150,6 +154,11 @@ class CanvasCorpusTest {
     hand("M3HiddenField.kt", "M3HiddenField") { M3HiddenField {} },
     hand("M3InputsMore.kt", "M3StringFields") { M3StringFields { it } },
     hand("M3InputsMore.kt", "M3NoopField") { M3NoopField() },
+    // U76: the text fields that hold a TextFieldValue.
+    hand("M3ValueFields.kt", "M3ValueFields") { M3ValueFields { it } },
+    hand("M3ValueFields.kt", "M3PhoneField") { M3PhoneField() },
+    hand("M3ValueFields.kt", "M3MentionField") { M3MentionField() },
+    hand("M3ValueFields.kt", "M3SelectAllOnFocus") { M3SelectAllOnFocus() },
     hand("M3InputsPanel.kt", "M3InputsPanel") { M3InputsPanel {} },
     hand("SampleCard.kt", "SampleCard", mapOf("title" to "A title", "quantity" to "3 units", "tags" to emptyList<String>())) { SampleCard("A title", "3 units", emptyList()) {} },
     hand("SampleOrders.kt", "SampleOrders", mapOf("orders" to emptyList<Any?>())) { SampleOrders(emptyList(), {}) {} },
@@ -413,6 +422,7 @@ class CanvasCorpusTest {
     // §46b: + the two `combinedClickable` samples, RawCode as the other click samples are (`{ }`, a `Role`).
     // #581: + 9 samples (zIndex, the four tab rows): 7 draw and equal (252 -> 259); the two scrollable rows that pass
     // `scrollState = rememberScrollState()` (S282, S296) are unreadable as horizontalScroll's state is (22 -> 24), 645 -> 654.
-    const val EXPECTED_TOTALS = "656 samples: {K11 event=1, RawCode=296, drawn and equal=259, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
+    // U76: + the four TextFieldValue hand samples (M3ValueFields, M3PhoneField, M3MentionField, M3SelectAllOnFocus), each RawCode (a `var by remember`): 660.
+    const val EXPECTED_TOTALS = "660 samples: {K11 event=1, RawCode=300, drawn and equal=259, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
   }
 }

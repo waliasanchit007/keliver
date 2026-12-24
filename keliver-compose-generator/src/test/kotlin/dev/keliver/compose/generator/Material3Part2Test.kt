@@ -51,7 +51,9 @@ class Material3Part2Test {
   /** MS4-17 (H1): the three `String` fields call the `TextFieldValue` overload with the host's reconciled text. */
   @Test fun stringFieldsReconcileTheirTextOnTheHost() {
     assertEquals(3, Regex("""val reconciled = rememberReconciledText\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
-    assertEquals(3, Regex("""value = reconciled\.value,\s+onValueChange = reconciled\.onValueChange,""").findAll(host).count())
+    // U76: the three `TextFieldValue` fields reconcile the whole value (text, selection, composition) with the same class.
+    assertEquals(3, Regex("""val reconciled = rememberReconciledValue\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
+    assertEquals(6, Regex("""value = reconciled\.value,\s+onValueChange = reconciled\.onValueChange,""").findAll(host).count())
   }
 
   /** MS4-17 (M1): the text-field colours are generated (`selectionColors` dropped), not error stubs. */
@@ -69,11 +71,13 @@ class Material3Part2Test {
   /** MS4-17 (N1): the three `String` fields send the guest's count of handled events with `value`, one more property on the wire. */
   @Test fun stringFieldsSendTheGuestsAcknowledgement() {
     val schema = File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core/Generated.kt").readText()
-    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    // The three `String` fields and the three `TextFieldValue` ones (U76).
+    assertEquals(6, Regex("""val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "six widgets carry valueAnswered")
     // Never stored (review of #496): the count is about one per keystroke, so a stored frame of a password field would reveal its length.
-    assertEquals(3, Regex("""@NeverCached val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "valueAnswered is @NeverCached")
-    assertEquals(3, Regex("""valueAnswered = valueAnswered\.intValue,""").findAll(guest + File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/Generated.kt").readText()).count())
+    assertEquals(6, Regex("""@NeverCached val valueAnswered: kotlin\.Int = 0,""").findAll(schema).count(), "valueAnswered is @NeverCached")
+    assertEquals(6, Regex("""valueAnswered = valueAnswered\.intValue,""").findAll(guest + File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/Generated.kt").readText()).count())
     assertEquals(3, Regex("""rememberReconciledText\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
+    assertEquals(3, Regex("""rememberReconciledValue\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
   }
 
   // The config's own checks (MS4-17, L3 and N6): each `require` has a test.

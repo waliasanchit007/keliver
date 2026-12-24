@@ -67,6 +67,7 @@ import dev.keliver.compose.core.compose.GenOutlinedIconToggleButton1
 import dev.keliver.compose.core.compose.GenOutlinedSecureTextField1
 import dev.keliver.compose.core.compose.GenOutlinedTextField1
 import dev.keliver.compose.core.compose.GenOutlinedTextField2
+import dev.keliver.compose.core.compose.GenOutlinedTextField3
 import dev.keliver.compose.core.compose.GenPermanentDrawerSheet1
 import dev.keliver.compose.core.compose.GenPermanentNavigationDrawer1
 import dev.keliver.compose.core.compose.GenPrimaryScrollableTabRow1
@@ -100,6 +101,7 @@ import dev.keliver.compose.core.compose.GenText2
 import dev.keliver.compose.core.compose.GenTextButton1
 import dev.keliver.compose.core.compose.GenTextField1
 import dev.keliver.compose.core.compose.GenTextField2
+import dev.keliver.compose.core.compose.GenTextField3
 import dev.keliver.compose.core.compose.GenTopAppBar1
 import dev.keliver.compose.core.compose.GenTriStateCheckbox1
 import dev.keliver.compose.core.compose.GenVerticalDivider1
@@ -2177,6 +2179,78 @@ public fun OutlinedSecureTextField(
 /** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
 @androidx.compose.runtime.Composable
 public fun TextField(
+  value: dev.keliver.compose.ui.text.input.TextFieldValue,
+  onValueChange: (dev.keliver.compose.ui.text.input.TextFieldValue) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  isError: kotlin.Boolean = false,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
+  colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val default_textStyle = LocalTextStyle.current
+  val default_visualTransformation = VisualTransformation.None
+  val default_keyboardOptions = KeyboardOptions.Default
+  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  val default_shape = TextFieldDefaults.shape
+  val default_colors = TextFieldDefaults.colors()
+  val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+  GenTextField3(
+    value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    label = { label?.let { f -> f() } },
+    labelPresent = label != null,
+    placeholder = { placeholder?.let { f -> f() } },
+    placeholderPresent = placeholder != null,
+    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIconPresent = trailingIcon != null,
+    prefix = { prefix?.let { f -> f() } },
+    prefixPresent = prefix != null,
+    suffix = { suffix?.let { f -> f() } },
+    suffixPresent = suffix != null,
+    supportingText = { supportingText?.let { f -> f() } },
+    supportingTextPresent = supportingText != null,
+    isError = isError,
+    visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
+    keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
+    keyboardActions = keyboardActionsBinding.wire,
+    keyboardActionsEvent = keyboardActionsBinding::onEvent,
+    singleLine = singleLine,
+    maxLines = if (maxLines == default_maxLines) null else maxLines,
+    minLines = minLines,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@androidx.compose.runtime.Composable
+public fun TextField(
   value: kotlin.String,
   onValueChange: (kotlin.String) -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -2214,6 +2288,78 @@ public fun TextField(
     value = value,
     valueAnswered = valueAnswered.intValue,
     onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    label = { label?.let { f -> f() } },
+    labelPresent = label != null,
+    placeholder = { placeholder?.let { f -> f() } },
+    placeholderPresent = placeholder != null,
+    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIconPresent = trailingIcon != null,
+    prefix = { prefix?.let { f -> f() } },
+    prefixPresent = prefix != null,
+    suffix = { suffix?.let { f -> f() } },
+    suffixPresent = suffix != null,
+    supportingText = { supportingText?.let { f -> f() } },
+    supportingTextPresent = supportingText != null,
+    isError = isError,
+    visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
+    keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
+    keyboardActions = keyboardActionsBinding.wire,
+    keyboardActionsEvent = keyboardActionsBinding::onEvent,
+    singleLine = singleLine,
+    maxLines = if (maxLines == default_maxLines) null else maxLines,
+    minLines = minLines,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@androidx.compose.runtime.Composable
+public fun OutlinedTextField(
+  value: dev.keliver.compose.ui.text.input.TextFieldValue,
+  onValueChange: (dev.keliver.compose.ui.text.input.TextFieldValue) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  isError: kotlin.Boolean = false,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
+  colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
+  val default_textStyle = LocalTextStyle.current
+  val default_visualTransformation = VisualTransformation.None
+  val default_keyboardOptions = KeyboardOptions.Default
+  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  val default_shape = OutlinedTextFieldDefaults.shape
+  val default_colors = OutlinedTextFieldDefaults.colors()
+  val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+  GenOutlinedTextField3(
+    value = dev.keliver.compose.ui.text.input.textFieldValueToWire(value),
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { w -> valueAnswered.intValue++; onValueChange(dev.keliver.compose.ui.text.input.textFieldValue(w)) },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle,

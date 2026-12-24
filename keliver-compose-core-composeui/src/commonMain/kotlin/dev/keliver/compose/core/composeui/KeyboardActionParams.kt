@@ -68,6 +68,12 @@ internal fun rememberHostKeyboardActions(wire: KeyboardActionsWire?, send: (Int)
 }
 
 /**
+ * U76: whether the guest's handler of this key may empty the field, so that an empty text after it is a clear (`TextFieldMachine`, rule 5): Send, Done, Go
+ * and Search. Next and Previous go to another field.
+ */
+internal fun mayEmptyField(code: Int): Boolean = code != ImeActionCode.NEXT && code != ImeActionCode.PREVIOUS
+
+/**
  * MS4-17d (§30): a `TextFieldState` field's `onKeyboardAction` on the host. With a guest handler (any bit of
  * [KeyboardActionsWire.handled]), Compose's `KeyboardActionHandler` sends the event (Compose does not tell a handler
  * which action ran, so neither does this: [ImeActionCode.NONE]) and keeps `performDefaultAction`; each increment of

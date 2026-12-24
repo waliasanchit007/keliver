@@ -225,6 +225,15 @@ object TypeMap {
   const val FLOAT_RANGE_WIRE = "dev.keliver.compose.wire.FloatRangeWire"
 
   /**
+   * U76 (design §45.2): a `TextFieldValue` (text, selection, composition) crosses as [TEXT_FIELD_VALUE_WIRE] in both directions: the
+   * `value` property and the `onValueChange` argument. The guest holds its own class (core-compose); the host rebuilds Compose's with
+   * `toCompose()` and reports with `toWire()`.
+   */
+  const val TEXT_FIELD_VALUE = "androidx.compose.ui.text.input.TextFieldValue"
+  const val TEXT_FIELD_VALUE_WIRE = "dev.keliver.compose.wire.TextFieldValueWire"
+  fun isTextFieldValue(t: TypeRef): Boolean = t.fq == TEXT_FIELD_VALUE && t.args.isEmpty()
+
+  /**
    * Design §46: a click's `indication`. It crosses as one string: "" for `null` (no ripple), `theme` for `LocalIndication.current`,
    * else the recorded `ripple(…)` call, which the host makes with its own theme colours.
    */
@@ -237,7 +246,7 @@ object TypeMap {
       (t.args.isEmpty() && (t.fq in mirrored || (windowInsetsEnabled && t.fq == WINDOW_INSETS) || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
         (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs }) ||
         t.fq == INDICATION ||
-        isFloatRange(t)
+        isFloatRange(t) || isTextFieldValue(t)
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
 
@@ -261,14 +270,16 @@ object TypeMap {
   /** An event argument the host can send: a primitive, a value with a reverse decoder, or a configured enum. */
   fun isEventArg(t: TypeRef): Boolean = !t.nullable &&
     !t.isFunction &&
-    (isFloatRange(t) || (t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)))
+    (isFloatRange(t) || isTextFieldValue(t) || (t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)))
 
   /** Whether an event with this argument sends its value through the host's expression ([reverseExpr]) rather than as it is. */
-  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums || isFloatRange(t)
+  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums || isFloatRange(t) || isTextFieldValue(t)
 
   /** The host's expression making the wire value from the Compose value `a`: the guest's mirror, or an enum's entry name. */
   fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) {
     "a.name"
+  } else if (fq == TEXT_FIELD_VALUE) {
+    "a.toWire()"
   } else if (fq == FLOAT_RANGE) {
     "$FLOAT_RANGE_WIRE(a.start, a.endInclusive)"
   } else {
@@ -294,6 +305,8 @@ object TypeMap {
   /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
   fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) {
     t.fq
+  } else if (isTextFieldValue(t)) {
+    TEXT_FIELD_VALUE_WIRE
   } else if (isFloatRange(t)) {
     FLOAT_RANGE_WIRE
   } else if (t.fq in eventEnums) {
@@ -315,6 +328,7 @@ object TypeMap {
       // MS4-17d: a call record travels as the record the guest's mirror holds.
       in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
       FLOAT_RANGE -> "dev.keliver.compose.wire.floatRangeWire($name)"
+      TEXT_FIELD_VALUE -> "dev.keliver.compose.ui.text.input.textFieldValueToWire($name)"
       else -> name
     }
   }
@@ -382,6 +396,7 @@ object TypeMap {
       in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
       in actionBinding -> "${bindingWire(t.fq)}?"
       FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
+      TEXT_FIELD_VALUE -> TEXT_FIELD_VALUE_WIRE + if (nullable) "?" else ""
       // Never nullable: "" is Compose's null.
       INDICATION -> "kotlin.String"
       else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
