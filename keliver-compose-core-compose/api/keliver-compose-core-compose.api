@@ -1,3 +1,8 @@
+public final class androidx/compose/runtime/KeliverCompositionLocalsKt {
+	public static final fun CompositionLocalProvider (Landroidx/compose/runtime/ProvidedValue;[Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun CompositionLocalProvider (Ldev/keliver/compose/material3/HostProvidedValue;[Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class dev/keliver/compose/animation/AnimatedContentKt {
 	public static final fun AnimatedContent (Ljava/lang/Object;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Crossfade (Ljava/lang/Object;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -125,6 +130,10 @@ public final class dev/keliver/compose/core/compose/ExtraShimmerKt {
 
 public final class dev/keliver/compose/core/compose/ExtraSlotPlaceholderKt {
 	public static final fun ExtraSlotPlaceholder (Ljava/lang/String;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/ExtraThemeScopeKt {
+	public static final fun ExtraThemeScope-DS7RYIQ (ZLdev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenAnimatedVisibility1Kt {
@@ -1934,8 +1943,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun WideNavigationRail (Ldev/keliver/Modifier;Ldev/keliver/compose/material3/WideNavigationRailState;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WideNavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/Modifier;ZLdev/keliver/calls/compose/material3/NavigationItemIconPosition;Ldev/keliver/compose/material3/NavigationItemColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun WideNavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/Modifier;ZLdev/keliver/calls/compose/material3/NavigationItemIconPosition;Ldev/keliver/compose/material3/NavigationItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
-	public static synthetic fun darkColorScheme$default (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun lightColorScheme$default (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/GeneratedRemoteKt {
@@ -2069,6 +2076,11 @@ public abstract interface class dev/keliver/compose/material3/TextFieldLabelScop
 public final class dev/keliver/compose/material3/TextFieldLabelScopeInstance : dev/keliver/compose/material3/TextFieldLabelScope {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/TextFieldLabelScopeInstance;
+}
+
+public final class dev/keliver/compose/material3/ThemeScopesKt {
+	public static final fun MaterialTheme (Ldev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/material3/Typography;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ProvideTextStyle (Ldev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class dev/keliver/compose/material3/TooltipDefaults {

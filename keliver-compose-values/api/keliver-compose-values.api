@@ -1676,7 +1676,10 @@ public final class dev/keliver/compose/material3/ChipElevation$Companion {
 
 public final class dev/keliver/compose/material3/ColorScheme {
 	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/ColorScheme;
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-XO-qn5I (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ)Ldev/keliver/compose/material3/ColorScheme;
+	public static synthetic fun copy-XO-qn5I$default (Ldev/keliver/compose/material3/ColorScheme;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJIILjava/lang/Object;)Ldev/keliver/compose/material3/ColorScheme;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBackground-G4xQfSE ()J
 	public final fun getError-G4xQfSE ()J
 	public final fun getErrorContainer-G4xQfSE ()J
@@ -1688,19 +1691,30 @@ public final class dev/keliver/compose/material3/ColorScheme {
 	public final fun getOnErrorContainer-G4xQfSE ()J
 	public final fun getOnPrimary-G4xQfSE ()J
 	public final fun getOnPrimaryContainer-G4xQfSE ()J
+	public final fun getOnPrimaryFixed-G4xQfSE ()J
+	public final fun getOnPrimaryFixedVariant-G4xQfSE ()J
 	public final fun getOnSecondary-G4xQfSE ()J
 	public final fun getOnSecondaryContainer-G4xQfSE ()J
+	public final fun getOnSecondaryFixed-G4xQfSE ()J
+	public final fun getOnSecondaryFixedVariant-G4xQfSE ()J
 	public final fun getOnSurface-G4xQfSE ()J
 	public final fun getOnSurfaceVariant-G4xQfSE ()J
 	public final fun getOnTertiary-G4xQfSE ()J
 	public final fun getOnTertiaryContainer-G4xQfSE ()J
+	public final fun getOnTertiaryFixed-G4xQfSE ()J
+	public final fun getOnTertiaryFixedVariant-G4xQfSE ()J
 	public final fun getOutline-G4xQfSE ()J
 	public final fun getOutlineVariant-G4xQfSE ()J
 	public final fun getPrimary-G4xQfSE ()J
 	public final fun getPrimaryContainer-G4xQfSE ()J
+	public final fun getPrimaryFixed-G4xQfSE ()J
+	public final fun getPrimaryFixedDim-G4xQfSE ()J
+	public final fun getRoles ()Ljava/util/List;
 	public final fun getScrim-G4xQfSE ()J
 	public final fun getSecondary-G4xQfSE ()J
 	public final fun getSecondaryContainer-G4xQfSE ()J
+	public final fun getSecondaryFixed-G4xQfSE ()J
+	public final fun getSecondaryFixedDim-G4xQfSE ()J
 	public final fun getSurface-G4xQfSE ()J
 	public final fun getSurfaceBright-G4xQfSE ()J
 	public final fun getSurfaceContainer-G4xQfSE ()J
@@ -1713,6 +1727,28 @@ public final class dev/keliver/compose/material3/ColorScheme {
 	public final fun getSurfaceVariant-G4xQfSE ()J
 	public final fun getTertiary-G4xQfSE ()J
 	public final fun getTertiaryContainer-G4xQfSE ()J
+	public final fun getTertiaryFixed-G4xQfSE ()J
+	public final fun getTertiaryFixedDim-G4xQfSE ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/material3/ColorSchemeCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ColorSchemeCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/material3/ColorScheme;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/material3/ColorScheme;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/material3/ColorSchemeKt {
+	public static final fun contentColorFor-gbY6oRs (Ldev/keliver/compose/material3/ColorScheme;J)J
+	public static final fun darkColorScheme-XO-qn5I (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ)Ldev/keliver/compose/material3/ColorScheme;
+	public static synthetic fun darkColorScheme-XO-qn5I$default (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJIILjava/lang/Object;)Ldev/keliver/compose/material3/ColorScheme;
+	public static final fun lightColorScheme-XO-qn5I (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ)Ldev/keliver/compose/material3/ColorScheme;
+	public static synthetic fun lightColorScheme-XO-qn5I$default (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJIILjava/lang/Object;)Ldev/keliver/compose/material3/ColorScheme;
 }
 
 public final class dev/keliver/compose/material3/DatePickerColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1839,6 +1875,21 @@ public final class dev/keliver/compose/material3/FloatingActionButtonElevation$C
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class dev/keliver/compose/material3/GuestThemeScope {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/GuestThemeScope;
+	public final fun Provide-v1gjFeE (Ldev/keliver/compose/material3/ColorScheme;Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;ZLdev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class dev/keliver/compose/material3/HostProvidedValue {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/unit/Dp;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getMinimumInteractiveComponentSize-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public final fun getTextStyle ()Ldev/keliver/compose/ui/text/TextStyle;
+}
+
 public final class dev/keliver/compose/material3/IconButtonColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/IconButtonColors$Companion;
@@ -1938,12 +1989,27 @@ public final class dev/keliver/compose/material3/LocalContentColor {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/LocalContentColor;
 	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)J
+	public final fun provides-s8iZJM4 (J)Ldev/keliver/compose/material3/HostProvidedValue;
+	public final fun providesComputed (Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun providesDefault-s8iZJM4 (J)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/LocalMinimumInteractiveComponentSize {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/LocalMinimumInteractiveComponentSize;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)F
+	public final fun provides-Gh-9aM4 (F)Ldev/keliver/compose/material3/HostProvidedValue;
+	public final fun providesComputed (Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun providesDefault-Gh-9aM4 (F)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/LocalTextStyle {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/LocalTextStyle;
 	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun provides (Ldev/keliver/compose/ui/text/TextStyle;)Ldev/keliver/compose/material3/HostProvidedValue;
+	public final fun providesComputed (Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun providesDefault (Ldev/keliver/compose/ui/text/TextStyle;)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/MaterialTheme {
@@ -1956,7 +2022,6 @@ public final class dev/keliver/compose/material3/MaterialTheme {
 
 public final class dev/keliver/compose/material3/MaterialThemeKt {
 	public static final fun contentColorFor--uiK7iM (JLandroidx/compose/runtime/Composer;I)J
-	public static final fun contentColorFor-gbY6oRs (Ldev/keliver/compose/material3/ColorScheme;J)J
 }
 
 public final class dev/keliver/compose/material3/MenuDefaults {
@@ -2258,12 +2323,29 @@ public final class dev/keliver/compose/material3/SelectableChipElevation$Compani
 
 public final class dev/keliver/compose/material3/Shapes {
 	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/Shapes;
+	public fun <init> ()V
+	public fun <init> (Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;)V
+	public synthetic fun <init> (Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;)Ldev/keliver/compose/material3/Shapes;
+	public static synthetic fun copy$default (Ldev/keliver/compose/material3/Shapes;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;Ldev/keliver/compose/foundation/shape/CornerBasedShape;ILjava/lang/Object;)Ldev/keliver/compose/material3/Shapes;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getExtraLarge ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
 	public final fun getExtraSmall ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
 	public final fun getLarge ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
 	public final fun getMedium ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
 	public final fun getSmall ()Ldev/keliver/compose/foundation/shape/CornerBasedShape;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/material3/ShapesCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ShapesCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/material3/Shapes;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/material3/Shapes;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/material3/SliderColors : dev/keliver/compose/wire/DefaultsValue {
@@ -2453,7 +2535,11 @@ public final class dev/keliver/compose/material3/TopAppBarColors$Companion {
 
 public final class dev/keliver/compose/material3/Typography {
 	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/Typography;
+	public fun <init> (Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;)Ldev/keliver/compose/material3/Typography;
+	public static synthetic fun copy$default (Ldev/keliver/compose/material3/Typography;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/text/TextStyle;ILjava/lang/Object;)Ldev/keliver/compose/material3/Typography;
+	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBodyLarge ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getBodyMedium ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getBodySmall ()Ldev/keliver/compose/ui/text/TextStyle;
@@ -2466,9 +2552,22 @@ public final class dev/keliver/compose/material3/Typography {
 	public final fun getLabelLarge ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getLabelMedium ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getLabelSmall ()Ldev/keliver/compose/ui/text/TextStyle;
+	public final fun getStyles ()Ljava/util/List;
 	public final fun getTitleLarge ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getTitleMedium ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getTitleSmall ()Ldev/keliver/compose/ui/text/TextStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/material3/TypographyCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/TypographyCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/material3/Typography;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public synthetic fun harmless ()Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/material3/Typography;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/material3/WideNavigationRailColors : dev/keliver/compose/wire/DefaultsValue {

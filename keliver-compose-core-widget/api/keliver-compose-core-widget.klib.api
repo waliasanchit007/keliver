@@ -91,6 +91,20 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraSlotPla
     abstract fun slot(kotlin/String) // dev.keliver.compose.core.widget/ExtraSlotPlaceholder.slot|slot(kotlin.String){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/ExtraThemeScope : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/ExtraThemeScope|null[0]
+    abstract val content // dev.keliver.compose.core.widget/ExtraThemeScope.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/ExtraThemeScope.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun colorScheme(dev.keliver.compose.material3/ColorScheme?) // dev.keliver.compose.core.widget/ExtraThemeScope.colorScheme|colorScheme(dev.keliver.compose.material3.ColorScheme?){}[0]
+    abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/ExtraThemeScope.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun materialTheme(kotlin/Boolean) // dev.keliver.compose.core.widget/ExtraThemeScope.materialTheme|materialTheme(kotlin.Boolean){}[0]
+    abstract fun minimumInteractiveComponentSize(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/ExtraThemeScope.minimumInteractiveComponentSize|minimumInteractiveComponentSize(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun shapes(dev.keliver.compose.material3/Shapes?) // dev.keliver.compose.core.widget/ExtraThemeScope.shapes|shapes(dev.keliver.compose.material3.Shapes?){}[0]
+    abstract fun textStyle(dev.keliver.compose.ui.text/TextStyle?) // dev.keliver.compose.core.widget/ExtraThemeScope.textStyle|textStyle(dev.keliver.compose.ui.text.TextStyle?){}[0]
+    abstract fun textStyleMerges(kotlin/Boolean) // dev.keliver.compose.core.widget/ExtraThemeScope.textStyleMerges|textStyleMerges(kotlin.Boolean){}[0]
+    abstract fun typography(dev.keliver.compose.material3/Typography?) // dev.keliver.compose.core.widget/ExtraThemeScope.typography|typography(dev.keliver.compose.material3.Typography?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenAnimatedVisibility1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenAnimatedVisibility1|null[0]
     abstract val content // dev.keliver.compose.core.widget/GenAnimatedVisibility1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenAnimatedVisibility1.content.<get-content>|<get-content>(){}[0]
@@ -1914,6 +1928,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun ExtraSharedTransitionLayout(): dev.keliver.compose.core.widget/ExtraSharedTransitionLayout<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSharedTransitionLayout|ExtraSharedTransitionLayout(){}[0]
     abstract fun ExtraShimmer(): dev.keliver.compose.core.widget/ExtraShimmer<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraShimmer|ExtraShimmer(){}[0]
     abstract fun ExtraSlotPlaceholder(): dev.keliver.compose.core.widget/ExtraSlotPlaceholder<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraSlotPlaceholder|ExtraSlotPlaceholder(){}[0]
+    abstract fun ExtraThemeScope(): dev.keliver.compose.core.widget/ExtraThemeScope<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraThemeScope|ExtraThemeScope(){}[0]
     abstract fun ExtraTransformable(#A, dev.keliver.compose.core.modifier/ExtraTransformable) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraTransformable|ExtraTransformable(1:0;dev.keliver.compose.core.modifier.ExtraTransformable){}[0]
     abstract fun GenAbsoluteOffset1(#A, dev.keliver.compose.core.modifier/GenAbsoluteOffset1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenAbsoluteOffset1|GenAbsoluteOffset1(1:0;dev.keliver.compose.core.modifier.GenAbsoluteOffset1){}[0]
     abstract fun GenAlpha1(#A, dev.keliver.compose.core.modifier/GenAlpha1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenAlpha1|GenAlpha1(1:0;dev.keliver.compose.core.modifier.GenAlpha1){}[0]

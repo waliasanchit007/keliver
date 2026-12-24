@@ -66,6 +66,18 @@ public abstract interface class dev/keliver/compose/core/widget/ExtraSlotPlaceho
 	public abstract fun slot (Ljava/lang/String;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/ExtraThemeScope : dev/keliver/widget/Widget {
+	public abstract fun colorScheme (Ldev/keliver/compose/material3/ColorScheme;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun materialTheme (Z)V
+	public abstract fun minimumInteractiveComponentSize-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun shapes (Ldev/keliver/compose/material3/Shapes;)V
+	public abstract fun textStyle (Ldev/keliver/compose/ui/text/TextStyle;)V
+	public abstract fun textStyleMerges (Z)V
+	public abstract fun typography (Ldev/keliver/compose/material3/Typography;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenAnimatedVisibility1 : dev/keliver/widget/Widget {
 	public abstract fun enter (Ldev/keliver/compose/animation/EnterTransition;)V
 	public abstract fun exit (Ldev/keliver/compose/animation/ExitTransition;)V
@@ -1599,6 +1611,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraSharedTransitionLayout ()Ldev/keliver/compose/core/widget/ExtraSharedTransitionLayout;
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
+	public abstract fun ExtraThemeScope ()Ldev/keliver/compose/core/widget/ExtraThemeScope;
 	public abstract fun ExtraTransformable (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraTransformable;)V
 	public abstract fun GenAbsoluteOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAbsoluteOffset1;)V
 	public abstract fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
