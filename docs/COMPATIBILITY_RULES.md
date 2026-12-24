@@ -25,6 +25,7 @@ the Kotlin libraries is [`API_STABILITY.md`](API_STABILITY.md). The design and r
 | A group's dependency tag (core 10, coil 17, pickers 18, overlays 19) never changes, is never reused, and no group is removed. | The root lock; `GeneratorTest.aChangedRootDependencyTagFailsTheGuard`, `swappedDependencyTagsFailTheGuard`, `aRemovedGroupFailsTheGuardAndANewGroupIsAppended` |
 | A widget, property, event or modifier in a schema is never removed, retagged or retyped. | `redwoodApiCheck` and `redwoodApiGenerate` against `keliver-api.xml` (`ApiTest`). **Deleting the XML and regenerating gets past it**, so review a regenerated file |
 | A new field on an existing widget or modifier needs a default or a fallback. | `WireDefaults.kt` (`WireDefaultsTest`), with nine named exceptions from before the freeze. **Not for app components** |
+| Property tags 1000 (`modifierEvent`) and 1001 (`windowBack`) of every generated widget are the generator's own events. They are never reused or given another meaning. | **Nothing in a lock**: they are constants of `Emit.kt`, visible in each `keliver-api.xml` |
 | A new property of a hand-written extra (tags 500 and up) needs a default, and may not lose it. | `ExtrasLockTest.aNewMemberWithoutADefaultIsRefusedByName`, `aMemberAddedLaterWithoutADefaultIsRefusedEvenWhenTheLockAlreadyHasIt` |
 | **Add no field under a level that already exists** (under `@1`, say). Anything new gets a higher level than the base branch has. | `scripts/keliver-lock-levels-check.py` in CI (self-test: `keliver-lock-levels-check-selftest.sh`). It refuses a new `since` at or below the base's level. **On a push to main it only reports after the merge** |
 | **A value's JSON never changes meaning without a new level.** A named form (`@form name vN`) needs a golden at its version, and a recorded golden cannot change. | `FormsLockTest`; `FormGoldensTest`, `CoreFormGoldensTest`, `RevealFormGoldensTest` (14 forms) |
@@ -46,7 +47,7 @@ You almost never type a level. The generator raises it.
 - **Extras:** one step when an extra or a member of one is added.
 - **Values:** one step when a producer or member is added, or a form's version is raised.
 
-**By hand, in two cases:**
+**By hand, in three cases:**
 
 1. **A value's JSON changes** what a host would draw, without any new lock entry. Raise that form's
    `@form <name> vN` line, add its golden, then regenerate. Nothing notices if you forget, unless the
@@ -55,6 +56,9 @@ You almost never type a level. The generator raises it.
    guest depends on. `HostFeaturesTemplateTest` checks the declarations against each other. **It does
    not know that a behaviour changed.** A level never moves because a host renderer changed with the
    same wire.
+3. **An existing widget becomes a window** (`Emitter.isWindow` starts to say yes to it). It then has
+   the `windowBack` event, which no lock holds, so the generator raises nothing and a host of the old
+   level would meet an event it does not know. Raise the group's level.
 
 Never hand-edit a lock or a generated file. Merge the base branch, regenerate (`generateComposeApi`
 in its own Gradle call), then check.
