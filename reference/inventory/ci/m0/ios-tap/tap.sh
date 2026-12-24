@@ -126,5 +126,33 @@ tap_browse_once(){
   grep -q "Test Case '-\[IosTapUITests.BrowseItems testBrowseItems\]' passed" "$EV/$label-browse.log" || rc=1
   return "$rc"
 }
+# tap_swipe L: the guest's back swipe (BackSwipe in AddOne.swift), in the running host with the item screen open. Log $EV/L-swipe.log.
+# 0 only if the test case passed; one retry only when the simulator did not launch the runner (as tap_run).
+tap_swipe(){
+  local rc
+  tap_swipe_once "$@"; rc=$?
+  if [ "$rc" -ne 0 ] && tap_launch_failed "$EV/$1-swipe.log"; then
+    tap_retry_note "$1 (swipe)" "$EV/$1-swipe.log"
+    tap_swipe_once "$@"; rc=$?
+  fi
+  return "$rc"
+}
+tap_swipe_once(){
+  local label="$1" spid t=0 rc
+  [ -n "$TAP_BUILT" ] || return 1
+  rm -rf "$EV/$label-swipe.xcresult"
+  TEST_RUNNER_TAP_BUNDLE_ID="$BID" \
+    xcodebuild test-without-building -project "$HERE/m0/ios-tap/IosTap.xcodeproj" -scheme IosTap \
+      -destination "id=$UDID" -derivedDataPath "$WORK/dd-tap" -only-testing:IosTapUITests/BackSwipe \
+      -resultBundlePath "$EV/$label-swipe.xcresult" > "$EV/$label-swipe.log" 2>&1 &
+  spid=$!
+  while kill -0 "$spid" 2>/dev/null && [ "$t" -lt 180 ]; do sleep 3; t=$((t + 3)); done
+  if kill -0 "$spid" 2>/dev/null; then
+    kill "$spid" 2>/dev/null; echo "ios-tap: the swipe was stopped after 180 s" >> "$EV/$label-swipe.log"
+  fi
+  wait "$spid"; rc=$?
+  grep -q "Test Case '-\[IosTapUITests.BackSwipe testBackSwipe\]' passed" "$EV/$label-swipe.log" || rc=1
+  return "$rc"
+}
 tap_steps(){ grep -c 'AddOne: F[0-9]* ' "$EV/$1-tap.log"; }
 tap_why(){ grep -E 'error: |AddOne: |ios-tap: ' "$EV/$1-tap.log" | head -3 | cut -c1-200 | tr '\n' ' '; }

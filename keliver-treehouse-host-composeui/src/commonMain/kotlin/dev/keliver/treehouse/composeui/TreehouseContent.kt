@@ -97,8 +97,8 @@ public fun <A : AppService> TreehouseContent(
  * update swap), or, from NF5's (A), the live content beneath a cached first frame. Composed with
  * true it behaves exactly as the overload without [backEnabled].
  *
- * On iOS a guest never receives back (Treehouse's iOS dispatcher registers nothing), so there the
- * gate changes nothing.
+ * On iOS a guest's back is a swipe from the leading edge, and the gate holds for it in the same way:
+ * while [backEnabled] is false the swipe is not this content's.
  */
 @ExperimentalKeliverBackApi
 @Composable

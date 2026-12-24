@@ -401,8 +401,16 @@ What the swap does and does not promise:
   press during the swap window goes to the app on show. On the 0.4 line (whose `TreehouseContent`
   has no such gate) the hidden guest's back handlers register with the activity at once, and a
   later handler wins: a back press during the swap window goes to the new app's enabled root
-  `BackHandler`, if it has one. iOS hands guest back handlers to no system dispatcher, so it has no
-  such case on either line.
+  `BackHandler`, if it has one. iOS on the 0.4 line hands guest back handlers to nothing, so it has
+  no such case.
+- **Back on iOS, from the 0.5 line:** while the guest has a `BackHandler` enabled (keliver-nav's
+  stack has one whenever there is a screen to go back to), a swipe from the leading edge (the right
+  one in a right-to-left layout) runs the newest one when the finger lifts, as a back press does on
+  Android. Neither the app's code nor the host's adds anything for it. If the Keliver screen sits in
+  a `UINavigationController` (SwiftUI's `NavigationStack` is one), the guest's back comes first and the
+  navigation controller's own pop, iOS 26's swipe from anywhere in the content included, waits; with
+  no guest handler enabled, the swipe is the navigation controller's again. The screen does not
+  follow the finger.
 
 Set it with `keliver.startPolicy` in `gradle.properties` (Android; `KeliverConfig(startPolicy = …)`
 in code) or `START_POLICY` in `HostConfig.kt` (iOS), to `network-first`, `parallel` or

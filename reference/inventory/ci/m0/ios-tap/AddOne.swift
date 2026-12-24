@@ -172,6 +172,44 @@ final class DumpStrings: XCTestCase {
   }
 }
 
+/// The guest's back swipe (ios.sh's P3b, local-maven only: the libraries on Maven Central have none yet). With the item screen open,
+/// as AddOne leaves it: a swipe from the leading edge goes back to the list, and a second one, with nothing to go back to, changes
+/// nothing. Attaches to the running host like AddOne.
+final class BackSwipe: XCTestCase {
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  func testBackSwipe() throws {
+    let bundleId = try XCTUnwrap(ProcessInfo.processInfo.environment["TAP_BUNDLE_ID"], "no TAP_BUNDLE_ID")
+    let app = XCUIApplication(bundleIdentifier: bundleId)
+    app.activate()
+    func labelled(_ label: String) -> XCUIElement {
+      app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+    func swipeFromTheEdge() {
+      let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+      start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
+    }
+    let add = labelled("Add 1")
+    let row = labelled("Espresso beans, dark roast 1kg")
+    XCTAssertTrue(add.waitForExistence(timeout: 30), "B0: no item screen is open:\n\(app.debugDescription)")
+
+    swipeFromTheEdge()
+    let giveUp = Date().addingTimeInterval(15)
+    while Date() < giveUp && add.exists { Thread.sleep(forTimeInterval: 0.25) }
+    XCTAssertFalse(add.exists, "B1: the item screen is still open after the swipe:\n\(app.debugDescription)")
+    XCTAssertTrue(row.waitForExistence(timeout: 15), "B1: no list after the swipe:\n\(app.debugDescription)")
+    print("BackSwipe: B1 a swipe from the edge: the list")
+
+    swipeFromTheEdge()
+    Thread.sleep(forTimeInterval: 3)
+    XCTAssertEqual(app.state, .runningForeground, "B2: the host is gone after a swipe on the list")
+    XCTAssertTrue(row.exists, "B2: the list is gone after a swipe with nothing to go back to:\n\(app.debugDescription)")
+    print("BackSwipe: B2 a second swipe: still the list")
+  }
+}
+
 /// NF5 B2 S10 (ci/nf5/ios-kind.sh): browse two items in a host whose bundle prepares the item screen as a kind, and print what
 /// each step showed, one line each, which ci/nf5/browse_log.py reads. Text only, no wall time: the list (with the guest's
 /// "Prepared item screen: parked N, disposed N, leaked N" line) -> Espresso beans (its own data) -> Add 1 -> back (parked 1) ->

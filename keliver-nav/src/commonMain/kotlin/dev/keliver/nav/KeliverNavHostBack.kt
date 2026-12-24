@@ -86,7 +86,7 @@ import dev.keliver.ui.OnBackPressedDispatcher
  *
  * Known gaps (follow-ups, see the host's `LocalHostBackDispatcher`): host back is ahead of an
  * enabled guest `BackHandler` outside the stack (overlays that take back must live inside an
- * entry); no predictive back; no host-back trigger on iOS yet.
+ * entry); no predictive back; on iOS a back swipe goes to the guest, not to the host's stack.
  */
 @ExperimentalKeliverNavApi
 @Stable

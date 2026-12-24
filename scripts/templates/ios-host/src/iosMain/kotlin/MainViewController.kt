@@ -1441,9 +1441,10 @@ public object Keliver {
         if (!failureWidgets.loadingShown) latestFirstChanges()
       }
     }
-    // Hidden: out of hardware-keyboard reach too (focus does not move into it). (Back: Treehouse's
-    // iOS back dispatcher registers nothing, so a hidden guest's back handlers never run here; from
-    // the 0.5 line its back is also gated off until it is shown, as on Android: NF5 H0, KeliverLine.kt.)
+    // Hidden: out of hardware-keyboard reach too (focus does not move into it). (Back: from the 0.5
+    // line a swipe from the leading edge is the guest's while it has a back handler enabled, and a
+    // hidden guest's is gated off until it is shown, as on Android: NF5 H0, KeliverLine.kt. On the
+    // 0.4 line Treehouse's iOS back dispatcher registers nothing.)
     Box(
       if (hidden) {
         Modifier.focusProperties {

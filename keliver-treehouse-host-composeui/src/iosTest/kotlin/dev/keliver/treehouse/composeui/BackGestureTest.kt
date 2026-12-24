@@ -25,9 +25,11 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDefaultRunLoopMode
 import platform.Foundation.NSRunLoop
 import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runMode
 import platform.UIKit.UINavigationController
 import platform.UIKit.UIPanGestureRecognizer
 import platform.UIKit.UIViewController
+import platform.UIKit.addChildViewController
 
 /** The guest's back swipe against a real navigation controller. No touch is sent: the ios-tap driver's BackSwipe does that. */
 class BackGestureTest {

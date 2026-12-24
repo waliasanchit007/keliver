@@ -26,6 +26,7 @@ import platform.Foundation.NSDefaultRunLoopMode
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSTimer
 import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runMode
 
 /**
  * A guest frame asked for while a native scroll moves (the main run loop in `UITrackingRunLoopMode`) comes once the scroll has
