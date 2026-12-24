@@ -16,7 +16,13 @@ apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'app.cash.zipline' // rewrites the host's zipline.take
 
-def samples = rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')
+// The three native samples the app draws, copied, not a srcDir: the folder's other samples need test helpers and more groups.
+def samples = tasks.register('copyNativeSamples', Sync) {
+  from(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')) {
+    include 'SampleCard.kt', 'SampleOrders.kt', 'ItemDetail.kt'
+  }
+  into(layout.buildDirectory.dir('generated/sizeSamples/kotlin'))
+}
 
 def entryPoints = [Native: 'mainNative', Product: 'mainProduct', ProductCoil: 'mainProductCoil', ProductGroups: 'mainProductGroups']
 
@@ -59,8 +65,6 @@ kotlin {
   sourceSets {
     iosMain {
       kotlin.srcDir(samples)
-      // MS4-05a's generated corpus names CorpusEntry, a test class outside this folder: not a size sample.
-      kotlin.exclude('**/Generated*Corpus*.kt')
       kotlin.srcDir(keySource)
       dependencies {
         implementation projects.keliverComposeSizeGuest

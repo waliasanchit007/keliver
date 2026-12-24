@@ -86,6 +86,8 @@ class GeneratedCorpusIngestTest {
     "PerFramePanel.kt" to listOf("PerFrameProgressPanel", "PerFrameOffsetPanel", "PerFrameDragPanel", "PerFrameSwipePanel", "PerFrameTriplePanel", "PerFrameCurvePanel"),
     // MS4-51b slice 2b: animated `graphicsLayer {}` setters and Density in `offset {}` (per-frame lambdas, not read yet either).
     "PerFrameLayerPanel.kt" to listOf("PerFrameLayerPanel", "PerFrameDensityPanel"),
+    // Gradient borders of widgets (`onClick = {}` is the usual no-op gap).
+    "GradientBorders.kt" to listOf("GradientBorders"),
   )
 
   /**
