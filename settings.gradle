@@ -125,8 +125,8 @@ if (providers.gradleProperty('keliver.composeSize').present) {
 // app that loads it. Only with -Pkeliver.gatebIos (scripts/keliver-gateb-ios-sim.sh), so CI's
 // full graph neither links the app nor compiles the bundle.
 if (providers.gradleProperty('keliver.gatebIos').present) {
-  include ':keliver-compose-gatea-sample-guest'
-  include ':keliver-compose-gatea-sample-ios'
+  include ':keliver-compose-gateb-sample-guest'
+  include ':keliver-compose-gateb-sample-ios'
 }
 // The bench (docs/GUEST_PROFILE.md), on the core group: the three-way benchmark's screens composed headlessly,
 // in Node and in Zipline's QuickJS on the JVM, and NF5 B1's host tests. Only with -Pkeliver.guestProfile; never published.

@@ -47,11 +47,11 @@ class SameSourceFilesTest {
 
   /**
    * The iOS simulator app's copy of the sample data (GateBSampleData) is the tests' data, in the same
-   * order. The app draws the core group (MS4-40 S3); its module keeps the prototype's name until S5 renames it.
+   * order. The app draws the core group (MS4-40 S3).
    * The file is a declared input of this task (build.gradle).
    */
   @Test fun simulatorAppDataIsTheTestData() {
-    val copy = File("../keliver-compose-gatea-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gatea/sample/GateBSamples.kt")
+    val copy = File("../keliver-compose-gateb-sample-guest/src/commonMain/kotlin/dev/keliver/compose/gateb/sample/GateBSamples.kt")
       .readText().substringAfter("object GateBSampleData")
     // Its string literals in declaration order: orders, then the card's title, quantity and tags.
     val expected = SameSourceTest.orders.flatMap { listOf(it.first, it.second) } +
