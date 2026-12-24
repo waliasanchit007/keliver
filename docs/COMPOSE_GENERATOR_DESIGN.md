@@ -4905,7 +4905,8 @@ quietly (`RemoteObject.observeAlong`: a threshold nothing crosses), so it is sen
 frame; the first read of the offset ends that. The viewport event still moves the guest's window
 (`LazyListState.windowIndex`), and at a fling's start names where the fling will rest; it says so with offset -1 (only to a guest that sends `"r"`), and no public field follows it.
 
-**What the host always sends.** Every bound list's `"r"` lists the fields as restorable, so the host sends them once the list has been still for 300 ms, and once a frame after its
+**What the host always sends.** Every bound list's `"r"` lists the fields as restorable, so the host sends them as soon as a scroll ends (`isScrollInProgress` turns false: a tap that
+stops a fling is a click that already reads where it stopped), once the list has been still for 300 ms after any other change (its layout, a raw delta), and once a frame after its
 first layout. A first read in a click handler or an effect therefore sees the last settled values, an unscrolled list's `canScrollForward` and `layoutInfo` included, and a newer
 viewport event replaces an unread index, offset or `canScrollBackward`. A scroll nobody watches costs one message when it stops. The host does not build the layout's JSON
 while a list nobody reads moves: the settled report watches Compose's `layoutInfo` object (`RemoteDispatcher.changeKey`) and encodes it once the list is still.
@@ -4913,12 +4914,24 @@ while a list nobody reads moves: the settled report watches Compose's `layoutInf
 **When reports stop: they do not.** A field read by a composition, `derivedStateOf` or `snapshotFlow` is reported each frame it changes for the state's whole life. Compose has no public
 hook that says a state lost its last reader, so un-observing needs read tracking of our own (not done; no host change needed, so it can come after 0.5.0).
 
-**Reports are dropped, not queued.** A report of values (`fields`, `settled`) replaces the older undelivered one of the same widget and event on the host
-(`SupersedingEvents`, `SupersedableEventArg`); a report with `done`, `failed` or `cancelled` never does. A click closes the slot, so it waits behind at most the report that was newest
-when it was clicked (and the one in flight), never behind a backlog, and its handler reads what the host had at the click.
+**A state that leaves and comes back, and two that take turns.** The list's `state` wire gains `"p"`: `[turn, index, offset]`, where the host's state starts when that is not the
+`"i"`, `"o"` it was made with. `rememberLazyWindow` works it out each time a list starts to show a state (`LazyListState.shownAt`): the position last reported, and which of the
+states shown at that place this is (0 for the first), so the host makes a new real state for each turn. An ordinary list never sends it. In a prepared kind's entry `"p"` counts for the visit it
+arrived in; the next visit starts at `"i"`, `"o"` as before. Grids and pagers need no such field: their object's id names the state and their factory
+arguments carry the last position. `SwappedStatesTest` runs each case beside the same screen in Compose.
+
+**Reports are dropped, not queued.** On the host (`SupersedingEvents`) a report takes the place of the older undelivered one of the same widget, event and kind: a list's per-frame fields, its
+settled values (`SupersedableEventArg.supersedeKind`) and its viewport event (every `@Report` event of plain values: the generated host marks it) are three kinds. A report with `done`, `failed`
+or `cancelled` is always delivered.
+
+**The order between a report and a click.** The older report is dropped where it was and the newer one waits at the END of the queue, so what is delivered is what was sent, in the order it was
+sent, with only repeated reports missing: a viewport event never overtakes a field report or the other way round. An event that is always delivered (a click) closes every
+slot: what was said before it is not replaced any more, so its handler reads what the host had at the click, and what is said after it arrives after it. A viewport event closes none. So a click waits
+behind the event in flight and at most one report of each kind per state, however slow the guest or the drag.
 
 **Cheaper reports (the wire, this level raise).** `RemoteObjectWire.thresholds` (tag -> values) makes the host report a numeric field only when it crosses one of them; every
-object of the wire (the command and the report too) ignores unknown keys from now on. No guest sets it yet (`RemoteObject.threshold`). A list's `layoutInfo` is reported only when indices, sizes, the total or the viewport
+object of the wire (the command and the report too) ignores unknown keys from now on. No guest sets it yet (`RemoteObject.threshold`): a later guest that knows every reader of a field only compares
+it (`offset > 0`) calls `threshold(tag, listOf(0f))` on the state's object, the wire carries it, and the host of this release already reports the crossings alone, so that guest needs no new host. A list's `layoutInfo` is reported only when indices, sizes, the total or the viewport
 change; the first read of an item's `offset` observes tag 7 and then offsets alone count. The guest parses one report once.
 
 **Scrolls are host commands, awaited.** `scrollToItem` and `animateScrollToItem` run on the list's object (before the list is composed, in the list's `state` property,
@@ -4972,13 +4985,14 @@ guest and runs no command), the guest state's id, and the event handle. The gene
 
 **One host state.** The host keys the real `ScrollState` by the guest's id (`HostRemoteObjects.scrollStates`): every place that takes the guest's state shares it,
 as in Compose. The first report element of a state reports and runs commands. A state shown again (its places all left and came back) starts where the last report
-said (`ScrollStateWire.initial`), and `rememberScrollState` saves that position.
+said (`ScrollStateWire.initial`), and `rememberScrollState` saves that position. Two states that take turns in one place (`verticalScroll(if (tab == 0) a else b)`) are two real states:
+the place's own state and its reports are keyed on the guest's id, so each comes back where it was and its values are sent again.
 
 **Fields.** `value`, `maxValue`, `viewportSize` and the flags (`canScrollForward`, `canScrollBackward`, `isScrollInProgress`, `lastScrolledForward`,
 `lastScrolledBackward`) are four fields, so a reader of a flag pays only when one flips. A changed field is **one** event on the modifier's event (`ScrollStateWords.direct`:
 a non-negative `Int` with bit 15 set, which no handle has, naming the element's slot, the field and the value), and 0 are sent for an unchanged field. The settled values
-are sent once the state is first shown and each time it has been still for 300 ms, so a first read in a handler is right. A field a composition reads is observed for
-the state's life. **A first read of an unwatched field during a scroll** answers the last settled value, so it is at most the scroll's length plus 300 ms old; the KDoc
+are sent once the state is first shown, as soon as a scroll ends, and 300 ms after any other change, so a first read in a handler is right. A field a composition reads is observed for
+the state's life. **A first read of an unwatched field during a scroll** answers the last settled value, so it is at most the scroll's length old; the KDoc
 says so. These events are superseded as list reports are (`GeneratedUiEvent`: the same widget, slot and field), so a click never waits behind a backlog of them.
 
 **Commands.** `scrollTo`, `animateScrollTo(value, animationSpec)`, `scrollBy` and `animateScrollBy(value, animationSpec)` return when the host's call has, with
@@ -4995,7 +5009,7 @@ that group is not published.
 `derivedStateOf` per field with a `DisposableEffect` in the reading composition does not see reads in handlers or `snapshotFlow`). It is more than half a day
 and needs no host change: `observed` is already what the host reads each frame.
 
-**Compared with real Compose** (`ScrollStateReportTest`, `PagerScrollTest`): the host state is Compose's own, read through the real protocol, and each value and each
+**Compared with real Compose** (`ScrollStateReportTest`, `PagerScrollTest`, `SwappedStatesTest`): the host state is Compose's own, read through the real protocol, and each value and each
 command's consumed amount is compared after scripted scrolls.
 
 ## 46. Window insets as in Compose, and the font scale (`feat/window-insets`, KNOWN_BUGS U78)
