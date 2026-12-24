@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(dev.keliver.RedwoodCodegenApi::class)
+@file:OptIn(dev.keliver.RedwoodCodegenApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -28,10 +28,11 @@ import dev.keliver.widget.EventReportMerge
  *
  * - a state (a position, a size): the newest replaces the older ([EventReportMerge.Newest]);
  * - a drag's deltas: added up while they go the same way ([DragDeltas]);
+ * - a pinch's changes: one change that stands for both ([Transforms]);
  * - a scroll state's fields: the newest of each field ([ScrollStateFields]);
  * - an anchored draggable's snapshot: the newest, unless a settled value would be lost ([AnchoredSnapshots]);
- * - everything else (a start or a stop, a visibility or focus change, a transformation, a semantics action, a command's
- *   acknowledgement): always delivered (null).
+ * - everything else (a start or a stop, whether a pinch is in progress, a visibility or focus change, a semantics action, what a
+ *   scroll command consumed, a command's acknowledgement): always delivered (null).
  */
 
 /** Sends [words] (each 0 or more) and then [handle] as one event. */
@@ -69,10 +70,42 @@ internal val DragDeltas = EventReportMerge { older, newer ->
   }
 }
 
-private const val ANCHORED_WORDS = 11
-private const val ANCHORED_KIND = 0
-private const val ANCHORED_SETTLED = 2
-private const val ANCHORED_FLAGS = 10
+internal const val TRANSFORM_CHANGE = 0
+internal const val TRANSFORM_PROGRESS = 1
+private const val TRANSFORM_WORDS = 9
+
+/** The words of one change of a pinch: the kind, then the four numbers, exact. */
+internal fun transformWords(zoom: Float, panX: Float, panY: Float, rotation: Float): IntArray = IntArray(TRANSFORM_WORDS).also {
+  it[0] = TRANSFORM_CHANGE
+  it.putExact(1, zoom)
+  it.putExact(3, panX)
+  it.putExact(5, panY)
+  it.putExact(7, rotation)
+}
+
+/**
+ * Two changes of one pinch that wait together arrive as one: the zoom is a ratio of finger distances, so the zooms multiply, and
+ * the pan and the rotation are differences, so they add up. It is what Compose itself gives for the two steps when its thread was
+ * late for the first. Across a turn too, unlike [DragDeltas]: the numbers of a pinch jitter around "no change", so a rule that
+ * stops at a turn would hardly ever merge, and a slow guest would fall behind by every frame of the pinch. Whether a pinch is in
+ * progress is never merged, and no change passes it.
+ */
+internal val Transforms = EventReportMerge { older, newer ->
+  if (older.size != TRANSFORM_WORDS || newer.size != TRANSFORM_WORDS) return@EventReportMerge null
+  if (older[0] != TRANSFORM_CHANGE || newer[0] != TRANSFORM_CHANGE) return@EventReportMerge null
+  transformWords(
+    zoom = older.exact(1) * newer.exact(1),
+    panX = older.exact(3) + newer.exact(3),
+    panY = older.exact(5) + newer.exact(5),
+    rotation = older.exact(7) + newer.exact(7),
+  )
+}
+
+/** An anchored draggable's snapshot: how many words, and where the ones the merge reads are. Written in Gestures.kt. */
+internal const val ANCHORED_WORDS = 11
+internal const val ANCHORED_KIND = 0
+internal const val ANCHORED_SETTLED = 2
+internal const val ANCHORED_FLAGS = 10
 
 /**
  * An anchored draggable's snapshot replaces an older one: it holds every field. Not when the settled value differs (the guest

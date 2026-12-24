@@ -5039,7 +5039,7 @@ the place's own state and its reports are keyed on the guest's id, so each comes
 `lastScrolledBackward`) are four fields, so a reader of a flag pays only when one flips. The fields that changed in a frame are the words of **one** report on the modifier's event (§47:
 `ScrollStateWords.field`, a word each); an unchanged field is not sent. The settled values
 are sent once the state is first shown, as soon as a scroll ends, every 300 ms while one runs, and 300 ms after any other change, so a first read in a handler is right. A two second scroll nobody
-watches is nine events: the value seven times and the flags when it starts and ends. A field a composition reads is observed for
+watches is seven events: the value in each, and the flags with two of them (it began, it ended). A field a composition reads is observed for
 the state's life. **A first read of an unwatched field during a scroll** answers the last value sent, at most 300 ms old; the KDoc
 says so. A newer report replaces an undelivered one field by field (`ScrollStateFields`, §47), so a click never waits behind a backlog of them.
 

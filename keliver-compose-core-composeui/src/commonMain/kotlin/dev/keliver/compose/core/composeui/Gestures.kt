@@ -185,27 +185,20 @@ internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: Genera
 /**
  * MS4-47 slice 2 (§41): the host's half of `Modifier.transformable`. Compose's own `transformable` runs the gesture; each
  * zoom, pan and rotation change reaches the guest as payload words (kind 0, then four floats of two 16-bit words each: exact) and
- * the handle; whether a transformation is in progress (kind 1, one word) is sent when it changes.
+ * the handle; whether a transformation is in progress (kind 1, one word) is sent when it changes. Changes a slow guest has not taken
+ * yet become one ([Transforms], §47).
  */
 @Composable
 internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: GeneratedWidget?): Modifier {
   val handle by rememberUpdatedState(p.onEvent)
   val sink by rememberUpdatedState(owner)
-  // Every change arrives (§47): a zoom multiplies and a callback may use it with the pan, so two changes have no one sum.
-  val send: (IntArray) -> Unit = { words ->
+  val send: (IntArray, EventReportMerge?) -> Unit = { words, merge ->
     val receive = sink?.modifierEventSink
-    if (receive != null && handle >= 0) receive.report(words, handle)
+    if (receive != null && handle >= 0) receive.report(words, handle, merge)
   }
-  val state = rememberTransformableState { zoom, pan, rotation ->
-    val words = IntArray(9) // word 0: the kind, 0
-    words.putExact(1, zoom)
-    words.putExact(3, pan.x)
-    words.putExact(5, pan.y)
-    words.putExact(7, rotation)
-    send(words)
-  }
+  val state = rememberTransformableState { zoom, pan, rotation -> send(transformWords(zoom, pan.x, pan.y, rotation), Transforms) }
   LaunchedEffect(state) {
-    snapshotFlow { state.isTransformInProgress }.collect { send(intArrayOf(1, if (it) 1 else 0)) }
+    snapshotFlow { state.isTransformInProgress }.collect { send(intArrayOf(TRANSFORM_PROGRESS, if (it) 1 else 0), null) }
   }
   return transformable(state = state, lockRotationOnZoomPan = p.lockRotationOnZoomPan, enabled = p.enabled)
 }
@@ -264,19 +257,18 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
       val receive = sink?.modifierEventSink
       // Nothing to say before the anchors are set (the guest has no offset either).
       if (receive != null && handle >= 0 && s.anchored) {
-        val words = intArrayOf(
-          1,
-          s.current,
-          s.settled,
-          s.target,
-          (s.offset ushr 16) and 0xFFFF,
-          s.offset and 0xFFFF,
-          (s.velocity ushr 16) and 0xFFFF,
-          s.velocity and 0xFFFF,
-          if (s.animating) 1 else 0,
-          s.appliedAnchors,
-          s.flags,
-        )
+        val words = IntArray(ANCHORED_WORDS)
+        words[ANCHORED_KIND] = 1
+        words[1] = s.current
+        words[ANCHORED_SETTLED] = s.settled
+        words[3] = s.target
+        words[4] = (s.offset ushr 16) and 0xFFFF
+        words[5] = s.offset and 0xFFFF
+        words[6] = (s.velocity ushr 16) and 0xFFFF
+        words[7] = s.velocity and 0xFFFF
+        words[8] = if (s.animating) 1 else 0
+        words[9] = s.appliedAnchors
+        words[ANCHORED_FLAGS] = s.flags
         receive.report(words, handle, AnchoredSnapshots)
       }
     }
