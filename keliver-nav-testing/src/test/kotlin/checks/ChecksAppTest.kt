@@ -64,6 +64,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -126,7 +127,7 @@ class ChecksAppTest {
     assertShows("Counted: 1 clicks, 2 long, 1 double")
     gesture("Click with no ripple", "onClick")
     assertShows("Quiet clicks: 1")
-    for (node in nodes()) for (text in strings(node)) assertTrue("PASS" !in text, text)
+    assertNoPass()
   }
 
   @Test fun typingFieldsSayWhatToCompare() = guest {
@@ -161,7 +162,7 @@ class ChecksAppTest {
     focus("Validated on leaving", false)
     assertShows("validator saw: hi")
     assertShows("Step 10, type then tap outside: look, ")
-    for (node in nodes()) for (text in strings(node)) assertTrue("PASS" !in text, text)
+    assertNoPass()
   }
 
   @Test fun typingFieldsThatHoldTheWrongTextFail() = guest {
@@ -326,12 +327,12 @@ class ChecksAppTest {
   }
 
   /** The longest gap of the guest's own frames during a transfer: a long one FAILS. */
-  @Test fun aLongFrameGapFails() = guest {
+  @Test fun aLongFrameGapFails() = guest(web = FakeWeb(delayMillis = 800)) {
     click("Http")
-    click("Request")
+    click("Request") // the answer takes 800 ms, and the frames below come as far apart
     runFor(10, 800)
     assertShows("PASS: hello")
-    val line = nodes().flatMap { strings(it) }.single { it.startsWith("PASS: hello") }
+    val line = shown().single { it.startsWith("PASS: hello") }
     assertTrue("ms (FAIL, at most 700)" in line, line)
   }
 
@@ -439,7 +440,11 @@ class ChecksAppTest {
  * A fake of the check server: the bodies and CRCs it sends. [corrupt]: what arrives differs from what was sent. [error]:
  * every small request fails with that message.
  */
-private class FakeWeb(private val corrupt: Boolean = false, private val error: String? = null) : Web {
+private class FakeWeb(
+  private val corrupt: Boolean = false,
+  private val error: String? = null,
+  private val delayMillis: Long = 0,
+) : Web {
   private val body = "a".repeat(MIB)
   private var crc = ""
   val queries = mutableListOf<Map<String, String>>()
@@ -452,6 +457,7 @@ private class FakeWeb(private val corrupt: Boolean = false, private val error: S
     "post" -> WebResponse(200, "size=${body!!.length} crc32=${Crc32.of(if (corrupt) "" else body)}")
     else -> {
       queries += query
+      delay(delayMillis) // virtual time
       if (error != null) error(error)
       WebResponse(200, path)
     }
@@ -543,8 +549,13 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
     is kotlinx.serialization.json.JsonArray -> flatMap { it.strings() }
   }
 
+  /** Every text on the screen on top. */
+  fun shown(): List<String> = nodes().flatMap { strings(it) }
+
+  fun assertNoPass() = shown().forEach { assertTrue("PASS" !in it, it) }
+
   fun assertShows(text: String) {
-    val all = nodes().flatMap { strings(it) }
+    val all = shown()
     assertTrue(all.any { it.startsWith(text) }, "\"$text\" is not on screen: ${all.distinct()}")
   }
 
@@ -617,17 +628,24 @@ private class ChecksGuest(private val scope: TestScope, canClose: Boolean, web: 
     runFor(4, 20)
   }
 
-  private fun callback(label: String, name: String): Pair<GuestNode, JsonElement> =
-    holding(label).flatMap { it.descendants() }.firstNotNullOf { n ->
-      n.modifier.firstNotNullOfOrNull { (it.value as? JsonObject)?.get(name) }?.let { n to it }
-    }
+  private fun callback(label: String, name: String): Pair<GuestNode, JsonElement> {
+    val near = holding(label).flatMap { it.descendants() }
+    return near.firstNotNullOfOrNull { n ->
+      n.modifier.firstNotNullOfOrNull { element ->
+        val value = element.value as? JsonObject
+        // Handle 0 is the wire's default and is left out: then only "IsDefault: false" says the callback is there.
+        value?.get(name) ?: JsonPrimitive(0).takeIf { value?.get("${name}IsDefault") == JsonPrimitive(false) }
+      }?.let { n to it }
+    } ?: fail("no $name near \"$label\"")
+  }
 
   /** The lazy list's report, as the host sends it: the first and last visible entries, and the first one's offset. */
   fun viewport(first: Int, last: Int, offset: Int) {
-    val list = nodes().filter { n -> events(n).any { it.first != MODIFIER_EVENTS } && n.descendants().any { "Item 3" in strings(it) } }
-      .minBy { it.descendants().size }
     val args = listOf(JsonPrimitive(first), JsonPrimitive(last), JsonPrimitive(offset))
-    check(events(list).any { (tag, _) -> tag != MODIFIER_EVENTS && send(list, tag, args) }) { "the list took no report" }
+    // The innermost node around the items that takes three numbers is the list. (A property that is just `true` looks like
+    // an event, so a text inside it can look like a candidate.)
+    val taken = holding("Item 3").any { n -> events(n).any { (tag, _) -> tag != MODIFIER_EVENTS && send(n, tag, args) } }
+    check(taken) { "the list took no report" }
     runFor(4, 20)
   }
 
