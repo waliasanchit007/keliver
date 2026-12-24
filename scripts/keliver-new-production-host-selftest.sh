@@ -834,6 +834,21 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ -f "${KF%/*}/KeliverPlatformFrames.kt" ] \
     && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
     || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
+  # The 0.5 line's services: HostHttp serves every field of a request and holds both bodies to the size limit, HostStorage is bound
+  # over the guest's own database, both by the libraries' names, with the line's own tests. The 0.4 line's files are byte for byte.
+  KT="$APPF/host-android/src/test/kotlin/com/example/demo/host"
+  [ -n "$PHL" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { why ->$' "${KF%/*}/OkHttpHostHttp.kt" \
+    && grep -q '^      request.queryPairs().forEach' "${KF%/*}/OkHttpHostHttp.kt" && grep -q '^      request.responseOf($' "${KF%/*}/OkHttpHostHttp.kt" \
+    && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
+    && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, if (held)' "$KH" \
+    && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, hostStorage)' "$KH" \
+    && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
+    && grep -q "implementation 'dev.keliver:keliver-storage:$v'" "$HF" \
+    && [ -f "$KT/OkHttpHostHttpLevel2Test.kt" ] && [ -f "$KT/HostServicesFeatureTest.kt" ] \
+    && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/main/kotlin/com/example/demo/host/KeliverHost.kt" \
+    && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
+    && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
+    || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
   # MS4-32 slice 2 (D1, D4): the 0.5 host is the generated root, generated-only: the generated libraries at the app's
   # version and no keliver-material; pickers and overlays are the line's "no-" files (no dependency, no level).
   KD="${KF%/*}"
