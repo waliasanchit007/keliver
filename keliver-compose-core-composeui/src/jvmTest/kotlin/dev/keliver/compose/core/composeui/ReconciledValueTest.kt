@@ -116,6 +116,115 @@ class ReconciledValueTest {
     assertEquals("12", f.show(v("12"), 2).text)
   }
 
+  /** The field is drawn a frame after a late answer is judged: a key pressed in between is typed into what is on the screen. */
+  @Test fun aKeyPressedBeforeTheAdoptedTextIsDrawnIsTypedIntoWhatIsShown() {
+    val f = field()
+    for (t in listOf("h", "he", "hel", "hell", "hello")) f.type(t)
+    // The state behind the field lands late: at the fifth event it still shows the fourth.
+    assertEquals("hello", f.show(v("hell"), 5).text)
+    repeat(8) { frame() }
+    // Not drawn since: the screen still says "hello".
+    f.type("helloy")
+    assertEquals("helloy", sent.last().text)
+    // Now it lands: no second "o".
+    assertEquals("helloy", f.show(v("hello"), 5).text)
+    assertEquals("helloy", f.show(v("helloy"), 6).text)
+    frame()
+    frame()
+    assertEquals("helloy", sent.last().text)
+    assertEquals(6, sent.size)
+  }
+
+  @Test fun aCaretMovedBeforeAFormatIsKeptBesideItsCharacter() {
+    val f = field()
+    f.type("9876543")
+    f.type("9876543", caret = 2)
+    val formatted = f.show(v("98765-43"), 1)
+    assertEquals("98765-43", formatted.text)
+    assertEquals(TextRange(2), formatted.selection)
+    frame()
+    assertEquals(v("98765-43", 2), sent.last(), "the guest hears of it")
+  }
+
+  @Test fun aCaretMovedBeforeAFormatIsAfterASeparatorPutInThere() {
+    val f = field()
+    f.type("98765432")
+    f.type("98765432", caret = 5)
+    assertEquals(TextRange(6), f.show(v("98765-432"), 1).selection)
+  }
+
+  /** The character the caret was at is gone: the guest's own selection. */
+  @Test fun aCaretMovedBeforeAFormatThatTookItsCharacterIsTheGuests() {
+    val f = field()
+    f.type("abcd")
+    f.type("abcd", caret = 1)
+    assertEquals(TextRange(3), f.show(v("xyz"), 1).selection)
+  }
+
+  /** Whatever held the text a field had before the guest cleared it: nothing does ([TextFieldMachine], rule 10). */
+  @Test fun aClearedTextIsNotKept() {
+    for (values in listOf(false, true)) {
+      // The clear with a frame of its own, and in the frame that answers the last keystroke.
+      for (together in listOf(false, true)) {
+        val m = TextFieldMachine(TextFieldValue(""), 0, values)
+        val typed = "secret"
+        for (i in 1..typed.length) {
+          m.edit(v(typed.take(i)))
+          if (i < typed.length || !together) m.answer(i, v(typed.take(i)))
+        }
+        m.answer(typed.length, v(""))
+        assertEquals("", m.shown.text)
+        val held = stringsIn(m).filter { it.length > 1 && it in typed }
+        assertEquals(emptyList(), held, "values=$values together=$together")
+      }
+    }
+  }
+
+  /** Every text reachable from [root], through Keliver's and Compose's objects and the collections. */
+  private fun stringsIn(root: Any): Set<String> {
+    val found = mutableSetOf<String>()
+    val seen = java.util.IdentityHashMap<Any, Unit>()
+    fun visit(o: Any?) {
+      if (o == null || seen.put(o, Unit) != null) return
+      when {
+        o is String -> found += o
+        o is Map<*, *> -> o.forEach { (k, x) -> listOf(k, x).forEach(::visit) }
+        o is Iterable<*> -> o.forEach(::visit)
+        o.javaClass.name.startsWith("dev.keliver") || o.javaClass.name.startsWith("androidx.") -> {
+          var c: Class<*>? = o.javaClass
+          while (c != null && c != Any::class.java) {
+            c.declaredFields.filter { !it.type.isPrimitive && !java.lang.reflect.Modifier.isStatic(it.modifiers) }.forEach {
+              it.isAccessible = true
+              visit(it.get(o))
+            }
+            c = c.superclass
+          }
+        }
+      }
+    }
+    visit(root)
+    return found
+  }
+
+  /**
+   * What typing one letter into a 5,000-character note costs the host with nothing else pending: the edit, and the guest's echo. A print for the
+   * reader, no gate.
+   */
+  @Test fun aLongTextsKeystroke() {
+    val f = field()
+    var text = "Lorem ipsum dolor sit amet ".repeat(200).take(5_000)
+    var n = 0
+    fun key(c: Char) {
+      text += c
+      f.type(text)
+      f.show(v(text), ++n)
+    }
+    repeat(300) { key('a') }
+    val took = kotlin.time.measureTime { repeat(200) { key('b') } }
+    println("U76, a 5,000-character text: ${(took / 200).inWholeMicroseconds} microseconds per keystroke and its echo")
+    assertEquals(500, sent.size)
+  }
+
   @Test fun aCaretMoveBetweenAKeystrokeAndItsAnswerStays() {
     val f = field()
     f.type("abc")

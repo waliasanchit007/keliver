@@ -72,37 +72,42 @@ internal class ReconciledText private constructor(
   fun current(guest: String, answered: Int, onValueChange: (String) -> Unit): TextFieldValue =
     currentValue(TextFieldValue(guest), answered) { onValueChange(it.text) }
 
-  /** The value a `TextFieldValue` field draws for the guest's [guest] value and [answered] count. Reads [tick]. */
+  /**
+   * The value a `TextFieldValue` field draws for the guest's [guest] value and [answered] count. Reads [tick]. The only place where an answer changes
+   * what is shown: what this returns is drawn, so the next key is typed into it.
+   */
   fun currentValue(guest: TextFieldValue, answered: Int, onValueChange: (TextFieldValue) -> Unit): TextFieldValue {
     tick
     send = onValueChange
     machine.answer(answered, guest)
+    if (machine.waiting) scheduleFlush()
+    machine.settle()
     if (machine.waiting) scheduleFlush()
     return machine.shown
   }
 
   /** What the field calls for each change: the keystroke, a selection move, the IME's composing region. */
   val onValueChange: (TextFieldValue) -> Unit = { new ->
-    machine.edit(new)?.let { send(it) }
+    machine.edit(new).forEach { send(it) }
     if (machine.selectionHeld) scheduleFlush()
     tick++
   }
 
+  // The callback runs after its frame's recomposition: it sends what is held, and only asks for the recomposition that adopts an answer.
   private fun scheduleFlush() {
     if (flushScheduled) return
     flushScheduled = true
     frames.onNextFrame {
       flushScheduled = false
-      val before = machine.shown
-      machine.flush(now = false)?.let { send(it) }
-      if (machine.shown != before) tick++
+      machine.flush(now = false).forEach { send(it) }
+      if (machine.due) tick++
       if (machine.waiting) scheduleFlush()
     }
   }
 
   /** Sends what is held back now, whatever the guest has answered: before the field's other events and when it leaves. */
   fun flushHeld() {
-    machine.flush(now = true)?.let { send(it) }
+    machine.flush(now = true).forEach { send(it) }
   }
 
   /** Whether a selection move waits to be sent (for tests). */

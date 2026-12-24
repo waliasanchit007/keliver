@@ -134,7 +134,7 @@ internal class DelayedRun(
   private val app: GuestApp,
   val values: Boolean,
   private val late: Boolean = false,
-  /** What crosses: `^n text` is an event, `vn text` a frame the host read and what the field then showed. */
+  /** What crosses: `^n text` is an event, `vn text` a frame the host read, `=text` what the field then drew. */
   private val log: MutableList<String> = mutableListOf(),
   /** How many of the host's frames a late state takes at most to be drawn: a busy guest draws less often than its host. */
   private val lag: Int = 1,
@@ -169,12 +169,27 @@ internal class DelayedRun(
 
   private val host = if (values) ReconciledText(TextFieldValue(""), 0) { frames += it } else ReconciledText("", 0) { frames += it }
 
-  override val shown: TextFieldValue
-    get() = if (values) {
+  /** What the field drew last, with what was typed into it since: a keyboard edits this, whatever has arrived or been decided since. */
+  override var shown = TextFieldValue("")
+    private set
+
+  /** Something was read, typed or decided since the field was last drawn. */
+  private var stale = false
+
+  private fun compose() {
+    val before = shown
+    shown = if (values) {
       host.currentValue(last.value, last.answered) { put(it) }
     } else {
       host.current(last.value.text, last.answered) { put(TextFieldValue(it, TextRange(it.length))) }
     }
+    stale = false
+    if (shown.text != before.text) log += "='${shown.text}'"
+  }
+
+  init {
+    compose()
+  }
 
   private fun put(v: TextFieldValue) {
     sent++
@@ -186,15 +201,15 @@ internal class DelayedRun(
   }
 
   override fun act(a: Act) {
-    val before = shown
-    val new = edited(before, a)
-    if (new != null) {
-      if (new != before) host.onValueChange(new)
-    } else {
+    val new = edited(shown, a)
+    if (new == null) {
       if (a is Act.Send && a.keyboard) host.flushHeld()
       uplink += a
+    } else if (new != shown) {
+      host.onValueChange(new)
+      shown = new
+      stale = true
     }
-    shown
   }
 
   val guestBusy get() = uplink.isNotEmpty()
@@ -251,27 +266,34 @@ internal class DelayedRun(
   var known = false
     private set
 
-  /** The host reads one frame, or several at once. */
+  /** The host reads one frame, or several at once; the field draws it with the host's next [frame]. */
   fun hostStep(coalesce: Int = 0) {
+    if (downlink.isEmpty()) return
+    // The guest draws at most once for each of the host's frames: what was read before has been drawn.
+    if (stale) compose()
     var skip = coalesce
     while (skip-- > 0 && downlink.size > 1 && !late && !downlink.first().own) downlink.removeFirst()
-    last = downlink.removeFirstOrNull() ?: return
+    last = downlink.removeFirst()
+    stale = true
     if (typed && last.value.text.isNotEmpty() && last.value.text == texts.getOrNull(last.answered - 1)) known = true
-    log += "v${last.answered} '${last.value.text}' '${shown.text}'"
+    log += "v${last.answered} '${last.value.text}'"
   }
 
-  /** The host's next frame. What a late guest had not drawn yet lands within [lag] of them. */
+  /**
+   * The host's next frame: the field is drawn, and then the frame's callbacks run (a coroutine resumed by the frame clock runs after the
+   * recomposition), so what they decide is not on the screen before the next one. What a late guest had not drawn yet lands within [lag] frames.
+   */
   fun frame() {
-    shown
     if (late && last.answered > 0 && downlink.isEmpty() && drawn != state && ++waited >= lag) draw()
     if (late && last.answered > 0) hostStep()
     val now = frames.toList()
     frames.clear()
+    compose()
     now.forEach { it() }
-    shown
+    stale = now.isNotEmpty()
   }
 
-  val idle get() = uplink.isEmpty() && downlink.isEmpty() && frames.isEmpty() && drawn == state
+  val idle get() = uplink.isEmpty() && downlink.isEmpty() && frames.isEmpty() && drawn == state && !stale
 
   /** One event handled, drawn, seen, and a host frame. */
   fun turn() {
@@ -286,6 +308,5 @@ internal class DelayedRun(
       turn()
       check(n++ < 5_000) { "does not settle: '${shown.text}' and '$guest'" }
     }
-    shown
   }
 }

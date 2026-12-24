@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.ui.text.TextRange
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +37,11 @@ class TextFieldOracleTest {
   }
   private val groups = GuestApp("groups") { _, new -> new.filter(Char::isDigit).chunked(4).joinToString(" ") }
   private val refuses = GuestApp("refuses") { old, new -> if (new.all(Char::isDigit)) new else old }
-  private val rules = listOf(upper, capitalise, digits, max5, phone, groups, refuses)
+
+  /** Refuses the whole value for its length: what comes after the refused character is refused for itself too. */
+  private val short = GuestApp("short") { old, new -> if (new.length <= 5) new else old }
+  private val refusing = listOf(refuses, short)
+  private val rules = listOf(upper, capitalise, digits, max5, phone, groups, refuses, short)
 
   private fun FieldRun.type(s: String) = s.forEach { act(Act.Type(it.toString())) }
 
@@ -155,6 +160,35 @@ class TextFieldOracleTest {
     check("h", "hello", about = it)
   }
 
+  /** `if (it.all(Char::isDigit)) text = it`: the app keeps its old value for a whole refused one, so it refused the good digits with the bad. */
+  @Test fun anAppThatRefusesACharacterLosesNoGoodOneTypedAfterIt() {
+    for ((typed, expected) in listOf("12a34" to "1234", "12a3b4" to "1234", "12ab3" to "123", "1a2b3c4" to "1234")) {
+      for (together in 0..typed.length) {
+        both(refuses) {
+          type(typed.take(typed.length - together))
+          drain()
+          type(typed.takeLast(together))
+          drain()
+          check(expected, about = "$typed, the last $together at once, $it")
+        }
+      }
+      // The first letters answered one by one, the rest in one frame of the guest's.
+      both(refuses) {
+        type(typed)
+        turn()
+        repeat(typed.length - 1) { guestStep(draw = false) }
+        drain()
+        check(expected, about = "$typed, drawn once, $it")
+      }
+    }
+  }
+
+  @Test fun aLimitOnTheLengthThatRefusesKeepsTheFirstCharacters() = both(short) {
+    type("12345678")
+    drain()
+    check("12345", about = it)
+  }
+
   // Random sessions. The seed is all that is needed to run one again.
 
   private val seeds = (0 until 5_000) + listOf(3_517_502)
@@ -182,6 +216,9 @@ class TextFieldOracleTest {
   /** Sessions of every length, short ones too: they are the ones to read when one fails. */
   private fun steps(seed: Int) = 8 + seed % 73
 
+  /** How late a late app draws, in host frames: up to 6, and in one session of four 9 to 24, longer than the host waits for one. */
+  private fun lag(seed: Int) = if (seed / 2 % 4 == 0) 9 + seed / 8 % 16 else 1 + seed / 2 % 6
+
   /** Lets the slow side run for a while. */
   private fun DelayedRun.wait(r: Random, log: MutableList<String>) {
     val n = r.nextInt(3)
@@ -195,7 +232,8 @@ class TextFieldOracleTest {
   private fun chat(seed: Int, r: Random, log: MutableList<String>, late: Boolean, sets: Boolean) {
     val values = seed % 2 == 0
     val instant = InstantRun(echo, values)
-    val slow = DelayedRun(echo, values, late, log, lag = 1 + seed / 2 % 6)
+    val lag = lag(seed)
+    val slow = DelayedRun(echo, values, late, log, lag)
     // From the app's own change until everything has settled: a second one then is the stated limit (f), and a move or a deletion made
     // on what only the slow screen still shows is another intent than on the instant one.
     var own = false
@@ -209,6 +247,9 @@ class TextFieldOracleTest {
       }
       if (!own) front = false
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
+      // An app later than the host waits (rule 8) takes the last letters off the screen for a while: a person who types on then does so on
+      // another text (a stated limit). One who waits loses nothing.
+      if (late && lag > 8 && !(slow.idle || slow.shown == instant.shown)) return@repeat slow.wait(r, log)
       val composed = slow.shown.composition != null
       val acts: List<Act> = when (r.nextInt(12)) {
         0, 1, 2, 3 -> listOf(Act.Type(pieces.random(r)))
@@ -254,6 +295,7 @@ class TextFieldOracleTest {
     assertEquals(instant.shown.text, slow.shown.text, "shown")
     assertEquals(instant.shown.text, slow.guest, "the app's value")
     assertEquals(instant.messages, slow.messages, "sent")
+    if (!sets) assertEquals(instant.shown.selection, slow.shown.selection, "the caret")
   }
 
   @Test fun aChatEndsAsTheInstantOne() = sweep("chat") { seed, r, log -> chat(seed, r, log, late = false, sets = false) }
@@ -266,7 +308,7 @@ class TextFieldOracleTest {
 
   /** An app with a rule, typed into at the end, with a Send now and then: as the instant one. */
   @Test fun aRuleTypedIntoFastEndsAsTheInstantOne() = sweep("rules, typing and Send") { seed, r, log ->
-    val stateless = rules - refuses
+    val stateless = rules - refusing
     val app = stateless[seed / 2 % stateless.size]
     val values = seed % 2 == 0
     val instant = InstantRun(app, values)
@@ -287,6 +329,70 @@ class TextFieldOracleTest {
     assertEquals(instant.shown.text, slow.shown.text, "shown")
     assertEquals(instant.shown.text, slow.guest, "the app's value")
     assertEquals(instant.messages, slow.messages, "sent")
+    assertEquals(TextRange(slow.shown.text.length), slow.shown.selection, "the caret")
+  }
+
+  /**
+   * An app that refuses a whole value and keeps its old one, typed into at the end: the good characters typed after a refused one are not lost.
+   * Send is pressed on a settled field only: the app sends what it has, and nothing tells it of the good characters it refused with a bad one.
+   */
+  @Test fun aRefusingAppTypedIntoFastEndsAsTheInstantOne() = sweep("refusing apps") { seed, r, log ->
+    val app = refusing[seed / 2 % 2]
+    val values = seed % 2 == 0
+    val late = seed / 4 % 3 == 0
+    val instant = InstantRun(app, values)
+    val slow = DelayedRun(app, values, late, log, lag(seed))
+    log += "$app values=$values late=$late lag=${lag(seed)}"
+    repeat(steps(seed)) {
+      if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
+      // A late app's answer took a letter off the screen that it still holds: typed on, that is another text.
+      if (!slow.shown.text.holds(instant.shown.text)) return@repeat slow.wait(r, log)
+      val a = if (slow.idle && r.nextInt(3) == 0) {
+        listOf(Act.Send(keyboard = r.nextBoolean()), Act.Backspace).random(r)
+      } else {
+        Act.Type(listOf("1", "2", "3", "x", "y").random(r))
+      }
+      log += "$a"
+      instant.act(a)
+      slow.act(a)
+      if (a is Act.Send) slow.drain()
+    }
+    slow.drain()
+    assertEquals(instant.shown.text, slow.shown.text, "shown")
+    assertEquals(instant.shown.text, slow.guest, "the app's value")
+    assertEquals(instant.messages, slow.messages, "sent")
+    assertEquals(TextRange(slow.shown.text.length), slow.shown.selection, "the caret")
+  }
+
+  /** All of [other]'s characters are here, in their order. */
+  private fun String.holds(other: String): Boolean {
+    var i = 0
+    for (c in this) if (i < other.length && other[i] == c) i++
+    return i == other.length
+  }
+
+  /** The caret is moved while the app has not answered, and the app then reformats: the same characters are after it. */
+  @Test fun aCaretMovedBeforeTheAnswerStaysBesideItsCharacter() = sweep("a caret move before the answer") { seed, r, log ->
+    val app = listOf(phone, groups, upper, capitalise, digits, refuses)[seed / 2 % 6]
+    val slow = DelayedRun(app, values = seed % 2 == 0, log = log)
+    log += "$app values=${slow.values}"
+    val typed = (1..r.nextInt(2, 11)).joinToString("") { "${r.nextInt(10)}" }.let { if (app == upper || app == capitalise) "ab$it" else it }
+    for (c in typed) {
+      repeat(r.nextInt(4)) { slow.wait(r, log) }
+      slow.act(Act.Type("$c"))
+      // Refused, or filtered out: not beside the caret, which has nothing to stay beside then.
+      if (app in listOf(digits, refuses) && r.nextInt(4) == 0) {
+        slow.act(Act.Type("x"))
+        slow.act(Act.Type("7"))
+      }
+    }
+    repeat(r.nextInt(1, 5)) { slow.act(Act.Left) }
+    fun after() = slow.shown.text.drop(slow.shown.selection.end).filter { it.isDigit() || app == upper || app == capitalise }.lowercase()
+    val expected = after()
+    log += "after the caret: '$expected'"
+    slow.drain()
+    assertEquals(app.rule(slow.guest, slow.guest), slow.shown.text, "both sides")
+    assertEquals(expected, after(), "after the caret")
   }
 
   /** An app with a rule, edited anywhere: no throw, both sides equal, the rule holds, a message is sent once. */
