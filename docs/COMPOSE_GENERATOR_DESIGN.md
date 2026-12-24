@@ -5005,12 +5005,18 @@ Built before the freeze because a host must know a call to replay it: what is on
   constructor (`GridCells.Adaptive(0.dp)`, a line height ratio of 2) is refused in the host's decoder too, which draws the
   harmless value. The list comes from trying values, so it is not a proof that no number is left.
   A range slider's value is kept inside its `valueRange` and its state inside 0..1; a date range's end without a start, or before
-  it, is dropped; a repeat of zero length (finite or infinite) holds the value; a tab index is kept at 0 or more, and at the last
-  tab when every child of the row is a `Tab`. These are Compose's own declarations only: an app component's parameters are passed
-  as sent (its `maxLines = 0` means what the app says).
-- **Repeated lazy keys.** Compose throws on a key used twice. The host keeps the first item's key and keys a later one by its place,
-  and reports it once: a server list with a repeated id draws every row, where native Compose would crash.
+  it, is left to Compose, which drops it (no test asserts that); a finite repeat of a zero-length animation ends at once, so the
+  value jumps to its target, and an infinite one does not throw. A tab index is kept at 0 or more, and at the last tab when every
+  child of the row is known to draw one: a `Tab`, a `LeadingIconTab`, or Compose's `Box`, `Row`, `Column` or `Surface`. A range
+  slider's value or a tab index that had to change is reported once. These are Compose's own declarations only: an app
+  component's parameters are passed as sent (its `maxLines = 0` means what the app says).
+- **Repeated lazy keys.** Compose throws on a key used twice. The host gives the key to one item (the first; later, whichever
+  had it, so that a first visible row does not lose it to an earlier repeat that scrolls into the window) and keys the others by
+  their place: a server list with a repeated id draws every row, where native Compose would crash. It is reported
+  once and without the key, which is the server's data (a report may leave the device).
+  **Left:** if the item that holds a repeated key leaves the window while it is still the first visible row (a fling's predicted
+  window can do that), the key goes to another copy and the list jumps there.
 - **The canvas** reports a value it could not read, `IntSize` and `IntOffset` included.
-- **Limits.** A tab index past the last tab of a row with a child that is not a `Tab` (an app component that draws tabs, a `Box`)
-  still throws, as in Compose. An unknown key is ignored, so a key that is added is safe; a key whose meaning **changes** must raise
-  the level (the three remote wire classes are not in `FormsLockTest`).
+- **Limits.** A tab index past the last tab of a row with any other child (an app component, which may draw several tabs or none,
+  or another widget such as a `Text`) is passed as sent, and Compose throws for it. An unknown key is ignored, so a key that is
+  added is safe; a key whose meaning **changes** must raise the level (the three remote wire classes are not in `FormsLockTest`).
