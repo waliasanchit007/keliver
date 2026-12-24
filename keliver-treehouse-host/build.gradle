@@ -68,8 +68,8 @@ kotlin {
         implementation projects.keliverLayoutTesting
         implementation projects.keliverLazylayoutTesting
         implementation projects.keliverWidget
-        // NF5 A3c: the recorder is tested with the generated FrameRules of the prototype's group.
-        implementation projects.keliverComposeGateaProtocolHost
+        // NF5 A3c: the recorder is tested with the generated FrameRules of the product groups (the root's union; MS4-40 S4).
+        implementation projects.keliverComposeRootProtocolHost
       }
     }
     androidUnitTest {

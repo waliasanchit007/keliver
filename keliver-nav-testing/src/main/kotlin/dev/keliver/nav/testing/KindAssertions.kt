@@ -207,8 +207,8 @@ private fun <R : Any, A : R> KindGuest<R, A>.fireAll(): EventOutcomes {
   val notFired = mutableListOf<String>()
   val threw = mutableListOf<String>()
   var i = 0
-  while (i < tree.kindEventCandidates(bound = true).size && i < 200) {
-    val event = tree.kindEventCandidates(bound = true)[i]
+  while (i < tree.kindEventCandidates().size && i < 200) {
+    val event = tree.kindEventCandidates()[i]
     if (event.notFiredBecause != null) {
       notFired += "$event (${event.notFiredBecause})"
     } else {
@@ -254,7 +254,7 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
             g.prepare()
             g.bind(n)
             g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
-            g.tree.kindDump(bound = true)
+            g.tree.kindDump()
           }
           val rebound = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce).use(name, kind, n) { g ->
             g.prepare()
@@ -264,7 +264,7 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
             g.log.mode = mode
             g.bind(n)
             g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
-            g.tree.kindDump(bound = true)
+            g.tree.kindDump()
           }
           if (fresh != rebound) {
             fail(name, kind.id, n, "I7: a kind rebound to $n after a visit to $m draws what a fresh bind to $n draws, whatever it showed before", "With $n's data ${if (mode == KindCapabilityMode.NeverAnswer) "never answered" else "answered at once"} after a visit to $m that was answered, ${firstDifference(fresh, rebound)}. A remember not keyed on the route, or a produceState (which keeps its value when its key changes), shows the previous visit's value until the new one arrives.")
@@ -285,7 +285,7 @@ public fun <R : Any, A : R> assertRebindEquivalent(kind: KeliverNavKind<R, A>, f
             g.runFor(VISIT_FRAMES / 2, VISIT_STEP_MILLIS)
             g.log.releaseHeld()
             g.runFor(VISIT_FRAMES - VISIT_FRAMES / 2, VISIT_STEP_MILLIS)
-            g.tree.kindDump(bound = true)
+            g.tree.kindDump()
           }
           if (held == 0 && kind.dataArrives != KeliverNavDataArrives.Arguments) {
             lateNotRun += "$m -> $n"
@@ -362,9 +362,9 @@ public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fix
     val g = guest(kind, fixtures, KindCapabilityMode.AnswerAtOnce)
     g.use(name, kind, null) {
       g.prepare()
-      failIfShellEmpty(name, kind, g.tree.kindContent(bound = false))
-      val fresh = g.tree.kindDump(bound = false)
-      val freshStrings = g.tree.kindStrings(bound = false)
+      failIfShellEmpty(name, kind, g.tree.kindContent())
+      val fresh = g.tree.kindDump()
+      val freshStrings = g.tree.kindStrings()
       for ((sample, s) in strings) {
         if (freshStrings.any { it.contains(s) }) fail(name, kind.id, sample, "M7: the shell holds no item's data", "The fresh shell already holds «$s».")
       }
@@ -373,8 +373,8 @@ public fun <R : Any, A : R> assertShellHasNoData(kind: KeliverNavKind<R, A>, fix
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
         g.pop()
         g.settle()
-        val after = g.tree.kindDump(bound = false)
-        val afterStrings = g.tree.kindStrings(bound = false)
+        val after = g.tree.kindDump()
+        val afterStrings = g.tree.kindStrings()
         for ((owner, s) in strings) {
           if (afterStrings.any { it.contains(s) }) {
             fail(name, kind.id, sample, "M7: after a visit and the park the shell holds nothing of the item", "The shell after the visit holds «$s» (a string of $owner). A shell that keeps item 7's title shows it to the next tap.")
@@ -411,7 +411,7 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
     val shell = guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use(name, kind, null) { g ->
       g.prepare()
       g.settle() // the frames a bind takes, so that the shell has seen as many as the bound kind below
-      g.tree.kindContent(bound = false)
+      g.tree.kindContent()
     }
     failIfShellEmpty(name, kind, shell)
     // Each sample's bound tree at the AGE of the shell's (no virtual time has passed since the prepare: the frame clock is virtual time,
@@ -421,11 +421,11 @@ public fun <R : Any, A : R> assertShellIsLoadingUi(kind: KeliverNavKind<R, A>, f
       guest(kind, fixtures, KindCapabilityMode.NeverAnswer).use(name, kind, sample) { g ->
         g.prepare()
         g.bind(sample)
-        val now = g.tree.kindContent(bound = true)
+        val now = g.tree.kindContent()
         g.settle()
-        val again = g.tree.kindContent(bound = true)
+        val again = g.tree.kindContent()
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
-        Look(sample, now, again, g.tree.kindContent(bound = true))
+        Look(sample, now, again, g.tree.kindContent())
       }
     }
     val firstSample = bound.first().sample
@@ -498,7 +498,7 @@ public fun <R : Any, A : R> assertDataArrival(kind: KeliverNavKind<R, A>, fixtur
         g.bind(sample)
         g.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
         calls = g.log.calls.drop(mark)
-        drawn = g.tree.kindStrings(bound = true)
+        drawn = g.tree.kindStrings()
       }
       val missing = strings.filter { s -> drawn.none { it.contains(s) } }
       val early = strings.filter { s -> drawn.any { it.contains(s) } }
@@ -522,7 +522,7 @@ public fun <R : Any, A : R> assertDataArrival(kind: KeliverNavKind<R, A>, fixtur
             answered.bind(sample)
             answered.runFor(VISIT_FRAMES, VISIT_STEP_MILLIS)
             answeredCalls = answered.log.calls.drop(mark)
-            answeredStrings = answered.tree.kindStrings(bound = true)
+            answeredStrings = answered.tree.kindStrings()
           }
           requireRecorded(name, kind, sample, answeredCalls)
           val absent = strings.filter { s -> answeredStrings.none { it.contains(s) } }

@@ -88,8 +88,9 @@ together, and keep 0.4 hosts for the channels that still hold 0.4 bundles. The s
 5. **Change `device/Main.kt`** to the generated root's protocol factory and drop `StyledText`.
 6. **Re-run the host scaffolders** for the new version, publish to a new channel, and move users over host by host.
 7. **Keep screens clear of the system bars.** A 0.5 host is edge to edge, as Android Studio's own Compose template
-   is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()` or a `Scaffold`'s
-   `innerPadding` (with `imePadding()` for a keyboard), or keep the padded root with `keliver.padRoot=true`
+   is; a 0.4 host padded the root. Give each screen's root `Modifier.safeDrawingPadding()`, or in a `Scaffold`
+   `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()` (`imePadding()` for a screen
+   with a keyboard), or keep the padded root with `keliver.padRoot=true`
    (`host-android/gradle.properties`) and `PAD_ROOT` (the iOS host's `HostConfig.kt`). The migration tool says so
    when it rewrites a file (docs/DEVICE_HOST.md, "Edge to edge").
 
@@ -194,6 +195,11 @@ requests (#524, #525, #527) have no entry.
 `LocalDensity.current` are readable in a guest; 0.5 hosts are edge to edge (step 7 above), and `keliver-init` and
 `keliver-new-screen.sh` write screens that keep clear of the bars. No value decoder throws in a host: a newer guest's form
 is reported once and a harmless value drawn (docs/COMPOSE_GENERATOR_DESIGN.md §46).
+
+**What a host cannot read is harmless.** Unknown keys of a wire object are ignored; unknown names and roles give a reported
+default or none; an unreadable animated reference does not animate; numbers Compose refuses (corner percent over 100,
+negative padding, zero weight, `maxLines = 0`, negative `steps`, a negative line height or list index, a one-colour
+gradient, a reversed slider range) are clamped, replaced or left out; the canvas says what it could not read (§46).
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
 1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
