@@ -76,13 +76,33 @@ screen back goes to the app around it. A `BackHandler` inside a screen wins, so 
 `BackHandler` for the stack, write it after the `KeliverNavHost` call (or inside a screen) if it does
 something else than pop.
 
-**iOS has no system back gesture that reaches the guest.** Give each pushed screen a back button.
+**On iOS a swipe from the leading edge is a back press** on a 0.5 host, as system back is on Android. A
+0.4 host has none, and many people look for a button: give each pushed screen one.
 
 ## 4. Icons and images
 
 `Icons.*` holds the 48 Material icons of the core set ([the list](agent/icons-core.md)). An icon
 outside it, or your own drawable or vector, does not compile or does not draw: ship it as an image
 and load it with `AsyncImage`.
+
+A bundle carries no `res/` folder, so your brand's font and any image that must be there without a
+network belong to the host. Register them by name before the first screen (Android: in
+`Application.onCreate`; iOS: before the host starts):
+
+```kotlin
+// host: import dev.keliver.compose.core.composeui.HostResources
+HostResources.registerFontFamily("Brand", FontFamily(Font(R.font.brand_regular), Font(R.font.brand_bold, FontWeight.Bold)))
+HostResources.registerPainter("logo") { painterResource(R.drawable.logo) }
+```
+
+```kotlin
+// guest: in place of FontFamily(Font(R.font.…)) and painterResource(R.drawable.…)
+val Brand = FontFamily.named("Brand")
+Image(hostPainter("logo"), contentDescription = "Our logo")
+```
+
+A name the host does not know draws the default font, or nothing, and is reported once. So ship the
+host with a new font or image before the bundle that names it.
 
 ## 5. Before you ship a host
 

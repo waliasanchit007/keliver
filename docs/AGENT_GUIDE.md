@@ -21,7 +21,7 @@ New to Keliver 0.5.0: [the notes for a new adopter](https://github.com/waliasanc
 
 ### A second screen, your data, a screen you already have
 
-- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. iOS has no system back gesture that reaches the guest, so give a pushed screen a back button.
+- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host has none, so give a pushed screen a back button.
 - For your API add `dev.keliver:keliver-http` to the guest and give the host your base URL; the development host never calls a real API.
 - Replace `viewModel()`, Hilt and `collectAsStateWithLifecycle` with a presenter that takes its repository as a parameter and uses `collectAsState`.
 - To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*`, then follow each compiler message ([moving a Compose screen](https://github.com/waliasanchit007/keliver/blob/v0.5.0/docs/MOVING_A_COMPOSE_SCREEN.md)).

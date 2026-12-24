@@ -1542,7 +1542,8 @@ to a parent route or pass it through host services.
   System back needs nothing from you (0.5.0, not yet published): `KeliverNavHost` pops in the
   guest while there is more than one entry. On 0.4, write
   `dev.keliver.compose.BackHandler(enabled = nav.canPop) { nav.pop() }` in the **guest**, beside
-  `KeliverNavHost`. iOS has no system back gesture that reaches the guest. Deep linking from a notification tap → guest route is a
+  `KeliverNavHost`. On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host
+  has none. Deep linking from a notification tap → guest route is a
   v2 feature (separate `HostNavTrigger : ZiplineService`).
 - **Animated transitions.** `KeliverNavHost` renders the top route
   directly; no animated-content wrapper yet. Will be added as an

@@ -665,7 +665,7 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("### A second screen, your data, a screen you already have\n\n")
   append("- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. ")
   append("It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. ")
-  append("iOS has no system back gesture that reaches the guest, so give a pushed screen a back button.\n")
+  append("On iOS a 0.5 host's swipe from the leading edge is a back press; a 0.4 host has none, so give a pushed screen a back button.\n")
   append("- For your API add `dev.keliver:keliver-http` to the guest and give the host your base URL; the development host never calls a real API.\n")
   append("- Replace `viewModel()`, Hilt and `collectAsStateWithLifecycle` with a presenter that takes its repository as a parameter and uses `collectAsState`.\n")
   append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*`, ")
