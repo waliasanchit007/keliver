@@ -199,13 +199,14 @@ public fun Image(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
+  val here = androidx.compose.runtime.currentComposer
   GenImage1(
-    painter = painter.atThisPlace(),
+    painter = painter.atThisPlace(here),
     contentDescription = contentDescription,
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,
-    colorFilter = colorFilter?.atThisPlace(),
+    colorFilter = colorFilter?.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -224,13 +225,14 @@ public fun Image(
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
+  val here = androidx.compose.runtime.currentComposer
   GenImage2(
     imageVector = imageVector,
     contentDescription = contentDescription,
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,
-    colorFilter = colorFilter?.atThisPlace(),
+    colorFilter = colorFilter?.atThisPlace(here),
     modifierEvent = split.events,
     modifier = split.modifier,
   )

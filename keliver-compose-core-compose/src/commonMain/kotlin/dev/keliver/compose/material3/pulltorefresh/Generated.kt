@@ -87,12 +87,13 @@ public object PullToRefreshDefaults {
     val default_color = PullToRefreshDefaults.indicatorColor
     val default_maxDistance = PullToRefreshDefaults.IndicatorMaxDistance
     val stateWire = state.remote.bind()
+    val here = androidx.compose.runtime.currentComposer
     GenPullToRefreshDefaultsIndicator1(
       state = stateWire,
       stateReport = state::onHostReport,
       isRefreshing = isRefreshing,
-      containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
-      color = if (color == default_color) null else color.atThisPlace(),
+      containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+      color = if (color == default_color) null else color.atThisPlace(here),
       maxDistance = if (maxDistance == default_maxDistance) null else maxDistance,
       modifierEvent = split.events,
       modifier = split.modifier,

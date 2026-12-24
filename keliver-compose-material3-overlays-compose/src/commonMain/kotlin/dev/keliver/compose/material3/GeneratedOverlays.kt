@@ -49,17 +49,18 @@ public fun ModalBottomSheet(
   val default_scrimColor = BottomSheetDefaults.ScrimColor
   val default_contentWindowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsetsLambda
   val sheetStateWire = sheetState.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenModalBottomSheet1(
     onDismissRequest = onDismissRequest,
     sheetState = sheetStateWire,
     sheetStateReport = sheetState::onHostReport,
     sheetMaxWidth = if (sheetMaxWidth == default_sheetMaxWidth) null else sheetMaxWidth,
     sheetGesturesEnabled = sheetGesturesEnabled,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
-    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
-    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     tonalElevation = tonalElevation,
-    scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(),
+    scrimColor = if (scrimColor == default_scrimColor) null else scrimColor.atThisPlace(here),
     contentWindowInsets = if (contentWindowInsets == default_contentWindowInsets) null else contentWindowInsets(),
     content = { dev.keliver.compose.wire.PlaceSlot("ModalBottomSheet.content") { ColumnScopeInstanceOverlays.content() } },
     modifierEvent = split.events,
@@ -115,20 +116,21 @@ public fun BottomSheetScaffold(
   val default_contentColor = contentColorFor(containerColor)
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
   androidx.compose.runtime.SideEffect { contentValues.settle() }
+  val here = androidx.compose.runtime.currentComposer
   GenBottomSheetScaffold1(
     sheetContent = { dev.keliver.compose.wire.PlaceSlot("BottomSheetScaffold.sheetContent") { ColumnScopeInstanceOverlays.sheetContent() } },
     sheetPeekHeight = if (sheetPeekHeight == default_sheetPeekHeight) null else sheetPeekHeight,
     sheetMaxWidth = if (sheetMaxWidth == default_sheetMaxWidth) null else sheetMaxWidth,
-    sheetShape = if (sheetShape == default_sheetShape) null else sheetShape.atThisPlace(),
-    sheetContainerColor = if (sheetContainerColor == default_sheetContainerColor) null else sheetContainerColor.atThisPlace(),
-    sheetContentColor = if (sheetContentColor == default_sheetContentColor) null else sheetContentColor.atThisPlace(),
+    sheetShape = if (sheetShape == default_sheetShape) null else sheetShape.atThisPlace(here),
+    sheetContainerColor = if (sheetContainerColor == default_sheetContainerColor) null else sheetContainerColor.atThisPlace(here),
+    sheetContentColor = if (sheetContentColor == default_sheetContentColor) null else sheetContentColor.atThisPlace(here),
     sheetTonalElevation = sheetTonalElevation,
     sheetShadowElevation = if (sheetShadowElevation == default_sheetShadowElevation) null else sheetShadowElevation,
     sheetSwipeEnabled = sheetSwipeEnabled,
     topBar = { topBar?.let { f -> dev.keliver.compose.wire.PlaceSlot("BottomSheetScaffold.topBar") { f() } } },
     topBarPresent = topBar != null,
-    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
-    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
     content = { dev.keliver.compose.wire.PlaceSlot("BottomSheetScaffold.content") { content(contentValues) } },
     contentPadding = contentValues.handle,
     contentPaddingReport = contentValues.reporter(),
@@ -183,6 +185,7 @@ public fun AlertDialog(
   val default_titleContentColor = AlertDialogDefaults.titleContentColor
   val default_textContentColor = AlertDialogDefaults.textContentColor
   val default_tonalElevation = AlertDialogDefaults.TonalElevation
+  val here = androidx.compose.runtime.currentComposer
   GenAlertDialog1(
     onDismissRequest = onDismissRequest,
     confirmButton = { dev.keliver.compose.wire.PlaceSlot("AlertDialog.confirmButton") { confirmButton() } },
@@ -194,11 +197,11 @@ public fun AlertDialog(
     titlePresent = title != null,
     text = { text?.let { f -> dev.keliver.compose.wire.PlaceSlot("AlertDialog.text") { f() } } },
     textPresent = text != null,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
-    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
-    iconContentColor = if (iconContentColor == default_iconContentColor) null else iconContentColor.atThisPlace(),
-    titleContentColor = if (titleContentColor == default_titleContentColor) null else titleContentColor.atThisPlace(),
-    textContentColor = if (textContentColor == default_textContentColor) null else textContentColor.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
+    iconContentColor = if (iconContentColor == default_iconContentColor) null else iconContentColor.atThisPlace(here),
+    titleContentColor = if (titleContentColor == default_titleContentColor) null else titleContentColor.atThisPlace(here),
+    textContentColor = if (textContentColor == default_textContentColor) null else textContentColor.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -268,15 +271,16 @@ public fun DropdownMenu(
   val default_containerColor = MenuDefaults.containerColor
   val default_tonalElevation = MenuDefaults.TonalElevation
   val default_shadowElevation = MenuDefaults.ShadowElevation
+  val here = androidx.compose.runtime.currentComposer
   GenDropdownMenu1(
     expanded = expanded,
     onDismissRequest = onDismissRequest,
     scrollState = scrollState.wire,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
-    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
-    border = border?.atThisPlace(),
+    border = border?.atThisPlace(here),
     content = { dev.keliver.compose.wire.PlaceSlot("DropdownMenu.content") { ColumnScopeInstanceOverlays.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -316,6 +320,7 @@ public fun DropdownMenuItem(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier.then(dev.keliver.compose.internal.widgetInteraction(interactionSource)))
   val default_colors = MenuDefaults.itemColors()
   val default_contentPadding = MenuDefaults.DropdownMenuItemContentPadding
+  val here = androidx.compose.runtime.currentComposer
   GenDropdownMenuItem1(
     text = { dev.keliver.compose.wire.PlaceSlot("DropdownMenuItem.text") { text() } },
     onClick = onClick,
@@ -324,7 +329,7 @@ public fun DropdownMenuItem(
     trailingIcon = { trailingIcon?.let { f -> dev.keliver.compose.wire.PlaceSlot("DropdownMenuItem.trailingIcon") { f() } } },
     trailingIconPresent = trailingIcon != null,
     enabled = enabled,
-    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.MenuItemColors(it) },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.MenuItemColors(it) },
     contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -349,11 +354,12 @@ public fun SearchBar(
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
   val default_windowInsets = dev.keliver.compose.foundation.layout.HostDefaultWindowInsets
+  val here = androidx.compose.runtime.currentComposer
   GenSearchBar1(
     inputField = { dev.keliver.compose.wire.PlaceSlot("SearchBar.inputField") { inputField() } },
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     windowInsets = if (windowInsets == default_windowInsets) null else windowInsets,
@@ -394,11 +400,12 @@ public fun DockedSearchBar(
   val default_shape = SearchBarDefaults.dockedShape
   val default_tonalElevation = SearchBarDefaults.TonalElevation
   val default_shadowElevation = SearchBarDefaults.ShadowElevation
+  val here = androidx.compose.runtime.currentComposer
   GenDockedSearchBar1(
     inputField = { dev.keliver.compose.wire.PlaceSlot("DockedSearchBar.inputField") { inputField() } },
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
     shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
     content = { dev.keliver.compose.wire.PlaceSlot("DockedSearchBar.content") { ColumnScopeInstanceOverlays.content() } },
@@ -469,12 +476,13 @@ public fun dev.keliver.compose.material3.TooltipScope.PlainTooltip(
   val default_shape = TooltipDefaults.plainTooltipContainerShape
   val default_contentColor = TooltipDefaults.plainTooltipContentColor
   val default_containerColor = TooltipDefaults.plainTooltipContainerColor
+  val here = androidx.compose.runtime.currentComposer
   GenTooltipScopePlainTooltip1(
-    caretShape = caretShape?.atThisPlace(),
+    caretShape = caretShape?.atThisPlace(here),
     maxWidth = if (maxWidth == default_maxWidth) null else maxWidth,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
-    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(),
-    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    contentColor = if (contentColor == default_contentColor) null else contentColor.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     tonalElevation = tonalElevation,
     shadowElevation = shadowElevation,
     content = { dev.keliver.compose.wire.PlaceSlot("PlainTooltip.content") { content() } },
@@ -499,15 +507,16 @@ public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
   val default_maxWidth = TooltipDefaults.richTooltipMaxWidth
   val default_shape = TooltipDefaults.richTooltipContainerShape
   val default_colors = TooltipDefaults.richTooltipColors()
+  val here = androidx.compose.runtime.currentComposer
   GenTooltipScopeRichTooltip1(
     title = { title?.let { f -> dev.keliver.compose.wire.PlaceSlot("RichTooltip.title") { f() } } },
     titlePresent = title != null,
     action = { action?.let { f -> dev.keliver.compose.wire.PlaceSlot("RichTooltip.action") { f() } } },
     actionPresent = action != null,
-    caretShape = caretShape?.atThisPlace(),
+    caretShape = caretShape?.atThisPlace(here),
     maxWidth = if (maxWidth == default_maxWidth) null else maxWidth,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
-    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.RichTooltipColors(it) },
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.RichTooltipColors(it) },
     text = { dev.keliver.compose.wire.PlaceSlot("RichTooltip.text") { text() } },
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -591,16 +600,17 @@ public interface ExposedDropdownMenuBoxScope {
     val default_containerColor = MenuDefaults.containerColor
     val default_tonalElevation = MenuDefaults.TonalElevation
     val default_shadowElevation = MenuDefaults.ShadowElevation
+    val here = androidx.compose.runtime.currentComposer
     GenExposedDropdownMenuBoxScopeExposedDropdownMenu1(
       expanded = expanded,
       onDismissRequest = onDismissRequest,
       scrollState = scrollState.wire,
       matchAnchorWidth = matchAnchorWidth,
-      shape = if (shape == default_shape) null else shape.atThisPlace(),
-      containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
+      shape = if (shape == default_shape) null else shape.atThisPlace(here),
+      containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
       tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
       shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
-      border = border?.atThisPlace(),
+      border = border?.atThisPlace(here),
       content = { dev.keliver.compose.wire.PlaceSlot("ExposedDropdownMenu.content") { ColumnScopeInstanceOverlays.content() } },
       modifierEvent = split.events,
       modifier = split.modifier,

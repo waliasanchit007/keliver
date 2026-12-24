@@ -24,10 +24,11 @@ public fun TimeInput(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_colors = TimePickerDefaults.colors()
   val stateWire = state.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenTimeInput1(
     state = stateWire,
     stateReport = state::onHostReport,
-    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.TimePickerColors(it) },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TimePickerColors(it) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -45,10 +46,11 @@ public fun TimePicker(
   val default_colors = TimePickerDefaults.colors()
   val default_layoutType = TimePickerDefaults.layoutType()
   val stateWire = state.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenTimePicker1(
     state = stateWire,
     stateReport = state::onHostReport,
-    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.TimePickerColors(it) },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.TimePickerColors(it) },
     layoutType = if (layoutType == default_layoutType) null else layoutType,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -68,11 +70,12 @@ public fun DatePicker(
   val default_dateFormatter = remember { DatePickerDefaults.dateFormatter() }
   val default_colors = DatePickerDefaults.colors()
   val stateWire = state.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenDatePicker1(
     state = stateWire,
     stateReport = state::onHostReport,
     dateFormatter = if (dateFormatter == default_dateFormatter) null else dateFormatter,
-    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.DatePickerColors(it) },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.DatePickerColors(it) },
     showModeToggle = showModeToggle,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -105,11 +108,12 @@ public fun DateRangePicker(
   val default_dateFormatter = remember { DatePickerDefaults.dateFormatter() }
   val default_colors = DatePickerDefaults.colors()
   val stateWire = state.remote.bind()
+  val here = androidx.compose.runtime.currentComposer
   GenDateRangePicker1(
     state = stateWire,
     stateReport = state::onHostReport,
     dateFormatter = if (dateFormatter == default_dateFormatter) null else dateFormatter,
-    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.DatePickerColors(it) },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.DatePickerColors(it) },
     showModeToggle = showModeToggle,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -145,14 +149,15 @@ public fun DatePickerDialog(
   val default_shape = DatePickerDefaults.shape
   val default_tonalElevation = DatePickerDefaults.TonalElevation
   val default_colors = DatePickerDefaults.colors()
+  val here = androidx.compose.runtime.currentComposer
   GenDatePickerDialog1(
     onDismissRequest = onDismissRequest,
     confirmButton = { dev.keliver.compose.wire.PlaceSlot("DatePickerDialog.confirmButton") { confirmButton() } },
     dismissButton = { dismissButton?.let { f -> dev.keliver.compose.wire.PlaceSlot("DatePickerDialog.dismissButton") { f() } } },
     dismissButtonPresent = dismissButton != null,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
     tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
-    colors = if (colors == default_colors) null else colors.atThisPlace { dev.keliver.compose.material3.DatePickerColors(it) },
+    colors = if (colors == default_colors) null else colors.atThisPlace(here) { dev.keliver.compose.material3.DatePickerColors(it) },
     content = { dev.keliver.compose.wire.PlaceSlot("DatePickerDialog.content") { ColumnScopeInstancePickers.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -189,6 +194,7 @@ public fun TimePickerDialog(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = TimePickerDialogDefaults.shape
   val default_containerColor = TimePickerDialogDefaults.containerColor
+  val here = androidx.compose.runtime.currentComposer
   GenTimePickerDialog1(
     onDismissRequest = onDismissRequest,
     confirmButton = { dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.confirmButton") { confirmButton() } },
@@ -197,8 +203,8 @@ public fun TimePickerDialog(
     modeToggleButtonPresent = modeToggleButton != null,
     dismissButton = { dismissButton?.let { f -> dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.dismissButton") { f() } } },
     dismissButtonPresent = dismissButton != null,
-    shape = if (shape == default_shape) null else shape.atThisPlace(),
-    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(),
+    shape = if (shape == default_shape) null else shape.atThisPlace(here),
+    containerColor = if (containerColor == default_containerColor) null else containerColor.atThisPlace(here),
     content = { dev.keliver.compose.wire.PlaceSlot("TimePickerDialog.content") { ColumnScopeInstancePickers.content() } },
     modifierEvent = split.events,
     modifier = split.modifier,

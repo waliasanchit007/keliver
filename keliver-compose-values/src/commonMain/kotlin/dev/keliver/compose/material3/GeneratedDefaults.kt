@@ -449,14 +449,15 @@ public object AssistChipDefaults {
     disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ChipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace())
-    if (leadingIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconContentColor.atThisPlace())
-    if (trailingIconContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconContentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (disabledLeadingIconContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconContentColor.atThisPlace())
-    if (disabledTrailingIconContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace(here))
+    if (leadingIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconContentColor.atThisPlace(here))
+    if (trailingIconContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconContentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (disabledLeadingIconContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconContentColor.atThisPlace(here))
+    if (disabledTrailingIconContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.defaultsCallHere(50, args))
   }
 
@@ -498,14 +499,15 @@ public object AssistChipDefaults {
     disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ChipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace())
-    if (leadingIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconContentColor.atThisPlace())
-    if (trailingIconContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconContentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (disabledLeadingIconContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconContentColor.atThisPlace())
-    if (disabledTrailingIconContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace(here))
+    if (leadingIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconContentColor.atThisPlace(here))
+    if (trailingIconContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconContentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (disabledLeadingIconContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconContentColor.atThisPlace(here))
+    if (disabledTrailingIconContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.defaultsCallHere(53, args))
   }
 
@@ -639,10 +641,11 @@ public object ButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.defaultsCallHere(5, args))
   }
 
@@ -678,10 +681,11 @@ public object ButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.defaultsCallHere(29, args))
   }
 
@@ -722,10 +726,11 @@ public object ButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.defaultsCallHere(32, args))
   }
 
@@ -776,10 +781,11 @@ public object ButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.defaultsCallHere(10, args))
   }
 
@@ -807,10 +813,11 @@ public object ButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.defaultsCallHere(8, args))
   }
 
@@ -836,10 +843,11 @@ public object CardDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(0.38f),
   ): dev.keliver.compose.material3.CardColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (contentColor.copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (contentColor.copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.CardColors(dev.keliver.compose.wire.defaultsCallHere(2, args))
   }
 
@@ -877,10 +885,11 @@ public object CardDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(0.38f),
   ): dev.keliver.compose.material3.CardColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (contentColor.copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (contentColor.copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.CardColors(dev.keliver.compose.wire.defaultsCallHere(22, args))
   }
 
@@ -933,10 +942,11 @@ public object CardDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor).copy(0.38f),
   ): dev.keliver.compose.material3.CardColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (contentColorFor(containerColor).copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (contentColorFor(containerColor).copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.CardColors(dev.keliver.compose.wire.defaultsCallHere(25, args))
   }
 
@@ -992,12 +1002,13 @@ public object CheckboxDefaults {
     disabledIndeterminateColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.CheckboxColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (checkedColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(checkedColor.atThisPlace())
-    if (uncheckedColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(uncheckedColor.atThisPlace())
-    if (checkmarkColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(checkmarkColor.atThisPlace())
-    if (disabledCheckedColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledCheckedColor.atThisPlace())
-    if (disabledUncheckedColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedColor.atThisPlace())
-    if (disabledIndeterminateColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIndeterminateColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (checkedColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(checkedColor.atThisPlace(here))
+    if (uncheckedColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(uncheckedColor.atThisPlace(here))
+    if (checkmarkColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(checkmarkColor.atThisPlace(here))
+    if (disabledCheckedColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledCheckedColor.atThisPlace(here))
+    if (disabledUncheckedColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedColor.atThisPlace(here))
+    if (disabledIndeterminateColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIndeterminateColor.atThisPlace(here))
     return dev.keliver.compose.material3.CheckboxColors(dev.keliver.compose.wire.defaultsCallHere(71, args))
   }
 }
@@ -1065,31 +1076,32 @@ public object DatePickerDefaults {
     dateTextFieldColors: dev.keliver.compose.material3.TextFieldColors? = null,
   ): dev.keliver.compose.material3.DatePickerColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (titleContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(titleContentColor.atThisPlace())
-    if (headlineContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(headlineContentColor.atThisPlace())
-    if (weekdayContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(weekdayContentColor.atThisPlace())
-    if (subheadContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(subheadContentColor.atThisPlace())
-    if (navigationContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(navigationContentColor.atThisPlace())
-    if (yearContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(yearContentColor.atThisPlace())
-    if (disabledYearContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledYearContentColor.atThisPlace())
-    if (currentYearContentColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(currentYearContentColor.atThisPlace())
-    if (selectedYearContentColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedYearContentColor.atThisPlace())
-    if (disabledSelectedYearContentColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledSelectedYearContentColor.atThisPlace())
-    if (selectedYearContainerColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedYearContainerColor.atThisPlace())
-    if (disabledSelectedYearContainerColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(disabledSelectedYearContainerColor.atThisPlace())
-    if (dayContentColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(dayContentColor.atThisPlace())
-    if (disabledDayContentColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(disabledDayContentColor.atThisPlace())
-    if (selectedDayContentColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(selectedDayContentColor.atThisPlace())
-    if (disabledSelectedDayContentColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(disabledSelectedDayContentColor.atThisPlace())
-    if (selectedDayContainerColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(selectedDayContainerColor.atThisPlace())
-    if (disabledSelectedDayContainerColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(disabledSelectedDayContainerColor.atThisPlace())
-    if (todayContentColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(todayContentColor.atThisPlace())
-    if (todayDateBorderColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(todayDateBorderColor.atThisPlace())
-    if (dayInSelectionRangeContentColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(dayInSelectionRangeContentColor.atThisPlace())
-    if (dayInSelectionRangeContainerColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(dayInSelectionRangeContainerColor.atThisPlace())
-    if (dividerColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(dividerColor.atThisPlace())
-    if (dateTextFieldColors != (null)) args[25] = dev.keliver.compose.wire.defaultsArg(dateTextFieldColors?.atThisPlace { dev.keliver.compose.material3.TextFieldColors(it) })
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (titleContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(titleContentColor.atThisPlace(here))
+    if (headlineContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(headlineContentColor.atThisPlace(here))
+    if (weekdayContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(weekdayContentColor.atThisPlace(here))
+    if (subheadContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(subheadContentColor.atThisPlace(here))
+    if (navigationContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(navigationContentColor.atThisPlace(here))
+    if (yearContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(yearContentColor.atThisPlace(here))
+    if (disabledYearContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledYearContentColor.atThisPlace(here))
+    if (currentYearContentColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(currentYearContentColor.atThisPlace(here))
+    if (selectedYearContentColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedYearContentColor.atThisPlace(here))
+    if (disabledSelectedYearContentColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledSelectedYearContentColor.atThisPlace(here))
+    if (selectedYearContainerColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedYearContainerColor.atThisPlace(here))
+    if (disabledSelectedYearContainerColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(disabledSelectedYearContainerColor.atThisPlace(here))
+    if (dayContentColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(dayContentColor.atThisPlace(here))
+    if (disabledDayContentColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(disabledDayContentColor.atThisPlace(here))
+    if (selectedDayContentColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(selectedDayContentColor.atThisPlace(here))
+    if (disabledSelectedDayContentColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(disabledSelectedDayContentColor.atThisPlace(here))
+    if (selectedDayContainerColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(selectedDayContainerColor.atThisPlace(here))
+    if (disabledSelectedDayContainerColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(disabledSelectedDayContainerColor.atThisPlace(here))
+    if (todayContentColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(todayContentColor.atThisPlace(here))
+    if (todayDateBorderColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(todayDateBorderColor.atThisPlace(here))
+    if (dayInSelectionRangeContentColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(dayInSelectionRangeContentColor.atThisPlace(here))
+    if (dayInSelectionRangeContainerColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(dayInSelectionRangeContainerColor.atThisPlace(here))
+    if (dividerColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(dividerColor.atThisPlace(here))
+    if (dateTextFieldColors != (null)) args[25] = dev.keliver.compose.wire.defaultsArg(dateTextFieldColors?.atThisPlace(here) { dev.keliver.compose.material3.TextFieldColors(it) })
     return dev.keliver.compose.material3.DatePickerColors(dev.keliver.compose.wire.defaultsCallHere(84, args))
   }
 
@@ -1203,18 +1215,19 @@ public object FilterChipDefaults {
     selectedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.SelectableChipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace())
-    if (iconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (disabledLeadingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace())
-    if (disabledTrailingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace())
-    if (selectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace())
-    if (disabledSelectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor.atThisPlace())
-    if (selectedLabelColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor.atThisPlace())
-    if (selectedLeadingIconColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor.atThisPlace())
-    if (selectedTrailingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace(here))
+    if (iconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (selectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace(here))
+    if (disabledSelectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor.atThisPlace(here))
+    if (selectedLabelColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor.atThisPlace(here))
+    if (selectedLeadingIconColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor.atThisPlace(here))
+    if (selectedTrailingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor.atThisPlace(here))
     return dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.defaultsCallHere(59, args))
   }
 
@@ -1274,18 +1287,19 @@ public object FilterChipDefaults {
     selectedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.SelectableChipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace())
-    if (iconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (disabledLeadingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace())
-    if (disabledTrailingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace())
-    if (selectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace())
-    if (disabledSelectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor.atThisPlace())
-    if (selectedLabelColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor.atThisPlace())
-    if (selectedLeadingIconColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor.atThisPlace())
-    if (selectedTrailingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace(here))
+    if (iconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (selectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace(here))
+    if (disabledSelectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor.atThisPlace(here))
+    if (selectedLabelColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor.atThisPlace(here))
+    if (selectedLeadingIconColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor.atThisPlace(here))
+    if (selectedTrailingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor.atThisPlace(here))
     return dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.defaultsCallHere(56, args))
   }
 
@@ -1378,10 +1392,11 @@ public object IconButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.IconButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.defaultsCallHere(35, args))
   }
 
@@ -1401,12 +1416,13 @@ public object IconButtonDefaults {
     checkedContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(checkedContainerColor),
   ): dev.keliver.compose.material3.IconToggleButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
-    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace())
-    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace(here))
+    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.defaultsCallHere(44, args))
   }
 
@@ -1429,10 +1445,11 @@ public object IconButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.IconButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.defaultsCallHere(37, args))
   }
 
@@ -1452,12 +1469,13 @@ public object IconButtonDefaults {
     checkedContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(checkedContainerColor),
   ): dev.keliver.compose.material3.IconToggleButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
-    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace())
-    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace(here))
+    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.defaultsCallHere(46, args))
   }
 
@@ -1475,10 +1493,11 @@ public object IconButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(alpha = 0.38f),
   ): dev.keliver.compose.material3.IconButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.defaultsCallHere(13, args))
   }
 
@@ -1498,12 +1517,13 @@ public object IconButtonDefaults {
     checkedContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.IconToggleButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
-    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace())
-    if (checkedContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace(here))
+    if (checkedContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.defaultsCallHere(42, args))
   }
 
@@ -1531,10 +1551,11 @@ public object IconButtonDefaults {
     disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(alpha = 0.38f),
   ): dev.keliver.compose.material3.IconButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.defaultsCallHere(39, args))
   }
 
@@ -1562,12 +1583,13 @@ public object IconButtonDefaults {
     checkedContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(checkedContainerColor),
   ): dev.keliver.compose.material3.IconToggleButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace())
-    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace())
-    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor.atThisPlace(here))
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor.atThisPlace(here))
+    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.defaultsCallHere(48, args))
   }
 
@@ -1630,19 +1652,20 @@ public object InputChipDefaults {
     selectedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.SelectableChipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace())
-    if (leadingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconColor.atThisPlace())
-    if (trailingIconColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (disabledLeadingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace())
-    if (disabledTrailingIconColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace())
-    if (selectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace())
-    if (disabledSelectedContainerColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor.atThisPlace())
-    if (selectedLabelColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor.atThisPlace())
-    if (selectedLeadingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor.atThisPlace())
-    if (selectedTrailingIconColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace(here))
+    if (leadingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconColor.atThisPlace(here))
+    if (trailingIconColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (selectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace(here))
+    if (disabledSelectedContainerColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor.atThisPlace(here))
+    if (selectedLabelColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor.atThisPlace(here))
+    if (selectedLeadingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor.atThisPlace(here))
+    if (selectedTrailingIconColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor.atThisPlace(here))
     return dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.defaultsCallHere(62, args))
   }
 
@@ -1696,15 +1719,16 @@ public object ListItemDefaults {
     disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ListItemColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (headlineColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(headlineColor.atThisPlace())
-    if (leadingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconColor.atThisPlace())
-    if (overlineColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(overlineColor.atThisPlace())
-    if (supportingColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(supportingColor.atThisPlace())
-    if (trailingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(trailingIconColor.atThisPlace())
-    if (disabledHeadlineColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledHeadlineColor.atThisPlace())
-    if (disabledLeadingIconColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace())
-    if (disabledTrailingIconColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (headlineColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(headlineColor.atThisPlace(here))
+    if (leadingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconColor.atThisPlace(here))
+    if (overlineColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(overlineColor.atThisPlace(here))
+    if (supportingColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(supportingColor.atThisPlace(here))
+    if (trailingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(trailingIconColor.atThisPlace(here))
+    if (disabledHeadlineColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledHeadlineColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
     return dev.keliver.compose.material3.ListItemColors(dev.keliver.compose.wire.defaultsCallHere(20, args))
   }
 }
@@ -1741,12 +1765,13 @@ public object MenuDefaults {
     disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.MenuItemColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (textColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(textColor.atThisPlace())
-    if (leadingIconColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(leadingIconColor.atThisPlace())
-    if (trailingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(trailingIconColor.atThisPlace())
-    if (disabledTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace())
-    if (disabledLeadingIconColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace())
-    if (disabledTrailingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (textColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(textColor.atThisPlace(here))
+    if (leadingIconColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(leadingIconColor.atThisPlace(here))
+    if (trailingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(trailingIconColor.atThisPlace(here))
+    if (disabledTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
     return dev.keliver.compose.material3.MenuItemColors(dev.keliver.compose.wire.defaultsCallHere(86, args))
   }
 
@@ -1792,13 +1817,14 @@ public object NavigationBarItemDefaults {
     disabledTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.NavigationBarItemColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (selectedIconColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedIconColor.atThisPlace())
-    if (selectedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(selectedTextColor.atThisPlace())
-    if (indicatorColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(indicatorColor.atThisPlace())
-    if (unselectedIconColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(unselectedIconColor.atThisPlace())
-    if (unselectedTextColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(unselectedTextColor.atThisPlace())
-    if (disabledIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconColor.atThisPlace())
-    if (disabledTextColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (selectedIconColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedIconColor.atThisPlace(here))
+    if (selectedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(selectedTextColor.atThisPlace(here))
+    if (indicatorColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(indicatorColor.atThisPlace(here))
+    if (unselectedIconColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(unselectedIconColor.atThisPlace(here))
+    if (unselectedTextColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(unselectedTextColor.atThisPlace(here))
+    if (disabledIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconColor.atThisPlace(here))
+    if (disabledTextColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace(here))
     return dev.keliver.compose.material3.NavigationBarItemColors(dev.keliver.compose.wire.defaultsCallHere(92, args))
   }
 }
@@ -1821,14 +1847,15 @@ public object NavigationDrawerItemDefaults {
     unselectedBadgeColor: dev.keliver.compose.ui.graphics.Color = unselectedTextColor,
   ): dev.keliver.compose.material3.NavigationDrawerItemColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (selectedContainerColor != (MaterialTheme.colorScheme.secondaryContainer)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace())
-    if (unselectedContainerColor != (Color.Transparent)) args[2] = dev.keliver.compose.wire.defaultsArg(unselectedContainerColor.atThisPlace())
-    if (selectedIconColor != (MaterialTheme.colorScheme.onSecondaryContainer)) args[3] = dev.keliver.compose.wire.defaultsArg(selectedIconColor.atThisPlace())
-    if (unselectedIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[4] = dev.keliver.compose.wire.defaultsArg(unselectedIconColor.atThisPlace())
-    if (selectedTextColor != (MaterialTheme.colorScheme.onSecondaryContainer)) args[5] = dev.keliver.compose.wire.defaultsArg(selectedTextColor.atThisPlace())
-    if (unselectedTextColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[6] = dev.keliver.compose.wire.defaultsArg(unselectedTextColor.atThisPlace())
-    if (selectedBadgeColor != (selectedTextColor)) args[7] = dev.keliver.compose.wire.defaultsArg(selectedBadgeColor.atThisPlace())
-    if (unselectedBadgeColor != (unselectedTextColor)) args[8] = dev.keliver.compose.wire.defaultsArg(unselectedBadgeColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (selectedContainerColor != (MaterialTheme.colorScheme.secondaryContainer)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor.atThisPlace(here))
+    if (unselectedContainerColor != (Color.Transparent)) args[2] = dev.keliver.compose.wire.defaultsArg(unselectedContainerColor.atThisPlace(here))
+    if (selectedIconColor != (MaterialTheme.colorScheme.onSecondaryContainer)) args[3] = dev.keliver.compose.wire.defaultsArg(selectedIconColor.atThisPlace(here))
+    if (unselectedIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[4] = dev.keliver.compose.wire.defaultsArg(unselectedIconColor.atThisPlace(here))
+    if (selectedTextColor != (MaterialTheme.colorScheme.onSecondaryContainer)) args[5] = dev.keliver.compose.wire.defaultsArg(selectedTextColor.atThisPlace(here))
+    if (unselectedTextColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[6] = dev.keliver.compose.wire.defaultsArg(unselectedTextColor.atThisPlace(here))
+    if (selectedBadgeColor != (selectedTextColor)) args[7] = dev.keliver.compose.wire.defaultsArg(selectedBadgeColor.atThisPlace(here))
+    if (unselectedBadgeColor != (unselectedTextColor)) args[8] = dev.keliver.compose.wire.defaultsArg(unselectedBadgeColor.atThisPlace(here))
     return dev.keliver.compose.material3.NavigationDrawerItemColors(dev.keliver.compose.wire.defaultsCallHere(98, args))
   }
 }
@@ -1934,48 +1961,49 @@ public object OutlinedTextFieldDefaults {
     errorSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.TextFieldColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (focusedTextColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor.atThisPlace())
-    if (unfocusedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor.atThisPlace())
-    if (disabledTextColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace())
-    if (errorTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor.atThisPlace())
-    if (focusedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor.atThisPlace())
-    if (unfocusedContainerColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (errorContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor.atThisPlace())
-    if (cursorColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor.atThisPlace())
-    if (errorCursorColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor.atThisPlace())
-    if (focusedBorderColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedBorderColor.atThisPlace())
-    if (unfocusedBorderColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedBorderColor.atThisPlace())
-    if (disabledBorderColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledBorderColor.atThisPlace())
-    if (errorBorderColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(errorBorderColor.atThisPlace())
-    if (focusedLeadingIconColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor.atThisPlace())
-    if (unfocusedLeadingIconColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor.atThisPlace())
-    if (disabledLeadingIconColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace())
-    if (errorLeadingIconColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor.atThisPlace())
-    if (focusedTrailingIconColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor.atThisPlace())
-    if (unfocusedTrailingIconColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor.atThisPlace())
-    if (disabledTrailingIconColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace())
-    if (errorTrailingIconColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor.atThisPlace())
-    if (focusedLabelColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor.atThisPlace())
-    if (unfocusedLabelColor != (Color.Unspecified)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (errorLabelColor != (Color.Unspecified)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor.atThisPlace())
-    if (focusedPlaceholderColor != (Color.Unspecified)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor.atThisPlace())
-    if (unfocusedPlaceholderColor != (Color.Unspecified)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor.atThisPlace())
-    if (disabledPlaceholderColor != (Color.Unspecified)) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor.atThisPlace())
-    if (errorPlaceholderColor != (Color.Unspecified)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor.atThisPlace())
-    if (focusedSupportingTextColor != (Color.Unspecified)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedSupportingTextColor.atThisPlace())
-    if (unfocusedSupportingTextColor != (Color.Unspecified)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedSupportingTextColor.atThisPlace())
-    if (disabledSupportingTextColor != (Color.Unspecified)) args[34] = dev.keliver.compose.wire.defaultsArg(disabledSupportingTextColor.atThisPlace())
-    if (errorSupportingTextColor != (Color.Unspecified)) args[35] = dev.keliver.compose.wire.defaultsArg(errorSupportingTextColor.atThisPlace())
-    if (focusedPrefixColor != (Color.Unspecified)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor.atThisPlace())
-    if (unfocusedPrefixColor != (Color.Unspecified)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor.atThisPlace())
-    if (disabledPrefixColor != (Color.Unspecified)) args[38] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor.atThisPlace())
-    if (errorPrefixColor != (Color.Unspecified)) args[39] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor.atThisPlace())
-    if (focusedSuffixColor != (Color.Unspecified)) args[40] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor.atThisPlace())
-    if (unfocusedSuffixColor != (Color.Unspecified)) args[41] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor.atThisPlace())
-    if (disabledSuffixColor != (Color.Unspecified)) args[42] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor.atThisPlace())
-    if (errorSuffixColor != (Color.Unspecified)) args[43] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (focusedTextColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor.atThisPlace(here))
+    if (unfocusedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor.atThisPlace(here))
+    if (disabledTextColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace(here))
+    if (errorTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor.atThisPlace(here))
+    if (focusedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor.atThisPlace(here))
+    if (unfocusedContainerColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (errorContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor.atThisPlace(here))
+    if (cursorColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor.atThisPlace(here))
+    if (errorCursorColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor.atThisPlace(here))
+    if (focusedBorderColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedBorderColor.atThisPlace(here))
+    if (unfocusedBorderColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedBorderColor.atThisPlace(here))
+    if (disabledBorderColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledBorderColor.atThisPlace(here))
+    if (errorBorderColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(errorBorderColor.atThisPlace(here))
+    if (focusedLeadingIconColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor.atThisPlace(here))
+    if (unfocusedLeadingIconColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (errorLeadingIconColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor.atThisPlace(here))
+    if (focusedTrailingIconColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor.atThisPlace(here))
+    if (unfocusedTrailingIconColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (errorTrailingIconColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor.atThisPlace(here))
+    if (focusedLabelColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor.atThisPlace(here))
+    if (unfocusedLabelColor != (Color.Unspecified)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (errorLabelColor != (Color.Unspecified)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor.atThisPlace(here))
+    if (focusedPlaceholderColor != (Color.Unspecified)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor.atThisPlace(here))
+    if (unfocusedPlaceholderColor != (Color.Unspecified)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor.atThisPlace(here))
+    if (disabledPlaceholderColor != (Color.Unspecified)) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor.atThisPlace(here))
+    if (errorPlaceholderColor != (Color.Unspecified)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor.atThisPlace(here))
+    if (focusedSupportingTextColor != (Color.Unspecified)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedSupportingTextColor.atThisPlace(here))
+    if (unfocusedSupportingTextColor != (Color.Unspecified)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedSupportingTextColor.atThisPlace(here))
+    if (disabledSupportingTextColor != (Color.Unspecified)) args[34] = dev.keliver.compose.wire.defaultsArg(disabledSupportingTextColor.atThisPlace(here))
+    if (errorSupportingTextColor != (Color.Unspecified)) args[35] = dev.keliver.compose.wire.defaultsArg(errorSupportingTextColor.atThisPlace(here))
+    if (focusedPrefixColor != (Color.Unspecified)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor.atThisPlace(here))
+    if (unfocusedPrefixColor != (Color.Unspecified)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor.atThisPlace(here))
+    if (disabledPrefixColor != (Color.Unspecified)) args[38] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor.atThisPlace(here))
+    if (errorPrefixColor != (Color.Unspecified)) args[39] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor.atThisPlace(here))
+    if (focusedSuffixColor != (Color.Unspecified)) args[40] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor.atThisPlace(here))
+    if (unfocusedSuffixColor != (Color.Unspecified)) args[41] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor.atThisPlace(here))
+    if (disabledSuffixColor != (Color.Unspecified)) args[42] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor.atThisPlace(here))
+    if (errorSuffixColor != (Color.Unspecified)) args[43] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor.atThisPlace(here))
     return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.defaultsCallHere(80, args))
   }
 
@@ -2066,10 +2094,11 @@ public object RadioButtonDefaults {
     disabledUnselectedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.RadioButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (selectedColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedColor.atThisPlace())
-    if (unselectedColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unselectedColor.atThisPlace())
-    if (disabledSelectedColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledSelectedColor.atThisPlace())
-    if (disabledUnselectedColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledUnselectedColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (selectedColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedColor.atThisPlace(here))
+    if (unselectedColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unselectedColor.atThisPlace(here))
+    if (disabledSelectedColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledSelectedColor.atThisPlace(here))
+    if (disabledUnselectedColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledUnselectedColor.atThisPlace(here))
     return dev.keliver.compose.material3.RadioButtonColors(dev.keliver.compose.wire.defaultsCallHere(74, args))
   }
 }
@@ -2171,18 +2200,19 @@ public object SegmentedButtonDefaults {
     disabledInactiveBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.SegmentedButtonColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (activeContainerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(activeContainerColor.atThisPlace())
-    if (activeContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(activeContentColor.atThisPlace())
-    if (activeBorderColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(activeBorderColor.atThisPlace())
-    if (inactiveContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(inactiveContainerColor.atThisPlace())
-    if (inactiveContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(inactiveContentColor.atThisPlace())
-    if (inactiveBorderColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(inactiveBorderColor.atThisPlace())
-    if (disabledActiveContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledActiveContainerColor.atThisPlace())
-    if (disabledActiveContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledActiveContentColor.atThisPlace())
-    if (disabledActiveBorderColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledActiveBorderColor.atThisPlace())
-    if (disabledInactiveContainerColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledInactiveContainerColor.atThisPlace())
-    if (disabledInactiveContentColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledInactiveContentColor.atThisPlace())
-    if (disabledInactiveBorderColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(disabledInactiveBorderColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (activeContainerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(activeContainerColor.atThisPlace(here))
+    if (activeContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(activeContentColor.atThisPlace(here))
+    if (activeBorderColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(activeBorderColor.atThisPlace(here))
+    if (inactiveContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(inactiveContainerColor.atThisPlace(here))
+    if (inactiveContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(inactiveContentColor.atThisPlace(here))
+    if (inactiveBorderColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(inactiveBorderColor.atThisPlace(here))
+    if (disabledActiveContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledActiveContainerColor.atThisPlace(here))
+    if (disabledActiveContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledActiveContentColor.atThisPlace(here))
+    if (disabledActiveBorderColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledActiveBorderColor.atThisPlace(here))
+    if (disabledInactiveContainerColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledInactiveContainerColor.atThisPlace(here))
+    if (disabledInactiveContentColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledInactiveContentColor.atThisPlace(here))
+    if (disabledInactiveBorderColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(disabledInactiveBorderColor.atThisPlace(here))
     return dev.keliver.compose.material3.SegmentedButtonColors(dev.keliver.compose.wire.defaultsCallHere(89, args))
   }
 
@@ -2242,16 +2272,17 @@ public object SliderDefaults {
     disabledInactiveTickColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.SliderColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (thumbColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(thumbColor.atThisPlace())
-    if (activeTrackColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(activeTrackColor.atThisPlace())
-    if (activeTickColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(activeTickColor.atThisPlace())
-    if (inactiveTrackColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(inactiveTrackColor.atThisPlace())
-    if (inactiveTickColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(inactiveTickColor.atThisPlace())
-    if (disabledThumbColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledThumbColor.atThisPlace())
-    if (disabledActiveTrackColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledActiveTrackColor.atThisPlace())
-    if (disabledActiveTickColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledActiveTickColor.atThisPlace())
-    if (disabledInactiveTrackColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledInactiveTrackColor.atThisPlace())
-    if (disabledInactiveTickColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledInactiveTickColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (thumbColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(thumbColor.atThisPlace(here))
+    if (activeTrackColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(activeTrackColor.atThisPlace(here))
+    if (activeTickColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(activeTickColor.atThisPlace(here))
+    if (inactiveTrackColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(inactiveTrackColor.atThisPlace(here))
+    if (inactiveTickColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(inactiveTickColor.atThisPlace(here))
+    if (disabledThumbColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledThumbColor.atThisPlace(here))
+    if (disabledActiveTrackColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledActiveTrackColor.atThisPlace(here))
+    if (disabledActiveTickColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledActiveTickColor.atThisPlace(here))
+    if (disabledInactiveTrackColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledInactiveTrackColor.atThisPlace(here))
+    if (disabledInactiveTickColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledInactiveTickColor.atThisPlace(here))
     return dev.keliver.compose.material3.SliderColors(dev.keliver.compose.wire.defaultsCallHere(76, args))
   }
 }
@@ -2308,12 +2339,13 @@ public object SuggestionChipDefaults {
     disabledIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ChipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace())
-    if (iconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconContentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (disabledIconContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace(here))
+    if (iconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconContentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (disabledIconContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.defaultsCallHere(68, args))
   }
 
@@ -2368,12 +2400,13 @@ public object SuggestionChipDefaults {
     disabledIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.ChipColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace())
-    if (iconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconContentColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (disabledIconContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor.atThisPlace(here))
+    if (iconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconContentColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (disabledIconContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.defaultsCallHere(65, args))
   }
 
@@ -2429,22 +2462,23 @@ public object SwitchDefaults {
     disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color = dev.keliver.compose.ui.graphics.Color.Unspecified,
   ): dev.keliver.compose.material3.SwitchColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (checkedThumbColor != (MaterialTheme.colorScheme.onPrimary)) args[1] = dev.keliver.compose.wire.defaultsArg(checkedThumbColor.atThisPlace())
-    if (checkedTrackColor != (MaterialTheme.colorScheme.primary)) args[2] = dev.keliver.compose.wire.defaultsArg(checkedTrackColor.atThisPlace())
-    if (checkedBorderColor != (Color.Transparent)) args[3] = dev.keliver.compose.wire.defaultsArg(checkedBorderColor.atThisPlace())
-    if (checkedIconColor != (MaterialTheme.colorScheme.onPrimaryContainer)) args[4] = dev.keliver.compose.wire.defaultsArg(checkedIconColor.atThisPlace())
-    if (uncheckedThumbColor != (MaterialTheme.colorScheme.outline)) args[5] = dev.keliver.compose.wire.defaultsArg(uncheckedThumbColor.atThisPlace())
-    if (uncheckedTrackColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[6] = dev.keliver.compose.wire.defaultsArg(uncheckedTrackColor.atThisPlace())
-    if (uncheckedBorderColor != (MaterialTheme.colorScheme.outline)) args[7] = dev.keliver.compose.wire.defaultsArg(uncheckedBorderColor.atThisPlace())
-    if (uncheckedIconColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[8] = dev.keliver.compose.wire.defaultsArg(uncheckedIconColor.atThisPlace())
-    if (disabledCheckedThumbColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledCheckedThumbColor.atThisPlace())
-    if (disabledCheckedTrackColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledCheckedTrackColor.atThisPlace())
-    if (disabledCheckedBorderColor != (Color.Transparent)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledCheckedBorderColor.atThisPlace())
-    if (disabledCheckedIconColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(disabledCheckedIconColor.atThisPlace())
-    if (disabledUncheckedThumbColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedThumbColor.atThisPlace())
-    if (disabledUncheckedTrackColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedTrackColor.atThisPlace())
-    if (disabledUncheckedBorderColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedBorderColor.atThisPlace())
-    if (disabledUncheckedIconColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedIconColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (checkedThumbColor != (MaterialTheme.colorScheme.onPrimary)) args[1] = dev.keliver.compose.wire.defaultsArg(checkedThumbColor.atThisPlace(here))
+    if (checkedTrackColor != (MaterialTheme.colorScheme.primary)) args[2] = dev.keliver.compose.wire.defaultsArg(checkedTrackColor.atThisPlace(here))
+    if (checkedBorderColor != (Color.Transparent)) args[3] = dev.keliver.compose.wire.defaultsArg(checkedBorderColor.atThisPlace(here))
+    if (checkedIconColor != (MaterialTheme.colorScheme.onPrimaryContainer)) args[4] = dev.keliver.compose.wire.defaultsArg(checkedIconColor.atThisPlace(here))
+    if (uncheckedThumbColor != (MaterialTheme.colorScheme.outline)) args[5] = dev.keliver.compose.wire.defaultsArg(uncheckedThumbColor.atThisPlace(here))
+    if (uncheckedTrackColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[6] = dev.keliver.compose.wire.defaultsArg(uncheckedTrackColor.atThisPlace(here))
+    if (uncheckedBorderColor != (MaterialTheme.colorScheme.outline)) args[7] = dev.keliver.compose.wire.defaultsArg(uncheckedBorderColor.atThisPlace(here))
+    if (uncheckedIconColor != (MaterialTheme.colorScheme.surfaceContainerHighest)) args[8] = dev.keliver.compose.wire.defaultsArg(uncheckedIconColor.atThisPlace(here))
+    if (disabledCheckedThumbColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledCheckedThumbColor.atThisPlace(here))
+    if (disabledCheckedTrackColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledCheckedTrackColor.atThisPlace(here))
+    if (disabledCheckedBorderColor != (Color.Transparent)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledCheckedBorderColor.atThisPlace(here))
+    if (disabledCheckedIconColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(disabledCheckedIconColor.atThisPlace(here))
+    if (disabledUncheckedThumbColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedThumbColor.atThisPlace(here))
+    if (disabledUncheckedTrackColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedTrackColor.atThisPlace(here))
+    if (disabledUncheckedBorderColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedBorderColor.atThisPlace(here))
+    if (disabledUncheckedIconColor != (dev.keliver.compose.ui.graphics.Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedIconColor.atThisPlace(here))
     return dev.keliver.compose.material3.SwitchColors(dev.keliver.compose.wire.defaultsCallHere(103, args))
   }
 }
@@ -2558,48 +2592,49 @@ public object TextFieldDefaults {
     errorSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.TextFieldColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (focusedTextColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor.atThisPlace())
-    if (unfocusedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor.atThisPlace())
-    if (disabledTextColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace())
-    if (errorTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor.atThisPlace())
-    if (focusedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor.atThisPlace())
-    if (unfocusedContainerColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor.atThisPlace())
-    if (disabledContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace())
-    if (errorContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor.atThisPlace())
-    if (cursorColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor.atThisPlace())
-    if (errorCursorColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor.atThisPlace())
-    if (focusedIndicatorColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedIndicatorColor.atThisPlace())
-    if (unfocusedIndicatorColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedIndicatorColor.atThisPlace())
-    if (disabledIndicatorColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledIndicatorColor.atThisPlace())
-    if (errorIndicatorColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(errorIndicatorColor.atThisPlace())
-    if (focusedLeadingIconColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor.atThisPlace())
-    if (unfocusedLeadingIconColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor.atThisPlace())
-    if (disabledLeadingIconColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace())
-    if (errorLeadingIconColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor.atThisPlace())
-    if (focusedTrailingIconColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor.atThisPlace())
-    if (unfocusedTrailingIconColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor.atThisPlace())
-    if (disabledTrailingIconColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace())
-    if (errorTrailingIconColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor.atThisPlace())
-    if (focusedLabelColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor.atThisPlace())
-    if (unfocusedLabelColor != (Color.Unspecified)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor.atThisPlace())
-    if (disabledLabelColor != (Color.Unspecified)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace())
-    if (errorLabelColor != (Color.Unspecified)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor.atThisPlace())
-    if (focusedPlaceholderColor != (Color.Unspecified)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor.atThisPlace())
-    if (unfocusedPlaceholderColor != (Color.Unspecified)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor.atThisPlace())
-    if (disabledPlaceholderColor != (Color.Unspecified)) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor.atThisPlace())
-    if (errorPlaceholderColor != (Color.Unspecified)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor.atThisPlace())
-    if (focusedSupportingTextColor != (Color.Unspecified)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedSupportingTextColor.atThisPlace())
-    if (unfocusedSupportingTextColor != (Color.Unspecified)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedSupportingTextColor.atThisPlace())
-    if (disabledSupportingTextColor != (Color.Unspecified)) args[34] = dev.keliver.compose.wire.defaultsArg(disabledSupportingTextColor.atThisPlace())
-    if (errorSupportingTextColor != (Color.Unspecified)) args[35] = dev.keliver.compose.wire.defaultsArg(errorSupportingTextColor.atThisPlace())
-    if (focusedPrefixColor != (Color.Unspecified)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor.atThisPlace())
-    if (unfocusedPrefixColor != (Color.Unspecified)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor.atThisPlace())
-    if (disabledPrefixColor != (Color.Unspecified)) args[38] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor.atThisPlace())
-    if (errorPrefixColor != (Color.Unspecified)) args[39] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor.atThisPlace())
-    if (focusedSuffixColor != (Color.Unspecified)) args[40] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor.atThisPlace())
-    if (unfocusedSuffixColor != (Color.Unspecified)) args[41] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor.atThisPlace())
-    if (disabledSuffixColor != (Color.Unspecified)) args[42] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor.atThisPlace())
-    if (errorSuffixColor != (Color.Unspecified)) args[43] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (focusedTextColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor.atThisPlace(here))
+    if (unfocusedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor.atThisPlace(here))
+    if (disabledTextColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor.atThisPlace(here))
+    if (errorTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor.atThisPlace(here))
+    if (focusedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor.atThisPlace(here))
+    if (unfocusedContainerColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor.atThisPlace(here))
+    if (disabledContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor.atThisPlace(here))
+    if (errorContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor.atThisPlace(here))
+    if (cursorColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor.atThisPlace(here))
+    if (errorCursorColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor.atThisPlace(here))
+    if (focusedIndicatorColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedIndicatorColor.atThisPlace(here))
+    if (unfocusedIndicatorColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedIndicatorColor.atThisPlace(here))
+    if (disabledIndicatorColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledIndicatorColor.atThisPlace(here))
+    if (errorIndicatorColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(errorIndicatorColor.atThisPlace(here))
+    if (focusedLeadingIconColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor.atThisPlace(here))
+    if (unfocusedLeadingIconColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor.atThisPlace(here))
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor.atThisPlace(here))
+    if (errorLeadingIconColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor.atThisPlace(here))
+    if (focusedTrailingIconColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor.atThisPlace(here))
+    if (unfocusedTrailingIconColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor.atThisPlace(here))
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor.atThisPlace(here))
+    if (errorTrailingIconColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor.atThisPlace(here))
+    if (focusedLabelColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor.atThisPlace(here))
+    if (unfocusedLabelColor != (Color.Unspecified)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor.atThisPlace(here))
+    if (disabledLabelColor != (Color.Unspecified)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor.atThisPlace(here))
+    if (errorLabelColor != (Color.Unspecified)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor.atThisPlace(here))
+    if (focusedPlaceholderColor != (Color.Unspecified)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor.atThisPlace(here))
+    if (unfocusedPlaceholderColor != (Color.Unspecified)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor.atThisPlace(here))
+    if (disabledPlaceholderColor != (Color.Unspecified)) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor.atThisPlace(here))
+    if (errorPlaceholderColor != (Color.Unspecified)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor.atThisPlace(here))
+    if (focusedSupportingTextColor != (Color.Unspecified)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedSupportingTextColor.atThisPlace(here))
+    if (unfocusedSupportingTextColor != (Color.Unspecified)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedSupportingTextColor.atThisPlace(here))
+    if (disabledSupportingTextColor != (Color.Unspecified)) args[34] = dev.keliver.compose.wire.defaultsArg(disabledSupportingTextColor.atThisPlace(here))
+    if (errorSupportingTextColor != (Color.Unspecified)) args[35] = dev.keliver.compose.wire.defaultsArg(errorSupportingTextColor.atThisPlace(here))
+    if (focusedPrefixColor != (Color.Unspecified)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor.atThisPlace(here))
+    if (unfocusedPrefixColor != (Color.Unspecified)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor.atThisPlace(here))
+    if (disabledPrefixColor != (Color.Unspecified)) args[38] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor.atThisPlace(here))
+    if (errorPrefixColor != (Color.Unspecified)) args[39] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor.atThisPlace(here))
+    if (focusedSuffixColor != (Color.Unspecified)) args[40] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor.atThisPlace(here))
+    if (unfocusedSuffixColor != (Color.Unspecified)) args[41] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor.atThisPlace(here))
+    if (disabledSuffixColor != (Color.Unspecified)) args[42] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor.atThisPlace(here))
+    if (errorSuffixColor != (Color.Unspecified)) args[43] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor.atThisPlace(here))
     return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.defaultsCallHere(79, args))
   }
 
@@ -2653,20 +2688,21 @@ public object TimePickerDefaults {
     timeSelectorUnselectedContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
   ): dev.keliver.compose.material3.TimePickerColors {
     val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    if (clockDialColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(clockDialColor.atThisPlace())
-    if (clockDialSelectedContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(clockDialSelectedContentColor.atThisPlace())
-    if (clockDialUnselectedContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(clockDialUnselectedContentColor.atThisPlace())
-    if (selectorColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(selectorColor.atThisPlace())
-    if (containerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace())
-    if (periodSelectorBorderColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(periodSelectorBorderColor.atThisPlace())
-    if (periodSelectorSelectedContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(periodSelectorSelectedContainerColor.atThisPlace())
-    if (periodSelectorUnselectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(periodSelectorUnselectedContainerColor.atThisPlace())
-    if (periodSelectorSelectedContentColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(periodSelectorSelectedContentColor.atThisPlace())
-    if (periodSelectorUnselectedContentColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(periodSelectorUnselectedContentColor.atThisPlace())
-    if (timeSelectorSelectedContainerColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(timeSelectorSelectedContainerColor.atThisPlace())
-    if (timeSelectorUnselectedContainerColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(timeSelectorUnselectedContainerColor.atThisPlace())
-    if (timeSelectorSelectedContentColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(timeSelectorSelectedContentColor.atThisPlace())
-    if (timeSelectorUnselectedContentColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(timeSelectorUnselectedContentColor.atThisPlace())
+    val here = androidx.compose.runtime.currentComposer
+    if (clockDialColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(clockDialColor.atThisPlace(here))
+    if (clockDialSelectedContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(clockDialSelectedContentColor.atThisPlace(here))
+    if (clockDialUnselectedContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(clockDialUnselectedContentColor.atThisPlace(here))
+    if (selectorColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(selectorColor.atThisPlace(here))
+    if (containerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(containerColor.atThisPlace(here))
+    if (periodSelectorBorderColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(periodSelectorBorderColor.atThisPlace(here))
+    if (periodSelectorSelectedContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(periodSelectorSelectedContainerColor.atThisPlace(here))
+    if (periodSelectorUnselectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(periodSelectorUnselectedContainerColor.atThisPlace(here))
+    if (periodSelectorSelectedContentColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(periodSelectorSelectedContentColor.atThisPlace(here))
+    if (periodSelectorUnselectedContentColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(periodSelectorUnselectedContentColor.atThisPlace(here))
+    if (timeSelectorSelectedContainerColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(timeSelectorSelectedContainerColor.atThisPlace(here))
+    if (timeSelectorUnselectedContainerColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(timeSelectorUnselectedContainerColor.atThisPlace(here))
+    if (timeSelectorSelectedContentColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(timeSelectorSelectedContentColor.atThisPlace(here))
+    if (timeSelectorUnselectedContentColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(timeSelectorUnselectedContentColor.atThisPlace(here))
     return dev.keliver.compose.material3.TimePickerColors(dev.keliver.compose.wire.defaultsCallHere(17, args))
   }
 

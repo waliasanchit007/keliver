@@ -29,13 +29,14 @@ public fun AsyncImage(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
+  val here = androidx.compose.runtime.currentComposer
   GenAsyncImage1(
     model = dev.keliver.compose.internal.imageModel(model),
     contentDescription = contentDescription,
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,
-    colorFilter = colorFilter?.atThisPlace(),
+    colorFilter = colorFilter?.atThisPlace(here),
     filterQuality = if (filterQuality == default_filterQuality) null else filterQuality,
     clipToBounds = clipToBounds,
     modifierEvent = split.events,
@@ -77,15 +78,16 @@ public fun AsyncImage(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
+  val here = androidx.compose.runtime.currentComposer
   GenAsyncImage2(
     model = dev.keliver.compose.internal.imageModel(model),
     contentDescription = contentDescription,
-    placeholder = placeholder?.atThisPlace(),
-    error = error?.atThisPlace(),
+    placeholder = placeholder?.atThisPlace(here),
+    error = error?.atThisPlace(here),
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,
-    colorFilter = colorFilter?.atThisPlace(),
+    colorFilter = colorFilter?.atThisPlace(here),
     filterQuality = if (filterQuality == default_filterQuality) null else filterQuality,
     clipToBounds = clipToBounds,
     modifierEvent = split.events,
