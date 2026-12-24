@@ -1,0 +1,257 @@
+# How your app calls its own native code
+
+Your screens arrive over the air. Your native code ships in the store app. A **bridge** is how a
+screen calls that code: open a route, show the share sheet, pick an address.
+
+You only need this page if a screen must call something native of yours. A screen that only
+draws and fetches needs none of it.
+
+A bridge is a Kotlin interface. You write the interface and the native implementations. A
+processor writes the code between them, much as Retrofit writes the code behind your API
+interface. That interface is the only thing both sides share.
+
+## Read this first: what is not ready
+
+Bridges are new in Keliver 0.5.0.
+
+- **The libraries are not published yet** (`dev.keliver:keliver-bridge-annotations`,
+  `keliver-bridge`, `keliver-bridge-codegen`). You cannot add them from Maven Central today.
+- **No scaffolder wires your interface's module into the Android host, the iOS host or the
+  editor.** That step is designed but not built
+  ([`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md), "B5c").
+- **What is compiled and tested in this repository:** the interface, the processor's output, a
+  call from a guest through a real runtime (JVM and iOS simulator), and the host's binding
+  code. **What is not:** an app's own host build and Swift class using a real bridge. Those
+  parts are marked **not compiled** below.
+
+## The example
+
+Four pieces. Each is short.
+
+### 1. The interface, in its own module
+
+Both your screens and your hosts depend on this module. This is the one in
+[`keliver-bridge-fixture`](../keliver-bridge-fixture/src/commonMain/kotlin/dev/keliver/bridge/fixture/ShopActions.kt):
+
+```kotlin
+import dev.keliver.bridge.api.BridgeTimeout
+import dev.keliver.bridge.api.KeliverBridge
+import kotlinx.serialization.Serializable
+
+@Serializable class AddressRequest(val purpose: Purpose, val prefill: String?)
+@Serializable class AddressResult(val line: String, val tags: List<String>)
+enum class Purpose { DELIVERY, BILLING }
+
+@KeliverBridge(name = "ShopActions", version = 2)
+interface ShopActions {
+  suspend fun openRoute(route: String): Boolean
+  suspend fun share(text: String, url: String?)
+
+  /** 0: no time limit, the person takes as long as they take. */
+  @BridgeTimeout(seconds = 0)
+  suspend fun pickAddress(request: AddressRequest): AddressResult
+
+  suspend fun findCoupon(code: String): String?
+
+  /** Sent and forgotten. */
+  fun track(event: String, properties: Map<String, String>)
+}
+```
+
+From it, the processor writes `ShopActionsBridge` (and the types it needs). You never edit that.
+
+### 2. A screen calls it
+
+A presenter is ordinary Compose. It gets the bridge as a parameter, like any repository:
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import dev.keliver.bridge.BridgeCallFailed
+import dev.keliver.bridge.fixture.ShopActions
+import kotlinx.coroutines.launch
+
+interface CartBindings {
+  val message: String
+  fun openCart()
+}
+
+/** The one place that calls the host. Plain suspend code, so a test needs no Compose. */
+suspend fun openCartMessage(shop: ShopActions): String = try {
+  if (shop.openRoute("/cart")) "" else "This app cannot open the cart."
+} catch (e: BridgeCallFailed) {
+  "Could not open the cart. Try again."
+}
+
+@Composable
+fun CartPresenter(shop: ShopActions): CartBindings {
+  var message by remember { mutableStateOf("") }
+  val scope = rememberCoroutineScope()
+  return object : CartBindings {
+    override val message: String get() = message
+    override fun openCart() {
+      scope.launch { message = openCartMessage(shop) }
+    }
+  }
+}
+```
+
+Your guest code (the part compiled into the bundle) gets the real object once, and passes it down:
+
+```kotlin
+private val shop: ShopActions by lazy { ShopActionsBridge.take(Zipline.get()) }
+```
+
+**Every `suspend` call can fail.** It throws `BridgeCallFailed` if the host throws, or does not
+answer within 30 seconds (change that with `@BridgeTimeout`; 0 means no limit). The message is
+`KeliverBridge: ShopActions.openRoute: <reason>`. Catch it where you can tell the person
+something useful.
+
+### 3. The Android host implements it
+
+Write a normal class that implements `ShopActions` (**not compiled here**):
+
+```kotlin
+class AppShopActions(private val app: Application) : ShopActions {
+  // openRoute, share, pickAddress, findCoupon, track: your own code.
+}
+```
+
+Then list it. The type `KeliverBridgeBinding` is in the scaffolded host's `Bridges.kt`:
+
+```kotlin
+KeliverBridgeBinding(ShopActionsBridge.NAME, ShopActionsBridge.VERSION, ShopActionsBridge.SHAPE) {
+  ShopActionsBridge.bind(it.zipline, shopActions, it.main, it.log)
+}
+```
+
+In the scaffolded `HostApp.kt`, the one line becomes (**not compiled**):
+
+```kotlin
+val keliver: KeliverHost by lazy {
+  KeliverHost.create(this, KeliverConfig.fromBuild(this, bridges = listOf(shopBinding)))
+}
+```
+
+where `shopBinding` is the binding above. `it.main` runs your methods on the main thread, so
+they may touch UI. Binding happens each time code loads. A binding must bind its own name once;
+if it throws or binds something else, the load fails (`bridge-bind`), and the last good bundle
+fails the same way. It is a bug in your app, fixed by a new store build.
+
+### 4. The iOS host implements it
+
+On iOS the processor writes a `ShopActionsCallbacks` protocol, so you implement it in Swift with
+completion callbacks. List it in `iOSApp.swift`, inside `init()`, **before**
+`Keliver.shared.start()` (the scaffold has only that call) (**not compiled**):
+
+```swift
+let shopActions = AppShopActions()   // your class, conforming to ShopActionsCallbacks
+Keliver.shared.bridges = [
+  KeliverBridgeBinding(name: ShopActionsBridge.shared.NAME,
+                       version: ShopActionsBridge.shared.VERSION,
+                       shape: ShopActionsBridge.shared.SHAPE) { scope in
+    ShopActionsBridge.shared.bind(zipline: scope.zipline, callbacks: shopActions,
+                                  context: scope.main, log: scope.log)
+  }
+]
+```
+
+Notes, from the generator's design: a primitive result is boxed (`done(KotlinBoolean(bool: true))`);
+check `call.isCancelled` or set `call.onCancel` for long work. The closure runs off the main
+thread, and your callbacks run on `scope.main`. In Swift 6 it needs `@Sendable`. The iOS
+framework must `api`-depend on and `export` both your interface module and `keliver-bridge`
+(**not compiled**: that is the unbuilt wiring).
+
+## Test it
+
+A fake is a class that implements the interface. No host, no runtime:
+
+```kotlin
+import dev.keliver.bridge.BridgeCallFailed
+import dev.keliver.bridge.fixture.AddressRequest
+import dev.keliver.bridge.fixture.AddressResult
+import dev.keliver.bridge.fixture.ShopActions
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.test.runTest
+
+private class FakeShop(private val answer: () -> Boolean) : ShopActions {
+  override suspend fun openRoute(route: String): Boolean = answer()
+  override suspend fun share(text: String, url: String?) = Unit
+  override suspend fun pickAddress(request: AddressRequest) = AddressResult("1 Main St", emptyList())
+  override suspend fun findCoupon(code: String): String? = null
+  override fun track(event: String, properties: Map<String, String>) = Unit
+}
+
+class CartPresenterTest {
+  @Test fun anOpenedCartShowsNoMessage() = runTest {
+    assertEquals("", openCartMessage(FakeShop { true }))
+  }
+
+  @Test fun aFailedCallBecomesAMessage() = runTest {
+    val shop = FakeShop { throw BridgeCallFailed("ShopActions", "openRoute", "no answer within 30 s") }
+    assertEquals("Could not open the cart. Try again.", openCartMessage(shop))
+  }
+}
+```
+
+The generated classes themselves are tested in
+[`keliver-bridge-fixture`](../keliver-bridge-fixture/src/jvmTest/kotlin/dev/keliver/bridge/fixture/GeneratedBridgeTest.kt).
+
+## The interface module's build
+
+The repository's version is
+[`keliver-bridge-fixture/build.gradle`](../keliver-bridge-fixture/build.gradle). It uses this
+checkout's project names; in your app you would use the `dev.keliver:keliver-bridge*` artifacts
+once they are published. It needs: the Kotlin serialization plugin, the Zipline plugin (the
+Keliver fork, `dev.keliver.zipline`, on 0.5), KSP with the `keliver-bridge-codegen` processor on
+`kspCommonMainMetadata`, the KSP output added as a `commonMain` source folder, and task
+dependencies so that other compilations wait for that output (KSP issue 1318). A standalone
+build file for your own app has **never been built**; copy the fixture's and adjust.
+
+## What the interface may use
+
+`suspend` functions, and non-`suspend` functions returning `Unit`. Primitives, `String`, enums,
+your own `@Serializable` classes, `List` and `Map`. The processor rejects, with a message:
+
+- a `suspend` function returning a `List` or `Map` (wrap it in a `@Serializable` class);
+- function types, `Flow`, generics, default arguments, `vararg`, extension functions, overloads;
+- a function named `close` or an Objective-C family name (`init`, `new`, `copy`, `alloc`);
+- parameter names the generated code needs, such as `call`, `done`, `context` or `log`;
+- a non-public, nested, generic or inheriting interface, or one with properties.
+
+The host also refuses a bridge named `HostSqlDriver`, `HostHttp` or anything starting `Keliver`.
+
+## An app already on people's phones does not have your bridge
+
+The bundle records which bridges and versions it needs. You do not write that list on the 0.5
+line: the `dev.keliver.compose-manifest` plugin derives it from your interface. (On the 0.4 line
+you write it by hand, `zipline { metadata.put("keliver.bridges", "ShopActions@2") }`.)
+
+A host that does not have the bridge, or has an older version, **skips that bundle** and keeps
+running the newest one it can. Nothing breaks on screen. But it also gets **no more updates**
+until the person updates the app. Hosts from tools older than 0.3.18 skip every bundle that
+needs any bridge.
+
+So, when you add or raise a bridge: **ship the store app first**, wait for people to update, then
+publish bundles that call it.
+
+## Raise the version
+
+Change `version` in `@KeliverBridge` when you change the interface. The rules:
+
+- Keep every existing function's signature. Only **add** functions.
+- A type may get a new field **with a default**.
+- Do **not** add a required field, rename or retype a field, or add an enum constant or sealed
+  subclass that an older screen could receive.
+- Anything else is a **new bridge name**.
+
+**Nothing checks these rules across versions.** A host at version 3 accepts a bundle that asked
+for version 2 without comparing their shapes. Only a bundle and a host at the **same** version are
+compared. So follow the rules yourself, and keep a test that calls your old functions.
+
+After a raise, every new bundle needs the new host. Plan the store release as above.
