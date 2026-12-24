@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,15 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import dev.keliver.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.VectorConverter
 import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.animateFloatAsState
 import dev.keliver.compose.animation.core.spring
 import dev.keliver.compose.animation.core.tween
-import dev.keliver.compose.foundation.lazy.rememberLazyListState
-import dev.keliver.compose.foundation.pager.HorizontalPager
-import dev.keliver.compose.foundation.pager.rememberPagerState
-import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.border
 import dev.keliver.compose.foundation.layout.Arrangement
@@ -42,18 +38,22 @@ import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.FlowRow
 import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.layout.Row
-import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.layout.aspectRatio
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.layout.width
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.rememberLazyListState
+import dev.keliver.compose.foundation.pager.HorizontalPager
+import dev.keliver.compose.foundation.pager.rememberPagerState
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.material3.RangeSlider
 import dev.keliver.compose.material3.Slider
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.draw.alpha
 import dev.keliver.compose.ui.graphics.Brush
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp

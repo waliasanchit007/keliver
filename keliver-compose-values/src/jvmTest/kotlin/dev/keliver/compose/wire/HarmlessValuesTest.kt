@@ -18,7 +18,6 @@
 package dev.keliver.compose.wire
 
 import dev.keliver.compose.animation.core.AnimatedRefCodec
-import dev.keliver.compose.ui.semantics.RoleCodec
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.HorizontalArrangementCodec
 import dev.keliver.compose.foundation.layout.InsetsPaddingValues
@@ -31,6 +30,7 @@ import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.graphics.ShapeCodec
 import dev.keliver.compose.ui.graphics.painter.ColorPainter
 import dev.keliver.compose.ui.graphics.painter.PainterCodec
+import dev.keliver.compose.ui.semantics.RoleCodec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

@@ -53,7 +53,11 @@ import kotlinx.serialization.json.floatOrNull
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @JsonIgnoreUnknownKeys // Whatever Json reads it: a released app cannot be patched, and a later line may add a key.
-public data class RemoteCommand(val seq: Int, val member: Int, val args: JsonObject)
+public data class RemoteCommand(
+  val seq: Int,
+  val member: Int,
+  val args: JsonObject,
+)
 
 /**
  * What the guest sends the host as its widget's property (the state's binding):
