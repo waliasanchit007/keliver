@@ -24,6 +24,8 @@
 # Gradle plugin portal (or a Gradle home holding them). Gradle runs without a
 # daemon. The scaffolder's store lookup is kept inside the run directory.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 SCAFFOLD="${KELIVER_PRODUCTION_HOST_SCAFFOLD:-$ROOT/scripts/keliver-new-production-host.sh}"
 . "$ROOT/scripts/keliver-test-isolation-guard.sh"
@@ -94,7 +96,7 @@ keliver_require_isolated_store "$DISP" "$APP" > /dev/null || { echo "isolation g
 printf '{ "floor": [' > "$DISP/broken.json"
 before="$(snapshot "$EX")"
 out="$( cd "$APP" && KELIVER_EMBED_FLOOR="$DISP/broken.json" "$SCAFFOLD" --embed --into "$EX" --bundle-server https://bundles.invalid 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "could not read the dependency floor" && [ "$before" = "$(snapshot "$EX")" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "could not read the dependency floor" && [ "$before" = "$(snapshot "$EX")" ] \
   && ok "a floor file it cannot read: refused, and the app is byte-identical" \
   || bad "a broken floor file: rc=$rc, changed=$([ "$before" = "$(snapshot "$EX")" ] && echo no || echo YES): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
 

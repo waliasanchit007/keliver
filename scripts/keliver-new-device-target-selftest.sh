@@ -11,6 +11,8 @@
 # of two filenames.
 #
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INIT="$ROOT/scripts/keliver-init"
 DEV="$ROOT/scripts/keliver-new-device-target.sh"
@@ -159,7 +161,7 @@ fi
 # An app with components but no readable guest protocol module is refused, nothing written.
 C2="$(KELIVER_VERSION=0.5.0 scaffold CompNoGuest)"; keliver_components_fixture "$C2"; before="$(fingerprint "$C2")"
 out="$( cd "$C2" && env -u KELIVER_VERSION "$DEV" 2>&1 )"; rc=$?
-[ "$rc" = 1 ] && printf '%s' "$out" | grep -q "no module of this app applies the guest protocol generator" && [ "$(fingerprint "$C2")" = "$before" ] \
+[ "$rc" = 1 ] && printf '%s' "$out" | grepq -q "no module of this app applies the guest protocol generator" && [ "$(fingerprint "$C2")" = "$before" ] \
   && ok "C8: an app with components and no guest protocol module is refused with the reason, app unchanged" || bad "C8: no guest protocol module (exit $rc): $(printf '%s' "$out" | tail -1)"
 # The 0.4 line ignores components (the legacy protocol), byte for byte as before.
 C4="$(KELIVER_VERSION=0.4.1 scaffold Comp04)"; keliver_components_fixture "$C4"; add_guest_protocol "$C4"
@@ -315,7 +317,7 @@ grep -q "id 'app.cash.zipline' version '1.22.0'" "$A/settings.gradle" && grep -q
 # the 0.5 line's toolchain (M1, review of #299); keliver-init refuses it the same way.
 F="$(KELIVER_VERSION=0.5.0 scaffold Past)"; set_app_version "$F" 1.0.0; before="$(fingerprint "$F")"
 out="$( cd "$F" && env -u KELIVER_VERSION "$DEV" 2>&1 )"; rc=$?
-[ "$rc" != 0 ] && printf '%s' "$out" | grep -q "knows Keliver lines up to 0.5; Keliver 1.0.0 needs a newer tools bundle" && [ "$(fingerprint "$F")" = "$before" ] \
+[ "$rc" != 0 ] && printf '%s' "$out" | grepq -q "knows Keliver lines up to 0.5; Keliver 1.0.0 needs a newer tools bundle" && [ "$(fingerprint "$F")" = "$before" ] \
   && ok "NF2: an app on 1.0.0 (past the newest line) is refused, byte-identical" || bad "NF2: an app on 1.0.0 (exit $rc): $(printf '%s' "$out" | tail -1)"
 for v in 0.5.0 0.5.0-SNAPSHOT 0.5.3; do
   P="$(KELIVER_VERSION=$v scaffold "Fork${v//[.-]/}")"
@@ -339,7 +341,7 @@ p=sys.argv[1]; s=open(p).read()
 s=re.sub(r"(\n(\s*)id .org\.jetbrains\.compose. version .[^\x27]+.)", "\\1\n\\2id \x27dev.keliver.zipline\x27 version \x271.28.0-keliver.1\x27", s, count=1)
 open(p,"w").write(s)' "$W1/settings.gradle"
 out="$( cd "$W1" && env -u KELIVER_VERSION "$DEV" 2>&1 )"
-printf '%s' "$out" | grep -q "pins dev.keliver.zipline at 1.28.0-keliver.1, and the libraries this adds build on 1.28.0-keliver.2" \
+printf '%s' "$out" | grepq -q "pins dev.keliver.zipline at 1.28.0-keliver.1, and the libraries this adds build on 1.28.0-keliver.2" \
   && grep -q "id 'dev.keliver.zipline' version '1.28.0-keliver.1'" "$W1/settings.gradle" \
   && ok "review-340: an existing plugin line on another version is warned about and left as it was" || bad "review-340: no warning for a stale plugin pin: $(printf '%s' "$out" | tail -2)"
 # An app already on the other line's Zipline is refused, byte-identical.
@@ -366,7 +368,7 @@ s=re.sub(r"\n(\s*)js \{ browser\(\) \}", "\n\\1js {\n\\1  browser()\n\\1  binari
 open(p,"w").write(s)' "$E5/build.gradle"
 ( cd "$E5" && env -u KELIVER_VERSION "$DEV" >/dev/null 2>&1 ); rc=$?
 [ "$rc" = 0 ] && [ "$(grep -c -- "-Xes-long-as-bigint')" "$E5/build.gradle")" = 1 ] \
-  && grep -A2 'binaries.executable()' "$E5/build.gradle" | grep -q -- '-Xes-long-as-bigint' \
+  && grep -A2 'binaries.executable()' "$E5/build.gradle" | grepq -q -- '-Xes-long-as-bigint' \
   && ok "NF2: an executable js block on 0.5.0 gets Long as BigInt once, under binaries.executable()" || bad "NF2: the executable js block on 0.5.0 (exit $rc)"
 # The class names in the signing block (app.cash.zipline.gradle....) are not a Zipline coordinate.
 S1="$(KELIVER_VERSION=0.5.0 scaffold Signed)"

@@ -17,6 +17,8 @@
 # with `rm -rf` on that argument, before the isolation guard ran.
 #
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PARENT="${1:?usage: $0 <parent-dir> <package.zip> [--serial S]}"
 ZIP="${2:?usage: $0 <parent-dir> <package.zip> [--serial S]}"
@@ -168,7 +170,7 @@ case "$G" in
   *"adopter guide"*) ok "get_guide returns the adopter guide ($(printf '%s' "$G" | wc -c | tr -d ' ') bytes)" ;;
   *) bad "get_guide did not return the adopter guide" ;;
 esac
-printf '%s' "$G" | grep -q "keliver-dev.sh" && bad "the guide names a Keliver-repo-only script" \
+printf '%s' "$G" | grepq -q "keliver-dev.sh" && bad "the guide names a Keliver-repo-only script" \
   || ok "the guide names no Keliver-repo-only commands"
 
 # --- guide: inspect ----------------------------------------------------------

@@ -5,6 +5,8 @@
 # app repo, WITHOUT cloning keliver. Consumed by the portal-tools release
 # workflow (attaches the zip to the GitHub release) and runnable locally.
 set -euo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 17 2>/dev/null || true)}"
@@ -29,7 +31,7 @@ MAVEN_VERSION="$(scaffold_default keliver-init)"
 # cannot be read or parsed, or names none, is refused. A fixed fallback coming
 # back would silently give such an app one line's toolchain.
 for s in keliver-new-production-host.sh keliver-new-ios-host.sh keliver-new-device-target.sh keliver-new-editor.sh; do
-  if [ -n "$(scaffold_default "$s")" ] || grep -qE "(v\.strip\(\) else|except Exception: print\()[ ]*'[0-9]" "$ROOT/scripts/$s"; then
+  if [ -n "$(scaffold_default "$s")" ] || grepq -qE "(v\.strip\(\) else|except Exception: print\()[ ]*'[0-9]" "$ROOT/scripts/$s"; then
     echo "build-portal-tools: scripts/$s falls back to a fixed keliver version for an app that names none; it must refuse instead" >&2
     exit 1
   fi
@@ -184,7 +186,7 @@ chmod +x "$STAGE/bin/keliver-portal" "$STAGE/bin/keliver-init" "$STAGE/bin/keliv
 # published anywhere, and nothing fetches it from a store or a release page.
 APK_SRC=portal-device-android/build/outputs/apk/debug/portal-device-android-debug.apk
 # Fail the build rather than ship a host carrying somebody's portal identity.
-if unzip -l "$APK_SRC" | grep -q 'assets/portal_ed25519.pub'; then
+if unzip -l "$APK_SRC" | grepq -q 'assets/portal_ed25519.pub'; then
   echo "REFUSING to package: $APK_SRC embeds assets/portal_ed25519.pub." >&2
   echo "The bundled host must be development-only and key-free (U22)." >&2
   exit 1

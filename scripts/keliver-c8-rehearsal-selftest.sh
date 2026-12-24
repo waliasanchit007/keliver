@@ -11,6 +11,8 @@
 #  - --check-deps on fixtures: all artifacts at the version pass; a keliver-material-* or an artifact at another
 #    version fails.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 C8="$ROOT/scripts/keliver-c8-rehearsal.sh"
 PARENT="${1:-${TMPDIR:-/tmp}}"
@@ -23,7 +25,7 @@ refused() { # label, expected message, args...: exit 2, the message, nothing cre
   local label="$1" msg="$2"; shift 2
   local out rc
   out="$(bash "$C8" "$@" 2>&1)"; rc=$?
-  if [ "$rc" = 2 ] && printf '%s' "$out" | grep -q -- "$msg"; then ok "refused: $label"; else bad "$label (exit $rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"; fi
+  if [ "$rc" = 2 ] && printf '%s' "$out" | grepq -q -- "$msg"; then ok "refused: $label"; else bad "$label (exit $rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"; fi
 }
 
 echo "=== arguments"
@@ -40,7 +42,7 @@ refused "a Maven directory under ~/.m2" "never ~/.m2" "$RUN/w6" --maven "$HOME/.
 refused "a non-fresh Maven directory without --reuse" "pass --reuse" "$RUN/w7" --maven "$RUN"
 refused "--candidate with --no-device" "requires both devices" "$RUN/w8" --candidate --no-device
 refused "--no-device before --candidate" "requires both devices" "$RUN/w9" --no-device --candidate
-usage="$(bash "$C8" 2>&1)"; printf '%s' "$usage" | grep -q -- '--candidate' && ok "the usage names --candidate" || bad "the usage does not name --candidate"
+usage="$(bash "$C8" 2>&1)"; printf '%s' "$usage" | grepq -q -- '--candidate' && ok "the usage names --candidate" || bad "the usage does not name --candidate"
 # The device policy, read from the script (a real run needs Gradle): a missing device fails, SKIP fails under --candidate.
 grep -q 'no emulator is up and no --avd was given' "$C8" && grep -q 'CANDIDATE" = 1 \]; then bad' "$C8" \
   && ok "a missing emulator is a failure and --candidate turns SKIP into a failure (policy present)" || bad "the device policy is missing from the script"
@@ -66,15 +68,15 @@ echo "=== --check-deps"
 V=0.5.0-local.abc123
 printf '+--- dev.keliver:keliver-compose-core-compose:%s\n+--- dev.keliver:keliver-compose-values:%s\n\\--- dev.keliver:keliver-treehouse-guest:%s\n' $V $V $V > "$RUN/d-good.txt"
 out="$(bash "$C8" --check-deps "$RUN/d-good.txt" $V 2>&1)"; rc=$?
-[ "$rc" = 0 ] && printf '%s' "$out" | grep -q "3 dev.keliver artifacts" && ok "every artifact at the version, none legacy: passes" || bad "the good report (exit $rc): $out"
+[ "$rc" = 0 ] && printf '%s' "$out" | grepq -q "3 dev.keliver artifacts" && ok "every artifact at the version, none legacy: passes" || bad "the good report (exit $rc): $out"
 printf '%s\n+--- dev.keliver:keliver-material-compose:%s\n' "$(cat "$RUN/d-good.txt")" $V > "$RUN/d-legacy.txt"
 out="$(bash "$C8" --check-deps "$RUN/d-legacy.txt" $V 2>&1)"; rc=$?
-[ "$rc" = 1 ] && printf '%s' "$out" | grep -q "keliver-material-compose" && ok "a keliver-material-* artifact fails, by name" || bad "legacy artifact (exit $rc): $out"
+[ "$rc" = 1 ] && printf '%s' "$out" | grepq -q "keliver-material-compose" && ok "a keliver-material-* artifact fails, by name" || bad "legacy artifact (exit $rc): $out"
 printf '%s\n+--- dev.keliver:keliver-layout-compose:%s\n' "$(cat "$RUN/d-good.txt")" $V > "$RUN/d-layout.txt"
 bash "$C8" --check-deps "$RUN/d-layout.txt" $V >/dev/null 2>&1 && bad "keliver-layout-* passed" || ok "a keliver-layout-* artifact fails"
 printf '%s\n+--- dev.keliver:keliver-compose-coil-compose:0.4.1\n' "$(cat "$RUN/d-good.txt")" > "$RUN/d-old.txt"
 out="$(bash "$C8" --check-deps "$RUN/d-old.txt" $V 2>&1)"; rc=$?
-[ "$rc" = 1 ] && printf '%s' "$out" | grep -q "not at $V" && ok "an artifact at another version fails" || bad "another version (exit $rc): $out"
+[ "$rc" = 1 ] && printf '%s' "$out" | grepq -q "not at $V" && ok "an artifact at another version fails" || bad "another version (exit $rc): $out"
 printf 'nothing here\n' > "$RUN/d-empty.txt"
 bash "$C8" --check-deps "$RUN/d-empty.txt" $V >/dev/null 2>&1 && bad "an empty report passed" || ok "a report naming no dev.keliver artifact fails"
 

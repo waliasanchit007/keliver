@@ -28,6 +28,8 @@
 # of the PUBLIC key.
 #
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 DISP_PARENT="${1:?usage: $0 <disposable-root>}"
 # /usr/libexec/java_home is macOS-only; on Linux (CI) JAVA_HOME is already set
@@ -797,7 +799,7 @@ if [ -z "$(c12_after_banner)" ]; then
   # false claim" — an assertion that passes hardest when the report has gone
   # missing entirely.
   bad "C12 there is no failure banner to scope the claim check to"
-elif c12_after_banner | grep -qi "unchanged\|was not modified\|nothing was changed"; then
+elif c12_after_banner | grepq -qi "unchanged\|was not modified\|nothing was changed"; then
   bad "C12 it claimed nothing changed while the state is partial"
   c12_after_banner | grep -in "unchanged\|was not modified\|nothing was changed" | sed 's/^/        /'
 else

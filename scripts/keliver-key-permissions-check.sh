@@ -29,6 +29,8 @@
 # by `cmp`; logs are searched for the private key with grep -F reading the
 # pattern from the file, and only the verdict is printed.
 set -uo pipefail
+# `| grepq`: `| grep` that reads all its input. `grep -q` stops at the first match, and under pipefail the writer's SIGPIPE then reads as no match.
+grepq() { local rc=0; grep "$@" || rc=$?; cat >/dev/null; return "$rc"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PARENT="${1:?usage: $0 <disposable-parent> [relay-bin] [adopt-script]}"
 RELAY="${2:-$ROOT/portal-relay/build/install/portal-relay/bin/portal-relay}"
@@ -335,7 +337,7 @@ leaks=0; keys_seen=0
 while IFS= read -r k; do
   [ -s "$k" ] || continue
   keys_seen=$((keys_seen+1))
-  if find "$DISP" -type f \( -name '*.log' -o -name '*.txt' \) -print0 | xargs -0 grep -lF -f "$k" 2>/dev/null | grep -q .; then
+  if find "$DISP" -type f \( -name '*.log' -o -name '*.txt' \) -print0 | xargs -0 grep -lF -f "$k" 2>/dev/null | grepq -q .; then
     leaks=$((leaks+1))
   fi
 done <<KEYS
