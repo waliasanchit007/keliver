@@ -414,7 +414,8 @@ internal object StaleModifierEvents {
  * Outside composition (a hand-written stub that has not moved to [rememberModifierEvents]) a remote
  * element's object is sent unbound, and an element that needs a host feature is sent as if the host had it.
  */
-public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = emptyList())
+public fun splitModifierEvents(modifier: Modifier): SplitModifier =
+  split(modifier, hasEvents = chainContents(modifier) and HOLDS_SHARED.inv() != 0, features = null, append = emptyList())
 
 /**
  * The generated stubs' split (MS4-44), in the stub's composition: as [splitModifierEvents], and also
@@ -426,8 +427,80 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   (`ChannelScope.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
  */
 @Composable
-public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier =
-  rememberResolvedModifierEvents(resolveSharedElements(modifier))
+public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
+  // EVERY widget with a modifier runs this, and most chains hold nothing for it: such a widget pays for this function's group,
+  // the generations, one walk and one state read, and leaves before anything that takes a group.
+  //
+  // U64 (6): the generations of this widget's event slots, kept while the widget is composed (only a chain with events has one).
+  // Taken by every stub, a chain with no events included: the removal of the last event element must reach it (one small
+  // object per widget that takes a modifier; its tables are allocated on the first claim).
+  val generations = remember { ChainGenerations() }
+  val held = chainContents(modifier)
+  // The one state read every stub makes: null until a screen asks for a channel.
+  val scope = ChannelHolder.published[currentComposer]
+  if (scope == null && held and NEEDS_COMPOSITION == 0 && !dev.keliver.compose.perframe.perFrameRefusalsPending()) {
+    return split(modifier, held != 0, features = null, append = emptyList(), generations = generations)
+  }
+  return rememberComposedModifierEvents(held, scope, generations, modifier)
+}
+
+// What a chain holds, one bit each: see chainContents.
+
+/** Lambdas or payload words that the split alone serves, with no composition. */
+private const val HOLDS_EVENTS = 1
+
+/** An element only a host with a feature renders ([ModifierNeedsFeature]). */
+private const val HOLDS_FEATURE = 1 shl 1
+
+/** A [ModifierRemoteElement]: its object is bound in the widget's composition. */
+private const val HOLDS_REMOTE = 1 shl 2
+
+/** A [ModifierWordsEventElement.scopedLambda]: it is given a scope of the widget's composition. */
+private const val HOLDS_SCOPED = 1 shl 3
+
+/** A [ModifierInteractionElement], whether or not anything reads its source now: a reader may come. */
+private const val HOLDS_INTERACTION = 1 shl 4
+
+/** A [ModifierGuestConnectionElement]: refused in the widget's composition. */
+private const val HOLDS_GUEST_CONNECTION = 1 shl 5
+
+/** A [ModifierSharedElement]: its distances are measured from the widget's place in the composition. */
+private const val HOLDS_SHARED = 1 shl 6
+
+/** What a widget cannot serve on the short path of [rememberModifierEvents]: all but [HOLDS_EVENTS]. */
+private const val NEEDS_COMPOSITION =
+  HOLDS_FEATURE or HOLDS_REMOTE or HOLDS_SCOPED or HOLDS_INTERACTION or HOLDS_GUEST_CONNECTION or HOLDS_SHARED
+
+/**
+ * What [modifier] holds for the split, in ONE walk: the `HOLDS_` bits, 0 for a chain of wire elements only. Decided by each
+ * element's TYPE (and what it was built with), never by state: this is not a snapshot read, so nothing would run the widget
+ * again when the answer changed. A new kind of guest-side element gets its case here.
+ */
+private fun chainContents(modifier: Modifier): Int {
+  var held = 0
+  modifier.forEach { e ->
+    held = held or when (e) {
+      is ModifierEventElement, is ModifierEventPairElement, is ModifierEventListElement, is ModifierRecordedElement -> HOLDS_EVENTS
+
+      is ModifierWordsEventElement -> HOLDS_EVENTS or featureBit(e) or (if (e.scopedLambda != null) HOLDS_SCOPED else 0)
+
+      is ModifierRemoteElement -> HOLDS_REMOTE or featureBit(e)
+
+      is ModifierInteractionElement -> HOLDS_INTERACTION
+
+      is ModifierGuestConnectionElement -> HOLDS_GUEST_CONNECTION
+
+      is ModifierSharedElement -> HOLDS_SHARED
+
+      is ModifierNeedsFeature -> HOLDS_EVENTS or featureBit(e)
+
+      else -> 0
+    }
+  }
+  return held
+}
+
+private fun featureBit(e: ModifierNeedsFeature): Int = if (e.feature != null) HOLDS_FEATURE else 0
 
 /**
  * A shared-element modifier before it reaches the protocol (MS4-48, design §42.2): it names the guest scopes it needs as OBJECTS
@@ -460,9 +533,6 @@ private const val SHARED_NOT_AN_ANCESTOR =
  */
 @Composable
 private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
-  var has = false
-  modifier.forEach { if (it is ModifierSharedElement) has = true }
-  if (!has) return modifier
   val layouts = dev.keliver.compose.animation.LocalSharedTransitionScopes.current
   val visibilities = dev.keliver.compose.animation.LocalVisibilityScopes.current
   val debug = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
@@ -484,29 +554,33 @@ private fun resolveSharedElements(modifier: Modifier = Modifier): Modifier {
   return out
 }
 
+/**
+ * [rememberModifierEvents] for a widget that needs the composition: its chain holds something of [NEEDS_COMPOSITION], or
+ * some screen has asked for a channel ([scope]). [held]: [chainContents] of [modifier].
+ */
 @Composable
-private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): SplitModifier {
+private fun rememberComposedModifierEvents(held: Int, scope: ChannelScope?, generations: ChainGenerations, modifier: Modifier = Modifier): SplitModifier {
+  // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier.
+  val channels = if (scope != null) rememberCarriedChannels(scope) else null
+  // The elements it leaves are wire elements, so [held] is right for what follows, but for HOLDS_SHARED.
+  val chain = if (held and HOLDS_SHARED != 0) resolveSharedElements(modifier) else modifier
   // MS4-51b: a per-frame modifier's refusal (`Modifier.offset { … }`, made outside a composable call) waits for this, the
   // widget stub it is passed to: a debug host throws it here, a release host reports it (verify review of #422).
   if (dev.keliver.compose.perframe.perFrameRefusalsPending()) {
     dev.keliver.compose.perframe.settlePerFrameRefusals(KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current)
   }
-  // U64 (6): the generations of this widget's event slots, kept while the widget is composed (only a chain with events has one).
-  // Taken by every stub, a chain with no events included: the removal of the last event element must reach it (one small
-  // object per widget that takes a modifier; its tables are allocated on the first claim).
-  val generations = remember { ChainGenerations() }
-  var needsFeature = false
+  val hasEvents = held and HOLDS_SHARED.inv() != 0
   // MS4-47 slice 3: a remote element that needs no feature (`anchoredDraggable`) still has its object bound here.
-  var hasRemote = false
+  val hasRemote = held and HOLDS_REMOTE != 0
   // Design §46: the chain's interaction elements (almost no chain has one, so the list is made only for those that do).
   var interactions: ArrayList<ModifierInteractionElement>? = null
-  modifier.forEach {
-    if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true
-    if (it is ModifierRemoteElement) hasRemote = true
-    if (it is ModifierInteractionElement) (interactions ?: ArrayList<ModifierInteractionElement>(1).also { l -> interactions = l }) += it
+  if (held and HOLDS_INTERACTION != 0) {
+    val found = ArrayList<ModifierInteractionElement>(1)
+    chain.forEach { if (it is ModifierInteractionElement) found += it }
+    interactions = found
   }
   var guestConnection: ModifierGuestConnectionElement? = null
-  modifier.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
+  if (held and HOLDS_GUEST_CONNECTION != 0) chain.forEach { if (it is ModifierGuestConnectionElement) guestConnection = it }
   guestConnection?.let { e ->
     // K13: debug builds fail where the connection is passed; release builds say so once (MS4-04's channel, as the
     // per-frame refusals) and go on without it.
@@ -515,30 +589,14 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
   }
   // MS4-47: the scope of the callbacks that launch the user's suspend lambdas (`draggable`); only while the chain has one,
   // so it is cancelled when the last such modifier leaves.
-  var hasScoped = false
-  modifier.forEach { if (it is ModifierWordsEventElement && it.scopedLambda != null) hasScoped = true }
-  val gestureScope = if (hasScoped) rememberCoroutineScope() else null
-  // The composition's channels (design §45.8): `LocalFocusManager` and the platform locals, one scope, one carrier. The one
-  // state read every stub makes: null until a screen asks for one. The scope is this composition's (its composer is the key).
-  val scope = ChannelHolder.published[currentComposer]
-  var manager: FocusManagerProxy? = null
+  val gestureScope = if (held and HOLDS_SCOPED != 0) rememberCoroutineScope() else null
+  val manager: FocusManagerProxy? = channels?.focus
   // The platform commands need no host feature (the extras level gates them).
-  var platform: PlatformCommandsProxy? = null
-  if (scope != null) {
-    scope.epoch // a carrier left, or a channel came or went
-    val claim = remember(scope) { ChannelScope.Claim(scope) }
-    if (scope.carrier == null) scope.carrier = claim
-    if (scope.carrier === claim) {
-      manager = scope.focus
-      platform = scope.platform
-      // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
-      SideEffect { scope.release() }
-    }
-  }
-  val plain = !needsFeature && !hasRemote && manager == null && platform == null
+  val platform: PlatformCommandsProxy? = channels?.platform
+  val plain = held and HOLDS_FEATURE == 0 && !hasRemote && manager == null && platform == null
   // A chain with no source leaves here, before the block below, which costs a slot-table group.
   if (plain && interactions == null) {
-    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations)
+    return split(chain, hasEvents, features = null, append = emptyList(), scope = gestureScope, generations = generations)
   }
   // Design §46b: each interaction element's slot. What a slot reported is released when the element leaves the chain (another
   // source, the widget gone) or nobody reads the source any more.
@@ -554,13 +612,13 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     }
   }
   if (plain) {
-    return split(modifier, features = null, append = emptyList(), scope = gestureScope, generations = generations, slots = slots)
+    return split(chain, hasEvents, features = null, append = emptyList(), scope = gestureScope, generations = generations, slots = slots)
   }
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   // The objects whose commands the focus feature carries (a host without it never acknowledges them).
   val focusRemotes = ArrayList<RemoteObject>()
-  modifier.forEach { e ->
+  chain.forEach { e ->
     if (e is ModifierRemoteElement) {
       remotes += e.remote
       if (e.feature != null) focusRemotes += e.remote
@@ -592,9 +650,9 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
     }
   }
   if (!focus) {
-    ReportMissingFeature(modifier)
-    if (manager != null && scope != null && !scope.missingFeatureSaid) {
-      scope.missingFeatureSaid = true
+    ReportMissingFeature(chain)
+    if (manager != null && !channels.missingFeatureSaid) {
+      channels.missingFeatureSaid = true
       println("keliver: `LocalFocusManager` needs the host feature ${KeliverHostFeatures.FOCUS_1}, which this host has not declared; its commands are not sent, so they have no effect.")
     }
     for (remote in focusRemotes) DropCommandsOnce(remote)
@@ -611,7 +669,21 @@ private fun rememberResolvedModifierEvents(modifier: Modifier = Modifier): Split
       ExtraPlatformCommandsImpl(commands = wire, onReport = handle)
     }, onFailed = platform.reports::say)
   }
-  return split(modifier, features, append, gestureScope, generations, slots)
+  return split(chain, hasEvents, features, append, gestureScope, generations, slots)
+}
+
+/**
+ * This composition's channels, when the widget that calls this is the one that carries them; else null.
+ */
+@Composable
+private fun rememberCarriedChannels(scope: ChannelScope): ChannelScope? {
+  scope.epoch // a carrier left, or a channel came or went
+  val claim = remember(scope) { ChannelScope.Claim(scope) }
+  if (scope.carrier == null) scope.carrier = claim
+  if (scope.carrier !== claim) return null
+  // A held command's screen may be gone by now (the wire's read of its gate recomposes this widget).
+  SideEffect { scope.release() }
+  return scope
 }
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
@@ -643,25 +715,10 @@ private fun DropCommandsOnce(remote: RemoteObject) {
  * The split itself. [features]: the host features the stub's host declares, or null to send every
  * element as if declared. [append]: an element for the end of the chain (the composition's FocusManager).
  */
-private fun chainHasEvents(modifier: Modifier, append: Boolean): Boolean {
-  var hasEvents = append
-  modifier.forEach {
-    if (it is ModifierEventElement ||
-      it is ModifierEventPairElement ||
-      it is ModifierEventListElement ||
-      it is ModifierInteractionElement ||
-      it is ModifierRecordedElement ||
-      it is ModifierNeedsFeature ||
-      it is ModifierGuestConnectionElement
-    ) {
-      hasEvents = true
-    }
-  }
-  return hasEvents
-}
-
 private fun split(
   modifier: Modifier,
+  /** Whether the chain holds an element the split replaces or leaves out ([chainContents], but for shared elements). */
+  hasEvents: Boolean,
   features: Set<String>?,
   append: List<ModifierRemoteElement>,
   scope: CoroutineScope? = null,
@@ -670,7 +727,7 @@ private fun split(
   // Design §46: the slot of each interaction element, in chain order; null outside composition.
   slots: List<InteractionSlot>? = null,
 ): SplitModifier {
-  if (!chainHasEvents(modifier, append.isNotEmpty())) {
+  if (!hasEvents && append.isEmpty()) {
     generations?.finish(0) // every slot it had is vacated: an event still in flight for one is dropped
     return SplitModifier(modifier, null)
   }
