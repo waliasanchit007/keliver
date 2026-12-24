@@ -90,9 +90,27 @@ internal interface WaitsForShownContent
 /**
  * One root's commands that wait for shown content, oldest first (main thread only). A command that comes while older ones are
  * still held runs after them: it may be another object's, on another widget, and run first it would lose to the older one.
+ * A command whose channel moves to another widget while it waits keeps its place: it is held again there under the same
+ * object id and sequence number.
  */
 private class HeldCommands {
-  val turns = mutableStateListOf<Any>()
+  class Turn(val arrival: Int)
+
+  val turns = mutableStateListOf<Turn>()
+  private val arrivals = HashMap<Pair<String, Int>, Int>()
+  private var next = 0
+
+  fun hold(id: String, seq: Int): Turn {
+    val turn = Turn(arrivals.getOrPut(id to seq) { next++ })
+    val later = turns.indexOfFirst { it.arrival > turn.arrival }
+    turns.add(if (later < 0) turns.size else later, turn)
+    return turn
+  }
+
+  fun leave(turn: Turn) {
+    turns.remove(turn)
+    if (turns.isEmpty()) arrivals.clear()
+  }
 }
 
 private object HeldCommandsKey
@@ -206,14 +224,13 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
       LaunchedEffect(Unit) {
         // Held, not dropped: a command the guest takes back while it waits is cancelled here with its slot.
         if (dispatcher is WaitsForShownContent && (!shown || held.turns.isNotEmpty())) {
-          val turn = Any()
-          held.turns.add(turn)
+          val turn = held.hold(wire.id, command.seq)
           try {
             snapshotFlow { shown }.first { it }
             withFrameNanos { } // the frame that showed the content is applied: its focus rules are gone
             snapshotFlow { held.turns.firstOrNull() === turn }.first { it }
           } finally {
-            held.turns.remove(turn) // nothing suspends between here and the call: the next one cannot get in first
+            held.leave(turn) // nothing suspends between here and the call: the next one cannot get in first
           }
         }
         if (!started.add(command.seq)) return@LaunchedEffect

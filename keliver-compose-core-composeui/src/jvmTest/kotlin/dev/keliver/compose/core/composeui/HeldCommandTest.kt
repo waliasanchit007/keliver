@@ -168,6 +168,29 @@ class HeldCommandTest {
     assertEquals(listOf("second" to setOf(1)), reports.map { it.first to it.second.done.keys })
   }
 
+  @Test fun aCommandWhoseChannelMovesWhileItWaitsKeepsItsPlace() = runComposeUiTest {
+    val older = wire("k4", PlatformRemoteMembers.ShowKeyboard)
+    val newer = wire("k5", PlatformRemoteMembers.ShowKeyboard)
+    var shown by mutableStateOf(false)
+    var newerCame by mutableStateOf(false)
+    var carrier by mutableStateOf("first")
+    setContent {
+      CompositionLocalProvider(LocalContentShown provides shown) {
+        val widget = carrier
+        key(widget) { RemoteHost(older, remember { platform("older, $widget") }, PlatformCommandsRemote) { } }
+        if (newerCame) RemoteHost(newer, remember { platform("newer") }, PlatformCommandsRemote) { }
+      }
+    }
+    waitForIdle()
+    newerCame = true
+    waitForIdle()
+    carrier = "second" // the older command's widget leaves, and another carries its channel
+    waitForIdle()
+    shown = true
+    waitForIdle()
+    assertEquals(listOf("keyboard of older, second", "keyboard of newer"), log)
+  }
+
   @Test fun aCommandWhoseScreenLeavesWhileItWaitsIsDropped() = runComposeUiTest {
     val wire = wire("k3", PlatformRemoteMembers.ShowKeyboard)
     var shown by mutableStateOf(false)

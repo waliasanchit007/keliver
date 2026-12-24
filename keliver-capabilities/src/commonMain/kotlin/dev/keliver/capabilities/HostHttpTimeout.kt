@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Gives each request made inside [block] [timeout] to get its whole answer, instead of [HOST_HTTP_DEFAULT_TIMEOUT_SECONDS]:
- * longer for a big upload or a slow server, shorter for a screen that will not wait. It is what Ktor calls
+ * longer for a big upload or download, shorter for a screen that will not wait. It is what Ktor calls
  * `timeout { requestTimeoutMillis = … }`, for `KeliverHttp` and for the `HostHttp` that `asHostHttp()` makes:
  *
  * ```
