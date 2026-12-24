@@ -20,6 +20,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.ScrollState as HostScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -167,6 +168,22 @@ class ScrollStateReportTest {
     settle(guest)
     assertSame(state, "at the end")
     assertEquals(false, state.canScrollForward)
+    guest.close()
+  }
+
+  @Test fun aScrollToInTheFirstFrameArrivesAndTheValueSaysSo() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      LaunchedEffect(Unit) { s.scrollTo(300) }
+      column(s)()
+    }
+    show(guest)
+    settle(guest)
+    assertEquals(300, real!!.value)
+    assertEquals(300, state.value)
     guest.close()
   }
 
