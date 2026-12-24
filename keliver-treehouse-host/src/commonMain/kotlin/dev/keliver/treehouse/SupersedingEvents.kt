@@ -39,6 +39,12 @@ internal class SupersedingEvents(
 ) {
   private val open = HashMap<Any, AtomicReference<UiEvent?>>()
 
+  /** How many slots are kept before the delivered ones are let go (a long scroll reports for an element per row, and no click). */
+  private var pruneAt = MIN_PRUNE
+
+  /** Tests: the slots kept. */
+  internal val kept: Int get() = open.size
+
   fun event(uiEvent: UiEvent) {
     val key = uiEvent.supersedeKey
     if (key == null) {
@@ -53,12 +59,22 @@ internal class SupersedingEvents(
       }
     }
     val slot = AtomicReference<UiEvent?>(uiEvent)
-    if (key != null) open[key] = slot
+    if (key != null) {
+      if (open.size >= pruneAt) {
+        open.values.removeAll { it.load() == null }
+        pruneAt = maxOf(MIN_PRUNE, open.size * 2)
+      }
+      open[key] = slot
+    }
     post { slot.exchange(null)?.let(send) }
   }
 
   /** Nothing already waiting is replaced any more (another event has been sent after it). */
   fun seal() {
     open.clear()
+  }
+
+  private companion object {
+    const val MIN_PRUNE = 64
   }
 }

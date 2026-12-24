@@ -60,7 +60,6 @@ internal val DragDeltas = EventReportMerge { older, newer ->
   if (older.size != 3 || newer.size != 3 || older[0] != DRAG_DELTA || newer[0] != DRAG_DELTA) return@EventReportMerge null
   val a = older.exact(1)
   val b = newer.exact(1)
-  if (a < 0f && b > 0f || a > 0f && b < 0f) return@EventReportMerge null
   IntArray(3).also {
     it[0] = DRAG_DELTA
     it.putExact(1, a + b)
@@ -80,7 +79,6 @@ internal val AnchoredSnapshots = EventReportMerge { older, newer ->
   val replaces = older.size == ANCHORED_WORDS &&
     newer.size == ANCHORED_WORDS &&
     older[ANCHORED_KIND] == newer[ANCHORED_KIND] &&
-    older[ANCHORED_SETTLED] == newer[ANCHORED_SETTLED] &&
     older[ANCHORED_FLAGS] and newer[ANCHORED_FLAGS].inv() == 0
   if (replaces) newer else null
 }

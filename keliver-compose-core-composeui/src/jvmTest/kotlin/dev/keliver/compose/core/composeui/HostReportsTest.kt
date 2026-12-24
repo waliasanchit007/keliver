@@ -19,10 +19,13 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -201,23 +204,20 @@ class HostReportsTest {
     val host = guestOnHost(tap) {
       GuestBox(GuestModifier.guestFillMaxWidth().guestHeight(50.guestDp).guestOnVisibilityChanged(minDurationMs = 0) { seen += it })
     }
-    val scroll = ScrollState(0)
-    setContent {
-      MaterialTheme {
-        Box(Modifier.size(200.dp)) {
-          Column(Modifier.verticalScroll(scroll)) {
-            Box(Modifier.size(200.dp, 400.dp))
-            host.root.Render(null)
-            Box(Modifier.size(200.dp, 400.dp))
-          }
-        }
-      }
+    var offset by mutableStateOf(5000)
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).offset(y = offset.dp)) { host.root.Render(null) } } }
+    fun settle() = repeat(3) {
+      waitForIdle()
+      host.pump()
     }
-    waitForIdle()
+    settle()
     seen.clear()
     tap.hold = true
-    scrollBy(scroll, 1, 300f)
-    scrollBy(scroll, 1, -300f)
+    for (y in listOf(0, 5000)) {
+      offset = y
+      settle()
+      waitForIdle()
+    }
     tap.release()
     assertEquals(listOf(true, false), seen)
     host.close()

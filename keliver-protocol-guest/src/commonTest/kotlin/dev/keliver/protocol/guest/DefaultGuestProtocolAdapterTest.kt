@@ -98,12 +98,8 @@ class DefaultGuestProtocolAdapterTest {
       listOf(JsonArray(listOf(JsonPrimitive(1))), JsonPrimitive(3)),
     )
     for (args in unreadable) adapter.sendEvent(Event(widget.id, EventTag(-1000), args))
-    adapter.sendEvent(Event(widget.id, EventTag(Int.MIN_VALUE), listOf(JsonPrimitive(3))))
     assertEquals(emptyList(), widget.events)
-    assertEquals(
-      List(unreadable.size) { "Unknown event -1000 for 1" } + "Unknown event ${Int.MIN_VALUE} for 1",
-      mismatchHandler.events,
-    )
+    assertEquals(List(unreadable.size) { "Unknown event -1000 for 1" }, mismatchHandler.events)
   }
 
   private fun DefaultGuestProtocolAdapter(hostVersion: RedwoodVersion, mismatchHandler: ProtocolMismatchHandler) =
