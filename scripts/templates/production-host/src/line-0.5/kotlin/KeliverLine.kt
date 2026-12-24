@@ -127,6 +127,16 @@ internal fun keliverLink(url: String): KeliverLink {
 /** Whether a link that [handlers] (the packages that would open it) resolve to would open this app itself. */
 internal fun keliverOpensThisApp(handlers: List<String?>, thisPackage: String): Boolean = thisPackage in handlers
 
+/** Android: how a link of a listed scheme is opened: as a VIEW link, in the browser, or not at all. */
+internal enum class KeliverView { Resolve, Browser, Refuse }
+
+/** A link that would open this app: an `https` or `http` one goes to the browser instead, any other is refused. */
+internal fun keliverView(scheme: String, handlers: List<String?>, thisPackage: String): KeliverView = when {
+  !keliverOpensThisApp(handlers, thisPackage) -> KeliverView.Resolve
+  scheme == "https" || scheme == "http" -> KeliverView.Browser
+  else -> KeliverView.Refuse
+}
+
 /**
  * The `LocalUriHandler` around the guest: a link that is not opened throws `IllegalArgumentException` (the screen's command is
  * acknowledged as failed, and Compose's own link taps ignore it). This takes the place of ExternalLinkPolicy's "nothing else opens
