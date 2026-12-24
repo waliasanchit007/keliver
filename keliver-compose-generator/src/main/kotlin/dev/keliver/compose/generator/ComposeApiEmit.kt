@@ -149,7 +149,7 @@ object ComposeApiEmit {
 
   /**
    * The dependency tag [schemaType] has in the root config [rootConfig] (`root.json`), or null when the root does not
-   * list it (the prototype `gatea`, which gets no constants).
+   * list it (such a group gets no constants).
    */
   fun tagIn(rootConfig: File, schemaType: String): Int? {
     val o = Json.parseToJsonElement(rootConfig.readText()).jsonObject

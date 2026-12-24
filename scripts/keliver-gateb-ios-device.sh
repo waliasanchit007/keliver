@@ -148,19 +148,19 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 # 1. Build.
-GRADLE_APP="$ROOT/keliver-compose-gatea-sample-ios/build/gateb-device/$TYPE/GateB.app"
+GRADLE_APP="$ROOT/keliver-compose-gateb-sample-ios/build/gateb-device/$TYPE/GateB.app"
 if [ "$SKIP_BUILD" = 0 ]; then
   say "building the guest bundle and the $TYPE iosArm64 app (Gradle; log in $OUT/logs/gradle.log)"
   ( cd "$ROOT" && ./gradlew --console=plain -Pkeliver.gatebIos -PgatebTarget=device -PgatebBuildType="$TYPE" \
       -DRELEASE_SIGNING_ENABLED=false -Pkotlin.native.disableCompilerDaemon=true -Pkotlin.native.jvmArgs=-Xmx6g \
-      :keliver-compose-gatea-sample-guest:compileProductionExecutableKotlinJsZipline \
-      :keliver-compose-gatea-sample-ios:assembleGateBApp ) > "$OUT/logs/gradle.log" 2>&1 \
+      :keliver-compose-gateb-sample-guest:compileProductionExecutableKotlinJsZipline \
+      :keliver-compose-gateb-sample-ios:assembleGateBApp ) > "$OUT/logs/gradle.log" 2>&1 \
     || { grep -E '^e: |What went wrong' -A4 "$OUT/logs/gradle.log" | head -30 >&2; fail "the build failed; see $OUT/logs/gradle.log"; }
 fi
 [ -x "$GRADLE_APP/GateB" ] || fail "no app at $GRADLE_APP"
 lipo -archs "$GRADLE_APP/GateB" 2>/dev/null | grep -qw arm64 || fail "$GRADLE_APP/GateB is not an arm64 binary"
-BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gatea-sample-guest/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
-[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gatea-sample-guest/build/zipline"
+BUNDLE="$(dirname "$(find "$ROOT/keliver-compose-gateb-sample-guest/build/zipline" -name manifest.zipline.json -path '*roduction*' | head -1)")"
+[ -f "$BUNDLE/manifest.zipline.json" ] || fail "no production manifest under keliver-compose-gateb-sample-guest/build/zipline"
 grep -q '"gateb-ed25519"' "$BUNDLE/manifest.zipline.json" || fail "the manifest is not signed with the scratch key"
 BUNDLE_BYTES="$(find "$BUNDLE" -name '*.zipline' -exec cat {} + | wc -c | tr -d ' ')"
 

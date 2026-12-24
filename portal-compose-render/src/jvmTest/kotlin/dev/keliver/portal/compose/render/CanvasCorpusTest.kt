@@ -26,6 +26,7 @@ import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownNestedPan
 import dev.keliver.compose.core.composeui.samples.guest.ExposedDropdownPanel
 import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel
 import dev.keliver.compose.core.composeui.samples.guest.FrameClockPanel
+import dev.keliver.compose.core.composeui.samples.guest.GradientBorders
 import dev.keliver.compose.core.composeui.samples.guest.InlineContentPanel
 import dev.keliver.compose.core.composeui.samples.guest.InsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.guest.ItemDetail
@@ -186,6 +187,7 @@ class CanvasCorpusTest {
     hand("NavigationPanel.kt", "NavigationPanel") { NavigationPanel() },
     hand("WideRailPanel.kt", "WideRailPanel") { WideRailPanel() },
     hand("CarouselPanel.kt", "CarouselPanel", mapOf("kind" to 0)) { CarouselPanel(0) },
+    hand("GradientBorders.kt", "GradientBorders") { GradientBorders() },
     hand("ContainersPanel.kt", "M3DrawerCommands") { M3DrawerCommands() },
     hand("ContainersPanel.kt", "M3SnackbarCommands") { M3SnackbarCommands() },
     hand("ContainersPanel.kt", "M3SnackbarDismissed") { M3SnackbarDismissed() },
@@ -413,6 +415,7 @@ class CanvasCorpusTest {
     // §46b: + the two `combinedClickable` samples, RawCode as the other click samples are (`{ }`, a `Role`).
     // #581: + 9 samples (zIndex, the four tab rows): 7 draw and equal (252 -> 259); the two scrollable rows that pass
     // `scrollState = rememberScrollState()` (S282, S296) are unreadable as horizontalScroll's state is (22 -> 24), 645 -> 654.
-    const val EXPECTED_TOTALS = "656 samples: {K11 event=1, RawCode=296, drawn and equal=259, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
+    // The prototype is gone: its `GradientBorders` sample moved to the product (RawCode).
+    const val EXPECTED_TOTALS = "657 samples: {K11 event=1, RawCode=297, drawn and equal=259, drawn, exempt or unequal=4, lazy grid, pager or carousel=24, needs its parent's scope=1, remote state=46, required argument missing=1, unreadable value=24}"
   }
 }
