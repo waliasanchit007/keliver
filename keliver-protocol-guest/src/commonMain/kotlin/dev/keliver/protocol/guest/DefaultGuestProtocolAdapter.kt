@@ -201,15 +201,22 @@ public class DefaultGuestProtocolAdapter(
   public fun takeChanges(): List<Change> {
     val result = changes.toList()
     this.changes.clear()
+    if (removed.isEmpty()) return result
 
-    for (id in removed) {
+    val gone = removed.map { id ->
       val widget = widgets.remove(id)
         ?: throw IllegalStateException("Removed widget not present in map: $id")
       widget.depthFirstWalk(childrenRemover)
+      widget
     }
     removed.clear()
 
-    return result
+    val late = result.indices.filter { index ->
+      val change = result[index]
+      (change is ChildrenChange.Remove || change is ChildrenChange.Move) && change.id != Id.Root && change.id.value !in widgets
+    }
+    val order = orderBeforeParentsAreRemoved(result.size, late, gone) { result[it].id.value }
+    return order?.map(result::get) ?: result
   }
 
   override fun emitChanges() {

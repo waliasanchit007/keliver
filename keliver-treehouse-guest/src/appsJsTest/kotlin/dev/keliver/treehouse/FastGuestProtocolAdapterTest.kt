@@ -26,6 +26,7 @@ import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
+import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.Event
 import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
@@ -139,6 +140,39 @@ class FastGuestProtocolAdapterTest {
       }
       assertThat(changes.filterIsInstance<ChildrenChange.Remove>().map { it.detach }).isEqualTo(listOf(moved == 0, moved == 1))
     }
+  }
+
+  /** The buttons leave a row, and a row in it, that were removed before: their changes go before that remove. */
+  @Test fun childrenLeaveARowThatIsRemovedAlready() {
+    val changes = assertChangesEqual { root, widgetSystem ->
+      val buttons = List(3) { widgetSystem.TestSchema.Button() }
+      val inner = widgetSystem.TestSchema.TestRow()
+      inner.children.insert(0, buttons[0])
+      inner.children.insert(1, buttons[1])
+      val outer = widgetSystem.TestSchema.TestRow()
+      outer.children.insert(0, inner)
+      outer.children.insert(1, buttons[2])
+      root.insert(0, outer)
+
+      root.remove(0, 1)
+      inner.children.move(0, 2, 1)
+      inner.children.remove(1, 1)
+      outer.children.remove(1, 1)
+      root.insert(0, buttons[0])
+      root.insert(1, buttons[2])
+    }
+    val row = ChildrenTag(1)
+    // The ids are in the order the widgets were made: three buttons, inner, outer.
+    assertThat(changes.filterIsInstance<ChildrenChange>().dropWhile { it !is ChildrenChange.Move }).isEqualTo(
+      listOf(
+        ChildrenChange.Move(Id(4), row, 0, 2, 1),
+        ChildrenChange.Remove(Id(4), row, 1, detach = true),
+        ChildrenChange.Remove(Id(5), row, 1, detach = true),
+        ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
+        ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(1), 0),
+        ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(3), 1),
+      ),
+    )
   }
 
   @Test fun consistentWithDefaultGuestProtocolAdapterForRandomMoves() {

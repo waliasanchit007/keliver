@@ -17,6 +17,7 @@ package dev.keliver.protocol.guest
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -416,32 +417,31 @@ class ProtocolTest {
   }
 
   /**
-   * Compose removes the outer row and then takes the player out of the inner one. The host has forgotten both by then, so the player's
-   * change goes first.
+   * When a keyed row goes and others stay, Compose removes the row and then takes the player out of it. The host has forgotten the row by
+   * then, so the player's change goes first.
    */
-  @Test fun contentMovesOutOfAWidgetInsideOneThatIsRemoved() = runTest {
+  @Test fun contentMovesOutOfAKeyedRowThatIsRemoved() = runTest {
     val (composition) = testProtocolComposition()
 
-    var open by mutableStateOf(true)
+    var rows by mutableStateOf(listOf(1, 2))
     composition.setContent {
       val player = remember { movableContentOf { Text("player") } }
-      if (open) {
-        Row { Row { player() } }
-      } else {
-        player()
+      for (row in rows) {
+        key(row) {
+          Row { Row { if (row == 1) player() } }
+        }
       }
+      if (1 !in rows) player()
     }
-    val created = composition.awaitSnapshot().filterIsInstance<Create>().associate { it.id to it.tag }
-    val player = created.entries.single { it.value == WidgetTag(1000002) }.key
+    val first = composition.awaitSnapshot()
+    val player = first.filterIsInstance<Create>().single { it.tag != WidgetTag(2000001) }.id
+    val parent = first.filterIsInstance<ChildrenChange.Add>().single { it.childId == player }.id
 
-    open = false
-    val changes = composition.awaitSnapshot().filterIsInstance<ChildrenChange>()
-    val inner = changes.first().id
-    assertThat(created[inner]).isEqualTo(WidgetTag(2000001))
-    assertThat(changes).containsExactly(
-      ChildrenChange.Remove(inner, ChildrenTag(1), 0, detach = true),
+    rows = listOf(2)
+    assertThat(composition.awaitSnapshot().filterIsInstance<ChildrenChange>()).containsExactly(
+      ChildrenChange.Remove(parent, ChildrenTag(1), 0, detach = true),
       ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
-      ChildrenChange.Add(Id.Root, ChildrenTag.Root, player, 0),
+      ChildrenChange.Add(Id.Root, ChildrenTag.Root, player, 1),
     )
   }
 
