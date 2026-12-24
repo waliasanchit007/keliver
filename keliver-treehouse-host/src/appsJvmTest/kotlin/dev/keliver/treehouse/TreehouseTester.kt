@@ -60,11 +60,24 @@ internal class TreehouseTester(
 
   private val returnedTreehouseDispatchers = mutableListOf<FakeDispatchers>()
 
+  /** Run before each download: a test holds a load here. */
+  var beforeDownload: suspend () -> Unit = {}
+
+  /** Run by the default spec's `create`, on the Zipline dispatcher. */
+  var onCreate: () -> Unit = {}
+
+  /** Run by the default spec's `bindServices`, once the Zipline exists. */
+  var onBind: suspend (Zipline) -> Unit = {}
+
+  /** What the apps wrote to the host's own log. */
+  val hostLog = mutableListOf<String>()
+
   private val httpClient = object : ZiplineHttpClient() {
     override suspend fun download(
       url: String,
       requestHeaders: List<Pair<String, String>>,
     ): ByteString {
+      beforeDownload()
       val regex = Regex("http://example[.]com(.*)")
       val match = regex.matchEntire(url) ?: throw IOException("unexpected URL: $url")
       val file = match.groupValues[1].toPath(normalize = true)
@@ -75,6 +88,10 @@ internal class TreehouseTester(
   }
 
   private val platform = object : TreehousePlatform {
+    override fun logDebug(line: String) {
+      hostLog += line
+    }
+
     override fun newCache(
       name: String,
       maxSizeInBytes: Long,
@@ -137,9 +154,11 @@ internal class TreehouseTester(
       zipline: Zipline,
     ) {
       zipline.bind<HostApi>("HostApi", hostApi)
+      onBind(zipline)
     }
 
     override fun create(zipline: Zipline): TestAppPresenter {
+      onCreate()
       return zipline.take("TestAppPresenter")
     }
   }

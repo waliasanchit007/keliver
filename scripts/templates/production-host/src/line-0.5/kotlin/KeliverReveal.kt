@@ -13,6 +13,7 @@ package @@PACKAGE@@
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -27,17 +28,34 @@ import dev.keliver.compose.core.composeui.ProvideRevealReports
  *
  * Read [line] for the one text line of everything counted (the device rows read it; an app may show it in a debug screen):
  * `reveal: live=2 (ms 38 52) declined[profile:noNavigation]=1 skipped[profile:notPrepared]=3 timeout=0 cancelTimeout=0`.
+ *
+ * It also counts what became of every entry the container keeps (NF5 B2, gate B-9), kind or none: `nav.parked` and `nav.disposed`
+ * (`detail` `removedShown`, `dropped` or `popped`; an entry of no kind is `-`), appended once one was reported:
+ * ` parked=3 disposed=2 removedShown=1 parked[item]=3 disposed[item:removedShown]=1 disposed[-:popped]=1`. `removedShown` is what the
+ * container saw (the wire carries no dispose reason, so it cannot say the park check failed): see `EntryLifeReports.kt` in
+ * keliver-compose-core-composeui. The exact `leaked` is the guest listener's.
+ *
+ * In a Debug build (where [PLATFORM_MEASURES_SHIFT] is true; not a benchmark build, whose frames the NF5 readings are taken from) the
+ * container also measures the layout shift of each reveal that went live (NF5 B2, I4b, gate B-8: the largest move, in dp, of a node of
+ * the shell between the reveal's frame and the data's), and the line carries ` shiftProbe=on` and, per live reveal, ` shift=2 (dp 0.0
+ * 0.5) maxdp=0.5`. Any other build measures nothing and the line has neither.
  */
 internal object KeliverRevealCounts {
   private val counts = LinkedHashMap<String, Int>()
   private val liveMillis = ArrayList<Long>()
+  private val shiftDp = ArrayList<Double>()
 
-  /** The `nav.` counts from the container: `nav.revealDeclined`, `nav.revealSkipped`, `nav.revealTimeout`, `nav.cancelTimeout`, `nav.revealLive`. */
+  /** The `nav.` counts from the container: `nav.revealDeclined`, `nav.revealSkipped`, `nav.revealTimeout`, `nav.cancelTimeout`, `nav.revealLive`, `nav.layoutShift`, `nav.parked`, `nav.disposed`. */
   fun record(name: String, kind: String, detail: String?) {
     if (name == "nav.revealLive") {
       detail?.toLongOrNull()?.let { if (liveMillis.size < MAX_TIMES) liveMillis += it }
     }
-    val key = if (detail == null || name == "nav.revealLive") "$name[$kind]" else "$name[$kind:$detail]"
+    if (name == "nav.layoutShift") {
+      detail?.toDoubleOrNull()?.let { if (shiftDp.size < MAX_TIMES) shiftDp += it }
+    }
+    // An entry of no kind (a screen that declares none) is counted under "-".
+    val shownKind = kind.ifEmpty { "-" }
+    val key = if (detail == null || name == "nav.revealLive" || name == "nav.layoutShift") "$name[$shownKind]" else "$name[$shownKind:$detail]"
     counts[key] = (counts[key] ?: 0) + 1
     // The mark's text is built only where marks exist (a debug or benchmark build; null here in a release build).
     mark?.invoke(name, kind, detail)
@@ -66,10 +84,34 @@ internal object KeliverRevealCounts {
     append(')')
     append(" timeout=").append(count("nav.revealTimeout"))
     append(" cancelTimeout=").append(count("nav.cancelTimeout"))
+    // The host measures the shell's moves (a Debug build): a live reveal with no `shift=` below is then a fault, not "not measured".
+    if (PLATFORM_MEASURES_SHIFT) append(" shiftProbe=on")
+    // NF5 B2 (I4b, B-8): the layout shift of each reveal that went live, in dp, where the host measures (a Debug or benchmark build).
+    if (shiftDp.isNotEmpty()) {
+      append(" shift=").append(shiftDp.size).append(" (dp")
+      for (d in shiftDp) append(' ').append(d)
+      append(") maxdp=").append(shiftDp.max())
+    }
+    // NF5 B2 (B-9): what became of the entries the container keeps, over every kind and the screens of none. Only once one was
+    // reported, so a host that never navigates writes the line it always did.
+    val parked = count("nav.parked")
+    val disposed = count("nav.disposed")
+    if (parked + disposed > 0) {
+      // `removedShown`: what the host SAW (a kind's entry removed while shown). Not "leaked": the wire has no dispose reason, and a
+      // replaceAll reads the same. B-9 reads the guest listener's exact `leaked` (n_leaked), never this.
+      append(" parked=").append(parked).append(" disposed=").append(disposed).append(" removedShown=").append(countDetail("nav.disposed", "removedShown"))
+    }
     for ((key, n) in counts) {
       if (key.startsWith("nav.revealDeclined") || key.startsWith("nav.revealSkipped")) append(' ').append(key.removePrefix("nav.reveal").replaceFirstChar { it.lowercase() }).append('=').append(n)
     }
+    for ((key, n) in counts) {
+      if (key.startsWith("nav.parked") || key.startsWith("nav.disposed")) append(' ').append(key.removePrefix("nav.")).append('=').append(n)
+    }
   }
+
+  /** How often [name] was reported with [detail], over every kind. */
+  fun countDetail(name: String, detail: String): Int =
+    counts.entries.filter { it.key.startsWith("$name[") && it.key.endsWith(":$detail]") }.sumOf { it.value }
 
   /**
    * Writes [line] through [write] when something was reported and it differs from what was written last: the app's going to the
@@ -91,6 +133,7 @@ internal object KeliverRevealCounts {
   fun reset() {
     counts.clear()
     liveMillis.clear()
+    shiftDp.clear()
     lastLogged = null
   }
 
@@ -114,6 +157,9 @@ internal fun KeliverRevealHost(backEnabled: Boolean, content: @Composable () -> 
   // The counts leave the process in ONE line, when the app goes to the background (and only if a reveal was ever reported): a
   // device row reads it from the log; a release build logs nothing else of the reveal.
   val lifecycle = LocalLifecycleOwner.current.lifecycle
+  // A host that measures says so once, as a mark, so that a kit reading the marks alone (no summary line) can tell "measured and
+  // nothing reported" from "not measured" (NF5-K8).
+  if (PLATFORM_MEASURES_SHIFT) remember { KeliverRevealCounts.mark?.invoke("nav.shiftProbe", "", "on") }
   DisposableEffect(lifecycle) {
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_STOP) KeliverRevealCounts.logSummary("ON_STOP", ::platformRevealLog)
@@ -127,6 +173,9 @@ internal fun KeliverRevealHost(backEnabled: Boolean, content: @Composable () -> 
   ProvideRevealReports(
     onReport = KeliverRevealCounts::record,
     afterBindDraw = { platformScreenChanged() },
+    // I4b (B-8): a node-by-node check of the shell's moves puts a callback on every widget, so only in a Debug build (not benchmark:
+    // the NF5 frame and Perfetto readings are taken on benchmark builds, and the probe would be in them).
+    measureLayoutShift = PLATFORM_MEASURES_SHIFT,
   ) {
     PlatformRevealBack(backEnabled, content)
   }
