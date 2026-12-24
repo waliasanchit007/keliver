@@ -398,6 +398,44 @@ class MigratorTest {
     assertTrue(out.source.contains("import dev.keliver.compose.material3.Text"), out.source)
   }
 
+  /** A plain Compose screen is not this tool's input: it says so, and says what to change, instead of "all is well". */
+  @Test fun aComposeScreenIsReportedNotPassed() {
+    val source =
+      """
+      import androidx.compose.foundation.layout.Column
+      import androidx.compose.material3.Text
+      import androidx.compose.runtime.Composable
+      import androidx.compose.ui.Modifier
+
+      @Composable
+      fun Screen() {
+        Column { Text("a") }
+      }
+      """
+    val out = run(source)
+    val problem = out.reported.single()
+    assertEquals(1, problem.line)
+    assertTrue("3 Compose imports" in problem.message, problem.toString())
+    assertTrue("dev.keliver.compose." in problem.message && "androidx.compose.runtime" in problem.message, problem.toString())
+    assertTrue("MOVING_A_COMPOSE_SCREEN.md" in problem.message, problem.toString())
+    assertEquals(source.trimIndent() + "\n", out.source)
+  }
+
+  /** `androidx.compose.runtime` is what a generated screen imports: nothing to say. */
+  @Test fun theComposeRuntimeImportsAreNotReported() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import androidx.compose.runtime.remember
+
+      @Composable
+      fun Screen() {
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+  }
+
   @Test fun aPositionalTextIsNamedByTheLegacyOrder() {
     val out = run(
       """

@@ -32,6 +32,7 @@ usage: keliver-migrate [--write] [--accept-rawcode] [--recipes-package <pkg>] <s
   its name and its import becomes dev.keliver.<pkg>.<Recipe>, the app group's guest stub.
   Exit status: 0 = everything converted, 2 = some calls were REPORTED and left as written (convert them by hand),
   1 = usage or I/O error. The tool never guesses: a call it cannot convert exactly is left as it was and reported.
+  A Jetpack Compose file is not converted: it is reported (exit 2), see docs/MOVING_A_COMPOSE_SCREEN.md.
   --list-members prints the members of the three legacy schemas, read from the checkout's schema sources."""
 
 fun main(args: Array<String>) {

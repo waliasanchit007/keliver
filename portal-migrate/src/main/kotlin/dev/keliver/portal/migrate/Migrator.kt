@@ -103,6 +103,22 @@ class Migrator(
       }
       offset += text.length + 1
     }
+    // A Compose screen is not this tool's input: saying nothing would read as "all is well" for a file that
+    // does not compile in a guest.
+    val compose = file.importDirectives.filter { import ->
+      val fq = import.importedFqName?.asString().orEmpty()
+      fq.startsWith("androidx.compose.") && !fq.startsWith("androidx.compose.runtime.")
+    }
+    if (compose.isNotEmpty()) {
+      val count = if (compose.size == 1) "1 Compose import" else "${compose.size} Compose imports"
+      out += Finding(
+        lineOf(compose.first().textRange.startOffset),
+        "Compose imports",
+        false,
+        "$count: this tool converts only legacy keliver screens. For a Compose screen change androidx.compose. to " +
+          "dev.keliver.compose. in these imports (androidx.compose.runtime.* stays); see docs/MOVING_A_COMPOSE_SCREEN.md",
+      )
+    }
     return out
   }
 }
