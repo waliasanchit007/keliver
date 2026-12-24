@@ -168,6 +168,7 @@ internal const val SETTLE_MILLIS = 300L
  */
 @Composable
 @RedwoodCodegenApi
+@OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class) // LocalContentShown: is a cached frame still over this content?
 public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
   val currentReport by rememberUpdatedState(report)
   SideEffect { remoteStateProbe?.invoke(wire.id, state) }

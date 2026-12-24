@@ -19,6 +19,7 @@
   dev.keliver.compose.wire.KeliverGeneratedApi::class,
   dev.keliver.treehouse.KeliverFrameFoldApi::class,
   dev.keliver.RedwoodCodegenApi::class,
+  dev.keliver.widget.KeliverFrameWidgetApi::class,
 )
 
 package dev.keliver.compose.core.composeui
