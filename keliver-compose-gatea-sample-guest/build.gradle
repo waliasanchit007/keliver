@@ -9,7 +9,14 @@ apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'app.cash.zipline'
 
-def samples = rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest')
+// The guest copies of the three samples from the core group (MS4-40 S3): copied, not a srcDir, because the core
+// module's sample directory holds more than these three (their panels need more groups).
+def samples = tasks.register('copyGuestSamples', Sync) {
+  from(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/guest')) {
+    include 'SampleCard.kt', 'SampleOrders.kt', 'ItemDetail.kt'
+  }
+  into(layout.buildDirectory.dir('samples/guest/kotlin'))
+}
 
 kotlin {
   iosSimulatorArm64() // the host takes the GateBSamples interface
@@ -31,8 +38,10 @@ kotlin {
       kotlin.srcDir(samples)
       dependencies {
         api projects.keliverTreehouseGuest
-        implementation projects.keliverComposeGateaCompose
-        implementation projects.keliverComposeGateaProtocolGuest
+        implementation projects.keliverComposeCoreCompose
+        implementation projects.keliverComposeIconsCoreCompose
+        implementation projects.keliverComposeIconsExtendedCompose // Receipt, ChevronRight
+        implementation projects.keliverComposeRootProtocolGuest
         implementation libs.jetbrains.compose.runtime
       }
     }

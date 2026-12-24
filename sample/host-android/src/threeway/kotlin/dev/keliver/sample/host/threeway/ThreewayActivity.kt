@@ -61,10 +61,8 @@ import app.cash.zipline.EngineApi
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.ZiplineHttpClient
-import coil3.ImageLoader
-import dev.keliver.compose.gatea.composeui.LocalHostBackDispatcher
-import dev.keliver.compose.gatea.composeui.LocalRetainedReveal
-import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
+import dev.keliver.compose.core.composeui.LocalHostBackDispatcher
+import dev.keliver.compose.core.composeui.LocalRevealBackDispatcher
 import dev.keliver.compose.core.composeui.LocalRevealReports
 import dev.keliver.compose.core.composeui.LocalWidgetDecorator
 import dev.keliver.compose.core.composeui.WidgetDecorator
@@ -72,7 +70,6 @@ import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetSystem
 import dev.keliver.sample.threeway.ThreewayAppService
 import dev.keliver.sample.threeway.ThreewayGuestStats
 import dev.keliver.sample.threeway.data.Item
@@ -146,9 +143,6 @@ class ThreewayActivity : ComponentActivity() {
   /** The guest form's app (for reading QuickJS's memory on its thread); null in the other forms. */
   private var guestApp: TreehouseApp<ThreewayAppService>? = null
 
-  /** NF5 R1 (`r1prep`): the host's reveal policy for the guest's retained container; null otherwise. */
-  private var r1Reveal: R1Reveal? = null
-
   /**
    * `x=trace`: the driver's own trace sections, so a Perfetto trace names its steps: `bench:down
    * <step> <i>` and `bench:up <step> <i>` around each synthetic DOWN and UP (the UP's start is the
@@ -156,7 +150,7 @@ class ThreewayActivity : ComponentActivity() {
    */
   private val traceMarks: Boolean get() = "trace" in experimentSet
 
-  /** NF5 R1 `noripple`: the form's content gets no press indication (R1Reveal.kt's NoIndication). */
+  /** NF5 R1 `noripple`: the form's content gets no press indication (NoIndication.kt). */
   private val noRipple: Boolean get() = "noripple" in experimentSet
 
   /** NF5 B5 `x=core`: the guest form on the production groups (the core guest's bundle, the root's protocol, core's renderers). */
@@ -245,13 +239,6 @@ class ThreewayActivity : ComponentActivity() {
     }
     // The fixture API served by this app instead of the Mac (LocalFixture), before any form starts.
     if (intent.getBooleanExtra("localApi", false)) LocalFixture.start()
-    // NF5 R1 (`r1prep`, guest only): the reveal policy, and every window draw's start for its marks.
-    if (form == "guest") {
-      R1Reveal.forExperiments(experimentSet)?.let { reveal ->
-        r1Reveal = reveal
-        window.decorView.viewTreeObserver.addOnDrawListener { reveal.onWindowDraw(System.currentTimeMillis()) }
-      }
-    }
     // NF5 A6's A-7: the configuration the NEXT process applies (`--es a6cfg`; `-` clears it).
     A6Config.remember(this, intent.getStringExtra("a6cfg"))
     // On every arm's cold line (analyse.sh drops a measured launch outside A-7 that carries one).
@@ -402,14 +389,8 @@ class ThreewayActivity : ComponentActivity() {
     setContent {
       MaterialTheme {
         Surface(Modifier.fillMaxSize().scrollProbe()) {
-          // NF5 B5 `x=core`: the production host's widget system (the generated root's, core's renderers).
-          val widgetSystem = remember {
-            if (core) {
-              keliverComposeWidgetSystem()
-            } else {
-              keliverComposeGateAWidgetSystem(ComposeUiKeliverMaterialWidgetSystem(ImageLoader.Builder(applicationContext).build()))
-            }
-          }
+          // The production host's widget system (the generated root's, core's renderers), for both bundles (MS4-40 S3).
+          val widgetSystem = remember { keliverComposeWidgetSystem() }
           val contentSource = remember {
             object : TreehouseContentSource<ThreewayAppService> {
               override fun get(app: ThreewayAppService) = app.launch()
@@ -417,8 +398,11 @@ class ThreewayActivity : ComponentActivity() {
           }
           // NF1 `retainhost`: the guest's retained container goes back on the host, through the
           // activity's dispatcher (where the guest's BackHandlers are too). Unused by other forms.
+          // NF5 B5 `x=core` goes back as the production host does (the 0.5 template's KeliverPlatformReveal.kt, MS4-40):
+          // LocalHostBackDispatcher stays null, so every back (`ret`, `sysback`) goes to the guest, and only the reveal gets the
+          // activity's dispatcher, in its own local. Giving `core` the NF1 local would take the host's retained back instead, which
+          // no scaffolded app does, and B-4's figures would then be of another path.
           val hostBack = remember { AndroidHostBackDispatcher(onBackPressedDispatcher) }
-          // NF5 R1 `r1prep`: the reveal policy (R1Reveal); null, the container's default, otherwise.
           // `noripple`: no press indication over the guest's content (NoIndication).
           // NF5 B5 `x=idle`: this host feeds the guest's idle gate as the production host does (KeliverLine.kt's KeliverHostSignals):
           // the app in front or not; the touch is observed by TreehouseContent itself. Its feature is declared in ThreewayPrestart.
@@ -432,13 +416,13 @@ class ThreewayActivity : ComponentActivity() {
             }
           }
           CompositionLocalProvider(
-            LocalHostBackDispatcher provides hostBack,
+            LocalHostBackDispatcher provides if (core) null else hostBack,
+            LocalRevealBackDispatcher provides if (core) hostBack else null,
             // NF5 B5: the container's reveal reports (live, declined, skipped, timeouts) are tallied per open (RevealTally).
             LocalRevealReports provides if (core) tally::record else null,
             // NF5 B5: the destination's first draw (README section 4): the core guest tags its detail's root, this decorator turns the
             // tag into a probe that runs in the layout and the draw of a SHOWN entry (a hidden one is neither laid out nor drawn).
             LocalWidgetDecorator provides if (core) destinationDecorator else null,
-            LocalRetainedReveal provides r1Reveal,
             LocalIndication provides if (noRipple) NoIndication else LocalIndication.current,
           ) {
             val cached = a6
@@ -603,8 +587,6 @@ class ThreewayActivity : ComponentActivity() {
           log("""{"form":"$form","bench":"$bench","i":$i,"timeout":true}""")
           main.postDelayed({ next() }, pause)
         }
-        // NF5 R1: the reveal's marks belong to the step whose tap follows (any earlier ones are dropped).
-        r1Reveal?.takeMarks()
         val label = "$bench $i"
         // The time the UP was dispatched (epoch ms); an aimed tap sets it when the finger lifts, which is before any content arrives.
         var tapAt = 0L
@@ -613,8 +595,8 @@ class ThreewayActivity : ComponentActivity() {
         // back's "first draw" is any draw of the window, README section 4).
         fun pressExtra(): Map<String, Long> =
           if (press != null && firstDrawAfterPress > 0 && !b5Probes) mapOf("firstDraw" to firstDrawAfterPress - tapAt) else tapProbeValues(tapAt, bench, i)
-        // The step's marks: the recorder's for its navigation, and the host reveal's (NF5 R1), if any.
-        fun stepMarks(seq: Int): Map<String, Long> = recorder.take(seq) + r1Reveal?.takeMarks().orEmpty()
+        // The step's marks: the recorder's for its navigation.
+        fun stepMarks(seq: Int): Map<String, Long> = recorder.take(seq)
         waiter = { screen, seq ->
           if (accept(screen, seq) && (screen == "data" || seq > lastNav)) {
             waiter = null

@@ -30,6 +30,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.items
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.nav.ExperimentalKeliverNavApi
 import dev.keliver.nav.KeliverNavController
@@ -354,6 +356,31 @@ class KindEntryEpochTest {
       assertEquals(4, entry.contentEpoch)
       assertEquals(listOf("load 7", "load 8"), r.effects, "the shell's own effect never ran")
       assertEquals(1, r.host.entryClocks.size, "no other entry was composed")
+    } finally {
+      r.host.close()
+    }
+  }
+
+  @Test
+  fun aGuestLazyListInAHeldEntryComposesItsFirstWindowWithoutAnEffect() = runComposeUiTest {
+    // Ported from the B1 spike's `aGuestLazyListInAHeldEntryNeedsNoEffect`. A prepared entry's effects are held until the bind,
+    // and the guest's LazyColumn sizes its window from the host's viewport report (an event that writes state): its first
+    // window needs no effect, so the rows reach the host while the entry is only prepared.
+    val r = RevealRig(
+      marked = false,
+      detail = { _, route ->
+        LazyColumn {
+          items((0 until 100).toList()) { GuestText("row $it of ${route?.id}") }
+        }
+      },
+    )
+    try {
+      r.start(this)
+      assertTrue("row 0 of null" in r.wireText(), "the prepared entry's first window reached the host")
+      assertNoNode("row 0 of null")
+      r.nav.navigate(RevealRoute.Detail(7))
+      r.sync(this)
+      assertDrawn("row 0 of 7")
     } finally {
       r.host.close()
     }

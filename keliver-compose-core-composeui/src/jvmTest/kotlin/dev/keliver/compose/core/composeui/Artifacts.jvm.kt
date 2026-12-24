@@ -42,3 +42,6 @@ internal actual fun writePng(path: String, width: Int, height: Int, pixels: IntA
   ImageIO.write(image, "png", out)
   writeArtifact(path, out.toByteArray())
 }
+
+/** "jvm", for HindiCorpusTest's artifact name. */
+internal actual fun platformName(): String = "jvm"

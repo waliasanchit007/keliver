@@ -42,6 +42,8 @@ internal class KindRig(
   paneTitle: (() -> String)? = null,
   /** What the host is given as its frame: a test's own to watch what keliver-nav asks of it. */
   frame: KeliverNavKindFrame = KFrame,
+  /** What the app composes around the host: a test's composition locals. */
+  around: @Composable (@Composable () -> Unit) -> Unit = { it() },
   content: @Composable (KRoute.Profile?) -> Unit,
 ) {
   val probe = Probe()
@@ -83,10 +85,12 @@ internal class KindRig(
           }
         }
         if (hostShown) {
-          if (declareKinds) {
-            KeliverNavHost(nav, KeliverNavRetention(frame, retentionDepth), { KeliverNavEntryRetention.Retain }, kinds, screen)
-          } else {
-            KeliverNavHost(nav, KeliverNavRetention(frame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
+          around {
+            if (declareKinds) {
+              KeliverNavHost(nav, KeliverNavRetention(frame, retentionDepth), { KeliverNavEntryRetention.Retain }, kinds, screen)
+            } else {
+              KeliverNavHost(nav, KeliverNavRetention(frame, retentionDepth), { KeliverNavEntryRetention.Retain }, screen)
+            }
           }
         }
         if (prepareComposed) KeliverNavPrepare(nav, kind)

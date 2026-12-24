@@ -16,7 +16,13 @@
 package dev.keliver.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,6 +33,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+
+private val LocalDynamic = compositionLocalOf { "none" }
+private val LocalStatic = staticCompositionLocalOf { "none" }
 
 /**
  * The life of a prepared simple kind's entry on the real controller and host (NF5 B2 S1, docs/nf5-b2/DESIGN.md 2.3, 3.2):
@@ -49,6 +58,49 @@ class KindEntryLifecycleTest {
       },
     )
     return rig
+  }
+
+  @Test
+  fun aCompositionLocalThatChangesReachesAPreparedEntry() = runTest {
+    // Ported from the B1 spike's `compositionLocalsReachTheSubCompositionAndFollowTheMain`: the entry's own composition reads
+    // the main composition's locals, and follows a change of them while it is still only prepared. A static local too: its
+    // change reaches the entry only if the entry's copy of the locals is taken again.
+    var value by mutableStateOf("1")
+    val r = KindRig(
+      this,
+      around = { content -> CompositionLocalProvider(LocalDynamic provides value, LocalStatic provides value, content = content) },
+    ) { _ -> Leaf("profile:${LocalDynamic.current}:${LocalStatic.current}") }
+    try {
+      r.prepare()
+      assertTrue("profile:1:1" in r.dump, r.dump)
+      value = "2"
+      r.h.settle()
+      assertTrue("profile:2:2" in r.dump, r.dump)
+    } finally {
+      r.close()
+    }
+  }
+
+  @Test
+  fun aPreparedEntryRecomposesOnlyWhenItReadsWhatChanged() = runTest {
+    // The controller's debug counter for a prepared entry that pays for changes it does not show (the spike's
+    // `preparedEntriesRecomposeOnlyWhenTheyReadWhatChanges`).
+    for (reads in listOf(false, true)) {
+      var ticker by mutableStateOf(0)
+      val r = KindRig(this) { _ -> Leaf(if (reads) "profile:$ticker" else "profile") }
+      try {
+        r.prepare()
+        r.h.settle()
+        val before = r.nav.kindController.preparedRecompositions()
+        repeat(3) {
+          ticker++
+          r.h.settle()
+        }
+        assertEquals(if (reads) 3L else 0L, r.nav.kindController.preparedRecompositions() - before, "reads=$reads")
+      } finally {
+        r.close()
+      }
+    }
   }
 
   @Test

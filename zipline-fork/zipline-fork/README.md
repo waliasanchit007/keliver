@@ -234,7 +234,7 @@ build when `zipline-iosx64` resolves with the fork in use:
 
 ```
 ./gradlew -I zipline-fork/zipline-fork/use-fork.init.gradle \
-  -PziplineForkRepo=<repo> --no-daemon :keliver-compose-gatea-profile:profileQuickJs [-PprofileBigInt]
+  -PziplineForkRepo=<repo> --no-daemon :keliver-compose-bench:profileQuickJs [-PprofileBigInt]
 ```
 
 Source maps stay on, as Keliver builds (step 1 had to turn them off until `zipline-bytecode` was
@@ -244,8 +244,8 @@ baseline to measure the fork against. `-PziplineForkLongAsBigInt` links every Ko
 target name; not wasm, not tests); it needs the fork, names the links it changed, and warns when
 the build runs none. Add `-PziplineBytecodeCorpus=<dir of .js and .js.map>` to
 `apply.sh test <work> :zipline-bytecode:test` to run `RealBundleTest` on a real bundle, e.g.
-`keliver-compose-gatea-profile/build/compileSync/js/main/productionExecutable/kotlin` after
-`:keliver-compose-gatea-profile:compileProductionExecutableKotlinJs -Pkeliver.guestProfile`.
+`keliver-compose-bench/build/compileSync/js/main/productionExecutable/kotlin` after
+`:keliver-compose-bench:compileProductionExecutableKotlinJs -Pkeliver.guestProfile`.
 
 ## Publishing the fork (step 4)
 
