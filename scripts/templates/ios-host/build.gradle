@@ -135,9 +135,24 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
     }
   }
 }
+// Every release framework says which bundles it runs: a minimum of 0 is never silent, nor what one too
+// high does. (A misspelled MIN_SEQUENCE does not compile, and checkHostConfig refuses its line.)
+def sayMinSequence = tasks.register('sayMinSequence') {
+  dependsOn(checkHostConfig)
+  doLast {
+    def m = (hostConfig.text =~ /const val MIN_SEQUENCE: Long = ([0-9]{1,18})/)
+    def lowest = m.find() ? m.group(1).toLong() : 0L
+    logger.lifecycle("keliver: this build runs bundles from sequence $lowest" +
+      (lowest ? "; a new install shows no bundle until one at $lowest or above is published (bundles/index.json names the newest)" : ''))
+    if (!lowest) {
+      logger.warn('keliver: warning: MIN_SEQUENCE is 0 (HostConfig.kt), so a new install runs any bundle your key ever signed, ' +
+        'one with a bug you have fixed since among them. For a store release, set it to the newest sequence you have published to every host (bundles/index.json).')
+    }
+  }
+}
 tasks.configureEach { t ->
   if (t.name.startsWith('compileKotlinIos')) t.dependsOn(checkHostConfig)
-  if (t.name ==~ /linkRelease.*Ios.*/) t.dependsOn(checkReleaseUrls)
+  if (t.name ==~ /linkRelease.*Ios.*/) t.dependsOn(checkReleaseUrls, sayMinSequence)
 }
 
 // The JVM target only runs the host kit's pure-Kotlin checks: no Compose, and no Zipline API

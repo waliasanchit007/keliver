@@ -198,6 +198,11 @@ grep -q '^keliver.minSequence=$' "$H/gradle.properties" && grep -q "buildConfigF
   && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$M" \
   && ok "the build's lowest sequence, the signed channel and the signed requirements are held to on every path" \
   || bad "the build's lowest sequence, the signed channel or the signed requirements are not wired"
+grep -q 'keliver.minSequence is 0 (gradle.properties)' "$H/build.gradle" && grep -q 'dependsOn checkReleaseUrls, sayMinSequence }$' "$H/build.gradle" \
+  && grep -q 'did you mean keliver.minSequence?' "$H/build.gradle" \
+  && grep -q '^echo "  before each store release: keliver.minSequence in host-android/gradle.properties = ' "$SCAFFOLD" \
+  && ok "each non-debug build says its lowest sequence and warns at 0; a misspelled name is refused; the next steps name it" \
+  || bad "a lowest sequence of 0 is silent"
 # The guest's database is out of the app's backups, with one switch.
 grep -q '^keliver.backupGuestDatabase=$' "$H/gradle.properties" \
   && grep -q "buildConfigField 'boolean', 'KELIVER_BACKUP_GUEST_DATABASE', backupGuestDatabase ?: 'false'" "$H/build.gradle" \
@@ -612,6 +617,9 @@ L="$EX/keliver-host"; LK="$L/src/main/kotlin/com/example/demo/host"
 [ "$rc" = 0 ] && [ -d "$L" ] && ok "--embed wrote $EX/keliver-host (exit 0)" || bad "--embed failed: rc=$rc $(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
 printf '%s' "$out" | grep -q "include ':keliver-host'" && printf '%s' "$out" | grep -q "implementation project(':keliver-host')" \
   && printf '%s' "$out" | grep -q "KeliverHost.create(this)" && ok "--embed prints the include, the dependency and the Application line" || bad "--embed's next steps"
+printf '%s' "$out" | grep -q '^  before each store release: keliver.minSequence in keliver-host/keliver.properties = ' && grep -q 'keliver.minSequence is 0 (keliver.properties)' "$L/build.gradle" \
+  && grep -q 'dependsOn checkReleaseUrls, sayMinSequence }$' "$L/build.gradle" && grep -q 'did you mean keliver.minSequence?' "$L/build.gradle" \
+  && ok "--embed's next steps name keliver.minSequence; each non-debug build says its lowest sequence, and a misspelled name is refused" || bad "--embed's lowest sequence is silent"
 printf '%s' "$out" | grep -q "warning: no app.cash.zipline plugin" && printf '%s' "$out" | grep -q "warning: no Kotlin 2.2.0" \
   && ok "--embed warns that the existing build declares no Zipline plugin and no Kotlin 2.2.0" || bad "--embed did not warn about the missing plugins"
 [ "$(cat "$EX/settings.gradle")" = "$(printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'existing'\ninclude ':app'")" ] \
@@ -712,6 +720,22 @@ if [ "$BUILD" = 1 ]; then
     # its launcher activity unless a permission guards it (AndroidX's profile installer: DUMP).
     ( cd "$APP" && ./gradlew --console=plain -p host-android assembleRelease \
         -Pkeliver.bundleServer=https://bundles.example.com -Pkeliver.updates=live > "$DISP/assemble-release-https.log" 2>&1 ); rc=$?
+    [ "$rc" = 0 ] && grep -q '^keliver: this build runs bundles from sequence 0$' "$DISP/assemble-release-https.log" \
+      && grep -q 'warning: keliver.minSequence is 0 (gradle.properties), so a new install runs any bundle your key ever signed' "$DISP/assemble-release-https.log" \
+      && ! grep -q '^keliver: this build runs bundles' "$DISP/assemble.log" \
+      && ok "a release build says it runs bundles from sequence 0 and warns, naming keliver.minSequence; a debug build says nothing" \
+      || bad "a release build's lowest sequence of 0 is silent (rc=$rc)"
+    ( cd "$APP" && ./gradlew --console=plain -p host-android preReleaseBuild \
+        -Pkeliver.bundleServer=https://bundles.example.com -Pkeliver.minSequence=42 > "$DISP/min-42.log" 2>&1 ); rc=$?
+    [ "$rc" = 0 ] && grep -q '^keliver: this build runs bundles from sequence 42; a new install shows no bundle until one at 42 or above is published' "$DISP/min-42.log" \
+      && ! grep -q 'keliver.minSequence is 0' "$DISP/min-42.log" \
+      && ok "with keliver.minSequence=42 it says so, and what happens until 42 is published" || bad "keliver.minSequence=42 (rc=$rc)"
+    refused=0
+    for name in keliver.minSequenc keliver.minsequence keliver.min.sequence keliverMinSequence; do
+      ( cd "$APP" && ./gradlew --console=plain -p host-android help "-P$name=42" > "$DISP/min-typo.log" 2>&1 ) \
+        || { grep -q "$name: did you mean keliver.minSequence?" "$DISP/min-typo.log" && refused=$((refused+1)); }
+    done
+    [ "$refused" = 4 ] && ok "a misspelled keliver.minSequence fails the build, naming it (4 spellings)" || bad "a misspelled keliver.minSequence: $refused of 4 refused"
     rel_apk="$(find "$H/build/outputs/apk/release" -name '*.apk' 2>/dev/null | head -1)"
     aapt2="$(ls -d "$SDK"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
     if [ "$rc" = 0 ] && [ -n "$rel_apk" ] && [ -n "$aapt2" ]; then

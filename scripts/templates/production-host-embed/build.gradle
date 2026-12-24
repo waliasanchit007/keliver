@@ -60,6 +60,13 @@ if (!(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
 if (minSequence && !(minSequence ==~ /[0-9]{1,18}/)) {
   throw new GradleException("keliver.minSequence must be a bundle sequence, 0 or empty (got '$minSequence').")
 }
+// A misspelled name would set nothing, and this build would run any older bundle: refused.
+def almostMinSequence = (keliverProps.stringPropertyNames() + providers.gradlePropertiesPrefixedBy('keliver').get().keySet()).findAll {
+  it != 'keliver.minSequence' && it.replaceAll('[^A-Za-z]', '').toLowerCase() ==~ /keliver(min.*s.*q|m.*sequen).*/
+}
+if (almostMinSequence) {
+  throw new GradleException("${almostMinSequence.join(', ')}: did you mean keliver.minSequence? Nothing reads that name, so this build would have no lowest bundle sequence.")
+}
 // Whether the guest's database may be in the app's backups; empty is no.
 def backupGuestDatabase = setting('keliver.backupGuestDatabase', '')
 if (backupGuestDatabase && !(backupGuestDatabase in ['true', 'false'])) {
@@ -168,11 +175,23 @@ def checkReleaseUrls = tasks.register('checkReleaseUrls') {
     }
   }
 }
+// Every such build says which bundles it runs: a minimum of 0 is never silent, nor what one too high does.
+def sayMinSequence = tasks.register('sayMinSequence') {
+  def lowest = (minSequence ?: '0').toLong()
+  doLast {
+    logger.lifecycle("keliver: this build runs bundles from sequence $lowest" +
+      (lowest ? "; a new install shows no bundle until one at $lowest or above is published (bundles/index.json names the newest)" : ''))
+    if (!lowest) {
+      logger.warn('keliver: warning: keliver.minSequence is 0 (keliver.properties), so a new install runs any bundle your key ever signed, ' +
+        'one with a bug you have fixed since among them. For a store release, set it to the newest sequence you have published to every host (bundles/index.json).')
+    }
+  }
+}
 androidComponents {
   onVariants(selector().all()) { variant ->
     if (variant.buildType != 'debug') {
       def pre = "pre${variant.name.capitalize()}Build"
-      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkReleaseUrls }
+      tasks.configureEach { t -> if (t.name == pre) t.dependsOn checkReleaseUrls, sayMinSequence }
     }
   }
 }

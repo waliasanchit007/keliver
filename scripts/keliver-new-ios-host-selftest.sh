@@ -169,6 +169,10 @@ grep -q '^internal const val MIN_SEQUENCE: Long = 0L$' "$K/HostConfig.kt" && gre
   && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$K/MainViewController.kt" \
   && ok "the build's lowest sequence, the signed channel and the signed requirements are held to on every path" \
   || bad "the build's lowest sequence, the signed channel or the signed requirements are not wired"
+grep -q 'MIN_SEQUENCE is 0 (HostConfig.kt)' "$H/build.gradle" && grep -q 'linkRelease.\*Ios.\*/) t.dependsOn(checkReleaseUrls, sayMinSequence)$' "$H/build.gradle" \
+  && [ "$(grep -c '^ *echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = ' "$SCAFFOLD")" = 2 ] \
+  && ok "each release framework says its lowest sequence and warns at 0; the next steps name MIN_SEQUENCE" \
+  || bad "a lowest sequence of 0 is silent"
 # The guest's database is out of the app's backups, with one switch.
 grep -q '^internal const val BACKUP_GUEST_DATABASE: Boolean = false$' "$K/HostConfig.kt" && grep -q 'const val BACKUP_GUEST_DATABASE: Boolean = ' "$H/build.gradle" \
   && grep -q '  backUp: Boolean = BACKUP_GUEST_DATABASE,' "$K/IosSqlHost.kt" && grep -q 'forKey = NSURLIsExcludedFromBackupKey' "$K/IosSqlHost.kt" \
@@ -770,6 +774,16 @@ PY
     done
     [ "$wired" = 2 ] && ok "both release framework links (device, simulator) depend on checkReleaseUrls" \
       || bad "checkReleaseUrls is wired to $wired of 2 release links"
+    # The lowest sequence is said for every release link: 0 with a warning, any other with what it means.
+    ( cd "$APP" && ./gradlew --console=plain -p host-ios sayMinSequence > "$DISP/min-0.log" 2>&1 ); rc=$?
+    sed -i.bak 's/^internal const val MIN_SEQUENCE: Long = 0L$/internal const val MIN_SEQUENCE: Long = 42L/' "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
+    ( cd "$APP" && ./gradlew --console=plain -p host-ios sayMinSequence > "$DISP/min-42.log" 2>&1 ); rc42=$?
+    cp "$DISP/HostConfig.kt.keep" "$K/HostConfig.kt"
+    [ "$rc" = 0 ] && grep -q '^keliver: this build runs bundles from sequence 0$' "$DISP/min-0.log" && grep -q 'warning: MIN_SEQUENCE is 0 (HostConfig.kt)' "$DISP/min-0.log" \
+      && [ "$rc42" = 0 ] && ! grep -q 'MIN_SEQUENCE is 0' "$DISP/min-42.log" \
+      && grep -q '^keliver: this build runs bundles from sequence 42; a new install shows no bundle until one at 42 or above is published' "$DISP/min-42.log" \
+      && grep -q ':sayMinSequence SKIPPED' "$DISP/wiring-linkReleaseFrameworkIosArm64.log" \
+      && ok "a release framework says its lowest sequence, and warns at 0 naming MIN_SEQUENCE" || bad "MIN_SEQUENCE is not said (0: rc=$rc, 42: rc=$rc42)"
     # A key that is not a key fails the BUILD.
     sed -i.bak 's/PORTAL_PUBLIC_KEY_HEX: String = "[0-9a-f]*"/PORTAL_PUBLIC_KEY_HEX: String = "garbage"/' "$K/HostConfig.kt" && rm -f "$K/HostConfig.kt.bak"
     ( cd "$APP" && ./gradlew --console=plain -p host-ios compileKotlinIosSimulatorArm64 > "$DISP/badkey.log" 2>&1 ); rc=$?

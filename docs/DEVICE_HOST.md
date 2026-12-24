@@ -695,6 +695,8 @@ rollout). It is 0, no minimum, until you do. It holds everywhere, crash
 rollback's own copy included; an app updated past what it has cached starts from
 the network. It is refused as `rollback refused: …` and reported as `below-floor`.
 A minimum above every published sequence shows no bundle, so never set one ahead.
+Every non-debug build prints the sequence it runs bundles from and warns at 0,
+and a misspelled `keliver.minSequence` fails the build.
 A debug build has no minimum (a development relay numbers its bundles from 1), so
 try yours in a release build.
 

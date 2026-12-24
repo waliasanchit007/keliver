@@ -570,6 +570,7 @@ if $EMBED; then
   echo "  ENABLE_USER_SCRIPT_SANDBOXING = NO; OTHER_LDFLAGS += -lsqlite3; Info.plist CADisableMinimumFrameDurationOnPhone = YES"
   echo "  add $MODULE/KeliverScreen.swift to your target; then KeliverScreen() in any SwiftUI view"
   [ -n "$ATS_BLOCK" ] && echo "  an http:// server needs an App Transport Security exception in YOUR Info.plist (development only)"
+  echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
   exit 0
 fi
 
@@ -590,3 +591,4 @@ echo "  xcodebuild -project host-ios/iosApp.xcodeproj -scheme iosApp -sdk iphone
 echo "    -configuration Debug CODE_SIGNING_ALLOWED=NO build      (or open it in Xcode)"
 echo "  a release build needs https:// servers, and a device build your team and signing"
 echo "  (host-ios/Configuration/Config.xcconfig)."
+echo "  before each store release: MIN_SEQUENCE in HostConfig.kt = your newest published sequence (bundles/index.json); at 0 a new install runs any bundle your key ever signed"
