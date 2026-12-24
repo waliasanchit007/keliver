@@ -383,8 +383,13 @@ class TemplateCachedFrameHostTest {
   @Test fun aScreenThePlatformBroughtBackDrawsNoFrameAndRecordsNone() {
     val batches = batchesOf { ItemScreen(itemBindings) }
 
-    /** One start over [store] in a composition with [saved]; the live screen draws and gets ready. */
-    fun start(store: FrameStore, saved: SaveableStateRegistry) =
+    /**
+     * One start over [store] in a composition with what an earlier one left ([kept]); the live screen draws and gets ready. Returns what the
+     * platform keeps of it, saved while it is composed, as an activity's is.
+     */
+    fun start(store: FrameStore, kept: Map<String, List<Any?>>?): Map<String, List<Any?>> {
+      val saved = SaveableStateRegistry(kept) { true }
+      var keeps = emptyMap<String, List<Any?>>()
       runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
         mainClock.autoAdvance = false
         event.clear()
@@ -392,20 +397,20 @@ class TemplateCachedFrameHostTest {
         val observer = startHost(wiringOver(store, FrameStartMode.CacheFirst), feed, saved)
         feed(feed, batches)
         runOnUiThread { observer.laidOut() }
+        runOnUiThread { keeps = saved.performSave() }
         runOnUiThread { feed.close() }
       }
+      return keeps
+    }
 
-    val opened = SaveableStateRegistry(null) { true }
     val store = newStore()
-    start(store, opened)
+    val kept = start(store, null)
     assertTrue(event.any { it.startsWith("written:") }, "a launch's first screen is recorded: $event")
-    // What the platform kept of that screen: enough to say that it brought the next one back.
-    val kept = opened.performSave()
-    start(store, SaveableStateRegistry(kept) { true })
+    start(store, kept)
     assertFalse("hit" in event || "shown" in event, "the stored frame is not drawn: $event")
 
     val empty = newStore()
-    start(empty, SaveableStateRegistry(kept) { true })
+    start(empty, kept)
     assertFalse(event.any { it.startsWith("written:") }, "nothing is recorded: $event")
     assertNull(readStored(empty))
   }
