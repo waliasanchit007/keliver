@@ -96,5 +96,5 @@ internal fun edgeToEdgeNote(rewrote: Boolean): String? = if (!rewrote) {
   null
 } else {
   "note: a 0.5 host is edge to edge (a 0.4 host padded the root): give each screen's root Modifier.safeDrawingPadding() " +
-    "or a Scaffold's padding, or set keliver.padRoot=true (iOS PAD_ROOT) in the host (docs/ADOPTER_NOTES_0.5.0.md)."
+    "or in a Scaffold Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding(), or set keliver.padRoot=true (iOS PAD_ROOT) in the host (docs/ADOPTER_NOTES_0.5.0.md)."
 }
