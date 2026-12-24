@@ -24,6 +24,7 @@ import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -68,24 +69,41 @@ internal class InteractionState {
   }
 }
 
-/** Sends the state to the guest: a change of what it reads, one report in flight. */
+/**
+ * Sends the state to the guest: a change of what it reads, one report in flight. The guest keeps the last report by the element's
+ * place in its widget, longer than the element is on the host's screen, so what this reporter knows it was told can be wrong when
+ * the element comes back or another reporter spoke for it: then the state is told again, and a non-zero state never stays behind.
+ */
 internal class InteractionReporter {
   private var sink: ((Int) -> Unit)? = null
   private var handle = -1
   private var mask = 0
   private var ack = 0
   private var state = 0
+
+  /** What the guest was told last, or [UNKNOWN]. */
   private var sent = 0
   private var awaiting = false
 
-  /** The element as the guest sent it now, and the widget's sink. A new handle or sink is a receiver that has seen nothing. */
+  /** The `ack` this reporter's last report leads to; another one is for a report it did not send. */
+  private var expected = 0
+
+  /** Told again after another's report; once per state, so two reporters of one element do not answer each other for ever. */
+  private var retold = false
+
+  /** The element as the guest sent it now, and the widget's sink. */
   fun bind(sink: ((Int) -> Unit)?, handle: Int, mask: Int, ack: Int) {
-    if (sink !== this.sink || handle != this.handle) {
-      // A receiver that was told something before (the guest keeps it by place, not by handle) is told again.
-      sent = if (this.handle == -1) 0 else -1
+    val moved = sink !== this.sink || handle != this.handle
+    if (moved) {
+      // Only a place that never took a report (its first bind, with no `ack`) is known to hold 0.
+      sent = if (this.handle == -1 && ack == 0) 0 else UNKNOWN
+    } else if (ack != this.ack && ack != expected && state and mask != 0 && !retold) {
+      retold = true
+      sent = UNKNOWN
+    }
+    if (moved || ack != this.ack) {
       awaiting = false
-    } else if (ack != this.ack) {
-      awaiting = false
+      expected = ack
     }
     this.sink = sink
     this.handle = handle
@@ -95,18 +113,35 @@ internal class InteractionReporter {
   }
 
   fun state(bits: Int) {
+    if (bits != state) retold = false
     state = bits
     flush()
+  }
+
+  /** The element left the host's screen: nothing of it is pressed, focused, hovered or dragged. Told at once, acknowledged or not. */
+  fun leave() {
+    if (sent != 0) sink?.let { tell(it, 0) }
+    sink = null
   }
 
   private fun flush() {
     val to = sink ?: return
     val value = state and mask
     if (awaiting || value == sent) return
-    sent = value
     awaiting = true
+    expected = ack + 1
+    tell(to, value)
+  }
+
+  private fun tell(to: (Int) -> Unit, value: Int) {
+    sent = value
     to(-1 - value)
     to(handle)
+  }
+
+  private companion object {
+    /** No state: the guest may hold anything. */
+    const val UNKNOWN = -1
   }
 }
 
@@ -125,6 +160,8 @@ public fun rememberReportedSource(element: ExtraInteraction, owner: GeneratedWid
     val state = InteractionState()
     source.interactions.collect { reporter.state(state.apply(it)) }
   }
+  // Compose cancels a press when its element leaves, but the collector above is gone by then.
+  DisposableEffect(reporter) { onDispose { reporter.leave() } }
   return source
 }
 

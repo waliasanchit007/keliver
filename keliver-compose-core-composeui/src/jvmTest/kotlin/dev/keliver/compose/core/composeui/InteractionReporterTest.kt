@@ -99,6 +99,22 @@ class InteractionReporterTest {
     assertEquals(emptyList(), sent)
   }
 
+  @Test fun anElementThatLeavesIsNoLongerPressedAcknowledgedOrNot() {
+    reporter.bind(sink, handle = 7, mask = 1, ack = 0)
+    reporter.state(1)
+    sent.clear()
+    reporter.leave()
+    assertEquals(report(0), sent)
+    sent.clear()
+    reporter.state(1)
+    assertEquals(emptyList(), sent)
+    // Nothing to take back: nothing is sent.
+    val quiet = InteractionReporter()
+    quiet.bind(sink, handle = 7, mask = 1, ack = 0)
+    quiet.leave()
+    assertEquals(emptyList(), sent)
+  }
+
   @Test fun aNewHandleIsToldTheStateAgain() {
     reporter.bind(sink, handle = 7, mask = 1, ack = 0)
     reporter.state(1)
