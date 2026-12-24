@@ -586,8 +586,10 @@ Where the records go:
   - Here the record also carries `detail`, the full error message. It can hold
     addresses, file paths or URLs, so it is never sent anywhere by the host.
   - It can also quote what the guest was handling (a JSON parser's error quotes the
-    answer), so a release build's log names the exception's class only; a debug
-    build's log has the message and the stack.
+    answer), so a release build's log names the exception's class only, and for a
+    bundle that was refused the reason's category (the report's `reason`). It has
+    no URL (each is `<url>`) and nothing the bundle server answered. A debug
+    build's log has the message, the stack, the URLs and the answers.
   - Forward what you need to your own analytics.
 - **To a URL**, only if you set one: `keliver.reportUrl` (Android) or
   `REPORT_URL` (iOS `HostConfig.kt`).

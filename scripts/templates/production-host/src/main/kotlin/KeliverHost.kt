@@ -105,7 +105,6 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.util.Log
 import androidx.core.content.ContextCompat
 import app.cash.zipline.Call as ZiplineCall
 import app.cash.zipline.CallResult
@@ -160,6 +159,20 @@ import okhttp3.Response
 import okio.ByteString.Companion.decodeHex
 
 internal const val TAG = "KeliverHost"
+
+/** This file's logcat lines: in a release build none names a URL ([urlsForLog]). */
+private object Log {
+  private fun line(text: String) = urlsForLog(text, BuildConfig.DEBUG)
+
+  fun d(tag: String, text: String) = android.util.Log.d(tag, line(text))
+  fun i(tag: String, text: String) = android.util.Log.i(tag, line(text))
+  fun w(tag: String, text: String) = android.util.Log.w(tag, line(text))
+  fun e(tag: String, text: String) = android.util.Log.e(tag, line(text))
+
+  /** With [e]'s stack, which prints every cause's message: for a debug build only. */
+  fun e(tag: String, text: String, e: Throwable) = if (BuildConfig.DEBUG) android.util.Log.e(tag, text, e) else e(tag, text)
+}
+
 private const val PREFS = "keliver-host"
 /**
  * An update in a new app: screens draw the app it replaced until the new app's content has its
@@ -779,7 +792,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val url = config.reportUrl ?: return
     // Not the URL: it is the app's, and may carry what logcat should not.
     Log.d(TAG, "report: $outcome sequence=${sequence ?: "none"} reason=${r.reason.ifEmpty { "-" }}")
-    postReport(reportClient, url, r.toJson()) { Log.d(TAG, "report not sent: $it") }
+    postReport(reportClient, url, r.toJson()) { Log.d(TAG, "report not sent: ${refusalForLog("$it", BuildConfig.DEBUG)}") }
   }
 
   /** What a running app needs to look up and apply a newer bundle. Main thread only. */
@@ -1204,7 +1217,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     val asked = askAgain(
       nothingCached, deadline, { SystemClock.elapsedRealtime() }, { Thread.sleep(it) }, { noActiveNetwork() }, { lookupStalled(it) },
       onAskAgain = { attempt, pause, e ->
-        Log.w(TAG, "bundle lookup: no answer from $server (${e.javaClass.simpleName}: ${e.message}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
+        Log.w(TAG, "bundle lookup: no answer from $server (${if (BuildConfig.DEBUG) "${e.javaClass.simpleName}: ${e.message}" else loadFailureForLog(e, false)}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
       },
     ) { okhttp.newCall(request).within(deadline).execute() }
     if (asked.asked > 1) Log.i(TAG, "bundle lookup: the bundle server answered at attempt ${asked.asked}")
@@ -1221,12 +1234,12 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       }
       onIndex(body)
       val pick = pickFromIndex(body, capabilities, channel = config.channel, facts = facts).getOrElse {
-        Log.e(TAG, "bundle index: ${it.message}")
+        Log.e(TAG, "bundle index: ${loadFailureForLog(it, BuildConfig.DEBUG)}")
         return@runCatching null
       }
       val url = server.newBuilder().addPathSegments("bundles/${pick.manifestPath}").build()
       if (!sameOrigin(url, server)) {
-        Log.e(TAG, "refusing a manifest URL off the bundle server's origin: ${pick.manifestPath}")
+        Log.e(TAG, "refusing a manifest URL off the bundle server's origin${answerForLog(": ", pick.manifestPath, BuildConfig.DEBUG)}")
         return@runCatching null
       }
       Lookup(
@@ -1237,7 +1250,9 @@ class KeliverHost private constructor(context: Context, private val config: Keli
         pick.sequence,
       )
     }
-  }.onFailure { Log.e(TAG, "bundle lookup failed", it) }.getOrNull()
+  }.onFailure {
+    if (BuildConfig.DEBUG) Log.e(TAG, "bundle lookup failed", it) else Log.e(TAG, "bundle lookup failed: ${loadFailureForLog(it, false)}")
+  }.getOrNull()
 
   /** True when the device has no active network at all (airplane mode, no route): nothing to ask again for. */
   private fun noActiveNetwork(): Boolean = runCatching {
@@ -1253,17 +1268,17 @@ class KeliverHost private constructor(context: Context, private val config: Keli
     okhttp.newCall(Request.Builder().url(lookup).build()).within(deadline).execute().use { response ->
       val body = response.boundedBody()
       if (!response.isSuccessful) {
-        Log.e(TAG, "bundle lookup: HTTP ${response.code} ($body)")
+        Log.e(TAG, "bundle lookup: HTTP ${response.code}${answerForLog(" (", body, BuildConfig.DEBUG, ")")}")
         return null
       }
       val path = parseServed(body).jsonObject["manifestUrl"]?.jsonPrimitive?.content
       if (path == null) {
-        Log.e(TAG, "no compatible bundle ($body)")
+        Log.e(TAG, "no compatible bundle${answerForLog(" (", body, BuildConfig.DEBUG, ")")}")
         return null
       }
       val url = server.resolve(path)
       if (!sameOrigin(url, server)) {
-        Log.e(TAG, "refusing a manifest URL off the bundle server's origin: $path")
+        Log.e(TAG, "refusing a manifest URL off the bundle server's origin${answerForLog(": ", path, BuildConfig.DEBUG)}")
         return null
       }
       return Lookup(url.toString(), null, "relay bundles/latest")
@@ -2069,7 +2084,7 @@ private class AcceptCachedBundle(
     // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
     // And whom it is for: an app updated to another channel, or past the cached bundle's sequence.
     val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience) ?: return true
-    Log.e(TAG, "cached bundle refused: $problem")
+    Log.e(TAG, "cached bundle refused: ${refusalForLog(problem, BuildConfig.DEBUG)}")
     return false
   }
 }
@@ -2101,9 +2116,12 @@ private class LoggingEventListenerFactory(
   override fun close() {}
 }
 
-/** A failed load's or a guest's exception in the log: all of it in a debug build, its class alone in any other ([failureForLog]). */
-private fun logFailure(what: String, exception: Throwable) {
-  val text = "$what: ${failureForLog(exception, BuildConfig.DEBUG)}"
+/**
+ * A failed load's or a guest's exception in the log: all of it in a debug build; in any other what
+ * [said] says, a load's class and category ([loadFailureForLog]), a guest's class alone ([failureForLog]).
+ */
+private fun logFailure(what: String, exception: Throwable, said: String) {
+  val text = "$what: $said"
   // The stack trace prints every cause's message too.
   if (BuildConfig.DEBUG) Log.e(TAG, text, exception) else Log.e(TAG, text)
 }
@@ -2197,7 +2215,7 @@ private class LoggingEventListener(
     if (fence.live) onSkipped()
   }
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-    logFailure("codeLoadFailed", exception)
+    logFailure("codeLoadFailed", exception, loadFailureForLog(exception, BuildConfig.DEBUG))
     // Counted only when its code failed (CodeLoadProgress): a download, the network, the floor or
     // the signature is not the bundle's.
     val theBundles = progress.failureIsTheBundles(exception) { it is java.io.IOException }
@@ -2216,7 +2234,7 @@ private class LoggingEventListener(
       Log.d(TAG, "a replaced app's late close is ignored: ${failureForLog(exception, BuildConfig.DEBUG)}")
       return
     }
-    logFailure("uncaughtException", exception)
+    logFailure("uncaughtException", exception, failureForLog(exception, BuildConfig.DEBUG))
     fence.run { onUncaught(count(CrashKind.EXCEPTION)) }
   }
   // The memory profile (M5): a runtime, before any code loaded.

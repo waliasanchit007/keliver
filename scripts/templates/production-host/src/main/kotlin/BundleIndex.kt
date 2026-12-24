@@ -1098,8 +1098,35 @@ internal fun failureForLog(e: Throwable, debugBuild: Boolean): String {
   return if (debugBuild) e.message ?: name else name
 }
 
-/** [failureForLog] for a failure known by its text only: ` (<text>)` in a debug build, nothing in any other. */
-internal fun reasonForLog(reason: String?, debugBuild: Boolean): String = if (debugBuild && reason != null) " ($reason)" else ""
+/**
+ * What a log line says of why the host refused a bundle, or could not get one: the whole [reason] in a
+ * debug build, its category ([reportReason], a fixed set) in any other, because the text can carry a
+ * URL or quote the bundle server's answer.
+ */
+internal fun refusalForLog(reason: String, debugBuild: Boolean): String =
+  if (debugBuild) reason else reportReason("", reason).ifEmpty { "other" }
+
+/** [refusalForLog] in brackets, for the end of a line's clause; nothing when no [reason] is known. */
+internal fun reasonForLog(reason: String?, debugBuild: Boolean): String =
+  if (reason == null) "" else " (${refusalForLog(reason, debugBuild)})"
+
+/** [failureForLog] for a failed lookup or load, with the category of its text in a release build. */
+internal fun loadFailureForLog(e: Throwable, debugBuild: Boolean): String {
+  val said = failureForLog(e, debugBuild)
+  return if (debugBuild) said else "$said, ${refusalForLog(e.message.orEmpty(), false)}"
+}
+
+/** What the bundle server sent, for the end of a log line: [before] and [answer] in a debug build, nothing in any other. */
+internal fun answerForLog(before: String, answer: String, debugBuild: Boolean, after: String = ""): String =
+  if (debugBuild) before + answer + after else ""
+
+private val URL_IN_LOG = Regex("""[A-Za-z][A-Za-z0-9+.-]*://\S*[^\s)'";,]""")
+
+/**
+ * [line] as a log may have it: whole in a debug build; in any other each URL in it is `<url>`. Both
+ * hosts' own lines go through it, so that none names the bundle server or a bundle in a release build.
+ */
+internal fun urlsForLog(line: String, debugBuild: Boolean): String = if (debugBuild) line else URL_IN_LOG.replace(line, "<url>")
 
 /*
  * W8, signing-key rotation (docs/KEY_ROTATION.md). A host trusts this app's key

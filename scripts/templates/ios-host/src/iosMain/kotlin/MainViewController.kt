@@ -741,7 +741,7 @@ public object Keliver {
     log("report: $outcome sequence=${sequence ?: "none"} reason=${r.reason.ifEmpty { "-" }}")
     appScope.launch {
       runCatching { send(reportSession, postJsonRequest(REPORT_URL, r.toJson(), timeoutSeconds = 10.0)) }
-        .onFailure { log("report not sent: ${it.message}") }
+        .onFailure { log("report not sent: ${loadFailureForLog(it, debugBinary)}") }
     }
   }
   private var reportedNoBundle = false
@@ -1766,7 +1766,7 @@ private suspend fun lookupBundle(
   val asked = askAgain(
     nothingCached, LOOKUP_BUDGET_MILLIS, { started.elapsedNow().inWholeMilliseconds }, { delay(it) }, { false }, { lookupStalled(it) },
     onAskAgain = { attempt, pause, e ->
-      log("bundle lookup: no answer from ${server.base} (${e.message}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
+      log("bundle lookup: no answer from ${server.base} (${loadFailureForLog(e, debugBinary)}); nothing is cached, so asking again in $pause ms (attempt $attempt, within the lookup's $LOOKUP_BUDGET_MILLIS ms)")
     },
   ) {
     sendBounded(getRequest("${server.base}/bundles/index.json", timeoutSeconds = requestSeconds), MAX_INDEX_BYTES, timeout = -deadline.elapsedNow())
@@ -1784,11 +1784,11 @@ private suspend fun lookupBundle(
   }
   recordStartOverride(cacheName, body.utf8())
   val pick = pickFromIndex(body.utf8(), capabilities, channel = CHANNEL, facts = facts).getOrElse {
-    log("bundle index: ${it.message}")
+    log("bundle index: ${loadFailureForLog(it, debugBinary)}")
     return@runCatching null
   }
   val url = server.resolveSameOrigin("${server.base}/bundles/${pick.manifestPath}") ?: run {
-    log("refusing a manifest URL off the bundle server's origin: ${pick.manifestPath}")
+    log("refusing a manifest URL off the bundle server's origin${answerForLog(": ", pick.manifestPath, debugBinary)}")
     return@runCatching null
   }
   Lookup(
@@ -1797,23 +1797,23 @@ private suspend fun lookupBundle(
     "index sequence ${pick.sequence}, channel ${pick.channel} (host: $CHANNEL), host version ${facts.hostVersion}, manifest sha256 ${pick.manifestSha256.take(12)}…",
     pick.sequence,
   ).also { recordSeen(cacheName, it.sequence) }
-}.onFailure { log("bundle lookup failed: ${it.message}") }.getOrNull()
+}.onFailure { log("bundle lookup failed: ${loadFailureForLog(it, debugBinary)}") }.getOrNull()
 
 /** The relay's /bundles/latest, for relays that serve no index. */
 private suspend fun legacyLatest(server: BundleServer, capabilities: List<String>, deadline: TimeMark): Lookup? {
   val lookup = "${server.base}/bundles/latest?widgetVersion=$HOST_WIDGET_VERSION&caps=${percentEncode(capabilities.joinToString(","))}"
   val (status, body) = sendBounded(getRequest(lookup, timeoutSeconds = 10.0), MAX_INDEX_BYTES, timeout = -deadline.elapsedNow())
   if (status !in 200 until 300) {
-    log("bundle lookup: HTTP $status (${body.utf8()})")
+    log("bundle lookup: HTTP $status${answerForLog(" (", body.utf8(), debugBinary, ")")}")
     return null
   }
   val path = parseServed(body.utf8()).jsonObject["manifestUrl"]?.jsonPrimitive?.content
   if (path == null) {
-    log("no compatible bundle (${body.utf8()})")
+    log("no compatible bundle${answerForLog(" (", body.utf8(), debugBinary, ")")}")
     return null
   }
   val url = server.resolveSameOrigin(path) ?: run {
-    log("refusing a manifest URL off the bundle server's origin: $path")
+    log("refusing a manifest URL off the bundle server's origin${answerForLog(": ", path, debugBinary)}")
     return null
   }
   return Lookup(url, null, "relay bundles/latest")
@@ -2165,7 +2165,7 @@ private class AcceptCachedBundle(
     // MS4-23's generated-API levels too: a generated group (or level) it lacks (cachedManifestProblem).
     // And whom it is for: an app updated to another channel, or past the cached bundle's sequence.
     val problem = cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = hostAudience) ?: return true
-    log("cached bundle refused: $problem")
+    log("cached bundle refused: ${refusalForLog(problem, debugBinary)}")
     return false
   }
 }
@@ -2302,7 +2302,7 @@ private class LoggingEventListener(
     if (fence.live) onSkipped()
   }
   override fun codeLoadFailed(exception: Exception, startValue: Any?) {
-    log("codeLoadFailed: ${failureForLog(exception, debugBinary)}")
+    log("codeLoadFailed: ${loadFailureForLog(exception, debugBinary)}")
     // Counted only when its code failed (CodeLoadProgress): a download, the network, the floor or
     // the signature is not the bundle's.
     val theBundles = progress.failureIsTheBundles(exception) { it is okio.IOException }
@@ -2333,8 +2333,11 @@ private class LoggingEventListener(
 @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
 private val debugBinary: Boolean get() = kotlin.native.Platform.isDebugBinary
 
-/** stdout, which `xcrun simctl launch --console-pty` captures: one write a line (consoleLine). */
-private fun log(message: String) = consoleLine("$TAG: $message")
+/**
+ * stdout, which `xcrun simctl launch --console-pty` captures: one write a line (consoleLine). In a
+ * release build no line names a URL ([urlsForLog]).
+ */
+private fun log(message: String) = consoleLine("$TAG: ${urlsForLog(message, debugBinary)}")
 
 @Composable
 private fun MessageScreen(title: String, message: String?, safeArea: Boolean = true, tryAgain: (() -> Unit)? = null) {
