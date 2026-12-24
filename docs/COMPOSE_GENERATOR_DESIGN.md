@@ -5006,7 +5006,8 @@ What an ordinary screen writes and the guest lacked, though nothing new has to c
 | `DpSize`, `DpOffset`, and the operators and functions of `Dp`, `TextUnit`, `IntOffset` and `IntSize` (`lerp`, `takeOrElse`, `coerceIn`, `round`, `toSize`, …) with Compose's `toString` | guest values |
 | `absolutePadding`, `absoluteOffset(x, y)`, `size(DpSize)`, `requiredSize(DpSize)` | the modifier the wire has, with its arguments arranged (`absolutePadding` reads the host's direction) |
 | `state isTransitioningTo other` in `AnimatedContent`'s `transitionSpec` | the scope is a `Transition.Segment`, as in Compose |
-| `@OptIn(ExperimentalLayoutApi::class)` and the other experimental markers, `@Preview` | real annotations, generated for every included package |
+| `@OptIn(ExperimentalLayoutApi::class)` and the other experimental markers | real annotations, generated for every included package |
+| `@Preview`, `@PreviewLightDark`, `@PreviewParameter` with its `PreviewParameterProvider`, `Configuration.UI_MODE_…` | hand-written annotations and Android's numbers; nothing reads them in the guest, and the preview editor adapts a component that carries the first two |
 
 **Same-source proof.** `everyday/guest/EverydayPanel.kt` differs from `everyday/native/EverydayPanel.kt` in its imports only; `EverydayApiTest` compares them at 0 differing pixels, light and dark, left to right and right to left, at density 1 and 2. `ContainersTest` runs the snackbar panels, `aSnackbarSentBeforeItsHostIsComposedShowsWhenItIs` among them, natively and as a guest. `LocalConfiguration` and `BackHandler` are Android's and have no desktop twin: their tests assert the documented behaviour. Google's samples: `keliver-compose-google-samples/report.md`.
 
