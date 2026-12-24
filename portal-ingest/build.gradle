@@ -135,16 +135,19 @@ tasks.named('test').configure {
     'dev.keliver.portal.parityFixtures',
     rootProject.file('portal-parity-fixtures').absolutePath,
   )
-  // ED0 fixtures use the spike catalog explicitly; production uses the root's product groups by default.
-  systemProperty('dev.keliver.portal.ed0.editorJson', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath)
+  // ED0 fixtures use a frozen test-only catalog explicitly (MS4-40 S4: a copy of the prototype's, under the group
+  // name `rich`); production uses the root's product groups by default.
+  systemProperty('dev.keliver.portal.ed0.editorJson', file('src/test/fixtures/ed0.editor.json').absolutePath)
+  inputs.file(file('src/test/fixtures/ed0.editor.json')).withPropertyName('ed0EditorJson').withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty('dev.keliver.portal.valuesEditor', rootProject.file('keliver-compose-generator/values.editor.json').absolutePath)
   // MS4-17i: SemanticsBlocks' table of recorded setters is checked against the values lock's tags.
   systemProperty('dev.keliver.portal.valuesLock', rootProject.file('keliver-compose-generator/values.lock.json').absolutePath)
   inputs.file(rootProject.file('keliver-compose-generator/values.lock.json'))
   systemProperty(
     'dev.keliver.portal.ed0.sample',
-    rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt').absolutePath,
+    file('src/test/fixtures/SampleCard.kt.txt').absolutePath,
   )
+  inputs.file(file('src/test/fixtures/SampleCard.kt.txt')).withPropertyName('ed0Sample').withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty(
     'dev.keliver.portal.ms429.corpus',
     rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/guest').absolutePath,
@@ -161,11 +164,10 @@ tasks.named('test').configure {
   // MS4-10: every group's editor metadata (the catalog snapshot test reads them all).
   systemProperty('dev.keliver.portal.ms410.schemaRoot', rootProject.projectDir.absolutePath)
   // Every product group's editor file (derived from the root, so the optional groups are inputs too)
-  // plus the prototype group the ED0 fixtures read.
+  // plus the prototype group's own editor file, which the catalog snapshot test still reads from the repository (S5).
   inputs.files(productEditorFiles)
   inputs.file(rootProject.file('keliver-compose-gatea-schema/gatea.editor.json'))
   inputs.dir(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/guest'))
-  inputs.file(rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt'))
   inputs.file(rootProject.file('keliver-compose-generator/values.editor.json'))
   // ShippedClasspathTest: what a shipped consumer loads (main output + runtimeClasspath), plus this
   // module's test classes for the probe it runs there.

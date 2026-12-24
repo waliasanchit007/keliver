@@ -45,27 +45,23 @@ import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
-import coil3.ImageLoader
-import coil3.PlatformContext
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
-import dev.keliver.compose.gatea.composeui.ComposeUiKeliverComposeGateAWidgetFactory
-import dev.keliver.compose.gatea.composeui.GeneratedWidget
-import dev.keliver.compose.gatea.composeui.samples.native.ItemDetail
-import dev.keliver.compose.gatea.composeui.samples.native.SampleCard
-import dev.keliver.compose.gatea.composeui.samples.native.SampleOrders
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.compose.core.composeui.GeneratedWidget
+import dev.keliver.compose.core.composeui.samples.native.ItemDetail
+import dev.keliver.compose.core.composeui.samples.native.SampleCard
+import dev.keliver.compose.core.composeui.samples.native.SampleOrders
+import dev.keliver.compose.core.widget.GenColumn1
+import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
 import dev.keliver.compose.gatea.sample.GateBSampleData
 import dev.keliver.compose.gatea.sample.GateBSamples
 import dev.keliver.compose.gatea.sample.SAMPLE_CARD
 import dev.keliver.compose.gatea.sample.SAMPLE_ITEM
-import dev.keliver.compose.gatea.widget.GenColumn1
-import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetFactory
-import dev.keliver.compose.gatea.widget.KeliverComposeGateAWidgetSystem
-import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
-import dev.keliver.lazylayout.composeui.ComposeUiRedwoodLazyLayoutWidgetFactory
+import dev.keliver.compose.icons.extended.composeui.IconsExtended
+import dev.keliver.compose.root.composeui.keliverComposeWidgetSystem
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
+import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.leaks.LeakDetector
-import dev.keliver.material.composeui.ComposeUiKeliverMaterialWidgetFactory
 import dev.keliver.treehouse.EventListener
 import dev.keliver.treehouse.MemoryStateStore
 import dev.keliver.treehouse.TreehouseApp
@@ -224,12 +220,19 @@ private fun CachedFrameSample(launch: LaunchArguments) {
   }
 }
 
-private fun guestWidgetSystem(probe: Boolean) = KeliverComposeGateAWidgetSystem(
-  KeliverComposeGateA = if (probe) FirstWidgetProbe(ComposeUiKeliverComposeGateAWidgetFactory()) else ComposeUiKeliverComposeGateAWidgetFactory(),
-  KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(ImageLoader.Builder(PlatformContext.INSTANCE).build()),
-  RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-  RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-)
+/** The host's widget system on the core group, with both icon registries; with [probe], core's factory is wrapped. */
+private fun guestWidgetSystem(probe: Boolean): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
+  val system = keliverComposeWidgetSystem(iconsExtended = IconsExtended)
+  if (!probe) return system
+  return KeliverComposeWidgetSystem(
+    KeliverCompose = system.KeliverCompose,
+    KeliverComposeCore = FirstWidgetProbe(system.KeliverComposeCore),
+    KeliverComposeCoil = null,
+    KeliverComposeMaterial3Pickers = null,
+    KeliverComposeMaterial3Overlays = null,
+    absentWidget = system.absentWidget,
+  )
+}
 
 /**
  * Logs when the host creates the guest's first Column, and marks the content as arrived from inside
@@ -237,8 +240,8 @@ private fun guestWidgetSystem(probe: Boolean) = KeliverComposeGateAWidgetSystem(
  * first-frame probes start from a composed root.
  */
 private class FirstWidgetProbe(
-  private val delegate: KeliverComposeGateAWidgetFactory<@Composable (Modifier) -> Unit>,
-) : KeliverComposeGateAWidgetFactory<@Composable (Modifier) -> Unit> by delegate {
+  private val delegate: KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit>,
+) : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> by delegate {
   private var created = false
 
   override fun GenColumn1(): GenColumn1<@Composable (Modifier) -> Unit> {
@@ -313,7 +316,7 @@ private fun treehouseApp(
     concurrentDownloads = 4,
     stateStore = MemoryStateStore(),
     leakDetector = LeakDetector.none(),
-    hostProtocolFactory = KeliverComposeGateAHostProtocol.Factory,
+    hostProtocolFactory = KeliverComposeHostProtocol.Factory,
   )
   val spec = object : TreehouseApp.Spec<GateBSamples>() {
     override val name = "gateb"
