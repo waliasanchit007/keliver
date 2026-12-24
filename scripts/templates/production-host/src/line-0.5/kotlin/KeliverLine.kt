@@ -11,6 +11,7 @@
   ExperimentalKeliverHostFeaturesApi::class,
   KeliverSchemaMismatchApi::class,
   KeliverFrameFoldApi::class,
+  dev.keliver.widget.KeliverFrameWidgetApi::class, // LocalContentShown: the app beneath at an update swap is not shown
 )
 
 package @@PACKAGE@@
@@ -18,7 +19,6 @@ package @@PACKAGE@@
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
@@ -29,18 +29,18 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -88,6 +88,7 @@ import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
 import dev.keliver.treehouse.composeui.readCachedFrameResult
 import dev.keliver.widget.WidgetSystem
+import dev.keliver.widget.compose.LocalContentShown
 import kotlin.concurrent.Volatile
 import okio.ByteString.Companion.encodeUtf8
 import kotlin.time.TimeSource
@@ -262,6 +263,51 @@ internal fun <A : AppService> KeliverTreehouseContent(
       } else {
         CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
           LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+        }
+      }
+    }
+  }
+}
+
+/**
+ * A screen's content across an update swap, for a person who uses a screen reader. [front] is the app on show; [back], when
+ * there is one, is composed beneath it, hidden, until its first changes arrive and the screen makes it the front
+ * (KeliverScreen.kt, MainViewController.kt). At that swap every node the reader knew is gone, so once the screen has shown
+ * another app, the new content is announced and the reader's position goes to it: on Android by a pane title on it
+ * ([platformSwapPaneTitle]), on iOS by `.screenChanged` ([platformScreenChanged], while the screen is shown). The first app
+ * of a screen is not announced: opening the screen already was.
+ *
+ * The app beneath reads [LocalContentShown] as false, as a tree under a saved frame does: it refuses focus, so the focus
+ * and keyboard commands it sends wait for the swap instead of being lost.
+ */
+@Composable
+internal fun <A : Any> KeliverSwapContent(front: A, back: A?, content: @Composable (app: A, hidden: Boolean) -> Unit) {
+  // Counts the fronts this screen has had, and keeps no reference to an app that went.
+  val fronts = remember { intArrayOf(0) }
+  val replaced = remember(front) { ++fronts[0] > 1 }
+  val title = if (replaced) platformSwapPaneTitle() else null
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  LaunchedEffect(front) {
+    if (replaced) {
+      withFrameNanos { } // posted once the new content is in the tree
+      if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) platformScreenChanged()
+    }
+  }
+  // Drawn in this order: the new app (when there is one) beneath, the front one on top.
+  for (app in listOfNotNull(back, front)) {
+    key(app) {
+      val pane = if (app === front && title != null) {
+        Modifier.semantics {
+          paneTitle = title
+          isTraversalGroup = true
+        }
+      } else {
+        Modifier
+      }
+      Box(Modifier.fillMaxSize().then(pane)) {
+        // Always provided (a wrapper that came and went would rebuild the content); "not shown" from outside stays.
+        CompositionLocalProvider(LocalContentShown provides (LocalContentShown.current && app !== back)) {
+          content(app, app === back)
         }
       }
     }
@@ -521,9 +567,6 @@ internal class CachedFrameWiring(
   var frameShownMillis: Long? = null
     private set
 
-  /** "Loading…" was announced to screen readers in this start (the frame itself has no semantics): once per start, across both screens. */
-  var loadingAnnounced: Boolean = false
-
   /**
    * The frame's composition is committed (the loading screen's or the running screen's; called from a `SideEffect`, after the change is
    * applied and before the draw): the first call of a start stamps the time and reports `shown`.
@@ -597,7 +640,6 @@ internal class CachedFrameWiring(
     stopped = false
     endedWhileLoading = false
     frameShownMillis = null
-    loadingAnnounced = false
     storedFrames = emptyMap()
   }
 
@@ -819,26 +861,6 @@ internal fun installCachedFrames(
   }
 }
 
-/** What a screen reader hears while the frame is up: today's loading screen's own text (the frame has no semantics, and the live tree beneath it none either). */
-internal const val LOADING_ANNOUNCEMENT = "Loading…"
-
-/**
- * "Loading…" for TalkBack and VoiceOver while a cached frame is up, once per start (the frame is dead and silent, so a person who cannot see
- * it would hear nothing for up to 5 s): a one-point polite live region. Nothing is drawn, and nothing takes a touch.
- */
-@Composable
-private fun FrameLoadingAnnouncement(wiring: CachedFrameWiring) {
-  val announce = remember(wiring) { !wiring.loadingAnnounced.also { wiring.loadingAnnounced = true } }
-  if (announce) {
-    Box(
-      Modifier.size(1.dp).semantics {
-        liveRegion = LiveRegionMode.Polite
-        contentDescription = LOADING_ANNOUNCEMENT
-      },
-    )
-  }
-}
-
 /** The frame's one limit after its first draw (2.7); equal to the hand-off's own default, which the library keeps internal (a test pins the two together). */
 internal const val LINE_FRAME_LIMIT_MILLIS: Long = 5_000
 
@@ -870,6 +892,13 @@ internal fun cachedBelowFloor(sequence: Long?, floor: Long): Boolean = (sequence
  * language that only one of them carries is another key, never the old language's frame).
  */
 internal fun frameLocaleKey(configured: String, process: String): String = if (configured == process) configured else "$configured|$process"
+
+/**
+ * The key's part for the accessibility settings that change a frame's colours or type and nothing else in the configuration (Android):
+ * the contrast level (-1 to 1; 0 the default) and bold text's weight adjustment (0: none; `Int.MAX_VALUE`, Android's "undefined", is none).
+ */
+internal fun frameAccessibilityKey(contrast: Float, weightAdjustment: Int): String =
+  "contrast=$contrast;bold=${if (weightAdjustment == Int.MAX_VALUE) 0 else weightAdjustment}"
 
 /** A monotonic clock in milliseconds from now: the wiring's default [CachedFrameWiring.nowMillis] (a test passes its own). */
 internal fun frameMonotonicMillis(): () -> Long {
@@ -923,7 +952,7 @@ internal fun LoadingFrameOf(
     state = state,
     frame = {
       SideEffect { wiring.frameShown() }
-      FrameLoadingAnnouncement(wiring)
+      // The frame's one node for a screen reader (it is dead and silent otherwise, for up to 5 s), in the app's language.
       KeliverLinks {
         CachedFrameContent(
           frame = stored,
@@ -932,6 +961,7 @@ internal fun LoadingFrameOf(
           guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
           modifier = Modifier.drawnWhileAllowed(wiring, epoch),
           handOff = state,
+          loadingLabel = platformLoadingLabel(),
         )
       }
     },
@@ -1046,7 +1076,6 @@ internal fun CachedFirstFrame(
     frame = {
       if (wiring.frameAllowed(epoch) && mode != null && frameRelease != null && frameMayShow(mode, lookup, frameRelease, cached)) {
         SideEffect { wiring.frameShown() }
-        FrameLoadingAnnouncement(wiring)
         CachedFrameContent(
           frame = stored,
           widgetSystem = widgetSystem,
@@ -1054,6 +1083,7 @@ internal fun CachedFirstFrame(
           guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
           modifier = Modifier.drawnWhileAllowed(wiring, epoch),
           handOff = state,
+          loadingLabel = platformLoadingLabel(),
         )
       }
     },

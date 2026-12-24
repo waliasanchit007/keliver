@@ -104,12 +104,30 @@ The 0.5 line's services: storage bound beside SQL (SqlHostStorage.kt), and level
         val frameWidgets = remember { lineWidgetSystem(imageLoader) }
         Box(modifier) {
           KeliverLoadingFrame(frameWidgets, route?.encode()) {
-            if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", false) else MessageScreen("Loading…", null, false)
+            if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", false) else MessageScreen(platformLoadingLabel(), null, false)
           }
         }
       } else {
-        if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", safeArea) else MessageScreen("Loading…", null, safeArea)
+        if (showsDeveloperText) MessageScreen("Loading", "Looking up the latest bundle…", safeArea) else MessageScreen(platformLoadingLabel(), null, safeArea)
       }
+@@@END
+
+@@@FIND
+          // Drawn in this order: the new app (when there is one) beneath, the front one on top.
+          for (app in listOfNotNull(back, front)) {
+            androidx.compose.runtime.key(app) {
+              AppContent(app, route, close, onUnavailable, safeArea, hidden = app === back) {
+                if (app === latestApp) front = app
+              }
+            }
+          }
+@@@WITH
+          // The same two, and an update swap is told to the screen reader (KeliverLine.kt).
+          KeliverSwapContent(front, back) { app, hidden ->
+            AppContent(app, route, close, onUnavailable, safeArea, hidden = hidden) {
+              if (app === latestApp) front = app
+            }
+          }
 @@@END
 
 @@@FIND

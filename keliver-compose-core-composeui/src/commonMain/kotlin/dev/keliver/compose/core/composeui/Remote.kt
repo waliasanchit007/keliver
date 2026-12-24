@@ -23,19 +23,23 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.widget.compose.LocalContentShown
 import dev.keliver.widget.compose.LocalRootObjects
 import dev.keliver.widget.compose.RootObjects
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -74,6 +78,27 @@ public interface RemoteDispatcher<S> {
     Float.NaN
   }
 }
+
+/**
+ * A dispatcher whose commands need the content on show: focus, and the platform commands (the keyboard). Under a cached
+ * frame, and in a release composed beneath the app on show at an update swap, the live tree is hidden and refuses focus,
+ * so a command run then would be lost and still reported as done. [RemoteHost] holds such a command until
+ * [LocalContentShown] is true, then runs it once and acknowledges it, oldest first.
+ */
+internal interface WaitsForShownContent
+
+/**
+ * One root's commands that wait for shown content, oldest first (main thread only). A command that comes while older ones are
+ * still held runs after them: it may be another object's, on another widget, and run first it would lose to the older one.
+ */
+private class HeldCommands {
+  val turns = mutableStateListOf<Any>()
+}
+
+private object HeldCommandsKey
+
+/** Outside any root ([HostRemoteObjects.Default] is the same case). */
+private val rootlessHeldCommands = HeldCommands()
 
 /**
  * MS4-51b slice 2a (design §37.1): the remote objects a root's widgets have bound, by the guest's id, for the per-frame forms
@@ -158,6 +183,7 @@ internal const val SETTLE_MILLIS = 300L
  */
 @Composable
 @RedwoodCodegenApi
+@OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class) // LocalContentShown: is a cached frame still over this content?
 public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
   val currentReport by rememberUpdatedState(report)
   SideEffect { remoteStateProbe?.invoke(wire.id, state) }
@@ -170,11 +196,26 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
       onDispose(unregister)
     }
   }
+  // Read only for a dispatcher that waits, so no other state's widget recomposes when a cached frame goes.
+  val shown by rememberUpdatedState(dispatcher !is WaitsForShownContent || LocalContentShown.current)
+  val held = LocalRootObjects.current?.getOrPut(HeldCommandsKey) { HeldCommands() } ?: rootlessHeldCommands
   val started = remember { mutableSetOf<Int>() }
   started.retainAll(wire.commands.mapTo(HashSet()) { it.seq })
   for (command in wire.commands) {
     key(command.seq) {
       LaunchedEffect(Unit) {
+        // Held, not dropped: a command the guest takes back while it waits is cancelled here with its slot.
+        if (dispatcher is WaitsForShownContent && (!shown || held.turns.isNotEmpty())) {
+          val turn = Any()
+          held.turns.add(turn)
+          try {
+            snapshotFlow { shown }.first { it }
+            withFrameNanos { } // the frame that showed the content is applied: its focus rules are gone
+            snapshotFlow { held.turns.firstOrNull() === turn }.first { it }
+          } finally {
+            held.turns.remove(turn) // nothing suspends between here and the call: the next one cannot get in first
+          }
+        }
         if (!started.add(command.seq)) return@LaunchedEffect
         // A channel's command may have run on the widget that carried it before (design §45.8): acknowledge, never re-run.
         val once = dispatcher is OncePerChannel

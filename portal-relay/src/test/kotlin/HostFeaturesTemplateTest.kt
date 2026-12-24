@@ -370,6 +370,7 @@ class HostFeaturesTemplateTest {
         "keliver-compose-icons-core-composeui",
         "keliver-compose",
         "keliver-storage",
+        "keliver-widget-composeui",
       ),
       artifacts("line-0.5/dependencies"),
     )
@@ -384,7 +385,7 @@ class HostFeaturesTemplateTest {
     assertEquals(listOf("keliver-compose-material3-overlays-composeui"), artifacts("line-0.5/dependencies-overlays"))
     // The iOS host's shared source set (it compiles for the JVM target too) reads the constants: the libraries HostFeatures.kt names.
     assertEquals(
-      listOf("keliver-compose", "keliver-compose-core-composeui", "keliver-compose-coil-composeui", "keliver-compose-calls-composeui"),
+      listOf("keliver-compose", "keliver-widget-composeui", "keliver-compose-core-composeui", "keliver-compose-coil-composeui", "keliver-compose-calls-composeui"),
       artifacts("line-0.5/dependencies-common"),
     )
     // Every group file of the line has its default (no-) twin and a level file.

@@ -853,6 +853,17 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && [ ! -e "$H/src/main/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
     && ok "HTTP and storage: an app on $v gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database; the 0.4 line has neither" \
     || bad "HTTP and storage: the 0.5 line's HostHttp edits, SqlHostStorage.kt, their bindings or their tests, for an app on $v"
+  # Accessibility: the saved frame's one spoken label is a string the app translates, contrast and bold text are in the frame's
+  # key, and a screen's update swap goes through the line's KeliverSwapContent.
+  [ -n "$PHL" ] && cmp -s "$PHL/src/line-0.5/android-res/values/keliver_strings.xml" "$APPF/host-android/src/main/res/values/keliver_strings.xml" \
+    && grep -q 'stringResource(R.string.keliver_loading)' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && [ "$(grep -c 'loadingLabel = platformLoadingLabel(),' "$KF")" = 2 ] \
+    && grep -q '{frameAccessibilityKey(contrast, bold)}"$' "${KF%/*}/KeliverPlatformFrames.kt" \
+    && grep -q 'KeliverSwapContent(front, back) { app, hidden ->' "$KS" \
+    && grep -q 'else MessageScreen(platformLoadingLabel(), null)$' "$KS" \
+    && grep -q "implementation 'dev.keliver:keliver-widget-composeui:$v'" "$HF" \
+    && ok "accessibility: an app on $v gets the translatable loading label, contrast and bold text in the frame key, and the announced update swap" \
+    || bad "accessibility: the loading label, the frame key or the announced update swap, for an app on $v"
   # Every file of the host is one package: a type of the line's files that repeats a name of the shared ones does not compile, and
   # only the reference-app workflow compiles a scaffolded host (#581's second KeliverView, 2026-12-24).
   twice="$(cat "${KF%/*}"/*.kt | sed -nE 's/^((public|private|internal|data|sealed|enum|abstract|open|value|annotation|fun) )*(class|object|interface) ([A-Za-z0-9_]+).*/\4/p' | sort | uniq -d | tr '\n' ' ')"
@@ -1075,7 +1086,9 @@ for variant in "jvm-block|kotlin {\n  jvm {\n    compilerOptions {}\n  }\n}" "so
   [ "$rc" = 0 ] && [ -f "$APPW/host-android/build.gradle" ] && ok "M3: a composeui module with $vn is accepted by the Android host" \
     || bad "M3: composeui with $vn (rc=$rc): $(printf '%s' "$out" | head -2 | tr '\n' ' ')"
 done
-printf '%s' "$(cd "$APPT" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1)" | grep -q "Add jvm() explicitly" \
+out="$(cd "$APPT" && rm -rf host-android && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$KEY" 2>&1)"
+# Not a pipe: under pipefail, grep -q stopping at its line could end the writer with SIGPIPE and fail a matching check.
+grep -q "Add jvm() explicitly" <<<"$out" \
   && ok "M3: the refusal says the fix (add jvm() explicitly)" || bad "M3: the refusal does not say the fix"
 # L2: the detection's own failure is not "no components": a crash inside it (the self-test hook) exits 2 through main's handler.
 KELIVER_APP_COMPONENTS_SELFTEST_CRASH=1 python3 "$ROOT/scripts/keliver-app-components.py" detect "$APPC" > /dev/null 2>"$DISP/crash.err"; [ "$?" = 2 ] && grep -q "crash requested" "$DISP/crash.err" \
@@ -1204,9 +1217,9 @@ grep -rq 'OWNS_COIL_SINGLETON: Boolean = false$' "$EXF/keliver-host/src/main" &&
 grep -rq 'OWNS_WINDOW: Boolean = false$' "$EXF/keliver-host/src/main" && ! grep -rq 'OWNS_WINDOW: Boolean = true' "$EXF/keliver-host/src/main" \
   && ok "MS4-14b: an --embed host leaves the adopter's window and system bars alone" \
   || bad "MS4-14b: the window ownership of the embedded 0.5 host"
-printf '%s' "$out" | grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" \
-  && printf '%s' "$out" | grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" \
-  && ! printf '%s' "$out" | grep -q "could not read .*AGP version" \
+grep -q "^  Kotlin plugin    none (AGP's built-in Kotlin), for AGP 9.3.3 (build.gradle)$" <<<"$out" \
+  && grep -q "^  Keliver          0.5.0 (the 0.5 line: dev.keliver.zipline 1.28.0-keliver.2, Kotlin 2.4.21, compileSdk 37)$" <<<"$out" \
+  && ! grep -q "could not read .*AGP version" <<<"$out" \
   && ok "L1: --embed read the app's AGP 9.3.3 from its build.gradle, and says so" || bad "L1: --embed's Kotlin plugin summary: $(printf '%s' "$out" | grep -E 'Kotlin plugin|Keliver  ' | tr '\n' ' ')"
 # L1 (review of #299): the Kotlin plugin line follows the APP's AGP and android.builtInKotlin, not
 # the line's AGP. <label> <app's version> <its gradle.properties or -> <build file name> <its text> <want: applied|builtin|builtin-false>

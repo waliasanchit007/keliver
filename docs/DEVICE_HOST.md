@@ -1349,7 +1349,10 @@ before substituting placeholders, so the 0.4 line's output stays byte for byte):
   app shows. The frame is the cached release's own: its key is filed from the last-good record, and `parallel`/`cache-first` draw it only
   while its identity equals that record's; `network-first` draws it only after the lookup names the frame's own manifest.
 - *Drawn before `Running`.* Under `parallel` the host's state is `Loading` while the lookup runs, and `KeliverScreen`/`Keliver.viewController`'s
-  loading branch draws the frame there (`KeliverLoadingFrame`) instead of "Loading…": the frame is dead (no touch, no focus, no semantics),
+  loading branch draws the frame there (`KeliverLoadingFrame`) instead of "Loading…": the frame is dead (no touch, no focus; a screen
+  reader gets one label for it, the app's `keliver_loading` string, which the loading screen shows too: translate it in your own
+  `res/values-<language>` on Android and `Localizable.strings` on iOS; a focus or keyboard command made under the frame runs when
+  the content shows, as does one made by a new release composed hidden during an update swap),
   leaves for today's loading screen at its 5 s limit (counted once across both screens) and when the lookup names another release, and the
   running app's screen then draws it again only if it has not left (`cache-first` and a named `network-first` lookup are `Running` already and
   draw it in the running app's screen).
