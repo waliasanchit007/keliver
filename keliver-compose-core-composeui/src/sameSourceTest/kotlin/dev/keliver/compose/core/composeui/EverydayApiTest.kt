@@ -277,16 +277,16 @@ class EverydayApiTest {
   }
 
   @Composable
-  private fun DarkReader(onComposed: () -> Unit) {
+  private fun DarkReader(onCompose: () -> Unit) {
     val dark = guestIsSystemInDarkTheme()
-    onComposed()
+    onCompose()
     GuestText("$dark", modifier = GuestModifier.guestTestTag("dark"))
   }
 
   @Composable
-  private fun WindowReader(onComposed: () -> Unit) {
+  private fun WindowReader(onCompose: () -> Unit) {
     val window = GuestLocalWindowInfo.current
-    onComposed()
+    onCompose()
     GuestText("${window.containerSize}", modifier = GuestModifier.guestTestTag("window"))
   }
 

@@ -66,7 +66,7 @@ class GeneratedCorpusIngestTest {
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
     // MS4-18 remainder: onDismiss, initialValue, the styled drawer items, the guest indicator (colours; a branching one).
     "ContainersPanel.kt" to listOf(
-      "M3DrawerCommands", "M3SnackbarCommands", "M3SnackbarBeforeItsHost", "M3SnackbarDismissed", "M3SwipeToDismiss","M3SwipeToDismissCallback", "M3SwipeToDismissInitial",
+      "M3DrawerCommands", "M3SnackbarCommands", "M3SnackbarBeforeItsHost", "M3SnackbarDismissed", "M3SwipeToDismiss", "M3SwipeToDismissCallback", "M3SwipeToDismissInitial",
       "M3DrawerItemStyled", "M3DrawerItemIcons", "M3DrawerItemPlain", "M3PullToRefresh", "M3PullToRefreshIndicator", "M3PullToRefreshBranching", "M3ScaffoldComplete",
     ),
     // MS4-17b: scope-receiving widgets (segmented buttons, a navigation bar's items) and the tooltips.
