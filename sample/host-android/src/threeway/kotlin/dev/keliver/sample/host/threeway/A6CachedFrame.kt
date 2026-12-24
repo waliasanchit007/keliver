@@ -39,8 +39,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.Lifecycle
 import app.cash.zipline.ZiplineManifest
 import dev.keliver.compose.ExperimentalKeliverBackApi
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Rules
-import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.compose.root.protocol.host.KeliverComposeFrameRules as Rules
+import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.treehouse.CompositeFrameTap
 import dev.keliver.treehouse.FrameKey
@@ -82,7 +82,7 @@ import okio.ByteString.Companion.encodeUtf8
  * It wires what A3 to A5 built the way a production host would: the list's frame is read from
  * [androidFrameStore] in onCreate, on the main thread (gate A-6 times it); [FrameHandOff] draws it with
  * [CachedFrameContent] over the live guest, which is composed beneath, hidden; the live content's
- * [FrameRecorder] (the generated rules of gate A's group) stores the next start's frame at its `ready`
+ * [FrameRecorder] (the generated rules of the product groups) stores the next start's frame at its `ready`
  * edge. The guest's list carries `Modifier.cachedFrame` (`ready` once its first data is in) because
  * the app declares `keliver.cachedFrame@1` (ThreewayPrestart.kt). The list has no images, so the frame
  * is replayed through the activity's own widget system (a production host gives it one whose image
@@ -387,7 +387,7 @@ internal class A6CachedFrame(
           CachedFrameContent(
             frame = stored,
             widgetSystem = widgetSystem,
-            hostProtocolFactory = KeliverComposeGateAHostProtocol.Factory,
+            hostProtocolFactory = KeliverComposeHostProtocol.Factory,
             guestVersion = GUEST_VERSION,
             modifier = Modifier.fillMaxSize(),
             handOff = state,
@@ -707,7 +707,7 @@ internal class A6CachedFrame(
     // engine, the guest's widget version and the schema's tag-lock hash): none changes in a run.
     private const val ENGINE = "quickjs-keliver.2"
     private const val WIDGET_VERSION = "1"
-    private const val SCHEMA_HASH = "gatea"
+    private const val SCHEMA_HASH = "core"
     private const val VARIANT = "default"
 
     /** HostProtocolAdapter does not read it. */

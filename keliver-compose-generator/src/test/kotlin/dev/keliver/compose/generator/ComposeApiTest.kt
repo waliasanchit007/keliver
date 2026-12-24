@@ -41,11 +41,11 @@ class ComposeApiTest {
   private fun constantsIn(text: String) = constant.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
 
   @Test fun aProductGroupIsKeyedByItsTagInTheRootAndThePrototypeGetsNone() {
-    val tags = listOf("core", "coil", "material3-pickers", "material3-overlays", "gatea").associateWith { group ->
-      val config = loadConfig(File("$group.json"))
+    val tags = listOf("core", "coil", "material3-pickers", "material3-overlays", "rich").associateWith { group ->
+      val config = loadConfig(configFile("$group.json"))
       composeApiFiles(config, 7, root).guest.values.singleOrNull()?.let { text -> constant.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }["KEY"] }
     }
-    assertEquals(mapOf("core" to "10", "coil" to "17", "material3-pickers" to "18", "material3-overlays" to "19", "gatea" to null), tags)
+    assertEquals(mapOf("core" to "10", "coil" to "17", "material3-pickers" to "18", "material3-overlays" to "19", "rich" to null), tags)
     assertTrue(composeApiFiles(loadConfig(File("core.json")), 7, null).guest.isEmpty(), "no root config, no constants")
   }
 

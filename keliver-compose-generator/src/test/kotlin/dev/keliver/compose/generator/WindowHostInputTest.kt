@@ -82,7 +82,7 @@ class WindowHostInputTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val config = loadConfig(File("gatea.json"))
+    val config = loadConfig(fixture("rich.json"))
     val spec = config.declarations.single { it.startsWith("androidx.compose.foundation.layout.Column(") }
     fun hostOf(configured: Config): String =
       Emitter(configured, plan(configured, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
