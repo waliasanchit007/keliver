@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.core.modifier.ExtraPlatformCommands
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.focusable as guestFocusable
 import dev.keliver.compose.foundation.layout.Box as GuestBox
@@ -77,7 +78,6 @@ import dev.keliver.nav.KeliverNavRetention
 import dev.keliver.nav.core.CoreKeliverNavFrame
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
-import dev.keliver.compose.core.modifier.ExtraPlatformCommands
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1512,7 +1512,7 @@ core dev.keliver.compose.ui.layout.onVisibilityChanged#67
   minFractionVisible: float = 1f (doc)
   viewportBounds: unsupported = null (doc)
   callback: event (doc)
-core dev.keliver.compose.ui.zIndex#76
+core dev.keliver.compose.ui.zIndex#95
   zIndex: float
 material3-overlays dev.keliver.compose.material3.AlertDialog#3
   onDismissRequest: event (doc)
