@@ -1729,6 +1729,7 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final fun targetEntered() // dev.keliver.compose.remote/RemoteObject.targetEntered|targetEntered(){}[0]
     final fun targetLeft() // dev.keliver.compose.remote/RemoteObject.targetLeft|targetLeft(){}[0]
     final fun threshold(kotlin/Int, kotlin.collections/List<kotlin/Float>) // dev.keliver.compose.remote/RemoteObject.threshold|threshold(kotlin.Int;kotlin.collections.List<kotlin.Float>){}[0]
+    final fun whenGone(kotlin/Int, kotlin/Function1<kotlinx.serialization.json/JsonElement, kotlinx.serialization.json/JsonElement>) // dev.keliver.compose.remote/RemoteObject.whenGone|whenGone(kotlin.Int;kotlin.Function1<kotlinx.serialization.json.JsonElement,kotlinx.serialization.json.JsonElement>){}[0]
     final suspend fun awaitBound() // dev.keliver.compose.remote/RemoteObject.awaitBound|awaitBound(){}[0]
     final suspend fun call(kotlin/Int, kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonElement // dev.keliver.compose.remote/RemoteObject.call|call(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
 
@@ -5397,6 +5398,8 @@ final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundati
 final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop|#static{}dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop[0]
 final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TopAppBarScrollBehaviorMembers$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TopAppBarScrollBehaviorMembers$stableprop|#static{}dev_keliver_compose_foundation_text_input_TopAppBarScrollBehaviorMembers$stableprop[0]
 final val dev.keliver.compose.foundation.text/dev_keliver_compose_foundation_text_BasicTextFieldDefaults$stableprop // dev.keliver.compose.foundation.text/dev_keliver_compose_foundation_text_BasicTextFieldDefaults$stableprop|#static{}dev_keliver_compose_foundation_text_BasicTextFieldDefaults$stableprop[0]
+final val dev.keliver.compose.foundation/LocalContentVisit // dev.keliver.compose.foundation/LocalContentVisit|{}LocalContentVisit[0]
+    final fun <get-LocalContentVisit>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Int?> // dev.keliver.compose.foundation/LocalContentVisit.<get-LocalContentVisit>|<get-LocalContentVisit>(){}[0]
 final val dev.keliver.compose.foundation/dev_keliver_compose_foundation_BorderStroke$stableprop // dev.keliver.compose.foundation/dev_keliver_compose_foundation_BorderStroke$stableprop|#static{}dev_keliver_compose_foundation_BorderStroke$stableprop[0]
 final val dev.keliver.compose.foundation/dev_keliver_compose_foundation_BorderStrokeCodec$stableprop // dev.keliver.compose.foundation/dev_keliver_compose_foundation_BorderStrokeCodec$stableprop|#static{}dev_keliver_compose_foundation_BorderStrokeCodec$stableprop[0]
 final val dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollState$stableprop // dev.keliver.compose.foundation/dev_keliver_compose_foundation_ScrollState$stableprop|#static{}dev_keliver_compose_foundation_ScrollState$stableprop[0]

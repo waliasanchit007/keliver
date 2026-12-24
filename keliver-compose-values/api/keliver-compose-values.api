@@ -611,6 +611,10 @@ public final class dev/keliver/compose/foundation/BorderStrokeCodec : dev/kelive
 public abstract interface annotation class dev/keliver/compose/foundation/ExperimentalFoundationApi : java/lang/annotation/Annotation {
 }
 
+public final class dev/keliver/compose/foundation/LocalContentVisitKt {
+	public static final fun getLocalContentVisit ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class dev/keliver/compose/foundation/ScrollState {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/ScrollState$Companion;
@@ -2785,6 +2789,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun targetEntered ()V
 	public final fun targetLeft ()V
 	public final fun threshold (ILjava/util/List;)V
+	public final fun whenGone (ILkotlin/jvm/functions/Function1;)V
 }
 
 public final class dev/keliver/compose/remote/RemoteObject$Companion {
