@@ -15,10 +15,12 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -49,8 +51,10 @@ import dev.keliver.compose.foundation.layout.height as guestHeight
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.layout.onFirstVisible as guestOnFirstVisible
+import dev.keliver.compose.ui.layout.onGloballyPositioned as guestOnGloballyPositioned
 import dev.keliver.compose.ui.layout.onSizeChanged as guestOnSizeChanged
 import dev.keliver.compose.ui.layout.onVisibilityChanged as guestOnVisibilityChanged
+import dev.keliver.compose.ui.layout.positionInRoot
 import dev.keliver.compose.ui.unit.IntSize as GuestIntSize
 import dev.keliver.compose.ui.unit.dp as guestDp
 import kotlin.test.Test
@@ -168,6 +172,35 @@ class SizeCallbacksTest {
     assertEquals(4 * 3, tap.sent.size, "three events per report (two words and the handle), and nothing else")
     onNode(hasText("reports: 4")).assertExists()
     assertTrue(tap.sent.all { it.tag.value == 1000 }, "every report travels on the modifier-event channel")
+    host.close()
+  }
+
+  /**
+   * The cost of a scroll: a positioned element in a scrolling column sends ONE event a frame to the guest, whatever its
+   * snapshot holds. (It sent 21, one for each integer: 1,260 Zipline calls in the 60 frames of this test.)
+   */
+  @Test fun sixtyScrolledFramesSendOneEventEach() = runComposeUiTest {
+    val tap = EventTap()
+    val tops = mutableListOf<Float>()
+    val host = guestOnHost(tap) {
+      dev.keliver.compose.foundation.layout.Box(
+        GuestModifier.guestFillMaxWidth().guestHeight(2000.guestDp).guestOnGloballyPositioned { tops += it.positionInRoot().y },
+      )
+    }
+    val scroll = ScrollState(0)
+    setContent { Theme { Box(Modifier.size(200.dp).verticalScroll(scroll)) { host.root.Render(null) } } }
+    waitForIdle()
+    val before = tap.sent.size
+    val called = tops.size
+    val frames = 60
+    for (frame in 1..frames) {
+      runOnIdle { scroll.dispatchRawDelta(1f) }
+      waitForIdle()
+    }
+    println("host reports: ${tap.sent.size - before} events at the host's sink over $frames scrolled frames")
+    assertEquals(frames, tops.size - called, "the guest's callback ran once a frame")
+    assertEquals(-60f, tops.last(), "and has the newest position")
+    assertEquals(frames, tap.sent.size - before, "events at the host's sink over $frames scrolled frames")
     host.close()
   }
 

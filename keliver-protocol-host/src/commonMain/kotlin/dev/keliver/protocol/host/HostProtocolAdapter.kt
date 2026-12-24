@@ -51,9 +51,11 @@ public class HostProtocolAdapter<W : Any>(
   container: Widget.Children<W>,
   protocol: HostProtocol,
   widgetSystem: WidgetSystem<W>,
-  private val eventSink: UiEventSink,
+  eventSink: UiEventSink,
   private val leakDetector: LeakDetector,
 ) : UiChangesSink {
+  private val eventSink: UiEventSink = ReportingUiEventSink(eventSink)
+
   private val protocol = when (protocol) {
     is GeneratedHostProtocol -> protocol
   }

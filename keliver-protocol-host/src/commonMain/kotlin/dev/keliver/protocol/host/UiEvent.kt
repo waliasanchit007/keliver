@@ -30,6 +30,15 @@ import kotlinx.serialization.json.Json
 public interface UiEvent {
   /** Serialize this UI event into its protocol representation. */
   public fun toProtocol(): Event
+
+  /**
+   * What a newer event of the same widget and event tag replaces an undelivered one by: null for an event that is always
+   * delivered (a click).
+   */
+  public val supersedeKey: Any? get() = null
+
+  /** This event merged with [older], which has the same [supersedeKey], or null if both must be delivered. */
+  public fun superseding(older: UiEvent): UiEvent? = null
 }
 
 /** A version of [EventSink] which consumes [UiEvent]s. */
@@ -40,10 +49,10 @@ public fun interface UiEventSink {
 /** @suppress For generated code use only. */
 @RedwoodCodegenApi
 public class GeneratedUiEvent(
-  private val id: Id,
-  private val tag: EventTag,
+  internal val id: Id,
+  internal val tag: EventTag,
   private val json: Json?,
-  private val args: Array<Any?>?,
+  internal val args: Array<Any?>?,
   private val serializationStrategies: Array<out SerializationStrategy<Any?>>?,
 ) : UiEvent {
   override fun toProtocol(): Event {
