@@ -479,6 +479,19 @@ public interface PathEffect : dev.keliver.calls.runtime.CallRecorded {
         },
       ),
     )
+    /** `androidx.compose.ui.graphics.PathEffect.Companion#dashPathEffect(intervals:FloatArray,phase:Float)`, recorded: the host makes the same call (lock tag 960). */
+    public fun dashPathEffect(
+      vararg intervals: kotlin.Float,
+      phase: kotlin.Float? = null,
+    ): dev.keliver.calls.compose.ui.graphics.PathEffect = dev.keliver.calls.compose.ui.graphics.PathEffectCall(
+      dev.keliver.calls.runtime.CallRecord(
+        960,
+        kotlinx.serialization.json.buildJsonObject {
+          put("intervals", kotlinx.serialization.json.JsonArray(intervals.map { dev.keliver.calls.runtime.floatWire(it) }))
+          if (phase != null) put("phase", dev.keliver.calls.runtime.floatWire(phase))
+        },
+      ),
+    )
   }
 }
 @dev.keliver.calls.runtime.InternalCallApi

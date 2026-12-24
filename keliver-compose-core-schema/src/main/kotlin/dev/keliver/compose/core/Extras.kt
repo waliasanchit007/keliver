@@ -624,3 +624,50 @@ public data class ExtraEntryKind(
 public data class ExtraRevealBack(
   val enabled: Boolean = true,
 )
+
+/*
+ * The platform locals (docs/COMPOSE_GENERATOR_DESIGN.md §45.8), extras level 9. `LocalSoftwareKeyboardController`,
+ * `LocalUriHandler`, `LocalClipboardManager`, `LocalClipboard` (setting text) and `LocalHapticFeedback` are ONE remote
+ * object per guest composition, built like the focus manager's: the guest's proxy sends its commands in its wire, the
+ * host runs each once on ITS OWN locals (so an app restricts links by providing its own `LocalUriHandler` around the
+ * content) and acknowledges it. A command that fails on the host (a refused link, no keyboard) is told as failed and
+ * said once by the guest; it is never thrown into the host. No host feature: the extras level gates it (§33.2).
+ */
+
+/**
+ * The guest's platform commands: one proxy per guest composition, carried by one widget of that composition (the
+ * oldest one alive), whose renderer runs the commands on the host's platform locals. Structure only; screens never
+ * name it.
+ */
+@Modifier(522)
+public data class ExtraPlatformCommands(
+  /**
+   * The wire is the remote object's, and what its commands carry is ours, so it is locked as text (`core-extras.lock.json`'s
+   * `jsonShapes`): a new command, argument or haptic code is a new member, not an edit of this line (design §45.8).
+   *
+   * @jsonShape {"1:openUri":{"uri":String},"2:setClipboardText":{"text":String|null},"3:showKeyboard":{},"4:hideKeyboard":{},"5:performHapticFeedback":{"type":Int}} haptic 0:LongPress,1:TextHandleMove,2:Confirm,3:ContextClick,4:GestureEnd,5:GestureThresholdActivate,6:Reject,7:SegmentFrequentTick,8:SegmentTick,9:ToggleOff,10:ToggleOn,11:VirtualKey,12:KeyboardTap
+   */
+  val commands: dev.keliver.compose.remote.RemoteObjectWire,
+  val onReport: Int,
+)
+
+/**
+ * The host's own interaction source for a guest `interactionSource` (docs/COMPOSE_GENERATOR_DESIGN.md §46b), extras level 10.
+ * [target] says whose source it is. 0: the element or the widget itself, that is the click, gesture or focus modifier that directly
+ * FOLLOWS this one in the chain, or, when no other element follows, the widget that carries the chain (`Button`). 1 and 2: the start
+ * and the end thumb of a `RangeSlider`. The host collects the source's interactions and, while [mask] names a bit (1 pressed,
+ * 2 focused, 4 hovered, 8 dragged), sends the bits as one payload word (`-1 - bits`) and then [onState], only when they changed.
+ * It sends the next report only after [ack] changed (the guest took the last one), so a guest that is behind gets the latest state,
+ * not a queue; when the element leaves the screen it sends 0 if the last report was not 0. Draws and lays out nothing. Structure
+ * only; screens never name it.
+ */
+@Replayable
+@Modifier(523)
+public data class ExtraInteraction(
+  /** An event handle: wire bookkeeping. */
+  @NotData val onState: Int,
+  @NotData val mask: Int,
+  /** How many reports the guest has taken: wire bookkeeping. */
+  @NotData val ack: Int,
+  @NotData val target: Int,
+)

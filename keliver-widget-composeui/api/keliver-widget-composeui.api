@@ -63,3 +63,8 @@ public final class dev/keliver/widget/compose/RootObjectsKt {
 	public static final fun getLocalRootObjects ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
+public final class dev/keliver/widget/compose/RootUriHandlerKt {
+	public static final fun KeepRootUriHandler (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalKeliverUriHandler ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
