@@ -636,6 +636,8 @@ private fun optionalGroups(input: LlmsInput) = input.groups.filter { it.optional
 /** A link to a document that exists only in the repository: absolute and pinned when the config names a base, else relative. */
 /** The 0.5.0 notes for a new adopter: a repository-only document, linked from the guide and `llms.txt`. */
 private const val ADOPTER_NOTES = "docs/ADOPTER_NOTES_0.5.0.md"
+private const val QUICKSTART = "docs/QUICKSTART_0.5.md"
+private const val MOVING = "docs/MOVING_A_COMPOSE_SCREEN.md"
 
 private fun repoDoc(input: LlmsInput, path: String, relative: String = path): String =
   if (input.repoDocsBase.isNotEmpty()) "${input.repoDocsBase}/$path" else relative
@@ -659,6 +661,15 @@ private fun agentGuide(input: LlmsInput): String = buildString {
   append("For that data layer (host services, the repository) read sections 2 and 3 of [SCREEN_ARCHITECTURE.md](${repoDoc(input, "docs/SCREEN_ARCHITECTURE.md", "SCREEN_ARCHITECTURE.md")}); ")
   append("its UI examples use the older widget grammar (`Margin`, `Constraint`, `Modifier.flex`), which this API replaces: take the UI from the worked screen and the catalog pages, not from there.\n\n")
   append("New to Keliver 0.5.0: [the notes for a new adopter](${repoDoc(input, ADOPTER_NOTES, ADOPTER_NOTES.removePrefix("docs/"))}) say what a first app needs and where Google's samples serve as examples.\n\n")
+  append("### A second screen, your data, a screen you already have\n\n")
+  append("- For a second screen add `dev.keliver:keliver-nav` and use `KeliverNavHost(rememberKeliverNavController(start)) { route -> … }`. ")
+  append("It pops on back while there is more than one entry, as `NavHost` does; a `BackHandler` inside a screen wins. ")
+  append("iOS has no system back gesture that reaches the guest, so give a pushed screen a back button.\n")
+  append("- For your API add `dev.keliver:keliver-http` to the guest and give the host your base URL; the development host never calls a real API.\n")
+  append("- Replace `viewModel()`, Hilt and `collectAsStateWithLifecycle` with a presenter that takes its repository as a parameter and uses `collectAsState`.\n")
+  append("- To move a Compose screen, change `androidx.compose.` to `dev.keliver.compose.` in its imports, except `androidx.compose.runtime.*`, ")
+  append("then follow each compiler message ([moving a Compose screen](${repoDoc(input, MOVING, MOVING.removePrefix("docs/"))})).\n")
+  append("- Scaffold every host with `--overlays --pickers` unless you are sure: without them no later bundle can use `AlertDialog`, `DropdownMenu`, sheets or date pickers until you ship a store update.\n\n")
   append("### A worked screen\n\n")
   append("This file is compiled by the build (`AgentGuideScreenTest` in `keliver-compose-core-composeui`), so the imports and calls are real.\n\n")
   append("```kotlin\n").append(input.workedScreen).append("\n```\n\n")
@@ -688,6 +699,8 @@ private fun llmsTxt(input: LlmsInput, baseUrl: String?): String = buildString {
   append("Paths are relative to the repository root; documents that live only in the repository are linked absolutely.\n\n")
   append("## Start here\n\n")
   append("- [Agent guide](${own("docs/AGENT_GUIDE.md")}): how a screen is written (the Screen / Presenter shape, a compiled worked screen) and the rules\n")
+  append("- [0.5 quick start](${repoDoc(input, QUICKSTART)}): a new app, a second screen, your API, your hosts\n")
+  append("- [Moving a Compose screen](${repoDoc(input, MOVING)}): imports, `viewModel()` and Hilt, navigation and back, icons\n")
   append("- [Notes for a new adopter (0.5.0)](${repoDoc(input, ADOPTER_NOTES)}): what this release is, what a first app needs, Google's samples as examples\n\n")
   append("## Widgets, modifiers and values\n\n")
   for (g in input.groups.filter { !it.optional }) {
