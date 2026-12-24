@@ -151,12 +151,7 @@ internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
  */
 private fun acknowledge(handle: Int, owner: GeneratedWidget?): (RemoteReport) -> Unit = { report ->
   val sink = owner?.modifierEventSink
-  if (sink != null && (report.done.isNotEmpty() || report.failed.isNotEmpty() || report.cancelled.isNotEmpty())) {
-    for (s in report.done.keys) sink(-1 - s * 4)
-    for (s in report.failed.keys) sink(-1 - (s * 4 + 1))
-    for (s in report.cancelled) sink(-1 - (s * 4 + 2))
-    sink(handle)
-  }
+  if (sink != null) acknowledgements(report)?.let { sink.report(it, handle) }
 }
 
 /** A `FocusState` as one word: bit 0 `isFocused`, bit 1 `hasFocus`, bit 2 `isCaptured`. */
@@ -170,17 +165,11 @@ internal fun Modifier.applyExtraFocusRequester(e: ExtraFocusRequester, owner: Ge
 }
 
 internal fun Modifier.applyExtraOnFocusChanged(e: ExtraOnFocusChanged, owner: GeneratedWidget?): Modifier = onFocusChanged { s ->
-  owner?.modifierEventSink?.let {
-    it(-1 - word(s))
-    it(e.onFocusChanged)
-  }
+  owner?.modifierEventSink?.report(intArrayOf(word(s)), e.onFocusChanged)
 }
 
 internal fun Modifier.applyExtraOnFocusEvent(e: ExtraOnFocusEvent, owner: GeneratedWidget?): Modifier = onFocusEvent { s ->
-  owner?.modifierEventSink?.let {
-    it(-1 - word(s))
-    it(e.onFocusEvent)
-  }
+  owner?.modifierEventSink?.report(intArrayOf(word(s)), e.onFocusEvent)
 }
 
 @Composable

@@ -177,6 +177,43 @@ class FrameTapWiringTest {
     treehouseApp.close()
   }
 
+  /** A state report ([event] stands in for its delivery): a newer one replaces one the guest has not taken yet. */
+  private class StateReport(val event: UiEvent) : UiEvent {
+    override val supersedeKey: Any get() = "state"
+    override fun superseding(older: UiEvent): UiEvent = this
+    override fun toProtocol() = event.toProtocol()
+  }
+
+  /**
+   * The content's own bridge: three state reports sent before the guest takes one are ONE task and one Zipline call, with the
+   * newest, and a click after them is a task of its own, behind it.
+   */
+  @Test fun aStateReportTheGuestHasNotTakenIsReplacedByTheNewer() = runTest {
+    lateinit var counting: CountingDispatcher
+    val tester = TreehouseTester(this, wrapZiplineDispatcher = { CountingDispatcher(it).also { c -> counting = c } })
+    val treehouseApp = tester.loadApp()
+    val content = tester.content(treehouseApp)
+    val view = tester.view()
+    view.frameTap = object : FrameTap {
+      override fun eventSink(delegate: UiEventSink): UiEventSink = UiEventSink { delegate.sendEvent(StateReport(it)) }
+    }
+    content.bind(view)
+    content.awaitContent(1)
+
+    val textInput = view.views.single() as TextInputValue
+    val before = counting.dispatched
+    textInput.onChange!!.invoke("HostFeaturesTestReport")
+    textInput.onChange!!.invoke("HostFeaturesTestReport")
+    textInput.onChange!!.invoke("TreehouseTesterTestHappyPathStep2")
+    assertThat(counting.dispatched - before).isEqualTo(1)
+
+    tester.sendFrame()
+    content.awaitContent(2)
+    assertThat((view.views.single() as ButtonValue).text).isEqualTo("This is TreehouseTesterTestHappyPathStep2")
+    treehouseApp.stop()
+    treehouseApp.close()
+  }
+
   /**
    * If the guest throws on the first event of a batch (a `reveal` that fails), the click after it still reaches the guest: each event
    * is delivered on its own, inside the one task.

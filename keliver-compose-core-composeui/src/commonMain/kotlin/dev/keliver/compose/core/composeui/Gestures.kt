@@ -73,8 +73,9 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * MS4-47 (docs/COMPOSE_GENERATOR_DESIGN.md §41): the host's half of `Modifier.draggable`. Compose's own `draggable` runs the
  * gesture; its deltas, its start and its stop are sent to the guest as payload words and then the handle (the
- * [ExtraDraggable] wire's `onEvent`), one burst from the UI thread: word 0 the kind (0 delta, 1 started, 2 stopped), then each
- * float as two 16-bit words (exact), so the guest's callback sees the very sequence of deltas Compose gave the host.
+ * [ExtraDraggable] wire's `onEvent`), one event (§47): word 0 the kind (0 delta, 1 started, 2 stopped), then each float as two
+ * 16-bit words (exact), so the guest's callback sees the very sequence of deltas Compose gave the host. A guest that is behind
+ * gets the deltas that wait together, and go the same way, as their sum ([DragDeltas]).
  * The host consumes nothing and moves nothing itself: a visual that follows the drag is the guest's state, one guest frame later.
  */
 @Composable
@@ -85,23 +86,20 @@ internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWid
   val send: (Int, FloatArray) -> Unit = { kind, values ->
     val receive = sink?.modifierEventSink
     if (receive != null && handle >= 0) {
-      receive(-1 - kind)
-      for (v in values) {
-        val bits = v.toRawBits()
-        receive(-1 - ((bits ushr 16) and 0xFFFF))
-        receive(-1 - (bits and 0xFFFF))
-      }
-      receive(handle)
+      val words = IntArray(1 + 2 * values.size)
+      words[0] = kind
+      for ((i, v) in values.withIndex()) words.putExact(1 + 2 * i, v)
+      receive.report(words, handle, DragDeltas)
     }
   }
-  val state = rememberDraggableState { delta -> send(KIND_DELTA, floatArrayOf(delta)) }
+  val state = rememberDraggableState { delta -> send(DRAG_DELTA, floatArrayOf(delta)) }
   val orientation = if (p.orientation == 1) Orientation.Horizontal else Orientation.Vertical
   val onStarted by rememberUpdatedState(p.onStarted)
   val onStopped by rememberUpdatedState(p.onStopped)
   val started: suspend kotlinx.coroutines.CoroutineScope.(androidx.compose.ui.geometry.Offset) -> Unit =
-    androidx.compose.runtime.remember { { position -> if (onStarted) send(KIND_STARTED, floatArrayOf(position.x, position.y)) } }
+    androidx.compose.runtime.remember { { position -> if (onStarted) send(DRAG_STARTED, floatArrayOf(position.x, position.y)) } }
   val stopped: suspend kotlinx.coroutines.CoroutineScope.(Float) -> Unit =
-    androidx.compose.runtime.remember { { velocity -> if (onStopped) send(KIND_STOPPED, floatArrayOf(velocity)) } }
+    androidx.compose.runtime.remember { { velocity -> if (onStopped) send(DRAG_STOPPED, floatArrayOf(velocity)) } }
   return draggable(
     state = state,
     orientation = orientation,
@@ -112,10 +110,6 @@ internal fun Modifier.applyExtraDraggable(p: ExtraDraggable, owner: GeneratedWid
     reverseDirection = p.reverseDirection,
   )
 }
-
-private const val KIND_DELTA = 0
-private const val KIND_STARTED = 1
-private const val KIND_STOPPED = 2
 
 /**
  * The connections the host made for guest code to name (Material's scroll behaviours: `scrollBehavior.nestedScrollConnection`),
@@ -193,26 +187,21 @@ internal fun Modifier.applyExtraNestedScroll(p: ExtraNestedScroll, owner: Genera
 internal fun Modifier.applyExtraTransformable(p: ExtraTransformable, owner: GeneratedWidget?): Modifier {
   val handle by rememberUpdatedState(p.onEvent)
   val sink by rememberUpdatedState(owner)
-  val send: (Int, IntArray) -> Unit = { kind, words ->
+  // Every change arrives (§47): a zoom multiplies and a callback may use it with the pan, so two changes have no one sum.
+  val send: (IntArray) -> Unit = { words ->
     val receive = sink?.modifierEventSink
-    if (receive != null && handle >= 0) {
-      receive(-1 - kind)
-      for (w in words) receive(-1 - w)
-      receive(handle)
-    }
+    if (receive != null && handle >= 0) receive.report(words, handle)
   }
   val state = rememberTransformableState { zoom, pan, rotation ->
-    val words = IntArray(8)
-    var i = 0
-    for (v in floatArrayOf(zoom, pan.x, pan.y, rotation)) {
-      val bits = v.toRawBits()
-      words[i++] = (bits ushr 16) and 0xFFFF
-      words[i++] = bits and 0xFFFF
-    }
-    send(0, words)
+    val words = IntArray(9) // word 0: the kind, 0
+    words.putExact(1, zoom)
+    words.putExact(3, pan.x)
+    words.putExact(5, pan.y)
+    words.putExact(7, rotation)
+    send(words)
   }
   LaunchedEffect(state) {
-    snapshotFlow { state.isTransformInProgress }.collect { send(1, intArrayOf(if (it) 1 else 0)) }
+    snapshotFlow { state.isTransformInProgress }.collect { send(intArrayOf(1, if (it) 1 else 0)) }
   }
   return transformable(state = state, lockRotationOnZoomPan = p.lockRotationOnZoomPan, enabled = p.enabled)
 }
@@ -284,8 +273,7 @@ internal fun Modifier.applyExtraAnchoredDraggable(e: ExtraAnchoredDraggable, own
           s.appliedAnchors,
           s.flags,
         )
-        for (w in words) receive(-1 - w)
-        receive(handle)
+        receive.report(words, handle, AnchoredSnapshots)
       }
     }
   }
@@ -399,13 +387,7 @@ private object AnchoredDraggableRemote : RemoteDispatcher<AnchoredDraggableState
 /** Command acknowledgements as the focus objects send them, behind the kind word 0 (the event also carries state snapshots). */
 private fun anchoredAcknowledge(handle: () -> Int, owner: () -> GeneratedWidget?): (RemoteReport) -> Unit = { report ->
   val sink = owner()?.modifierEventSink
-  if (sink != null && handle() >= 0 && (report.done.isNotEmpty() || report.failed.isNotEmpty() || report.cancelled.isNotEmpty())) {
-    sink(-1)
-    for (s in report.done.keys) sink(-1 - s * 4)
-    for (s in report.failed.keys) sink(-1 - (s * 4 + 1))
-    for (s in report.cancelled) sink(-1 - (s * 4 + 2))
-    sink(handle())
-  }
+  if (sink != null && handle() >= 0) acknowledgements(report, 0)?.let { sink.report(it, handle()) }
 }
 
 /** `Modifier.scrollable(ScrollState, …)` (MS4-47 slice 3, §41.2): Compose's own over the real state the wire makes, as `verticalScroll`'s. */

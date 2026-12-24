@@ -102,8 +102,9 @@ class SizeCallbacksTest {
     val host = samePixels("size", native = { NativeSizeReadout() }, guest = { GuestSizeReadout() }, tap = tap)
     val (w, h) = with(density) { 328.dp.roundToPx() to 48.dp.roundToPx() }
     onNode(hasText("Measured $w x $h px")).assertExists()
-    // One report: two words (the width and the height) and the handle.
-    assertEquals(3, tap.sent.size, "one size report: ${tap.sent}")
+    // One report: one event, with two words (the width and the height) and the handle.
+    assertEquals(1, tap.sent.size, "one size report: ${tap.sent}")
+    assertEquals(3, tap.sent.single().args.size)
     waitForIdle()
     assertNull(host.takeBatch(), "steady once the size was applied")
     host.close()
@@ -114,7 +115,8 @@ class SizeCallbacksTest {
     val host = samePixels("positioned", native = { NativePositionReadout() }, guest = { GuestPositionReadout() }, tap = tap)
     // 20 words (size, three positions, three bounds) and the handle, once: the guest's recomposition (the new
     // text) gave the host a new lambda, and Compose called it again with the same coordinates, which were not resent.
-    assertEquals(21, tap.sent.size, "one snapshot: ${tap.sent.size} events")
+    assertEquals(1, tap.sent.size, "one snapshot: ${tap.sent.size} events")
+    assertEquals(21, tap.sent.single().args.size)
     val (w, h, x) = with(density) { Triple(120.dp.roundToPx(), 40.dp.roundToPx(), 24.dp.roundToPx()) }
     onNode(hasText("size ${w}x$h, root $x,", substring = true)).assertExists()
     host.close()
@@ -169,9 +171,9 @@ class SizeCallbacksTest {
       reports.toList(),
       "once per layout change: the repeated width 300 is not a change",
     )
-    assertEquals(4 * 3, tap.sent.size, "three events per report (two words and the handle), and nothing else")
+    assertEquals(4, tap.sent.size, "one event per report, and nothing else")
     onNode(hasText("reports: 4")).assertExists()
-    assertTrue(tap.sent.all { it.tag.value == 1000 }, "every report travels on the modifier-event channel")
+    assertTrue(tap.sent.all { it.tag.value == -1000 }, "every report travels on the modifier-event channel, its tag negated")
     host.close()
   }
 

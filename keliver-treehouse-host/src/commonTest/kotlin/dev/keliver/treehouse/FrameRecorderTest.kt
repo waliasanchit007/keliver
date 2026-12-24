@@ -365,6 +365,26 @@ class FrameRecorderTest {
     assertThat(recorder.recording is FrameRecording.Written).isTrue()
   }
 
+  /** §47: the same report as one event (the tag negated, the handle last), as every host report crosses. */
+  @Test fun condition4AHostReportThatCrossesAsOneEventIsNotInput() {
+    val recorder = recorder(rules = hostReportRules)
+    val sink = recorder.eventSink(UiEventSink { })
+    recorder.feed(withHostReportModifier())
+    sink.sendEvent(FakeEvent(2, -1000, listOf(JsonPrimitive(-1 - 640), JsonPrimitive(-1 - 480), JsonPrimitive(41))))
+    recorder.feed(ready(true))
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  /** §47: a drag or an accessibility action is one event with words too, and is input: its handle is not a report's. */
+  @Test fun condition4AnotherModifiersWordsAsOneEventAreInput() {
+    val recorder = recorder(rules = hostReportRules)
+    val sink = recorder.eventSink(UiEventSink { })
+    recorder.feed(withHostReportModifier())
+    sink.sendEvent(FakeEvent(2, -1000, listOf(JsonPrimitive(-1), JsonPrimitive(42))))
+    recorder.feed(ready(true))
+    assertThat(recorder.skippedFor()).isEqualTo("input")
+  }
+
   @Test fun condition4TheHandleOfAnotherModifierOnTheNodeIsInput() {
     val recorder = recorder(rules = hostReportRules)
     val sink = recorder.eventSink(UiEventSink { })

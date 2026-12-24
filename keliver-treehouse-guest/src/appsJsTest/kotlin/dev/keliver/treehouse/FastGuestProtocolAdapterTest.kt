@@ -44,6 +44,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromDynamic
 import kotlinx.serialization.modules.SerializersModule
 
@@ -92,6 +93,34 @@ class FastGuestProtocolAdapterTest {
 
     assertThat(staleEvents).isEqualTo(listOf(Event(staleId, eventTag)))
     assertThat(unknownEvents).isEqualTo(listOf(Event(Id(staleId.value + 1), eventTag)))
+  }
+
+  /**
+   * §47: a host report (the tag negated) is the event once per argument here too, on the adapter a Zipline guest runs. The test
+   * schema has no event that takes an Int, so what is seen is the calls' tag: this button does not know it, once per word.
+   */
+  @Test fun aReportIsTheEventOncePerArgumentAndAnUnreadableOneIsReported() {
+    val unknown = mutableListOf<Int>()
+    val adapter = FastGuestProtocolAdapter(
+      hostVersion = guestRedwoodVersion,
+      widgetSystemFactory = TestSchemaProtocolWidgetSystemFactory,
+      mismatchHandler = object : ProtocolMismatchHandler {
+        override fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag) {
+          unknown += tag.value
+        }
+
+        override fun onUnknownEventNode(id: Id, tag: EventTag) = error("unexpected unknown node")
+      },
+    )
+    val button = (adapter.widgetSystem as TestSchemaWidgetSystem<Unit>).TestSchema.Button()
+    adapter.root.insert(0, button)
+    val id = (button as ProtocolWidget).id
+
+    adapter.sendEvent(Event(id, EventTag(-999), listOf(JsonPrimitive(-11), JsonPrimitive(3))))
+    assertThat(unknown).isEqualTo(listOf(999, 999))
+    unknown.clear()
+    adapter.sendEvent(Event(id, EventTag(-999), listOf(JsonPrimitive("a newer form"), JsonPrimitive(3))))
+    assertThat(unknown).isEqualTo(listOf(-999))
   }
 
   @Test fun consistentWithDefaultGuestProtocolAdapter() {

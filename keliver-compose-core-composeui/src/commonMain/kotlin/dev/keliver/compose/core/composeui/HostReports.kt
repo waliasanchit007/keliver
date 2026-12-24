@@ -1,0 +1,95 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(dev.keliver.RedwoodCodegenApi::class)
+
+package dev.keliver.compose.core.composeui
+
+import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.widget.EventReport
+import dev.keliver.widget.EventReportMerge
+
+/*
+ * §47: every host report (words, then the handle of the guest's lambda) crosses to the guest as ONE event, and what a newer
+ * report does to one the guest has not taken yet is said where it is sent:
+ *
+ * - a state (a position, a size): the newest replaces the older ([EventReportMerge.Newest]);
+ * - a drag's deltas: added up while they go the same way ([DragDeltas]);
+ * - an anchored draggable's snapshot: the newest, unless a settled value would be lost ([AnchoredSnapshots]);
+ * - everything else (a start or a stop, a visibility or focus change, a transformation, a semantics action, a command's
+ *   acknowledgement): always delivered (null).
+ */
+
+/** Sends [words] (each 0 or more) and then [handle] as one event. */
+internal fun ((Int) -> Unit).report(words: IntArray, handle: Int, merge: EventReportMerge? = null) {
+  EventReport.send(this, words, handle, merge)
+}
+
+internal const val DRAG_DELTA = 0
+internal const val DRAG_STARTED = 1
+internal const val DRAG_STOPPED = 2
+
+/** A float as two 16-bit words at [at]: exact. */
+internal fun IntArray.putExact(at: Int, value: Float) {
+  val bits = value.toRawBits()
+  this[at] = (bits ushr 16) and 0xFFFF
+  this[at + 1] = bits and 0xFFFF
+}
+
+internal fun IntArray.exact(at: Int): Float = Float.fromBits((this[at] shl 16) or (this[at + 1] and 0xFFFF))
+
+/**
+ * Two deltas of one drag that wait together arrive as their sum. Compose promises the callback the distance, not the number of
+ * calls (it already gives one delta per frame, however many times the finger was sampled). Only deltas that go the SAME way
+ * are added: a callback that clamps (`(offset + delta).coerceIn(0f, max)`, Compose's own sample) ends at the same place then,
+ * and would not for a drag past the end and back. A start or a stop is never merged, and no delta passes one.
+ */
+internal val DragDeltas = EventReportMerge { older, newer ->
+  if (older.size != 3 || newer.size != 3 || older[0] != DRAG_DELTA || newer[0] != DRAG_DELTA) return@EventReportMerge null
+  val a = older.exact(1)
+  val b = newer.exact(1)
+  if (a < 0f && b > 0f || a > 0f && b < 0f) return@EventReportMerge null
+  IntArray(3).also {
+    it[0] = DRAG_DELTA
+    it.putExact(1, a + b)
+  }
+}
+
+private const val ANCHORED_WORDS = 11
+private const val ANCHORED_KIND = 0
+private const val ANCHORED_SETTLED = 2
+private const val ANCHORED_FLAGS = 10
+
+/**
+ * An anchored draggable's snapshot replaces an older one: it holds every field. Not when the settled value differs (the guest
+ * must see each value the state settled at), nor when the older one carries an offset or a velocity the newer leaves out.
+ */
+internal val AnchoredSnapshots = EventReportMerge { older, newer ->
+  val replaces = older.size == ANCHORED_WORDS &&
+    newer.size == ANCHORED_WORDS &&
+    older[ANCHORED_KIND] == newer[ANCHORED_KIND] &&
+    older[ANCHORED_SETTLED] == newer[ANCHORED_SETTLED] &&
+    older[ANCHORED_FLAGS] and newer[ANCHORED_FLAGS].inv() == 0
+  if (replaces) newer else null
+}
+
+/**
+ * The words that acknowledge the commands of [report], after [prefix]: the sequence number times 4, plus 0 when it ran, 1 when
+ * it failed, 2 when it was cancelled. Null when it acknowledges none.
+ */
+internal fun acknowledgements(report: RemoteReport, vararg prefix: Int): IntArray? {
+  val words = report.done.keys.map { it * 4 } + report.failed.keys.map { it * 4 + 1 } + report.cancelled.map { it * 4 + 2 }
+  return if (words.isEmpty()) null else prefix + words
+}

@@ -40,6 +40,7 @@ import dev.keliver.compose.core.modifier.ExtraDrawWithContent
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
 import dev.keliver.compose.wire.PerFrameForm
 import dev.keliver.compose.wire.PerFrameLayerForm
+import dev.keliver.widget.EventReportMerge
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 
@@ -75,11 +76,7 @@ private fun Modifier.reportSize(handle: Int, owner: GeneratedWidget?): Modifier 
   return onSizeChanged { size ->
     if (size != last) {
       last = size
-      owner?.modifierEventSink?.let { sink ->
-        sink(-1 - size.width)
-        sink(-1 - size.height)
-        sink(currentHandle)
-      }
+      owner?.modifierEventSink?.report(intArrayOf(size.width, size.height), currentHandle, EventReportMerge.Newest)
     }
   }
 }
