@@ -56,10 +56,10 @@ class ComposeCatalogGroupsTest {
 
   @Test fun everyProductGroupIsRead() {
     assertEquals(
-      listOf("coil.editor.json", "core.editor.json", "gatea.editor.json", "material3-overlays.editor.json", "material3-pickers.editor.json"),
+      listOf("coil.editor.json", "core.editor.json", "material3-overlays.editor.json", "material3-pickers.editor.json"),
       ComposeCatalog.groupFiles(root).map { it.name },
     )
-    // The root declares all four product groups, hyphenated names included; the prototype group is not among them.
+    // The root declares all four product groups, hyphenated names included.
     assertEquals(setOf("core", "coil", "material3-pickers", "material3-overlays"), rootGroups)
     // The catalog loads every one of those groups' files (a group missing its file would fail the load)...
     assertEquals(rootGroups, ComposeCatalog.declaredProductGroups(root))
@@ -71,9 +71,11 @@ class ComposeCatalogGroupsTest {
     assertTrue(rootGroups.isNotEmpty())
   }
 
-  @Test fun combiningThePrototypeGroupWithCoreIsRefused() {
-    val e = assertFailsWith<IllegalStateException> { ComposeCatalog.loadGroups(root, setOf("core", "gatea")) }
-    assertTrue("core" in e.message.orEmpty() && "gatea" in e.message.orEmpty(), e.message)
+  @Test fun twoGroupsDefiningOneWidgetAreRefused() {
+    fun group(name: String) =
+      """{"group":"$name","widgets":[{"name":"Thing","guest":"a.Thing","tag":1,"params":[]}],"modifiers":[]}"""
+    val e = assertFailsWith<IllegalStateException> { ComposeCatalog.parse(group("core"), group("other")) }
+    assertTrue("core" in e.message.orEmpty() && "other" in e.message.orEmpty(), e.message)
   }
 
   @Test fun recognisesCoreAndCoilCallsWithTheirOwnTags() {

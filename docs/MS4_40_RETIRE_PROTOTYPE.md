@@ -13,6 +13,13 @@ bench module). The maintainer takes this note's recommendations for Q2, Q3 and Q
 not opened R1/A6's routes, and `keliver-nf5-a6-ios-sim.sh` and `keliver-gateb-ios-sim.sh` have not run (the two modules they
 build compile). `sample-guest` and `sample-ios` keep their `gatea` names for S5 to rename.
 
+**S5 done** (PR "The prototype groups are deleted (MS4-40 S5)"): the seven `keliver-compose-gatea-*` modules,
+`gatea.json`, `gatea.lock.json` and `lazy-window-10.patch` are deleted, and the two sample modules are now
+`keliver-compose-gateb-sample-guest` and `-sample-ios`. The last commit with the prototype is `12ca21974`
+(no `gatea-final` tag); documents that name a `gatea` module or file refer to that tree. One difference from
+the S5 row below: `sample/`'s `-PkeliverComposePrototype` switch stays. The rest of this note is as written
+before the work.
+
 No code in this note. [`MS4_PLAN.md`](MS4_PLAN.md) holds the row (MS4-40, 3 agent-days, L2); this note says what is
 in the prototype today, where each piece goes, in what order, what each step takes out of CI, the
 risks, and what the owner must decide. Numbers marked *(counted)* were counted in this checkout;

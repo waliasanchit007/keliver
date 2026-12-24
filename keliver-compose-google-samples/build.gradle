@@ -18,7 +18,7 @@ dependencies {
 }
 
 // The two compile classpaths of the probe, as JVM jars: the guest copy against the product groups (core,
-// the optional Material 3 groups and the icon groups: never the prototype keliver-compose-gatea-*), the
+// the optional Material 3 groups and the icon groups), the
 // native copy against real Compose Multiplatform (desktop).
 def jvmRuntime = { Configuration c ->
   c.canBeConsumed = false
