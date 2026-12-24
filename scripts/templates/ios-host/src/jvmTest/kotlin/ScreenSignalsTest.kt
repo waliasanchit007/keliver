@@ -44,4 +44,16 @@ class ScreenSignalsTest {
     onShow.appInForeground()
     assertEquals(listOf("shown", "hidden"), heard)
   }
+
+  @Test
+  fun `a close asked for after the screen went closes nothing`() {
+    var closed = 0
+    val here = ScreenClose { closed++ }
+    here.ask()
+    assertEquals(1, closed)
+    val gone = ScreenClose { closed++ }
+    gone.gone()
+    gone.ask()
+    assertEquals(1, closed)
+  }
 }

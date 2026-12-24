@@ -44,3 +44,21 @@ internal class ScreenOnShow(private val onShown: () -> Unit, private val onHidde
     if (now) onShown() else onHidden()
   }
 }
+
+/**
+ * A screen's way to close itself ([close]: the app's onClose), for as long as the screen is there. A close the guest asked for that
+ * comes after its screen went (a reply that arrived late: the user tapped Save and swiped back) closes nothing, as on Android:
+ * `onClose` often says "remove the last one", which by then is the screen beneath. Main thread only.
+ */
+internal class ScreenClose(private val close: () -> Unit) {
+  private var here = true
+
+  fun ask() {
+    if (here) close()
+  }
+
+  /** The screen went. */
+  fun gone() {
+    here = false
+  }
+}
