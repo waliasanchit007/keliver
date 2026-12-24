@@ -223,7 +223,8 @@ class TextFieldOracleTest {
         else -> when {
           own -> emptyList()
           sets && r.nextBoolean() -> listOf(Act.Compose(null), Act.End, Act.Set(listOf("Yes", "No thanks", "\uD83C\uDF89").random(r)))
-          else -> listOf(Act.Compose(null), Act.Send(keyboard = !slow.drew || r.nextBoolean()))
+          // A button before a late app drew anything typed: its clear looks like that of an app that draws at once (a stated limit).
+          else -> listOf(Act.Compose(null), Act.Send(keyboard = !slow.drew || (late && !slow.known) || r.nextBoolean()))
         }
       }
       for (a in acts) {

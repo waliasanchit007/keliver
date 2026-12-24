@@ -178,6 +178,7 @@ internal class DelayedRun(
 
   private fun put(v: TextFieldValue) {
     sent++
+    typed = typed || v.text != seen
     texts += v.text
     log += "^$sent '${v.text}'"
     if (v.text.isEmpty()) emptyAt = sent
@@ -244,11 +245,18 @@ internal class DelayedRun(
   /** The host has seen the app draw some of the text now in the field (a message, since the field was last empty). */
   val drew: Boolean get() = seen.isNotEmpty() && last.answered > emptyAt
 
+  private var typed = false
+
+  /** The host has seen the app draw something the user typed, ever: before that nobody can tell whether it draws late. */
+  var known = false
+    private set
+
   /** The host reads one frame, or several at once. */
   fun hostStep(coalesce: Int = 0) {
     var skip = coalesce
     while (skip-- > 0 && downlink.size > 1 && !late && !downlink.first().own) downlink.removeFirst()
     last = downlink.removeFirstOrNull() ?: return
+    if (typed && last.value.text.isNotEmpty() && last.value.text == texts.getOrNull(last.answered - 1)) known = true
     log += "v${last.answered} '${last.value.text}' '${shown.text}'"
   }
 

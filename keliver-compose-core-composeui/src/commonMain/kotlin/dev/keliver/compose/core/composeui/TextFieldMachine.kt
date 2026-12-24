@@ -192,7 +192,9 @@ internal class TextFieldMachine(
     val foreign = older && !echo && g.text != guest.text && g.ids.any { it !in event.set }
     // The very text it had not drawn when it answered that event: no rule makes that either.
     val caughtUp = older && g.text != guest.text && (lagging || (wasSet && !echo)) && events[answered]?.text == g.text
-    if (overtaken || foreign || caughtUp) late = true
+    // Cleared by a keyboard action sent before this event: a guest that draws at once shows the event's text, or drew the clear without it.
+    val clearedLate = moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() && actionAt in answered until count
+    if (overtaken || foreign || caughtUp || clearedLate) late = true
     if (moved && echo && !older) late = false
     // It drew characters that only this event brought: it draws its state with the answer.
     if (late) {
@@ -219,7 +221,7 @@ internal class TextFieldMachine(
     }
     if (merged && shownIds.contentEquals(last.ids)) merged = false
     if (count >= sent && (!merged || (!late && shown.text == g.text))) {
-      val oldText = g.text != shown.text && (behind || (!prompt && moved && !echo))
+      val oldText = g.text != shown.text && (behind || (late && moved && !echo))
       val oldSelection = values && moved && echo && value != agreed && (late || older)
       if (oldText || oldSelection) {
         suspect = Suspect(value, g, event, if (prompt) PROMPT_FRAMES else LATE_FRAMES)

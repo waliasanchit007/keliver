@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -427,6 +428,8 @@ class TextFieldValueTest {
             repeat(hostFrames) { mainClock.advanceTimeByFrame() }
             waitForIdle()
             later.run()
+            // The guest's recomposer hears of the state that landed.
+            Snapshot.sendApplyNotifications()
           }
           repeat(3) { frame() }
           test(host, tap, frame)
