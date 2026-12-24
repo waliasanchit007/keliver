@@ -56,7 +56,10 @@ simulator tests)", hosted macOS via repo variable `CI_RUNNER=macos-latest`, skip
 `macos-15` (repo variable `IOS_RUNNER=macos-15`, set 2026-11-21, the self-hosted
 runner `keliver-mac` being unreliable; fork PRs stay hosted; its relay uses :8478,
 never the owner's :8077). `scripts/prepush.sh` runs the
-local checks for what a branch changed. `git-lfs` is required before cloning — `*.png` is LFS-tracked, and a
+local checks for what a branch changed. `scripts/keliver-ios-template-compile.sh`
+compiles the iOS host templates' Kotlin for the simulator (0.5 and 0.4 lines) without an
+Xcode build, about a minute warm; run it after any change to `scripts/templates/ios-host` or
+`scripts/templates/production-host/src/line-*`; it does not see Swift, linking or `iosArm64`. `git-lfs` is required before cloning — `*.png` is LFS-tracked, and a
 clone without it fails checkout partway.
 
 **Key modules:** `keliver-material*` (76-widget lib + schema), `portal-relay`

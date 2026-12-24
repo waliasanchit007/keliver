@@ -26,6 +26,8 @@ internal fun platformScreenChanged() {
 
 internal const val PLATFORM_REVEAL_MARKS: Boolean = false
 
+internal const val PLATFORM_MEASURES_SHIFT: Boolean = false
+
 @Suppress("UNUSED_PARAMETER")
 internal fun platformRevealMark(name: String, kind: String, detail: String?) = Unit
 

@@ -77,6 +77,44 @@ class RevealFeatureTest {
   }
 
   @Test
+  fun parksAndDisposalsAreCountedForEveryKeptEntryAScreenOfNoKindIncluded() {
+    KeliverRevealCounts.record("nav.parked", "item", null)
+    KeliverRevealCounts.record("nav.parked", "item", null)
+    KeliverRevealCounts.record("nav.disposed", "item", "removedShown")
+    KeliverRevealCounts.record("nav.disposed", "item", "dropped")
+    KeliverRevealCounts.record("nav.disposed", "", "popped")
+    KeliverRevealCounts.record("nav.disposed", "", "popped")
+    assertTrue(KeliverRevealCounts.anyReported())
+    assertEquals(2, KeliverRevealCounts.count("nav.parked"))
+    assertEquals(4, KeliverRevealCounts.count("nav.disposed"))
+    assertEquals(1, KeliverRevealCounts.countDetail("nav.disposed", "removedShown"))
+    assertEquals(
+      "reveal: live=0 (ms) timeout=0 cancelTimeout=0 parked=2 disposed=4 removedShown=1 " +
+        "parked[item]=2 disposed[item:removedShown]=1 disposed[item:dropped]=1 disposed[-:popped]=2",
+      KeliverRevealCounts.line(),
+    )
+  }
+
+  @Test
+  fun theLayoutShiftOfEachLiveRevealIsInTheLineWithItsLargest() {
+    KeliverRevealCounts.record("nav.revealLive", "item", "38")
+    KeliverRevealCounts.record("nav.layoutShift", "item", "0.0")
+    KeliverRevealCounts.record("nav.layoutShift", "item", "0.5")
+    assertEquals(
+      "reveal: live=1 (ms 38) timeout=0 cancelTimeout=0 shift=2 (dp 0.0 0.5) maxdp=0.5",
+      KeliverRevealCounts.line(),
+    )
+    KeliverRevealCounts.reset()
+    assertEquals("reveal: live=0 (ms) timeout=0 cancelTimeout=0", KeliverRevealCounts.line(), "reset forgets the shifts")
+  }
+
+  @Test
+  fun aLineWithRevealsAndNoParksIsUnchanged() {
+    KeliverRevealCounts.record("nav.revealLive", "item", "38")
+    assertEquals("reveal: live=1 (ms 38) timeout=0 cancelTimeout=0", KeliverRevealCounts.line())
+  }
+
+  @Test
   fun eachReportIsAlsoOneTimingMarkWithATidyName() {
     KeliverRevealCounts.record("nav.revealDeclined", "my kind", "noNavigation")
     KeliverRevealCounts.record("nav.revealLive", "item", "40")
