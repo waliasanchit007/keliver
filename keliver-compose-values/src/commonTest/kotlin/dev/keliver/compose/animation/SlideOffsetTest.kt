@@ -47,11 +47,63 @@ class SlideOffsetTest {
       "-it / 10 - 20" to { -it / 10 - 20 },
       "200" to { 200 },
       "0" to { 0 },
+      // What is left of a size after a part of it: rounded away from zero, where a division rounds to it.
+      "it - it / 4" to { it - it / 4 },
+      "it / 4 - it" to { it / 4 - it },
+      "it - it / 3 + 8" to { it - it / 3 + 8 },
+      "it - it * 30 / 100" to { it - it * 30 / 100 },
     )
     for ((name, lambda) in lambdas) {
       val line = travelled(lambda)
       for (size in -6_000..6_000) assertEquals(lambda(size), line.at(size), "{ $name } for $size")
     }
+  }
+
+  /** A percentage is multiplied before it is divided, so its product leaves an `Int` long before the lambda leaves the screen. */
+  @Test fun everyPercentGivesWhatItsLambdaGivesForEverySize() {
+    for (percent in 1..200) {
+      for ((name, lambda) in mapOf<String, (Int) -> Int>("it * $percent / 100" to { it * percent / 100 }, "-it * $percent / 100" to { -it * percent / 100 })) {
+        val line = travelled(lambda)
+        for (size in -4_000..4_000) assertEquals(lambda(size), line.at(size), "{ $name } for $size")
+      }
+    }
+  }
+
+  @Test fun aLargeFactorBeforeTheDivisionGivesWhatItsLambdaGives() {
+    val lambdas: Map<String, (Int) -> Int> = mapOf(
+      "it * 333 / 1000" to { it * 333 / 1000 },
+      "it * 618 / 1000 + 5" to { it * 618 / 1000 + 5 },
+      "it * 1234 / 10000" to { it * 1234 / 10_000 },
+      "it * 25000 / 100000" to { it * 25_000 / 100_000 },
+      "it * 16 * 9 / 160" to { it * 16 * 9 / 160 },
+      "(it * 30 / 100f).toInt()" to { (it * 30 / 100f).toInt() },
+    )
+    for ((name, lambda) in lambdas) {
+      val line = travelled(lambda)
+      for (size in 0..6_000) assertTrue(abs(lambda(size) - line.at(size)) <= if (name.startsWith("(")) 1 else 0, "{ $name } for $size: ${lambda(size)}, not ${line.at(size)}")
+    }
+  }
+
+  /** A recomposition makes the transition again: the same lambda is asked only whether it still gives what it gave. */
+  @Test fun theSameLambdaIsNotFittedAgainUntilItsAnswersChange() {
+    var calls = 0
+    var parts = 2
+    val lambda: (Int) -> Int = {
+      calls++
+      it / parts
+    }
+    val first = slideOffset("x", offset = lambda).toJson().toString()
+    assertTrue(calls > 30, "$calls")
+    calls = 0
+    assertEquals(first, slideOffset("x", offset = lambda).toJson().toString())
+    assertTrue(calls <= 8, "asked $calls times")
+    // The same instance reads another state now, as a lambda that Compose remembers does.
+    parts = 3
+    assertEquals(1080 / 3, slideOffset("x", offset = lambda).at(1080))
+    // Checked for positive sizes only, it is checked again before a container's slide calls it with negative ones.
+    val positive: (Int) -> Int = { if (it < 0) 0 else it }
+    slideOffset("x", offset = positive)
+    assertFailsWith<IllegalArgumentException> { slideOffset("x", signed = true, offset = positive) }
   }
 
   /** A `Float` factor: exact where `Float` is one (the JVM, native); on JS its last bit differs, which moves a slide's end by 1 px at most. */
@@ -98,6 +150,22 @@ class SlideOffsetTest {
       assertTrue("slideInHorizontally's initialOffsetX is not of the form `k * size + c`" in message, message)
       assertTrue(" for 1080" in message && "{ -it / 2 }" in message, message)
     }
+  }
+
+  /** What the error tells an author to write works. */
+  @Test fun everyFormTheErrorNamesIsTaken() {
+    val message = assertFailsWith<IllegalArgumentException> { slideInHorizontally { it * it } }.message.orEmpty()
+    val forms: Map<String, (Int) -> Int> = mapOf(
+      "{ it }" to { it },
+      "{ -it / 2 }" to { -it / 2 },
+      "{ it * 30 / 100 }" to { it * 30 / 100 },
+      "{ (it * 0.3f).toInt() }" to { (it * 0.3f).toInt() },
+      "{ it - it / 4 }" to { it - it / 4 },
+      "{ it + 40 }" to { it + 40 },
+      "{ 200 }" to { 200 },
+    )
+    assertEquals(forms.keys.toList(), Regex("\\{ [^}]+ \\}").findAll(message).map { it.value }.toList(), message)
+    for ((name, form) in forms) assertTrue(abs(form(1081) - travelled(form).at(1081)) <= 1, name)
   }
 
   @Test fun aLambdaThatThrowsIsRefusedWithItsReason() {

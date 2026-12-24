@@ -52,7 +52,7 @@ fun SlideVisibilityPanel(step: Int) {
     AnimatedVisibility(
       shown,
       enter = slideInHorizontally(tween(300, easing = LinearEasing)) { it },
-      exit = slideOutHorizontally(tween(300, easing = LinearEasing)) { -it / 3 },
+      exit = slideOutHorizontally(tween(300, easing = LinearEasing)) { -it * 30 / 100 },
     ) {
       Box(Modifier.size(97.dp, 30.dp).background(Color(0xFF7D5260)))
     }
@@ -65,7 +65,7 @@ fun SlideVisibilityPanel(step: Int) {
     }
     AnimatedVisibility(
       shown,
-      enter = slideInVertically(tween(300, easing = LinearEasing)) { it * 2 / 3 },
+      enter = slideInVertically(tween(300, easing = LinearEasing)) { it * 80 / 100 },
       exit = slideOutVertically(tween(300, easing = LinearEasing)) { -it - 5 },
     ) {
       Box(Modifier.size(97.dp, 31.dp).background(Color(0xFF984061)))
@@ -97,7 +97,7 @@ fun SlideContainerOffsetPanel(step: Int) {
         targetState = step,
         transitionSpec = {
           slideIntoContainer(towards, tween(300, easing = LinearEasing)) { it / 2 } togetherWith
-            slideOutOfContainer(towards, tween(300, easing = LinearEasing)) { offsetForFullSlide -> offsetForFullSlide / 3 }
+            slideOutOfContainer(towards, tween(300, easing = LinearEasing)) { offsetForFullSlide -> offsetForFullSlide - offsetForFullSlide / 4 }
         },
         label = "slide",
       ) { s ->

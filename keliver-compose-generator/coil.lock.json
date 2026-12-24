@@ -1,6 +1,6 @@
 {
   "group": "coil",
-  "level": 2,
+  "level": 1,
   "nextWidgetTag": 3,
   "nextModifierTag": 1,
   "widgets": {
@@ -35,10 +35,7 @@
         "alpha": 1,
         "colorFilter": 1,
         "filterQuality": 1,
-        "clipToBounds": 1,
-        "onLoading": 2,
-        "onSuccess": 2,
-        "onError": 2
+        "clipToBounds": 1
       }
     },
     "coil3.compose/AsyncImage(model:kotlin.Any?,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,transform:(coil3.compose.AsyncImagePainter.State)->coil3.compose.AsyncImagePainter.State,onState:((coil3.compose.AsyncImagePainter.State)->kotlin.Unit)?,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?,filterQuality:androidx.compose.ui.graphics.FilterQuality,clipToBounds:kotlin.Boolean)": {
@@ -66,8 +63,7 @@
         "alpha": 1,
         "colorFilter": 1,
         "filterQuality": 1,
-        "clipToBounds": 1,
-        "onState": 2
+        "clipToBounds": 1
       }
     }
   },

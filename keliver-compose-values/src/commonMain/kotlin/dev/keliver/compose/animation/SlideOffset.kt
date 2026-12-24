@@ -21,6 +21,7 @@ import dev.keliver.compose.ui.unit.IntOffset
 import dev.keliver.compose.ui.unit.IntSize
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -46,7 +47,7 @@ public class SlideOffset internal constructor(
   /**
    * How the lambda makes an `Int` of its product: an arithmetic ([EXACT], [FLOAT], [DOUBLE]), plus [NEAREST] (`roundToInt()`, not
    * `toInt()`), with it [NEGATED] (`-(it * 0.3f).roundToInt()`: a half rounds away from zero, not up), and [ROUND_SUM] (the constant
-   * is added before the rounding).
+   * is added before the rounding); or [AWAY] alone (`it - it / 4`: what is left is rounded away from zero, as the part was to it).
    */
   private val mode: Int,
 ) {
@@ -76,7 +77,9 @@ public class SlideOffset internal constructor(
     return rounded + c - inside
   }
 
-  private fun whole(x: Double): Int = if (mode and NEAREST == 0) {
+  private fun whole(x: Double): Int = if (mode and AWAY != 0) {
+    if (x < 0) floor(x).toInt() else ceil(x).toInt()
+  } else if (mode and NEAREST == 0) {
     x.toInt()
   } else if (mode and NEGATED == 0) {
     x.roundToInt()
@@ -104,7 +107,9 @@ public class SlideOffset internal constructor(
     internal const val NEAREST = 4
     internal const val ROUND_SUM = 8
     internal const val NEGATED = 16
-    internal val MODES = listOf(0, ROUND_SUM, NEAREST, NEAREST + NEGATED, NEAREST + ROUND_SUM).flatMap { r -> listOf(EXACT, FLOAT, DOUBLE).map { it + r } }
+    internal const val AWAY = 32
+    internal val MODES =
+      listOf(0, ROUND_SUM, NEAREST, NEAREST + NEGATED, NEAREST + ROUND_SUM).flatMap { r -> listOf(EXACT, FLOAT, DOUBLE).map { it + r } } + AWAY
 
     /** Throws for a form this host does not know: its caller reports it and draws no transition. */
     public fun fromJson(json: JsonElement?): SlideOffset {
@@ -128,6 +133,16 @@ private const val MAX_SLOPE = 20.0
 /** Far from a screen's sizes, so the slope between it and its double is exact to 8 digits; divisible by every number to 16. */
 private const val FAR = 720_720 * 64
 
+/**
+ * The sizes a slope is taken at, each half the one before: a lambda that multiplies before it divides (`it * 30 / 100`) leaves an `Int` at
+ * the far ones, and is taken at the farthest where it does not. The nearest are below the largest of [PROBES]: a product that fits an `Int`
+ * for every size that is checked fits it there too.
+ */
+private val SPANS = List(15) { FAR shr it }
+
+/** The sizes the same lambda is asked again at: when it gives there what it gave, its line is the one it had ([kept]). */
+private val RECHECK = intArrayOf(0, 1, 7, 360, 1080, 2399, FAR)
+
 /** Sizes in pixels the lambda is checked at: small, odd and prime ones, common widths and heights, and large ones. */
 private val PROBES = intArrayOf(
   1, 2, 3, 5, 7, 10, 11, 16, 29, 48, 53, 97, 100, 131, 200, 257, 360, 411, 499, 640, 719, 720, 828, 997, 1079, 1080, 1170, 1201, 1440, 1801,
@@ -135,27 +150,60 @@ private val PROBES = intArrayOf(
 )
 
 /** One offset lambda of one size as the line it is. [signed]: the host calls it with negative sizes too (a container's slides). */
-internal fun slideOffset(what: String, signed: Boolean = false, offset: (Int) -> Int): SlideOffset = fit(what, signed) { size, _ -> offset(size) }
+internal fun slideOffset(what: String, signed: Boolean = false, offset: (Int) -> Int): SlideOffset = fitOnce(offset, what, signed) { size, _ -> offset(size) }
 
 /** A lambda from a size to an offset (`slideIn { size -> IntOffset(size.width, 0) }`): x a line of the width, y of the height. */
 internal fun slideOffsets(what: String, offset: (IntSize) -> IntOffset): Pair<SlideOffset, SlideOffset> =
-  fit("$what's x (as a line of the width)", false) { size, other -> offset(IntSize(size, other)).x } to
-    fit("$what's y (as a line of the height)", false) { size, other -> offset(IntSize(other, size)).y }
+  fitOnce(offset, "$what's x (as a line of the width)", false) { size, other -> offset(IntSize(size, other)).x } to
+    fitOnce(offset, "$what's y (as a line of the height)", false) { size, other -> offset(IntSize(other, size)).y }
+
+/** The line of a [lambda] that was taken, and what it gave at [RECHECK]. */
+private class Kept(val lambda: Any, val what: String, val signed: Boolean, val answers: List<Int>, val line: SlideOffset)
+
+/**
+ * The last lines, the newest first. A transition is made at every recomposition, mostly from the lambda of the time before (a constant of
+ * the program, or one that Compose remembers). Few are held, since each holds what its lambda captured. The list is replaced, never
+ * changed, so that two compositions on two threads (tests) lose at most a line that is found again.
+ */
+private var kept: List<Kept> = emptyList()
+private const val KEPT = 8
+
+/** [fit], but for the same [lambda] instance only when it no longer gives what it gave: it may read a state that has changed. */
+private fun fitOnce(lambda: Any, what: String, signed: Boolean, offset: (size: Int, other: Int) -> Int): SlideOffset {
+  val before = kept.firstOrNull { it.lambda === lambda && it.what == what && it.signed == signed }
+  if (before != null && RECHECK.indices.all { recheck(what, RECHECK[it], offset) == before.answers[it] }) return before.line
+  val line = fit(what, signed, offset)
+  val answers = RECHECK.map { recheck(what, it, offset) }
+  kept = (listOf(Kept(lambda, what, signed, answers, line)) + kept.filterNot { it === before }).take(KEPT)
+  return line
+}
+
+private fun recheck(what: String, size: Int, offset: (size: Int, other: Int) -> Int): Int = called(what, size, 1000, offset)
+
+private fun called(what: String, size: Int, other: Int, offset: (size: Int, other: Int) -> Int): Int = try {
+  offset(size, other)
+} catch (e: RuntimeException) {
+  throw IllegalArgumentException("Keliver: $what throws for a size of $size px (${e::class.simpleName}: ${e.message}). $REASON", e)
+}
 
 private fun fit(what: String, signed: Boolean, offset: (size: Int, other: Int) -> Int): SlideOffset {
-  fun call(size: Int, other: Int): Int = try {
-    offset(size, other)
-  } catch (e: RuntimeException) {
-    throw IllegalArgumentException("Keliver: $what throws for a size of $size px (${e::class.simpleName}: ${e.message}). $REASON", e)
-  }
+  fun call(size: Int, other: Int): Int = called(what, size, other, offset)
   // The other dimension changes from probe to probe: an offset that also depends on it is not a line of this one.
   val probes = if (signed) PROBES.map { it } + PROBES.map { -it } else PROBES.map { it }
   val answers = probes.mapIndexed { i, size -> size to call(size, 17 + i * 37 % 1009) }
   val c = call(0, 500)
-  val slope = (call(2 * FAR, 1000).toDouble() - call(FAR, 1000)) / FAR
-  val lines = if (abs(slope) > MAX_SLOPE) emptyList() else listOf(fraction(slope), round(slope * 1e7) / 1e7).distinct().flatMap { k -> SlideOffset.MODES.map { SlideOffset(k, c, it) } }
-  lines.firstOrNull { line -> answers.all { (size, answer) -> line.at(size) == answer } }?.let { return it }
-  lines.firstOrNull { line -> answers.all { (size, answer) -> line.at(size) == answer || line.isNear(size, answer) } }?.let { return it }
+  var twice = call(2 * FAR, 1000)
+  for (span in SPANS) {
+    val once = call(span, 1000)
+    val slope = (twice.toDouble() - once) / span
+    twice = once
+    if (abs(slope) > MAX_SLOPE) continue
+    // Each answer is less than 1 px from the line, so the slope is within 1 / span of the lambda's own (or a `Float` factor's error).
+    val factors = listOf(fraction(slope, maxOf(1.5e-7, 1.0 / span)), round(slope * 1e7) / 1e7).distinct()
+    val lines = factors.flatMap { k -> SlideOffset.MODES.map { SlideOffset(k, c, it) } }
+    lines.firstOrNull { line -> answers.all { (size, answer) -> line.at(size) == answer } }?.let { return it }
+    lines.firstOrNull { line -> answers.all { (size, answer) -> line.at(size) == answer || line.isNear(size, answer) } }?.let { return it }
+  }
   throw IllegalArgumentException(
     "Keliver: $what is not of the form `k * size + c`: it gives $c for 0, " +
       answers.filter { it.first in SHOWN }.joinToString { (size, answer) -> "$answer for $size" } + ". $REASON",
@@ -166,17 +214,17 @@ private val SHOWN = setOf(100, 360, 1080, 2400)
 
 private const val REASON =
   "The size is measured on the host, so the lambda is sent as a line of it and called with sizes of Keliver's own. Write a factor of the size " +
-    "(at most 20) plus a constant: { it }, { -it / 2 }, { it * 2 / 3 } (multiply before you divide), { (it * 0.3f).toInt() }, { it + 40 }, { 200 } " +
+    "(at most 20) plus a constant: { it }, { -it / 2 }, { it * 30 / 100 } (multiply before you divide), { (it * 0.3f).toInt() }, { it - it / 4 }, { it + 40 }, { 200 } " +
     "(docs/COMPOSE_GENERATOR_DESIGN.md §48)."
 
-/** The simplest fraction [x] is within a `Float` factor's error of (0.3333333 is 1/3, 0.30000001 is 3/10), by continued fractions; [x] if there is none. */
-private fun fraction(x: Double): Double {
+/** The simplest fraction [x] is within [error] of (0.3333333 is 1/3, 0.30000001 is 3/10), by continued fractions; [x] if there is none. */
+private fun fraction(x: Double, error: Double): Double {
   var p0 = 1.0
   var q0 = 0.0
   var p1 = floor(x)
   var q1 = 1.0
   var rest = x - p1
-  while (abs(p1 / q1 - x) > 1.5e-7) {
+  while (abs(p1 / q1 - x) > error) {
     if (rest < 1e-9) return x
     val next = 1 / rest
     val a = floor(next)
