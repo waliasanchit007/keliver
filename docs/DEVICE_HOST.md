@@ -1285,11 +1285,13 @@ in the interpreter while the JIT catches up. There are two, one on by default an
 
 ### The cached first frame (NF5 (A); the 0.5 line, off as shipped)
 
-From the 0.5 line the host's `KeliverLine.kt` and `HostFeatures.kt` carry the pieces of the cached first frame
-([`SHOW_BEFORE_COMPUTE.md`](SHOW_BEFORE_COMPUTE.md) is the design): a screen whose guest marks it with
-`Modifier.cachedFrame(…)` is drawn on a cold start from a stored recording of its last first frame while the guest's code loads, and
-the guest's own tree replaces it at the marker's `ready`. **It is off as shipped**, because the owner reads the A6 gates
-(A-1 to A-8) before it is on by default; and the host wires only the half that lives in the line's two files (below).
+From the 0.5 line the host carries the cached first frame ([`SHOW_BEFORE_COMPUTE.md`](SHOW_BEFORE_COMPUTE.md) is the design): a screen
+whose guest marks it with `Modifier.cachedFrame(…)` is drawn on a cold start from a stored recording of its last first frame while the
+guest's code loads, and the guest's own tree replaces it at the marker's `ready`. **It is off as shipped**, because the owner reads the
+A6 gates (A-1 to A-8) before it is on by default. **What an app author writes:** nothing for the host (the scaffolded host installs the
+store and wiring itself, once the switch below is on), `session(id)` in the app's own sign-in code when the app has accounts (below),
+and, per screen and only for the screens that want it, `Modifier.cachedFrame(…)` in the Compose code. Nothing else of the app's code
+changes, and a screen without the modifier is drawn exactly as before.
 
 **The one off switch** is `HostFeatures.cachedFrames` in `HostFeatures.kt` (`false`). Off, the host declares no
 `keliver.cachedFrame@1` (a guest then writes no markers, as before), creates no store and no recorder, and draws exactly the live content.
@@ -1301,24 +1303,54 @@ lookup names the frame's own manifest). Its rules are the generated root's `Keli
 and the pickers and overlays groups the root includes; a group the host did not ship never sends its tags, and a frame that names an
 unknown tag is discarded, never drawn).
 
-**Installing it** (once per process, from your own start code, `HostApp.kt` on Android; the iOS host's `MainViewController.kt` the same
-way): build the store for the platform (`androidFrameStore(context)`; `iosFrameStore` on iOS), give it the cache name, the key of a frame
-for a release (engine, widget version, schema hash, route, configuration, variant: 5.1) and the cached release's recorded identity, and
-say who knows the signed-in account (`FrameAccounts.NONE`: the app has no accounts; `HOST`: your code calls `KeliverCachedFrames.session(id)`
-at every start and on every login and logout, next to `discardPrefetched()`; `GUEST`: the store opens from the session recorded at the last
-start, but this host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST`). **Until the account is known
-the store refuses every read and write** (fail closed): an app that calls neither gets no frames. A session change deletes every frame
-before `session()` returns. **The key's `configuration` part must include the system's dark-mode setting** (design 5.1): the host's theme
-follows it (MS4-14b), so a frame recorded in light mode must not be drawn in dark mode, and your `keyFor` is what tells them apart
-(the template builds no key: it is yours). Left out, a dark-mode switch replays a light frame once a start mode is wired.
+**The host installs it itself** (once per process, in `KeliverHost.run` on Android and the start's setup on iOS; a no-op while the switch is
+off): the platform's store (`androidFrameStore`: no-backup storage; `iosFrameStore`: Caches, excluded from backup), the cache name, the key of a
+frame for a release (the engine, the line's widget version, a digest of the generated frame rules as the schema hash, the screen's route, the
+device's configuration and an empty variant: 5.1) and the cached release's recorded identity (the last-good record, H0). **The key's
+configuration includes the dark-mode setting** (`KeliverPlatformFrames.kt`, design 5.1): the host's theme follows it (MS4-14b), so a
+frame recorded in light mode is never drawn in dark mode. The store opens as `LINE_FRAME_ACCOUNTS` says (`KeliverLine.kt`; `FrameAccounts.HOST`
+as shipped; an app with no accounts changes it to `NONE`, one line, and then calls nothing). **Under `HOST` the store refuses every read and
+write until your code calls `keliver.session(id)`** (Android `KeliverHost.session`, iOS `Keliver.shared.session(id:)`; null: signed out) at
+every start and on every sign-in, sign-out and change of user: an app that never calls it gets no frames (fail closed). It **replaces
+`discardPrefetched()`**, which stays (it was in 0.4.1) but is deprecated: a change of account drops the prefetched responses as that call did
+and deletes every frame of another session before it returns; the first call of a process drops the prefetched responses too, and
+`discardPrefetched()` never opens the frame store. A process's first `session` call also deletes any frame file of another session that is left
+(a process killed between a write and its deletion). `GUEST` (the guest's own login) opens from the session recorded at the last start, but this
+host does not yet take the guest's own report, so it does not declare `keliver.frameScope@1`: use `HOST` or `NONE`.
 
-**What this PR's wiring does not do yet** (it needs three calls in the shared host files, `KeliverHost.kt` and `KeliverScreen.kt`, which
-every line ships byte for byte, so adding them moves the 0.4 line's recorded output: the decision is in the A5 PR): the host does not yet
-set `CachedFrameWiring.startMode` and `.lookup` from `StartChoice.mode` and the lookup's step, `.loadedRelease` from `codeLoadSuccess`, nor does
-it show the frame before the host's state is `Running` (so under `parallel` the frame appears when the screen composes, not while the lookup runs).
-Until those are set `startMode` is null and no frame is ever drawn: the content then composes **live alone** (no hand-off, so nothing is hidden and
-every tap reaches it), as it does when the start table has already ruled the frame out. And **until `loadedRelease` is set nothing is recorded**
-(a frame is filed under the release that drew it, never under the cached one, 2.8): so an app that does not set it gets live content and no frames.
+**The rule for a change of user.** Restore your sign-in state and call `session(id)` before `start()`; call it again on every sign-in,
+sign-out and change of user. When the user changes after the guest has started in this process (and also when the first `session(id)` call
+of a process comes after `start()`, because the host cannot know whose guest is running), **nothing is recorded from any screen and nothing is
+shown from a saved frame until the guest starts again**: the next process start, or a `start()` that makes a new guest (after "no bundle").
+The guest's own memory may still hold the old user's data, so no screen of it is trusted, not even one opened or rotated after the change.
+The same user again, and a first call before `start()`, change nothing. A frame on screen at the change goes at once. So after an in-app
+sign-out or account switch the next cold start has no saved frame for the new user; one later start records it. Clearing the old user's data
+from the guest's own state stays your app's job, as before: the rule keeps frames, not live screens, apart.
+**What the rule does not cover: two hosts in one process** (with different bundle keys). The switched-off flag is one per process, so the
+second host's `start()` switches saved frames back on under the first host's guest. Use one host per process (enforced only per key).
+
+**What the start does with it** (the 0.5 line's edits to the shared host files, `src/line-0.5/patches/*.edits`, which the scaffolders apply
+before substituting placeholders, so the 0.4 line's output stays byte for byte):
+- *The start table decides.* `KeliverHost.start` clears the last start's state; after `chooseStart` the host hands the table `StartChoice.mode`
+  and whether crash rollback has a say (`rollbackWhy`): a start that crash rollback decides **never shows a frame**, whatever its mode. The
+  lookup's answer follows (`SHOW_CACHED` is confirmed, `LOAD_NAMED` names the release's sha256, a failure is failed), always before the held
+  app shows. The frame is the cached release's own: its key is filed from the last-good record, and `parallel`/`cache-first` draw it only
+  while its identity equals that record's; `network-first` draws it only after the lookup names the frame's own manifest.
+- *Drawn before `Running`.* Under `parallel` the host's state is `Loading` while the lookup runs, and `KeliverScreen`/`Keliver.viewController`'s
+  loading branch draws the frame there (`KeliverLoadingFrame`) instead of "Loading…": the frame is dead (no touch, no focus, no semantics),
+  leaves for today's loading screen at its 5 s limit (counted once across both screens) and when the lookup names another release, and the
+  running app's screen then draws it again only if it has not left (`cache-first` and a named `network-first` lookup are `Running` already and
+  draw it in the running app's screen).
+- *Released at `codeLoadSuccess`.* The app that shows reports what it loaded: from a network load the sha256 of the manifest bytes Zipline
+  verified with the manifest's own sequence and module digest; from a cache load (which reports no URL) the record's sha256 with this
+  manifest's own sequence and digest, so a record that does not match what the cache really loaded makes the identities differ. The live
+  content records under that identity (never the cached one's) and a different release than the frame's ends the frame at once
+  (`ReleaseMismatch`). `codeLoadFailed` and an uncaught guest exception end it (`GuestStopped`).
+- *A failure at any step is today's start.* Each of these calls is guarded: a failure in one (a record the app cannot read, a frame the store
+  cannot decode, an install that throws) clears the start's mode, so no frame is drawn and the live content is exactly what it was, and says
+  `failed:<step>` in the debug log. A frame that cannot be drawn is discarded; a screen is never blank or wrong because of it.
+- *Not wired.* The key's variant (a guest-held theme or language) is empty; the key has no window insets (the screen's size is in it); the
+  guest's own session report (`keliver.frameScope@1`); `contentVisible` follows the host's shown-screen count, not the activity's lifecycle.
 
 **What `Shell` does not hide (I2).** A frame's level is the guest's choice per screen: `Whole` keeps everything the screen showed, `Shell` keeps
 the structure with the texts replaced by placeholders of the same line count (an allowlist: only `cached()` texts survive). **`Shell` removes
@@ -1329,9 +1361,21 @@ you decide. A frame is deleted when the session changes, when the app's build ch
 whatever the guest asks), and with `KeliverCachedFrames.clear(route)` for data your native screens change. Frames live in the app's
 no-backup storage, are never logged, and never leave the device.
 
-**A screen with a search field records no frame yet** (the text field is not replayable until NF5 decision 14 lands in the product groups'
-rules, MS4-36 slice 2): the recorder says `skipped:notReplayable…` and the live screen draws as before. A screen whose guest sends an event
-(a tap, a TalkBack action, a tap in a dialog) before its `ready` also records nothing (`input`).
+**Which start screens can be saved.** The host saves a screen's first frame only when everything on it is something the frame can draw again
+without your code. What stops a screen: a **dialog, bottom sheet, menu, tooltip or picker**, and the **search bars** (`SearchBar`,
+`DockedSearchBar`: windows or live input, never saved); **your own component** (a `@KeliverAppComponent` such as a `StyledText`: its widget is
+not `@Replayable` in your schema, so the whole screen is refused); a **list, grid or pager that is not at its top** or whose position the host
+cannot read yet (every grid and pager today); a widget that holds a host handle (a top bar with `scrollBehavior`, a drawer, pull-to-refresh);
+and any **tap, TalkBack action or typing before the screen's `ready`**. A plain **text field** is saved EMPTY (a typed or pre-filled text is
+never stored): the frame draws the field with its label and no text, so a field that starts with text jumps at the swap. A refused screen is
+not an error: it draws live as before, and the next start looks the same as it does today. **How to see it:** in a Debug build the host logs one
+line per start, `cachedFrame: skipped:notReplayable:widget:<tag> (<Name>, not @Replayable)`, naming the first widget the recorder met that it
+cannot draw (`<Name>` is the widget or your component's name, as you wrote it; a component added to the app **after the host was scaffolded**
+shows only its tag); `cachedFrame: skipped:sessionChanged` means the user changed under this guest
+(the rule above), and `cachedFrame: written:<bytes>` means the frame was saved, and
+`cachedFrame: hit`, then `shown`, on the next start means it was put on screen (committed, just before the draw), before the live screen's first frame (not necessarily before the code loaded). A release build logs nothing. The reference app's
+own start, the stock list, is refused for its `StyledText` (the row C3 in `reference/inventory/EXPECTATIONS.md`); its `StockSummary` screen
+(plain `Text`, `Column`, `Spacer`) is saved (C1, C2).
 
 ### Edge to edge (the 0.5 line's hosts)
 
@@ -1469,8 +1513,9 @@ It behaves like the Android host in §2:
     guest's request that takes it does not ask them again.
     **Have your session restored by then** (restoring it before `start()` is
     the simple way to be sure). Call
-    **`Keliver.shared.discardPrefetched()`** when the user signs in, signs out
-    or changes. **If your first screen establishes the session, don't declare
+    **`Keliver.shared.session(id:)`** (0.5 line; on the 0.4 line
+    `Keliver.shared.discardPrefetched()`, deprecated from 0.5) at every start and when
+    the user signs in, signs out or changes. **If your first screen establishes the session, don't declare
     a prefetch.** A prefetch your `requestHeaders` refused (`done(nil)`) is not
     used, and the screen's own request then asks them again.
   - **When the screen takes it, and fresh data:** as on Android: the same
@@ -1734,7 +1779,8 @@ for byte):
     creation, which can cost one unused GET.
   - **Who it is for:** it goes out through your `httpClient`, with your
     credentials as they are then. **Restore your session before
-    `keliver.start()`**, and call **`keliver.discardPrefetched()`** when the
+    `keliver.start()`**, and call **`keliver.session(id)`** (0.5 line; on the 0.4
+    line `keliver.discardPrefetched()`, deprecated from 0.5) at every start and when the
     user signs in, signs out or changes, so a screen never gets an answer
     fetched for another session. **If your first activity establishes the
     session** (a PIN, biometric or login screen), **don't declare a prefetch**:

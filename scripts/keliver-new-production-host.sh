@@ -758,10 +758,23 @@ for set in timing notiming; do
 done
 # The same Kotlin in both modes; only the app shell (its Application and its
 # activity) stays out of the library.
+#
+# NF5 A5: a line may edit a shared file (src/line-<line>/patches/<File>.kt.edits, applied by keliver-line-edits.py before the
+# placeholders are substituted): the 0.5 line's cached first frame calls into KeliverHost.kt, KeliverScreen.kt and HostApp.kt. The 0.4
+# line has no patches/ directory, so its files stay byte for byte (scripts/fixtures/host-0.4.1/*.sha256).
+EDIT_TMP="$STAGE/.line-edits"; mkdir -p "$EDIT_TMP"
 for f in "$TEMPLATES"/src/main/kotlin/*.kt; do
   if $EMBED; then case "$(basename "$f")" in HostApp.kt|MainActivity.kt) continue ;; esac; fi
-  subst "$f" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
+  src="$f"
+  if [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+    [ -f "$HERE/keliver-line-edits.py" ] || fail "keliver-line-edits.py is missing beside this script ($HERE)."
+    python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+      || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared file moved an anchor: update patches/$(basename "$f").edits)."
+    src="$EDIT_TMP/$(basename "$f")"
+  fi
+  subst "$src" "$STAGE/src/main/kotlin/$PKG_PATH/$(basename "$f")"
 done
+rm -rf "$EDIT_TMP"
 # NF5 H0: the app's line's files (checked above).
 for f in KeliverLine.kt HostFeatures.kt; do
   subst "$LINE_SRC/$f" "$STAGE/src/main/kotlin/$PKG_PATH/$f"

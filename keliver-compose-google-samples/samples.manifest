@@ -247,7 +247,7 @@ foundation/BasicTextFieldValueSample.kt/BasicTextFieldWithValueOnValueChangeSamp
 foundation/BorderSamples.kt/BorderSample	compiles
 foundation/BorderSamples.kt/BorderSampleWithBrush	compiles
 foundation/BorderSamples.kt/BorderSampleWithDataClass	compiles
-foundation/BorderSamples.kt/BorderSampleWithDynamicData	nopr	compiles, but picks its width, shape and brush with random(), so the guest and the native copy draw different pictures
+foundation/BorderSamples.kt/BorderSampleWithDynamicData	unpromoted	random: its width, shape and brush come from `.random()`, so two compositions differ by chance; BorderDynamicTest compares it with fixed values (0 pixels)
 foundation/BringIntoViewSamples.kt/BringIntoViewSample	nopr	gesture state with guest callbacks (MS4-47) [BringIntoViewRequester, bringIntoViewRequester]
 foundation/BringIntoViewSamples.kt/BringPartOfComposableIntoViewSample	nopr	gesture state with guest callbacks (MS4-47) [BringIntoViewRequester, bringIntoViewRequester]
 foundation/CanvasSamples.kt/CanvasPieChartSample	ms4	stub: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin ['onDraw']; G3 [drawArc, drawCircle]; MS4-12 [size]
