@@ -48,7 +48,7 @@ public class ComposeWidgetChildren @JvmOverloads constructor(
   @Composable
   public fun Render() {
     // The outermost Render is the root: it gives everything below it the root's objects (RootObjects).
-    ProvideRootObjects { RenderChildren() }
+    ProvideRootObjects { KeepRootUriHandler { RenderChildren() } }
   }
 
   @Composable

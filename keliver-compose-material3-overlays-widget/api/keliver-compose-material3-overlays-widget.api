@@ -17,6 +17,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun titleContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun titlePresent (Z)V
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenBasicAlertDialog1 : dev/keliver/widget/Widget {
@@ -24,6 +25,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun properties (Ldev/keliver/compose/ui/window/DialogProperties;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenBottomSheetScaffold1 : dev/keliver/widget/Widget {
@@ -69,6 +71,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenDropdownMenuItem1 : dev/keliver/widget/Widget {
@@ -103,6 +106,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenModalBottomSheet1 : dev/keliver/widget/Widget {
@@ -119,6 +123,7 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun sheetState (Ldev/keliver/compose/remote/RemoteObjectWire;)V
 	public abstract fun sheetStateReport (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun tonalElevation-Gh-9aM4 (F)V
+	public abstract fun windowBack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/compose/material3overlays/widget/GenSearchBar1 : dev/keliver/widget/Widget {

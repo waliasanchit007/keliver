@@ -247,6 +247,7 @@ class CorpusTest {
         "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
         "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,
         "clickable(enabled,onClickLabel,role,interactionSource,onClick)#explicit" to semantic,
+        "combinedClickable(enabled,onClickLabel,role,onLongClickLabel,onLongClick,onDoubleClick,hapticFeedbackEnabled,interactionSource,onClick)#explicit" to semantic,
         "focusable(enabled,interactionSource)#explicit" to semantic,
         "horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit" to scroll,
         "onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit" to semantic,

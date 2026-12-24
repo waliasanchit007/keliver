@@ -108,6 +108,7 @@ import dev.keliver.compose.ui.unit.TextUnitType as K_TextUnitType
 import dev.keliver.compose.ui.window.DialogProperties as K_DialogProperties
 import dev.keliver.compose.ui.window.PopupProperties as K_PopupProperties
 import dev.keliver.compose.wire.DefaultsValue
+import dev.keliver.widget.Widget
 
 /*
  * The host half of the value codecs (docs/COMPOSE_GENERATOR_DESIGN.md §6, §7), written by hand
@@ -135,20 +136,30 @@ public fun K_TextUnit.toCompose(): TextUnit = when {
  */
 internal fun ClosedFloatingPointRange<Float>.keptWithin(range: ClosedFloatingPointRange<Float>): ClosedFloatingPointRange<Float> {
   val from = start.coerceIn(range.start, range.endInclusive)
-  return from..endInclusive.coerceIn(from, range.endInclusive)
+  val to = endInclusive.coerceIn(from, range.endInclusive)
+  if (from != start || to != endInclusive) reportMismatchOnce("a range slider's value is outside its valueRange; it is kept inside")
+  return from..to
 }
 
 /**
  * A tab row's selected tab among its tabs: Compose indexes its tab positions with it and throws for one that is not there. The
- * upper end is known only when every child is a `Tab` renderer (one tab each): an app component may draw several.
+ * upper end is known only when every child draws one tab ([drawsOneTab]): an app component may draw several. Reported.
  */
 internal fun tabIndexWithin(index: Int, tabs: ScopedChildren): Int {
-  val kept = index.coerceAtLeast(0)
   val children = tabs.widgets
-  // By type, not by class name: a release build's R8 renames the classes.
-  if (!children.all { it is ComposeUiGenTab1 || it is ComposeUiGenTab2 || it is ComposeUiGenLeadingIconTab1 }) return kept
-  return kept.coerceAtMost((children.size - 1).coerceAtLeast(0))
+  var kept = index.coerceAtLeast(0)
+  if (children.all { it.drawsOneTab() }) kept = kept.coerceAtMost((children.size - 1).coerceAtLeast(0))
+  if (kept != index) reportMismatchOnce("a tab row's selected tab index is not one of its tabs; the nearest is selected")
+  return kept
 }
+
+/**
+ * A `Tab`, or a widget of Compose's own with one root node, which the row lays out as one tab. By type, not by class name: a
+ * release build's R8 renames the classes.
+ */
+private fun Widget<*>.drawsOneTab(): Boolean = this is ComposeUiGenTab1 || this is ComposeUiGenTab2 || this is ComposeUiGenLeadingIconTab1 ||
+  this is ComposeUiGenBox1 || this is ComposeUiGenBox2 || this is ComposeUiGenRow1 || this is ComposeUiGenColumn1 ||
+  this is ComposeUiGenSurface1 || this is ComposeUiGenSurface2 || this is ComposeUiGenSurface3 || this is ComposeUiGenSurface4
 
 /** A negative line height is unspecified (Compose refuses it); letter spacing and the like may be negative. */
 @RedwoodCodegenApi

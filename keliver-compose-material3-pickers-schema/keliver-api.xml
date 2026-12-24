@@ -36,6 +36,7 @@
     <property tag="10" name="dismissButtonPresent" type="kotlin.Boolean" />
     <event tag="1" name="onDismissRequest" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1001" name="windowBack" nullable="true" />
     <children tag="2" name="confirmButton" />
     <children tag="4" name="dismissButton" />
     <children tag="9" name="content" />
@@ -48,6 +49,7 @@
     <property tag="12" name="dismissButtonPresent" type="kotlin.Boolean" />
     <event tag="1" name="onDismissRequest" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <event tag="1001" name="windowBack" nullable="true" />
     <children tag="2" name="confirmButton" />
     <children tag="3" name="title" />
     <children tag="6" name="modeToggleButton" />

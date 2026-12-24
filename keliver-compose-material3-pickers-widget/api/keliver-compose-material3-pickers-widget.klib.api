@@ -30,6 +30,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/
     abstract fun properties(dev.keliver.compose.ui.window/DialogProperties?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.properties|properties(dev.keliver.compose.ui.window.DialogProperties?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenDatePickerDialog1.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/GenDateRangePicker1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3pickers.widget/GenDateRangePicker1|null[0]
@@ -75,6 +76,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/
     abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun properties(dev.keliver.compose.ui.window/DialogProperties?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.properties|properties(dev.keliver.compose.ui.window.DialogProperties?){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun windowBack(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimePickerDialog1.windowBack|windowBack(kotlin.Function0<kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory { // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory|null[0]

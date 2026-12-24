@@ -147,8 +147,8 @@ the kind declaration itself is B2's. No other app code changes.
   differently; tested with two entries of one kind in both orders, and a parked and a prepared one. A row whose click opens another
   kind is reported on the guest, loudly, once per pair (kind on the row, what the click opened): the guest does not see which row.
 - **A press is "a click" exactly when Compose says so.** A long press on a `clickable` with no long-click handler still ends in
-  `onClick` in Compose, and so reveals here; the schema has no `combinedClickable`/`onLongClick` today, so "a row with a long-press
-  handler" cannot be written yet. The `combinedClickable` click is not wrapped (it does not exist in the schema).
+  `onClick` in Compose, and so reveals here. `combinedClickable`'s `onClick` is wrapped too (design §46; its long press and double
+  click are not clicks of the row and reveal nothing), so a row with a long-press handler can be written.
 - **A marked row inside a kind's own content (a sub-composition)** finds the container through `LocalRevealHost`, which the
   container provides around each entry's content; the kind's content is composed under that entry, so it works the same way (tested:
   `aMarkedRowInsideTheKindsOwnContentReachesTheGuest`). B1's case is tested for real: a click inside the detail after the bind runs the

@@ -68,6 +68,7 @@ import dev.keliver.compose.material3.PrimaryTabRow
 import dev.keliver.compose.material3.RangeSlider
 import dev.keliver.compose.material3.SecondaryTabRow
 import dev.keliver.compose.material3.Slider
+import dev.keliver.compose.material3.Surface
 import dev.keliver.compose.material3.Tab
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.TimePicker
@@ -127,6 +128,22 @@ class OutOfRangeValuesTest {
     "a secondary tab index past the last tab" to { SecondaryTabRow(selectedTabIndex = 5) { twoTabs() } },
     "a negative secondary tab index" to { SecondaryTabRow(selectedTabIndex = -1) { twoTabs() } },
     "a tab row with no tabs" to { PrimaryTabRow(selectedTabIndex = 0) {} },
+    "a tab index past a row with a Box" to {
+      PrimaryTabRow(selectedTabIndex = 5) {
+        twoTabs()
+        Box(Modifier.size(8.dp))
+      }
+    },
+    "a tab index past a row with a Box that has content" to { PrimaryTabRow(selectedTabIndex = 5) { Box { Text("a") } } },
+    "a tab index past a row with a Row" to { SecondaryTabRow(selectedTabIndex = 5) { Row { Text("a") } } },
+    "a tab index past a row with a Column" to { PrimaryTabRow(selectedTabIndex = 5) { Column { Text("a") } } },
+    "a tab index past a row with a Surface" to {
+      SecondaryTabRow(selectedTabIndex = 5) {
+        twoTabs()
+        Surface { Text("c") }
+      }
+    },
+    "a tab index past a row with a clickable Surface" to { PrimaryTabRow(selectedTabIndex = 5) { Surface(onClick = {}) { Text("a") } } },
     "duplicate lazy keys" to { LazyColumn { items(listOf(1, 1, 2), key = { it }) { Text("$it") } } },
     "duplicate lazy grid keys" to {
       LazyVerticalGrid(GridCells.Fixed(2), Modifier.size(100.dp)) { items(listOf(1, 1, 2), key = { it }) { Text("$it") } }
@@ -264,7 +281,8 @@ class OutOfRangeValuesTest {
   /** A repeat of fewer than one iteration, which only a newer guest can send: Compose refuses it when it starts to run. */
   @Test fun aRepeatOfNoIterationsRuns() {
     for (iterations in listOf(0, -1)) {
-      val wire = AnimationSpecWire(Json.parseToJsonElement("""{"repeat":[$iterations,{"snap":0},0,0,0]}"""))
+      // A tween with a length: a repeat of none ends at once before its iterations are looked at.
+      val wire = AnimationSpecWire(Json.parseToJsonElement("""{"repeat":[$iterations,{"tween":[100,0,"linear"]},0,0,0]}"""))
       val spec = composeSpec<Float>(wire) { null }.vectorize(Float.VectorConverter)
       runFrames(spec)
     }

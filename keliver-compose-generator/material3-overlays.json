@@ -4,6 +4,7 @@
   "schemaName": "KeliverComposeMaterial3Overlays",
   "base": "dev.keliver.compose.core",
   "windowInsets": true,
+  "interactionSources": true,
   "guestFileSuffix": "Overlays",
   "declarations": [
     "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)",

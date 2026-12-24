@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.LocalBackHandlersEnabled
+import dev.keliver.compose.LocalKeliverScreenPresence
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -416,6 +417,7 @@ internal fun <T : Any> RetainedEntries(
             LocalKeliverNavEntryShows provides lifecycle.shows,
             // An ordinary entry has no visits, even in a stack nested in a kind's entry.
             LocalKeliverNavEntryVisit provides null,
+            LocalKeliverScreenPresence provides rememberEntryPresence(lifecycle.state),
             // A hidden entry's BackHandlers stay registered (it is not disposed) but must not take
             // back presses meant for the entry on top.
             LocalBackHandlersEnabled provides lifecycle.backHandlersEnabled,

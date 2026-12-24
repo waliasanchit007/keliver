@@ -87,7 +87,7 @@ public final class dev/keliver/compose/material3pickers/compose/GenDatePicker1Kt
 }
 
 public final class dev/keliver/compose/material3pickers/compose/GenDatePickerDialog1Kt {
-	public static final fun GenDatePickerDialog1-s19_JLU (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenDatePickerDialog1-RoFjXQA (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/material3pickers/compose/GenDateRangePicker1Kt {
@@ -103,6 +103,6 @@ public final class dev/keliver/compose/material3pickers/compose/GenTimePicker1Kt
 }
 
 public final class dev/keliver/compose/material3pickers/compose/GenTimePickerDialog1Kt {
-	public static final fun GenTimePickerDialog1-CjJWUOI (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenTimePickerDialog1-fhl5uHQ (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/window/DialogProperties;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 

@@ -398,6 +398,7 @@ internal class ComposeUiGenDropdownMenuItem1 : GenDropdownMenuItem1<@Composable 
         enabled = enabled,
         colors = colors,
         contentPadding = contentPadding,
+        interactionSource = rememberWidgetInteraction(modifier, this@ComposeUiGenDropdownMenuItem1),
       )
     }
   }
