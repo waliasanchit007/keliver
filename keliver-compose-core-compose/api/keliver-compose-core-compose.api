@@ -2669,6 +2669,7 @@ public final class dev/keliver/compose/ui/platform/LocalUriHandler {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalUriHandler;
 	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/platform/UriHandler;
+	public final fun provides (Ljava/lang/Object;)Ljava/lang/Void;
 }
 
 public abstract interface class dev/keliver/compose/ui/platform/SoftwareKeyboardController {

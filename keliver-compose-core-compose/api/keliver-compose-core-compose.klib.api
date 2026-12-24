@@ -1463,6 +1463,8 @@ final object dev.keliver.compose.ui.platform/LocalSoftwareKeyboardController { /
 final object dev.keliver.compose.ui.platform/LocalUriHandler { // dev.keliver.compose.ui.platform/LocalUriHandler|null[0]
     final val current // dev.keliver.compose.ui.platform/LocalUriHandler.current|{}current[0]
         final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.platform/UriHandler // dev.keliver.compose.ui.platform/LocalUriHandler.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    final fun provides(kotlin/Any?): kotlin/Nothing // dev.keliver.compose.ui.platform/LocalUriHandler.provides|provides(kotlin.Any?){}[0]
 }
 
 final const val dev.keliver.compose.extras/PRESS_HOST_FEATURE // dev.keliver.compose.extras/PRESS_HOST_FEATURE|{}PRESS_HOST_FEATURE[0]
