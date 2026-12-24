@@ -165,7 +165,7 @@ class ComposeWriteBackTest {
     assertEquals(screen, end)
   }
 
-  @Test fun gateASampleEditsAreSurgical() {
+  @Test fun ed0SampleEditsAreSurgical() {
     val sample = ComposeFixtures.sampleCard
     val name = "SampleCard.kt"
     // A property: the title's maxLines.

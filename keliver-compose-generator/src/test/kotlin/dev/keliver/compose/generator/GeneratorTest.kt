@@ -192,37 +192,11 @@ class GeneratorTest {
     assertTrue(values.startsWith(header("core")), values.lineSequence().take(2).joinToString("\n"))
   }
 
-  @Test fun theProductCoreGroupIsGeneratedBesideThePrototype() {
-    // MS4-01: every prototype declaration is in the product's groups (core, and coil since MS4-03), so
-    // the prototype keeps building on core's values. MS4-06: except the overloads Compose now hides,
-    // which the prototype keeps because Gate A's guests send their tags; the product's fresh locks
-    // have no older guest, and a hidden overload needs an entry it already had.
+  @Test fun theProductCoreGroupDependsOnNoLegacySchema() {
     val core = loadConfig(File("core.json"))
-    val coil = loadConfig(File("coil.json"))
-    val gatea = loadConfig(File("gatea.json"))
     assertEquals("core", core.group)
     assertEquals("dev.keliver.compose.core", core.schemaPackage)
-    assertEquals(
-      listOf(
-        "androidx.compose.foundation.clickable(enabled,onClickLabel,role,onClick)",
-        "androidx.compose.material3.Text(text,modifier,color,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)",
-      ),
-      gatea.declarations - (core.declarations + coil.declarations).toSet(),
-      "prototype declarations missing from the product",
-    )
-    // MS4-09: the product generates what the prototype still has as an error stub (`Scaffold`: a slot with a parameter).
-    assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet() - core.declarations.toSet())
-    // The product also carries the remote-object runtime (MS4-43, G2); the prototype has none.
-    // (and the slot placeholder a slot that places a composable needs, MS4-09)
-    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder" - "AnimatedContent" - "Crossfade" - "InlineContent" - "SharedTransitionLayout" - "ContentEpoch" - "EntrySection")
-    // ...and the recorded draw scopes (MS4-22, G3) and focus (MS4-44), which the prototype never had.
-    assertEquals(
-      gatea.extraModifiers,
-      core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics", "Draggable", "NestedScroll", "Transformable", "AnchoredDraggable", "Scrollable", "SharedElement", "RevealsPrepared", "EntryKind", "RevealBack"),
-    )
-    // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")
-    assertTrue(gatea.dependencies.any { it.second == "dev.keliver.material.KeliverMaterial" })
   }
 
   @Test fun theProductConfigsKeepNoHiddenOverload() {

@@ -66,7 +66,7 @@ class AppComponentIntPropWriteBackTest {
     }
   """.trimIndent().let { "$it\n" }
 
-  private val catalog by lazy { ComposeCatalog.parse(ComposeFixtures.gateAJson, styledText) }
+  private val catalog by lazy { ComposeCatalog.parse(ComposeFixtures.ed0Json, styledText) }
 
   private fun base(): UiDocument = ComposeIngest.with(catalog) {
     val rec = Recognizer.recognize("app/screens/InboxScreen.kt", source) ?: error("no screen")

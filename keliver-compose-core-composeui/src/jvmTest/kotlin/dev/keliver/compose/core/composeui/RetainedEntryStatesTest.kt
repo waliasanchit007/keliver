@@ -59,7 +59,7 @@ import kotlin.test.assertTrue
 
 /**
  * NF5 B0 (docs/SHOW_BEFORE_COMPUTE.md 3.5, I14): the production retained container's explicit entry states and the
- * epoch rule, ported from B1's host (`keliver-compose-gatea-composeui`'s `B1Host.kt`, `B1EpochRuleTest.kt`).
+ * epoch rule, ported from B1's host (the removed prototype's `B1Host.kt`, `B1EpochRuleTest.kt`).
  *
  * The state and the content reach the host in two batches, in either order, because they come from two recomposers
  * (the entry's state from keliver-nav's main composition, its content from the entry's own): every test below that

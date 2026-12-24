@@ -1,8 +1,7 @@
 // The product's generated core group (docs/MS4_PLAN.md, MS4-01): the host renderers on Compose UI.
 // src/commonMain/…/Generated.kt is generated (each renderer calls the real Compose function); the
 // runtime (children, converters, animated references, lazy lists, press, the retained container) and
-// the extras' renderers are hand-written, copied from the prototype (keliver-compose-gatea-composeui,
-// which keeps its own copy for NF5's measurements until MS4-40). Fixes go to this copy.
+// the extras' renderers are hand-written (first copied from the Gate A prototype, removed by MS4-40).
 import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.ToolkitComposeUi
 

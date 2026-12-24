@@ -80,14 +80,7 @@ include ':keliver-compose-annotations'
 // values.json and the shared values lock.
 include ':keliver-compose-calls'
 include ':keliver-compose-calls-composeui'
-include ':keliver-compose-gatea-schema'
-include ':keliver-compose-gatea-widget'
-include ':keliver-compose-gatea-modifiers'
-include ':keliver-compose-gatea-compose'
-include ':keliver-compose-gatea-protocol-guest'
-include ':keliver-compose-gatea-protocol-host'
-include ':keliver-compose-gatea-composeui'
-// The product's generated groups (docs/MS4_PLAN.md, MS4-01), generated beside the prototype above:
+// The product's generated groups (docs/MS4_PLAN.md, MS4-01):
 // the root schema, which lists the groups, and the core group.
 include ':keliver-compose-root-schema'
 include ':keliver-compose-root-widget'

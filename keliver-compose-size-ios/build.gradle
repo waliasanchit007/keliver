@@ -1,5 +1,5 @@
 // MS4-03's size harness (docs/MS4_PLAN.md, Q11 and C9): a minimal iOS app written in Kotlin only (no
-// Xcode project), as keliver-compose-gatea-sample-ios, linked as three release executables from one
+// Xcode project), as keliver-compose-gateb-sample-ios, linked as three release executables from one
 // source set. Kotlin/Native keeps only the code an executable's entry point reaches:
 //  - Native (mainNative): the same-source samples drawn by native Compose: the baseline;
 //  - Product (mainProduct): the same, plus the guest route on the generated root (TreehouseApp,

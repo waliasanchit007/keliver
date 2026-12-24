@@ -155,7 +155,7 @@ private fun treehouseApp(manifestUrl: String): TreehouseApp<SizeSamples> {
   return factory.create(appScope = appScope, spec = spec)
 }
 
-/** NSURLSession-backed Zipline HTTP client (as keliver-compose-gatea-sample-ios). */
+/** NSURLSession-backed Zipline HTTP client (as keliver-compose-gateb-sample-ios). */
 private class IosZiplineHttpClient : ZiplineHttpClient() {
   override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString =
     suspendCancellableCoroutine { continuation: CancellableContinuation<ByteString> ->
