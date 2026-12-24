@@ -5,6 +5,7 @@
 package dev.keliver.sample.host
 
 import app.cash.zipline.Zipline
+import dev.keliver.http.HOST_HTTP_SERVICE
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
@@ -52,7 +53,7 @@ public object SampleHostServices {
 
   /** Bind both services so the guest can `take()` them. */
   public fun bind(zipline: Zipline) {
-    zipline.bind<HostHttpProvider>("http", http)
+    zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, http)
     zipline.bind<HostFavoritesStore>("favorites", favorites)
   }
 }

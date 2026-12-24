@@ -786,6 +786,10 @@ done
 if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
   subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/main/kotlin/$PKG_PATH/KeliverReveal.kt"
 fi
+# Key-value storage (keliver.hostStorage@1), bound by the line's edits to KeliverHost.kt. The 0.4 line has none.
+if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
+  subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/main/kotlin/$PKG_PATH/SqlHostStorage.kt"
+fi
 # MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
 # android/ directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../android" ]; then
@@ -846,9 +850,18 @@ for f in "$TEMPLATES"/src/debug/kotlin/*.kt; do
 done
 # The host kit's JVM tests, in the standalone host (its build declares their dependencies).
 if ! $EMBED; then
+  # A line may edit a shared test as it edits a shared file (the 0.5 line's host fails with HostHttpFailed, not an IOException).
+  mkdir -p "$EDIT_TMP"
   for f in "$TEMPLATES"/src/test/kotlin/*.kt; do
-    subst "$f" "$STAGE/src/test/kotlin/$PKG_PATH/$(basename "$f")"
+    src="$f"
+    if [ -f "$LINE_SRC/../patches/$(basename "$f").edits" ]; then
+      python3 "$HERE/keliver-line-edits.py" "$LINE_SRC/../patches/$(basename "$f").edits" "$f" "$EDIT_TMP/$(basename "$f")" \
+        || fail "the $KELIVER_LINE line's edits to $(basename "$f") do not apply to this template (a change to the shared test moved an anchor: update patches/$(basename "$f").edits)."
+      src="$EDIT_TMP/$(basename "$f")"
+    fi
+    subst "$src" "$STAGE/src/test/kotlin/$PKG_PATH/$(basename "$f")"
   done
+  rm -rf "$EDIT_TMP"
   # The frame profile's window exists only in the debug and benchmark builds (src/timing).
   for f in "$TEMPLATES"/src/testDebug/kotlin/*.kt; do
     subst "$f" "$STAGE/src/testDebug/kotlin/$PKG_PATH/$(basename "$f")"

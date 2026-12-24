@@ -1,0 +1,208 @@
+The 0.5 line's edits to the iOS host's IosHttp.kt, all in NSURLSessionHostHttp: level 2 of the HTTP service (bytes, repeated query names and
+headers, a size limit both ways), failures with a kind and a limit on time (docs/DEVICE_HOST.md, "What HostHttp carries"), as
+patches/OkHttpHostHttp.kt.edits on Android. HostFeatures.kt declares keliver.hostHttp@2 for it, and ios/KeliverHostHttpAnswer.kt reads the
+answer. Applied by scripts/keliver-line-edits.py; the 0.4 line's Keliver has none of these fields, and its host is unchanged.
+
+@@@FIND
+import dev.keliver.http.HttpResponse
+@@@WITH
+import dev.keliver.http.HttpResponse
+import dev.keliver.http.bodyBytes
+import dev.keliver.http.queryPairs
+import dev.keliver.http.responseOf
+import dev.keliver.http.servingRefusal
+import dev.keliver.http.splitSetCookie
+import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
+import dev.keliver.capabilities.HOST_HTTP_MAX_TIMEOUT_SECONDS
+import dev.keliver.capabilities.HostHttpFailed
+import dev.keliver.capabilities.HostHttpFailureKind
+import platform.Foundation.valueForHTTPHeaderField
+@@@END
+
+@@@FIND
+ * Retries or certificate pinning: add them here — this is your code.
+ */
+@@@WITH
+ * Every field of HttpRequest is served (`keliver.hostHttp@2`, HostFeatures.kt): a
+ * body or an answer in bytes, and query names and headers that come more than
+ * once. A request from a newer Keliver than this host's is refused, so none of
+ * its fields is dropped silently. A body over [maxBodyBytes], either way, is
+ * refused and logged: 10 MiB unless you pass less.
+ * An answer's header names are in lower case, as on Android, and a header sent
+ * several times is one value joined with ", " (NSURLSession joins them); each
+ * `Set-Cookie` also stays on its own (`HttpResponse.headerValues("set-cookie")`).
+ *
+ * A request that gets no answer throws a `HostHttpFailed` with a kind, the same
+ * as on Android ([urlSessionFailed]); its message, which the guest gets, names no
+ * URL, header or body. A whole request takes [timeout] at most, your
+ * requestHeaders' answer included, and stops when the guest's caller does.
+ *
+ * Retries or certificate pinning: add them here — this is your code.
+ */
+@@@END
+
+@@@FIND
+  private val prefetched: PrefetchedRequests? = null,
+) : HostHttpProvider {
+@@@WITH
+  private val prefetched: PrefetchedRequests? = null,
+  /** The largest body, in bytes, of a request or an answer: HOST_HTTP_MAX_BODY_BYTES or less. */
+  private val maxBodyBytes: Int = HOST_HTTP_MAX_BODY_BYTES,
+  /**
+   * The longest this host lets a whole request take: 10 minutes (HOST_HTTP_MAX_TIMEOUT_SECONDS) or less. A guest waits
+   * 60 s unless it asks for more (withRequestTimeout), and can ask for no more than this.
+   */
+  private val timeout: Duration = HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds,
+) : HostHttpProvider {
+  init {
+    require(maxBodyBytes in 1..HOST_HTTP_MAX_BODY_BYTES) { "maxBodyBytes $maxBodyBytes is not in 1..$HOST_HTTP_MAX_BODY_BYTES" }
+    require(timeout.isPositive() && timeout <= HOST_HTTP_MAX_TIMEOUT_SECONDS.seconds) { "timeout $timeout is not in 0..$HOST_HTTP_MAX_TIMEOUT_SECONDS s" }
+  }
+
+@@@END
+
+@@@FIND
+    return exchange(request, prefetchable = true)
+@@@WITH
+    return inTime { exchange(request, prefetchable = true) }
+@@@END
+
+@@@FIND
+request -> exchange(request, prefetchable = false) }
+@@@WITH
+request -> inTime { exchange(request, prefetchable = false) } }
+@@@END
+
+@@@FIND
+  private suspend fun exchange(request: HttpRequest, prefetchable: Boolean): HttpResponse {
+@@@WITH
+  /** NSURLRequest's timeoutInterval is only an idle timeout: a server that trickles bytes never trips it. */
+  private suspend fun inTime(exchange: suspend () -> HttpResponse): HttpResponse =
+    withTimeoutOrNull(timeout) { exchange() }
+      ?: throw HostHttpFailed(HostHttpFailureKind.Timeout, "no whole answer within $timeout").also { consoleLine("KeliverHost: ${it.message}") }
+
+  private suspend fun exchange(request: HttpRequest, prefetchable: Boolean): HttpResponse {
+    request.servingRefusal(maxBodyBytes)?.let { refused(it) }
+@@@END
+
+@@@FIND
+    // A path can carry ids: logged only in a DEBUG binary (baseRefusal names no path).
+    baseRefusal?.let { refused(it) }
+    policy?.refusal(method, request.path)?.let { why ->
+      refused(why, if (isDebugBinary) why else "a request outside the app's RequestPolicy")
+    }
+@@@WITH
+    // An origin or a path (which can carry ids): logged, and told to the guest, only in a DEBUG binary.
+    (baseRefusal ?: policy?.refusal(method, request.path))?.let { why ->
+      refused(if (isDebugBinary) why else "a request outside the app's RequestPolicy")
+    }
+@@@END
+
+@@@FIND
+    request.headers.forEach { (k, v) ->
+      require(validHeader(k, v)) { "HostHttp: header '$k' is not a valid header name and value" }
+    }
+    if (prefetchable && prefetched != null) {
+@@@WITH
+    if (prefetchable && prefetched != null) {
+@@@END
+
+@@@FIND
+    val query = request.query.entries.joinToString("&") { (k, v) -> "${percentEncode(k)}=${percentEncode(v)}" }
+@@@WITH
+    val query = request.queryPairs().joinToString("&") { (k, v) -> "${percentEncode(k)}=${percentEncode(v)}" }
+@@@END
+
+@@@FIND
+throw IOException("HostHttp: not a URL: $url"),
+@@@WITH
+throw HostHttpFailed(HostHttpFailureKind.Other, "the API base and the path make no URL"),
+@@@END
+
+@@@FIND
+      request.headers.filterKeys {
+        val name = it.lowercase()
+        name !in DROPPED_HEADERS && name !in replaced && !(appOwnsCredentials && name in CREDENTIAL_HEADERS)
+      }.forEach { (k, v) -> setValue(v, forHTTPHeaderField = k) }
+@@@WITH
+      val goesOut = { header: String ->
+        val name = header.lowercase()
+        name !in DROPPED_HEADERS && name !in replaced && !(appOwnsCredentials && name in CREDENTIAL_HEADERS)
+      }
+      request.headers.filterKeys(goesOut).forEach { (k, v) -> setValue(v, forHTTPHeaderField = k) }
+      request.repeatedHeaders.filter { goesOut(it.name) }.forEach { addValue(it.value, forHTTPHeaderField = it.name) }
+@@@END
+
+@@@FIND
+      request.body?.let { setHTTPBody((it as NSString).dataUsingEncoding(NSUTF8StringEncoding)) }
+@@@WITH
+      request.bodyBytes()?.let { bytes ->
+        setHTTPBody(bytes.toNSData())
+        // A body with no type is bytes of no type, and says so, as on Android: left alone, NSURLSession calls it a form's.
+        if (valueForHTTPHeaderField("Content-Type") == null) setValue("application/octet-stream", forHTTPHeaderField = "Content-Type")
+      }
+@@@END
+
+@@@FIND
+    val (status, body, headers) = send(session, call)
+    return HttpResponse(
+      status = status,
+      body = body.utf8(),
+      headers = headers.filterKeys { !(appOwnsCredentials && it.lowercase() in RESPONSE_CREDENTIAL_HEADERS) },
+    )
+@@@WITH
+    val answer = sendForAnswer(session, call, maxBodyBytes)
+    return request.responseOf(
+      status = answer.status,
+      headers = answer.headers
+        .filterNot { (name, _) -> appOwnsCredentials && name.lowercase() in RESPONSE_CREDENTIAL_HEADERS }
+        .flatMap { (name, value) -> if (name.equals("set-cookie", ignoreCase = true)) splitSetCookie(value).map { name to it } else listOf(name to value) },
+      body = answer.body,
+      decode = ::textIn,
+    )
+@@@END
+
+@@@FIND
+refused("the app's requestHeaders gave header '$k', which is not a valid header name and value")
+@@@WITH
+refused("the app's requestHeaders gave a header that is not a name and printable ASCII", logged = "the app's requestHeaders gave header '$k', which is not a name and printable ASCII")
+@@@END
+
+@@@FIND
+  private fun refused(why: String, logged: String = why): Nothing {
+@@@WITH
+  private fun refused(why: HostHttpFailed): Nothing {
+    consoleLine("KeliverHost: ${why.message}")
+    throw why
+  }
+
+  private fun refused(why: String, logged: String = why): Nothing {
+@@@END
+
+@@@FIND
+value.none { it == '\r' || it == '\n' || it == '\u0000' }
+@@@WITH
+value.all { it == '\t' || it in ' '..'~' } // as a guest's own (servingRefusal)
+@@@END
+
+@@@FIND
+public class HostHttpRefused(message: String) : IllegalArgumentException(message)
+@@@WITH
+public class HostHttpRefused(why: String) : HostHttpFailed(HostHttpFailureKind.Refused, why.removePrefix("HostHttp refused: "))
+@@@END
+
+@@@FIND
+      if (appOwnsCredentials) {
+        // Your credentials come from requestHeaders alone: nothing a response set is sent again.
+        HTTPShouldSetCookies = false
+        HTTPCookieAcceptPolicy = NSHTTPCookieAcceptPolicy.NSHTTPCookieAcceptPolicyNever
+        HTTPCookieStorage = null
+@@@WITH
+      // No cookie is kept, as on Android, with or without requestHeaders: without them a response's Set-Cookie still
+      // reaches the guest, which may send Cookie itself.
+      HTTPShouldSetCookies = false
+      HTTPCookieAcceptPolicy = NSHTTPCookieAcceptPolicy.NSHTTPCookieAcceptPolicyNever
+      HTTPCookieStorage = null
+      if (appOwnsCredentials) {
+        // Your credentials come from requestHeaders alone.
+@@@END

@@ -34,6 +34,7 @@ public final class dev/keliver/http/fixtures/HttpFixtureMatcher {
 }
 
 public final class dev/keliver/http/fixtures/HttpFixtureMatcher$Companion {
+	public final fun isBodyTooLarge (Ldev/keliver/capabilities/HostHttpRequest;)Z
 }
 
 public final class dev/keliver/http/fixtures/HttpFixtureRedaction {

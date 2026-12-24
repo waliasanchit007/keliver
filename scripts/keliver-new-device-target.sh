@@ -92,11 +92,13 @@ if keliver_version_at_least "$KELIVER_LINE" 0.5; then
   FACTORY="KeliverComposeProtocolWidgetSystemFactory"
   ROOT_DEP="implementation 'dev.keliver:keliver-compose-root-protocol-guest:${KELIVER_VERSION}'"
   ROOT_DEP_NOTE="the generated root's protocol: every generated group (core, values, icons-core, coil, ...)"
-  # What device/Main.kt says about HTTP: the 0.5 line's guest already depends on keliver-http.
+  # What device/Main.kt says about the host's services: their names are published constants from 0.5.0, and
+  # the 0.5 line's guest already depends on keliver-http (keliver-storage it adds itself).
   HTTP_NOTE='  // HTTP: this build already depends on dev.keliver:keliver-http. A presenter takes
-  // dev.keliver.http.HostHttpProvider: zipline.take<HostHttpProvider>("HostHttp"). A production host
-  // binds it only when it was given an API base URL (--api-base-url); the development host never
-  // calls a real API (it replays recorded fixtures through the relay).'
+  // dev.keliver.http.HostHttpProvider: zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE). A production
+  // host binds it only when it was given an API base URL (--api-base-url); the development host never
+  // calls a real API (it replays recorded fixtures through the relay).
+  // Key-value storage: add dev.keliver:keliver-storage, then zipline.take<HostStorage>(HOST_STORAGE_SERVICE).'
   # MS4-32 / C8: an app WITH app components (key 100) speaks its OWN root's protocol, a superset of Keliver's at
   # Keliver's tags (design 27): the guest binds <Root>ProtocolWidgetSystemFactory from the app's root-protocol-guest
   # module, not the library root's, or its key-100 widgets would not encode. The detection is the one the host

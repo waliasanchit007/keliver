@@ -817,6 +817,20 @@ MV="${KF%/*}/MainViewController.kt"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverPlatformFrames.kt" | cmp -s - "${KF%/*}/KeliverPlatformFrames.kt" \
   && ok "NF5 A5: an app on 0.5.0 gets the cached first frame's calls in its iOS start, session() with a deprecated discardPrefetched(), the loading screen's frame, the route's key and its iOS platform file (off as shipped)" \
   || bad "NF5 A5: the iOS host's MainViewController.kt edits or KeliverPlatformFrames.kt of an app on 0.5.0"
+# The 0.5 line's services, as in the Android host: HostHttp level 2 and HostStorage over the guest's own database.
+[ -n "$PH" ] && grep -q '^    request.servingRefusal(maxBodyBytes)?.let { refused(it) }$' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^    val answer = sendForAnswer(session, call, maxBodyBytes)$' "${KF%/*}/IosHttp.kt" && grep -q '^    return request.responseOf($' "${KF%/*}/IosHttp.kt" \
+  && grep -q '^    request.level > 1 -> ' "${KF%/*}/HostPrefetch.kt" \
+  && grep -q 'zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)' "$MV" \
+  && grep -q 'zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, shared.storage)' "$MV" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/kotlin/SqlHostStorage.kt" | cmp -s - "${KF%/*}/SqlHostStorage.kt" \
+  && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PH/src/line-0.5/ios/KeliverHostHttpAnswer.kt" | cmp -s - "${KF%/*}/KeliverHostHttpAnswer.kt" \
+  && grep -q "implementation 'dev.keliver:keliver-storage:0.5.0'" "$HF" \
+  && [ -f "$APPF/host-ios/src/iosTest/kotlin/com/example/demo/host/UrlSessionHostHttpLevel2Test.kt" ] \
+  && ! grep -q 'HostStorage\|HOST_HTTP_CAPABILITY_2' "$H/src/iosMain/kotlin/com/example/demo/host/MainViewController.kt" \
+  && [ ! -e "$H/src/iosMain/kotlin/com/example/demo/host/SqlHostStorage.kt" ] \
+  && ok "HTTP and storage: an app on 0.5.0 gets HostHttp level 2 (bytes, repeated names, the size limit) and HostStorage in its database in its iOS host; the 0.4 line has neither" \
+  || bad "HTTP and storage: the 0.5 line's IosHttp.kt edits, KeliverHostHttpAnswer.kt, SqlHostStorage.kt, their bindings or their test, for an app on 0.5.0"
 # MS4-32 slice 2 (D1, D4): the iOS host is the generated root too: the generated libraries in iosMain, the ones HostFeatures.kt
 # reads (the shared source set, which also compiles for the JVM target) in a commonMain block, the levels in commonMain, the
 # renderers in iosMain; pickers and overlays are the "no-" files without the flags.

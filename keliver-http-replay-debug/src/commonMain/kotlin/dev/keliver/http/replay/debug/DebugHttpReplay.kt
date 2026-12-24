@@ -16,13 +16,14 @@
 package dev.keliver.http.replay.debug
 
 import dev.drewhamilton.poko.Poko
-import dev.keliver.capabilities.HostHttpRequest
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.HttpRequest
 import dev.keliver.http.HttpResponse
 import dev.keliver.http.fixtures.HttpFixtureMatcher
 import dev.keliver.http.fixtures.HttpFixtureSelection
 import dev.keliver.http.fixtures.HttpFixtureSet
+import dev.keliver.http.toHostHttpRequest
+import dev.keliver.http.toHttpResponse
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -108,19 +109,12 @@ public class DebugHttpReplay(
     request: HttpRequest,
   ): ReplayOutcome {
     // The relay's order: the request, the set's name, the body's size, the set, its expiry.
-    val hostRequest = runCatching {
-      HostHttpRequest(
-        method = request.method,
-        path = request.path,
-        query = request.query,
-        headers = request.headers,
-        body = request.body,
-      )
-    }.getOrElse { return failure(fixtureSet, request, 400, "invalid request") }
+    val hostRequest = runCatching { request.toHostHttpRequest() }
+      .getOrElse { return failure(fixtureSet, request, 400, "invalid request") }
     if (!SAFE_NAME.matches(fixtureSet)) {
       return failure(fixtureSet, request, 400, "invalid fixture-set name")
     }
-    if ((request.body?.encodeToByteArray()?.size ?: 0) > HttpFixtureMatcher.MAX_BODY_BYTES) {
+    if (HttpFixtureMatcher.isBodyTooLarge(hostRequest)) {
       return failure(fixtureSet, request, 413, "request body exceeds 1 MiB")
     }
     val loaded = sets[fixtureSet]
@@ -138,8 +132,7 @@ public class DebugHttpReplay(
         failure(fixtureSet, request, HttpFixtureMatcher.MISS_STATUS, selection.reason)
       is HttpFixtureSelection.Match -> {
         cursors[requestKey] = selection.nextIndex
-        val response = selection.response
-        ReplayOutcome.Match(HttpResponse(response.status, response.body, response.headers))
+        ReplayOutcome.Match(selection.response.toHttpResponse())
       }
     }
   }

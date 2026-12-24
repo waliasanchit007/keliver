@@ -57,13 +57,14 @@ only — no native release.**
 class KtorHostHttpProvider(val client: HttpClient, val baseUrl: String) : HostHttpProvider {
   override suspend fun execute(req: HttpRequest): HttpResponse { /* client.request(baseUrl + req.path){…} */ }
 }
-// "HostHttp" is the name Keliver's hosts bind it under (the generic device host and
-// the scaffolded Android/iOS production hosts); the guest must take the same name.
-zipline.bind<HostHttpProvider>("HostHttp", KtorHostHttpProvider(client, "https://api.example.com"))
+// HOST_HTTP_SERVICE ("HostHttp") is the name Keliver's hosts bind it under (the generic device
+// host and the scaffolded Android/iOS production hosts); the guest must take the same name.
+// USAGE.md, "API calls from the guest", has the whole adapter.
+zipline.bind<HostHttpProvider>(HOST_HTTP_SERVICE, KtorHostHttpProvider(client, "https://api.example.com"))
 
 // GUEST: define your own types + endpoints, call them typed.
 @Serializable data class Workout(val id: String, val name: String, val durationMin: Int)
-val provider = zipline.take<HostHttpProvider>("HostHttp")
+val provider = zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE)
 val http = KeliverHttp(provider)
 val workouts: List<Workout> = http.get("/workouts")
 ```

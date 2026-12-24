@@ -847,8 +847,8 @@ carry `constraints`:
   its `NAME`, `VERSION` and `SHAPE`, and a `bind` that calls the generated
   `bind` (on iOS with your callbacks and `scope.main`). A bad list (a name a
   bundle could not name, a version outside 1..999999999, a shape that is not
-  16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp`, or a name
-  starting with `Keliver`, which the host keeps for its own services such as
+  16 lowercase hex digits, a name twice, `HostSqlDriver`, `HostHttp` (on the 0.5
+  line `storage` too), or a name starting with `Keliver`, which the host keeps for its own services such as
   a debug build's `KeliverTrace`) is refused when it is set. In an embedded Android host
   (`--embed`), Zipline is the library's own dependency: your module will reach
   `scope.zipline`'s type through the contract module, which depends on Zipline
@@ -1428,6 +1428,77 @@ simulator row (software keyboard shown, Cmd+K):
 If the first row fails, the host's fix is `configure = { onFocusBehavior = OnFocusBehavior.DoNothing }` in `MainViewController.kt`;
 it then behaves as Android: a screen without `imePadding()` is covered by the keyboard.
 
+### What HostHttp carries
+
+A guest's request travels to the host as one `HttpRequest` and the answer comes back as one `HttpResponse`. What a host can carry has a
+**level**, declared as a host feature:
+
+| Level | Declared as | What it adds | Hosts |
+|---|---|---|---|
+| 1 | nothing (every host) | method, path, one value per query name and header, a text body, a text answer | all |
+| 2 | `keliver.hostHttp@2` | a body in bytes, an answer in bytes, a query name or a header that comes more than once, each `Set-Cookie` of an answer | the 0.5 line |
+
+- **Nothing is dropped silently.** An older host would ignore a field it does not know, so the guest asks before it sends: a level 2
+  request to a host that does not declare `keliver.hostHttp@2` is not sent, and the call throws `HostHttpFailed` (kind `Refused`) with what
+  the request needs and which feature is missing. A request says its own level too, and a 0.5 host refuses one above its own. A request
+  that uses nothing of level 2 is written exactly as before.
+- **How it may grow.** A new field of a request or an answer is a new level: a new feature name, a new `HOST_HTTP_LEVEL`, and the hosts that
+  serve it. No field is removed, renamed or given another meaning, so a newer guest works with an older host as far as that host's level
+  goes, and an older guest works with a newer host in full. A new failure kind needs no level: an older guest reads it as `Other`.
+  `HostHttpLevelsTest` (and `SqlLevelsTest`, for the SQL service) fails when a field is added without a level.
+
+What the 0.5 line's hosts do, the same on Android (`OkHttpHostHttp`) and iOS (`NSURLSessionHostHttp`):
+
+| | Both hosts |
+|---|---|
+| A text body | sent as the UTF-8 bytes the guest made, with the `Content-Type` the guest wrote, unchanged (`KeliverHttp`'s `post` and `put` write `application/json`). A body of either kind for which it wrote none goes out as `application/octet-stream` |
+| Cookies | a host keeps none: an answer's `Set-Cookie` reaches the guest (without `requestHeaders`), which may send `Cookie` itself. A cookie jar in an `OkHttpClient` of your own is your choice, for Android only |
+| An answer's text | read in the charset of the byte order mark it begins with, which is dropped; else in the one its `Content-Type` names; else, or when the phone does not know that charset, as UTF-8 |
+| An answer in bytes | as the server sent it, byte order mark included |
+| An answer's header names | in lower case (`HttpResponse.header("ETag")` finds one in any case); a header sent several times is one value joined with ", ", and each `Set-Cookie` is kept as well (`headerValues("Set-Cookie")`), when the host hands cookies back at all (`RequestPolicy`, below) |
+| A request's headers | a name must be a token and a value printable ASCII or tabs; anything else is refused, not altered (percent-encode it) |
+| Also refused | a path with `.` or `..` segments or a backslash, a method that is not a word, a GET or HEAD with a body |
+| Size | 10 MiB each way (`HOST_HTTP_MAX_BODY_BYTES`), counted in the body's bytes; a larger answer fails as soon as it passes the limit and is not kept in memory; nothing is cut |
+| Time | a guest waits 60 s for a whole request (`HOST_HTTP_DEFAULT_TIMEOUT_SECONDS`, in `keliver-http`), or as long as it says: `withRequestTimeout(5.minutes) { … }`. A host allows 10 minutes at most (`HOST_HTTP_MAX_TIMEOUT_SECONDS`), your own client's retries and `requestHeaders` included; without a client of your own, also 30 s in which nothing arrives |
+| A cancelled call | the request is stopped: a screen that closes, or `withTimeout`, which ends the whole block it surrounds |
+| No answer | `HostHttpFailed` with a kind (next table) |
+
+Your host may pass a lower `maxBodyBytes` or `timeout` to either class, never a higher one. The 0.4 line's hosts have neither limit, and
+none of the rest of this table. A guest that calls the Zipline service itself, without `keliver-http`, has only the host's limits.
+
+A request that gets no answer throws `HostHttpFailed` (`dev.keliver.capabilities`) in the guest, from `KeliverHttp` and from `HostHttp` alike. An
+answer with an error status is an answer, not this.
+
+| `kind` | When | Android | iOS (`NSURLErrorDomain`) |
+|---|---|---|---|
+| `Offline` | the server was not reached, or the connection was lost before the whole answer came | `UnknownHostException`, `SocketException` (`ConnectException` too), a connection closed during the answer | -1003 to -1006, -1009, -1018 to -1020 |
+| `Timeout` | no whole answer in time | `SocketTimeoutException`, the guest's limit, the host's | -1001, the guest's limit, the host's |
+| `Tls` | no secure connection: a certificate that is not trusted or has expired | `SSLHandshakeException`, `SSLPeerUnverifiedException` | -1200 to -1206 |
+| `TooLarge` | a body over the size limit, either way | the size rule | the size rule |
+| `Refused` | never sent, and it never will be: `RequestPolicy`, a rule of the table above, a host too old for the request, cleartext the app does not allow | the rules, `UnknownServiceException` | the rules, -1022 |
+| `NotReady` | not sent: the host has not started the app yet, so what it can serve is not known (a level 2 request only). The same request can succeed afterwards | said by the guest | said by the guest |
+| `Other` | anything else: a kind from a newer host, a host that names none (the 0.4 line's), an exception from your own interceptor | | |
+
+After `Offline` or `Timeout` the request may have reached the server: a POST may have been applied, so send it again only when that is safe.
+
+The message is `HostHttp <kind>: <reason>` and names no URL, header or body (in a debug build a policy's refusal names the path). It is what
+crosses the bridge: a host of your own throws `HostHttpFailed(kind, reason)` and its guest reads the same kind.
+
+- **The policy sees no difference**: `RequestPolicy`, the dropped headers and the credentials rules hold for repeated headers and for
+  bytes as for the rest. A prefetched answer (`KeliverPrefetch`) is text, so a level 2 request never takes one.
+- **The name** is `HOST_HTTP_SERVICE` (`"HostHttp"`, `dev.keliver.http`) in the hosts, in guests and in your own host.
+
+### Storage for guests (the 0.5 line's hosts)
+
+The 0.5 line's hosts also bind `HostStorage` (`keliver-storage`), under `HOST_STORAGE_SERVICE` (`"storage"`), and declare
+`keliver.hostStorage@1`: a guest writes `KeliverStorage(zipline.take<HostStorage>(HOST_STORAGE_SERVICE))` and has key-value storage, with no host
+code to add. It is one table, `keliver_storage`, in the guest's own SQL database (`HostSqlDriver`), on purpose: there is no second
+file, so **whatever holds for that database holds for storage**, its place, its deletion and whether it is in the phone's backup. A guest's
+own SQL can read that table; do not create one of the same name. If your SQL drops it, its values are gone and the next call makes it
+again. A value (and a key) is at most **1 MiB** of UTF-8 (`HOST_STORAGE_MAX_VALUE_BYTES`) on both platforms: a larger one fails with
+"HostStorage refused: the value is … bytes, over the limit of 1048576", and the old value stays. A value is stored as plain text: encrypt
+what must not be readable on the device, or keep it out of the guest. The 0.4 line's hosts bind no storage.
+
 ## 3. Your own production iOS host
 
 `keliver-new-ios-host.sh` (run from the app root; scaffolding needs bash and
@@ -1761,9 +1832,11 @@ for byte):
 
   A refused request fails in the guest with "HostHttp refused: …" and is
   logged (the path only in a debug build); nothing reaches the network.
-  The guest cannot catch it by type: Zipline hands it a `ZiplineException`
-  whose message carries the host's text, so look for "HostHttp refused: " in
-  it (the reference app's `device/Main.kt` does, for X11).
+  A guest on `keliver-http` 0.5 catches `HostHttpFailed` with the kind `Refused`
+  ("What HostHttp carries"). An older guest, or one that calls the service
+  itself, gets Zipline's `ZiplineException`, whose message carries the host's
+  text: look for "HostHttp refused: " in it (the reference app's
+  `device/Main.kt` does, for X11).
   Without a policy every path under the API base is allowed, as before: an
   app embedding Keliver screens should set one. Redirects are never followed
   and the method-override and path-override headers (`X-HTTP-Method-Override`,
@@ -1829,6 +1902,31 @@ for byte):
   handles it. Otherwise it reaches any app with a BROWSABLE activity for it,
   custom schemes included. Everything else, `http` included, is refused and
   logged.
+- **A screen's own links (the 0.5 line's hosts: Android, embed, iOS).**
+  `LocalUriHandler.current.openUri(uri)` (and a tapped link) goes through the
+  handler KeliverLine.kt installs around the guest (design §45.8). The list
+  to edit is `KELIVER_LINK_SCHEMES` (`https`, `http`, `tel`, `mailto`, `sms`):
+  those open (`https` in the in-app tab on Android). On Android `intent:` and
+  your app's own schemes go to `ExternalLinkPolicy.open`, which refuses what it
+  does not know; iOS has no policy, so add your scheme to the list.
+  `javascript:`, `file:`, `content:`, `data:`, a link with no scheme and
+  anything unknown are refused, logged, and the screen's command is failed.
+  The rules hold in every window of a screen (dialogs, sheets, menus,
+  tooltips, popups, search bars): Compose sets its own handler in a new window,
+  and Keliver puts the host's back (`LocalKeliverUriHandler`,
+  keliver-widget-composeui). A host that renders Keliver content only has to
+  provide `LocalUriHandler` around it; a host widget that wants other link rules
+  below itself provides `LocalKeliverUriHandler` too.
+  **A `LocalUriHandler` your app sets around the Keliver content** is asked
+  first and may only narrow: it gets the links of the listed schemes and no
+  other, and opens or refuses each itself; with it, `intent:` and unlisted
+  schemes are refused. Compose's own platform handler does not count as yours.
+  **A link never opens this app.** On Android the VIEW intent declares
+  `BROWSABLE`, names no component, and is refused when an activity of this app
+  would take it (an `https` app link too); on iOS a scheme this app declares
+  (`CFBundleURLTypes`) is refused, and the app's own universal links go to
+  Safari. Only a well-formed scheme is ever logged. The 0.4 line's hosts install
+  no handler.
 - **Tests**: the standalone host carries the kit's JVM tests
   (`./gradlew -p host-android testDebugUnitTest`): your own client behind the
   policy (allowed with your token, refused before your client, wrong origin,

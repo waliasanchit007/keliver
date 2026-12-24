@@ -26,7 +26,7 @@ import kotlinx.serialization.json.Json
  * Usage:
  *
  * ```
- * val storage = KeliverStorage(HostStorageBridge.instance!!)
+ * val storage = KeliverStorage(zipline.take<HostStorage>(HOST_STORAGE_SERVICE))
  * val savedQuotes: List<Quote>? = storage.get("savedQuotes")
  * storage.set("savedQuotes", listOf(Quote(1, "hello")))
  * storage.remove("savedQuotes")

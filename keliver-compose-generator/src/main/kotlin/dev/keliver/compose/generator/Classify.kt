@@ -224,11 +224,19 @@ object TypeMap {
   const val FLOAT_RANGE = "kotlin.ranges.ClosedFloatingPointRange"
   const val FLOAT_RANGE_WIRE = "dev.keliver.compose.wire.FloatRangeWire"
 
+  /**
+   * Design §46: a click's `indication`. It crosses as one string: "" for `null` (no ripple), `theme` for `LocalIndication.current`,
+   * else the recorded `ripple(…)` call, which the host makes with its own theme colours.
+   */
+  const val INDICATION = "androidx.compose.foundation.Indication"
+  const val INTERACTION_SOURCE = "androidx.compose.foundation.interaction.MutableInteractionSource"
+
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
       // §46: window insets are DESCRIBED by the guest and resolved by the host's own Compose (named insets, fixed values, only/union/add/exclude).
       (t.args.isEmpty() && (t.fq in mirrored || (windowInsetsEnabled && t.fq == WINDOW_INSETS) || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
         (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs }) ||
+        t.fq == INDICATION ||
         isFloatRange(t)
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
@@ -302,6 +310,7 @@ object TypeMap {
     "$name()"
   } else {
     when (t.fq) {
+      INDICATION -> "dev.keliver.compose.foundation.indicationWire($name)"
       in wireValue, in generic -> "$name.wire"
       // MS4-17d: a call record travels as the record the guest's mirror holds.
       in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
@@ -325,6 +334,37 @@ object TypeMap {
   /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
   val droppedParams: MutableSet<String> = sortedSetOf()
 
+  /**
+   * Design §46: `<declaration spec>#<parameter>` to the host expression the renderer passes for a parameter that stays in the guest's
+   * signature but is not on the wire ([ParamKind.CONST]): `interactionSource` (the host makes its own) and `indication` (always null: no ripple).
+   * Reset by every run.
+   */
+  val hostConstants: MutableMap<String, String> = sortedMapOf()
+
+  /**
+   * Design §46: the group renders `ExtraInteraction`, so a guest `interactionSource` is accepted: on a click or focus modifier (its
+   * [hostConstants] entry) and on every widget that takes a `modifier` and defaults the parameter. Reset by every run.
+   */
+  var reportsInteraction: Boolean = false
+
+  /** A widget's `interactionSource` the guest passes on: not on the widget's wire, the chain carries it. */
+  fun isWidgetInteractionSource(decl: DeclInfo, p: ParamInfo): Boolean =
+    reportsInteraction && decl.kind == DeclKind.WIDGET && p.name == "interactionSource" && p.type.fq == INTERACTION_SOURCE &&
+      p.hasDefault && decl.params.any { it.name == "modifier" }
+
+  private val nullableModifierTypes = setOf("kotlin.String", "androidx.compose.ui.semantics.Role")
+
+  /** The wire value a [modifierNullableNull] parameter sends while `…IsDefault` is true (never read: Compose's `null` applies). */
+  fun nullableModifierDefault(t: TypeRef): String = if (t.fq == "kotlin.String") "\"\"" else "dev.keliver.compose.ui.semantics.Role.Button"
+
+  /**
+   * Design §46: a modifier's `String?` or `Role?` parameter whose Compose default is `null` (`onClickLabel`, `role`). Redwood's modifier
+   * serializers cannot take a nullable property, so it crosses as a non-null value (with a default, for a bundle built before it) and
+   * `<name>IsDefault` (true: Compose's `null`), as an expression default does.
+   */
+  fun modifierNullableNull(decl: DeclInfo, p: ParamInfo): Boolean =
+    decl.kind != DeclKind.WIDGET && p.type.nullable && p.hasDefault && p.defaultText == "null" && p.type.fq in nullableModifierTypes && p.type.args.isEmpty()
+
   /** The declarations of the config's `reconcileStringValue`: they carry `value.answered` (the guest's acknowledgement). Reset by every run. */
   val reconciled: MutableSet<String> = sortedSetOf()
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
@@ -342,6 +382,8 @@ object TypeMap {
       in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
       in actionBinding -> "${bindingWire(t.fq)}?"
       FLOAT_RANGE -> FLOAT_RANGE_WIRE + if (nullable) "?" else ""
+      // Never nullable: "" is Compose's null.
+      INDICATION -> "kotlin.String"
       else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
     }
   }
@@ -350,7 +392,14 @@ object TypeMap {
    * Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. `Density` (MS4-51b) is
    * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37).
    */
-  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Density")
+  val handWritten: Set<String> = setOf(
+    "androidx.compose.ui.unit.IntSize",
+    "androidx.compose.ui.unit.IntOffset",
+    "androidx.compose.ui.unit.Density",
+    // Design §46: constructible in the guest (`MutableInteractionSource()`), accepted by a click and left to the host's own.
+    "androidx.compose.foundation.interaction.MutableInteractionSource",
+    "androidx.compose.foundation.Indication",
+  )
 
   /** Parameter types an animated reference can stand for (`animate*AsState`, Gate B-e). */
   val animatable: Set<String> = setOf("kotlin.Float", "androidx.compose.ui.unit.Dp", "androidx.compose.ui.graphics.Color")
@@ -362,7 +411,7 @@ object TypeMap {
  * (design §16). DROP: left out of the stub (kept in an ERROR overload). BLOCK: makes the whole
  * declaration an ERROR stub.
  */
-enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK }
+enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK, CONST }
 
 /**
  * What a SLOT parameter's lambda takes (MS4-09), beyond the children it carries:
@@ -487,6 +536,9 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val defaultProblem = p.defaultText?.takeIf { p.hasDefault && !isLiteralDefault(it) }?.let(unsupportedDefault)
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
+    // Design §46b: in the guest's signature, never on the wire; the host passes the config's constant.
+    "${decl.spec}#${p.name}" in TypeMap.hostConstants -> ParamKind.CONST
+    TypeMap.isWidgetInteractionSource(decl, p) -> ParamKind.CONST
     // §46: a sheet's `contentWindowInsets` lambda: the guest sends what it describes (a widget's parameter with a default only).
     decl.kind == DeclKind.WIDGET && p.hasDefault && TypeMap.isInsetsLambda(t) && p.defaultText == TypeMap.WINDOW_INSETS_LAMBDA_DEFAULT -> ParamKind.VALUE
     // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the
@@ -521,7 +573,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).
     // MS4-20c (§36.2): ...except a generic spec (`animateItem`'s `FiniteAnimationSpec<Float>?`) whose default is not null: its wire
     // class can say "explicitly null" ([TypeMap.modifierExplicitNull]), so the property stays non-null.
-    TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault && !TypeMap.modifierExplicitNull(decl, p) -> ParamKind.DROP
+    TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault && !TypeMap.modifierExplicitNull(decl, p) && !TypeMap.modifierNullableNull(decl, p) -> ParamKind.DROP
     defaultProblem != null -> ParamKind.DROP
     // MS4-17: a parameter the config leaves out (its default depends on other parameters: `contentPadding`).
     p.hasDefault && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> ParamKind.DROP

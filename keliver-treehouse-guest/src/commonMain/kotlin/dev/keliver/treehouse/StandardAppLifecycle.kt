@@ -18,6 +18,8 @@ package dev.keliver.treehouse
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.MonotonicFrameClock
 import app.cash.zipline.ZiplineApiMismatchException
+import dev.keliver.capabilities.GuestHostFeatures
+import dev.keliver.capabilities.InternalKeliverGuestApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.HostSignalHub
 import dev.keliver.compose.KeliverHostFeatures
@@ -74,6 +76,12 @@ public class StandardAppLifecycle(
       if (!e.isApiMismatch()) report("Keliver: the host's features could not be read; the guest sees none: $e")
       emptySet()
     }
+  }
+
+  // The guest's libraries outside the composition read the same features (keliver-http: what the host's HTTP service can serve).
+  init {
+    @OptIn(InternalKeliverGuestApi::class)
+    GuestHostFeatures.source = { if (started) hostFeatures else null }
   }
 
   /**

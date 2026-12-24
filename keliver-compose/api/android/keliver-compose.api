@@ -121,7 +121,9 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public static final field CACHED_FRAME_1 Ljava/lang/String;
 	public static final field FOCUS_1 Ljava/lang/String;
 	public static final field FRAME_SCOPE_1 Ljava/lang/String;
+	public static final field HOST_HTTP_2 Ljava/lang/String;
 	public static final field HOST_SIGNALS_1 Ljava/lang/String;
+	public static final field HOST_STORAGE_1 Ljava/lang/String;
 	public static final field INSTANCE Ldev/keliver/compose/KeliverHostFeatures;
 	public static final field NAV_RETAINED_CONTAINER_1 Ljava/lang/String;
 	public static final field NAV_RETAINED_CONTAINER_2 Ljava/lang/String;
@@ -137,6 +139,16 @@ public final class dev/keliver/compose/KeliverHostFeatures {
 	public final fun getRequirements ()Ljava/util/Map;
 	public final fun isComposeLevel (Ljava/lang/String;)Z
 	public final fun missingRequirements (Ljava/util/Set;)Ljava/util/Map;
+}
+
+public abstract interface class dev/keliver/compose/KeliverScreenPresence {
+	public abstract fun getVisit ()I
+	public abstract fun isGone ()Z
+	public abstract fun isSeen ()Z
+}
+
+public final class dev/keliver/compose/KeliverScreenPresenceKt {
+	public static final fun getLocalKeliverScreenPresence ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public abstract interface class dev/keliver/compose/RedwoodComposition {

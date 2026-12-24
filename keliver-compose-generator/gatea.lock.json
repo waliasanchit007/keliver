@@ -1,6 +1,6 @@
 {
   "group": "gatea",
-  "level": 7,
+  "level": 8,
   "nextWidgetTag": 30,
   "nextModifierTag": 39,
   "widgets": {
@@ -1051,7 +1051,9 @@
       "since": 3,
       "wire": {
         "enabled": 3,
-        "onClick": 3
+        "onClick": 3,
+        "onClickLabel": 8,
+        "role": 8
       }
     },
     "androidx.compose.foundation/clickable(enabled:kotlin.Boolean,onClickLabel:kotlin.String?,role:androidx.compose.ui.semantics.Role?,onClick:()->kotlin.Unit)": {

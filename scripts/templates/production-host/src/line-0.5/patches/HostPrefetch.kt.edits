@@ -1,0 +1,9 @@
+The 0.5 line's edit to HostPrefetch.kt (both hosts): a prefetched answer is text and was asked for with one value per name, so a request that
+asks for bytes or repeats a name (level 2 of the HTTP service, patches/OkHttpHostHttp.kt.edits) never takes it.
+
+@@@FIND
+    request.body != null -> "it has a body"
+@@@WITH
+    request.body != null || request.bodyBase64 != null -> "it has a body"
+    request.level > 1 -> "it asks for bytes, or repeats a query name or a header"
+@@@END

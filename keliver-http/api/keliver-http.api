@@ -1,5 +1,9 @@
 public final class dev/keliver/http/HostHttpAdapterKt {
 	public static final fun asHostHttp (Ldev/keliver/http/HostHttpProvider;)Ldev/keliver/capabilities/HostHttp;
+	public static final fun toHostHttpRequest (Ldev/keliver/http/HttpRequest;)Ldev/keliver/capabilities/HostHttpRequest;
+	public static final fun toHostHttpResponse (Ldev/keliver/http/HttpResponse;)Ldev/keliver/capabilities/HostHttpResponse;
+	public static final fun toHttpRequest (Ldev/keliver/capabilities/HostHttpRequest;)Ldev/keliver/http/HttpRequest;
+	public static final fun toHttpResponse (Ldev/keliver/capabilities/HostHttpResponse;)Ldev/keliver/http/HttpResponse;
 }
 
 public abstract interface class dev/keliver/http/HostHttpProvider : app/cash/zipline/ZiplineService {
@@ -20,23 +24,47 @@ public final class dev/keliver/http/HostHttpProvider$Companion$Adapter : app/cas
 	public fun ziplineFunctions (Lkotlinx/serialization/modules/SerializersModule;)Ljava/util/List;
 }
 
+public final class dev/keliver/http/HostHttpProviderKt {
+	public static final field HOST_HTTP_SERVICE Ljava/lang/String;
+}
+
+public final class dev/keliver/http/HostHttpServingKt {
+	public static final fun bodyBytes (Ldev/keliver/http/HttpRequest;)[B
+	public static final fun headerPairs (Ldev/keliver/http/HttpRequest;)Ljava/util/List;
+	public static final fun queryPairs (Ldev/keliver/http/HttpRequest;)Ljava/util/List;
+	public static final fun responseOf (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function2;)Ldev/keliver/http/HttpResponse;
+	public static synthetic fun responseOf$default (Ldev/keliver/http/HttpRequest;ILjava/util/List;[BLkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/keliver/http/HttpResponse;
+	public static final fun servingRefusal (Ldev/keliver/http/HttpRequest;I)Ldev/keliver/capabilities/HostHttpFailed;
+	public static synthetic fun servingRefusal$default (Ldev/keliver/http/HttpRequest;IILjava/lang/Object;)Ldev/keliver/capabilities/HostHttpFailed;
+	public static final fun splitSetCookie (Ljava/lang/String;)Ljava/util/List;
+}
+
 public final class dev/keliver/http/HttpRequest {
 	public static final field Companion Ldev/keliver/http/HttpRequest$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/Map;
 	public final fun component4 ()Ljava/util/Map;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;)Ldev/keliver/http/HttpRequest;
-	public static synthetic fun copy$default (Ldev/keliver/http/HttpRequest;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/http/HttpRequest;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Z)Ldev/keliver/http/HttpRequest;
+	public static synthetic fun copy$default (Ldev/keliver/http/HttpRequest;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZILjava/lang/Object;)Ldev/keliver/http/HttpRequest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBody ()Ljava/lang/String;
+	public final fun getBodyBase64 ()Ljava/lang/String;
 	public final fun getHeaders ()Ljava/util/Map;
+	public final fun getLevel ()I
 	public final fun getMethod ()Ljava/lang/String;
 	public final fun getPath ()Ljava/lang/String;
 	public final fun getQuery ()Ljava/util/Map;
+	public final fun getRepeatedHeaders ()Ljava/util/List;
+	public final fun getRepeatedQuery ()Ljava/util/List;
+	public final fun getWantsBytes ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -52,23 +80,33 @@ public final synthetic class dev/keliver/http/HttpRequest$$serializer : kotlinx/
 }
 
 public final class dev/keliver/http/HttpRequest$Companion {
+	public final fun of (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;[BZ)Ldev/keliver/http/HttpRequest;
+	public static synthetic fun of$default (Ldev/keliver/http/HttpRequest$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;[BZILjava/lang/Object;)Ldev/keliver/http/HttpRequest;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/keliver/http/HttpResponse {
 	public static final field Companion Ldev/keliver/http/HttpResponse$Companion;
-	public fun <init> (ILjava/lang/String;Ljava/util/Map;)V
-	public synthetic fun <init> (ILjava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun bytes ()[B
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/Map;
-	public final fun copy (ILjava/lang/String;Ljava/util/Map;)Ldev/keliver/http/HttpResponse;
-	public static synthetic fun copy$default (Ldev/keliver/http/HttpResponse;ILjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/keliver/http/HttpResponse;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (ILjava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;)Ldev/keliver/http/HttpResponse;
+	public static synthetic fun copy$default (Ldev/keliver/http/HttpResponse;ILjava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/keliver/http/HttpResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBody ()Ljava/lang/String;
+	public final fun getBodyBase64 ()Ljava/lang/String;
 	public final fun getHeaders ()Ljava/util/Map;
+	public final fun getRepeatedHeaders ()Ljava/util/List;
 	public final fun getStatus ()I
 	public fun hashCode ()I
+	public final fun header (Ljava/lang/String;)Ljava/lang/String;
+	public final fun headerValues (Ljava/lang/String;)Ljava/util/List;
+	public final fun text ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -90,16 +128,25 @@ public final class dev/keliver/http/KeliverHttp {
 	public static final field Companion Ldev/keliver/http/KeliverHttp$Companion;
 	public fun <init> (Ldev/keliver/http/HostHttpProvider;Lkotlinx/serialization/json/Json;)V
 	public synthetic fun <init> (Ldev/keliver/http/HostHttpProvider;Lkotlinx/serialization/json/Json;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun deleteUnit (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun deleteUnit (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun deleteUnit$default (Ldev/keliver/http/KeliverHttp;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun deleteUnit$default (Ldev/keliver/http/KeliverHttp;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getBytes (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getBytes (Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getBytes$default (Ldev/keliver/http/KeliverHttp;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getBytes$default (Ldev/keliver/http/KeliverHttp;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getJson ()Lkotlinx/serialization/json/Json;
 	public final fun getProvider ()Ldev/keliver/http/HostHttpProvider;
 	public final fun requestRaw (Ldev/keliver/http/HttpRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun unwrap (Ldev/keliver/http/HttpResponse;)Ldev/keliver/http/HttpResponse;
+	public final fun send (Ldev/keliver/http/HttpRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/http/KeliverHttp$Companion {
 	public final fun getJSON_CONTENT_TYPE ()Ljava/util/Map;
+	public final fun withContentType (Ljava/lang/String;Ljava/util/List;)Ljava/util/List;
+	public final fun withJsonContentType (Ljava/util/List;)Ljava/util/List;
+	public final fun withJsonContentType (Ljava/util/Map;)Ljava/util/Map;
 }
 
 public final class dev/keliver/http/KeliverHttpException : java/lang/Exception {
