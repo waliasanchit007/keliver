@@ -4868,7 +4868,7 @@ Built before the freeze because a host must know a call to replay it: what is on
 | `verticalScroll`/`horizontalScroll` with `flingBehavior` or `overscrollEffect` | rare | yes, and it runs per frame on the host | no: a permanent refusal |
 | `drawWithCache {}` (`CacheDrawScope`) | uncommon (custom drawing) | **yes**: a recorded scope whose block returns a `DrawResult` | about 1 day (a scope that returns a value) |
 | `onVisibilityChanged`/`onFirstVisible` (viewport-bounds overloads) | uncommon | yes (a bounds holder) | not before the freeze |
-| `focusable(interactionSource = …)` | rare | no: leave it out | none |
+| `focusable(interactionSource = …)` | rare | yes, the report a click has | built in §46b |
 | `layout {}`, `layoutId`, `paddingFrom`, `paddingFromBaseline`, `layoutBounds` | rare in app code (custom layout) | `paddingFromBaseline(top, bottom)`: yes, a new layout modifier with `Dp` fields; the rest run per frame on the host | `paddingFromBaseline`: 0.5 day; the rest: no |
 | `scrollableArea`, `scrollable2D`, `animateContentSize(finishedListener)` | rare | yes (per-frame or an event) | no |
 | `Modifier.Node` family (24 stubs: custom modifier nodes) | rare in app code | not possible in a guest | none |

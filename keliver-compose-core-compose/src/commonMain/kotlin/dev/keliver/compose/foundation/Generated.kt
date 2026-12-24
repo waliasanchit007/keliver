@@ -29,15 +29,10 @@ import dev.keliver.compose.ui.layout.ContentScale
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.focusable(
   enabled: kotlin.Boolean = true,
-): dev.keliver.compose.ui.Modifier {
-  return then(GenFocusable1Impl(enabled = enabled))
-}
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-public fun dev.keliver.compose.ui.Modifier.focusable(
-  enabled: kotlin.Boolean = true,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.interactionReport(interactionSource)).then(GenFocusable1Impl(enabled = enabled))
+}
 /** Draws [shape] with a solid [color] behind the content. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.background(

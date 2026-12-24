@@ -104,6 +104,8 @@ class InteractionSourceTest {
       see("up")
       onNodeWithTag("field").performTouchInput { click(center) }
       see("tap the field")
+      onNodeWithTag("focusable").requestFocus()
+      see("focus the focusable")
       // The child takes the press: the parent is not pressed.
       onNodeWithTag("child").performTouchInput { down(center) }
       see("down on the child")
@@ -211,7 +213,7 @@ class InteractionSourceTest {
     val guest = run(guest = true)
     assertEquals(native, guest)
     // The states of one step, in the panel's order: button pressed, button focused, card, checkbox, parent pressed, parent hovered,
-    // slider dragged, field focused.
+    // slider dragged, field focused, the plain `focusable` focused.
     fun at(label: String) = guest.first { it.startsWith("$label: ") }.removePrefix("$label: ").split(" ").map { it.toBoolean() }
     assertEquals(true, at("down on button")[0])
     assertEquals(true, at("down on card")[2])
@@ -225,5 +227,6 @@ class InteractionSourceTest {
     assertEquals(false, at("hover gone")[5])
     assertEquals(true, at("drag the slider")[6], guest.joinToString("\n"))
     assertEquals(true, at("tap the field")[7], guest.joinToString("\n"))
+    assertEquals(listOf(false, true), at("focus the focusable").drop(7), guest.joinToString("\n"))
   }
 }

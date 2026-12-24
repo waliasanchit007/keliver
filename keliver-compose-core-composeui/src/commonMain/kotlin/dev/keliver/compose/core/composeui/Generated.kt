@@ -6721,7 +6721,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenSelectable2 -> run { val selected = e.selected; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.selectable(selected = selected, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenToggleable2 -> run { val value = e.value; val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onValueChange; m.toggleable(value = value, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenTriStateToggleable2 -> run { val state = e.state.toCompose(); val indication = e.indication.toIndication(); val enabled = e.enabled; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.triStateToggleable(state = state, interactionSource = interaction, indication = indication, enabled = enabled, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenFocusable1 -> run { val enabled = e.enabled; m.focusable(enabled = enabled) }
+        is GenFocusable1 -> run { val enabled = e.enabled; m.focusable(enabled = enabled, interactionSource = interaction) }
         is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); m.padding(all = all) }
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); m.padding(horizontal = horizontal, vertical = vertical) }
         is GenPadding3 -> run { val start = e.start.toCompose(); val top = e.top.toCompose(); val end = e.end.toCompose(); val bottom = e.bottom.toCompose(); m.padding(start = start, top = top, end = end, bottom = bottom) }
@@ -6802,11 +6802,11 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
         is ExtraSemantics -> m.applyExtraSemantics(e, owner)
         is ExtraProgressSemantics -> m.applyExtraProgressSemantics(e, owner)
-        is ExtraDraggable -> m.applyExtraDraggable(e, owner)
+        is ExtraDraggable -> m.applyExtraDraggable(e, owner, interaction)
         is ExtraNestedScroll -> m.applyExtraNestedScroll(e, owner)
         is ExtraTransformable -> m.applyExtraTransformable(e, owner)
-        is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner)
-        is ExtraScrollable -> m.applyExtraScrollable(e, owner)
+        is ExtraAnchoredDraggable -> m.applyExtraAnchoredDraggable(e, owner, interaction)
+        is ExtraScrollable -> m.applyExtraScrollable(e, owner, interaction)
         is ExtraSharedElement -> m.applyExtraSharedElement(e, owner)
         is ExtraRevealsPrepared -> m.applyExtraRevealsPrepared(e, owner)
         is ExtraEntryKind -> m.applyExtraEntryKind(e, owner)

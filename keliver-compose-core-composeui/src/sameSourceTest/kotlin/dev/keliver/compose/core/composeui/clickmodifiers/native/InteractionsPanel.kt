@@ -17,6 +17,7 @@ package dev.keliver.compose.core.composeui.clickmodifiers.native
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -60,6 +61,8 @@ fun InteractionsPanel() {
   val field = remember { MutableInteractionSource() }
   val sliderDragged by slider.collectIsDraggedAsState()
   val fieldFocused by field.collectIsFocusedAsState()
+  val plain = remember { MutableInteractionSource() }
+  val plainFocused by plain.collectIsFocusedAsState()
   Column {
     Slider(value = 0.5f, onValueChange = {}, modifier = Modifier.testTag("slider"), interactionSource = slider)
     TextField(value = "x", onValueChange = {}, modifier = Modifier.testTag("field"), interactionSource = field)
@@ -72,8 +75,9 @@ fun InteractionsPanel() {
     ) {
       Box(Modifier.size(40.dp).background(Color.Gray).testTag("child").clickable {}) {}
     }
+    Box(Modifier.size(20.dp).testTag("focusable").focusable(interactionSource = plain)) {}
     Text(
-      "$buttonPressed $buttonFocused $cardPressed $checkPressed $parentPressed $parentHovered $sliderDragged $fieldFocused",
+      "$buttonPressed $buttonFocused $cardPressed $checkPressed $parentPressed $parentHovered $sliderDragged $fieldFocused $plainFocused",
       modifier = Modifier.testTag("pressed"),
     )
   }

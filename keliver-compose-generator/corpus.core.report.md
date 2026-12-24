@@ -149,7 +149,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `fillMaxWidth(fraction)` | modifier | full | 2 |  |
 | `focusGroup()` | modifier | full | 1 | no optional parameter: one sample |
 | `focusTarget()` | modifier | full | 1 | no optional parameter: one sample |
-| `focusable(enabled,interactionSource)` | modifier | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
+| `focusable(enabled,interactionSource)` | modifier | partial | 2 | no argument for: interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `height(height)` | modifier | full | 1 | no optional parameter: one sample |
 | `height(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
 | `heightIn(min,max)` | modifier | full | 2 |  |
@@ -353,4 +353,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
 | `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors |
 
-347 entries: 307 full, 15 partial, 0 defaults only, 25 none (each with its reason); 0 uncovered (no sample and no reason).
+347 entries: 306 full, 16 partial, 0 defaults only, 25 none (each with its reason); 0 uncovered (no sample and no reason).

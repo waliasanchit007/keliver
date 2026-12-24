@@ -152,8 +152,9 @@ class CorpusEmitTest {
       // Window insets (core level 33, §46): the 18 inset modifiers join (full), and the widgets' `windowInsets` get a representative argument.
       // Platform locals (core level 34): zIndex and the four tab rows join (an optional-less modifier: one sample; a widget: two): 311 full.
       // §46b (core level 35): the five overloads with `indication` have a required `interactionSource` no generated sample can pass:
-      // exempt, none (the click panels are the same-source sample); the overloads with `role` and `onClickLabel` stay partial.
-      listOf(307, 15, 0, 25),
+      // exempt, none (the click panels are the same-source sample); the overloads with `role` and `onClickLabel` stay partial, and
+      // `focusable` is partial now that its `interactionSource` crosses: 306 full, 16 partial.
+      listOf(306, 16, 0, 25),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
