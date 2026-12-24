@@ -372,6 +372,29 @@ class ListScrollPositionsTest {
     println("MESSAGES canScrollBackward shadow: ${second.reports() - from} field reports in 60 frames")
   }
 
+  @Test fun aHandlerRightAfterTheStopReadsWhereTheScrollStopped() = runComposeUiTest {
+    // Nothing reads the list in composition; the click comes as soon as the scroll has ended, not a settle later.
+    val guest = GuestLazyListState()
+    lateinit var scope: CoroutineScope
+    val run = host(guest) { scope = rememberCoroutineScope() }
+    settle()
+    lateinit var job: Job
+    mainClock.autoAdvance = false
+    runOnIdle { job = scope.launch { run.real().hostAnimateScrollBy(425f) } }
+    var frames = 0
+    while (!job.isCompleted && frames++ < 200) mainClock.advanceTimeByFrame()
+    repeat(2) { mainClock.advanceTimeByFrame() }
+    val real = run.real()
+    assertEquals(8 to 25, real.firstVisibleItemIndex to real.firstVisibleItemScrollOffset)
+    assertEquals(8 to 25, guest.firstVisibleItemIndex to guest.firstVisibleItemScrollOffset)
+    assertEquals(true, guest.lastScrolledForward)
+    assertEquals(false, guest.isScrollInProgress)
+    val atStop = run.reports()
+    mainClock.autoAdvance = true
+    settle()
+    assertEquals(atStop, run.reports(), "the settle after it has nothing new to say")
+  }
+
   @Test fun scrollByOnAListThatNothingShowsYetWaits() = runComposeUiTest {
     val guest = GuestLazyListState()
     lateinit var scope: CoroutineScope

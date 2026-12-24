@@ -17,6 +17,7 @@
 
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -160,7 +161,7 @@ internal fun hostedState(wire: RemoteObjectWire): Any? = LocalHostedStates.curre
 /** Tests only: told the real state of each bound remote object, by the guest's id. */
 internal var remoteStateProbe: ((id: String, state: Any?) -> Unit)? = null
 
-/** How long a restorable field stays still before the host reports it ([RemoteObjectWire.restore]). */
+/** How long a restorable field stays still before the host reports it ([RemoteObjectWire.restore]); the end of a scroll reports at once. */
 internal const val SETTLE_MILLIS = 300L
 
 /**
@@ -252,12 +253,22 @@ internal fun <S> RemoteHostReporting(
       // [reportStart] (a list): the first value too, the guest does not know what a list's layout is before it.
       // A list's first report is a frame later (its layout is done by then), not a settle later: a first read in an event
       // handler sees the values from the start.
+      // The end of a scroll is no guess: the values go out at once, so a click right after it reads where the scroll stopped.
       var started = false
-      snapshotFlow { restore.map { changeKey(state, dispatcher, it) } }.drop(if (reportStart) 0 else 1).collectLatest {
-        if (reportStart && !started) withFrameNanos { } else delay(SETTLE_MILLIS)
-        started = true
-        currentReport(RemoteReport(settled = readFields(state, dispatcher, restore)))
-      }
+      var wasScrolling = false
+      snapshotFlow { restore.map { changeKey(state, dispatcher, it) } to ((state as? ScrollableState)?.isScrollInProgress == true) }
+        .drop(if (reportStart) 0 else 1)
+        .collectLatest { (_, scrolling) ->
+          val stopped = wasScrolling && !scrolling
+          wasScrolling = scrolling
+          if (reportStart && !started) {
+            withFrameNanos { }
+          } else if (!stopped) {
+            delay(SETTLE_MILLIS)
+          }
+          started = true
+          currentReport(RemoteReport(settled = readFields(state, dispatcher, restore)))
+        }
     }
   }
 }

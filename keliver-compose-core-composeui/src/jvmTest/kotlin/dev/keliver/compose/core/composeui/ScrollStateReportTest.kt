@@ -18,11 +18,13 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.ScrollState as HostScrollState
+import androidx.compose.foundation.gestures.animateScrollBy as hostAnimateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -51,8 +53,10 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -204,6 +208,32 @@ class ScrollStateReportTest {
     scrollHost(guest, 700f)
     settle(guest)
     assertSame(state, "after an unwatched scroll")
+    guest.close()
+  }
+
+  @Test fun aHandlerRightAfterTheStopReadsWhereTheScrollStopped() = runComposeUiTest {
+    probe()
+    lateinit var state: ScrollState
+    lateinit var scope: CoroutineScope
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      column(s)()
+    }
+    setContent {
+      scope = rememberCoroutineScope()
+      Box(Modifier.size(400.dp, 300.dp)) { guest.root.Render(null) }
+    }
+    settle(guest)
+    lateinit var job: Job
+    mainClock.autoAdvance = false
+    runOnIdle { job = scope.launch { real!!.hostAnimateScrollBy(420f) } }
+    var frames = 0
+    while (!job.isCompleted && frames++ < 200) mainClock.advanceTimeByFrame()
+    repeat(2) { mainClock.advanceTimeByFrame() }
+    assertEquals(420, real!!.value)
+    assertSame(state, "two frames after the stop, long before the settle")
+    mainClock.autoAdvance = true
     guest.close()
   }
 
