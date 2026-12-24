@@ -82,6 +82,24 @@ private object GuestItem
 private object PlaceholderItem
 
 /**
+ * A key per item of a lazy container. Compose throws on a key used twice, and a released host cannot be patched while a server's
+ * data may repeat an id, so the first item keeps its key and a later one is keyed by its place, as a placeholder is. Reported.
+ */
+private fun lazyKeys(items: List<*>, before: Int): (Int) -> Any {
+  val seen = HashSet<String>()
+  val repeated = HashSet<Int>()
+  for (i in items.indices) {
+    val key = (items[i] as? ComposeUiExtraLazyItem)?.key ?: continue
+    if (!seen.add(key)) repeated.add(i)
+  }
+  if (repeated.isNotEmpty()) reportMismatchOnce("a lazy list has two items with one key; the later ones are keyed by their place")
+  return { index ->
+    val i = index - before
+    (items.getOrNull(i) as? ComposeUiExtraLazyItem)?.key?.takeUnless { i in repeated } ?: "\u0000$index"
+  }
+}
+
+/**
  * The items of a generated lazy list: [before] placeholders, the guest's window (each an
  * `ExtraLazyItem` whose children render in the real item scope, so `fillParentMaxWidth` and
  * several root composables behave as in Compose), then [after] placeholders.
@@ -90,7 +108,7 @@ internal fun LazyListScope.lazyWindow(window: ScopedChildren, before: Int, after
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    key = lazyKeys(items, before),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -103,7 +121,7 @@ internal fun LazyGridScope.lazyWindow(window: ScopedChildren, before: Int, after
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    key = lazyKeys(items, before),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
@@ -116,7 +134,7 @@ internal fun LazyStaggeredGridScope.lazyWindow(window: ScopedChildren, before: I
   val items = window.widgets
   items(
     count = before + items.size + after,
-    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    key = lazyKeys(items, before),
     contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
   ) { index ->
     val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem

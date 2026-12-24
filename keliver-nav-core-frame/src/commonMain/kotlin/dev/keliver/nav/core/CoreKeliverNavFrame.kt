@@ -142,7 +142,8 @@ public object CoreKeliverNavFrame : KeliverNavRevealFrame {
     }
     ExtraContentEpoch(epoch = epoch, modifier = modifier) {
       // One instance serves item after item: prepared at 1, then two epochs a visit (bound at 2, parked at 3, bound at 4, ...).
-      // The number changes at the park, so the states remembered by it are made anew while nobody waits, never at the open.
+      // The number changes at the park, so the states remembered by it are made anew while nobody waits, not at the open (a tap so
+      // quick after the back that the content was not told of the park yet brings both at once).
       CompositionLocalProvider(LocalContentVisit provides (epoch - 1) / 2, content = content)
     }
   }

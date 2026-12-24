@@ -391,11 +391,15 @@ private fun Float?.orInfinity(): Float = this ?: Float.POSITIVE_INFINITY
 public fun K_Brush.toCompose(): Brush {
   val p = BrushCodec.parts(this)
   val colors = p.colors.map { it.toCompose() }
-  val stops = p.stops
+  // Compose draws a gradient of two colours or more, with a stop for each, and a radius above zero; what a bundle
+  // sends otherwise is a solid colour (the last one is what lies outside a radius) or a gradient without stops.
+  if (p.kind != "s" && colors.size < 2) return SolidColor(colors.firstOrNull() ?: Color.Transparent)
+  if (p.kind == "r" && p.radius?.let { it > 0f } == false) return SolidColor(colors.last())
+  val stops = p.stops?.takeIf { it.size == colors.size }
   val tile = hostTileMode(p.tileMode)
   fun stopped(): Array<Pair<Float, Color>> = Array(colors.size) { stops!![it] to colors[it] }
   return when (p.kind) {
-    "s" -> SolidColor(colors.single())
+    "s" -> SolidColor(colors.firstOrNull() ?: Color.Transparent)
     "l" -> {
       val start = Offset(p.points[0].orInfinity(), p.points[1].orInfinity())
       val end = Offset(p.points[2].orInfinity(), p.points[3].orInfinity())

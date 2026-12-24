@@ -234,6 +234,9 @@ entry; it is not parked afterwards).
   coroutine launched in a detached job or an app-wide scope, nor `NonCancellable` work after cancellation.
 - A pop before the bind's first recomposition (a back inside the guest frame after the tap) parks the entry: the visit ran
   nothing, so there is nothing to leak.
+- **A tap right after a back binds the kept entry** (2026-12-24), however quick: when the content has not gone back to its shell yet, the
+  tap does that first. It opens without the shell on screen (nothing is there to reveal) and costs the tap that one recomposition.
+  An app writes nothing for it, and such a tap never uses up the drops a `KeliverNavIdle` allows.
 - **A dropped kind stays unprepared.** A tap during preparation, a park check that disposes the entry, `discard` or
   `replaceAll` leave the kind with no entry, and `KeliverNavPrepare` prepares once, when it enters the composition: while
   the screen that calls it stays composed the kind is **not** prepared again (the next tap composes inline), **unless the

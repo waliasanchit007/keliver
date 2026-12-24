@@ -15,6 +15,9 @@
  */
 package dev.keliver.nav
 
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.nav.entry.KindEntry
 import dev.keliver.nav.entry.KindPhase
 import dev.keliver.nav.entry.RevealEngine
@@ -399,9 +402,9 @@ class RevealEngineTest {
   }
 
   @Test
-  fun backThenARetapWithNoFrameBetweenComposesItem8FreshAndDisposesTheRevealedEntry() = runTest {
+  fun backThenARetapWithNoFrameBetweenRebindsTheRevealedEntryInPlaceAtEPlus3() = runTest {
     // Round 4, N2: click(t), cancel(t), click(item 8) in this order, no frame between. The cancel parked the entry in this
-    // task and its park has not composed, so item 8 is composed FRESH (S1's rule); the revealed entry is disposed.
+    // task; item 8's click composes that park and binds the same entry. The ack still names e+2 (the host waits for `≥`).
     val s = rig()
     try {
       val key = s.key
@@ -411,9 +414,10 @@ class RevealEngineTest {
       s.r.nav.navigate(KRoute.Profile(8))
       s.r.h.frame()
       assertEquals(listOf<KRoute>(KRoute.Home, KRoute.Profile(8)), s.stack)
-      assertTrue(s.r.nav.entries.last().id.toString() != key, "item 8 is another entry, composed fresh")
-      assertEquals(KindPhase.Disposed, revealed.phase, "the revealed entry is disposed")
-      assertEquals(RevealAck(1, mapOf(key to 3)), s.ch.last.ack, "the ack lists it at e+2: the host's Cancelled waits for it")
+      assertEquals(key, s.r.nav.entries.last().id.toString(), "rebound in place")
+      assertEquals(KindPhase.Bound, revealed.phase)
+      assertEquals(4, revealed.epoch)
+      assertEquals(RevealAck(1, mapOf(key to 3)), s.ch.last.ack, "the ack lists it at e+2: the host's Cancelled ends at 3 or more")
       assertEquals(RevealOutcome.Decline(RevealDeclineReason.Cancelled), s.answers().single().outcome)
     } finally {
       s.r.close()
@@ -454,6 +458,74 @@ class RevealEngineTest {
       assertEquals(listOf<KRoute>(KRoute.Home, KRoute.Plain), s.stack, "X stays")
     } finally {
       s.r.close()
+    }
+  }
+
+  @Test
+  fun theAnswersWordsDoNotChangeWhenItIsCommitted() = runTest {
+    // The host's stack reads the words as a derived state: were the committed answer's words not the pending one's, the
+    // stack would recompose a second time after every open.
+    val s = rig()
+    try {
+      val engine = s.r.nav.kindController.reveal!!
+      s.tap(1, KRoute.Profile(7))
+      val pending = RevealWireCodec.text(engine.wire)
+      assertTrue(s.ch.wires.isEmpty(), "not committed yet")
+      s.r.h.frame()
+      assertEquals(1, s.answers().size, "committed")
+      assertEquals(pending, RevealWireCodec.text(engine.wire))
+    } finally {
+      s.r.close()
+    }
+  }
+
+  /** The test frame as a container that runs the reveal, counting how often keliver-nav composes the stack through it. */
+  private class CountingRevealFrame :
+    KeliverNavRevealFrame,
+    KeliverNavKindFrame by KFrame {
+    /** One line per composition of the stack: the wire it was given. */
+    val stacks = mutableListOf<String>()
+
+    @Composable
+    override fun RevealStack(backHandled: Int, onBack: (entryId: String) -> Unit, reveal: KeliverNavRevealStackParams, content: @Composable () -> Unit) {
+      stacks += reveal.wire.toString()
+      KFrame.HostStack(backHandled, onBack, content)
+    }
+  }
+
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  @Test
+  fun aRevealedOpenComposesTheStackOnce() = runTest {
+    // The answer is committed after the frame that carries it, which changes what the engine holds and not its words: the
+    // whole stack (every entry's call) must not be composed a second time for it. The host's own engine and wire, not a fake channel.
+    val frame = CountingRevealFrame()
+    val r = KindRig(
+      this,
+      features = Container2 + KeliverHostFeatures.NAV_REVEAL_1,
+      frame = frame,
+      content = { route -> Leaf("profile:${route?.id}") },
+    )
+    try {
+      r.prepare()
+      r.kind.noteRevealMark()
+      r.h.settle()
+      val engine = r.nav.kindController.reveal!!
+      val key = r.nav.kindController.prepared.single().nav.id.toString()
+      frame.stacks.clear()
+
+      engine.reveal(1, key)
+      r.nav.navigate(KRoute.Profile(7))
+      r.h.settle()
+      assertEquals(1, frame.stacks.size, "the open: ${frame.stacks}")
+      assertTrue("answers=," !in frame.stacks.single(), "that one composition carries the answer: ${frame.stacks}")
+      assertEquals(emptyList(), r.recorded.events.filter { it.startsWith("dropped") }, "bound, not composed fresh")
+
+      frame.stacks.clear()
+      r.nav.pop()
+      r.h.settle()
+      assertEquals(1, frame.stacks.size, "the back, the late tell of the park included: ${frame.stacks}")
+    } finally {
+      r.close()
     }
   }
 
