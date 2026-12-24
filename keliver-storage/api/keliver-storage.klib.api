@@ -30,5 +30,7 @@ final class dev.keliver.storage/KeliverStorage { // dev.keliver.storage/KeliverS
 
 final const val dev.keliver.storage/HOST_STORAGE_CAPABILITY // dev.keliver.storage/HOST_STORAGE_CAPABILITY|{}HOST_STORAGE_CAPABILITY[0]
     final fun <get-HOST_STORAGE_CAPABILITY>(): kotlin/String // dev.keliver.storage/HOST_STORAGE_CAPABILITY.<get-HOST_STORAGE_CAPABILITY>|<get-HOST_STORAGE_CAPABILITY>(){}[0]
+final const val dev.keliver.storage/HOST_STORAGE_MAX_VALUE_BYTES // dev.keliver.storage/HOST_STORAGE_MAX_VALUE_BYTES|{}HOST_STORAGE_MAX_VALUE_BYTES[0]
+    final fun <get-HOST_STORAGE_MAX_VALUE_BYTES>(): kotlin/Int // dev.keliver.storage/HOST_STORAGE_MAX_VALUE_BYTES.<get-HOST_STORAGE_MAX_VALUE_BYTES>|<get-HOST_STORAGE_MAX_VALUE_BYTES>(){}[0]
 final const val dev.keliver.storage/HOST_STORAGE_SERVICE // dev.keliver.storage/HOST_STORAGE_SERVICE|{}HOST_STORAGE_SERVICE[0]
     final fun <get-HOST_STORAGE_SERVICE>(): kotlin/String // dev.keliver.storage/HOST_STORAGE_SERVICE.<get-HOST_STORAGE_SERVICE>|<get-HOST_STORAGE_SERVICE>(){}[0]

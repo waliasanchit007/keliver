@@ -31,6 +31,12 @@ public const val HOST_STORAGE_SERVICE: String = "storage"
 public const val HOST_STORAGE_CAPABILITY: String = "HostStorage@1"
 
 /**
+ * The largest value [HostStorage.set] keeps, in bytes of UTF-8: 1 MiB. Android reads a database row into a window of 2 MiB,
+ * so a larger value could be written and never read again. Keliver's hosts refuse one, on Android and on iOS.
+ */
+public const val HOST_STORAGE_MAX_VALUE_BYTES: Int = 1024 * 1024
+
+/**
  * Generic string key/value storage exposed by the host to the guest.
  * The production hosts Keliver scaffolds bind it from 0.5.0 on, in the same
  * database as the guest's SQL. Any other host implements it once with its
@@ -77,7 +83,9 @@ public interface HostStorage : ZiplineService {
 
   /**
    * Stores [value] under [key]. Passing `null` removes the entry, matching
-   * the [KeliverStorage.remove] convention.
+   * the [KeliverStorage.remove] convention. A value over
+   * [HOST_STORAGE_MAX_VALUE_BYTES] is refused with an error, and what was
+   * stored under [key] stays.
    */
   public suspend fun set(key: String, value: String?)
 

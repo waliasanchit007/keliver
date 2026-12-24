@@ -21,6 +21,7 @@ public final class dev/keliver/storage/HostStorage$Companion$Adapter : app/cash/
 
 public final class dev/keliver/storage/HostStorageKt {
 	public static final field HOST_STORAGE_CAPABILITY Ljava/lang/String;
+	public static final field HOST_STORAGE_MAX_VALUE_BYTES I
 	public static final field HOST_STORAGE_SERVICE Ljava/lang/String;
 }
 

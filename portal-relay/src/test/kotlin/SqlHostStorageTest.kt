@@ -19,10 +19,13 @@ import dev.keliver.portal.sql.HostSqlDriver
 import dev.keliver.portal.sql.SqlRow
 import dev.keliver.portal.sql.SqlRows
 import dev.keliver.portal.sql.SqlStatement
+import dev.keliver.storage.HOST_STORAGE_MAX_VALUE_BYTES
 import java.sql.DriverManager
+import java.sql.SQLException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 
@@ -70,5 +73,36 @@ class SqlHostStorageTest {
     for (key in listOf("draft_2", "draft_1", "draftX3", "Draft_4", "other")) storage.set(key, "x")
     assertEquals(listOf("draft_1", "draft_2"), storage.keys("draft_"))
     assertEquals(5, storage.keys("").size)
+  }
+
+  @Test fun aValueOverTheLimitIsRefusedAndTheOldOneStays() = runBlocking {
+    val storage = SqlHostStorage(sql)
+    // Two bytes each in UTF-8.
+    val largest = "é".repeat(HOST_STORAGE_MAX_VALUE_BYTES / 2)
+    storage.set("draft", largest)
+    assertEquals(largest, storage.get("draft"))
+    val refused = assertFailsWith<IllegalArgumentException> { storage.set("draft", largest + "x") }
+    assertEquals("HostStorage refused: the value is 1048577 bytes, over the limit of 1048576", refused.message)
+    assertEquals(largest, storage.get("draft"))
+    val key = assertFailsWith<IllegalArgumentException> { storage.set(largest + "x", "x") }
+    assertEquals("HostStorage refused: the key is 1048577 bytes, over the limit of 1048576", key.message)
+  }
+
+  @Test fun aTableTheAppsSqlDroppedIsMadeAgain() = runBlocking {
+    val storage = SqlHostStorage(sql)
+    storage.set("name", "a")
+    sql.execute("DROP TABLE keliver_storage", emptyList())
+    assertNull(storage.get("name"))
+    sql.execute("DROP TABLE keliver_storage", emptyList())
+    storage.set("name", "b")
+    assertEquals(listOf("name"), storage.keys(""))
+    assertEquals("b", storage.get("name"))
+  }
+
+  @Test fun aDatabaseThatFailsStillFails() {
+    val storage = SqlHostStorage(sql)
+    runBlocking { storage.set("name", "a") }
+    database.close()
+    assertFailsWith<SQLException> { runBlocking { storage.get("name") } }
   }
 }
