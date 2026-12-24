@@ -573,7 +573,7 @@ that opens (on Android also by a screen that comes back to the front).
 - **Reasons**, a fixed set: `sha256-mismatch`, `below-floor`, `set-aside`
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
   below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
-  `too-large`, `channel` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
+  `too-large`, `malformed`, `channel` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
   `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. A relay older than the host refuses an
@@ -662,6 +662,9 @@ refused while it arrives (`MAX_MANIFEST_BYTES`, `MAX_DOWNLOAD_BYTES`, `MANIFEST_
 and `MODULE_BUDGET_MILLIS` in `BundleIndex.kt`). A download past either fails the load, so the
 host falls back to the last good bundle like after any failed download (reported as `too-large`
 or `network`). `keliver-publish` and the relay refuse to publish a file over those sizes.
+An index or a manifest nested deeper than 64 levels (`MAX_JSON_DEPTH`; theirs take 5) is refused
+before it is parsed (`malformed`): the parser may recurse once per level, and an app that ran out of
+stack there would end at every start.
 
 **When a good bundle is cached, a whole load has 60 s** (`LOAD_BUDGET_MILLIS`): the manifest and
 every module share it, so a server that lets each file arrive just in time cannot hold the app on

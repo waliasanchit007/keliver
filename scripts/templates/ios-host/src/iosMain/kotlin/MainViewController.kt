@@ -148,7 +148,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonObject
@@ -327,7 +326,7 @@ public data class KeliverUpdateCheck(val outcome: String, val sequence: Long, va
  * [source] is "network", "cache" or ""; [sequence] -1 when there is none;
  * [hostVersion] -1 when CFBundleVersion is not an integer. [reason] is a fixed
  * category (sha256-mismatch, below-floor, set-aside, bridge-missing, bridge-shape,
- * bridge-bind, channel, requires, engine, too-large, signature, lookup-failed, network, config, exception, other; for
+ * bridge-bind, channel, requires, engine, too-large, malformed, signature, lookup-failed, network, config, exception, other; for
  * crash-rollback what runs instead: previous-good, newer-bundle or app-view; for
  * schema-mismatch, schema-mismatch, with the tag in [detail]); [detail] is
  * the full message, for the app only: it can hold addresses, paths or URLs, so
@@ -1808,7 +1807,7 @@ private suspend fun legacyLatest(server: BundleServer, capabilities: List<String
     log("bundle lookup: HTTP $status (${body.utf8()})")
     return null
   }
-  val path = Json.parseToJsonElement(body.utf8()).jsonObject["manifestUrl"]?.jsonPrimitive?.content
+  val path = parseServed(body.utf8()).jsonObject["manifestUrl"]?.jsonPrimitive?.content
   if (path == null) {
     log("no compatible bundle (${body.utf8()})")
     return null

@@ -176,6 +176,10 @@ grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code =
   && [ -f "$H/src/test/kotlin/com/example/demo/host/BundleDownloadsTest.kt" ] \
   && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \
   || bad "a bundle's downloads are not bounded"
+# What it sent is parsed in one place only, after its depth was checked: a parser may recurse once per level.
+grep -A1 '^  jsonDepthProblem(json)?.let { throw IOException(it) }$' "${M%/*}/BundleIndex.kt" | grep -q '^  return Json.parseToJsonElement(json)$' \
+  && [ "$(cat "${M%/*}"/*.kt | grep -c 'parseToJsonElement')" = 1 ] && grep -q 'val path = parseServed(body)' "$M" \
+  && ok "an index or manifest nested too deep is refused before it is parsed" || bad "the bundle server's JSON is parsed at any depth"
 # W4.2: the rollback floor is read per key, guards the network load and the cache
 # start, and rises only from a verified successful load.
 grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M" \

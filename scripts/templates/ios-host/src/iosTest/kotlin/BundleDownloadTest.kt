@@ -12,6 +12,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.ByteString.Companion.encodeUtf8
 import okio.IOException
 
 /**
@@ -64,6 +65,19 @@ class BundleDownloadTest {
     server.respond = { "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" }
     val e = assertFailsWith<IOException> { runBlocking { client(1024).download(url, emptyList()) } }
     assertTrue("HTTP 404" in e.message!!, e.message)
+  }
+
+  /** The 0.4 line's parser calls itself once per level: parsed, these would end the test process. */
+  @Test
+  fun anIndexOrAManifestNestedTooDeepIsRefusedUnparsed() {
+    val deep = "[".repeat(500_000)
+    assertEquals("malformed", reportReason("no-bundle", pickFromIndex(deep, emptyList()).exceptionOrNull()!!.message!!))
+    assertEquals(null, indexStartPolicy(deep, "stable"))
+    val body = deep.encodeUtf8()
+    server.respondRaw = answer("", body.toByteArray())
+    val pinned = ManifestPinningHttpClient(client(1L shl 20), url, null)
+    val e = assertFailsWith<IOException> { runBlocking { pinned.download(url, emptyList()) } }
+    assertEquals("malformed", reportReason("fell-back", e.message!!))
   }
 
   /** ManifestPinningHttpClient's time limit cancels the download: the connection must end with it. */

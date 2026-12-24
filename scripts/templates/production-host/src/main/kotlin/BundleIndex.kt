@@ -68,6 +68,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -131,6 +132,36 @@ internal const val LOAD_BUDGET_MILLIS = 60_000L
  * the whole budget, none would arrive, and the next start would begin again from nothing.
  */
 internal const val TOGETHER_MILLIS = 10_000L
+
+/**
+ * How deeply an index or a manifest may nest its objects and arrays (theirs take 5). It is counted
+ * before the JSON is parsed: the parser of the 0.4 line calls itself once per level, so on iOS 100 KB
+ * of '[' ends the app, and a server could do that at every start.
+ */
+internal const val MAX_JSON_DEPTH = 64
+
+/** Why [json], not yet parsed, must not be; null when it may. */
+internal fun jsonDepthProblem(json: String): String? {
+  var depth = 0
+  var inString = false
+  var i = 0
+  while (i < json.length) {
+    when (json[i]) {
+      '"' -> inString = !inString
+      '\\' -> if (inString) i++ // what it escapes: a quote ends no string
+      '{', '[' -> if (!inString && ++depth > MAX_JSON_DEPTH) return "malformed: nested deeper than $MAX_JSON_DEPTH levels"
+      '}', ']' -> if (!inString) depth--
+    }
+    i++
+  }
+  return null
+}
+
+/** The JSON a bundle server sent, parsed only when [jsonDepthProblem] finds none. */
+internal fun parseServed(json: String): JsonElement {
+  jsonDepthProblem(json)?.let { throw IOException(it) }
+  return Json.parseToJsonElement(json)
+}
 
 /** Why a download past [maxBytes] is refused. */
 internal fun tooLarge(url: String, maxBytes: Long): String = "download refused: $url is larger than $maxBytes bytes"
@@ -213,7 +244,7 @@ internal fun audienceProblem(metadata: Map<String, String>, audience: BundleAudi
  * value that is not a string reads as one no field accepts, never as absent.
  */
 internal fun manifestMetadata(manifestJson: String): Map<String, String> = runCatching {
-  ((Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject).orEmpty()
+  ((parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject).orEmpty()
     .mapValues { (_, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000" }
 }.getOrElse { emptyMap() }
 
@@ -299,7 +330,7 @@ internal fun engineProblem(bundleEngine: String?, hostEngine: String): String? {
 
 /** A manifest's "keliver.engine", read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestEngine(manifestJson: String): String? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   val value = metadata?.get(ENGINE_METADATA_KEY) ?: return@runCatching null
   // Present but not a string: malformed, never "the default engine".
   (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
@@ -430,7 +461,7 @@ internal fun manifestBridgeProblem(value: String?, served: Map<String, HostBridg
 
 /** A manifest's `keliver.bridges`, read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestBridges(manifestJson: String): String? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   val value = metadata?.get(BRIDGES_METADATA_KEY) ?: return@runCatching null
   // Present but not a string: malformed, never "needs none".
   (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
@@ -520,7 +551,7 @@ internal fun manifestComposeProblem(value: String?, have: Map<String, Int>, lega
 
 /** A manifest's `keliver.compose`, read from its JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestCompose(manifestJson: String): String? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   val value = metadata?.get(COMPOSE_METADATA_KEY) ?: return@runCatching null
   // Present but not a string: malformed, never "needs none".
   (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
@@ -553,7 +584,7 @@ internal fun manifestSequence(metadata: Map<String, String>): Long? =
 
 /** The same, read from a manifest's JSON before Zipline has verified it: used only to refuse. */
 internal fun manifestSequence(manifestJson: String): Long? = runCatching {
-  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val metadata = (parseServed(manifestJson) as JsonObject)["metadata"] as? JsonObject
   (metadata?.get(SEQUENCE_METADATA_KEY) as? JsonPrimitive)?.takeIf { it.isString }?.content
 }.getOrNull()?.takeIf { SEQUENCE_TEXT.matches(it) }?.toLong()
 
@@ -602,7 +633,7 @@ internal fun pickFromIndex(
   // The hosts stop reading past MAX_INDEX_BYTES; this holds for any other caller.
   // (A string longer than that in chars is longer in UTF-8 bytes too.)
   if (indexJson.length > MAX_INDEX_BYTES) throw IOException("the index is larger than $MAX_INDEX_BYTES bytes")
-  val root = Json.parseToJsonElement(indexJson) as? JsonObject ?: throw IOException("the index is not a JSON object")
+  val root = parseServed(indexJson) as? JsonObject ?: throw IOException("the index is not a JSON object")
   val format = (root["format"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull
   if (format != 1) throw IOException("index format $format is not 1")
   val entries = root["entries"] as? JsonArray ?: throw IOException("the index has no entries")
@@ -712,7 +743,7 @@ private fun indexBridges(element: Any?): Map<String, NeededBridge>? {
  */
 internal fun indexStartPolicy(indexJson: String, channel: String = DEFAULT_CHANNEL): String? = runCatching {
   if (indexJson.length > MAX_INDEX_BYTES) return@runCatching null
-  val root = Json.parseToJsonElement(indexJson) as? JsonObject ?: return@runCatching null
+  val root = parseServed(indexJson) as? JsonObject ?: return@runCatching null
   val byChannel = root[START_POLICY_INDEX_KEY] as? JsonObject ?: return@runCatching null
   fun valueFor(c: String) = (byChannel[c] as? JsonPrimitive)?.takeIf { it.isString }?.content
   valueFor(channel) ?: valueFor(DEFAULT_CHANNEL)
@@ -843,6 +874,8 @@ internal class ManifestPinningHttpClient(
         if (actual != sha256) throw IOException("manifest sha256 mismatch: $url is $actual, the index says $sha256")
       }
       val json = body.utf8()
+      // Before anything parses it, here or in Zipline.
+      jsonDepthProblem(json)?.let { throw IOException("the manifest $url is $it") }
       val sequence = manifestSequence(json)
       rollbackProblem(sequence, floor())?.let { throw IOException(it) }
       crash?.setAsideProblem(sequence)?.let { throw IOException(it) }
@@ -982,6 +1015,8 @@ internal fun reportReason(outcome: String, detail: String): String {
     "engine refused" in d -> "engine"
     // A file past MAX_DOWNLOAD_BYTES (or a manifest past MAX_MANIFEST_BYTES); one out of time is "network", below.
     "download refused" in d -> "too-large"
+    // An index or a manifest nested past MAX_JSON_DEPTH, never parsed.
+    "malformed: nested" in d -> "malformed"
     // Signed for another channel, or requiring a check this host does not have.
     "channel refused" in d -> "channel"
     "requires refused" in d -> "requires"

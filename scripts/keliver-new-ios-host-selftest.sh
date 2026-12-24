@@ -161,6 +161,10 @@ grep -q 'task.delegate = BoundedFetch(maxBytes, tooLarge(url, maxBytes)) { conti
   && [ -f "$H/src/iosTest/kotlin/com/example/demo/host/BundleDownloadTest.kt" ] \
   && ok "a bundle's downloads are bounded in decoded bytes and in time; their tests are scaffolded" \
   || bad "a bundle's downloads are not bounded"
+# What it sent is parsed in one place only, after its depth was checked: the 0.4 line's parser recurses per level.
+grep -A1 '^  jsonDepthProblem(json)?.let { throw IOException(it) }$' "$K/BundleIndex.kt" | grep -q '^  return Json.parseToJsonElement(json)$' \
+  && [ "$(cat "$K"/*.kt | grep -c 'parseToJsonElement')" = 1 ] && grep -q 'val path = parseServed(body.utf8())' "$K/MainViewController.kt" \
+  && ok "an index or manifest nested too deep is refused before it is parsed" || bad "the bundle server's JSON is parsed at any depth"
 # Which signed bundles this build is for: its lowest sequence and channel (HostConfig.kt) and the signed keliver.channel
 # and keliver.requires, on the network, a cache start and the kept copy; a refused one is unloadable.
 grep -q '^internal const val MIN_SEQUENCE: Long = 0L$' "$K/HostConfig.kt" && grep -q 'const val MIN_SEQUENCE: Long = ' "$H/build.gradle" \
