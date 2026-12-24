@@ -878,6 +878,11 @@ GD="$APPG/host-android/src/main/kotlin/com/example/demo/host"
   && sed 's/@@PACKAGE@@/com.example.demo.host/' "$PHL/src/line-0.5/groups/overlays-level.kt" | cmp -s - "$GD/OverlaysLevel.kt" \
   && ok "MS4-32 (D4): --pickers --overlays ship both optional groups (dependencies, renderers, levels)" \
   || bad "MS4-32 (D4): --pickers --overlays (rc=$rc): $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+# What the host will not be able to show is printed: with both flags only the extended icons, which no flag ships.
+printf '%s' "$out" | grep -q '^  cannot show ' && printf '%s' "$out" | grep -q '^    icons-extended ' \
+  && ! printf '%s' "$out" | grep -qE '^    material3-(overlays|pickers) ' \
+  && ok "groups: a host with --pickers --overlays says it cannot show icons-extended, and only that" \
+  || bad "groups: what a --pickers --overlays host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # MS4-53 slice 2 (owner decision 7): the host's group set is the editor's, keliver.portal.json's composeGroups.
 groups_of() { python3 -c 'import json,sys; print(",".join(json.load(open(sys.argv[1], encoding="utf-8")).get("composeGroups") or ["-"]))' "$1" 2>/dev/null; }
 [ "$(groups_of "$DISP/fork-0-5-0/keliver.portal.json")" = "core,coil,values,icons-core" ] \
@@ -899,6 +904,9 @@ out="$( cd "$APPP" && "$SCAFFOLD" --bundle-server "$SERVER" --public-key-file "$
   && printf '%s' "$out" | grep -q 'editor groups    \["core", "coil", "values", "icons-core", "material3-overlays"\] (written' \
   && ok "MS4-53: --overlays writes its group to composeGroups (an app with no group set yet)" \
   || bad "MS4-53: --overlays on a fresh app (rc=$rc): $(groups_of "$APPP/keliver.portal.json") $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
+printf '%s' "$out" | grep -q '^    material3-pickers .*--pickers' && ! printf '%s' "$out" | grep -q '^    material3-overlays ' \
+  && ok "groups: a host without --pickers says it cannot show the pickers, and names the flag" \
+  || bad "groups: what an --overlays host cannot show: $(printf '%s' "$out" | grep -A4 'cannot show' | tr '\n' ' ')"
 # A host without a group the file names is refused, and writes nothing (no host, the file unchanged).
 APPR="$DISP/fork-0-5-0-groups-refused"; mkdir -p "$APPR/src/jsMain/kotlin/screens"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["composeGroups"]=["core","coil","values","icons-core","material3-pickers"]; json.dump(d, open(sys.argv[2], "w"))' "$DISP/fork-0-5-0/keliver.portal.json" "$APPR/keliver.portal.json"

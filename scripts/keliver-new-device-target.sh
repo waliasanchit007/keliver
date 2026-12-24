@@ -92,6 +92,11 @@ if keliver_version_at_least "$KELIVER_LINE" 0.5; then
   FACTORY="KeliverComposeProtocolWidgetSystemFactory"
   ROOT_DEP="implementation 'dev.keliver:keliver-compose-root-protocol-guest:${KELIVER_VERSION}'"
   ROOT_DEP_NOTE="the generated root's protocol: every generated group (core, values, icons-core, coil, ...)"
+  # What device/Main.kt says about HTTP: the 0.5 line's guest already depends on keliver-http.
+  HTTP_NOTE='  // HTTP: this build already depends on dev.keliver:keliver-http. A presenter takes
+  // dev.keliver.http.HostHttpProvider: zipline.take<HostHttpProvider>("HostHttp"). A production host
+  // binds it only when it was given an API base URL (--api-base-url); the development host never
+  // calls a real API (it replays recorded fixtures through the relay).'
   # MS4-32 / C8: an app WITH app components (key 100) speaks its OWN root's protocol, a superset of Keliver's at
   # Keliver's tags (design 27): the guest binds <Root>ProtocolWidgetSystemFactory from the app's root-protocol-guest
   # module, not the library root's, or its key-100 widgets would not encode. The detection is the one the host
@@ -114,6 +119,8 @@ else
   FACTORY="KeliverMaterialProtocolWidgetSystemFactory"
   ROOT_DEP="implementation 'dev.keliver:keliver-material-protocol-guest-web:${KELIVER_VERSION}'"
   ROOT_DEP_NOTE=""
+  HTTP_NOTE='  // If your presenter needs HTTP, the host binds a HostHttpProvider under
+  // "HostHttp": zipline.take<HostHttpProvider>("HostHttp").'
 fi
 GUEST_TIMING=""
 for t in "$HERE/templates/guest/KeliverTiming.kt" "$HERE/../templates/guest/KeliverTiming.kt"; do
@@ -287,7 +294,8 @@ if 'keliver-treehouse-guest' not in b:
            f"        api 'dev.keliver:keliver-treehouse-guest:{kv}'\n"
            f"        api 'dev.keliver:keliver-treehouse-guest-compose:{kv}'\n"
            + (f"        // {root_dep_note}\n" if root_dep_note else "")
-           + f"        {root_dep}\n" +
+           + f"        {root_dep}\n"
+           + (f"        implementation 'dev.keliver:keliver-http:{kv}'\n" if is05 else "") +
            f"        implementation '{zg}:zipline:{zv}'\n")
     b = re.sub(r"(\n\s*implementation 'org\.jetbrains\.compose\.runtime:runtime:[^']+'\n)",
                r"\1" + dep, b, count=1)
@@ -359,8 +367,7 @@ private class AppPresenter(json: kotlinx.serialization.json.Json) : PortalPresen
 
 fun main() {
   val zipline = Zipline.get()
-  // If your presenter needs HTTP, the host binds a HostHttpProvider under
-  // "HostHttp": zipline.take<HostHttpProvider>("HostHttp").
+${HTTP_NOTE}
   zipline.bind<PortalPresenter>("PortalPresenter", AppPresenter(zipline.json))
 }
 EOF

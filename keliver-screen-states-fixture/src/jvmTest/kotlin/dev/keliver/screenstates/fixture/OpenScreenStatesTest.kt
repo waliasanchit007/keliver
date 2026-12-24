@@ -18,8 +18,10 @@ package dev.keliver.screenstates.fixture
 import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composition
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import dev.keliver.compose.LocalOnBackPressedDispatcher
 import dev.keliver.http.asHostHttp
 import dev.keliver.http.replay.debug.DebugHttpReplay
 import dev.keliver.http.replay.debug.DebugHttpReplayMiss
@@ -31,6 +33,9 @@ import dev.keliver.screenstates.fixture.logic.AppRoute
 import dev.keliver.screenstates.fixture.logic.FixtureApp
 import dev.keliver.screenstates.fixture.screens.CatalogScreenBindings
 import dev.keliver.screenstates.fixture.screens.ItemScreenBindings
+import dev.keliver.ui.Cancellable
+import dev.keliver.ui.OnBackPressedCallback
+import dev.keliver.ui.OnBackPressedDispatcher
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -134,7 +139,12 @@ class OpenScreenStatesTest {
     val composition = Composition(NoNodes(), recomposer)
     val shown = mutableListOf<Any>()
     try {
-      composition.setContent { FixtureApp(start = route, http = http) { shown += it } }
+      composition.setContent {
+        // KeliverNavHost registers for back, which a guest's composition provides and this bare one does not.
+        CompositionLocalProvider(LocalOnBackPressedDispatcher provides NoBack) {
+          FixtureApp(start = route, http = http) { shown += it }
+        }
+      }
       val first = shown.last()
       var frame = 0L
       repeat(10) {
@@ -149,6 +159,13 @@ class OpenScreenStatesTest {
     } finally {
       composition.dispose()
       recomposer.cancel()
+    }
+  }
+
+  /** Nobody presses back here. */
+  private object NoBack : OnBackPressedDispatcher {
+    override fun addCallback(onBackPressedCallback: OnBackPressedCallback): Cancellable = object : Cancellable {
+      override fun cancel() = Unit
     }
   }
 

@@ -398,6 +398,66 @@ class MigratorTest {
     assertTrue(out.source.contains("import dev.keliver.compose.material3.Text"), out.source)
   }
 
+  /** A plain Compose screen is not this tool's input: it says so, and says what to change, instead of "all is well". */
+  @Test fun aComposeScreenIsReportedNotPassed() {
+    val source =
+      """
+      import androidx.compose.foundation.layout.Column
+      import androidx.compose.material3.Text
+      import androidx.compose.runtime.Composable
+      import androidx.compose.ui.Modifier
+
+      @Composable
+      fun Screen() {
+        Column { Text("a") }
+      }
+      """
+    val out = run(source)
+    val problem = out.reported.single()
+    assertEquals(1, problem.line)
+    assertTrue("3 Compose imports" in problem.message, problem.toString())
+    assertTrue("dev.keliver.compose." in problem.message && "androidx.compose.runtime" in problem.message, problem.toString())
+    assertTrue("MOVING_A_COMPOSE_SCREEN.md" in problem.message, problem.toString())
+    assertEquals(source.trimIndent() + "\n", out.source)
+  }
+
+  /** A star import of the runtime parses as the package name with no trailing dot: still the runtime. */
+  @Test fun aStarImportOfTheComposeRuntimeIsNotReported() {
+    val out = run(
+      """
+      import androidx.compose.runtime.*
+
+      @Composable
+      fun Screen() {}
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.message })
+  }
+
+  /** The libraries a Compose screen leans on besides Compose itself do not compile in a guest either. */
+  @Test fun theOtherComposeScreenLibrariesAreReported() {
+    for (import in listOf("androidx.activity.compose.BackHandler", "androidx.navigation.compose.NavHost", "androidx.lifecycle.viewmodel.compose.viewModel", "coil3.compose.AsyncImage")) {
+      val problem = run("import $import\n\nfun screen() {}\n").reported.single()
+      assertEquals(1, problem.line, import)
+      assertTrue("1 Compose import" in problem.message, problem.toString())
+    }
+  }
+
+  /** `androidx.compose.runtime` is what a generated screen imports: nothing to say. */
+  @Test fun theComposeRuntimeImportsAreNotReported() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import androidx.compose.runtime.remember
+
+      @Composable
+      fun Screen() {
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+  }
+
   @Test fun aPositionalTextIsNamedByTheLegacyOrder() {
     val out = run(
       """
@@ -643,9 +703,10 @@ class MigratorTest {
         Row(Modifier.width(4.dp)) {}
       }
     """.trimIndent() + "\n"
+    // A Compose screen is not rewritten; it is reported once, so the run does not say that all is well.
     val untouched = migrator.convert("Plain.kt", plain)
     assertEquals(plain, untouched.source)
-    assertEquals(emptyList(), untouched.findings)
+    assertEquals(listOf("Compose imports"), untouched.findings.map { it.subject })
   }
 
   @Test fun starAliasedAndFullyQualifiedLegacyUseIsReportedNotASilentNoOp() {

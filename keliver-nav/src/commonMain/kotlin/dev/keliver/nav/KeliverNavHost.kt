@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.structuralEqualityPolicy
+import dev.keliver.compose.BackHandler
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
@@ -51,6 +52,13 @@ import kotlinx.coroutines.Dispatchers
  *
  * Wraps the rendered route in a `CompositionLocalProvider` so nested
  * screens can read the controller via [currentKeliverNavController].
+ *
+ * A back press pops while there is more than one entry, as Navigation's `NavHost` does; at the
+ * first entry back goes to the app around this host. A `BackHandler` inside a screen (or a nested
+ * host) wins, so a screen can ask before leaving, or block back with `BackHandler {}`. So does a
+ * `BackHandler` written after this call; one written before it is not reached while there is an
+ * entry to pop. iOS has no system back gesture that reaches the guest: give a pushed screen a back
+ * button that calls [KeliverNavController.pop].
  *
  * ```
  * KeliverNavHost(nav) { route ->
@@ -89,9 +97,11 @@ public fun <R : Any> KeliverNavHost(
  *
  * With a [KeliverNavHostFrame], a system back press over an entry with no enabled `BackHandler` is
  * shown by the host in the frame of the press, and the controller is then popped to the entry the
- * host shows (see [KeliverNavHostFrame] for the protocol and its conflict rules). The app's own
- * `BackHandler(enabled = nav.canPop) { nav.pop() }` stays as it is: it takes the presses the host
- * does not (a host without a back dispatcher for the container, the bottom of the retained window).
+ * host shows (see [KeliverNavHostFrame] for the protocol and its conflict rules). This host's own
+ * handler takes the presses the platform host does not (one without a back dispatcher for the
+ * container, the bottom of the retained window); an app that already writes
+ * `BackHandler(enabled = nav.canPop) { nav.pop() }` can delete it, or keep it: one press still pops
+ * once.
  *
  * Retention does not add saving: a controller from [rememberKeliverNavController] is remembered,
  * not saved, so a recreated guest composition starts again from its start route, with or without
@@ -311,6 +321,10 @@ private fun <R : Any> KeliverNavHostImpl(
     seenIds.addAll(currentIds)
     onDispose { /* SaveableStateHolder cleans itself up when the host leaves the tree. */ }
   }
+
+  // Back pops while there is more than one entry, as Navigation's NavHost does. Composed before the entries, so a
+  // BackHandler inside a screen (or a nested host's) registers later and wins.
+  BackHandler(enabled = controller.canPop) { controller.pop() }
 
   CompositionLocalProvider(LocalKeliverNavController provides controller) {
     if (retention == null || retention.depth == 0) {
