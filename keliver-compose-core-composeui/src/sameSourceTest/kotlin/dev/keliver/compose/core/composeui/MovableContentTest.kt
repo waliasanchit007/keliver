@@ -87,4 +87,40 @@ class MovableContentTest {
     assertEquals(before + 2, host.created.values.sum(), "moving back creates the other parent only")
     host.close()
   }
+
+  /** The usual two-pane screen: of a header and its details, one moves into the Row and the other leaves the screen. */
+  private fun ofTwoSiblingsOneMoves(detailsMove: Boolean) = runComposeUiTest {
+    var wide by mutableStateOf(false)
+    val host = guestOnHost {
+      val header = remember { movableContentOf { Text("header") } }
+      val details = remember { movableContentOf { Text("details") } }
+      Column {
+        if (wide) {
+          Row { if (detailsMove) details() else header() }
+        } else {
+          header()
+          details()
+        }
+      }
+    }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    val before = host.created.values.sum()
+
+    wide = true
+    settle(host)
+    onNodeWithText(if (detailsMove) "details" else "header").assertExists()
+    onNodeWithText(if (detailsMove) "header" else "details").assertDoesNotExist()
+    assertEquals(before + 1, host.created.values.sum(), "only the Row was created: ${host.wire.last()}")
+
+    wide = false
+    settle(host)
+    onNodeWithText("header").assertExists()
+    onNodeWithText("details").assertExists()
+    host.close()
+  }
+
+  @Test fun onlyTheDetailsMoveOutOfASharedParent() = ofTwoSiblingsOneMoves(detailsMove = true)
+
+  @Test fun onlyTheHeaderMovesOutOfASharedParent() = ofTwoSiblingsOneMoves(detailsMove = false)
 }

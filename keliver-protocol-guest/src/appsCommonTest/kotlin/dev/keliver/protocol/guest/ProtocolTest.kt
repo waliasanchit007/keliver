@@ -19,6 +19,7 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import assertk.assertThat
@@ -384,6 +385,59 @@ class ProtocolTest {
       ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = true),
       ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
       ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(2), 0),
+    )
+  }
+
+  /** Compose removes both siblings in one call; the host takes the changes one by one, each at index 0, so the first is the first sibling's. */
+  @Test fun onlyTheSecondOfTwoSiblingsMoves() = runTest {
+    val (composition) = testProtocolComposition()
+
+    var wide by mutableStateOf(false)
+    composition.setContent {
+      val header = remember { movableContentOf { Text("header") } }
+      val details = remember { movableContentOf { Text("details") } }
+      if (wide) {
+        Row { details() }
+      } else {
+        header()
+        details()
+      }
+    }
+    composition.awaitSnapshot()
+
+    wide = true
+    assertThat(composition.awaitSnapshot().filter { it !is ValueChange }).containsExactly(
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = true),
+      Create(Id(3), WidgetTag(2000001)),
+      ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(3), 0),
+      ChildrenChange.Add(Id(3), ChildrenTag(1), Id(2), 0),
+    )
+  }
+
+  @Test fun onlyTheFirstOfTwoSiblingsMoves() = runTest {
+    val (composition) = testProtocolComposition()
+
+    var wide by mutableStateOf(false)
+    composition.setContent {
+      val header = remember { movableContentOf { Text("header") } }
+      val details = remember { movableContentOf { Text("details") } }
+      if (wide) {
+        Row { header() }
+      } else {
+        header()
+        details()
+      }
+    }
+    composition.awaitSnapshot()
+
+    wide = true
+    assertThat(composition.awaitSnapshot().filter { it !is ValueChange }).containsExactly(
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = true),
+      ChildrenChange.Remove(Id.Root, ChildrenTag.Root, 0, detach = false),
+      Create(Id(3), WidgetTag(2000001)),
+      ChildrenChange.Add(Id.Root, ChildrenTag.Root, Id(3), 0),
+      ChildrenChange.Add(Id(3), ChildrenTag(1), Id(1), 0),
     )
   }
 
