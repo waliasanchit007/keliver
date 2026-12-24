@@ -2,8 +2,6 @@
 # dev.keliver.compose.… has no working function of the same name for (none, or only an ERROR stub). A screen written with Compose's imports does
 # not find these; it imports them from the calls package. GuestTypeDuplicatesTest fails on a name not listed, and on a listed name that now resolves.
 # The `*Wire` ones are generated plumbing no screen calls. (`Path`'s functions are in Compose's package since the brush-modifiers item.)
-compose.animation.slideInHorizontally
-compose.animation.slideOutHorizontally
 compose.animation.unveilIn
 compose.animation.veilOut
 compose.ui.geometry.lerp

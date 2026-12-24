@@ -81,6 +81,7 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
+import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSLocale
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
@@ -90,7 +91,9 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.currentLocale
 import platform.Foundation.localTimeZone
 import platform.Foundation.localeIdentifier
+import platform.Foundation.preferredLanguages
 import platform.QuartzCore.CACurrentMediaTime
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIScreen
@@ -477,6 +480,11 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
         "scale" to screen.scale.toString(),
         "text" to UIApplication.sharedApplication.preferredContentSizeCategory.toString(),
         "locale" to NSLocale.currentLocale.localeIdentifier,
+        "languages" to NSLocale.preferredLanguages.joinToString(","),
+        "dir" to UIApplication.sharedApplication.userInterfaceLayoutDirection.toString(),
+        // The locale's own hour format; an "a" in it is the AM/PM mark.
+        "hour" to NSDateFormatter.dateFormatFromTemplate("j", 0uL, NSLocale.currentLocale).toString(),
+        "reduceMotion" to UIAccessibilityIsReduceMotionEnabled().toString(),
         "night" to if (dark) "yes" else "no",
         "timeZone" to NSTimeZone.localTimeZone.name,
       ).joinToString(";") { (k, v) -> "$k=$v" }

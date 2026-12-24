@@ -22,6 +22,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.ui.Margin
 import dev.keliver.ui.UiConfiguration
@@ -133,6 +134,39 @@ public var hostFontScale: Float
   get() = hostFontScaleState.floatValue
   set(value) {
     if (hostFontScaleState.floatValue != value) hostFontScaleState.floatValue = value
+  }
+
+private val hostLanguageTagsState = mutableStateOf<List<String>>(emptyList())
+
+/**
+ * The device's languages, as `UiConfiguration.languageTags` carries them (design §47): snapshot state, as [hostDensity] is, because
+ * Compose's `Locale.current` is read outside composition too. Empty until a composition has set it. Only the composition writes it
+ * (tests set it).
+ *
+ * @suppress For generated code usage only.
+ */
+@RedwoodCodegenApi
+public var hostLanguageTags: List<String>
+  get() = hostLanguageTagsState.value
+  set(value) {
+    if (hostLanguageTagsState.value != value) hostLanguageTagsState.value = value
+  }
+
+private val hostMotionDurationScaleState = mutableFloatStateOf(1f)
+
+/**
+ * The host's `MotionDurationScale`, as `UiConfiguration.motionDurationScale` carries it (design §47): what the guest's own
+ * `Animatable` multiplies a duration by, read at every frame, as Compose's does. 1 until a composition has set it, and for a value
+ * that is no scale (negative, not a number). Only the composition writes it (tests set it).
+ *
+ * @suppress For generated code usage only.
+ */
+@RedwoodCodegenApi
+public var hostMotionDurationScale: Float
+  get() = hostMotionDurationScaleState.floatValue
+  set(value) {
+    val scale = if (value >= 0f && value < Float.POSITIVE_INFINITY) value else 1f
+    if (hostMotionDurationScaleState.floatValue != scale) hostMotionDurationScaleState.floatValue = scale
   }
 
 private operator fun Margin.minus(other: Margin): Margin {

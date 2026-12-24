@@ -17,6 +17,8 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -93,6 +95,35 @@ class ContentTransformDecodeTest {
     assertEquals(0f, t.targetContentZIndex)
     assertEquals(1, reports.size, "$reports")
     assertTrue("unknown direction" in reports.single(), reports.single())
+  }
+
+  /** Version 2 of the grammar (§48): its golden is the values module's `FormGoldensTest`'s. */
+  @Test fun theSlidesWithOffsetsDecode() {
+    val t = decode(
+      """{"enter":[{"slideIn":{"spec":{"tween":[100,0,"linear"]},"x":[-0.5,0],"y":[0,40]}}],""" +
+        """"exit":[{"slideOutOfContainerBy":{"spec":{"tween":[50,0,"linear"]},"towards":0,"by":[0.25,0]}}],"z":0,"size":null}""",
+    )
+    assertTrue(t.targetContentEnter != EnterTransition.None && t.initialContentExit != ExitTransition.None)
+    assertEquals(emptyList(), reports)
+  }
+
+  /** What a newer guest may send this host: a rounding, a shape of the offset or a part it does not know. Reported, no slide, nothing thrown. */
+  @Test fun anOffsetThisHostCannotReadIsReportedAndTheChangeHasNoSlide() {
+    val spec = """"spec":{"tween":[100,0,"linear"]}"""
+    for (part in listOf(
+      """{"slideIn":{$spec,"x":[0.5,0,99]}}""",
+      """{"slideIn":{$spec,"x":{"factor":0.5}}}""",
+      """{"slideIn":{$spec,"y":"half"}}""",
+      """{"slideIntoContainerBy":{$spec,"towards":0}}""",
+      """{"slideIntoContainerBy":{$spec,"towards":9,"by":[1,0]}}""",
+      """{"slideAlongAPath":{$spec}}""",
+    )) {
+      GeneratedMismatches.reset()
+      reports.clear()
+      val t = decode("""{"enter":[$part],"exit":[],"z":0,"size":null}""")
+      assertEquals(EnterTransition.None, t.targetContentEnter, part)
+      assertEquals(1, reports.size, "$part: $reports")
+    }
   }
 
   @Test fun aMissingFieldIsReportedAndTheChangeHasNoTransition() {

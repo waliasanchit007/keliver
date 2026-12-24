@@ -1868,7 +1868,7 @@ effective `Prepared` state. **Tested:**
 | variant | the app's guest-held theme or language (`FrameScope.variantChanged`) | all frames of the old variant deleted |
 | display | width and height in dp (rounded to 8), density, orientation | not drawn; kept |
 | insets | system bar and cutout insets (rounded to 4 dp), navigation mode (gestures or buttons) | not drawn; kept |
-| text and contrast | locale, layout direction, font scale (rounded to 0.05; iOS the Dynamic Type category), bold text, high-contrast text | not drawn; kept |
+| text, contrast and motion | locale (the whole list), layout direction, font scale (rounded to 0.05; iOS the Dynamic Type category), bold text, high-contrast text, the animation duration scale (iOS Reduce Motion) | not drawn; kept |
 | appearance | dark mode | not drawn; kept |
 | time | time zone id, 24-hour setting; the local date with `dayBound` | not drawn; kept |
 | age | `createdAt` (wall clock and boot-relative) against `maxAge`, capped | not drawn; deleted |

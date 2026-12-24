@@ -43,12 +43,12 @@ animation/AnimateBoundsModifierSample.kt/AnimateBounds_inFlowRowSample	ms4	stub:
 animation/AnimateBoundsModifierSample.kt/AnimateBounds_usingKeyframes	ms4	stub: `LookaheadScope` (composable function in `androidx.compose.ui.layout`) [LookaheadScope]; stub: `animateBounds` (modifier in `androidx.compose.animation`) is not in t [animateBounds]; stub: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.Keyfr ['init']
 animation/AnimateBoundsModifierSample.kt/AnimateBounds_withLayoutModifier	ms4	stub: `LookaheadScope` (composable function in `androidx.compose.ui.layout`) [LookaheadScope]; stub: `animateBounds` (modifier in `androidx.compose.animation`) is not in t [animateBounds]
 animation/AnimateBoundsModifierSample.kt/AnimateBounds_withMovableContent	ms4	MS4-13 [round]; stub: `LookaheadScope` (composable function in `androidx.compose.ui.layout`) [LookaheadScope]; stub: `animateBounds` (modifier in `androidx.compose.animation`) is not in t [animateBounds]; stub: `spring` (function in `androidx.compose.animation.core`) is not in the [spring]
-animation/AnimatedContentSamples.kt/AnimateIncrementDecrementSample	ms4	overloads/parameters: argument type mismatch: actual type is '() -> ??? (Unknown lambda return type)', but 'FiniteAnimatio
+animation/AnimatedContentSamples.kt/AnimateIncrementDecrementSample	compiles
 animation/AnimatedContentSamples.kt/AnimatedContentTransitionSpecSample	ms4	overloads/parameters: unresolved reference 'isTransitioningTo' on receiver of type 'CartState'.
-animation/AnimatedContentSamples.kt/AnimatedContentVeil	ms4	stub: `ExperimentalAnimationApi` (class in `androidx.compose.animation`) is  [ExperimentalAnimationApi]; stub: `slideInHorizontally` (function in `androidx.compose.animation`) is no [slideInHorizontally]; stub: `veilOut` (function in `androidx.compose.animation`) is not in the gen [veilOut]; stub: `unveilIn` (function in `androidx.compose.animation`) is not in the ge [unveilIn]; stub: `slideOutHorizontally` (function in `androidx.compose.animation`) is n [slideOutHorizontally]
+animation/AnimatedContentSamples.kt/AnimatedContentVeil	ms4	stub: `ExperimentalAnimationApi` (class in `androidx.compose.animation`) is  [ExperimentalAnimationApi]; stub: `veilOut` (function in `androidx.compose.animation`) is not in the gen [veilOut]; stub: `unveilIn` (function in `androidx.compose.animation`) is not in the ge [unveilIn]
 animation/AnimatedContentSamples.kt/DeferredAnimatedContentSample	experimental	deferred transitions (ExperimentalDeferredTransitionApi) [defer]
 animation/AnimatedContentSamples.kt/SimpleAnimatedContentSample	compiles
-animation/AnimatedContentSamples.kt/SlideIntoContainerSample	never	custom layout (measure in guest) [initialOffset]
+animation/AnimatedContentSamples.kt/SlideIntoContainerSample	ms4	overloads/parameters: unresolved reference 'KeepUntilTransitionsFinished'.
 animation/AnimatedContentSamples.kt/TransitionExtensionAnimatedContentSample	ms4	stub: `CutCornerShape` (function in `androidx.compose.foundation.shape`) is  [CutCornerShape]; stub: `Transition.AnimatedContent` is not built: it would share another tran [Transition.AnimatedContent]
 animation/AnimatedValueSamples.kt/AnimatableColor	ms4	overloads/parameters: keliver: Animatable runs on the guest's clock and sends one change over the bridge per frame. animat
 animation/AnimatedValueSamples.kt/ColorAnimationSample	android-only	unresolved reference 'colors'.
@@ -68,8 +68,8 @@ animation/AnimatedVisibilitySamples.kt/FadeTransition	compiles
 animation/AnimatedVisibilitySamples.kt/FullyLoadedTransition	ms4	stub: `ExperimentalAnimationApi` (class in `androidx.compose.animation`) is  [ExperimentalAnimationApi]
 animation/AnimatedVisibilitySamples.kt/HorizontalTransitionSample	ms4	stub: `shrinkHorizontally` (function in `androidx.compose.animation`) is not [shrinkHorizontally]
 animation/AnimatedVisibilitySamples.kt/ScaledEnterExit	ms4	stub: `ExperimentalAnimationApi` (class in `androidx.compose.animation`) is  [ExperimentalAnimationApi]
-animation/AnimatedVisibilitySamples.kt/SlideInOutSample	ms4	stub: 'initialOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose ['initialOffset']; stub: 'targetOffset': `(androidx.compose.ui.unit.IntSize)->androidx.compose. ['targetOffset']
-animation/AnimatedVisibilitySamples.kt/SlideTransition	ms4	stub: `slideInHorizontally` (function in `androidx.compose.animation`) is no [slideInHorizontally]; stub: `slideOutHorizontally` (function in `androidx.compose.animation`) is n [slideOutHorizontally]
+animation/AnimatedVisibilitySamples.kt/SlideInOutSample	compiles
+animation/AnimatedVisibilitySamples.kt/SlideTransition	compiles
 animation/AnimationModifierSample.kt/AnimateContent	compiles
 animation/CrossfadeSample.kt/CrossfadeSample	compiles
 animation/LookaheadAnimationVisualDebugSamples.kt/CustomizedLookaheadAnimationVisualDebuggingSample	ms4	stub: `ExperimentalLookaheadAnimationVisualDebugApi` (class in `androidx.com [ExperimentalLookaheadAnimationVisualDebugApi]; stub: `LookaheadAnimationVisualDebugging` (composable function in `androidx. [LookaheadAnimationVisualDebugging]; stub: `CustomizedLookaheadAnimationVisualDebugging` (composable function in  [CustomizedLookaheadAnimationVisualDebugging]

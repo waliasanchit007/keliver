@@ -185,9 +185,11 @@ public class ExitTransition internal constructor(@property:KeliverGeneratedApi p
 }
 
 /**
- * An enter transition is a JSON array of parts (`[{"fadeIn":{…}}, …]`); an exit transition's codec is the same shape.
+ * An enter transition is a JSON array of parts (`[{"fadeIn":{…}}, …]`); an exit transition's codec is the same shape. Version 2
+ * (design §48) adds the parts whose offsets are lines of the size: `slideIn`, `slideOut` (`"x"`, `"y"`: [SlideOffset]) and
+ * `slideIntoContainerBy`, `slideOutOfContainerBy` (`"by"`). A host reports a part it does not know and draws no transition for it.
  *
- * @form enter-exit-transition v1
+ * @form enter-exit-transition v2
  */
 public object EnterTransitionCodec : JsonCodec<EnterTransition>("dev.keliver.compose.EnterTransition") {
   override fun harmless(): EnterTransition = EnterTransition.None
@@ -269,12 +271,58 @@ public fun expandHorizontally(animationSpec: FiniteAnimationSpec<IntSize> = size
 public fun shrinkHorizontally(animationSpec: FiniteAnimationSpec<IntSize> = sizeSpring, shrinkTowards: Alignment.Horizontal = Alignment.End, clip: Boolean = true): ExitTransition =
   ExitTransition(listOf(part("shrinkHorizontally", animationSpec, mapOf("to" to JsonPrimitive(shrinkTowards.bias.toCompact()), "clip" to JsonPrimitive(clip)))))
 
-/** As `androidx.compose.animation.slideInVertically` (its `initialOffsetY` lambda is the default, `-height / 2`). */
-@Stable
-public fun slideInVertically(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring): EnterTransition =
-  EnterTransition(listOf(part("slideInVertically", animationSpec)))
+/** Compose's default offset of a slide. */
+private val halfBefore: (Int) -> Int = { -it / 2 }
 
-/** As `androidx.compose.animation.slideOutVertically` (its `targetOffsetY` lambda is the default, `-height / 2`). */
+/** A slide's part with its offset lambdas as lines of the size (see [SlideOffset]); an axis that does not move is left out. */
+private fun slidePart(name: String, spec: FiniteAnimationSpec<IntOffset>, x: SlideOffset?, y: SlideOffset?): JsonElement =
+  part(name, spec, listOfNotNull(x?.let { "x" to it.toJson() }, y?.let { "y" to it.toJson() }).toMap())
+
+/**
+ * As `androidx.compose.animation.slideIn`: [initialOffset]'s x is a line of the width and its y a line of the height
+ * (`k * size + c`), as every slide's offset is (see [slideInHorizontally]).
+ */
 @Stable
-public fun slideOutVertically(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring): ExitTransition =
-  ExitTransition(listOf(part("slideOutVertically", animationSpec)))
+public fun slideIn(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring, initialOffset: (fullSize: IntSize) -> IntOffset): EnterTransition {
+  val (x, y) = slideOffsets("slideIn's initialOffset", initialOffset)
+  return EnterTransition(listOf(slidePart("slideIn", animationSpec, x, y)))
+}
+
+/** As `androidx.compose.animation.slideOut` (see [slideIn]). */
+@Stable
+public fun slideOut(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring, targetOffset: (fullSize: IntSize) -> IntOffset): ExitTransition {
+  val (x, y) = slideOffsets("slideOut's targetOffset", targetOffset)
+  return ExitTransition(listOf(slidePart("slideOut", animationSpec, x, y)))
+}
+
+/**
+ * As `androidx.compose.animation.slideInHorizontally`. The width is measured on the host, so [initialOffsetX] is called here, with
+ * widths of Keliver's own, and sent as the line it is: a factor of the width plus a constant (`{ it }`, `{ -it / 3 }`,
+ * `{ (it * 0.3f).toInt() }`, `{ it + 40 }`). A lambda that is no such line is an [IllegalArgumentException] that says so.
+ */
+@Stable
+public fun slideInHorizontally(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring, initialOffsetX: (fullWidth: Int) -> Int = halfBefore): EnterTransition =
+  EnterTransition(listOf(slidePart("slideIn", animationSpec, slideOffset("slideInHorizontally's initialOffsetX", offset = initialOffsetX), null)))
+
+/** As `androidx.compose.animation.slideOutHorizontally` (see [slideInHorizontally]). */
+@Stable
+public fun slideOutHorizontally(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring, targetOffsetX: (fullWidth: Int) -> Int = halfBefore): ExitTransition =
+  ExitTransition(listOf(slidePart("slideOut", animationSpec, slideOffset("slideOutHorizontally's targetOffsetX", offset = targetOffsetX), null)))
+
+/** As `androidx.compose.animation.slideInVertically` (see [slideInHorizontally]). */
+@Stable
+public fun slideInVertically(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring, initialOffsetY: (fullHeight: Int) -> Int = halfBefore): EnterTransition =
+  EnterTransition(
+    listOf(
+      if (initialOffsetY === halfBefore) part("slideInVertically", animationSpec) else slidePart("slideIn", animationSpec, null, slideOffset("slideInVertically's initialOffsetY", offset = initialOffsetY)),
+    ),
+  )
+
+/** As `androidx.compose.animation.slideOutVertically` (see [slideInHorizontally]). */
+@Stable
+public fun slideOutVertically(animationSpec: FiniteAnimationSpec<IntOffset> = offsetSpring, targetOffsetY: (fullHeight: Int) -> Int = halfBefore): ExitTransition =
+  ExitTransition(
+    listOf(
+      if (targetOffsetY === halfBefore) part("slideOutVertically", animationSpec) else slidePart("slideOut", animationSpec, null, slideOffset("slideOutVertically's targetOffsetY", offset = targetOffsetY)),
+    ),
+  )

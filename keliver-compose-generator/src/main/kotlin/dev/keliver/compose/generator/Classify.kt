@@ -274,18 +274,27 @@ object TypeMap {
   /** MS4-18 remainder (§32): the config's `eventEnums`, which an event carries by the entry's name. Reset by every run. */
   val eventEnums: MutableSet<String> = sortedSetOf()
 
-  /** An event argument the host can send: a primitive, a value with a reverse decoder, or a configured enum. */
+  /**
+   * §50: the config's `eventValues`: a library's value that an event carries (`AsyncImagePainter.State.Success`) → the class of
+   * keliver-compose-values that carries what a guest can use of it. Written by hand beside the generated files: the host's
+   * `rememberReports(model, request).send(value, event)` in the group's host package; in its mirror package the guest's own copy of
+   * the type, `rememberRequest(model)`, and `<wire>.toEventValue<T>(request): T?` (null, and no call, for a value that is not a `T` or
+   * is of an earlier request, [requestParam]). Reset by every run.
+   */
+  val eventValues: MutableMap<String, String> = sortedMapOf()
+
+  /** An event argument the host can send: a primitive, a value with a reverse decoder, or a configured enum or value. */
   fun isEventArg(t: TypeRef): Boolean = !t.nullable &&
     !t.isFunction &&
-    (isFloatRange(t) || isTextFieldValue(t) || (t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)))
+    (isFloatRange(t) || isTextFieldValue(t) || (t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums || t.fq in eventValues)))
 
   /** Whether an event with this argument sends its value through the host's expression ([reverseExpr]) rather than as it is. */
-  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums || isFloatRange(t) || isTextFieldValue(t)
+  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums || t.fq in eventValues || isFloatRange(t) || isTextFieldValue(t)
 
   /** The host's expression making the wire value from the Compose value `a`: the guest's mirror, or an enum's entry name. */
   fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) {
     "a.name"
-  } else if (fq == TEXT_FIELD_VALUE) {
+  } else if (fq == TEXT_FIELD_VALUE || fq in eventValues) {
     "a.toWire()"
   } else if (fq == FLOAT_RANGE) {
     "$FLOAT_RANGE_WIRE(a.start, a.endInclusive)"
@@ -319,7 +328,7 @@ object TypeMap {
   } else if (t.fq in eventEnums) {
     "kotlin.String"
   } else {
-    mirrorFq(t.fq)
+    eventValues[t.fq] ?: mirrorFq(t.fq)
   }
 
   /** Type arguments a generic wire type may carry that are not themselves sent (`IntSize`). */
@@ -639,7 +648,7 @@ fun unmappedTypes(t: TypeRef): List<String> = buildList {
     if (x.isFunction) {
       x.receiver?.let(::walk)
       x.args.forEach(::walk)
-    } else if (!x.fq.startsWith("kotlin.") && !TypeMap.isMapped(x) && x.fq != MODIFIER && x.fq !in TypeMap.handWritten) {
+    } else if (!x.fq.startsWith("kotlin.") && !TypeMap.isMapped(x) && x.fq != MODIFIER && x.fq !in TypeMap.handWritten && x.fq !in TypeMap.eventValues) {
       add(x.fq)
       x.args.forEach(::walk)
     }

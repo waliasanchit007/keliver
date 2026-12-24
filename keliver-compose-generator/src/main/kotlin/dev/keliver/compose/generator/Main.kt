@@ -80,6 +80,7 @@ fun loadConfig(file: File): Config {
     enumDefaultFactories = strings("enumDefaultFactories"),
     enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
+    eventValues = o["eventValues"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
     guestDefaultsOwners = strings("guestDefaultsOwners"),
@@ -340,6 +341,8 @@ fun generate(
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
   TypeMap.eventEnums.clear()
   TypeMap.eventEnums += config.eventEnums
+  TypeMap.eventValues.clear()
+  TypeMap.eventValues += config.eventValues
   TypeMap.perFrameEnabled = config.perFrameBindings
   TypeMap.windowInsetsEnabled = config.windowInsets
   TypeMap.droppedParams.clear()

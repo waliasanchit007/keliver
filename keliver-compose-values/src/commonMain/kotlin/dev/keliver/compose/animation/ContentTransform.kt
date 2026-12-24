@@ -157,27 +157,29 @@ public class AnimatedContentTransitionScope<S> internal constructor(
     animationSpec: FiniteAnimationSpec<IntOffset> = defaultSlideSpring,
   ): ExitTransition = ExitTransition(listOf(part("slideOutOfContainer", animationSpec, mapOf("towards" to JsonPrimitive(towards.code)))))
 
-  @Deprecated(
-    "Keliver: `initialOffset` is a lambda of the container's size, which is measured on the host; the guest cannot call it. " +
-      "Use slideIntoContainer(towards, animationSpec) (the full container) (docs/COMPOSE_GENERATOR_DESIGN.md §36).",
-    level = DeprecationLevel.ERROR,
-  )
+  /**
+   * As Compose's `slideIntoContainer` with an [initialOffset]: a line of the offset for a full slide, which the host knows and which is
+   * negative to the right and down (see [slideInHorizontally]).
+   */
+  @Stable
   public fun slideIntoContainer(
     towards: SlideDirection,
     animationSpec: FiniteAnimationSpec<IntOffset> = defaultSlideSpring,
     initialOffset: (offsetForFullSlide: Int) -> Int,
-  ): Nothing = throw UnsupportedOperationException()
+  ): EnterTransition =
+    EnterTransition(listOf(slideBy("slideIntoContainerBy", towards, animationSpec, slideOffset("slideIntoContainer's initialOffset", signed = true, initialOffset))))
 
-  @Deprecated(
-    "Keliver: `targetOffset` is a lambda of the container's size, which is measured on the host; the guest cannot call it. " +
-      "Use slideOutOfContainer(towards, animationSpec) (the full container) (docs/COMPOSE_GENERATOR_DESIGN.md §36).",
-    level = DeprecationLevel.ERROR,
-  )
+  /** As Compose's `slideOutOfContainer` with a [targetOffset] (see [slideIntoContainer]). */
+  @Stable
   public fun slideOutOfContainer(
     towards: SlideDirection,
     animationSpec: FiniteAnimationSpec<IntOffset> = defaultSlideSpring,
     targetOffset: (offsetForFullSlide: Int) -> Int,
-  ): Nothing = throw UnsupportedOperationException()
+  ): ExitTransition =
+    ExitTransition(listOf(slideBy("slideOutOfContainerBy", towards, animationSpec, slideOffset("slideOutOfContainer's targetOffset", signed = true, targetOffset))))
+
+  private fun slideBy(name: String, towards: SlideDirection, spec: FiniteAnimationSpec<IntOffset>, by: SlideOffset): JsonElement =
+    part(name, spec, mapOf("towards" to JsonPrimitive(towards.code), "by" to by.toJson()))
 }
 
 private val defaultSlideSpring: FiniteAnimationSpec<IntOffset> = spring(visibilityThreshold = IntOffset.VisibilityThreshold)

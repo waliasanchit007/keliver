@@ -546,13 +546,16 @@ public final class dev/keliver/compose/core/ExtraSlotPlaceholder {
 }
 
 public final class dev/keliver/compose/core/ExtraTransformable {
-	public fun <init> (ZZI)V
+	public fun <init> (ZZII)V
+	public synthetic fun <init> (ZZIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Z
 	public final fun component3 ()I
-	public final fun copy (ZZI)Ldev/keliver/compose/core/ExtraTransformable;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraTransformable;ZZIILjava/lang/Object;)Ldev/keliver/compose/core/ExtraTransformable;
+	public final fun component4 ()I
+	public final fun copy (ZZII)Ldev/keliver/compose/core/ExtraTransformable;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraTransformable;ZZIIILjava/lang/Object;)Ldev/keliver/compose/core/ExtraTransformable;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanPan ()I
 	public final fun getEnabled ()Z
 	public final fun getLockRotationOnZoomPan ()Z
 	public final fun getOnEvent ()I

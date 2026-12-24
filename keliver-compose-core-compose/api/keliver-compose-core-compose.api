@@ -751,7 +751,8 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static synthetic fun extraSemantics$default (Ldev/keliver/Modifier;Ljava/lang/String;ZZLjava/lang/String;IZFFZZFFZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun extraSharedElement (Ldev/keliver/Modifier;ILjava/lang/String;IIZLjava/lang/String;IZF)Ldev/keliver/Modifier;
 	public static synthetic fun extraSharedElement$default (Ldev/keliver/Modifier;ILjava/lang/String;IIZLjava/lang/String;IZFILjava/lang/Object;)Ldev/keliver/Modifier;
-	public static final fun extraTransformable (Ldev/keliver/Modifier;ZZI)Ldev/keliver/Modifier;
+	public static final fun extraTransformable (Ldev/keliver/Modifier;ZZII)Ldev/keliver/Modifier;
+	public static synthetic fun extraTransformable$default (Ldev/keliver/Modifier;ZZIIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genAbsoluteOffset1 (Ldev/keliver/Modifier;Ldev/keliver/compose/wire/PerFrameForm;)Ldev/keliver/Modifier;
 	public static final fun genAlpha1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genAnimateContentSize1 (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/AnimationSpecWire;Z)Ldev/keliver/Modifier;
@@ -2683,6 +2684,27 @@ public final class dev/keliver/compose/ui/platform/LocalHapticFeedback {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalHapticFeedback;
 	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/hapticfeedback/HapticFeedback;
+}
+
+public final class dev/keliver/compose/ui/platform/LocalLayoutDirection {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalLayoutDirection;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public final fun provides (Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/ui/platform/LocalLocale {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalLocale;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/text/intl/Locale;
+	public final fun provides (Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/ui/platform/LocalLocaleList {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalLocaleList;
+	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/text/intl/LocaleList;
+	public final fun provides (Ljava/lang/Object;)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/ui/platform/LocalSoftwareKeyboardController {

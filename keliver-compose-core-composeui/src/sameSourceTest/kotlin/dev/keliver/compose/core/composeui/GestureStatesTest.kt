@@ -36,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -48,15 +49,19 @@ import dev.keliver.compose.core.composeui.gestures.guest.DragRecorder as GuestDr
 import dev.keliver.compose.core.composeui.gestures.guest.DragSettles as GuestDragSettles
 import dev.keliver.compose.core.composeui.gestures.guest.NestedScrollHost as GuestNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.guest.ReversedDragRecorder as GuestReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.guest.RightwardPan as GuestRightwardPan
 import dev.keliver.compose.core.composeui.gestures.guest.ShimmerDragCancelled as GuestShimmerDragCancelled
 import dev.keliver.compose.core.composeui.gestures.guest.TransformRecorder as GuestTransformRecorder
+import dev.keliver.compose.core.composeui.gestures.guest.ZoomInPager as GuestZoomInPager
 import dev.keliver.compose.core.composeui.gestures.native.DragCancelled as NativeDragCancelled
 import dev.keliver.compose.core.composeui.gestures.native.DragReadout as NativeDragReadout
 import dev.keliver.compose.core.composeui.gestures.native.DragRecorder as NativeDragRecorder
 import dev.keliver.compose.core.composeui.gestures.native.DragSettles as NativeDragSettles
 import dev.keliver.compose.core.composeui.gestures.native.NestedScrollHost as NativeNestedScrollHost
 import dev.keliver.compose.core.composeui.gestures.native.ReversedDragRecorder as NativeReversedDragRecorder
+import dev.keliver.compose.core.composeui.gestures.native.RightwardPan as NativeRightwardPan
 import dev.keliver.compose.core.composeui.gestures.native.TransformRecorder as NativeTransformRecorder
+import dev.keliver.compose.core.composeui.gestures.native.ZoomInPager as NativeZoomInPager
 import dev.keliver.compose.ui.input.nestedscroll.HostNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.KeliverGuestNestedScrollConnection
 import dev.keliver.compose.ui.input.nestedscroll.NestedScrollConnection as GuestNestedScrollConnection
@@ -216,6 +221,74 @@ class GestureStatesTest {
     // may never observe `true` (KNOWN_BUGS U64 (7)): what must hold is that it starts false and is false again once the pinch is over.
     assertEquals("progress false", progress(guestLog).first(), "the guest starts with no transformation: $guestLog")
     assertEquals("progress false", guestLog.last { it.startsWith("progress") }, "and it is over when the pinch is: $guestLog")
+  }
+
+  // ---- transformable(canPan) (§49) --------------------------------------------------------------------------------------
+
+  /** One finger from [from] to [to] in small steps, as a person moves it. */
+  private fun ComposeUiTest.oneFinger(host: GuestOnHost?, from: Offset, to: Offset) {
+    onNodeWithTag("slot").performTouchInput { swipe(from, to, durationMillis = 200) }
+    settle(host)
+  }
+
+  /** The photo viewer's gestures: a swipe while not zoomed, a pinch, then the same swipe while zoomed. */
+  private fun ComposeUiTest.photoViewer(log: MutableList<String>, host: GuestOnHost?): List<String> {
+    setContent {
+      MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { if (host != null) host.root.Render(null) else NativeZoomInPager(log) } }
+    }
+    settle(host)
+    oneFinger(host, Offset(180f, 100f), Offset(20f, 100f))
+    log += "after the swipe"
+    pinch()
+    settle(host)
+    log += "after the pinch"
+    oneFinger(host, Offset(180f, 100f), Offset(20f, 100f))
+    return log.fold(emptyList()) { all, line -> if (line.startsWith("page") && line == all.lastOrNull { it.startsWith("page") }) all else all + line }
+  }
+
+  @Test fun aPictureThatIsNotZoomedLeavesTheFingerToThePagerAndAZoomedOneTakesIt() {
+    var native = emptyList<String>()
+    runComposeUiTest { native = photoViewer(mutableListOf(), null) }
+    assertEquals(listOf("page 0", "page 1", "after the swipe"), native.take(3), "native: the pager took the swipe: $native")
+    val zoomed = native.drop(native.indexOf("after the pinch") + 1)
+    assertTrue(zoomed.isNotEmpty() && zoomed.all { it.startsWith("pan 1 ") }, "native: the zoomed picture took it: $native")
+    runComposeUiTest {
+      val log = mutableListOf<String>()
+      val guest = photoViewer(log, guestOnHost { GuestZoomInPager(log) }.also { hosts += it })
+      assertEquals(native, guest, "the same pages, zooms and pans, bit for bit and in order")
+    }
+  }
+
+  @Test fun aPanAllowedInOneDirectionIsNativesInEachDirection() {
+    val to = listOf(Offset(180f, 100f), Offset(20f, 100f), Offset(100f, 180f), Offset(170f, 160f), Offset(30f, 40f))
+    fun ComposeUiTest.pans(log: MutableList<String>, host: GuestOnHost?): List<List<String>> {
+      setContent {
+        MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { if (host != null) host.root.Render(null) else NativeRightwardPan(log) } }
+      }
+      settle(host)
+      return to.map { end ->
+        log.clear()
+        oneFinger(host, Offset(100f, 100f), end)
+        log.toList()
+      }
+    }
+    var native = emptyList<List<String>>()
+    runComposeUiTest { native = pans(mutableListOf(), null) }
+    assertEquals(listOf(true, false, false, true, false), native.map { it.isNotEmpty() }, "native pans to the right only: $native")
+    runComposeUiTest {
+      val log = mutableListOf<String>()
+      assertEquals(native, pans(log, guestOnHost { GuestRightwardPan(log) }.also { hosts += it }))
+    }
+  }
+
+  /** A bundle that sends no `canPan` (or one from before it) pans everywhere, as it did. */
+  @Test fun withoutCanPanAFingerIsTaken() = runComposeUiTest {
+    val log = mutableListOf<String>()
+    val host = guestOnHost { GuestTransformRecorder(log) }.also { hosts += it }
+    setContent { MaterialTheme { Box(Modifier.size(200.dp).testTag("slot")) { host.root.Render(null) } } }
+    settle(host)
+    oneFinger(host, Offset(180f, 100f), Offset(20f, 100f))
+    assertTrue(log.any { it.startsWith("t ") }, "$log")
   }
 
   // ---- nestedScroll (§41): only host-resolved connections are sent ---------------------------------------------------

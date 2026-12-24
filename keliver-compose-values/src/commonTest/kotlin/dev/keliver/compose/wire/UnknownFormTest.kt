@@ -80,6 +80,25 @@ class UnknownFormTest {
     assertEquals(9, reported.size, reported.joinToString("\n"))
   }
 
+  /** An image's state: a key a newer host adds is ignored; a state it adds is UNKNOWN, reported, and calls no handler (§50). */
+  @Test fun aStateOfAnImageFromANewerHost() {
+    fun state(text: String) = Json.decodeFromString(ImageStateWire.Codec, text)
+    for (known in listOf(ImageStateWire("loading"), ImageStateWire("success", 60, 40), ImageStateWire("error", message = "HTTP 404"))) {
+      assertEquals(known, state(Json.encodeToString(ImageStateWire.Codec, known)))
+    }
+    assertEquals("""{"s":"success","w":60,"h":40}""", Json.encodeToString(ImageStateWire.Codec, ImageStateWire("success", 60, 40)))
+    assertEquals(ImageStateWire("success", 60, 40), state("""{"s":"success","w":60,"h":40,"from":"disk"}"""))
+    // The number of its request, which a host built before the number leaves out.
+    val numbered = ImageStateWire("error", message = "HTTP 404", request = 3)
+    assertEquals("""{"s":"error","m":"HTTP 404","r":3}""", Json.encodeToString(ImageStateWire.Codec, numbered))
+    assertEquals(numbered, state("""{"s":"error","m":"HTTP 404","r":3}"""))
+    assertEquals(null, state("""{"s":"loading"}""").request)
+    assertEquals(emptyList(), reported)
+    assertEquals(ImageStateWire.UNKNOWN, state("""{"s":"warming"}""").state)
+    assertEquals(ImageStateWire.UNKNOWN, state("""[1]""").state)
+    assertEquals(1, reported.count { "ImageStateWire" in it }, reported.joinToString("\n"))
+  }
+
   /** An inset form this side cannot read is a name no host knows; the host reports it and draws zero insets. */
   @Test fun anUnreadableInsetIsAnUnknownNameAndItsSiblingsSurvive() {
     fun spec(text: String) = WindowInsetsCodec.fromJson(json(text)).spec

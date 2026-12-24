@@ -252,6 +252,10 @@ class Emitter(
                   append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
                 }
               }
+              // §50: which request of the model the host's events answer. The guest's bookkeeping: a stored frame has nobody to answer.
+              if (c.param.name == requestParam(w.params)?.param?.name) {
+                append("  @Property(${w.entry.params.getValue(c.param.name + REQUEST_SUFFIX)}) ${frameRules.neverCachedAnnotation()}val ${c.param.name}Request: kotlin.Int? = null,\n")
+              }
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
                 append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) ${frameRules.reportAnnotation()}val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
@@ -597,6 +601,9 @@ class Emitter(
     // redraws (and the host learns it answered) even when the handler left the state as it was (a filter, a cap).
     val acknowledges = d.spec in TypeMap.reconciled
     if (acknowledges) append("  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }\n")
+    // §50: the number of the model's request, which the host's events carry back (`rememberRequest`, by hand beside the group's types).
+    val request = requestParam(p.params)?.param?.name
+    if (request != null) append("  val request_$request = rememberRequest(dev.keliver.compose.internal.imageModel($request))\n")
     for (c in p.params.filter { it.kind == ParamKind.LAZY }) {
       val scope = lazyScopeOf(c.param.type)!!
       val state = p.lazyState ?: error("${d.spec}: a lazy layout's content needs a ${scope.state} parameter")
@@ -702,7 +709,15 @@ class Emitter(
             append("    $n = ${perFrameSend(c, "${d.name}($n = { … })", composable = true)},\n")
             generatedApiPkgs += d.mirrorPkg
           }
-          c.param.type.fq == TypeMap.IMAGE_MODEL -> append("    $n = dev.keliver.compose.internal.imageModel($n),\n")
+          c.param.type.fq == TypeMap.IMAGE_MODEL -> {
+            append("    $n = dev.keliver.compose.internal.imageModel($n),\n")
+            if (n == request) {
+              // Sent only for a handler: an image that nobody asks about costs nothing.
+              val events = p.params.filter(::isEventValue)
+              val unasked = if (events.all { it.param.type.nullable }) events.joinToString(" && ") { "${it.param.name} == null" } else null
+              append("    ${n}Request = ${if (unasked == null) "" else "if ($unasked) null else "}request_$n,\n")
+            }
+          }
           c.explicitNull -> append("    $n = if ($n == default_$n) null else ($n ?: ${mirrorFq(c.param.type.fq)}.ExplicitNull),\n")
           c.defaultCase == DefaultCase.EXPRESSION -> append("    $n = if ($n == default_$n) null else ${TypeMap.sendExpr(c.param.type, n)},\n")
           c.param.type.fq in TypeMap.wireValue -> {
@@ -724,6 +739,12 @@ class Emitter(
             // MS4-17c (§30): a range event arrives as its bounds; the guest's lambda takes Kotlin's own range.
             c.param.type.functionParams.singleOrNull()?.let { TypeMap.isFloatRange(it) } == true ->
               "    $n = { w -> $n(w.toRange()) },\n"
+            // §50: a library's value arrives as what a guest can use of it; a null handler asks the host for nothing.
+            // The number of the request it asked for drops a late one of an earlier model.
+            isEventValue(c) -> {
+              val call = "{ w -> w.toEventValue<${guestType(c.param.type.functionParams.single())}>(${request?.let { "request_$it" }.orEmpty()})?.let($n) }"
+              if (c.param.type.nullable) "    $n = if ($n == null) null else ($call),\n" else "    $n = $call,\n"
+            }
             else -> "    $n = $n,\n"
           },
         )
@@ -1044,6 +1065,10 @@ class Emitter(
               body.append("  private var p_valueAnswered: Int = 0\n")
               body.append("  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }\n")
             }
+            if (n == requestParam(w.params)?.param?.name) {
+              body.append("  private var p_${n}Request: Int? = null\n")
+              body.append("  override fun ${n}Request(${n}Request: kotlin.Int?) { if (p_${n}Request != ${n}Request) { p_${n}Request = ${n}Request; version++ } }\n")
+            }
             if (c.param.type.fq in TypeMap.remoteState) {
               body.append("  private var p_${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)? = null\n")
               body.append("  override fun ${n}Report(${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?) { p_${n}Report = ${n}Report }\n")
@@ -1082,6 +1107,7 @@ class Emitter(
       // A hidden overload passes only what its visible successor takes; Compose defaults the rest.
       val animated = animatedParams(w)
       if (animated.isNotEmpty()) body.append("      val animatedRefs = modifier.trailingAnimated()\n")
+      val request = requestParam(w.params)?.param?.name
       for (c in w.called) {
         var line = hostLocal(c, d, imports) ?: continue
         if (c in animated) {
@@ -1089,7 +1115,10 @@ class Emitter(
           val n = c.param.name
           line = "val $n = (" + line.removePrefix("val $n = ") + ").animated(animatedRefs, \"$n\")"
         }
+        // §50: an event of the model's loading goes out with the number of its request.
+        if (request != null && isEventValue(c)) line = line.replace("send(${TypeMap.reverseExpr(c.param.type.functionParams.single().fq)})", "${request}Reports.send(a, send)")
         body.append("      $line\n")
+        if (c.param.name == request) body.append("      val ${request}Reports = rememberReports($request, p_${request}Request)\n")
       }
       for (c in originStates) body.append("      h_${c.param.name} = ${c.param.name}\n")
       // A lazy list's host state (LazyRuntime.kt): its fling predicts where the list comes to rest,
@@ -2164,6 +2193,10 @@ class Emitter(
   // The editor's canvas (ED0, docs/ED0_SPIKE.md): an interpreter from a recognised document node to
   // the generated guest stubs, so the canvas draws through the generated renderers as a device does.
 
+  /** §50: an optional event that carries a library's value (`onSuccess`): the canvas has no value to give it, and takes the stub's default. */
+  private fun leftOutOfTheCanvas(c: Classified): Boolean =
+    c.kind == ParamKind.EVENT && c.param.hasDefault && c.param.type.functionParams.any { it.fq in TypeMap.eventValues }
+
   /**
    * `portal-compose-render`'s `GeneratedEditorRender_<Group>.kt` (this group's own file; a generated
    * dispatcher, [editorDispatcher], calls each group's): one branch per widget overload and per modifier, each
@@ -2183,7 +2216,8 @@ class Emitter(
         // and a carousel's have other scopes (and ingest has no span or page nodes for them yet): not drawn, and reported.
         w.params.any { it.kind == ParamKind.LAZY && lazyScopeOf(it.param.type)?.scope != TypeMap.LAZY_LIST_SCOPE } -> "lazy grid, pager or carousel"
         // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
-        w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
+        // (One with a default is left out instead, `onSuccess = null`: the canvas draws the image without it, §50.)
+        w.params.any { it.kind == ParamKind.EVENT && !leftOutOfTheCanvas(it) && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } } -> "K11 event"
         // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
         // (A nullable one, `scrollBehavior = null`, is drawn without it: the canvas takes the stub's default.)
         w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState && !it.param.type.nullable } -> "remote state"
@@ -2233,7 +2267,7 @@ class Emitter(
           }
           // A callback the node leaves out is sent as absent where Compose's default is null, as a compiled call sends it: a host may do
           // something only where there is one (a `Popup` closes on a tap outside only for a caller who asked to hear of it).
-          ParamKind.EVENT -> {
+          ParamKind.EVENT -> if (!leftOutOfTheCanvas(c)) {
             val action = "a.action${t.functionParams.size}(\"$n\")"
             args += "$n = " + if (t.nullable && c.param.defaultText == "null") "if (a.has(\"$n\")) $action else null" else action
           }

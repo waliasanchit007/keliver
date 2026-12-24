@@ -12,15 +12,14 @@ Widgets: 1 (overloads: 2). Modifiers: 0 (overloads: 0). Write them exactly as in
 
 ### `import dev.keliver.coil3.compose.*`
 
-- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Modifier, placeholder: Painter? = null, error: Painter? = null, fallback: unsupported = error (leave it out), onLoading: unsupported = null (leave it out), onSuccess: unsupported = null (leave it out), onError: unsupported = null (leave it out), alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
-- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Modifier, transform: unsupported = DefaultTransform (leave it out), onState: unsupported = null (leave it out), alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
+- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Modifier, placeholder: Painter? = null, error: Painter? = null, fallback: unsupported = error (leave it out), onLoading: ((AsyncImagePainter.State.Loading) -> Unit)? = null, onSuccess: ((AsyncImagePainter.State.Success) -> Unit)? = null, onError: ((AsyncImagePainter.State.Error) -> Unit)? = null, alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
+- `AsyncImage(model: Any?, contentDescription: String?, modifier: Modifier = Modifier, transform: unsupported = DefaultTransform (leave it out), onState: ((AsyncImagePainter.State) -> Unit)? = null, alignment: Alignment = Alignment.Center, contentScale: ContentScale = ContentScale.Fit, alpha: Float = DefaultAlpha, colorFilter: ColorFilter? = null, filterQuality: FilterQuality = DefaultFilterQuality, clipToBounds: Boolean = true)` — A composable that executes an ImageRequest asynchronously and renders the result.
 
 ## Not supported
 
 These names exist in the guest so that using one fails to compile with a message; they are not silently missing. `never` cannot run in a guest by design, `notYet` is planned, `curated` has a short replacement.
 
-### Parameter types that do not cross
+### never
 
-A parameter of one of these types is left out (or refused) with this message:
-
-- `State`: image-loading state callbacks are Gate B.
+- `SubcomposeAsyncImage`: its slots are composed on the host while it measures, and the guest runs a message away. Put an AsyncImage in a Box and draw your loading or error content over it from its onState (docs/COMPOSE_GENERATOR_DESIGN.md §50).
+- `rememberAsyncImagePainter`: the painter that loads an image lives on the host, so a guest cannot hold it or read its state flow. Use AsyncImage: it takes the same model, placeholder and error painters, and its onState, onLoading, onSuccess and onError give the state (docs/COMPOSE_GENERATOR_DESIGN.md §50).

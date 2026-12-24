@@ -1,3 +1,14 @@
+public final class dev/keliver/composeui/DeviceSettings {
+	public static final field $stable I
+	public final fun getLanguageTags ()Ljava/util/List;
+	public final fun getMotionDurationScale ()D
+	public final fun is24Hour ()Ljava/lang/Boolean;
+}
+
+public final class dev/keliver/composeui/DeviceSettingsKt {
+	public static final fun deviceSettings (Landroidx/compose/runtime/Composer;I)Ldev/keliver/composeui/DeviceSettings;
+}
+
 public final class dev/keliver/composeui/RedwoodContentKt {
 	public static final fun RedwoodContent (Ldev/keliver/widget/WidgetSystem;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }

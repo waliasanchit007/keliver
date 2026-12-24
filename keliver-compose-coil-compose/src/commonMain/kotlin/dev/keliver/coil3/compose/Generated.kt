@@ -17,6 +17,7 @@ public fun AsyncImage(
   model: kotlin.Any?,
   contentDescription: kotlin.String?,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  onState: ((dev.keliver.coil3.compose.AsyncImagePainter.State) -> kotlin.Unit)? = null,
   alignment: dev.keliver.compose.ui.Alignment = Alignment.Center,
   contentScale: dev.keliver.compose.ui.layout.ContentScale = ContentScale.Fit,
   alpha: kotlin.Float = DefaultAlpha,
@@ -27,9 +28,12 @@ public fun AsyncImage(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
+  val request_model = rememberRequest(dev.keliver.compose.internal.imageModel(model))
   GenAsyncImage1(
     model = dev.keliver.compose.internal.imageModel(model),
+    modelRequest = if (onState == null) null else request_model,
     contentDescription = contentDescription,
+    onState = if (onState == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State>(request_model)?.let(onState) }),
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,
@@ -41,7 +45,7 @@ public fun AsyncImage(
   )
 }
 
-@Deprecated("Keliver: 'transform': image-loading state callbacks are Gate B. Keliver: 'onState': image-loading state callbacks are Gate B.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'transform': `(coil3.compose.AsyncImagePainter.State)->coil3.compose.AsyncImagePainter.State` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun AsyncImage(
   model: kotlin.Any?,
@@ -55,7 +59,7 @@ public fun AsyncImage(
   colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null,
   filterQuality: dev.keliver.compose.ui.graphics.FilterQuality = DefaultFilterQuality,
   clipToBounds: kotlin.Boolean = true,
-): Unit = throw UnsupportedOperationException("Keliver: 'transform': image-loading state callbacks are Gate B. Keliver: 'onState': image-loading state callbacks are Gate B.")
+): Unit = throw UnsupportedOperationException("Keliver: 'transform': `(coil3.compose.AsyncImagePainter.State)->coil3.compose.AsyncImagePainter.State` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** A composable that executes an [ImageRequest] asynchronously and renders the result. */
 @androidx.compose.runtime.Composable
@@ -65,6 +69,9 @@ public fun AsyncImage(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   placeholder: dev.keliver.compose.ui.graphics.painter.Painter? = null,
   error: dev.keliver.compose.ui.graphics.painter.Painter? = null,
+  onLoading: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Loading) -> kotlin.Unit)? = null,
+  onSuccess: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Success) -> kotlin.Unit)? = null,
+  onError: ((dev.keliver.coil3.compose.AsyncImagePainter.State.Error) -> kotlin.Unit)? = null,
   alignment: dev.keliver.compose.ui.Alignment = Alignment.Center,
   contentScale: dev.keliver.compose.ui.layout.ContentScale = ContentScale.Fit,
   alpha: kotlin.Float = DefaultAlpha,
@@ -75,11 +82,16 @@ public fun AsyncImage(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
+  val request_model = rememberRequest(dev.keliver.compose.internal.imageModel(model))
   GenAsyncImage2(
     model = dev.keliver.compose.internal.imageModel(model),
+    modelRequest = if (onLoading == null && onSuccess == null && onError == null) null else request_model,
     contentDescription = contentDescription,
     placeholder = placeholder,
     error = error,
+    onLoading = if (onLoading == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Loading>(request_model)?.let(onLoading) }),
+    onSuccess = if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>(request_model)?.let(onSuccess) }),
+    onError = if (onError == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Error>(request_model)?.let(onError) }),
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,
@@ -91,7 +103,7 @@ public fun AsyncImage(
   )
 }
 
-@Deprecated("Keliver: 'fallback': an explicit null for a parameter whose default is not null needs a wire marker this type lacks (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'onLoading': `((coil3.compose.AsyncImagePainter.State.Loading)->kotlin.Unit)?` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9). Keliver: 'onSuccess': `((coil3.compose.AsyncImagePainter.State.Success)->kotlin.Unit)?` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9). Keliver: 'onError': `((coil3.compose.AsyncImagePainter.State.Error)->kotlin.Unit)?` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'fallback': an explicit null for a parameter whose default is not null needs a wire marker this type lacks (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun AsyncImage(
   model: kotlin.Any?,
@@ -109,16 +121,7 @@ public fun AsyncImage(
   colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null,
   filterQuality: dev.keliver.compose.ui.graphics.FilterQuality = DefaultFilterQuality,
   clipToBounds: kotlin.Boolean = true,
-): Unit = throw UnsupportedOperationException("Keliver: 'fallback': an explicit null for a parameter whose default is not null needs a wire marker this type lacks (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'onLoading': `((coil3.compose.AsyncImagePainter.State.Loading)->kotlin.Unit)?` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9). Keliver: 'onSuccess': `((coil3.compose.AsyncImagePainter.State.Success)->kotlin.Unit)?` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9). Keliver: 'onError': `((coil3.compose.AsyncImagePainter.State.Error)->kotlin.Unit)?` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
-
-/** Placeholder: Compose's `AsyncImagePainter` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class AsyncImagePainter private constructor() {
-  public class State private constructor() {
-    public class Error private constructor()
-    public class Loading private constructor()
-    public class Success private constructor()
-  }
-}
+): Unit = throw UnsupportedOperationException("Keliver: 'fallback': an explicit null for a parameter whose default is not null needs a wire marker this type lacks (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 @Deprecated("Keliver: `AsyncImage` (composable function in `coil3.compose`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -127,4 +130,12 @@ public fun AsyncImage(model: Any?, contentDescription: Any?, imageLoader: Any?, 
 @Deprecated("Keliver: `AsyncImage` (composable function in `coil3.compose`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'transform': `(coil3.compose.AsyncImagePainter.State)->coil3.compose.AsyncImagePainter.State` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AsyncImage(model: Any?, contentDescription: Any?, imageLoader: Any?, modifier: Any? = null, transform: Any? = null, onState: Any? = null, alignment: Any? = null, contentScale: Any? = null, alpha: Any? = null, colorFilter: Any? = null, filterQuality: Any? = null, clipToBounds: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: the painter that loads an image lives on the host, so a guest cannot hold it or read its state flow. Use AsyncImage: it takes the same model, placeholder and error painters, and its onState, onLoading, onSuccess and onError give the state (docs/COMPOSE_GENERATOR_DESIGN.md §50).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun rememberAsyncImagePainter(model: Any? = null, placeholder: Any? = null, error: Any? = null, fallback: Any? = null, onLoading: Any? = null, onSuccess: Any? = null, onError: Any? = null, contentScale: Any? = null, filterQuality: Any? = null): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: its slots are composed on the host while it measures, and the guest runs a message away. Put an AsyncImage in a Box and draw your loading or error content over it from its onState (docs/COMPOSE_GENERATOR_DESIGN.md §50).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SubcomposeAsyncImage(model: Any? = null, contentDescription: Any? = null, modifier: Any? = null, loading: Any? = null, success: Any? = null, error: Any? = null, onLoading: Any? = null, onSuccess: Any? = null, onError: Any? = null, alignment: Any? = null, contentScale: Any? = null, alpha: Any? = null, colorFilter: Any? = null, filterQuality: Any? = null, clipToBounds: Any? = null, content: Any? = null): Nothing = throw UnsupportedOperationException()
 

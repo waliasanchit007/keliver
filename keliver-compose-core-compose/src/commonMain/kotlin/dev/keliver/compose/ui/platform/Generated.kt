@@ -79,24 +79,9 @@ public val LocalInputModeManager: Any?
 public val LocalInspectionMode: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LocalLayoutDirection` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalLayoutDirection: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalLifecycleOwner` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalLifecycleOwner: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalLocale` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalLocale: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LocalLocaleList` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalLocaleList: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LocalLocalization` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)

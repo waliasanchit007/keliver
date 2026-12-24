@@ -929,9 +929,9 @@ differs from Compose, each a compile error or a documented difference, not a sil
     infinite (a gradient's default end, the default radius) crosses as JSON null. A `SolidColor` brush is a colour, as in Compose.
   - **`LineBreak` is its three presets** (`Simple`, `Heading`, `Paragraph`, plus `Unspecified`): Compose 1.12's strategy,
     strictness and word-break parts are not public API, so `LineBreak(strategy, strictness, wordBreak)` is not mirrored.
-  - **`LocaleList` and `Locale` take tags only** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`); `Locale.current` and
-    `LocaleList.current` (the device's locale, a host fact) are not mirrored. `Locale` exposes `language` and
-    `toLanguageTag()` only.
+  - **`LocaleList` and `Locale` are made from tags** (`Locale(languageTag)`, `LocaleList("ja-JP, en")`), or are the device's
+    (`Locale.current`, `LocaleList.current`, `LocalLocale`, `LocalLocaleList`: design §47). `Locale.platformLocale` is not
+    mirrored. A guest cannot provide a locale or a layout direction (`LocalLayoutDirection provides …` is a compile error with the reason).
   - **Fields whose effect depends on the font or the engine** draw what native Compose draws on the same host: `fontSynthesis`,
     `fontFeatureSettings`, `localeList`, `hyphens` and `textMotion` are not asserted to change a pixel with the test
     fonts (the pixel gate holds, 0 differing, and what the host reads is asserted equal to Compose's value).
@@ -1111,7 +1111,8 @@ naming the host-side connections). A guest object passed to `Modifier.nestedScro
 host (one that declares `keliver.animationAudit@1`) throws in the composition that writes the modifier, a release host reports it
 once, through `AnimationMismatches` (#422's channel). The fling callbacks (`onPreFling`, `onPostFling`) and the `NestedScrollDispatcher` argument are not on the guest's types.
 **Slice 2 (design §41.1):** (7) a guest `transformable` is told its zoom, pan and rotation one guest frame late, as a drag is (U64 (1));
-`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`. (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
+`isTransformInProgress` too: a short pinch's start and end can reach the guest in one frame, so a recomposition may never see `true`;
+its `canPan` is answered in advance per direction, for a movement of one pixel (one that asks for a distance is reported; design §49). (8) A top app bar scroll behaviour's `state` is the guest's observed proxy: `collapsedFraction`,
 `heightOffset` and `contentOffset` the guest reads are the host's as of the last report (at most one a frame), so a guest visual
 that follows the collapse lags it by a frame; the bar itself collapses on the host in the same frame. A guest write to `state.heightOffset`
 is a command that is not awaited. (9) `pinnedScrollBehavior(state)` and the other two take only the state: `canScroll`, `snapAnimationSpec`
@@ -3729,9 +3730,9 @@ What this means, each pinned by a test (`AnimatedContentSameSourceTest`):
 
 This is accepted for 0.5.0 (maintainer's ruling 2026-12-09, as the MS4-20b reversal mismatch the owner accepted on 2026-12-05).
 Also different: `label` does not reach the host (N5), a `SizeTransform` whose spec depends on the measured sizes is an error
-(the guest probes three sizes and refuses a spec that differs), `slideInVertically { it }` style offset lambdas and the
-`initialOffset`/`targetOffset` lambdas of `slideIntoContainer`/`slideOutOfContainer` are compile errors (the container's size is
-a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
+(the guest probes three sizes and refuses a spec that differs), a slide's offset lambda that is not `k * size + c` is an error where
+the transition is made (every slide takes its lambda since design §48; the size is a host measurement), and
+`Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
 
 Do: put a state that must keep running in the leaving content on the host (an animated reference), keep guest state that must
 survive a change back above the `AnimatedContent`, or key the content so the leaving state does not matter. Owner: MS4-20c

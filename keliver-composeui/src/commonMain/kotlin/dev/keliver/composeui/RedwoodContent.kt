@@ -53,6 +53,7 @@ public fun RedwoodContent(
   var viewportSize: Size? by remember(widgetSystem, content) { mutableStateOf(null) }
 
   val density = LocalDensity.current
+  val settings = deviceSettings()
   val uiConfiguration = UiConfiguration(
     darkMode = isSystemInDarkTheme(),
     safeAreaInsets = safeAreaInsets(),
@@ -63,6 +64,9 @@ public fun RedwoodContent(
       LayoutDirection.Rtl -> RedwoodLayoutDirection.Rtl
     },
     fontScale = density.fontScale.toDouble(),
+    languageTags = settings.languageTags,
+    is24Hour = settings.is24Hour,
+    motionDurationScale = settings.motionDurationScale,
   )
   val uiConfigurations = remember { MutableStateFlow(uiConfiguration) }
   LaunchedEffect(uiConfiguration) {

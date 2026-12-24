@@ -19,6 +19,7 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import kotlin.test.Test
+import kotlinx.serialization.json.Json
 
 /**
  * 0.4.1's `UiConfiguration` had six constructor parameters and a six-parameter `copy`; MS4-14 added `theme` and the window-insets
@@ -47,6 +48,18 @@ class UiConfiguration041CompatTest {
     assertThat(config.layoutDirection).isEqualTo(LayoutDirection.Rtl)
     assertThat(config.theme).isNull()
     assertThat(config.fontScale).isEqualTo(1.0)
+    assertThat(config.languageTags).isEqualTo(emptyList())
+    assertThat(config.is24Hour).isNull()
+    assertThat(config.motionDurationScale).isEqualTo(1.0)
+  }
+
+  /** What an older host's JSON (no field after `layoutDirection`) and a newer one's (a field this build lacks) decode to. */
+  @Test fun anOlderHostsConfigurationDecodesToTheDefaults() {
+    val json = Json { ignoreUnknownKeys = true }
+    assertThat(json.decodeFromString(UiConfiguration.serializer(), """{"density":2.0,"later":7}"""))
+      .isEqualTo(UiConfiguration(density = 2.0))
+    val sent = UiConfiguration(languageTags = listOf("hi-IN", "en"), is24Hour = true, motionDurationScale = 0.0)
+    assertThat(json.decodeFromString(UiConfiguration.serializer(), json.encodeToString(UiConfiguration.serializer(), sent))).isEqualTo(sent)
   }
 
   @Test fun oldDefaultConstructorStillLinks() {
@@ -60,10 +73,10 @@ class UiConfiguration041CompatTest {
     assertThat(config).isEqualTo(UiConfiguration())
   }
 
-  @Test fun oldCopyStillLinksAndKeepsTheThemeAndTheFontScale() {
+  @Test fun oldCopyStillLinksAndKeepsTheFieldsItDoesNotKnow() {
     val copy = UiConfiguration::class.java.getMethod("copy", *oldTypes)
-    val original = UiConfiguration(density = 3.0, fontScale = 1.3)
+    val original = UiConfiguration(density = 3.0, fontScale = 1.3, languageTags = listOf("hi-IN"), is24Hour = true, motionDurationScale = 0.0)
     val copied = copy.invoke(original, true, Margin.Zero, Margin.Zero, null, 3.0, LayoutDirection.Ltr)
-    assertThat(copied).isEqualTo(UiConfiguration(darkMode = true, density = 3.0, fontScale = 1.3))
+    assertThat(copied).isEqualTo(original.copy(darkMode = true))
   }
 }

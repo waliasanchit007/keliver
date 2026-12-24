@@ -105,6 +105,11 @@ class WireDefaultsTest {
     val next = LockBuilder(builder.build())
     next.widget(d, listOf("title"), listOf("title.answered"))
     assertTrue(next.lateSynthetic.single().contains("synthetic title.answered"), next.lateSynthetic.toString())
+    // The number of a model's request has a default (null: nobody asked), so an entry may gain it.
+    val numbered = LockBuilder(builder.build())
+    val entry = numbered.widget(d, listOf("title"), listOf("title.request"))
+    assertEquals(emptyList(), numbered.lateSynthetic)
+    assertTrue("title.request" in entry.params, entry.toString())
     // A new entry's counters, and an existing entry's old ones, are not late.
     val fresh = LockBuilder(Lock("g")).apply { widget(d, listOf("title"), listOf("title.answered")) }
     assertEquals(emptyList(), fresh.lateSynthetic)
