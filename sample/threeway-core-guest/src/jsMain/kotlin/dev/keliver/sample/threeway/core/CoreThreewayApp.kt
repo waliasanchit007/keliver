@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -332,13 +333,7 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
   val rows = remember(mode) { MarkedRows(if (mode.reveal) kind else null) }
 
   BackHandler(enabled = controller.canPop) { back() }
-  // The list is retained under the detail (a container) or recomposed after it (plain host): either way its `composed`
-  // for a back is reported here, as ThreewayApp's stack branch does, and ListScreen's own `nav` is 0.
-  val n = nav.value
-  DisposableEffect(n) {
-    if (n > 0 && controller.current is BenchRoute.List) marks.composed("list", NAV_BASE + n)
-    onDispose {}
-  }
+  ReportListComposed(nav, controller, marks)
 
   val defaults = remember(mode) { if (mode.retained) KeliverNavDefaults(hostFrame = CoreKeliverNavFrame) else null }
   CompositionLocalProvider(LocalKeliverNavDefaults provides defaults, LocalEnv provides env) {
@@ -354,9 +349,25 @@ internal fun CoreThreewayApp(api: ThreewayApi, marks: ThreewayMarks, mode: CoreM
       }
     }
     if (mode.kinds) {
-      KeliverNavHost(controller, kinds = KeliverNavKinds(kind), content = content)
+      // Remembered: a new object each time makes the host compose again whenever this does (each open and back: `canPop`).
+      val kinds = remember(kind) { KeliverNavKinds(kind) }
+      KeliverNavHost(controller, kinds = kinds, content = content)
     } else {
       KeliverNavHost(controller, content = content)
     }
+  }
+}
+
+/**
+ * The list is retained under the detail (a container) or recomposed after it (plain host): either way its `composed` for a
+ * back is reported here, as ThreewayApp's stack branch does, and ListScreen's own `nav` is 0. A composable of its own, so the
+ * bench's own count of steps recomposes this and not the app's root: the kit measures an app, not the kit.
+ */
+@Composable
+private fun ReportListComposed(nav: State<Int>, controller: KeliverNavController<BenchRoute>, marks: ThreewayMarks) {
+  val n = nav.value
+  DisposableEffect(n) {
+    if (n > 0 && controller.current is BenchRoute.List) marks.composed("list", NAV_BASE + n)
+    onDispose {}
   }
 }
