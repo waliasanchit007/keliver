@@ -94,20 +94,19 @@ internal interface WaitsForShownContent
  * object id and sequence number.
  */
 private class HeldCommands {
-  class Turn(val arrival: Int)
-
-  val turns = mutableStateListOf<Turn>()
+  /** Each held command's arrival number and its own token (a class of its own here would be a name in the library's API file). */
+  val turns = mutableStateListOf<Pair<Int, Any>>()
   private val arrivals = HashMap<Pair<String, Int>, Int>()
   private var next = 0
 
-  fun hold(id: String, seq: Int): Turn {
-    val turn = Turn(arrivals.getOrPut(id to seq) { next++ })
-    val later = turns.indexOfFirst { it.arrival > turn.arrival }
+  fun hold(id: String, seq: Int): Pair<Int, Any> {
+    val turn = arrivals.getOrPut(id to seq) { next++ } to Any()
+    val later = turns.indexOfFirst { it.first > turn.first }
     turns.add(if (later < 0) turns.size else later, turn)
     return turn
   }
 
-  fun leave(turn: Turn) {
+  fun leave(turn: Pair<Int, Any>) {
     turns.remove(turn)
     if (turns.isEmpty()) arrivals.clear()
   }
