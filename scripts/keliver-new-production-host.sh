@@ -784,6 +784,10 @@ done
 if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
   subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/main/kotlin/$PKG_PATH/KeliverReveal.kt"
 fi
+# Key-value storage (keliver.hostStorage@1), bound by the line's edits to KeliverHost.kt. The 0.4 line has none.
+if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
+  subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/main/kotlin/$PKG_PATH/SqlHostStorage.kt"
+fi
 # MS4-14b: the 0.5 line's platform file (the Android half of its Material 3 theme: dynamic colour). The 0.4 line has no
 # android/ directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../android" ]; then

@@ -295,6 +295,14 @@ open(bp, 'w', encoding='utf-8').write(b)
 PY
 echo "    settings.gradle / build.gradle updated"
 
+# The host's services: from 0.5.0 the names are published constants, and storage is bound too.
+SERVICES_NOTE='  // If your presenter needs HTTP, the host binds a HostHttpProvider under
+  // "HostHttp": zipline.take<HostHttpProvider>("HostHttp").'
+if [ "$IS05" = 1 ]; then
+  SERVICES_NOTE='  // If your presenter needs HTTP, the host binds a HostHttpProvider (keliver-http):
+  //   zipline.take<HostHttpProvider>(HOST_HTTP_SERVICE).
+  // Key-value storage is keliver-storage'"'"'s HostStorage: zipline.take<HostStorage>(HOST_STORAGE_SERVICE).'
+fi
 mkdir -p "$APP/src/jsMain/kotlin/device"
 cat > "$APP/src/jsMain/kotlin/device/Main.kt" <<EOF
 package ${PKG}.device
@@ -359,8 +367,7 @@ private class AppPresenter(json: kotlinx.serialization.json.Json) : PortalPresen
 
 fun main() {
   val zipline = Zipline.get()
-  // If your presenter needs HTTP, the host binds a HostHttpProvider under
-  // "HostHttp": zipline.take<HostHttpProvider>("HostHttp").
+${SERVICES_NOTE}
   zipline.bind<PortalPresenter>("PortalPresenter", AppPresenter(zipline.json))
 }
 EOF

@@ -1,0 +1,167 @@
+The 0.5 line's edits to OkHttpHostHttp.kt: level 2 of the HTTP service (bytes, repeated query names and headers, a size limit both ways;
+docs/DEVICE_HOST.md, "What HostHttp carries"). HostFeatures.kt declares keliver.hostHttp@2 for it. The iOS host's are patches/IosHttp.kt.edits.
+Applied by scripts/keliver-line-edits.py; the 0.4 line's Keliver has none of these fields, and its host is unchanged.
+
+@@@FIND
+import dev.keliver.http.HttpResponse
+@@@WITH
+import dev.keliver.http.HttpResponse
+import dev.keliver.http.bodyBytes
+import dev.keliver.http.queryPairs
+import dev.keliver.http.responseOf
+import dev.keliver.http.servingRefusal
+import dev.keliver.capabilities.HOST_HTTP_MAX_BODY_BYTES
+import dev.keliver.capabilities.HttpPair
+@@@END
+
+@@@FIND
+import okhttp3.Response
+
+@@@WITH
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.IOException
+
+@@@END
+
+@@@FIND
+ * Header values are joined with ", "; a multi-valued `Set-Cookie` does not
+ * survive that, because HttpResponse carries one string per header.
+ */
+@@@WITH
+ *
+ * Every field of HttpRequest is served (`keliver.hostHttp@2`, HostFeatures.kt): a
+ * body or an answer in bytes, and query names and headers that come more than
+ * once. A request from a newer Keliver than this host's is refused, so none of
+ * its fields is dropped silently. A body over [maxBodyBytes], either way, is
+ * refused and logged: 10 MiB unless you pass less.
+ * An answer's header names are in lower case, as on iOS, and their values are
+ * joined with ", "; each `Set-Cookie` also stays on its own
+ * (`HttpResponse.headerValues("set-cookie")`).
+ */
+@@@END
+
+@@@FIND
+  private val prefetched: PrefetchedRequests? = null,
+) : HostHttpProvider {
+@@@WITH
+  private val prefetched: PrefetchedRequests? = null,
+  /** The largest body, in bytes, of a request or an answer: HOST_HTTP_MAX_BODY_BYTES or less. */
+  private val maxBodyBytes: Int = HOST_HTTP_MAX_BODY_BYTES,
+) : HostHttpProvider {
+  init {
+    require(maxBodyBytes in 1..HOST_HTTP_MAX_BODY_BYTES) { "maxBodyBytes $maxBodyBytes is not in 1..$HOST_HTTP_MAX_BODY_BYTES" }
+  }
+
+@@@END
+
+@@@FIND
+    send(checked, request.body)
+@@@WITH
+    send(checked, request)
+@@@END
+
+@@@FIND
+withContext(Dispatchers.IO) { send(check(request), null) }
+@@@WITH
+withContext(Dispatchers.IO) { send(check(request), request) }
+@@@END
+
+@@@FIND
+  private class Checked(val url: HttpUrl, val method: String, val headers: Map<String, String>)
+@@@WITH
+  private class Checked(val url: HttpUrl, val method: String, val headers: Map<String, String>, val repeatedHeaders: List<HttpPair>)
+@@@END
+
+@@@FIND
+  private fun check(request: HttpRequest): Checked {
+@@@WITH
+  private fun check(request: HttpRequest): Checked {
+    request.servingRefusal(maxBodyBytes)?.let { why ->
+      Log.w(TAG, "HostHttp refused: $why")
+      throw HostHttpRefused("HostHttp refused: $why")
+    }
+@@@END
+
+@@@FIND
+      request.query.forEach { (k, v) -> addQueryParameter(k, v) }
+@@@WITH
+      request.queryPairs().forEach { (k, v) -> addQueryParameter(k, v) }
+@@@END
+
+@@@FIND
+    val headers = request.headers.filterKeys {
+      val name = it.lowercase()
+      name !in DROPPED_HEADERS && !(appOwnsCredentials && name in CREDENTIAL_HEADERS)
+    }
+    return Checked(url, method, headers)
+@@@WITH
+    val goesOut = { header: String ->
+      val name = header.lowercase()
+      name !in DROPPED_HEADERS && !(appOwnsCredentials && name in CREDENTIAL_HEADERS)
+    }
+    return Checked(url, method, request.headers.filterKeys(goesOut), request.repeatedHeaders.filter { goesOut(it.name) })
+@@@END
+
+@@@FIND
+  private fun send(checked: Checked, requestBody: String?): HttpResponse {
+@@@WITH
+  private fun send(checked: Checked, request: HttpRequest): HttpResponse {
+@@@END
+
+@@@FIND
+    val contentType = headers.entries.firstOrNull { it.key.equals("Content-Type", true) }?.value
+@@@WITH
+    val contentType = headers.entries.firstOrNull { it.key.equals("Content-Type", true) }?.value
+      ?: checked.repeatedHeaders.firstOrNull { it.name.equals("Content-Type", true) }?.value
+    val mediaType = contentType?.toMediaTypeOrNull()
+@@@END
+
+@@@FIND
+    val body = requestBody?.toRequestBody(contentType?.toMediaTypeOrNull())
+@@@WITH
+    val body = request.body?.toRequestBody(mediaType)
+      ?: request.bodyBytes()?.toRequestBody(mediaType)
+@@@END
+
+@@@FIND
+      headers.forEach { (k, v) -> header(k, v) }
+@@@WITH
+      headers.forEach { (k, v) -> header(k, v) }
+      checked.repeatedHeaders.forEach { addHeader(it.name, it.value) }
+@@@END
+
+@@@FIND
+      HttpResponse(
+        status = response.code,
+        body = response.body?.string().orEmpty(),
+        headers = response.headers.toMultimap()
+          .filterKeys { !(appOwnsCredentials && it.lowercase() in RESPONSE_CREDENTIAL_HEADERS) }
+          .mapValues { it.value.joinToString(", ") },
+      )
+    }
+  }
+@@@WITH
+      val answer = bounded(response, method)
+      request.responseOf(
+        status = response.code,
+        headers = response.headers.filterNot { (name, _) -> appOwnsCredentials && name.lowercase() in RESPONSE_CREDENTIAL_HEADERS },
+        body = answer,
+        // As text it is read in the charset the answer names.
+        text = { answer.toResponseBody(response.body?.contentType()).string() },
+      )
+    }
+  }
+
+  /** The answer's body, never holding more than [maxBodyBytes] of it. */
+  private fun bounded(response: Response, method: String): ByteArray {
+    val body = response.body ?: return ByteArray(0)
+    // An answer to HEAD declares the size of a body it does not have.
+    if ((method == "HEAD" || body.contentLength() <= maxBodyBytes) && !body.source().request(maxBodyBytes + 1L)) {
+      return body.source().readByteArray()
+    }
+    val why = "the answer is larger than $maxBodyBytes bytes"
+    Log.w(TAG, "HostHttp: $why")
+    throw IOException("HostHttp: $why")
+  }
+@@@END

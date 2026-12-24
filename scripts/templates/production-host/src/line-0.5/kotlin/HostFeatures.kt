@@ -75,6 +75,12 @@ internal object HostFeatures {
     // tells VoiceOver once the bound screen is drawn on iOS. Requires retainedContainer@2 (declared above; HostFeaturesTemplateTest
     // holds both). Declared here and in no other place: a host that does not do all of this must not declare it.
     "keliver.nav.reveal@1",
+    // The HTTP service's level 2: HostHttp serves every field of a request (bytes, repeated query names and headers), as the line
+    // edits it (patches/OkHttpHostHttp.kt.edits, patches/IosHttp.kt.edits). If you replace HostHttp with your own, serve them all
+    // (keliver-http's queryPairs, headerPairs, bodyBytes and responseOf do) or remove this line.
+    "keliver.hostHttp@2",
+    // Key-value storage: HostStorage is bound, in the guest's own database (SqlHostStorage.kt).
+    "keliver.hostStorage@1",
   )
 
   /**

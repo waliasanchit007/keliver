@@ -9,6 +9,38 @@ ios-host/src/iosMain/kotlin/MainViewController.kt, or the scaffolder refuses. On
 @file:OptIn(dev.keliver.leaks.RedwoodLeakApi::class, dev.keliver.treehouse.KeliverFrameFoldApi::class)
 @@@END
 
+The 0.5 line's services: storage bound beside SQL (SqlHostStorage.kt), and level 2 of the HTTP service advertised.
+
+@@@FIND
+    if (apiBase != null) add(dev.keliver.capabilities.HOST_HTTP_CAPABILITY)
+@@@WITH
+    if (apiBase != null) {
+      add(dev.keliver.capabilities.HOST_HTTP_CAPABILITY)
+      add(dev.keliver.capabilities.HOST_HTTP_CAPABILITY_2)
+    }
+    add(dev.keliver.storage.HOST_STORAGE_CAPABILITY)
+@@@END
+
+@@@FIND
+  val sql = IosSqlHost()
+@@@WITH
+  val sql = IosSqlHost()
+  val storage = SqlHostStorage(sql) // guests' key-value storage, in the same database
+@@@END
+
+@@@FIND
+      zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
+@@@WITH
+      zipline.bind<HostSqlDriver>("HostSqlDriver", sql)
+      zipline.bind<dev.keliver.storage.HostStorage>(dev.keliver.storage.HOST_STORAGE_SERVICE, shared.storage)
+@@@END
+
+@@@FIND
+      if (http != null) zipline.bind<HostHttpProvider>("HostHttp", http)
+@@@WITH
+      if (http != null) zipline.bind<HostHttpProvider>(dev.keliver.http.HOST_HTTP_SERVICE, http)
+@@@END
+
 @@@FIND
   /**
    * NF4: drops every prefetched response not taken yet ([prefetch]; HostPrefetch.kt). Call it when

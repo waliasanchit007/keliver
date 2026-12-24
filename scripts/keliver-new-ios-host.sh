@@ -448,6 +448,10 @@ subst "$LINE_SRC/KeliverLine.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverLin
 if [ -f "$LINE_SRC/KeliverReveal.kt" ]; then
   subst "$LINE_SRC/KeliverReveal.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/KeliverReveal.kt"
 fi
+# Key-value storage (keliver.hostStorage@1), bound by the line's edits to MainViewController.kt. The 0.4 line has none.
+if [ -f "$LINE_SRC/SqlHostStorage.kt" ]; then
+  subst "$LINE_SRC/SqlHostStorage.kt" "$STAGE/src/iosMain/kotlin/$PKG_PATH/SqlHostStorage.kt"
+fi
 # MS4-14b: the 0.5 line's iOS platform file (its Material 3 theme has no dynamic colour here). The 0.4 line has no ios/
 # directory, and its output is unchanged.
 if [ -d "$LINE_SRC/../ios" ]; then
@@ -472,6 +476,12 @@ for set in commonMain jvmTest iosTest; do
     subst "$f" "$STAGE/src/$set/kotlin/$PKG_PATH/$(basename "$f")"
   done
 done
+# The line's own simulator tests (the 0.5 line's HostHttp and storage). The 0.4 line has no test-ios/.
+if [ -d "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin" ]; then
+  for f in "$PH_SRC/line-$KELIVER_LINE/test-ios/kotlin"/*.kt; do
+    subst "$f" "$STAGE/src/iosTest/kotlin/$PKG_PATH/$(basename "$f")"
+  done
+fi
 # NF5 H0: the line's host features (pure Kotlin) and their test (checked above).
 subst "$LINE_SRC/HostFeatures.kt" "$STAGE/src/commonMain/kotlin/$PKG_PATH/HostFeatures.kt"
 # MS4-32 slice 2: a line with its own HostFeaturesTest (the 0.5 line's: it accepts a generated level's name) uses it.
