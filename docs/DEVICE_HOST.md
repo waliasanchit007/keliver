@@ -724,6 +724,25 @@ backwards. Ways a publisher can do that by mistake:
 - a host once pointed at a development relay that published a high sequence
   with the production key.
 
+**Give production a key of its own.** The portal's relay signs every development
+publish for `stable`, with the key in this app's store, and by default the host
+scaffolders embed that same key. So with one key, each development bundle a relay
+ever made is one your released app accepts: it may be half-finished work, or call
+a test server. The build's minimum may not stop it, because a relay numbers its
+bundles by its own versions, which can run ahead of your published sequences. An
+attacker needs a copy of such a bundle and control of your bundle server (or a
+certificate the phone trusts for it); a key of its own closes this, and keeps the
+signing key off developers' machines:
+- `keliver-publish --new-signing-key <dir>` makes it. Only the publish job has the
+  private half (`KELIVER_SIGNING_KEY_FILE`), with `--public-key-file <dir>/ed25519.pub`.
+- Scaffold the hosts with `--public-key-file <dir>/ed25519.pub`. An app already in a
+  store moves to the new key by a rotation (`KEY_ROTATION.md`).
+- Such a host refuses your relay's bundles. For development, Android's debug build can
+  trust the store's key: put its `keys/ed25519.pub` in
+  `src/debug/assets/keliver/portal_ed25519.pub`, which replaces the file under
+  `src/main` in debug builds only. On iOS, set `PORTAL_PUBLIC_KEY_HEX` to it for the
+  time you work against the relay, and never commit that.
+
 **Rolling back** is therefore publishing again, never serving an older index:
 `keliver-publish --republish <v>` publishes v`<v>`'s unchanged modules as a new
 `v<N>/` at the next sequence, signed by the app's `keliverResign` task. Hosts
