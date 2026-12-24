@@ -18,6 +18,8 @@ them visually in a web portal that round-trips to the .kt files in git.
 - `docs/ROADMAP.md` — the backlog with evidence; PLAN_2026-11.md's milestones order it.
 - `docs/SCREEN_ARCHITECTURE.md` — Style B (Screen/Presenter/Bindings) in detail.
 - `docs/PORTAL_USAGE.md`, `docs/KNOWN_BUGS.md`.
+- `docs/COMPATIBILITY_RULES.md` — what may never change on the wire after 0.5.0; read it before changing a schema,
+  lock or protocol. `docs/BRIDGES_HOWTO.md` — how an app calls its own native code.
 - Reference adoption: **there is currently no external adopter.** The first adopter app
   (the app every historical adopter gate below was recorded against) was lost
   with the previous machine and was never pushed. Treat those gates as evidence
