@@ -225,7 +225,7 @@ class Config(
    */
   val windowInsets: Boolean = false,
   /**
-   * §47: a group based on one that renders `ExtraInteraction` (core): its widgets' `interactionSource` is accepted too. Core says so
+   * §46b: a group based on one that renders `ExtraInteraction` (core): its widgets' `interactionSource` is accepted too. Core says so
    * with `"Interaction"` in its `extraModifiers`, which a based group does not list.
    */
   val interactionSources: Boolean = false,

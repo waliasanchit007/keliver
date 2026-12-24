@@ -4875,7 +4875,7 @@ Built before the freeze because a host must know a call to replay it: what is on
 
 **What the table decides.** Of the stubs, only the `clickable`/`selectable`/`toggleable` family's **`role`, `onClickLabel` and `indication = null`** is both common in an ordinary app and a pure wire addition (about 2 days in all, including `combinedClickable`'s long press and double tap as a new modifier). They belong before the freeze for the reason this item gave (a host must know a call to replay it), and are the recommended next item; `paddingFromBaseline` and `drawWithCache` are the next, optional, after them. Nothing in the table is opt-in per screen or an addition to what a screen writes: each is a compile error today that names the reason.
 
-## 47. Clicks with a role, a label and no ripple, interaction states, long and double click, dashed lines (`feat/clicks-and-dashes`, item 5 of 45.7's table)
+## 46b. Clicks with a role, a label and no ripple, interaction states, long and double click, dashed lines (`feat/clicks-and-dashes`, item 5 of 45.7's table)
 
 **Built (one level raise per lock: core 33 to 34, core-extras 8 to 9, gatea 7 to 8, values 3 to 4).** All of it is ordinary Compose code with only the imports changed; nothing is opt-in.
 

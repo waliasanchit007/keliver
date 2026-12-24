@@ -536,7 +536,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val defaultProblem = p.defaultText?.takeIf { p.hasDefault && !isLiteralDefault(it) }?.let(unsupportedDefault)
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
-    // Design §47: in the guest's signature, never on the wire; the host passes the config's constant.
+    // Design §46b: in the guest's signature, never on the wire; the host passes the config's constant.
     "${decl.spec}#${p.name}" in TypeMap.hostConstants -> ParamKind.CONST
     TypeMap.isWidgetInteractionSource(decl, p) -> ParamKind.CONST
     // §46: a sheet's `contentWindowInsets` lambda: the guest sends what it describes (a widget's parameter with a default only).

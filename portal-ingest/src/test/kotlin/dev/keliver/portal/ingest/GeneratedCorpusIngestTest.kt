@@ -141,7 +141,7 @@ class GeneratedCorpusIngestTest {
       // Window insets (design §46): the 18 inset modifiers join (+18 functions) and every widget's explicit `windowInsets` / `contentWindowInsets`
       // argument is kept as written (`keptInsets`, like a brush), so the samples that carry one still bind: +54 widgets, no new raw row.
       // consumeWindowInsets(PaddingValues) joins: +1 function, its samples +3 widgets.
-      // §47: + the two `combinedClickable` samples; their `{ }` and `Role` causes are those of the other click samples.
+      // §46b: + the two `combinedClickable` samples; their `{ }` and `Role` causes are those of the other click samples.
       functions = 473,
       // MS4-29e: + templates over a lazy block's or a pager's index (`"Row $index"`): 2 more widgets read, "template or binding" 5 -> 3.
       // MS4-29e: + the carousels' content lambda (a `lazy:page`) and the staggered grids' item blocks: the 13 content-block raws go,

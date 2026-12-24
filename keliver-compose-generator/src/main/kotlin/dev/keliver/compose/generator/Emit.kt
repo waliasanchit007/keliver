@@ -1571,7 +1571,7 @@ class Emitter(
       in TypeMap.callRecord -> "replayAs<${t.fq}>()"
       // MS4-17c (§30): a closed float range, rebuilt from its bounds.
       TypeMap.FLOAT_RANGE -> "toRange()"
-      // Design §47: "" is no indication, else the theme's or the guest's `ripple(…)` (core composeui's `toIndication`).
+      // Design §46b: "" is no indication, else the theme's or the guest's `ripple(…)` (core composeui's `toIndication`).
       TypeMap.INDICATION -> "toIndication()"
       else -> "toCompose()"
     }
