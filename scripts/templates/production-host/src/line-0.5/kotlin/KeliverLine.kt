@@ -35,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -98,6 +100,80 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+
+/**
+ * The schemes a screen's link opens (`LocalUriHandler.current.openUri`, or a tapped link). The one list to edit: add your app's own
+ * scheme here (or, on Android, teach ExternalLinkPolicy to open it). [KELIVER_REFUSED_SCHEMES] never open, listed here or not.
+ */
+internal val KELIVER_LINK_SCHEMES: Set<String> = setOf("https", "http", "tel", "mailto", "sms")
+
+/** Never opened: they run code or read the app's own files. */
+private val KELIVER_REFUSED_SCHEMES = setOf("javascript", "file", "content", "data")
+
+private val SCHEME = Regex("[a-z][a-z0-9+.-]*")
+
+/** Where a screen's link goes: opened, asked of the platform's ExternalLinkPolicy (Android; iOS has none), or refused. */
+internal enum class KeliverLink { Open, AppPolicy, Refuse }
+
+/** [url]'s scheme in lower case, or null when what stands before its first colon is not a scheme (then it may hold anything). */
+internal fun keliverScheme(url: String): String? =
+  url.trim().substringBefore(':', missingDelimiterValue = "").lowercase().takeIf { SCHEME.matches(it) }
+
+internal fun keliverLink(url: String): KeliverLink {
+  val scheme = keliverScheme(url)
+  return when {
+    scheme == null || scheme in KELIVER_REFUSED_SCHEMES -> KeliverLink.Refuse
+    scheme in KELIVER_LINK_SCHEMES -> KeliverLink.Open
+    // `intent:` and an app's own schemes: only through ExternalLinkPolicy, which refuses what it does not know.
+    else -> KeliverLink.AppPolicy
+  }
+}
+
+/** Whether a link that [handlers] (the packages that would open it) resolve to would open this app itself. */
+internal fun keliverOpensThisApp(handlers: List<String?>, thisPackage: String): Boolean = thisPackage in handlers
+
+/** Android: how a link of a listed scheme is opened: as a VIEW link, in the browser, or not at all. */
+internal enum class KeliverLinkView { Resolve, Browser, Refuse }
+
+/** A link that would open this app: an `https` or `http` one goes to the browser instead, any other is refused. */
+internal fun keliverLinkView(scheme: String, handlers: List<String?>, thisPackage: String): KeliverLinkView = when {
+  !keliverOpensThisApp(handlers, thisPackage) -> KeliverLinkView.Resolve
+  scheme == "https" || scheme == "http" -> KeliverLinkView.Browser
+  else -> KeliverLinkView.Refuse
+}
+
+/**
+ * The `LocalUriHandler` around the guest: a link that is not opened throws `IllegalArgumentException` (the screen's command is
+ * acknowledged as failed, and Compose's own link taps ignore it). This takes the place of ExternalLinkPolicy's "nothing else opens
+ * links": a screen's links come through here. The message names the scheme only, never the link.
+ *
+ * [app] is the app's own `LocalUriHandler` around the Keliver content, or null when it has none (the platform's). It is asked
+ * first and may only narrow: it sees the links of KELIVER_LINK_SCHEMES and no others (a refused scheme never reaches it), and
+ * opens or refuses each one itself; with it, `intent:` and unlisted schemes are refused, as ExternalLinkPolicy would open them
+ * past it.
+ */
+internal class KeliverUriHandler(
+  private val app: UriHandler? = null,
+  private val open: (url: String, route: KeliverLink) -> Boolean,
+) : UriHandler {
+  override fun openUri(uri: String) {
+    val scheme = keliverScheme(uri)
+    val route = keliverLink(uri)
+    // The scheme in lower case: a platform's URL parser and a manifest's filter compare it as written.
+    val url = if (scheme == null) uri else scheme + uri.trim().substring(scheme.length)
+    val opened = when {
+      route == KeliverLink.Refuse -> false
+      app == null -> open(url, route)
+      route == KeliverLink.Open -> true.also { app.openUri(url) }
+      else -> false
+    }
+    if (!opened) {
+      val reason = "keliver: link not opened: ${scheme?.let { "its $it: scheme is refused, or nothing opens it" } ?: "it has no scheme"}"
+      println(reason)
+      throw IllegalArgumentException(reason)
+    }
+  }
+}
 
 /** Whether this host owns the process's Coil singleton: true for the standalone host, false for an `--embed` host. */
 private val OWNS_COIL_SINGLETON: Boolean = @@OWNS_COIL_SINGLETON@@
@@ -190,11 +266,13 @@ internal fun <A : AppService> KeliverTreehouseContent(
   // Surface lies beneath the front app's. The cached-frame hand-off inside is as it was.
   KeliverTheme {
     CompositionLocalProvider(LocalGuestStateOwner provides stateOwner, LocalGuestStateKey provides stateKey) {
-      if (frames == null) {
-        LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
-      } else {
-        CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
-          LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+      KeliverLinks {
+        if (frames == null) {
+          LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
+        } else {
+          CachedFirstFrame(frames, widgetSystem, modifier, route) { gate, observer, tap ->
+            LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, gate, observer, tap)
+          }
         }
       }
     }
@@ -208,6 +286,19 @@ internal fun <A : AppService> KeliverTreehouseContent(
  */
 @Composable
 internal fun screenStateKey(): String = currentCompositeKeyHashCode.toString(36)
+
+/**
+ * The guest's links (design §45.8) around [content], the live content and a cached frame alike: KELIVER_LINK_SCHEMES open,
+ * everything else is refused. A `LocalUriHandler` the app set around this is asked first; the platform's own is not one.
+ * Keliver puts this handler back in every window.
+ */
+@Composable
+private fun KeliverLinks(content: @Composable () -> Unit) {
+  val openLink = rememberPlatformLinkOpener()
+  val ambient = LocalUriHandler.current
+  val links = remember(openLink, ambient) { KeliverUriHandler(ambient.takeUnless(::isPlatformUriHandler), openLink) }
+  CompositionLocalProvider(LocalUriHandler provides links, content = content)
+}
 
 /**
  * NF5 B3b (docs/nf5-b2/DESIGN.md 3.4): what this host tells the guest, with the touch that `TreehouseContent` observes. Front and
@@ -878,14 +969,16 @@ internal fun LoadingFrameOf(
     frame = {
       SideEffect { wiring.frameShown() }
       FrameLoadingAnnouncement(wiring)
-      CachedFrameContent(
-        frame = stored,
-        widgetSystem = widgetSystem,
-        hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
-        guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
-        modifier = Modifier.drawnWhileAllowed(wiring, epoch),
-        handOff = state,
-      )
+      KeliverLinks {
+        CachedFrameContent(
+          frame = stored,
+          widgetSystem = widgetSystem,
+          hostProtocolFactory = LINE_HOST_PROTOCOL_FACTORY,
+          guestVersion = RedwoodVersion(LINE_WIDGET_VERSION),
+          modifier = Modifier.drawnWhileAllowed(wiring, epoch),
+          handOff = state,
+        )
+      }
     },
     live = { fallback() },
     modifier = Modifier.fillMaxSize(),
