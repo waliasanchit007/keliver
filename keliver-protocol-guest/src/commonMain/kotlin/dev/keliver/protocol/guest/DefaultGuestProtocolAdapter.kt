@@ -162,7 +162,7 @@ public class DefaultGuestProtocolAdapter(
   ) {
     val childId = child.id.value
     if (child.removeIndex != INVALID_INDEX) {
-      check(hostSupportsRemoveDetach) { "Host v$hostVersion does not support widget re-attach" }
+      // Movable content. Every Keliver host takes a detach (KNOWN_BUGS U14): there is no host version to check.
       check(childId in widgets) { "Attempted to re-attach unknown widget with ID $childId" }
       removed.remove(childId)
 

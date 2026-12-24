@@ -210,7 +210,7 @@ internal class FastGuestProtocolAdapter(
     val childId = child.id.value
     val knownId = widgets.has(childId)
     if (child.removeIndex != INVALID_INDEX) {
-      check(hostSupportsRemoveDetach) { "Host v$hostVersion does not support widget re-attach" }
+      // Movable content. Every Keliver host takes a detach (KNOWN_BUGS U14): there is no host version to check.
       check(knownId) { "Attempted to re-attach unknown widget with ID $childId" }
       removed.delete(childId)
 

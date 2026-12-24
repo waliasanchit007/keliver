@@ -51,7 +51,6 @@ import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.ui.basic.compose.Text
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.fail
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -296,18 +295,7 @@ class ProtocolTest {
     )
   }
 
-  // QUARANTINED (task #45 / docs/KNOWN_BUGS.md U14). movableContentOf moved
-  // between two different parents in ONE recomposition should reuse the node
-  // (Remove(detach=true) + re-Add the same id); on the pinned toolchain
-  // (Kotlin 2.2.0 compose-compiler + JetBrains Compose runtime 1.8.2) it
-  // recreates instead (every Remove is detach=false, no re-Add) — VERIFIED
-  // 2026-06-07 via jvmTest. NOT a keliver defect: the identical tests are
-  // enabled+passing on upstream cashapp/redwood trunk, and an Applier cannot
-  // turn a runtime Create into a reuse. CMP 1.8.2 == androidx 1.8.2; the reuse
-  // fixes are in compose-runtime 1.9.x/1.10.x, so the fix is a compose-toolchain
-  // bump deferred (it cascades into a Kotlin bump the 0.1.x line pins away from).
-  // Re-test recipe + full rationale in KNOWN_BUGS.md U14.
-  @Ignore
+  // docs/KNOWN_BUGS.md U14: this and multipleMovableContentButOnlyOneReused were ignored until 0.5.0.
   @Test fun movableContentSameRecomposition() = runTest {
     val (composition) = testProtocolComposition()
 
@@ -361,8 +349,6 @@ class ProtocolTest {
     )
   }
 
-  // QUARANTINED (task #45 / docs/KNOWN_BUGS.md U14): see movableContentSameRecomposition.
-  @Ignore
   @Test fun multipleMovableContentButOnlyOneReused() = runTest {
     val (composition) = testProtocolComposition()
 

@@ -111,6 +111,18 @@ class FastGuestProtocolAdapterTest {
     }
   }
 
+  /** U14: a widget removed and added again in one batch (`movableContentOf`) keeps its id, its first removal marked as a detach. */
+  @Test fun consistentWithDefaultGuestProtocolAdapterForAMovedWidget() {
+    assertChangesEqual { root, widgetSystem ->
+      val row = widgetSystem.TestSchema.TestRow()
+      root.insert(0, row)
+      val button = widgetSystem.TestSchema.Button()
+      root.insert(1, button)
+      root.remove(1, 1)
+      row.children.insert(0, button)
+    }
+  }
+
   @Test fun consistentWithDefaultGuestProtocolAdapterForModifiers() {
     assertChangesEqual { root, widgetSystem ->
       with(object : TestScope {}) {
