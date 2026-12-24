@@ -343,6 +343,26 @@ class ListScrollPositionsTest {
     println("MESSAGES index reader: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
   }
 
+  @Test fun aHideOnScrollBarAndACanScrollBackwardShadowPayOnlyWhenTheyFlip() = runComposeUiTest {
+    val hide = GuestLazyListState()
+    var hidden = false
+    val run = host(hide) { hidden = it.lastScrolledForward }
+    val before = run.reports()
+    scroll(run, frames = 60, delta = 7f)
+    val during = run.reports() - before
+    assertTrue(during <= 3, "$during reports in 60 frames")
+    assertTrue(hidden)
+    println("MESSAGES hide-on-scroll: $during field reports and ${run.viewportReports()} viewport reports in 60 frames")
+    val top = GuestLazyListState()
+    var shadow = false
+    val second = host(top) { shadow = it.canScrollBackward }
+    val from = second.reports()
+    scroll(second, frames = 60, delta = 7f)
+    assertTrue(second.reports() - from <= 3, "${second.reports() - from} reports in 60 frames")
+    assertTrue(shadow)
+    println("MESSAGES canScrollBackward shadow: ${second.reports() - from} field reports in 60 frames")
+  }
+
   @Test fun scrollByOnAListThatNothingShowsYetWaits() = runComposeUiTest {
     val guest = GuestLazyListState()
     lateinit var scope: CoroutineScope
