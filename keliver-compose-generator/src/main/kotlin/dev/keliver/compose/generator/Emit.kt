@@ -532,7 +532,13 @@ class Emitter(
     val untyped = untypedInBase(c)
     // Design §46: a widget's `interactionSource` is nullable in the guest (the host makes its own when none is passed).
     val passedOn = c.kind == ParamKind.CONST && p.type.fq == TypeMap.INTERACTION_SOURCE && currentDecl?.kind == DeclKind.WIDGET
-    val type = if (untyped) "Any?" else if (passedOn) guestType(p.type).removeSuffix("?") + "?" else guestType(p.type)
+    val type = if (untyped) {
+      "Any?"
+    } else if (passedOn) {
+      guestType(p.type).removeSuffix("?") + "?"
+    } else {
+      guestType(p.type)
+    }
     val default = when {
       !p.hasDefault -> null
       passedOn -> "null"

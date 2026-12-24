@@ -27,8 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import dev.keliver.compose.core.modifier.ExtraInteraction
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.modifier.ExtraInteraction
 
 /*
  * The host's half of a guest `interactionSource` (design §46, `ExtraInteraction`): the widget or click gets a real Compose
