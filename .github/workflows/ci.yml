@@ -82,6 +82,8 @@ jobs:
           fetch-depth: 0
       - run: bash scripts/docs-check-selftest.sh
       - run: bash scripts/docs-check.sh --base "${{ github.event.pull_request.base.sha }}"
+      # No build file, script or workflow names a Gradle module that settings.gradle lacks.
+      - run: bash scripts/keliver-module-names-check-selftest.sh
 
   # Everything that does not need a Mac (CI R1, 2026-12-15): publishing, the freshness guards, the
   # API checks, the JVM, Android, JS and wasm tests, the test-app fixture and the shell self-tests.
@@ -298,8 +300,6 @@ jobs:
           :keliver-compose-core-composeui:jvmTest \
           :keliver-compose-coil-composeui:jvmTest \
           :keliver-compose-root-composeui:jvmTest \
-          :keliver-compose-gatea-compose:jvmTest \
-          :keliver-compose-gatea-composeui:jvmTest \
           :keliver-compose-calls-composeui:jvmTest \
           :keliver-compose-calls-composeui:jsTest \
           :keliver-compose-calls-composeui:wasmJsTest \

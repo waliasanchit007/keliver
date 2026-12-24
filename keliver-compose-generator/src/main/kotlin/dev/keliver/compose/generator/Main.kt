@@ -72,10 +72,12 @@ fun loadConfig(file: File): Config {
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     objectSupertypes = strings("objectSupertypes"),
     dropParams = strings("dropParams"),
+    hostConstants = o["hostConstants"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     themeTokenDefaults = strings("themeTokenDefaults"),
     defaultOverrides = strings("defaultOverrides"),
     unspecifiedDefaults = strings("unspecifiedDefaults"),
     enumDefaultFactories = strings("enumDefaultFactories"),
+    enumDefaultCommands = strings("enumDefaultCommands"),
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
@@ -83,6 +85,7 @@ fun loadConfig(file: File): Config {
     ownScopes = strings("ownScopes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
     windowInsets = o["windowInsets"]?.jsonPrimitive?.boolean ?: false,
+    interactionSources = o["interactionSources"]?.jsonPrimitive?.boolean ?: false,
     perFrameFields = strings("perFrameFields"),
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
@@ -338,6 +341,9 @@ fun generate(
   TypeMap.windowInsetsEnabled = config.windowInsets
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
+  TypeMap.hostConstants.clear()
+  TypeMap.hostConstants += config.hostConstants
+  TypeMap.reportsInteraction = "Interaction" in config.extraModifiers || config.interactionSources
   TypeMap.reconciled.clear()
   TypeMap.reconciled += config.reconcileStringValue
   TypeMap.handWrittenRemote.clear()
@@ -494,10 +500,6 @@ fun generate(
       }
     }.toSet()
     e.siblingNames = siblingNames
-  } else if (valuesRoots.isNotEmpty()) {
-    // MS4-49b: a group with no stubs and no values of its own (`gatea`) still links the values module, so a type that module
-    // declares (`Brush`) is not given a placeholder beside it: two klibs of one wasm link declared `Brush$stableprop`.
-    e.declaredElsewhere = scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))
   }
   if (baseGuestRoots != null) {
     require(config.base != null) { "${config.group}: --base-guest is for a group with a base" }
@@ -587,13 +589,7 @@ fun runGroup(args: List<String>): List<String> {
     factoryOwner,
     guestRoots = listOf(File(arg("--out-guest"))),
     siblingGuestRoots = if ("--sibling-guest" in args) siblingRoots(arg("--sibling-guest")) else emptyList(),
-    valuesRoots = if ("--out-values" in args) {
-      listOf(File(arg("--out-values")))
-    } else if ("--values-guest" in args) {
-      listOf(File(arg("--values-guest")))
-    } else {
-      emptyList()
-    },
+    valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
     callsRoots = if ("--calls-guest" in args) listOf(File(arg("--calls-guest"))) else emptyList(),
     // A based group reads its base's guest (design §29): the build passes it for every such group.
     baseGuestRoots = if (config.base == null) {

@@ -1,0 +1,31 @@
+reference/inventory/app-0.5/src/jsMain/kotlin/screens/inventory.kt: 19 widgets, 0 RawCode
+  7 one-token edits
+reference/inventory/app-0.5/src/jsMain/kotlin/screens/item.kt: 17 widgets, 0 RawCode
+  9 one-token edits
+reference/inventory/app/src/jsMain/kotlin/screens/inventory.kt: 10 widgets, 0 RawCode
+  7 one-token edits
+reference/inventory/app/src/jsMain/kotlin/screens/item.kt: 13 widgets, 0 RawCode
+  9 one-token edits
+sample/guest/src/jsMain/kotlin/dev/keliver/sample/guest/WorkoutsInline.kt: 5 widgets, 8 RawCode
+  RawCode `val scope = rememberCoroutineScope()`: `val scope = rememberCoroutineScope()` is not a widget call or grammar construct
+  RawCode `var query by remember { mutableStateOf("") }`: `var query by remember { mutableStateOf("") }` is not a widget call or grammar construct
+  RawCode `var rows by remember { mutableStateOf<List<Workout`: `var rows by remember { mutableStateOf<List<WorkoutRow>?>(null) }` is not a widget call or grammar construct
+  RawCode `var error by remember { mutableStateOf<String?>(nu`: `var error by remember { mutableStateOf<String?>(null) }` is not a widget call or grammar construct
+  RawCode `var reload by remember { mutableStateOf(0) }`: `var reload by remember { mutableStateOf(0) }` is not a widget call or grammar construct
+  RawCode `LaunchedEffect(query, reload) {`: `LaunchedEffect(…)` is not a widget or project component
+  RawCode `TextField(value = query, placeholder = "Search wor`: `TextField(…)` argument `value = query` is outside the portal grammar
+  RawCode `when {`: `when { error != null -> Text(text = "Error: $error") rows == null -> Text(tex…` is not a widget call or grammar construct
+  refused: Text fontSize: the edited file would not read back as the document: Column › Column › Text: its properties would read differently
+  refused: Spacer height: the edited file would not read back as the document: Column › Column › Spacer: its properties would read differently
+  refused: Spacer height: the edited file would not read back as the document: Column › Column › Spacer: its properties would read differently
+  1 one-token edits
+sample/guest/src/jsMain/kotlin/dev/keliver/sample/guest/WorkoutsPresenter.kt: 1 widgets, 8 RawCode
+  RawCode `var query by remember { mutableStateOf("") }`: `var query by remember { mutableStateOf("") }` is not a widget call or grammar construct
+  RawCode `var loading by remember { mutableStateOf(true) }`: `var loading by remember { mutableStateOf(true) }` is not a widget call or grammar construct
+  RawCode `var error by remember { mutableStateOf<String?>(nu`: `var error by remember { mutableStateOf<String?>(null) }` is not a widget call or grammar construct
+  RawCode `var rows by remember { mutableStateOf<List<Workout`: `var rows by remember { mutableStateOf<List<WorkoutRow>>(emptyList()) }` is not a widget call or grammar construct
+  RawCode `var reload by remember { mutableStateOf(0) }`: `var reload by remember { mutableStateOf(0) }` is not a widget call or grammar construct
+  RawCode `LaunchedEffect(Unit) {`: `LaunchedEffect(…)` is not a widget or project component
+  RawCode `LaunchedEffect(query, reload) {`: `LaunchedEffect(…)` is not a widget or project component
+  RawCode `return WorkoutsModel(query = query, loading = load`: `return WorkoutsModel(query = query, loading = loading, error = error, rows = …` is not a widget call or grammar construct
+  0 one-token edits

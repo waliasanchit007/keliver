@@ -232,7 +232,18 @@ class CallRecordEmitter(
   }
 
   /** A parameter's type: the vararg's element type for a `vararg`. */
-  private val KmValueParameter.valueType: KmType get() = varargElementType ?: type
+  private val KmValueParameter.valueType: KmType
+    get() = varargElementType ?: if (isIntervals) KmType().also { it.classifier = KmClassifier.Class("kotlin/Float") } else type
+
+  /**
+   * Design §46 (the dash): `PathEffect.dashPathEffect(intervals: FloatArray, phase)` crosses as a JSON array of floats, as a `vararg Float`
+   * does (the guest records `dashPathEffect(*intervals, phase = …)`). Only a `FloatArray` named `intervals` is taken: the other `FloatArray`
+   * parameters of Compose's API are outputs or matrices, which stay out.
+   */
+  private val KmValueParameter.isIntervals: Boolean get() = varargElementType == null && name == "intervals" && fqOf(type) == "kotlin.FloatArray"
+
+  /** A parameter that crosses as a JSON array: a `vararg`, or [isIntervals]. */
+  private val KmValueParameter.isArrayParam: Boolean get() = varargElementType != null || isIntervals
 
   // ---------------------------------------------------------------- names
 
@@ -424,7 +435,7 @@ class CallRecordEmitter(
       Kind.PACKAGE_FN, Kind.PACKAGE_PROP -> null
       else -> c.ownerFq!!.removePrefix(c.pkg + ".")
     }
-    val found = src.defaultsOf(c.pkg, owner, c.name, c.params.map { it.name }, c.params.map { it.valueType.toRef() })
+    val found = src.defaultsOf(c.pkg, owner, c.name, c.params.map { it.name }, c.params.map { (if (it.isIntervals) it.type else it.valueType).toRef() })
     // A data class's synthesized `copy` has no source: its defaults are "keep the receiver's value".
     if (found == null && c.params.filter { it.declaresDefaultValue }.all { copyRead(c, it) != null }) return true
     val (d, imp) = found ?: return false.also { reject("default expressions not found in the sources", c.key) }
@@ -456,7 +467,7 @@ class CallRecordEmitter(
   private fun guestSig(c: Cand): String =
     (if (c.kind == Kind.CTOR || c.kind == Kind.PACKAGE_FN || c.kind == Kind.PACKAGE_PROP) "${if (c.kind == Kind.CTOR) packageOf(c.returns) else c.pkg}." else "${c.typeFq}.") +
       (if (c.kind == Kind.CTOR) simpleOf(c.returns) else c.name) +
-      c.params.filter { supported(it.valueType) }.joinToString(",", "(", ")") { (if (it.varargElementType != null) "vararg " else "") + guestType(it.valueType, forceNullable = it.declaresDefaultValue) }
+      c.params.filter { supported(it.valueType) }.joinToString(",", "(", ")") { (if (it.isArrayParam) "vararg " else "") + guestType(it.valueType, forceNullable = it.declaresDefaultValue) }
 
   /**
    * Whether the candidate can cross given the types mirrored so far: every parameter without a
@@ -606,7 +617,7 @@ class CallRecordEmitter(
       carried += p
       val sentinel = sentinelOf(c, p)
       if (nullableWithDefault(c, p) && sentinel == null) unreachableNull += "${c.key} · ${p.name}: ${typeText(p.type)}"
-      if (p.varargElementType != null) {
+      if (p.isArrayParam) {
         decl += "vararg ${p.name}: ${guestType(t)}"
         body += "put(\"${p.name}\", kotlinx.serialization.json.JsonArray(${p.name}.map { ${enc(t, "it")} }))"
       } else if (sentinel != null) {
@@ -929,7 +940,8 @@ class CallRecordEmitter(
               returns = c.returns,
               accepts = (listOf(c.returns) + index.allSupertypes(c.returns).filter { it in types }).distinct(),
               params = c.params.filter { supported(it.valueType) }.map { p ->
-                EditorValueParameter(p.name, typeText(p.valueType), editorType(p.valueType), p.declaresDefaultValue, p.varargElementType != null)
+                // Design §46: the dash's `intervals` crosses as a `vararg Float` but is written `FloatArray`, which is what the documents say.
+                EditorValueParameter(p.name, typeText(if (p.isIntervals) p.type else p.valueType), editorType(p.valueType), p.declaresDefaultValue, p.varargElementType != null)
               },
             )
           },
@@ -999,7 +1011,7 @@ class CallRecordEmitter(
         val g = guestParams(c)
         val fn = if (c.kind == Kind.CTOR) simpleOf(c.returns) else c.name
         val target = if (c.kind == Kind.CTOR) "${guestPkg(packageOf(c.returns))}.$fn" else "${guestPkg(c.pkg)}.$fn"
-        val args = g.carried.joinToString(", ") { p -> if (p.varargElementType != null) "${p.name} = *${p.name}" else "${p.name} = ${p.name}" }
+        val args = g.carried.joinToString(", ") { p -> if (p.isArrayParam) "${p.name} = *${p.name}" else "${p.name} = ${p.name}" }
         out.appendLine("/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */")
         out.appendLine("public fun $fn(")
         g.decl.forEach { out.appendLine("  $it,") }
@@ -1132,7 +1144,7 @@ class CallRecordEmitter(
     val pkg = packageOf(c.typeFq ?: c.returns).let { if (c.typeFq == null) c.pkg else it }
     fun arg(p: KmValueParameter, present: Set<String>): String {
       val t = p.valueType
-      if (p.varargElementType != null) {
+      if (p.isArrayParam) {
         val elem = fqOf(t)
         val arr = when (elem) {
           "kotlin.Int" -> "toIntArray()"
@@ -1142,7 +1154,7 @@ class CallRecordEmitter(
           "kotlin.Boolean" -> "toBooleanArray()"
           else -> "toTypedArray()"
         }
-        return "${p.name} = *a.getValue(\"${p.name}\").jsonArray.map { ${dec(t, "it")} }.$arr"
+        return "${p.name} = ${if (p.isIntervals) "" else "*"}a.getValue(\"${p.name}\").jsonArray.map { ${dec(t, "it")} }.$arr"
       }
       val decoded = dec(t, "it")
 

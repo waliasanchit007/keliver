@@ -364,6 +364,8 @@ class FrameRuleEmitterTest {
         "ExtraRevealsPrepared", "ExtraEntryKind",
         // NF5 B4d: the shell's own back button's marker likewise (it matters only while a live reveal's shell is inert).
         "ExtraRevealBack",
+        // The platform locals' commands (keyboard, links, clipboard, haptics) are live requests to the host: never replayed from a cached frame.
+        "ExtraPlatformCommands",
       ),
       "coil" to emptySet(),
       "material3-pickers" to emptySet(),

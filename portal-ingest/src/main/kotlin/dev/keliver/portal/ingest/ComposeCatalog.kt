@@ -28,7 +28,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * ED0 spike (docs/ED0_SPIKE.md): the generated catalog the recogniser reads Compose-shaped code
  * against — the editor metadata `keliver-compose-generator` writes for a group
- * (`keliver-compose-gatea-schema/gatea.editor.json`): each widget overload and modifier with its
+ * (`keliver-compose-core-schema/core.editor.json`): each widget overload and modifier with its
  * guest name, lock tag and every parameter in Compose's order.
  *
  * The generated product root's groups are loaded by [ComposeIngest] by default. Calls are still
@@ -70,7 +70,7 @@ class ComposeCatalog(
     /** A scoped modifier's scope (`dev.keliver.compose.foundation.layout.RowScope`), else null. */
     val scope: String?,
     val params: List<Param>,
-    /** The group that generated it (`core`, `coil`, `gatea`); empty when the text names none. */
+    /** The group that generated it (`core`, `coil`, …); empty when the text names none. */
     val group: String = "",
     /** The declaration's KDoc, first sentence (MS4-10), or null. */
     val doc: String? = null,
@@ -175,7 +175,7 @@ class ComposeCatalog(
       }
       refuse("widget", widgets) { it.guest }
       refuse("modifier", modifiers) { it.key }
-      // A group with a base lists no factories of its own; the prototype lists core's again (the lock's tags are shared).
+      // A group with a base lists no factories of its own, but a catalog may list one factory twice (the lock's tags are shared).
       // The same tag with a different factory is a collision, refused as widgets and modifiers are; identical entries merge.
       fun Factory.identity() = "$owner.$name->$returns(" + params.joinToString(",") { "${it.name}:${it.tag}:${it.type}:${it.nullable}:${it.optional}" } + ")"
       factories.groupBy { it.tag }.forEach { (tag, fs) ->
@@ -246,9 +246,6 @@ class ComposeCatalog(
         matches.single()
       }.toSet()
     }
-
-    /** The spike group whose widgets repeat the product groups' under other tags. */
-    const val PROTOTYPE_GROUP = "gatea"
 
     /**
      * MS4-53 slice 2 (owner decision 7; D4 of 2026-12-12): an app's group set when its

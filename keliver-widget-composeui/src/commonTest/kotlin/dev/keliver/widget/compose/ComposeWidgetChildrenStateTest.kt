@@ -19,10 +19,12 @@ import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.widget.Widget
 import kotlin.test.Test
@@ -51,7 +53,7 @@ class ComposeWidgetChildrenStateTest {
 
     val composition = Composition(NoNodesApplier(), recomposer)
     try {
-      composition.setContent { children.Render() }
+      composition.setContent { CompositionLocalProvider(LocalUriHandler provides NoLinks) { children.Render() } }
       assertEquals(listOf("home"), seen)
 
       // The guest navigates: the widget at index 0 is replaced by a different one.
