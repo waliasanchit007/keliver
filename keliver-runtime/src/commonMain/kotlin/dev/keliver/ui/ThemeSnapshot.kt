@@ -79,6 +79,19 @@ public class ThemeSnapshot(
         "colorScheme.surfaceContainerLow" to 0xFFF7F2FA,
         "colorScheme.surfaceContainerLowest" to 0xFFFFFFFF,
         "colorScheme.surfaceDim" to 0xFFDED8E1,
+        // The fixed roles, the same in a light and a dark scheme. A host sends one only when its theme's differs.
+        "colorScheme.primaryFixed" to 0xFFEADDFF,
+        "colorScheme.primaryFixedDim" to 0xFFD0BCFF,
+        "colorScheme.onPrimaryFixed" to 0xFF21005D,
+        "colorScheme.onPrimaryFixedVariant" to 0xFF4F378B,
+        "colorScheme.secondaryFixed" to 0xFFE8DEF8,
+        "colorScheme.secondaryFixedDim" to 0xFFCCC2DC,
+        "colorScheme.onSecondaryFixed" to 0xFF1D192B,
+        "colorScheme.onSecondaryFixedVariant" to 0xFF4A4458,
+        "colorScheme.tertiaryFixed" to 0xFFFFD8E4,
+        "colorScheme.tertiaryFixedDim" to 0xFFEFB8C8,
+        "colorScheme.onTertiaryFixed" to 0xFF31111D,
+        "colorScheme.onTertiaryFixedVariant" to 0xFF633B48,
         "LocalContentColor" to 0xFF1D1B20,
       )
   }

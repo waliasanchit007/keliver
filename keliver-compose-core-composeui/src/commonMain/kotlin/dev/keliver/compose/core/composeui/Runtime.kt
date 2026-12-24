@@ -535,6 +535,13 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
   @Composable
   internal fun RenderSnapshot(widgets: List<Widget<@Composable (Modifier) -> Unit>>, scope: Any?) = RenderScoped(scope, widgets)
 
+  /**
+   * A [TransparentWidget]'s children, rendered as if they were the slot's own ([scope] is the slot's): the scope chain already has a
+   * node for [scope], so none is added (a guest counts one).
+   */
+  @Composable
+  internal fun RenderThrough(scope: Any?, window: Boolean) = RenderChildren(scope, _widgets, window)
+
   @OptIn(KeliverWidgetDecoratorApi::class)
   @Composable
   private fun RenderChildren(scope: Any?, widgets: List<Widget<@Composable (Modifier) -> Unit>> = _widgets, window: Boolean = false) {
@@ -547,18 +554,23 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
     for (index in widgets.indices) {
       val widget = widgets[index]
       key(widget) {
-        val decoration = decorator?.decorate(widget.modifier) ?: Modifier
-        // A window's child observes the host's input, last in the chain: where the child is, not where it was put.
-        val placed = decoration.applyScoped(widget.modifier, scope).observeHostInput(hostInput, widget)
-        // Last in the chain, so that a move by the widget's own modifiers (an offset, a changed padding) is seen too.
-        val scoped = if (shiftProbe != null) placed.then(shiftProbe.track(widget)) else placed
-        if (widget is ScopeReceiving) {
-          // §31: an extension widget is called on the parent's real scope.
-          widget.RenderIn(scope, scoped)
-        } else if (widget is GeneratedWidget) {
-          widget.value(scoped)
+        if (widget is TransparentWidget) {
+          // §47: a theme scope. Its children stand where it stands: this slot's scope, and this window's input observer, are theirs.
+          widget.RenderThrough(scope, window)
         } else {
-          widget.value(keliverVisualModifierApplier(scoped, widget.modifier))
+          val decoration = decorator?.decorate(widget.modifier) ?: Modifier
+          // A window's child observes the host's input, last in the chain: where the child is, not where it was put.
+          val placed = decoration.applyScoped(widget.modifier, scope).observeHostInput(hostInput, widget)
+          // Last in the chain, so that a move by the widget's own modifiers (an offset, a changed padding) is seen too.
+          val scoped = if (shiftProbe != null) placed.then(shiftProbe.track(widget)) else placed
+          if (widget is ScopeReceiving) {
+            // §31: an extension widget is called on the parent's real scope.
+            widget.RenderIn(scope, scoped)
+          } else if (widget is GeneratedWidget) {
+            widget.value(scoped)
+          } else {
+            widget.value(keliverVisualModifierApplier(scoped, widget.modifier))
+          }
         }
       }
     }

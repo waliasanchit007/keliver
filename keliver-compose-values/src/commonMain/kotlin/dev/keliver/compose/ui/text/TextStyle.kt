@@ -190,71 +190,95 @@ public class TextStyle private constructor(
   public var wireProblems: List<String> = emptyList()
     internal set
 
-  public val color: Color get() = spanStyle.color
-  public val brush: Brush? get() = spanStyle.brush
+  // Design §47: `LocalTextStyle.current` inside a guest text-style scope. The host has the style (the wire carries the reference and the
+  // stored fields only); a READ of a field this style does not set answers from what the scope provided, then from what it provided over.
+  private var scopeStyle: TextStyle? = null
+  private var scopeOuter: TextStyle? = null
+
+  /** [stored] if the guest set it, else what the enclosing text-style scopes provided, else [unset]. */
+  private inline fun <T> read(stored: T, unset: T, get: (TextStyle) -> T): T {
+    if (stored != unset) return stored
+    val provided = scopeStyle ?: return unset
+    val value = get(provided)
+    if (value != unset) return value
+    return scopeOuter?.let { get(it) } ?: unset
+  }
+
+  public val color: Color get() = read(spanStyle.color, Color.Unspecified) { it.color }
+  public val brush: Brush? get() = read(spanStyle.brush, null) { it.brush }
   public val alpha: Float get() = spanStyle.alpha
 
   // MS4-14d (design §44.1, KNOWN_BUGS U65): these four are what the host's theme sends in its snapshot. The getter answers the
   // guest's own field, else (for a style that is a theme reference) the host's value; the stored field in [spanStyle] and
   // [paragraphStyle] stays unset, and `copy`, `merge`, `equals` and the codec use the stored one, so a read is never an override.
-  public val fontSize: TextUnit get() = spanStyle.fontSize.takeIf { it != TextUnit.Unspecified } ?: themed()?.fontSize?.sp ?: TextUnit.Unspecified
-  public val fontWeight: FontWeight? get() = spanStyle.fontWeight ?: themed()?.fontWeight?.let(::FontWeight)
-  public val fontStyle: FontStyle? get() = spanStyle.fontStyle
-  public val fontSynthesis: FontSynthesis? get() = spanStyle.fontSynthesis
-  public val fontFamily: FontFamily? get() = spanStyle.fontFamily
-  public val fontFeatureSettings: String? get() = spanStyle.fontFeatureSettings
+  public val fontSize: TextUnit get() =
+    read(spanStyle.fontSize, TextUnit.Unspecified) { it.fontSize }.takeIf { it != TextUnit.Unspecified } ?: themed()?.fontSize?.sp ?: TextUnit.Unspecified
+  public val fontWeight: FontWeight? get() = read(spanStyle.fontWeight, null) { it.fontWeight } ?: themed()?.fontWeight?.let(::FontWeight)
+  public val fontStyle: FontStyle? get() = read(spanStyle.fontStyle, null) { it.fontStyle }
+  public val fontSynthesis: FontSynthesis? get() = read(spanStyle.fontSynthesis, null) { it.fontSynthesis }
+  public val fontFamily: FontFamily? get() = read(spanStyle.fontFamily, null) { it.fontFamily }
+  public val fontFeatureSettings: String? get() = read(spanStyle.fontFeatureSettings, null) { it.fontFeatureSettings }
   public val letterSpacing: TextUnit get() =
-    spanStyle.letterSpacing.takeIf { it != TextUnit.Unspecified } ?: themed()?.letterSpacing?.sp ?: TextUnit.Unspecified
-  public val baselineShift: BaselineShift? get() = spanStyle.baselineShift
-  public val textGeometricTransform: TextGeometricTransform? get() = spanStyle.textGeometricTransform
-  public val localeList: LocaleList? get() = spanStyle.localeList
-  public val background: Color get() = spanStyle.background
-  public val textDecoration: TextDecoration? get() = spanStyle.textDecoration
-  public val shadow: Shadow? get() = spanStyle.shadow
-  public val drawStyle: DrawStyle? get() = spanStyle.drawStyle
-  public val textAlign: TextAlign get() = paragraphStyle.textAlign
-  public val textDirection: TextDirection get() = paragraphStyle.textDirection
+    read(spanStyle.letterSpacing, TextUnit.Unspecified) { it.letterSpacing }.takeIf { it != TextUnit.Unspecified }
+      ?: themed()?.letterSpacing?.sp ?: TextUnit.Unspecified
+  public val baselineShift: BaselineShift? get() = read(spanStyle.baselineShift, null) { it.baselineShift }
+  public val textGeometricTransform: TextGeometricTransform? get() = read(spanStyle.textGeometricTransform, null) { it.textGeometricTransform }
+  public val localeList: LocaleList? get() = read(spanStyle.localeList, null) { it.localeList }
+  public val background: Color get() = read(spanStyle.background, Color.Unspecified) { it.background }
+  public val textDecoration: TextDecoration? get() = read(spanStyle.textDecoration, null) { it.textDecoration }
+  public val shadow: Shadow? get() = read(spanStyle.shadow, null) { it.shadow }
+  public val drawStyle: DrawStyle? get() = read(spanStyle.drawStyle, null) { it.drawStyle }
+  public val textAlign: TextAlign get() = read(paragraphStyle.textAlign, TextAlign.Unspecified) { it.textAlign }
+  public val textDirection: TextDirection get() = read(paragraphStyle.textDirection, TextDirection.Unspecified) { it.textDirection }
   public val lineHeight: TextUnit get() =
-    paragraphStyle.lineHeight.takeIf { it != TextUnit.Unspecified } ?: themed()?.lineHeight?.sp ?: TextUnit.Unspecified
-  public val textIndent: TextIndent? get() = paragraphStyle.textIndent
-  public val platformStyle: PlatformTextStyle? get() =
+    read(paragraphStyle.lineHeight, TextUnit.Unspecified) { it.lineHeight }.takeIf { it != TextUnit.Unspecified }
+      ?: themed()?.lineHeight?.sp ?: TextUnit.Unspecified
+  public val textIndent: TextIndent? get() = read(paragraphStyle.textIndent, null) { it.textIndent }
+  public val platformStyle: PlatformTextStyle? get() = read(storedPlatformStyle, null) { it.platformStyle }
+  public val lineHeightStyle: LineHeightStyle? get() = read(paragraphStyle.lineHeightStyle, null) { it.lineHeightStyle }
+  public val lineBreak: LineBreak get() = read(paragraphStyle.lineBreak, LineBreak.Unspecified) { it.lineBreak }
+  public val hyphens: Hyphens get() = read(paragraphStyle.hyphens, Hyphens.Unspecified) { it.hyphens }
+  public val textMotion: TextMotion? get() = read(paragraphStyle.textMotion, null) { it.textMotion }
+
+  private val storedPlatformStyle: PlatformTextStyle? get() =
     if (spanStyle.platformStyle == null && paragraphStyle.platformStyle == null) null else PlatformTextStyle(spanStyle.platformStyle, paragraphStyle.platformStyle)
-  public val lineHeightStyle: LineHeightStyle? get() = paragraphStyle.lineHeightStyle
-  public val lineBreak: LineBreak get() = paragraphStyle.lineBreak
-  public val hyphens: Hyphens get() = paragraphStyle.hyphens
-  public val textMotion: TextMotion? get() = paragraphStyle.textMotion
 
   /** The host's numbers for this style's [reference] (a state read of [ThemeSnapshotState]), or null: not a theme style, or the host sent none. */
-  private fun themed(): TextStyleSnapshot? = reference?.let { ThemeSnapshotState.current.textStyles[it] }
+  private fun themed(): TextStyleSnapshot? = reference?.let { ThemeSnapshotState.current.textStyles[it] ?: baselineTextStyle(it) }
 
-  private fun of(span: SpanStyle, paragraph: ParagraphStyle): TextStyle = TextStyle(span, paragraph).also { it.reference = reference }
+  private fun of(span: SpanStyle, paragraph: ParagraphStyle): TextStyle = TextStyle(span, paragraph).also {
+    it.reference = reference
+    it.scopeStyle = scopeStyle
+    it.scopeOuter = scopeOuter
+  }
 
+  // Every default is the STORED field: a getter may answer the theme's or a scope's value, which is not this style's own.
   @Stable
   public fun copy(
-    color: Color = this.color,
+    color: Color = this.spanStyle.color,
     fontSize: TextUnit = this.spanStyle.fontSize,
     fontWeight: FontWeight? = this.spanStyle.fontWeight,
-    fontStyle: FontStyle? = this.fontStyle,
-    fontSynthesis: FontSynthesis? = this.fontSynthesis,
-    fontFamily: FontFamily? = this.fontFamily,
-    fontFeatureSettings: String? = this.fontFeatureSettings,
+    fontStyle: FontStyle? = this.spanStyle.fontStyle,
+    fontSynthesis: FontSynthesis? = this.spanStyle.fontSynthesis,
+    fontFamily: FontFamily? = this.spanStyle.fontFamily,
+    fontFeatureSettings: String? = this.spanStyle.fontFeatureSettings,
     letterSpacing: TextUnit = this.spanStyle.letterSpacing,
-    baselineShift: BaselineShift? = this.baselineShift,
-    textGeometricTransform: TextGeometricTransform? = this.textGeometricTransform,
-    localeList: LocaleList? = this.localeList,
-    background: Color = this.background,
-    textDecoration: TextDecoration? = this.textDecoration,
-    shadow: Shadow? = this.shadow,
-    drawStyle: DrawStyle? = this.drawStyle,
-    textAlign: TextAlign = this.textAlign,
-    textDirection: TextDirection = this.textDirection,
+    baselineShift: BaselineShift? = this.spanStyle.baselineShift,
+    textGeometricTransform: TextGeometricTransform? = this.spanStyle.textGeometricTransform,
+    localeList: LocaleList? = this.spanStyle.localeList,
+    background: Color = this.spanStyle.background,
+    textDecoration: TextDecoration? = this.spanStyle.textDecoration,
+    shadow: Shadow? = this.spanStyle.shadow,
+    drawStyle: DrawStyle? = this.spanStyle.drawStyle,
+    textAlign: TextAlign = this.paragraphStyle.textAlign,
+    textDirection: TextDirection = this.paragraphStyle.textDirection,
     lineHeight: TextUnit = this.paragraphStyle.lineHeight,
-    textIndent: TextIndent? = this.textIndent,
-    platformStyle: PlatformTextStyle? = this.platformStyle,
-    lineHeightStyle: LineHeightStyle? = this.lineHeightStyle,
-    lineBreak: LineBreak = this.lineBreak,
-    hyphens: Hyphens = this.hyphens,
-    textMotion: TextMotion? = this.textMotion,
+    textIndent: TextIndent? = this.paragraphStyle.textIndent,
+    platformStyle: PlatformTextStyle? = this.storedPlatformStyle,
+    lineHeightStyle: LineHeightStyle? = this.paragraphStyle.lineHeightStyle,
+    lineBreak: LineBreak = this.paragraphStyle.lineBreak,
+    hyphens: Hyphens = this.paragraphStyle.hyphens,
+    textMotion: TextMotion? = this.paragraphStyle.textMotion,
   ): TextStyle = of(
     spanStyle.copy(
       color = color,
@@ -290,30 +314,30 @@ public class TextStyle private constructor(
   @Stable
   public fun copy(
     brush: Brush?,
-    alpha: Float = this.alpha,
+    alpha: Float = this.spanStyle.alpha,
     fontSize: TextUnit = this.spanStyle.fontSize,
     fontWeight: FontWeight? = this.spanStyle.fontWeight,
-    fontStyle: FontStyle? = this.fontStyle,
-    fontSynthesis: FontSynthesis? = this.fontSynthesis,
-    fontFamily: FontFamily? = this.fontFamily,
-    fontFeatureSettings: String? = this.fontFeatureSettings,
+    fontStyle: FontStyle? = this.spanStyle.fontStyle,
+    fontSynthesis: FontSynthesis? = this.spanStyle.fontSynthesis,
+    fontFamily: FontFamily? = this.spanStyle.fontFamily,
+    fontFeatureSettings: String? = this.spanStyle.fontFeatureSettings,
     letterSpacing: TextUnit = this.spanStyle.letterSpacing,
-    baselineShift: BaselineShift? = this.baselineShift,
-    textGeometricTransform: TextGeometricTransform? = this.textGeometricTransform,
-    localeList: LocaleList? = this.localeList,
-    background: Color = this.background,
-    textDecoration: TextDecoration? = this.textDecoration,
-    shadow: Shadow? = this.shadow,
-    drawStyle: DrawStyle? = this.drawStyle,
-    textAlign: TextAlign = this.textAlign,
-    textDirection: TextDirection = this.textDirection,
+    baselineShift: BaselineShift? = this.spanStyle.baselineShift,
+    textGeometricTransform: TextGeometricTransform? = this.spanStyle.textGeometricTransform,
+    localeList: LocaleList? = this.spanStyle.localeList,
+    background: Color = this.spanStyle.background,
+    textDecoration: TextDecoration? = this.spanStyle.textDecoration,
+    shadow: Shadow? = this.spanStyle.shadow,
+    drawStyle: DrawStyle? = this.spanStyle.drawStyle,
+    textAlign: TextAlign = this.paragraphStyle.textAlign,
+    textDirection: TextDirection = this.paragraphStyle.textDirection,
     lineHeight: TextUnit = this.paragraphStyle.lineHeight,
-    textIndent: TextIndent? = this.textIndent,
-    platformStyle: PlatformTextStyle? = this.platformStyle,
-    lineHeightStyle: LineHeightStyle? = this.lineHeightStyle,
-    lineBreak: LineBreak = this.lineBreak,
-    hyphens: Hyphens = this.hyphens,
-    textMotion: TextMotion? = this.textMotion,
+    textIndent: TextIndent? = this.paragraphStyle.textIndent,
+    platformStyle: PlatformTextStyle? = this.storedPlatformStyle,
+    lineHeightStyle: LineHeightStyle? = this.paragraphStyle.lineHeightStyle,
+    lineBreak: LineBreak = this.paragraphStyle.lineBreak,
+    hyphens: Hyphens = this.paragraphStyle.hyphens,
+    textMotion: TextMotion? = this.paragraphStyle.textMotion,
   ): TextStyle = of(
     spanStyle.copy(
       brush = brush,
@@ -378,17 +402,28 @@ public class TextStyle private constructor(
   override fun equals(other: Any?): Boolean = other is TextStyle &&
     other.reference == reference &&
     other.spanStyle == spanStyle &&
-    other.paragraphStyle == paragraphStyle
+    other.paragraphStyle == paragraphStyle &&
+    other.scopeStyle == scopeStyle &&
+    other.scopeOuter == scopeOuter
 
   override fun hashCode(): Int = listOf(reference, spanStyle, paragraphStyle).hashCode()
 
-  override fun toString(): String = "TextStyle(ref=$reference, color=$color, fontSize=${spanStyle.fontSize}, fontWeight=${spanStyle.fontWeight}, …)"
+  override fun toString(): String = "TextStyle(ref=$reference, color=${spanStyle.color},fontSize=${spanStyle.fontSize}, fontWeight=${spanStyle.fontWeight}, …)"
 
   public companion object {
     @Stable public val Default: TextStyle = TextStyle()
 
     /** A reference to a host style by [name] (`"LocalTextStyle"`, `"typography.bodyLarge"`, …). */
     public fun reference(name: String): TextStyle = TextStyle().also { it.reference = name }
+
+    /**
+     * `LocalTextStyle.current` under a guest scope that provided [provided] ([merged] with [outer], the style around it, as
+     * `ProvideTextStyle` does): on the wire the plain reference, for a read what the scope provided.
+     */
+    internal fun localReading(provided: TextStyle, outer: TextStyle, merged: Boolean): TextStyle = reference("LocalTextStyle").also {
+      it.scopeStyle = provided
+      it.scopeOuter = if (merged) outer else null
+    }
   }
 }
 
@@ -406,44 +441,44 @@ public object TextStyleCodec : JsonCodec<TextStyle>("dev.keliver.compose.TextSty
   override fun toJson(value: TextStyle): JsonElement = buildJsonObject {
     value.reference?.let { put("ref", JsonPrimitive(it)) }
     val set = buildJsonObject {
-      if (value.color != Color.Unspecified) put("color", ColorCodec.toJson(value.color))
       // The stored fields, never a getter: a getter answers the host's theme value for a reference, which is not an override.
       val span = value.toSpanStyle()
       val paragraph = value.toParagraphStyle()
+      if (span.color != Color.Unspecified) put("color", ColorCodec.toJson(span.color))
       if (span.fontSize != TextUnit.Unspecified) put("fontSize", TextUnitCodec.toJson(span.fontSize))
       span.fontWeight?.let { put("fontWeight", FontWeightCodec.toJson(it)) }
-      value.fontStyle?.let { put("fontStyle", FontStyleCodec.toJson(it)) }
-      value.fontFamily?.let { put("fontFamily", FontFamilyCodec.toJson(it)) }
+      span.fontStyle?.let { put("fontStyle", FontStyleCodec.toJson(it)) }
+      span.fontFamily?.let { put("fontFamily", FontFamilyCodec.toJson(it)) }
       if (span.letterSpacing != TextUnit.Unspecified) put("letterSpacing", TextUnitCodec.toJson(span.letterSpacing))
-      value.textDecoration?.let { put("textDecoration", TextDecorationCodec.toJson(it)) }
-      if (value.textAlign != TextAlign.Unspecified) put("textAlign", TextAlignCodec.toJson(value.textAlign))
+      span.textDecoration?.let { put("textDecoration", TextDecorationCodec.toJson(it)) }
+      if (paragraph.textAlign != TextAlign.Unspecified) put("textAlign", TextAlignCodec.toJson(paragraph.textAlign))
       if (paragraph.lineHeight != TextUnit.Unspecified) put("lineHeight", TextUnitCodec.toJson(paragraph.lineHeight))
       // MS4-49b: the rest, in Compose's constructor order.
-      value.fontSynthesis?.let { put("fontSynthesis", FontSynthesisCodec.toJson(it)) }
-      value.fontFeatureSettings?.let { put("fontFeatureSettings", JsonPrimitive(it)) }
-      value.baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { put("baselineShift", BaselineShiftCodec.toJson(it)) }
-      value.textGeometricTransform?.let { put("textGeometricTransform", TextGeometricTransformCodec.toJson(it)) }
-      value.localeList?.let { put("localeList", LocaleListCodec.toJson(it)) }
-      if (value.background != Color.Unspecified) put("background", ColorCodec.toJson(value.background))
-      value.shadow?.let { put("shadow", ShadowCodec.toJson(it)) }
-      value.brush?.let { put("brush", BrushCodec.toJson(it)) }
-      if (value.brush != null && !value.alpha.isNaN()) put("alpha", JsonPrimitive(value.alpha))
-      value.drawStyle?.let { put("drawStyle", DrawStyleCodec.toJson(it)) }
-      if (value.textDirection != TextDirection.Unspecified) put("textDirection", TextDirectionCodec.toJson(value.textDirection))
-      value.textIndent?.let { put("textIndent", TextIndentCodec.toJson(it)) }
-      value.platformStyle?.let { p ->
+      span.fontSynthesis?.let { put("fontSynthesis", FontSynthesisCodec.toJson(it)) }
+      span.fontFeatureSettings?.let { put("fontFeatureSettings", JsonPrimitive(it)) }
+      span.baselineShift?.takeIf { !it.multiplier.isNaN() }?.let { put("baselineShift", BaselineShiftCodec.toJson(it)) }
+      span.textGeometricTransform?.let { put("textGeometricTransform", TextGeometricTransformCodec.toJson(it)) }
+      span.localeList?.let { put("localeList", LocaleListCodec.toJson(it)) }
+      if (span.background != Color.Unspecified) put("background", ColorCodec.toJson(span.background))
+      span.shadow?.let { put("shadow", ShadowCodec.toJson(it)) }
+      span.brush?.let { put("brush", BrushCodec.toJson(it)) }
+      if (span.brush != null && !span.alpha.isNaN()) put("alpha", JsonPrimitive(span.alpha))
+      span.drawStyle?.let { put("drawStyle", DrawStyleCodec.toJson(it)) }
+      if (paragraph.textDirection != TextDirection.Unspecified) put("textDirection", TextDirectionCodec.toJson(paragraph.textDirection))
+      paragraph.textIndent?.let { put("textIndent", TextIndentCodec.toJson(it)) }
+      if (span.platformStyle != null || paragraph.platformStyle != null) {
         put(
           "platformStyle",
           buildJsonObject {
-            if (p.spanStyle != null) put("spanStyle", buildJsonObject { })
-            if (p.paragraphStyle != null) put("paragraphStyle", buildJsonObject { })
+            if (span.platformStyle != null) put("spanStyle", buildJsonObject { })
+            if (paragraph.platformStyle != null) put("paragraphStyle", buildJsonObject { })
           },
         )
       }
-      value.lineHeightStyle?.let { put("lineHeightStyle", LineHeightStyleCodec.toJson(it)) }
-      if (!value.lineBreak.isUnspecified) put("lineBreak", LineBreakCodec.toJson(value.lineBreak))
-      if (value.hyphens != Hyphens.Unspecified) put("hyphens", HyphensCodec.toJson(value.hyphens))
-      value.textMotion?.let { put("textMotion", TextMotionCodec.toJson(it)) }
+      paragraph.lineHeightStyle?.let { put("lineHeightStyle", LineHeightStyleCodec.toJson(it)) }
+      if (!paragraph.lineBreak.isUnspecified) put("lineBreak", LineBreakCodec.toJson(paragraph.lineBreak))
+      if (paragraph.hyphens != Hyphens.Unspecified) put("hyphens", HyphensCodec.toJson(paragraph.hyphens))
+      paragraph.textMotion?.let { put("textMotion", TextMotionCodec.toJson(it)) }
     }
     if (set.isNotEmpty()) put("set", set)
   }

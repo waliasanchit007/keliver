@@ -624,3 +624,30 @@ public data class ExtraEntryKind(
 public data class ExtraRevealBack(
   val enabled: Boolean = true,
 )
+
+/*
+ * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47), extras level 9. No host feature: the extras level gates it (§33.2).
+ */
+
+/**
+ * What a guest's `MaterialTheme(…) { }`, `ProvideTextStyle(…) { }` and `CompositionLocalProvider(LocalContentColor provides …) { }`
+ * put around [content]: the host provides the same values with Compose's own functions, so everything below (a generated widget's own
+ * defaults, a dialog, a prepared screen) reads them there. Null is "not provided": the value around the scope stays. A reference in a
+ * value is resolved where this widget renders; a `colorScheme`, `typography` or `shapes` reference is the HOST's theme at any depth of
+ * scopes. A transparent wrapper: it adds no layout of its own. Structure only; screens never name it.
+ */
+@Replayable
+@Widget(511)
+public data class ExtraThemeScope(
+  /** Compose's `MaterialTheme` is called (with the three below, or the ones around it), which also sets the text style and the ripple. */
+  @Property(1) @NotData val materialTheme: Boolean = false,
+  @Property(2) @StyleToken val colorScheme: dev.keliver.compose.material3.ColorScheme? = null,
+  @Property(3) @StyleToken val typography: dev.keliver.compose.material3.Typography? = null,
+  @Property(4) @StyleToken val shapes: dev.keliver.compose.material3.Shapes? = null,
+  @Property(5) @StyleToken val contentColor: dev.keliver.compose.ui.graphics.Color? = null,
+  @Property(6) @StyleToken val textStyle: dev.keliver.compose.ui.text.TextStyle? = null,
+  /** [textStyle] is merged over the one around it (`ProvideTextStyle`), else it replaces it (`LocalTextStyle provides …`). */
+  @Property(7) @NotData val textStyleMerges: Boolean = false,
+  @Property(8) @StyleToken val minimumInteractiveComponentSize: dev.keliver.compose.ui.unit.Dp? = null,
+  @Children(1) val content: () -> Unit,
+)

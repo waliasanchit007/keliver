@@ -31,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -133,7 +132,7 @@ public fun K_Color.toCompose(): Color {
 private fun resolveColor(name: String): Color {
   if (name == "LocalContentColor") return LocalContentColor.current
   if (!name.startsWith("colorScheme.")) return defaultsColor(name) ?: Color.Unspecified
-  val s = MaterialTheme.colorScheme
+  val s = hostColorScheme() // the host's own, inside a guest's theme scope too (ThemeScope.kt)
   return when (name.removePrefix("colorScheme.")) {
     "primary" -> s.primary
     "onPrimary" -> s.onPrimary
@@ -171,6 +170,19 @@ private fun resolveColor(name: String): Color {
     "surfaceContainerLow" -> s.surfaceContainerLow
     "surfaceContainerLowest" -> s.surfaceContainerLowest
     "surfaceDim" -> s.surfaceDim
+    "primaryFixed" -> s.primaryFixed
+    "primaryFixedDim" -> s.primaryFixedDim
+    "onPrimaryFixed" -> s.onPrimaryFixed
+    "onPrimaryFixedVariant" -> s.onPrimaryFixedVariant
+    "secondaryFixed" -> s.secondaryFixed
+    "secondaryFixedDim" -> s.secondaryFixedDim
+    "onSecondaryFixed" -> s.onSecondaryFixed
+    "onSecondaryFixedVariant" -> s.onSecondaryFixedVariant
+    "tertiaryFixed" -> s.tertiaryFixed
+    "tertiaryFixedDim" -> s.tertiaryFixedDim
+    "onTertiaryFixed" -> s.onTertiaryFixed
+    "onTertiaryFixedVariant" -> s.onTertiaryFixedVariant
+    // Not reached from the wire: ColorCodec reports a name ColorRefs does not have.
     else -> Color.Unspecified
   }
 }
@@ -185,14 +197,14 @@ public fun K_Shape.toCompose(): Shape = when (this) {
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
     defaultsShape(name) ?: RectangleShape // a generated `*Defaults` shape (`ButtonDefaults.shape`)
   } else {
-    MaterialTheme.shapes.let { s ->
+    hostShapes().let { s ->
       when (name.removePrefix("shapes.")) {
         "extraSmall" -> s.extraSmall
         "small" -> s.small
         "medium" -> s.medium
         "large" -> s.large
         "extraLarge" -> s.extraLarge
-        else -> RectangleShape
+        else -> RectangleShape.also { reportMismatchOnce("the theme shape '${name.take(32)}' is not known to this host; a rectangle instead") }
       }
     }
   }
@@ -206,8 +218,9 @@ public fun K_TextStyle.toCompose(): TextStyle {
   val base = when (val r = reference) {
     null -> TextStyle.Default
     "LocalTextStyle" -> LocalTextStyle.current
-    else -> MaterialTheme.typography.let { t ->
-      when (r.removePrefix("typography.")) {
+    // `baselineTypography.` is Material 3's own style, a default of the guest's `Typography()`; `typography.` the host's.
+    else -> (if (r.startsWith("baselineTypography.")) BaselineTypography else hostTypography()).let { t ->
+      when (r.removePrefix("baselineTypography.").removePrefix("typography.")) {
         "displayLarge" -> t.displayLarge
         "displayMedium" -> t.displayMedium
         "displaySmall" -> t.displaySmall
@@ -223,7 +236,7 @@ public fun K_TextStyle.toCompose(): TextStyle {
         "labelLarge" -> t.labelLarge
         "labelMedium" -> t.labelMedium
         "labelSmall" -> t.labelSmall
-        else -> TextStyle.Default
+        else -> TextStyle.Default.also { reportMismatchOnce("the theme text style '${r.take(32)}' is not known to this host; Compose's default instead") }
       }
     }
   }

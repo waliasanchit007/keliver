@@ -1,0 +1,71 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(KeliverGeneratedApi::class)
+
+package dev.keliver.compose.material3
+
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.core.compose.ExtraThemeScope
+import dev.keliver.compose.ui.text.TextStyle
+import dev.keliver.compose.wire.KeliverGeneratedApi
+
+/**
+ * As `androidx.compose.material3.MaterialTheme`: [content] with this theme (docs/COMPOSE_GENERATOR_DESIGN.md §47). The host calls
+ * Compose's own around the same content, so a generated widget's defaults, a dialog and a nested theme follow it; `MaterialTheme.colorScheme`
+ * and the others read it here. What is left out is the theme around the call, the host's own at the root.
+ */
+@Composable
+public fun MaterialTheme(
+  colorScheme: ColorScheme = MaterialTheme.colorScheme,
+  shapes: Shapes = MaterialTheme.shapes,
+  typography: Typography = MaterialTheme.typography,
+  content: @Composable () -> Unit,
+) {
+  // Only what differs from the theme around it is sent: the host's is that theme already.
+  val scheme = colorScheme.takeIf { it != MaterialTheme.colorScheme }
+  val type = typography.takeIf { it != MaterialTheme.typography }
+  val corners = shapes.takeIf { it != MaterialTheme.shapes }
+  ExtraThemeScope(materialTheme = true, colorScheme = scheme, typography = type, shapes = corners) {
+    GuestThemeScope.Provide(
+      colorScheme = scheme,
+      typography = type,
+      shapes = corners,
+      contentColor = null,
+      // Compose's MaterialTheme sets the text style too, and the host's call of it does: said here for a read only.
+      textStyle = typography.bodyLarge,
+      textStyleMerges = true,
+      minimumInteractiveComponentSize = null,
+      content = content,
+    )
+  }
+}
+
+/** As `androidx.compose.material3.ProvideTextStyle`: [content] with [value] merged over `LocalTextStyle.current`. */
+@Composable
+public fun ProvideTextStyle(value: TextStyle, content: @Composable () -> Unit) {
+  ExtraThemeScope(textStyle = value, textStyleMerges = true) {
+    GuestThemeScope.Provide(
+      colorScheme = null,
+      typography = null,
+      shapes = null,
+      contentColor = null,
+      textStyle = value,
+      textStyleMerges = true,
+      minimumInteractiveComponentSize = null,
+      content = content,
+    )
+  }
+}

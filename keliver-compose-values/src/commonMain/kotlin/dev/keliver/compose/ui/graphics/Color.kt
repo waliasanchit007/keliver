@@ -55,9 +55,26 @@ public value class Color(public val value: ULong) {
   public val isReference: Boolean get() = (value and 0x3FUL) == REF_SPACE
 
   /** The reference's name ([ColorRefs]), or null for a literal colour. */
-  public val referenceName: String? get() = if (isReference) ColorRefs.names[((value shr 16) and 0xFFFFUL).toInt()] else null
+  public val referenceName: String? get() = if (isReference) ColorRefs.names[referenceIndex] else null
+
+  internal val referenceIndex: Int get() = ((value shr 16) and 0xFFFFUL).toInt()
+
+  /** The alpha this reference carries (`copy(alpha = …)`): the only one the wire has. */
+  internal val ownAlpha: Float get() = ((value shr 8) and 0xFFUL).toInt() / 255f
+
+  /**
+   * What `LocalContentColor.current` answers a read inside a guest theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47): the colour the
+   * scope provided, kept in the reference's high bits ([contentColorReading]). Null for every other colour.
+   */
+  private val scopeValue: Color?
+    get() = when {
+      !isReference || (value and SCOPE_BITS) == 0UL -> null
+      (value and SCOPE_REFERENCE) != 0UL -> Color((value shr 32 shl 8) or REF_SPACE)
+      else -> Color((value shr 32) shl 32)
+    }
+
   public val alpha: Float get() = when {
-    isReference -> ((value shr 8) and 0xFFUL).toInt() / 255f
+    isReference -> if (ownAlpha != 1f) ownAlpha else scopeValue?.alpha ?: ownAlpha
     this == Unspecified -> 0f
     else -> ((argb ushr 24) and 0xFF) / 255f
   }
@@ -76,17 +93,15 @@ public value class Color(public val value: ULong) {
    * the theme changes), or null: not a reference, or a name the snapshot lacks. For the recorded draw members, which send literal colours.
    */
   @dev.keliver.compose.wire.KeliverGeneratedApi
-  public fun themeArgbOrNull(): Int? =
-    if (isReference) (ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]) else null
+  public fun themeArgbOrNull(): Int? {
+    if (!isReference) return null
+    scopeValue?.let { return it.themeArgbOrNull() ?: it.argb }
+    return ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]
+  }
 
-  private val readArgb: Int
-    get() = if (isReference) {
-      // A name the snapshot lacks (a `*Defaults` colour such as DividerDefaults.color, which only the host can evaluate, or a
-      // host older than a name) reads as the baseline's value, else as transparent black (0).
-      (ThemeSnapshotState.current.colors[referenceName] ?: ThemeSnapshot.Baseline.colors[referenceName]) ?: 0
-    } else {
-      argb
-    }
+  // A name the snapshot lacks (a `*Defaults` colour such as DividerDefaults.color, which only the host can evaluate, or a
+  // host older than a name) reads as the baseline's value, else as transparent black (0).
+  private val readArgb: Int get() = if (isReference) themeArgbOrNull() ?: 0 else argb
 
   @Stable
   public fun copy(
@@ -95,8 +110,9 @@ public value class Color(public val value: ULong) {
     green: Float = this.green,
     blue: Float = this.blue,
   ): Color = when {
-    isReference -> reference(referenceName!!, alpha)
-    else -> Color(red = red, green = green, blue = blue, alpha = alpha)
+    // The scope's value stays (bits 6, 7 and the high half): a copy of a scope's content colour still reads as that colour.
+    isReference -> Color((value and 0xFF00UL.inv()) or (alphaByte(alpha) shl 8))
+    else ->Color(red = red, green = green, blue = blue, alpha = alpha)
   }
 
   override fun toString(): String = when {
@@ -138,15 +154,37 @@ public value class Color(public val value: ULong) {
      * A reference to a host theme value by [name]: one of [ColorRefs.names], or a generated
      * `*Defaults` colour (`DividerDefaults.color`), which the host resolves by calling it.
      */
-    public fun reference(name: String, alpha: Float = 1f): Color {
-      val index = ColorRefs.indexOf(name)
-      val a = (alpha.coerceIn(0f, 1f) * 255f).roundToInt().toULong()
-      return Color((index.toULong() shl 16) or (a shl 8) or REF_SPACE)
+    public fun reference(name: String, alpha: Float = 1f): Color =
+      Color((ColorRefs.indexOf(name).toULong() shl 16) or (alphaByte(alpha) shl 8) or REF_SPACE)
+
+    /** The reference with [ColorRefs]' index [index], without looking a name up. */
+    internal fun reference(index: Int): Color = Color((index.toULong() shl 16) or 0xFF00UL or REF_SPACE)
+
+    /**
+     * `LocalContentColor.current` under a guest scope that provided [provided]: on the wire the plain reference (the host resolves it
+     * where the widget renders, so a Button inside the scope still gives its own content colour), for a read [provided]'s colour.
+     */
+    internal fun contentColorReading(provided: Color): Color {
+      val plain = reference(ColorRefs.CONTENT_COLOR)
+      // `LocalContentColor provides LocalContentColor.current.copy(alpha = …)`: what it read, with the alpha it was given.
+      val seen = provided.scopeValue?.let { if (provided.ownAlpha == 1f) it else it.copy(alpha = provided.ownAlpha) } ?: provided
+      return if (seen.isReference) {
+        Color((((seen.value shr 8) and 0xFFFFFFUL) shl 32) or SCOPE_REFERENCE or plain.value)
+      } else {
+        Color((seen.value shr 32 shl 32) or SCOPE_LITERAL or plain.value)
+      }
     }
   }
 }
 
-private val REF_SPACE: ULong = 0x3FUL
+private fun alphaByte(alpha: Float): ULong = (alpha.coerceIn(0f, 1f) * 255f).roundToInt().toULong()
+
+private const val REF_SPACE: ULong = 0x3FUL
+
+// Bits 6 and 7 of a reference: its high half holds an ARGB colour, or another reference's index and alpha.
+private const val SCOPE_LITERAL: ULong = 0x40UL
+private const val SCOPE_REFERENCE: ULong = 0x80UL
+private const val SCOPE_BITS: ULong = 0xC0UL
 
 @Stable public fun Color(color: Long): Color = Color((color.toULong() and 0xFFFFFFFFUL) shl 32)
 
@@ -182,45 +220,14 @@ public fun Color.luminance(): Float {
 /** Shadows' default colour, as `androidx.compose.ui.graphics.DefaultShadowColor`. */
 public val DefaultShadowColor: Color = Color(0xFF000000)
 
-/**
- * The theme values a [Color] can refer to; the index is part of the guest's packing only (the wire
- * carries the name). The fixed names come first; a generated `*Defaults` colour (`Xxx.yyy` where
- * `Xxx` ends in `Defaults`) is added the first time it is referenced.
- */
-public object ColorRefs {
-  private val all: MutableList<String> = mutableListOf(
-    "LocalContentColor",
-    "colorScheme.primary", "colorScheme.onPrimary", "colorScheme.primaryContainer", "colorScheme.onPrimaryContainer",
-    "colorScheme.inversePrimary", "colorScheme.secondary", "colorScheme.onSecondary", "colorScheme.secondaryContainer",
-    "colorScheme.onSecondaryContainer", "colorScheme.tertiary", "colorScheme.onTertiary", "colorScheme.tertiaryContainer",
-    "colorScheme.onTertiaryContainer", "colorScheme.background", "colorScheme.onBackground", "colorScheme.surface",
-    "colorScheme.onSurface", "colorScheme.surfaceVariant", "colorScheme.onSurfaceVariant", "colorScheme.surfaceTint",
-    "colorScheme.inverseSurface", "colorScheme.inverseOnSurface", "colorScheme.error", "colorScheme.onError",
-    "colorScheme.errorContainer", "colorScheme.onErrorContainer", "colorScheme.outline", "colorScheme.outlineVariant",
-    "colorScheme.scrim", "colorScheme.surfaceBright", "colorScheme.surfaceContainer", "colorScheme.surfaceContainerHigh",
-    "colorScheme.surfaceContainerHighest", "colorScheme.surfaceContainerLow", "colorScheme.surfaceContainerLowest",
-    "colorScheme.surfaceDim",
-  )
-
-  public val names: List<String> get() = all
-
-  public fun indexOf(name: String): Int {
-    val i = all.indexOf(name)
-    if (i >= 0) return i
-    require(name.substringBefore('.').endsWith("Defaults")) { "unknown colour reference $name" }
-    require(all.size < 0xFFFF) { "too many colour references" }
-    all += name
-    return all.size - 1
-  }
-}
-
 public object ColorCodec : JsonCodec<Color>("dev.keliver.compose.Color") {
   /** Unspecified: Compose uses its own default. */
   override fun harmless(): Color = Color.Unspecified
   override fun toJson(value: Color): JsonElement = when {
     value.isReference -> buildJsonObject {
       put("ref", value.referenceName)
-      if (value.alpha != 1f) put("a", value.alpha)
+      // The reference's own alpha, never the one a read answers inside a guest theme scope: the host has that colour.
+      if (value.ownAlpha != 1f) put("a", value.ownAlpha)
     }
     value == Color.Unspecified -> JsonPrimitive("u")
     else -> JsonPrimitive(value.argb.toLong() and 0xFFFFFFFFL)

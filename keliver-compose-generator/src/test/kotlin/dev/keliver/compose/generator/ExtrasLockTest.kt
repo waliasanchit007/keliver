@@ -61,7 +61,7 @@ class ExtrasLockTest {
     // ExtraSharedTransitionLayout, #473; 509: NF5 B0's ExtraContentEpoch) and modifiers 500 and up.
     assertEquals(api.widgets.keys.map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertEquals(api.modifiers.keys.map { "$it" }.toSet(), checkedIn.modifiers.keys)
-    assertEquals((500..510).map { "$it" }.toSet(), checkedIn.widgets.keys)
+    assertEquals((500..511).map { "$it" }.toSet(), checkedIn.widgets.keys)
     assertTrue(checkedIn.modifiers.keys.containsAll((500..514).map { "$it" }), "${checkedIn.modifiers.keys}")
     assertEquals("ExtraSemantics", checkedIn.modifiers.getValue("511").name)
     assertEquals("kotlin.String", checkedIn.modifiers.getValue("511").members.getValue("property:actions").type)
@@ -204,6 +204,33 @@ class ExtrasLockTest {
     assertEquals(true, m.members.getValue("property:enabled").default)
     assertEquals(7, checkedIn.modifiers.getValue("519").since)
     assertEquals(7, checkedIn.modifiers.getValue("520").since)
+  }
+
+  /**
+   * The theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §47) is the extras level 9 addition: one new widget (511), so nothing level 8
+   * locked moved. Its values are typed, so a changed type is refused; their own forms are the codecs' (`ThemeScopeCodecTest`).
+   */
+  @Test fun theThemeScopeIsLockedAtLevelNine() {
+    historyUpTo(9)
+    assertTrue(checkedIn.level >= 9)
+    val w = checkedIn.widgets.getValue("511")
+    assertEquals("ExtraThemeScope", w.name)
+    assertEquals(9, w.since)
+    assertEquals(
+      mapOf(
+        "property:1" to "kotlin.Boolean",
+        "property:2" to "dev.keliver.compose.material3.ColorScheme?",
+        "property:3" to "dev.keliver.compose.material3.Typography?",
+        "property:4" to "dev.keliver.compose.material3.Shapes?",
+        "property:5" to "dev.keliver.compose.ui.graphics.Color?",
+        "property:6" to "dev.keliver.compose.ui.text.TextStyle?",
+        "property:7" to "kotlin.Boolean",
+        "property:8" to "dev.keliver.compose.ui.unit.Dp?",
+      ),
+      w.members.filterKeys { it.startsWith("property:") }.mapValues { it.value.type },
+    )
+    assertTrue(w.members.filterKeys { it.startsWith("property:") }.values.all { it.default }, "every value is optional")
+    assertEquals(8, checkedIn.modifiers.getValue("521").since)
   }
 
   @Test fun aFreshLockIsLevelOne() {
