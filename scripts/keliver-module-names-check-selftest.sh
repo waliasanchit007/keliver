@@ -32,6 +32,16 @@ cat >scripts/ok.sh <<'EOF'
 ./gradlew :keliver-a:jvmTest ":keliver-b-c:assemble$variant" :app:installDebug
 ls "$ROOT/keliver-a/build/out" keliver-b-c/src/main
 EOF
+# Directories that exist: a module, a plain folder, a temp-file name and a name built from a variable.
+mkdir -p keliver-a/src editor-e2e/fixture
+touch keliver-a/src/A.kt editor-e2e/fixture/f.kt
+cat >keliver-a/src/Ok.kt <<'EOF'
+val a = File("../keliver-a/src")
+val b = rootProject.file('editor-e2e/fixture')
+val c = File("../keliver-$name/src")
+val d = File("keliver.portal.json")
+val e = Files.createTempFile("keliver-gone", ".jar")
+EOF
 
 bash "$here/keliver-module-names-check.sh" "$tmp"
 
@@ -55,6 +65,10 @@ expect_failure keliver-a/extra.gradle "implementation projects.keliverGone" "pro
 expect_failure scripts/bad.sh './gradlew :keliver-gone:jvmTest' "the task path :keliver-gone:jvmTest"
 expect_failure scripts/bad.sh 'ls "$ROOT/portal-gone/build/out"' "the module directory portal-gone/"
 expect_failure .github/workflows/bad.yml '      - run: ./gradlew :keliver-a:test :portal-gone:test' "the task path :portal-gone:test"
+
+expect_failure keliver-a/extra.gradle "from(rootProject.file('keliver-gone/src/x'))" "the directory keliver-gone/"
+expect_failure keliver-a/src/Bad.kt 'val x = File("../keliver-gone/src")' "the directory keliver-gone/"
+expect_failure keliver-a/src/Bad.kt 'val x = "../../portal-gone"' "the directory portal-gone/"
 
 echo "module names selftest: ok"
 bash "$here/keliver-module-names-check.sh" "$here/.."

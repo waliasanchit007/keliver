@@ -6,7 +6,9 @@
 #   - the root build's *.gradle and *.gradle.kts: project(':x') and projects.x (builds with their own
 #     settings file, such as sample/, have their own module names and are skipped);
 #   - scripts/*.sh and .github/workflows/*.yml: task paths (:keliver-x:task) and module
-#     directories (keliver-x/build/, keliver-x/src/) of names that start with one of $PREFIXES.
+#     directories (keliver-x/build/, keliver-x/src/) of names that start with one of $PREFIXES;
+#   - *.gradle, *.gradle.kts and *.kt: directories named by file('keliver-x/…'), File("../keliver-x") or a '../keliver-x/…'
+#     string, which must exist in the checkout.
 # It does not read comments as different from code, and it skips a name built from a variable.
 #
 #   bash scripts/keliver-module-names-check.sh [checkout]
@@ -33,8 +35,8 @@ flat() { tr -d '-' | tr ':' '.' | tr '[:upper:]' '[:lower:]'; }
 accessors="$(printf '%s\n' "$modules" | flat)"
 
 failed=0
-bad() { # $1 = file:line, $2 = what it names
-  echo "$1: names $2, which settings.gradle does not include" >&2
+bad() { # $1 = file:line, $2 = what it names, $3 = who does not have it
+  echo "$1: names $2, which ${3:-settings.gradle does not include}" >&2
   failed=1
 }
 
@@ -78,6 +80,16 @@ for file in scripts/*.sh .github/workflows/*.yml; do
     known "$name" || bad "$path:$line" "the module directory $name/"
   done < <(matches "(^|[[:space:]\"'=(]|(ROOT|REPO)[}]?\"?/)($PREFIXES)[A-Za-z0-9_-]*/(build|src)/" "$file")
 done
+
+# A directory named by file()/File() or by a `../` path, in a build file or a Kotlin source: the checkout must still have a
+# file under a directory of that name (a module, or a plain folder).
+dirs="$(git ls-files --cached --others --exclude-standard | sed -nE 's|/[^/]*$||p' | tr '/' '\n' | sort -u)"
+while IFS=: read -r path line match; do
+  [ -n "$path" ] || continue
+  name="$(printf '%s' "$match" | sed -E "s@[/'\"]\$@@; s@^.*[/'\"]@@")"
+  grep -qxF -- "$name" <<<"$dirs" || bad "$path:$line" "the directory $name/" "the checkout does not have"
+done < <(git grep --untracked -noE "((^|[^A-Za-z0-9_])[fF]ile\\([[:space:]]*['\"](\\.\\./)*|['\"](\\.\\./)+)($PREFIXES)[A-Za-z0-9_-]*[/'\"]" \
+  -- '*.gradle' '*.gradle.kts' '*.kt' || [ $? -eq 1 ])
 
 [ "$failed" -eq 0 ] || exit 1
 echo "module names: every name in the build files, scripts and workflows is a module of settings.gradle"
