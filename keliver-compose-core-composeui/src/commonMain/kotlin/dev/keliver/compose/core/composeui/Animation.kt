@@ -146,6 +146,13 @@ private fun <T> nested(d: DecodedSpec, value: (JsonElement) -> T?): DurationBase
   composeDecoded<T>(d, value) as? DurationBasedAnimationSpec<T>
     ?: tween<T>().also { reportMismatchOnce("a repeated animation spec without a duration; a tween instead") }
 
+private fun DecodedSpec.hasNoLength(): Boolean = when (this) {
+  is DecodedSpec.Tween -> durationMillis + delay <= 0
+  is DecodedSpec.Snap -> delay <= 0
+  is DecodedSpec.Keyframes -> durationMillis + delay <= 0
+  else -> false // A spring or a repeat inside a repeat is a tween ([nested]), which has a length.
+}
+
 private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): AnimationSpec<T> = when (d) {
   is DecodedSpec.Tween -> tween(d.durationMillis, d.delay, easingOf(d.easing))
   is DecodedSpec.Spring -> spring(d.dampingRatio, d.stiffness, d.threshold?.let(value))
@@ -159,12 +166,18 @@ private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): Anim
       if (k.easingSet) entry using easingOf(k.easing)
     }
   }
-  is DecodedSpec.Repeatable -> repeatable(
-    d.iterations.coerceAtLeast(1), // Compose refuses fewer.
-    nested(d.animation, value),
-    if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
-    StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
-  )
+  is DecodedSpec.Repeatable -> if (d.animation.hasNoLength()) {
+    // Compose divides by the repeated animation's length: it ends at once instead.
+    reportMismatchOnce("a repeated animation of no length; it ends at once")
+    snap()
+  } else {
+    repeatable(
+      d.iterations.coerceAtLeast(1), // Compose refuses fewer.
+      nested(d.animation, value),
+      if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
+      StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
+    )
+  }
   is DecodedSpec.Infinite -> infiniteRepeatable(
     nested(d.animation, value),
     if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
