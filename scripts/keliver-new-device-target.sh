@@ -95,8 +95,8 @@ if keliver_version_at_least "$KELIVER_LINE" 0.5; then
   # What device/Main.kt says about HTTP: the 0.5 line's guest already depends on keliver-http.
   HTTP_NOTE='  // HTTP: this build already depends on dev.keliver:keliver-http. A presenter takes
   // dev.keliver.http.HostHttpProvider: zipline.take<HostHttpProvider>("HostHttp"). A production host
-  // binds it only when its build sets keliver.apiBaseUrl; the development host never calls a real API
-  // (it replays recorded fixtures through the relay).'
+  // binds it only when it was given an API base URL (--api-base-url); the development host never
+  // calls a real API (it replays recorded fixtures through the relay).'
   # MS4-32 / C8: an app WITH app components (key 100) speaks its OWN root's protocol, a superset of Keliver's at
   # Keliver's tags (design 27): the guest binds <Root>ProtocolWidgetSystemFactory from the app's root-protocol-guest
   # module, not the library root's, or its key-100 widgets would not encode. The detection is the one the host

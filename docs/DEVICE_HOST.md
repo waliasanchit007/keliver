@@ -847,7 +847,7 @@ carry `constraints`:
   last good bundle too, until a fixed build is installed. The bridges' log
   (a failed call's message) is written in debug builds only.
   [`BRIDGE_CODEGEN_DESIGN.md`](BRIDGE_CODEGEN_DESIGN.md), section "B5". The
-  generated code itself (`keliver-bridge*`) is not published yet.
+  generated code itself (`keliver-bridge*`) publishes with 0.5.0, not before.
 - **`engine`** (NF2, from the templates after tools 0.3.18; see "Engines" below):
   the QuickJS engine the bundle was compiled for, when it is not the default
   `quickjs-2021`. Copied from the manifest's **signed** `keliver.engine`, never
@@ -1844,7 +1844,10 @@ for byte):
   renders (X7 below).
 - **Your build supplies the plugins**: `com.android.library`,
   `org.jetbrains.kotlin.plugin.compose` and `app.cash.zipline` `1.22.0`, with
-  Kotlin 2.2.0. The scaffolder warns when it can't find them.
+  Kotlin 2.2.0 (a 0.4 host). **A 0.5 host (0.5.0, not yet published):** Kotlin
+  2.4.21, AGP 9.1.0 or later, compileSdk 37 and `dev.keliver.zipline`
+  1.28.0-keliver.2 ([Toolchain per line](#toolchain-per-line)). The scaffolder
+  warns when it can't find them.
 
 **iOS: a framework build.** `DIR/keliver-host-ios/` is the `KeliverHost`
 framework's Gradle build (the same Kotlin as `host-ios/`) with its own wrapper,
@@ -1986,8 +1989,9 @@ server fed by `keliver-publish`:
 - physical devices.
 
 **Limits:**
-- **Kotlin, on Android.** The module is compiled by your app's Kotlin, and
-  Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0. An app on another Kotlin
+- **Kotlin, on Android.** The module is compiled by your app's Kotlin, and on the
+  0.4 line Zipline 1.22.0's compiler plugin needs Kotlin 2.2.0 (the 0.5 line:
+  Kotlin 2.4.21 with `dev.keliver.zipline`). An app on another Kotlin
   can't embed it as source. A prebuilt, published host library would remove
   that; it isn't published.
 - **The theme.** Your own Material theme doesn't reach the Keliver screen. A
