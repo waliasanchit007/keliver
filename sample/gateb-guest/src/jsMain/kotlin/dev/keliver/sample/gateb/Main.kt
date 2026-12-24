@@ -6,7 +6,7 @@ package dev.keliver.sample.gateb
 
 import androidx.compose.runtime.Composable
 import app.cash.zipline.Zipline
-import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
+import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.treehouse.StandardAppLifecycle
 import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
@@ -20,7 +20,7 @@ public fun main() {
 private class GatebAppServiceImpl : GatebAppService {
   // The generated group's root protocol (it includes keliver-material, layout and lazy layout).
   override val appLifecycle: StandardAppLifecycle = StandardAppLifecycle(
-    protocolWidgetSystemFactory = KeliverComposeGateAProtocolWidgetSystemFactory,
+    protocolWidgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory,
     json = Json,
     widgetVersion = 1U,
   )
