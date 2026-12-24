@@ -79,11 +79,25 @@ elif grep -q "$NF5_OFF" "$NF5_MAIN"; then
       # as INFORMATION ONLY: a missing summary line is a failure (2026-12-23, run 51110986935: four live marks, no summary line
       # after the app went to the background), and the marks must not turn it green.
       nf5_marks(){ grep -c "KeliverTiming: reveal.nav.$1" "$EV/nf5-kind.console.txt"; }
-      echo "marks (information only): live=$(nf5_marks revealLive_item_) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout)" > "$EV/nf5-kind-reveal-marks.txt"
+      echo "marks (information only): live=$(nf5_marks revealLive_item_) timeout=$(nf5_marks revealTimeout) cancelTimeout=$(nf5_marks cancelTimeout) shiftProbe=$(nf5_marks shiftProbe) shifts=$(nf5_marks layoutShift_)" > "$EV/nf5-kind-reveal-marks.txt"
       if [ -n "$NF5_LINE" ] && ! echo "$NF5_LINE" | grep -q 'live=0 ' && echo "$NF5_LINE" | grep -q ' timeout=0 cancelTimeout=0' && ! echo "$NF5_LINE" | grep -q 'declined\[item:otherKind\]'; then
         ok "NF5-K7: the host's counts: $NF5_LINE"
       else
         bad "NF5-K7: the host's counts line is missing or wrong (want live>=1, timeout=0 cancelTimeout=0, no declined[item:otherKind]): '${NF5_LINE:-none}' (nf5-kind-reveal-counts.txt)"
+      fi
+      # NF5 B2 (I4b, gate B-8; park and dispose counts, B-9): as the Android row's K8. The Debug host measures the shell's largest move
+      # in dp (a Debug host: it writes ` shiftProbe=on`). "Not measured" is said only when the host has no probe; a probe host that
+      # reported a live reveal and no `shift=` is a FAILURE.
+      SHIFT_MAXDP="$(echo "$NF5_LINE" | grep -o 'maxdp=[0-9.]*' | tail -1 | cut -d= -f2)"
+      PARKS="$(echo "$NF5_LINE" | grep -o 'parked=[0-9]* disposed=[0-9]* removedShown=[0-9]*' | tail -1)"
+      if ! echo "$NF5_LINE" | grep -q ' shiftProbe=on'; then
+        ok "NF5-K8: layout shift not measured: this host build has no probe (no shiftProbe=on in the line); ${PARKS:-no parks counted}"
+      elif [ -z "$SHIFT_MAXDP" ]; then
+        bad "NF5-K8: a measuring host (shiftProbe=on) reported a live reveal and no shift= in the line: '$NF5_LINE'"
+      elif awk -v d="$SHIFT_MAXDP" 'BEGIN { exit !(d <= 1.0) }'; then
+        ok "NF5-K8: the shell moved at most ${SHIFT_MAXDP} dp (B-8: at most 1 dp); ${PARKS:-no parks counted}"
+      else
+        bad "NF5-K8: the shell moved ${SHIFT_MAXDP} dp between the reveal's frame and the data's (B-8: at most 1 dp): '$NF5_LINE'"
       fi
       kill "$NF5_PID" 2>/dev/null; wait "$NF5_PID" 2>/dev/null
     else

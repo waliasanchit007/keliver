@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -496,8 +497,10 @@ public fun K_ScrollStateWire.toCompose(): ScrollState {
  */
 @Composable
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
+  // A kept (prepared) kind entry's list starts again at the wire's initial position at each visit: the entry is parked, not
+  // disposed, so a state that outlived the park would open the next item where the last one was left. Null outside a kind's entry.
   // A negative index or offset throws in Compose's list state.
-  val state = rememberLazyListState(initialIndex.coerceAtLeast(0), initialOffset.coerceAtLeast(0))
+  val state = key(LocalEntryVisit.current) { rememberLazyListState(initialIndex.coerceAtLeast(0), initialOffset.coerceAtLeast(0)) }
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(stateId, command?.id) {
