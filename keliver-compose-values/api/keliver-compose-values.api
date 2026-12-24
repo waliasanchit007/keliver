@@ -1126,8 +1126,10 @@ public final class dev/keliver/compose/foundation/lazy/LazyListState {
 	public final fun getLastVisibleItemIndex ()I
 	public final fun getLayoutInfo ()Ldev/keliver/compose/foundation/lazy/LazyListLayoutInfo;
 	public final fun getPendingScroll ()Ldev/keliver/compose/foundation/lazy/ScrollCommand;
+	public final fun getRanCommand ()I
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
 	public final fun getScrollIndicatorState ()Ljava/lang/Void;
+	public final fun getStartIndex ()I
 	public final fun getWindowIndex ()I
 	public final fun getWire ()Ldev/keliver/compose/foundation/lazy/LazyListStateWire;
 	public final fun isScrollInProgress ()Z
@@ -1137,6 +1139,7 @@ public final class dev/keliver/compose/foundation/lazy/LazyListState {
 	public final fun scrollToItem (IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun scrollToItem$default (Ldev/keliver/compose/foundation/lazy/LazyListState;IILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun setItemKeyOf (Lkotlin/jvm/functions/Function1;)V
+	public final fun shownAt (I)V
 }
 
 public final class dev/keliver/compose/foundation/lazy/LazyListState$Companion {
@@ -1150,14 +1153,17 @@ public final class dev/keliver/compose/foundation/lazy/LazyListStateKt {
 public final class dev/keliver/compose/foundation/lazy/LazyListStateWire {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/lazy/LazyListStateWire$Companion;
-	public fun <init> (IILdev/keliver/compose/foundation/lazy/ScrollCommand;ILdev/keliver/compose/remote/RemoteObjectWire;)V
-	public synthetic fun <init> (IILdev/keliver/compose/foundation/lazy/ScrollCommand;ILdev/keliver/compose/remote/RemoteObjectWire;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IILdev/keliver/compose/foundation/lazy/ScrollCommand;ILdev/keliver/compose/remote/RemoteObjectWire;III)V
+	public synthetic fun <init> (IILdev/keliver/compose/foundation/lazy/ScrollCommand;ILdev/keliver/compose/remote/RemoteObjectWire;IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCommand ()Ldev/keliver/compose/foundation/lazy/ScrollCommand;
 	public final fun getFields ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun getInitialIndex ()I
 	public final fun getInitialOffset ()I
+	public final fun getStartIndex ()I
+	public final fun getStartOffset ()I
 	public final fun getStateId ()I
+	public final fun getTurn ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2845,6 +2851,7 @@ public final class dev/keliver/compose/remote/RemoteReport : dev/keliver/Superse
 	public final fun getFailed ()Ljava/util/Map;
 	public final fun getFields ()Ljava/util/Map;
 	public final fun getSettled ()Ljava/util/Map;
+	public fun getSupersedeKind ()Ljava/lang/Object;
 	public fun hashCode ()I
 	public fun superseding (Ljava/lang/Object;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;

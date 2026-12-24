@@ -990,12 +990,17 @@ final class dev.keliver.compose.foundation.lazy/LazyListState { // dev.keliver.c
         final fun <set-itemKeyOf>(kotlin/Function1<kotlin/Int, kotlin/Any>) // dev.keliver.compose.foundation.lazy/LazyListState.itemKeyOf.<set-itemKeyOf>|<set-itemKeyOf>(kotlin.Function1<kotlin.Int,kotlin.Any>){}[0]
     final var lastVisibleItemIndex // dev.keliver.compose.foundation.lazy/LazyListState.lastVisibleItemIndex|{}lastVisibleItemIndex[0]
         final fun <get-lastVisibleItemIndex>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListState.lastVisibleItemIndex.<get-lastVisibleItemIndex>|<get-lastVisibleItemIndex>(){}[0]
+    final var ranCommand // dev.keliver.compose.foundation.lazy/LazyListState.ranCommand|{}ranCommand[0]
+        final fun <get-ranCommand>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListState.ranCommand.<get-ranCommand>|<get-ranCommand>(){}[0]
+    final var startIndex // dev.keliver.compose.foundation.lazy/LazyListState.startIndex|{}startIndex[0]
+        final fun <get-startIndex>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListState.startIndex.<get-startIndex>|<get-startIndex>(){}[0]
     final var windowIndex // dev.keliver.compose.foundation.lazy/LazyListState.windowIndex|{}windowIndex[0]
         final fun <get-windowIndex>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListState.windowIndex.<get-windowIndex>|<get-windowIndex>(){}[0]
 
     final fun dispatchRawDelta(kotlin/Float): kotlin/Nothing // dev.keliver.compose.foundation.lazy/LazyListState.dispatchRawDelta|dispatchRawDelta(kotlin.Float){}[0]
     final fun onHostViewport(kotlin/Int, kotlin/Int, kotlin/Int) // dev.keliver.compose.foundation.lazy/LazyListState.onHostViewport|onHostViewport(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
     final fun requestScrollToItem(kotlin/Int, kotlin/Int = ...) // dev.keliver.compose.foundation.lazy/LazyListState.requestScrollToItem|requestScrollToItem(kotlin.Int;kotlin.Int){}[0]
+    final fun shownAt(kotlin/Int) // dev.keliver.compose.foundation.lazy/LazyListState.shownAt|shownAt(kotlin.Int){}[0]
     final suspend fun animateScrollToItem(kotlin/Int, kotlin/Int = ...) // dev.keliver.compose.foundation.lazy/LazyListState.animateScrollToItem|animateScrollToItem(kotlin.Int;kotlin.Int){}[0]
     final suspend fun scrollToItem(kotlin/Int, kotlin/Int = ...) // dev.keliver.compose.foundation.lazy/LazyListState.scrollToItem|scrollToItem(kotlin.Int;kotlin.Int){}[0]
 
@@ -1006,7 +1011,7 @@ final class dev.keliver.compose.foundation.lazy/LazyListState { // dev.keliver.c
 }
 
 final class dev.keliver.compose.foundation.lazy/LazyListStateWire { // dev.keliver.compose.foundation.lazy/LazyListStateWire|null[0]
-    constructor <init>(kotlin/Int, kotlin/Int, dev.keliver.compose.foundation.lazy/ScrollCommand?, kotlin/Int = ..., dev.keliver.compose.remote/RemoteObjectWire? = ...) // dev.keliver.compose.foundation.lazy/LazyListStateWire.<init>|<init>(kotlin.Int;kotlin.Int;dev.keliver.compose.foundation.lazy.ScrollCommand?;kotlin.Int;dev.keliver.compose.remote.RemoteObjectWire?){}[0]
+    constructor <init>(kotlin/Int, kotlin/Int, dev.keliver.compose.foundation.lazy/ScrollCommand?, kotlin/Int = ..., dev.keliver.compose.remote/RemoteObjectWire? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // dev.keliver.compose.foundation.lazy/LazyListStateWire.<init>|<init>(kotlin.Int;kotlin.Int;dev.keliver.compose.foundation.lazy.ScrollCommand?;kotlin.Int;dev.keliver.compose.remote.RemoteObjectWire?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 
     final val command // dev.keliver.compose.foundation.lazy/LazyListStateWire.command|{}command[0]
         final fun <get-command>(): dev.keliver.compose.foundation.lazy/ScrollCommand? // dev.keliver.compose.foundation.lazy/LazyListStateWire.command.<get-command>|<get-command>(){}[0]
@@ -1016,8 +1021,14 @@ final class dev.keliver.compose.foundation.lazy/LazyListStateWire { // dev.keliv
         final fun <get-initialIndex>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.initialIndex.<get-initialIndex>|<get-initialIndex>(){}[0]
     final val initialOffset // dev.keliver.compose.foundation.lazy/LazyListStateWire.initialOffset|{}initialOffset[0]
         final fun <get-initialOffset>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.initialOffset.<get-initialOffset>|<get-initialOffset>(){}[0]
+    final val startIndex // dev.keliver.compose.foundation.lazy/LazyListStateWire.startIndex|{}startIndex[0]
+        final fun <get-startIndex>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.startIndex.<get-startIndex>|<get-startIndex>(){}[0]
+    final val startOffset // dev.keliver.compose.foundation.lazy/LazyListStateWire.startOffset|{}startOffset[0]
+        final fun <get-startOffset>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.startOffset.<get-startOffset>|<get-startOffset>(){}[0]
     final val stateId // dev.keliver.compose.foundation.lazy/LazyListStateWire.stateId|{}stateId[0]
         final fun <get-stateId>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.stateId.<get-stateId>|<get-stateId>(){}[0]
+    final val turn // dev.keliver.compose.foundation.lazy/LazyListStateWire.turn|{}turn[0]
+        final fun <get-turn>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.turn.<get-turn>|<get-turn>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy/LazyListStateWire.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.hashCode|hashCode(){}[0]
@@ -1785,6 +1796,8 @@ final class dev.keliver.compose.remote/RemoteReport : dev.keliver/SupersedableEv
         final fun <get-fields>(): kotlin.collections/Map<kotlin/Int, kotlinx.serialization.json/JsonElement> // dev.keliver.compose.remote/RemoteReport.fields.<get-fields>|<get-fields>(){}[0]
     final val settled // dev.keliver.compose.remote/RemoteReport.settled|{}settled[0]
         final fun <get-settled>(): kotlin.collections/Map<kotlin/Int, kotlinx.serialization.json/JsonElement> // dev.keliver.compose.remote/RemoteReport.settled.<get-settled>|<get-settled>(){}[0]
+    final val supersedeKind // dev.keliver.compose.remote/RemoteReport.supersedeKind|{}supersedeKind[0]
+        final fun <get-supersedeKind>(): kotlin/Any? // dev.keliver.compose.remote/RemoteReport.supersedeKind.<get-supersedeKind>|<get-supersedeKind>(){}[0]
 
     final fun component1(): kotlin.collections/Map<kotlin/Int, kotlinx.serialization.json/JsonElement> // dev.keliver.compose.remote/RemoteReport.component1|component1(){}[0]
     final fun component2(): kotlin.collections/Map<kotlin/Int, kotlinx.serialization.json/JsonElement> // dev.keliver.compose.remote/RemoteReport.component2|component2(){}[0]

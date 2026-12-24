@@ -35,6 +35,7 @@ public abstract interface annotation class dev/keliver/RedwoodCodegenApi : java/
 }
 
 public abstract interface class dev/keliver/SupersedableEventArg {
+	public fun getSupersedeKind ()Ljava/lang/Object;
 	public abstract fun superseding (Ljava/lang/Object;)Ljava/lang/Object;
 }
 
