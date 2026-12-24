@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,7 +78,6 @@ import dev.keliver.widget.compose.LocalFrameListening
 import hosttemplate.CachedFirstFrame
 import hosttemplate.CachedFrameWiring
 import hosttemplate.FrameLookup
-import androidx.compose.runtime.Composable
 import hosttemplate.FrameStartMode
 import hosttemplate.HostFeatures
 import hosttemplate.KeliverCachedFrames
