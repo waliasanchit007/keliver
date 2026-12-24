@@ -3268,8 +3268,8 @@ host's real `AnimatedContent` keeps the outgoing one alive.
 - **Stubs.** The generator's K5 stubs for `AnimatedContent`, `Crossfade`, `togetherWith` and `SizeTransform` are gone
   (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
   stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
-  `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
-  style offset lambdas (those functions take no lambda); `animateItem`'s spec overload was one too until §36.2.
+  `initialOffset`/`targetOffset` lambdas of the slide functions and `slideInVertically { it }` style offset lambdas (both built in
+  §48); `animateItem`'s spec overload was one too until §36.2.
 - **Built in §36.2 (2026-12-21): `animateItem`'s spec overload.** The paragraph below is the reason it waited. It needs the §5 wire marker for a nullable parameter with a non-null default,
   a generator change of its own; left for a follow-up row. (2026-12-19: that wire change is MS4-08's nullable-modifier half
   (`animateItem` is a scoped modifier, whose serializer cannot carry a nullable property, which `Classify` drops), so the marker
@@ -3838,7 +3838,7 @@ widgets 12 (`ExposedDropdownMenuBox`) and 13 (`ExposedDropdownMenu`), modifier 1
 - **`Modifier.transformable(state, lockRotationOnZoomPan, enabled)` with `rememberTransformableState { zoom, pan, rotation -> }`**: as
   `draggable` (§41): Compose's own modifier on the host, `ExtraTransformable` (modifier tag 515: `lockRotationOnZoomPan`, `enabled`, `onEvent`),
   events of payload words (kind 0: four exact floats; kind 1: `isTransformInProgress` changed). The guest's `TransformableState` has only
-  `isTransformInProgress`; `transform { }` is not in the guest and the `canPan` overload is a K13 error.
+  `isTransformInProgress`; `transform { }` is not in the guest (the `canPan` overload was a K13 error until §49).
 - **Not built (costed in MS4_PLAN's MS4-47 row; built in §41.2):** `anchoredDraggable` with `AnchoredDraggableState` / `DraggableAnchors {}` (a generic
   remote object whose `T` crosses as an index into the anchors; anchors as values), `scrollable(ScrollState, …)` over the host's state
   (the verticalScroll handle path), and the drag-following visuals after MS4-51b.
@@ -4900,3 +4900,48 @@ Built before the freeze because a host must know a call to replay it: what is on
 **Gating.** `asPaddingValues()` and the new names arrive with this item's core level (33), which every bundle built from these libraries declares, so a host below it refuses the bundle. A later new name is harmless on an older host (zero, reported) and, for the inset grammar, a raised form version (§45.3, `window-insets`) raises a values level.
 
 **Edge to edge (the 0.5 line's hosts).** DEVICE_HOST.md, "Edge to edge": the templates no longer pad the root, one switch brings it back.
+
+## 47. The device's settings a guest reads: languages, 24-hour clock, animation scale (MS4 everyday gaps 2 and 9, 2026-12-24)
+
+`UiConfiguration` gains three defaulted fields, sent by the Compose hosts on both platforms from what the host's OWN Compose reads (`DeviceSettings.kt` in keliver-composeui); the layout direction was there already and gets its Compose name:
+
+| Field | Android | iOS | What a guest writes |
+|---|---|---|---|
+| `languageTags` | `LocalLocaleList` | `LocalLocaleList` | `Locale.current`, `LocaleList.current`, `LocalLocale.current`, `LocalLocaleList.current` (Compose's names; also outside a composition, as Compose's) |
+| `is24Hour` | `DateFormat.is24HourFormat`, watched with a `ContentObserver` (the setting is not in `Configuration`) | the current locale's hour format, watched with `NSCurrentLocaleDidChangeNotification` | `UiConfiguration.current.is24Hour`: **Keliver's own name** (Compose has no common one; Android code calls `DateFormat` with a `Context`) |
+| `motionDurationScale` | the window recomposer's `MotionDurationScale` (the "animator duration scale" setting; "Remove animations" is 0) | 1: Compose on iOS has none, so a native screen there does not follow Reduce Motion either | nothing: `Animatable.animateTo` runs at it |
+| `layoutDirection` (since 0.4.1) | `LocalLayoutDirection` | same | `LocalLayoutDirection.current` |
+
+- **`Animatable.animateTo`** divides the play time by the scale at every frame, as Compose's `doAnimationFrameWithScale`; at 0 its first frame is its last. The animations the host runs (`animate*AsState`, transitions, `AnimatedContent`) followed the setting before: they are the host's Compose.
+- **An older host** sends none of them: `languageTags` is empty (`Locale.current` is then `und`), `is24Hour` null, the scale 1. **An older guest** ignores the keys. A scale that is no scale (negative, not a number) is 1.
+- **`provides`** on the three locals is a compile error with the reason: the host lays out and draws in its own, so a provided value would change only what the guest reads.
+- **The cached first frame's key** (SHOW_BEFORE_COMPUTE.md 5.1) has all four, in both 0.5 host templates: a frame drawn in another language, for another clock or with animations on is another file, never a wrong picture.
+- **Not mirrored:** `Locale.platformLocale`. The view hosts (UIKit, Android views) send the defaults.
+
+## 48. Every slide, with its offset lambda (MS4 everyday gap 6, 2026-12-24)
+
+`slideInHorizontally`, `slideOutHorizontally`, `slideInVertically`, `slideOutVertically`, `slideIn`, `slideOut` and the `initialOffset`/`targetOffset` of `slideIntoContainer`/`slideOutOfContainer` are Compose's, lambdas included. The lambda takes a size that only the host measures, so the guest calls it with sizes of its own and sends the line it finds: `k * size + c`, plus how the product became an `Int` (integer division, a `Float` or `Double` factor, `toInt()` or `roundToInt()`, the constant inside or outside the rounding). The host evaluates the line with the very function the guest checked the lambda against (`SlideOffset.at`), so the offset is the lambda's own, to the pixel, at every size it was checked at.
+
+- **Checked at 39 sizes** from 1 to 9973 px (odd, prime and common screen sizes), and at their negatives for a container's slides (the offset for a full slide is negative to the right and down). A lambda of an `IntSize` is checked per axis with the other dimension changing: x must be a line of the width and y of the height.
+- **A lambda that is no such line** (`{ min(it, 300) }`, `{ it * it }`, `{ if (it > 600) … }`, a factor above 20) is an `IllegalArgumentException` where the transition is made: it names the function, shows four of its answers and lists the forms that work. Never a wrong slide.
+- **The limit of a check by samples:** a lambda that differs from its line only at sizes that are not among the 39 (`{ if (it == 1234) 0 else it }`) is sent as the line.
+- **Wire:** parts `slideIn`, `slideOut` (`"x"`, `"y"`: `[k, c]` or `[k, c, mode]`; an axis left out does not move), `slideIntoContainerBy`, `slideOutOfContainerBy` (`"by"`): form `enter-exit-transition` v2, values level 4. The default slides keep their v1 parts. A host that cannot read a part (an unknown name, mode or shape) reports it once and draws no transition for that part.
+
+## 49. `transformable(canPan = …)`, asked in advance (MS4 everyday gap 8, 2026-12-24)
+
+A picture in a pager writes `Modifier.transformable(state, canPan = { scale > 1f })`: a one-finger movement is the picture's when it is zoomed and the pager's when it is not. Compose asks `canPan` at the touch and must be answered at once, so the guest answers in advance: for the eight exact directions, the sixteen sectors between them and no movement, as 25 bits (`ExtraTransformable.canPan`; -1, the default, says yes everywhere and is what `transformable` without `canPan` sends). The host gives Compose's own `canPan` the bit of the movement's direction.
+
+- **State it reads:** the answers are a derived state read in the widget's stub, so a change of `scale` across 1 sends one modifier and a change from 2 to 3 sends nothing. The new answer is on the host a guest frame later.
+- **Exact for** a constant, a test of state, of a sign (`it.x > 0f`), of an axis (`abs(it.x) > abs(it.y)`). A boundary at another angle is right to 22.5°.
+- **Not for a distance:** `canPan` is given a movement one pixel long. The guest asks again with 40 px; when that answer differs it reports it once (`AnimationMismatches`) and the one-pixel answer holds.
+- `canPan` must have no side effects (Compose's must be cheap and is called per movement).
+
+## 50. An image's state: `onLoading`, `onSuccess`, `onError`, `onState` (MS4 a11y finding 3, 2026-12-24)
+
+The four callbacks of Coil's `AsyncImage` are real. **A state crosses only when the screen passes the callback**: an image without one sends no event (asserted), and each callback is its own event, so `onError` alone sends nothing for an image that loads.
+
+- **What a state carries:** `Loading`; `Success` with `result.image.width` and `height` (the image's pixels, for an aspect ratio); `Error` with `result.throwable.message`, the host's words. `State.painter`, `result.request`, `dataSource` and the throwable's class are the host's and are not in the guest (compile errors).
+- **Wire:** `ImageStateWire` (`{"s":"success","w":60,"h":40}`), the payload of events 'coil' already numbered. A key the guest does not know is ignored; a state it does not know is reported once and calls no handler.
+- **In the generator:** `eventValues` in a group's config maps a type that an event carries and no guest can make to its wire class; the host's renderer calls the group's `toWire()`, the guest's stub `toEventValue<T>()`.
+- **Late by a message**, as every event: the picture shows first, the guest's own error content a guest frame after it. A placeholder that must be there from the first frame is `placeholder`/`error` (painters, drawn by the host).
+- **Not built: `rememberAsyncImagePainter` and `SubcomposeAsyncImage`**, each a compile error that names `AsyncImage` and its callbacks. The painter is a host object a guest cannot hold, and its `state` flow would cross for every image that makes one; the subcomposed slots are composed inside the host's measurement. `transform` and `fallback` do not cross, as before.
