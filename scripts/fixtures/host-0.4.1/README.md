@@ -145,3 +145,11 @@ Changes since:
   - the guest's database is out of backups unless one setting says otherwise, and an existing one is moved
     (`AndroidSqlHost.kt`, the new `GuestDatabase.kt` and its test; `IosSqlHost.kt` and `IosSqlHostTest.kt`);
   - a release log names an exception's class only (`KeliverHost.kt`, `MainViewController.kt`).
+  After the security review, in the same files:
+  - one deadline for a whole load when a good bundle is cached, 8 MiB for a module and 16 MiB for a load, and an index
+    or manifest nested deeper than 64 levels is refused unparsed (this line's kotlinx.serialization 1.9.0 recurses
+    without a limit);
+  - a release build prints its lowest sequence, warns at 0, and refuses a misspelled property (`build.gradle`);
+  - two databases of the guest are logged once and both kept; a release log has a refusal's category and no URL or
+    server's answer; a debug build says why a link was dropped, and a host listed with its scheme's own port matches.
+  Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.

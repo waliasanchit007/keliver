@@ -3,9 +3,10 @@
  * hash and signature only once all of it is in memory, and it buffers whatever the server sends:
  * a small gzip answer that inflates to gigabytes would end the app at every start. So the bytes
  * are counted AFTER decompression, and an answer past MAX_DOWNLOAD_BYTES, or one that takes its
- * load past MAX_LOAD_BYTES, is refused while it arrives. How long a download may take is bounded for both hosts in ManifestPinningHttpClient
- * (BundleIndex.kt); its cancellation ends the call here. Either way the load fails with an
- * IOException, and the host falls back to the last good bundle (W5).
+ * load past MAX_LOAD_BYTES, is refused while it arrives. How long a download may take is bounded
+ * for both hosts in ManifestPinningHttpClient (BundleIndex.kt); its cancellation ends the call
+ * here. Either way the load fails with an IOException, and the host falls back to the last good
+ * bundle (W5).
  */
 package @@PACKAGE@@
 

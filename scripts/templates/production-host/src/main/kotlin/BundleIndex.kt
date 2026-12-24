@@ -833,7 +833,7 @@ internal class ManifestPinningHttpClient(
   /** This build's channel and lowest sequence; a manifest for neither is refused ([audienceProblem]). */
   private val audience: BundleAudience = BundleAudience(),
   private val timeSource: TimeSource = TimeSource.Monotonic,
-  private val bridges: ()-> Map<String, HostBridge> = { emptyMap() },
+  private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
 ) : ZiplineHttpClient() {
   /** Manifest URL -> the sha256 the index holds it to (null: the floor only). Copied on write. */
   @Volatile private var pinned: Map<String, String?> = mapOf(manifestUrl to sha256)

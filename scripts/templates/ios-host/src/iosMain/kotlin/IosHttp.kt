@@ -193,9 +193,10 @@ internal fun postJsonRequest(url: String, json: String, timeoutSeconds: Double):
 
 /**
  * Zipline's downloads (manifests and modules), over NSURLSession, each refused past [maxBytes] while
- * it arrives (counted after NSURLSession has undone its gzip), and past its load's MAX_LOAD_BYTES: Zipline checks a file only once all
- * of it is in memory. How long one may take is bounded in ManifestPinningHttpClient (BundleIndex.kt),
- * whose cancellation cancels the task here. The Android host's twin is BoundedZiplineHttpClient.
+ * it arrives (counted after NSURLSession has undone its gzip), and past its load's MAX_LOAD_BYTES:
+ * Zipline checks a file only once all of it is in memory. How long one may take is bounded in
+ * ManifestPinningHttpClient (BundleIndex.kt), whose cancellation cancels the task here. The Android
+ * host's twin is BoundedZiplineHttpClient.
  */
 internal class NSURLSessionZiplineHttpClient(
   private val session: NSURLSession = NSURLSession.sharedSession,
