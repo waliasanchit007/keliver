@@ -42,7 +42,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * An app's own icons (docs/COMPOSE_GENERATOR_DESIGN.md §47): five shapes as tools export them (a plain fill; strokes with a cap and
+ * An app's own icons (docs/COMPOSE_GENERATOR_DESIGN.md §50): five shapes as tools export them (a plain fill; strokes with a cap and
  * join; two paths with alpha; groups with a rotation and a clip; a gradient with `autoMirror`), drawn as they are, tinted, faded,
  * through a painter and in the theme's colours. `ownicons/guest/ExportedIcons.kt` differs from `ownicons/native/ExportedIcons.kt`
  * in its package and imports only, and the guest's pixels equal Compose's.

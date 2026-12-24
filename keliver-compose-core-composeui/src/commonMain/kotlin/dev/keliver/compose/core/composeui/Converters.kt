@@ -488,7 +488,7 @@ internal fun connectWireMismatches() {
 @PublishedApi // MS4-17h: the public inline `replayAs` reports through it
 internal fun reportMismatchOnce(message: String): Unit = GeneratedMismatches.report(message)
 
-/** An icon of the host's groups by its name, or an app's own icon as Compose builds it (§47). A placeholder, never a crash. */
+/** An icon of the host's groups by its name, or an app's own icon as Compose builds it (§50). A placeholder, never a crash. */
 @OptIn(RedwoodCodegenApi::class, dev.keliver.compose.wire.KeliverGeneratedApi::class)
 @Composable
 internal fun K_ImageVector.toCompose(): ImageVector {

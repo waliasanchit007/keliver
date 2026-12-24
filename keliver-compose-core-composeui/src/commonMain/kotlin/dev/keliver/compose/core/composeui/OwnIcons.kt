@@ -37,7 +37,7 @@ import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
- * An app's own icons on the host (docs/COMPOSE_GENERATOR_DESIGN.md §47): Compose's own [ImageVector], built once per icon and
+ * An app's own icons on the host (docs/COMPOSE_GENERATOR_DESIGN.md §50): Compose's own [ImageVector], built once per icon and
  * colours and kept, so a list of rows with one icon has one vector. The newest [MAX_ICONS] are kept, within [MAX_PATH_TEXT].
  *
  * An icon Compose refuses (a path that is no path) is the placeholder and one report, and is kept as such: nothing is thrown in

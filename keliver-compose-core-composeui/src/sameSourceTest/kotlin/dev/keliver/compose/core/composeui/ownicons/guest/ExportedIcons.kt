@@ -50,7 +50,7 @@ import dev.keliver.compose.ui.graphics.vector.rememberVectorPainter
 import dev.keliver.compose.ui.unit.dp
 
 /*
- * An app's own icons as tools export them (docs/COMPOSE_GENERATOR_DESIGN.md §47). `guest/ExportedIcons.kt` differs from
+ * An app's own icons as tools export them (docs/COMPOSE_GENERATOR_DESIGN.md §50). `guest/ExportedIcons.kt` differs from
  * `native/ExportedIcons.kt` in its package and imports only (`OwnIconsTest`).
  */
 

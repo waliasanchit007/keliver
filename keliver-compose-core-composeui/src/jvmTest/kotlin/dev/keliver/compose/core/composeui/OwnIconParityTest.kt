@@ -44,7 +44,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * A guest's path parser and builder give the nodes Compose's give, and the text a path crosses in is read by Compose's parser to
- * the same nodes (docs/COMPOSE_GENERATOR_DESIGN.md §47). The nodes are data classes with one name and order, so their printed
+ * the same nodes (docs/COMPOSE_GENERATOR_DESIGN.md §50). The nodes are data classes with one name and order, so their printed
  * forms are compared.
  */
 class OwnIconParityTest {

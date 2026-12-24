@@ -49,7 +49,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 
-/** An app's own icon on the wire (docs/COMPOSE_GENERATOR_DESIGN.md §47): what is written, what comes back, and what is refused. */
+/** An app's own icon on the wire (docs/COMPOSE_GENERATOR_DESIGN.md §50): what is written, what comes back, and what is refused. */
 class OwnIconCodecTest {
   private val reported = mutableListOf<String>()
   private val before = WireMismatches.sink

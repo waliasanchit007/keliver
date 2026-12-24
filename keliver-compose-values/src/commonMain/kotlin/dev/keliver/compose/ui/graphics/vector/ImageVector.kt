@@ -33,7 +33,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The guest mirror of `androidx.compose.ui.graphics.vector.ImageVector` (docs/COMPOSE_GENERATOR_DESIGN.md §47). Two kinds:
+ * The guest mirror of `androidx.compose.ui.graphics.vector.ImageVector` (docs/COMPOSE_GENERATOR_DESIGN.md §50). Two kinds:
  *
  * - an icon of a group the host includes (`Icons.Filled.ChevronRight`), which is its **name**: the host has the paths;
  * - an app's **own icon**, made with [Builder] as in Compose, whose paths cross to the host as text ([ImageVectorCodec]).

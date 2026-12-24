@@ -44,7 +44,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
- * The wire of an icon (docs/COMPOSE_GENERATOR_DESIGN.md §47).
+ * The wire of an icon (docs/COMPOSE_GENERATOR_DESIGN.md §50).
  *
  * An icon of a host's group is its **name**, a string: `"Filled.ChevronRight"`.
  *
