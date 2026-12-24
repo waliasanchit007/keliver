@@ -33,8 +33,9 @@ import kotlin.math.roundToInt
  *
  * It is the size of the space the host gives the guest's content (`UiConfiguration.viewportSize`), which is the window's where the
  * content fills the window. A host that shows the content in a part of its window (beside a navigation rail of its own) gives that
- * part, where Compose gives the window: the part is what the guest's screen has to fit. Zero until the host has measured the content;
- * the reader is composed again with the size, and whenever it changes.
+ * part, where Compose gives the window: the part is what the guest's screen has to fit. Until the host has measured the content it
+ * sends the window's size, so the first composition does not read 0; the reader is composed again with the measured size, and
+ * whenever it changes. Zero only with a host that sends no size (a test's).
  */
 public interface WindowInfo {
   /** The size in pixels. */

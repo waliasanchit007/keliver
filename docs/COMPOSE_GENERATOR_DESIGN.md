@@ -5018,7 +5018,7 @@ What an ordinary screen writes and the guest lacked, though nothing new has to c
 
 **What an app author must write that Compose does not have: nothing.**
 
-**Differences to know.** `LocalWindowInfo` and `LocalConfiguration` give the space the host gives the guest, which is the window where the content fills it; both are zero until the host has measured it. None of the four can be provided (`provides` is a compile error): the host lays out and draws, so a provided value would change only what the guest reads. `absolutePadding` reads the direction when the modifier is made: one kept in a `remember` or a top-level `val` keeps the direction it was made with.
+**Differences to know.** `LocalWindowInfo` and `LocalConfiguration` give the space the host gives the guest, which is the window where the content fills it; until the host has measured it, both give the window's size (`TreehouseContent` and `RedwoodContent` send it, on iOS the screen's if the window has none yet), and they are zero only with a host that sends no size. None of the four can be provided (`provides` is a compile error): the host lays out and draws, so a provided value would change only what the guest reads. `absolutePadding` reads the direction when the modifier is made: one kept in a `remember` or a top-level `val` keeps the direction it was made with.
 
 **Needs the host after all, costed.**
 | Item | Why | Cost |

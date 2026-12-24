@@ -20,6 +20,15 @@ import androidx.compose.runtime.remember
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.Size
+import dev.keliver.ui.dp
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
+import platform.UIKit.UIScreen
+
+// Points are dp.
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun platformScreenSize(): Size? = UIScreen.mainScreen.bounds.useContents { Size(size.width.dp, size.height.dp) }
 
 @Composable
 internal actual fun platformOnBackPressedDispatcher(): OnBackPressedDispatcher {

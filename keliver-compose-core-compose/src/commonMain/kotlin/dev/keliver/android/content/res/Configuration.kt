@@ -20,7 +20,8 @@ import androidx.compose.runtime.Immutable
 /**
  * What a guest has of Android's `android.content.res.Configuration`, as `LocalConfiguration.current` gives it: the size, the
  * orientation and the font scale. The size is that of the space the host gives the guest's content (`UiConfiguration.viewportSize`),
- * the screen's where the content fills it; 0 until the host has measured it (then [orientation] is [ORIENTATION_UNDEFINED]).
+ * the screen's where the content fills it; the window's until the host has measured it. 0 only with a host that sends no size
+ * (then [orientation] is [ORIENTATION_UNDEFINED]).
  *
  * The members a guest has no answer for are compile errors that name the way to it.
  */

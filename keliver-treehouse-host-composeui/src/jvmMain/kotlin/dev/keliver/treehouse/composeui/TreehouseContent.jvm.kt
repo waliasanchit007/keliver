@@ -22,6 +22,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
+import dev.keliver.ui.Size
+
+internal actual fun platformScreenSize(): Size? = null
 
 /**
  * The desktop has no system back. Tests provide a dispatcher that behaves as Android's does, so

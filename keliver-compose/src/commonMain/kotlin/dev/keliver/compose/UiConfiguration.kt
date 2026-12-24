@@ -172,7 +172,7 @@ public val LocalHostDarkMode: ProvidableCompositionLocal<Boolean> =
 public val LocalHostLayoutDirection: ProvidableCompositionLocal<LayoutDirection> =
   compositionLocalWithComputedDefaultOf { LocalUiConfiguration.currentValue.layoutDirection }
 
-/** @suppress For generated code usage only. See [LocalHostDarkMode]. Null until the host has measured the content. */
+/** @suppress For generated code usage only. See [LocalHostDarkMode]. Null where the host sends none; the Compose hosts send the window's until the content is measured. */
 @RedwoodCodegenApi
 public val LocalHostViewportSize: ProvidableCompositionLocal<Size?> =
   compositionLocalWithComputedDefaultOf { LocalUiConfiguration.currentValue.viewportSize }

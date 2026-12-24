@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -230,8 +231,9 @@ private fun <A : AppService> GatedTreehouseContent(
   val onBackPressedDispatcher = remember(widgetSystem) { BackGate(platformBackDispatcher, open = backEnabled) }
   SideEffect { onBackPressedDispatcher.open = backEnabled }
 
-  var viewportSize: Size? by remember { mutableStateOf(null) }
+  var measuredSize: Size? by remember { mutableStateOf(null) }
   val density = LocalDensity.current
+  val viewportSize = measuredSize ?: unmeasuredViewportSize()
   val uiConfiguration = UiConfiguration(
     darkMode = isSystemInDarkTheme(),
     safeAreaInsets = safeAreaInsets(),
@@ -297,8 +299,11 @@ private fun <A : AppService> GatedTreehouseContent(
       modifier = (if (frameObserver != null) modifier.observeFrameInput(frameObserver) else modifier)
         .observeHostInput(hostInput)
         .onSizeChanged { size ->
-          viewportSize = with(Density(density.density.toDouble())) {
-            Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)
+          // A measure with no width or no height (the guest has drawn nothing yet) is not the content's size.
+          if (size.width > 0 && size.height > 0) {
+            measuredSize = with(Density(density.density.toDouble())) {
+              Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)
+            }
           }
         },
     ) {
@@ -311,3 +316,20 @@ private fun <A : AppService> GatedTreehouseContent(
 
 @Composable
 internal expect fun platformOnBackPressedDispatcher(): OnBackPressedDispatcher
+
+/**
+ * The viewport until the content has been measured: the window's size, so that a guest that starts before the first measure
+ * does not read a size of 0. Null only where the platform does not know a size yet.
+ */
+@Composable
+private fun unmeasuredViewportSize(): Size? {
+  val container = LocalWindowInfo.current.containerSize
+  if (container.width <= 0 || container.height <= 0) return platformScreenSize()
+  val density = LocalDensity.current
+  return with(Density(density.density.toDouble())) {
+    Size(container.width.toDp().value.redwoodDp, container.height.toDp().value.redwoodDp)
+  }
+}
+
+/** The screen's size where the window has none yet (iOS, before its first layout); null elsewhere. */
+internal expect fun platformScreenSize(): Size?
