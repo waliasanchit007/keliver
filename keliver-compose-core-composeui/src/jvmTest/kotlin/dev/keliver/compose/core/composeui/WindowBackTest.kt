@@ -200,6 +200,7 @@ class WindowBackTest {
     return log
   }
 
+  @Suppress("ktlint:compose:mutable-params-check")
   @Composable
   private fun NativeInside(log: MutableList<String>) {
     var outer by remember { mutableStateOf(true) }
@@ -215,6 +216,7 @@ class WindowBackTest {
     }
   }
 
+  @Suppress("ktlint:compose:mutable-params-check")
   @Composable
   private fun GuestInside(log: MutableList<String>) {
     var outer by remember { mutableStateOf(true) }

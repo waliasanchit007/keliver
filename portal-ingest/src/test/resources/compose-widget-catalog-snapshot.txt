@@ -825,13 +825,13 @@ W dev.keliver.compose.material3.NavigationBarItem#99 [core] children events=onCl
   colors: Code (NavigationBarItemColors)
   interactionSource: Code (Any)
   sample {selected=false}
-W dev.keliver.compose.ui.window.Dialog#131[core] children events=onDismissRequest
+W dev.keliver.compose.ui.window.Dialog#131 [core] children events=onDismissRequest
   properties: Code (DialogProperties)
-W dev.keliver.compose.ui.window.Popup#132[core] children events=onDismissRequest
+W dev.keliver.compose.ui.window.Popup#132 [core] children events=onDismissRequest
   alignment: Alignment (Alignment)
   offset: Code (IntOffset)
   properties: Code (PopupProperties)
-W dev.keliver.compose.ui.window.Popup#133[core] children events=onDismissRequest
+W dev.keliver.compose.ui.window.Popup#133 [core] children events=onDismissRequest
   popupPositionProvider: Code (PopupPositionProvider)
   properties: Code (PopupProperties)
 W dev.keliver.coil3.compose.AsyncImage#1 [coil]
