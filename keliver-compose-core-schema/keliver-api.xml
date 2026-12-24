@@ -1503,6 +1503,10 @@
   <modifier tag="21" type="dev.keliver.compose.core.GenClickable1">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="onClick" type="kotlin.Int" />
+    <property name="onClickLabel" type="kotlin.String" />
+    <property name="onClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
   </modifier>
   <modifier tag="22" type="dev.keliver.compose.core.GenHorizontalScroll1">
     <property name="enabled" type="kotlin.Boolean" />
@@ -1642,12 +1646,16 @@
   <modifier tag="55" type="dev.keliver.compose.core.GenSelectable1">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="onClick" type="kotlin.Int" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
     <property name="selected" type="kotlin.Boolean" />
   </modifier>
   <modifier tag="56" type="dev.keliver.compose.core.GenSelectableGroup1" />
   <modifier tag="57" type="dev.keliver.compose.core.GenToggleable1">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="onValueChange" type="kotlin.Int" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
     <property name="value" type="kotlin.Boolean" />
   </modifier>
   <modifier tag="58" type="dev.keliver.compose.core.GenFocusable1">
@@ -1656,6 +1664,8 @@
   <modifier tag="59" type="dev.keliver.compose.core.GenTriStateToggleable1">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="onClick" type="kotlin.Int" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
     <property name="state" type="dev.keliver.compose.ui.state.ToggleableState" />
   </modifier>
   <modifier tag="60" type="dev.keliver.compose.core.GenLazyGridItemScopeAnimateItem1">
@@ -1755,6 +1765,70 @@
   <modifier tag="92" type="dev.keliver.compose.core.GenWaterfallPadding1" />
   <modifier tag="93" type="dev.keliver.compose.core.GenSystemGesturesPadding1" />
   <modifier tag="94" type="dev.keliver.compose.core.GenMandatorySystemGesturesPadding1" />
+  <modifier tag="95" type="dev.keliver.compose.core.GenSelectable2">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
+    <property name="onClick" type="kotlin.Int" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
+    <property name="selected" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="96" type="dev.keliver.compose.core.GenToggleable2">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
+    <property name="onValueChange" type="kotlin.Int" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
+    <property name="value" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="97" type="dev.keliver.compose.core.GenTriStateToggleable2">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
+    <property name="onClick" type="kotlin.Int" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
+    <property name="state" type="dev.keliver.compose.ui.state.ToggleableState" />
+  </modifier>
+  <modifier tag="98" type="dev.keliver.compose.core.GenClickable2">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
+    <property name="onClick" type="kotlin.Int" />
+    <property name="onClickLabel" type="kotlin.String" />
+    <property name="onClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="99" type="dev.keliver.compose.core.GenCombinedClickable1">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="hapticFeedbackEnabled" type="kotlin.Boolean" />
+    <property name="onClick" type="kotlin.Int" />
+    <property name="onClickLabel" type="kotlin.String" />
+    <property name="onClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="onDoubleClick" type="kotlin.Int" />
+    <property name="onDoubleClickIsDefault" type="kotlin.Boolean" />
+    <property name="onLongClick" type="kotlin.Int" />
+    <property name="onLongClickIsDefault" type="kotlin.Boolean" />
+    <property name="onLongClickLabel" type="kotlin.String" />
+    <property name="onLongClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="100" type="dev.keliver.compose.core.GenCombinedClickable2">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="hapticFeedbackEnabled" type="kotlin.Boolean" />
+    <property name="indication" type="kotlin.String" />
+    <property name="onClick" type="kotlin.Int" />
+    <property name="onClickLabel" type="kotlin.String" />
+    <property name="onClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="onDoubleClick" type="kotlin.Int" />
+    <property name="onDoubleClickIsDefault" type="kotlin.Boolean" />
+    <property name="onLongClick" type="kotlin.Int" />
+    <property name="onLongClickIsDefault" type="kotlin.Boolean" />
+    <property name="onLongClickLabel" type="kotlin.String" />
+    <property name="onLongClickLabelIsDefault" type="kotlin.Boolean" />
+    <property name="role" type="dev.keliver.compose.ui.semantics.Role" />
+    <property name="roleIsDefault" type="kotlin.Boolean" />
+  </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="label" type="kotlin.String" />
     <property name="param" type="kotlin.String" />
