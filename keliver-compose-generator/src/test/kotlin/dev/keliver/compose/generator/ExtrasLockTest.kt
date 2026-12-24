@@ -238,6 +238,22 @@ class ExtrasLockTest {
     assertEquals(9, checkedIn.modifiers.getValue("522").since)
   }
 
+  /** `transformable(canPan = …)` (design §49): one late member of 515 at extras level 11, with a default an older bundle leaves it at. */
+  @Test fun canPanIsLockedAtLevelElevenWithADefault() {
+    historyUpTo(11)
+    assertTrue(checkedIn.level >= 11)
+    val m = checkedIn.modifiers.getValue("515")
+    assertEquals("ExtraTransformable", m.name)
+    assertEquals(1, m.since)
+    val canPan = m.members.getValue("property:canPan")
+    assertEquals("canPan", canPan.name)
+    assertEquals("kotlin.Int", canPan.type)
+    assertEquals(11, canPan.since)
+    assertTrue(canPan.default, "an older bundle sends no canPan")
+    assertEquals(listOf("property:canPan"), m.members.filterValues { it.since != 1 }.keys.toList())
+    assertEquals(10, checkedIn.modifiers.getValue("523").since)
+  }
+
   @Test fun aFreshLockIsLevelOne() {
     val (fresh, problems) = update(null)
     assertEquals(emptyList(), problems)
