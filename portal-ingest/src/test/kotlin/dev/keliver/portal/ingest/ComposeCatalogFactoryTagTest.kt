@@ -26,7 +26,7 @@ class ComposeCatalogFactoryTagTest {
     """{"group":"$name","widgets":[],"modifiers":[],"factories":[{"owner":"a.Defaults","name":"$factoryName","tag":7,"returns":"a.Colors","params":[{"name":"$param","tag":1,"type":"a.Color"}]}]}"""
 
   @Test fun theSameFactoryListedByTwoGroupsMergesToOne() {
-    val catalog = ComposeCatalog.parse(group("core", "colors"), group("gatea", "colors"))
+    val catalog = ComposeCatalog.parse(group("core", "colors"), group("coil", "colors"))
     assertEquals(1, catalog.factories.size)
   }
 

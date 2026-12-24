@@ -69,7 +69,9 @@ profile. It is one Kotlin/JS executable
 that composes the three-way benchmark's screens headlessly. The screens (`ThreewayScreens.kt`) and
 data are copied in unchanged from `sample/threeway-guest`.
 
-**The core group measured slower at the move (MS4-40 S2): cause under investigation.**
+**The core group measured slower at the move (MS4-40 S2).** The main cause, found later, is
+`rememberModifierEvents` (each widget stub's modifier handling): about 29 percent of an open (4.17 of
+14.34 ms) in the run that looked for it, and most of the gap to the prototype on each step.
 `:keliver-compose-bench:profileQuickJs`, 30 iterations after 3 warm-up pairs, 3 launches each, QuickJS 2026-06-04,
 on the Mac; step time in ms. "Before" is the prototype's group at `d5c7bb757`, "after" the core group.
 
@@ -953,7 +955,7 @@ channel the first of them killed the simulator test process: `Assertion failed:
   on 292 lines, the unpatched ones differ on 76 and 108.
 - **Published and consumed.** `apply.sh publish` now adds `zipline-iosarm64` and
   `zipline-iossimulatorarm64` (each klib checked to carry `quickjs.bc`). With `use-fork.init.gradle`
-  the repository's iOS host prototype (Gate B, `keliver-compose-gatea-sample-ios`) resolves
+  the repository's iOS host prototype (Gate B, `keliver-compose-gateb-sample-ios`) resolves
   `zipline-iossimulatorarm64:1.28.0 -> 1.28.0-q20260604` (`dependencyInsight`; the rule follows the
   `available-at` of Zipline's root module), and its app links for the simulator and the phone with
   the fork's klibs (the link lines name them), its guest bundle compiled by the fork's compiler
@@ -1535,7 +1537,7 @@ bash scripts/zipline-fork.sh results <work> iosSimulatorArm64Test iosSimulatorAr
 bash scripts/zipline-fork.sh check-bigint-zipline <work>    # bigint-ops.js through Zipline on the JVM and the simulator
 # the iOS host prototype (Gate B) against the fork (after publish, which adds the iOS klibs on a Mac)
 ./gradlew --no-daemon -I zipline-fork/zipline-fork/use-fork.init.gradle \
-  -PziplineForkRepo=<work>/m2 -Pkeliver.gatebIos :keliver-compose-gatea-sample-ios:linkGateBDebugExecutableIosSimulatorArm64
+  -PziplineForkRepo=<work>/m2 -Pkeliver.gatebIos :keliver-compose-gateb-sample-ios:linkGateBDebugExecutableIosSimulatorArm64
 # the threeway sample on the fork (from sample/, after the prototype publish in docs/THREE_WAY_BENCHMARK.md)
 ./gradlew --no-daemon -I ../zipline-fork/zipline-fork/use-fork.init.gradle \
   -PziplineForkRepo=<work>/m2 -PziplineForkLongAsBigInt -Dmaven.repo.local=<prototype m2> \

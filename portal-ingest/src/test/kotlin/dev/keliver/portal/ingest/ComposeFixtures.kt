@@ -26,7 +26,7 @@ import java.io.File
  * `TopAppBar` has the other shape (a required title, optional slots, one scoped).
  */
 internal object ComposeFixtures {
-  val gateAJson: String by lazy { File(System.getProperty("dev.keliver.portal.ed0.editorJson")).readText() }
+  val ed0Json: String by lazy { File(System.getProperty("dev.keliver.portal.ed0.editorJson")).readText() }
 
   /** `ListItem` (one required, four optional slots). */
   const val SLOT_WIDGETS: String = """
@@ -43,7 +43,7 @@ internal object ComposeFixtures {
     ], "modifiers": []}
   """
 
-  val catalog: ComposeCatalog by lazy { ComposeCatalog.parse(gateAJson, SLOT_WIDGETS) }
+  val catalog: ComposeCatalog by lazy { ComposeCatalog.parse(ed0Json, SLOT_WIDGETS) }
 
   val sampleCard: String by lazy { File(System.getProperty("dev.keliver.portal.ed0.sample")).readText() }
 

@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 
 /**
  * NF5 B4a: the host's half of the reveal protocol (docs/SHOW_BEFORE_COMPUTE.md 3.2, I12, I13, I14) as a plain class with
- * an injected clock, ported from the host's half of the prototype's `B1RevealProtocolTest` (gatea). Each test is named after
+ * an injected clock, ported from the host's half of the prototype's `B1RevealProtocolTest` (removed, MS4-40). Each test is named after
  * the rule it holds. Nothing here draws: the machine's states and effects are the whole of it, which is why the tests can
  * say, for each rule, exactly what the host would do. Time is `now`, set by the test; no test reads a real clock.
  */
