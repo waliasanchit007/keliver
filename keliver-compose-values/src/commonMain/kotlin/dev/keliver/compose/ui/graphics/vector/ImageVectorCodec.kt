@@ -25,6 +25,7 @@ import dev.keliver.compose.ui.graphics.SolidColor
 import dev.keliver.compose.ui.graphics.StrokeCap
 import dev.keliver.compose.ui.graphics.StrokeJoin
 import dev.keliver.compose.ui.graphics.TileMode
+import dev.keliver.compose.ui.graphics.hasFiniteNumbers
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.KeliverGeneratedApi
@@ -275,7 +276,8 @@ private class OwnIconReader(private val json: JsonObject) {
     }
     if (json.size != length) unknown(key)
     if (kind == "s") return SolidColor(color(json[1], key))
-    (json[1] as? JsonArray ?: unknown(key)).forEach { color(it, key) }
+    val colors = json[1] as? JsonArray ?: unknown(key)
+    if (json[2] !is JsonNull && json[2] !is JsonArray) unknown(key)
     fun point(e: JsonElement) {
       if ((e as? JsonArray)?.size != 2) unknown(key)
     }
@@ -286,6 +288,8 @@ private class OwnIconReader(private val json: JsonObject) {
       point(json[3])
     }
     if (kind != "w") json[5].whole(key, TileMode.Decal.value.toLong())
+    if (!hasFiniteNumbers(json)) refuse("has a gradient with a number that is not finite")
+    colors.forEach { color(it, key) }
     return BrushCodec.fromJson(json)
   }
 

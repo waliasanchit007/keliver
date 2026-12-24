@@ -19,12 +19,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import dev.keliver.compose.wire.WireMismatches
+import dev.keliver.compose.wire.finiteFloatOrNull
 import dev.keliver.compose.wire.unknownForm
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
@@ -194,7 +198,9 @@ public sealed class Brush {
 
       private fun num(v: Float): JsonElement = if (v.isNaN() || v.isInfinite()) JsonNull else JsonPrimitive(v)
       private fun colors(c: List<Color>): JsonElement = JsonArray(c.map { ColorCodec.toJson(it) })
-      private fun stops(s: List<Float>?): JsonElement = if (s == null) JsonNull else JsonArray(s.map { JsonPrimitive(it) })
+      // A stop that is not finite has no JSON number: a string, which the reader refuses.
+      private fun stops(s: List<Float>?): JsonElement =
+        if (s == null) JsonNull else JsonArray(s.map { if (it.isNaN() || it.isInfinite()) JsonPrimitive("NaN") else JsonPrimitive(it) })
       private fun point(o: Offset): JsonElement = if (o == Offset.Unspecified) JsonNull else JsonArray(listOf(num(o.x), num(o.y)))
 
       fun linear(colors: List<Color>, stops: List<Float>?, sx: Float, sy: Float, ex: Float, ey: Float, tile: TileMode): Gradient =
@@ -221,7 +227,8 @@ public class SolidColor(public val value: Color) : Brush() {
 /**
  * The wire of a [Brush]: `["s",color]`, or a gradient: `["l",colors,stops|null,[x0,y0],[x1,y1],tileMode]`,
  * `["r",colors,stops|null,[cx,cy]|null,radius|null,tileMode]`, `["w",colors,stops|null,[cx,cy]|null]` (a coordinate that is
- * infinite or unspecified is null; a null centre is the shape's centre).
+ * infinite or unspecified is null; a null centre is the shape's centre). A gradient with a number that is not finite is a
+ * transparent brush and one report: a platform's gradient throws on such a number while it draws.
  */
 public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
   override fun harmless(): Brush = SolidColor(Color.Transparent)
@@ -251,10 +258,16 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
   /** [brush]'s description, for a host that builds Compose's brush from it. */
   public fun parts(brush: Brush): Parts = parts(brush.toJson())
 
+  @OptIn(KeliverGeneratedApi::class)
   public fun parts(json: JsonElement): Parts {
     val a = json.jsonArray
     val kind = a[0].jsonPrimitive.content
     if (kind == "s") return Parts(kind, listOf(ColorCodec.fromJson(a[1])), null, emptyList(), null, TileMode.Clamp)
+    // Replaced here, not thrown: a host also asks for the parts of a brush while it composes.
+    if (!hasFiniteNumbers(a)) {
+      WireMismatches.report("a gradient with a number that is not finite is not drawn; a transparent brush instead")
+      return Parts("s", listOf(Color.Transparent), null, emptyList(), null, TileMode.Clamp)
+    }
     val colors = a[1].jsonArray.map { ColorCodec.fromJson(it) }
     val stops = a[2].takeIf { it !is JsonNull }?.jsonArray?.map { it.jsonPrimitive.float }
     fun coord(e: JsonElement): Float? = if (e is JsonNull) null else e.jsonPrimitive.float
@@ -268,6 +281,24 @@ public object BrushCodec : JsonCodec<Brush>("dev.keliver.compose.Brush") {
       "w" -> Parts(kind, colors, stops, center(a[3]), null, TileMode.Clamp)
       else -> error("a brush of kind '${kind.take(8)}'")
     }
+  }
+}
+
+/**
+ * Whether every number of the gradient [a] (a brush's wire) is finite: its stops, coordinates, radius and the alphas of its
+ * theme colours. A coordinate or a radius that is null is infinity, and passes.
+ */
+internal fun hasFiniteNumbers(a: JsonArray): Boolean {
+  fun finite(e: JsonElement) = e.finiteFloatOrNull() != null
+  fun finiteOrNull(e: JsonElement) = e is JsonNull || finite(e)
+  fun point(e: JsonElement) = (e as? JsonArray)?.all(::finiteOrNull) != false
+  if (a[1].jsonArray.any { (it as? JsonObject)?.get("a")?.let(::finite) == false }) return false
+  if ((a[2] as? JsonArray)?.all(::finite) == false) return false
+  return when (a[0].jsonPrimitive.content) {
+    "l" -> point(a[3]) && point(a[4])
+    "r" -> point(a[3]) && finiteOrNull(a[4])
+    "w" -> point(a[3])
+    else -> true
   }
 }
 
