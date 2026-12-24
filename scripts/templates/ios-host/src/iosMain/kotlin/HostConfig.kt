@@ -13,6 +13,14 @@ package @@PACKAGE@@
 //
 // CHANNEL is the release channel this host takes from bundles/index.json,
 // besides stable (W4.4): e.g. beta for testers. Lower-case letters, digits and '-'.
+// A bundle signed for other channels only is refused, whatever the index says.
+//
+// MIN_SEQUENCE is the lowest bundle sequence this build of the app runs; 0: no
+// minimum. A new install has run nothing yet, so without it any older bundle
+// your key signed (one with a bug you have fixed since, say) would run there if
+// the bundle server served it. Before each store release, set it to the newest
+// sequence you have published to every host (bundles/index.json). A debug build
+// has no minimum: a development relay numbers its bundles from 1.
 //
 // BUNDLE_SERVER is where bundles come from. A DEBUG build also takes it from
 // the KELIVER_BUNDLE_SERVER launch environment variable, when set (a tunnel's
@@ -58,6 +66,7 @@ internal const val PORTAL_NEXT_PUBLIC_KEY_HEX: String = ""
 internal const val BUNDLE_SERVER: String = "@@BUNDLE_SERVER@@"
 internal const val API_BASE_URL: String = "@@API_BASE_URL@@"
 internal const val CHANNEL: String = "@@CHANNEL@@"
+internal const val MIN_SEQUENCE: Long = 0L
 internal const val UPDATES: String = ""
 internal const val REPORT_URL: String = ""
 internal const val START_POLICY: String = ""

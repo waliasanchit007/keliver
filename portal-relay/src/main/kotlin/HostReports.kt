@@ -132,8 +132,8 @@ internal class HostReports(private val dir: File, private val maxLines: Int = MA
     )
     private val REASONS = setOf(
       "", "sha256-mismatch", "below-floor", "set-aside", "bridge-missing", "bridge-shape", "bridge-bind", "engine", "signature", "lookup-failed",
-      // MS4-23's two were missing until the host-security round, which adds too-large.
-      "compose-missing", "compose-legacy", "too-large",
+      // MS4-23's two were missing until the host-security round, which adds the other three.
+      "compose-missing", "compose-legacy", "too-large", "channel", "requires",
       "network", "config", "exception", "previous-good", "newer-bundle", "app-view", "schema-mismatch", "other",
     )
     private val INSTALL_ID = Regex("[A-Za-z0-9-]{1,64}")

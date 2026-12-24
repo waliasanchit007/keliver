@@ -573,7 +573,7 @@ that opens (on Android also by a screen that comes back to the front).
 - **Reasons**, a fixed set: `sha256-mismatch`, `below-floor`, `set-aside`
   (WS6), `bridge-missing` and `bridge-shape` (B4, below), `bridge-bind` (B5,
   below), `compose-missing` and `compose-legacy` (the 0.5 line's generated API), `engine`,
-  `too-large`, `signature`, `lookup-failed`, `network`, `config`, `exception` (for
+  `too-large`, `channel` and `requires` (below), `signature`, `lookup-failed`, `network`, `config`, `exception` (for
   `screen-failed`), `previous-good`, `newer-bundle` or `app-view` (for
   `crash-rollback`: what runs instead), `schema-mismatch` (for
   `schema-mismatch`), or `other`. A relay older than the host refuses an
@@ -673,11 +673,23 @@ floor rises only after a bundle has loaded, so after Zipline has verified its
 signature. Once a host has run a sequenced bundle, whoever controls the bundle
 server can't make it run an older one.
 
-**Not protected:**
-- A reinstall, or "clear data", resets the floor.
-- A host whose floor is still 0 accepts any bundle your key signed: a new
-  install, or one that has only ever run unsequenced (pre-W4) bundles. A
-  server that only ever serves old unsequenced bundles keeps it there.
+**The build's minimum.** A new install has run nothing, and a reinstall or
+"clear data" forgets the floor, so there any bundle your key ever signed would
+run, one with a bug you have since fixed among them, if whoever controls the
+bundle server served it. So each build of the app carries the lowest sequence it
+runs at all: `keliver.minSequence` (Android, `gradle.properties` or
+`keliver.properties`; `KeliverConfig.minSequence` in code) and `MIN_SEQUENCE`
+(iOS, `HostConfig.kt`). **Set it before each store release**, to the newest
+sequence every host may take (`bundles/index.json`: an entry on `stable` with no
+rollout). It is 0, no minimum, until you do. It holds everywhere, crash
+rollback's own copy included; an app updated past what it has cached starts from
+the network. It is refused as `rollback refused: …` and reported as `below-floor`.
+A minimum above every published sequence shows no bundle, so never set one ahead.
+A debug build has no minimum (a development relay numbers its bundles from 1), so
+try yours in a release build.
+
+**Not protected:** an install of a build with no minimum whose floor is still 0
+accepts any bundle your key signed.
 
 **One key, one sequence space.** The floor is per key, across every server and
 route the host has used. During a key rotation (W8) a host reads the highest
@@ -804,9 +816,34 @@ either scaffolder (default `stable`; Android `keliver.channel` in
 `gradle.properties`, iOS `CHANNEL` in `HostConfig.kt`). It takes that channel's
 index entries and stable's, the newest sequence of them. `keliver-publish
 --channel beta` reaches only beta hosts; `--promote <sequence> --channel stable`
-then offers the same bundle to everyone. Channels are selection, in the
-unsigned index: the floor is per key, not per channel, so a host moved to
-another channel (a rebuild) keeps its floor.
+then offers the same bundle to everyone. The floor is per key, not per channel, so
+a host moved to another channel (a rebuild) keeps its floor.
+
+**The signed channel.** The index is not signed, so its channels alone would let
+whoever controls the bundle server give a beta bundle to everyone (and raise their
+floor past the real release). So the manifest names whom it is for in its signed
+metadata: `keliver.channel`, `beta` or `beta,stable`, written by the app's signing
+block from what `keliver-publish` passes it (the publish's `--channel`, or
+`--signed-channels`); the relay signs for stable. A host refuses a bundle signed for
+neither its own channel nor stable, on the network and from its cache (`channel
+refused: …`, reported as `channel`). A bundle without the field runs anywhere, as
+before: one from an older signing block (`keliver-publish` warns; run
+`keliver-new-publish-target.sh` to replace the block) or from a development build.
+Promotion signs nothing, so it can only offer a bundle where it was signed for:
+publish what you mean to promote with `--channel beta --signed-channels beta,stable`,
+or, if you did not, `--republish <version> --channel stable` signs the same code again.
+Signing for both also lets the server offer it to everyone before you promote it.
+
+**What a bundle requires of its host.** `keliver.requires`, also signed, lists names
+of checks a host must know: a host refuses a bundle that names one it does not
+(`requires refused: …`, reported as `requires`), so a check added after your app
+shipped is never silently skipped by the installs that lack it. This host knows the
+fields it enforces, `sequence`, `channel`, `bridges`, `engine` and `compose`; the
+signing block writes `channel`. To require something your own host kit adds, put
+the name in the guest's build (`zipline { metadata.put('keliver.requires', '<name>') }`)
+and in `HOST_REQUIREMENTS` (`BundleIndex.kt`, both hosts). The publisher copies any
+other name into the entry's `requires` constraint, so hosts without it, older ones
+too, skip the entry and keep an earlier one.
 
 **Staged rollouts and host-version gates** (both hosts). An index entry may
 carry `constraints`:
@@ -1618,7 +1655,8 @@ none in a release build.
 
 **Rollback protection** is as on Android (§2): a per-key floor in
 `NSUserDefaults`, checked on the network and on the cache start. A reinstall
-resets it.
+resets it, so set `MIN_SEQUENCE` in `HostConfig.kt` before each store release. The
+signed channel and requirements are held to as there.
 
 **Crash rollback** is as on Android (§2, "Crash rollback"), with
 `CRASH_THRESHOLD` and `CRASH_WINDOW_MILLIS` in `HostConfig.kt` and its ledger in

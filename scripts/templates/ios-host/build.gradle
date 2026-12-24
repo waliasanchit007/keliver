@@ -61,6 +61,10 @@ def checkHostConfig = tasks.register('checkHostConfig') {
     if (channel == null || !(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
       throw new GradleException("HostConfig.kt: CHANNEL must be lower-case letters, digits and '-', at most 32 (got '$channel').")
     }
+    if (!(hostConfig.text =~ /const val MIN_SEQUENCE: Long = [0-9]{1,18}L?(?![0-9_L])/).find()) {
+      throw new GradleException("HostConfig.kt has no `internal const val MIN_SEQUENCE: Long = 0L` line in that form (a host scaffolded by " +
+        "tools 0.3.18 or earlier has none: add it). It is the lowest bundle sequence this build runs, 0 for none (docs/DEVICE_HOST.md, \"Rollback protection\").")
+    }
     def report = configValue('REPORT_URL')
     if (report == null || (report && !(report ==~ url))) {
       throw new GradleException("HostConfig.kt: REPORT_URL must be empty or an http:// or https:// URL with no user@, query, fragment or '\$' (got '$report').")

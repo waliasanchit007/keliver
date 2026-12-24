@@ -20,6 +20,7 @@ def bundleServer = providers.gradleProperty('keliver.bundleServer').getOrElse(''
 def apiBaseUrl = providers.gradleProperty('keliver.apiBaseUrl').getOrElse('').trim()
 def reportUrl = providers.gradleProperty('keliver.reportUrl').getOrElse('').trim()
 def channel = providers.gradleProperty('keliver.channel').getOrElse('stable').trim()
+def minSequence = providers.gradleProperty('keliver.minSequence').getOrElse('').trim()
 def updates = providers.gradleProperty('keliver.updates').getOrElse('').trim()
 def startPolicy = providers.gradleProperty('keliver.startPolicy').getOrElse('').trim()
 def startPolicyOverride = providers.gradleProperty('keliver.startPolicyOverride').getOrElse('').trim()
@@ -42,6 +43,10 @@ if (reportUrl && !(reportUrl ==~ reportUrlPattern)) {
 }
 if (!(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
   throw new GradleException("keliver.channel must be lower-case letters, digits and '-', at most 32 (got '$channel').")
+}
+// The lowest bundle sequence this build runs (docs/DEVICE_HOST.md, "Rollback protection"); empty is 0, none.
+if (minSequence && !(minSequence ==~ /[0-9]{1,18}/)) {
+  throw new GradleException("keliver.minSequence must be a bundle sequence, 0 or empty (got '$minSequence').")
 }
 // Empty (the default): live in DEBUG builds, so a bundle published while you
 // work shows in the open app (and on-resume against a server without
@@ -97,6 +102,7 @@ android {
     buildConfigField 'String', 'KELIVER_API_BASE_URL', "\"${apiBaseUrl.replaceAll('/+$', '')}\""
     buildConfigField 'String', 'KELIVER_REPORT_URL', "\"${reportUrl}\""
     buildConfigField 'String', 'KELIVER_CHANNEL', "\"${channel}\""@@LINE_BUILD_CONFIG@@
+    buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', "${(minSequence ?: '0').toLong()}L"
     buildConfigField 'String', 'KELIVER_UPDATES', "\"${updatesOutsideDebug ?: 'next-launch'}\""
     buildConfigField 'String', 'KELIVER_START_POLICY', "\"${startPolicy}\""
     buildConfigField 'String', 'KELIVER_START_POLICY_OVERRIDE', "\"${startPolicyOverride}\""
@@ -110,6 +116,8 @@ android {
     debug {
       manifestPlaceholders = [usesCleartextTraffic: cleartext.toString()]
       buildConfigField 'String', 'KELIVER_UPDATES', "\"${updates ?: 'live'}\""
+      // No minimum: a development relay numbers its bundles from 1.
+      buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', '0L'
     }
     // For measuring (M0), never shipped: release settings (not debuggable, https
     // only), minified with R8 as a store build should be (this template's release

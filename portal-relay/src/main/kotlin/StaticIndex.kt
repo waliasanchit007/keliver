@@ -164,9 +164,74 @@ internal fun withSignedCompose(constraints: JsonObject?, signed: SignedCompose):
   return merged.takeIf { it.isNotEmpty() }?.let(::JsonObject)
 }
 
-/** An entry's constraints from its signed manifest (B4's bridges, MS4-23's compose, NF2's engine) over [constraints]. */
-internal fun withSignedGates(constraints: JsonObject?, manifestText: String): JsonObject? =
-  withSignedEngine(withSignedCompose(withSignedBridges(constraints, signedBridges(manifestText)), signedCompose(manifestText)), signedEngine(manifestText))
+/** An entry's constraints from its signed manifest (B4's bridges, MS4-23's compose, NF2's engine, `requires`) over [constraints]. */
+internal fun withSignedGates(constraints: JsonObject?, manifestText: String): JsonObject? {
+  val composed = withSignedCompose(withSignedBridges(constraints, signedBridges(manifestText)), signedCompose(manifestText))
+  return withSignedRequires(withSignedEngine(composed, signedEngine(manifestText)), signedAudience(manifestText))
+}
+
+/**
+ * Whom a manifest was signed for: the channels in its SIGNED `keliver.channel` (`beta`, or
+ * `beta,stable`; null: it names none, as every bundle from before this), and the checks its
+ * `keliver.requires` says a host must know. The index's own channels are not signed, so hosts hold
+ * the manifest to these (the same rules, `channelProblem` and `requiresProblem` in the hosts'
+ * BundleIndex.kt; BundleAudienceTest holds the two together). The signing block writes both, from
+ * the channels keliver-publish and the relay pass it.
+ */
+internal data class SignedAudience(val channels: List<String>?, val requires: List<String>, val problem: String?)
+
+internal const val CHANNEL_METADATA_KEY = "keliver.channel"
+internal const val REQUIRES_METADATA_KEY = "keliver.requires"
+private val REQUIREMENT_RE = Regex("[a-z0-9][A-Za-z0-9._@-]{0,63}")
+
+/**
+ * What every host that reads `keliver.requires` also enforces (their HOST_REQUIREMENTS). An entry
+ * says each of these in a field of its own, so they are not in its `requires` constraint: hosts
+ * from before it skip an entry with a constraint they do not know, and would skip every release.
+ */
+internal val ENFORCED_BY_EVERY_HOST = setOf("sequence", "channel", "bridges", "engine", "compose")
+
+internal fun signedAudience(manifestJson: String): SignedAudience {
+  fun bad(why: String) = SignedAudience(null, emptyList(), why)
+  val root = runCatching { Json.parseToJsonElement(manifestJson) as? JsonObject }.getOrNull() ?: return bad("the manifest is not a JSON object")
+  val metadata = (root["metadata"] as? JsonObject).orEmpty()
+  fun items(key: String, valid: Regex): List<String>? {
+    val value = metadata[key] ?: return null
+    val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw PublishRefused("the manifest's $key is not a string")
+    if (text.isEmpty() && key == REQUIRES_METADATA_KEY) return emptyList()
+    return text.split(',').onEach { if (!valid.matches(it)) throw PublishRefused("the manifest's $key '$text' is malformed (at '$it')") }
+  }
+  return try {
+    SignedAudience(items(CHANNEL_METADATA_KEY, CHANNEL_RE), items(REQUIRES_METADATA_KEY, REQUIREMENT_RE).orEmpty(), null)
+  } catch (e: PublishRefused) {
+    bad(e.message.orEmpty())
+  }
+}
+
+/** `--signed-channels`' list, or null when it is not one: names as --channel takes, comma-separated, each once. */
+internal fun parseSignedChannels(text: String): List<String>? =
+  text.split(',').takeIf { names -> names.all { CHANNEL_RE.matches(it) } && names.toSet().size == names.size }
+
+/** Why the bundle with [manifestJson] must not be offered on [channel] (hosts there would refuse it), or null. */
+internal fun audienceProblem(manifestJson: String, channel: String): String? {
+  val signed = signedAudience(manifestJson)
+  signed.problem?.let { return it }
+  val channels = signed.channels ?: return null
+  if (channel in channels || DEFAULT_CHANNEL in channels) return null
+  return "the manifest is signed for channel ${channels.joinToString(" and ")}, so hosts on $channel would refuse it. Sign it for $channel: " +
+    "--republish <version> --channel $channel signs the same code again, and a publish with --signed-channels " +
+    "${(channels + channel).joinToString(",")} can be promoted later without the key"
+}
+
+/** [constraints] with `requires` set from [signed] (and any copied `requires` dropped); null when empty. */
+internal fun withSignedRequires(constraints: JsonObject?, signed: SignedAudience): JsonObject? {
+  // Every caller has refused a malformed value; never write an entry without its gate.
+  check(signed.problem == null) { signed.problem!! }
+  val named = signed.requires.filter { it !in ENFORCED_BY_EVERY_HOST }
+  val merged = (constraints.orEmpty() - "requires") +
+    (if (named.isEmpty()) emptyMap() else mapOf("requires" to JsonArray(named.map(::JsonPrimitive))))
+  return merged.takeIf { it.isNotEmpty() }?.let(::JsonObject)
+}
 
 /*
  * NF2 (docs/GUEST_PROFILE.md, "NF2: the Zipline fork"): QuickJS bytecode loads only on the engine
@@ -615,6 +680,7 @@ internal fun publishStaticVariants(
     sequenceProblem(manifestText, firstSequence)?.let { throw PublishRefused(it) }
     signedBridges(manifestText).problem?.let { throw PublishRefused(it) }
     signedCompose(manifestText).problem?.let { throw PublishRefused(it) }
+    audienceProblem(manifestText, channel)?.let { throw PublishRefused(it) }
     engineBytecodeProblem(output, manifestText)?.let { throw PublishRefused(it) }
     val engine = signedEngine(manifestText).engine
     if (!seenEngines.add(engine)) throw PublishRefused("two of the outputs are for engine $engine: one release has one bundle per engine")
@@ -651,6 +717,7 @@ internal fun publishStaticVariants(
         // And what was copied must still name well-formed bridges, and the engine it was compiled for.
         signedBridges(copied).problem?.let { throw PublishRefused(it) }
         signedCompose(copied).problem?.let { throw PublishRefused(it) }
+        audienceProblem(copied, channel)?.let { throw PublishRefused(it) }
         engineBytecodeProblem(staging, copied)?.let { throw PublishRefused(it) }
         if (!acceptKeyChange) keyChangeProblem(bundlesDir, index, copied, publicKeyHex)?.let { throw PublishRefused(it) }
       }
@@ -720,8 +787,9 @@ internal data class StaticPromotion(val sequence: Long, val version: Int, val fr
  * Promotion (W4.4, `keliver-publish --promote <sequence> --channel <name>`): the
  * bundle already published at [sequence] is offered on [channel] too, as a
  * second index entry for the same `v<N>/` and manifest. Nothing is built or
- * signed, so no private key is involved: channels are selection policy in the
- * unsigned index, and the sequence floor still bounds what any entry can do.
+ * signed, so no private key is involved, and so only a bundle signed for [channel]
+ * already can go there: one published with it in `--signed-channels`, one signed for
+ * stable, or one from before `keliver.channel` ([audienceProblem]).
  * The new entry copies the source entry verbatim (capabilities, widget version,
  * constraints, manifest and its sha256) onto [channel], with `promotedFrom` and
  * a new `createdAt`. Constraints are copied so that a gate never falls away on
@@ -783,6 +851,7 @@ internal fun promoteStatic(
       staticOutputProblem(dir, publicKeyHex)?.let { throw PublishRefused("v$version: $it", aboutSigning = true) }
       signedBridges(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
       signedCompose(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
+      audienceProblem(manifest.readText(), channel)?.let { throw PublishRefused("v$version: $it") }
       signedEngine(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
       if (signedEngine(manifest.readText()).engine != entryEngine(source)) {
         throw PublishRefused("v$version's signed manifest is for engine ${signedEngine(manifest.readText()).engine}, but its entry says ${entryEngine(source)}; it was left as it is")
@@ -954,7 +1023,7 @@ internal class BuildFailed(val exitCode: Int) : Exception("the build exited $exi
  * to older code means publishing it again, ahead of everything: v[version]'s
  * modules are copied unchanged into a scratch directory, [resign] (the app's
  * `keliverResign` Gradle task, which holds the private key) writes the next
- * sequence into that copy's manifest and signs it again, and the copy is
+ * sequence, and the channels it is for, into that copy's manifest and signs it again, and the copy is
  * published like any build, as a new `v<N>/` and index entry. The entry keeps
  * the original's capabilities, widget version and constraints (the code is the
  * same, and so are the hosts it may reach), and the channel it was first
@@ -977,7 +1046,8 @@ internal fun republishStatic(
   now: Instant = Instant.now(),
   constraints: Constraints = Constraints(), // set on top of the original's (W4.5)
   acceptKeyChange: Boolean = false, // W8, as for publishStatic
-  resign: (dir: File, sequence: Long) -> Int,
+  signedChannels: List<String>? = null, // the channels to sign for; null: the original's when they cover its channel, else that channel
+  resign: (dir: File, sequence: Long, channels: List<String>) -> Int,
 ): StaticPublish {
   constraints.problem?.let { throw PublishRefused(it) }
   val bundlesDir = File(outDir, "bundles")
@@ -1023,6 +1093,7 @@ internal fun republishStatic(
     // B4: before the re-sign build, not after it (a version stored before B4 may be malformed).
     signedBridges(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
     signedCompose(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
+    signedAudience(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
     signedEngine(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
     val extra = buildMap<String, JsonElement> {
       put("widgetVersion", e["widgetVersion"]!!)
@@ -1043,7 +1114,10 @@ internal fun republishStatic(
     val copies = variants.map { (v, source, extra) ->
       val copy = File(scratch, "v$v")
       source.copyRecursively(copy, overwrite = false)
-      val code = resign(copy, sequence)
+      val signFor = signedChannels
+        ?: signedAudience(File(copy, "manifest.zipline.json").readText()).channels?.takeIf { entryChannel in it }
+        ?: listOf(entryChannel)
+      val code = resign(copy, sequence, signFor)
       if (code != 0) throw BuildFailed(code)
       republishProblem(File(source, "manifest.zipline.json").readText(), File(copy, "manifest.zipline.json").readText())?.let { throw PublishRefused(it) }
       PublishVariant(copy, extra)
@@ -1083,7 +1157,9 @@ private fun entryShapeProblem(e: JsonObject): String? {
 /**
  * Why [resignedJson] is not [originalJson] at a new sequence, or null: the
  * modules (with their sha256), the main module and function, Zipline's version
- * and every other metadata key must be unchanged.
+ * and every other metadata key must be unchanged. The channel it is signed for is
+ * the republish's own ([audienceProblem] checks it), and a requirement may be
+ * added with it, never dropped.
  */
 internal fun republishProblem(originalJson: String, resignedJson: String): String? {
   fun parse(s: String) = runCatching { Json.parseToJsonElement(s) as? JsonObject }.getOrNull()
@@ -1092,8 +1168,16 @@ internal fun republishProblem(originalJson: String, resignedJson: String): Strin
   for (field in listOf("modules", "mainModuleId", "mainFunction", "version")) {
     if ((original[field] ?: JsonNull) != (resigned[field] ?: JsonNull)) return "the re-signed manifest's $field differs from the original's: a republish re-signs, it never changes code"
   }
-  fun otherMetadata(m: JsonObject) = ((m["metadata"] as? JsonObject).orEmpty()) - SEQUENCE_METADATA_KEY
-  if (otherMetadata(original) != otherMetadata(resigned)) return "the re-signed manifest's metadata differs from the original's in more than $SEQUENCE_METADATA_KEY"
+  fun otherMetadata(m: JsonObject) =
+    ((m["metadata"] as? JsonObject).orEmpty()) - SEQUENCE_METADATA_KEY - CHANNEL_METADATA_KEY - REQUIRES_METADATA_KEY
+  if (otherMetadata(original) != otherMetadata(resigned)) {
+    return "the re-signed manifest's metadata differs from the original's in more than $SEQUENCE_METADATA_KEY and $CHANNEL_METADATA_KEY"
+  }
+  val before = signedAudience(originalJson)
+  val after = signedAudience(resignedJson)
+  (before.problem ?: after.problem)?.let { return it }
+  val dropped = before.requires - after.requires.toSet()
+  if (dropped.isNotEmpty()) return "the re-signed manifest's $REQUIRES_METADATA_KEY no longer names ${dropped.joinToString()}, which the original's does"
   return null
 }
 
@@ -1137,10 +1221,13 @@ internal fun relayIndexJson(bundlesDir: File): String {
       val compose = signedCompose(bytes.decodeToString()).takeIf { it.problem == null } ?: return@mapNotNull null
       // NF2: likewise a malformed keliver.engine; a bundle for another engine carries the `engine` constraint.
       val engine = signedEngine(bytes.decodeToString()).takeIf { it.problem == null } ?: return@mapNotNull null
+      // Likewise one signed for another channel than this index's one, or with a malformed keliver.requires.
+      val audience = signedAudience(bytes.decodeToString()).takeIf { audienceProblem(bytes.decodeToString(), DEFAULT_CHANNEL) == null } ?: return@mapNotNull null
+      val constraints = withSignedRequires(withSignedEngine(withSignedCompose(bridges.constraint, compose), engine), audience)
       JsonObject(
         entryJson(version.toLong(), version, DEFAULT_CHANNEL, caps, sha256Hex(bytes), created) +
           ("widgetVersion" to JsonPrimitive(widgetVersion)) +
-          listOfNotNull(withSignedEngine(withSignedCompose(bridges.constraint, compose), engine)?.let { "constraints" to it }),
+          listOfNotNull(constraints?.let { "constraints" to it }),
       )
     }
   return Json.encodeToString(
@@ -1170,7 +1257,12 @@ internal fun legacyLatest(bundlesDir: File, widgetVersion: Int, hostCaps: Set<St
       val engine = manifestText?.let { signedEngine(it) }
       // MS4-23: nor does it render a generated group, so never a bundle that names one (or a malformed value).
       val compose = manifestText?.let { signedCompose(it) }
+      // Nor does it read keliver.requires: never a bundle that requires more than an entry says elsewhere.
+      val anyone = manifestText != null &&
+        audienceProblem(manifestText, DEFAULT_CHANNEL) == null &&
+        withSignedRequires(null, signedAudience(manifestText)) == null
       recorded <= widgetVersion &&
+        anyone &&
         hostCaps.containsAll(required) &&
         signed != null &&
         signed.problem == null &&

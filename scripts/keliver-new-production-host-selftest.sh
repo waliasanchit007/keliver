@@ -163,7 +163,7 @@ grep -A2 '^    if (!held) makeTheHosts()$' "$M" | grep -q '^    app.start()$' \
   && ok "M3: the code load starts when the host starts, not when the first screen asks" \
   || bad "M3: the host does not start the code load at host start"
 grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code == 404' "$M" \
-  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine)' "$M" \
+  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), latest.manifestUrl, latest.manifestSha256, floor, crash, hostEngine, audience = audience)' "$M" \
   && ok "the lookup reads bundles/index.json, pins the manifest's sha256, and falls back only on a 404" \
   || bad "the host does not look up through bundles/index.json"
 # What the bundle server may send: every Zipline download goes through the bounded client (bytes after gzip), and the
@@ -177,8 +177,8 @@ grep -q 'addPathSegments("bundles/index.json")' "$M" && grep -q 'response.code =
   || bad "a bundle's downloads are not bounded"
 # W4.2: the rollback floor is read per key, guards the network load and the cache
 # start, and rises only from a verified successful load.
-grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine)' "$M" \
-  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),lastGood, null, floor, crash, hostEngine)' "$M" \
+grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M" \
+  && grep -q 'ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, null, floor, crash, hostEngine, audience = audience)' "$M" \
   && grep -q 'putLong(floorKey(it), sequence)' "$M" && grep -q 'prefs.raiseFloor(floorNames, sequence)' "$M" \
   && grep -q 'edit().apply { lower.forEach { putLong(floorKey(it), sequence) } }.commit()' "$M" \
   && grep -q 'floorAcross(cacheNames.map { floor(it) })' "$M" && grep -q 'val floor = { prefs.floor(floorNames) }' "$M" \
@@ -186,9 +186,20 @@ grep -q 'getLong(floorKey(cacheName), 0L)' "$M" && grep -q 'AcceptCachedBundle(f
   && grep -q 'manifestSequence(manifest.metadata)' "$M" && grep -q 'sequence?.let(onSequence)' "$M" \
   && ok "W4.2: the rollback floor guards the network load, the cache start and its network fallback, and rises (committed) after a load" \
   || bad "W4.2: the rollback floor is not wired"
+# Which signed bundles this build is for: its lowest sequence and channel (keliver.minSequence, keliver.channel) and the
+# signed keliver.channel and keliver.requires, on the network, a cache start and the kept copy; refused is unloadable.
+B="${M%/*}/BundleIndex.kt"
+grep -q '^keliver.minSequence=$' "$H/gradle.properties" && grep -q "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', " "$H/build.gradle" \
+  && [ "$(grep -c "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', '0L'" "$H/build.gradle")" = 1 ] \
+  && grep -q 'minSequence: Long = BuildConfig.KELIVER_MIN_SEQUENCE,' "$M" \
+  && grep -q 'private val audience = BundleAudience(config.channel, config.minSequence)' "$M" \
+  && [ "$(grep -c 'audienceProblem(manifestMetadata(' "$B")" = 3 ] && grep -q '  ?: audienceProblem(metadata, audience)' "$B" \
+  && grep -q '"channel refused:" in reason || "requires refused:" in reason' "$M" \
+  && ok "the build's lowest sequence, the signed channel and the signed requirements are held to on every path" \
+  || bad "the build's lowest sequence, the signed channel or the signed requirements are not wired"
 # B4: the bridge check runs where the floor's does: on the cache start (the network load's is
 # inside ManifestPinningHttpClient, in BundleIndex.kt), and a refused manifest is unloadable.
-grep -A16 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+grep -A20 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
   && grep -q 'manifestBridgeProblem(metadata\[BRIDGES_METADATA_KEY\], bridges)' "$(dirname "$M")/BundleIndex.kt" \
   && grep -q '"bridge refused:" in reason' "$M" \
   && grep -q 'manifestBridgeProblem(manifestBridges(json), bridges())' "$(dirname "$M")/BundleIndex.kt" \
@@ -202,7 +213,7 @@ grep -q '  bridges: List<KeliverBridgeBinding> = emptyList(),' "$M" && grep -q '
   && grep -q 'private val servedBridges: Map<String, HostBridge> = servedBridgesOf(config.bridges.map { it.declared })' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -cE 'HostFacts\(.*, servedBridges[,)]' "$M")" ] \
   && [ "$(grep -c 'ManifestPinningHttpClient(' "$M")" = "$(grep -c 'ManifestPinningHttpClient(.*) { servedBridges }' "$M")" ] \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine)' "$M")" ] \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
   && ! grep -q 'ServedBridges' "$M" "$(dirname "$M")/BundleIndex.kt" \
   && grep -A10 'override suspend fun bindServices' "$M" | grep -q 'bindAppBridges(config.bridges, bridgeBinds, ::bridgeDebugLog, { load?.isCancelled == true })' \
   && grep -A10 'override suspend fun bindServices' "$M" | grep -q 'KeliverBridgeScope(zipline, main, ::bridgeDebugLog)' \
@@ -417,7 +428,7 @@ grep -q 'android:scheme="keliver-com.example.demo"' "$D/AndroidManifest.xml" 2>/
 # W4.5: constraints are checked against this install's id, the build's versionCode and the floor.
 grep -q 'HostFacts(prefs.installId(), config.hostVersion ?: appVersionCode(), floor(), servedBridges, setAside = crash.setAside(), engine = hostEngine)' "$M" && grep -q 'facts = facts' "$M" \
   && grep -q 'longVersionCode' "$M" \
-  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")' "$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt" \
+  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose", "requires")' "$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt" \
   && ok "W4.5: the lookup checks rollout and host-version constraints (install id, versionCode, floor)" || bad "W4.5: constraints are not wired"
 # MS4-23: the generated-API gate. Every lookup reads the levels the line's HostFeatures.kt declares (HostFacts'
 # default), and the network load, the kept copy and the cache start refuse a manifest needing more (compose-missing).
@@ -425,7 +436,7 @@ B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
 grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
   && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$B" \
   && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$B")" = 2 ] \
-  && grep -A18 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
   && grep -q 'manifestComposeProblem(metadata\[COMPOSE_METADATA_KEY\], compose, legacy)' "$B" \
   && grep -q '"compose refused" in d -> "compose-missing"' "$B" \
   && grep -q '"compose refused:" in reason' "$M" \
@@ -436,10 +447,10 @@ grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
 B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
   && [ "$(grep -c 'HostFacts(' "$M")" = "$(grep -c 'engine = hostEngine)' "$M")" ] \
-  && [ "$(grep -c 'ManifestPinningHttpClient(okhttp' "$M")" = "$(grep -c 'crash, hostEngine) { servedBridges }' "$M")" ] \
+  && [ "$(grep -c 'ManifestPinningHttpClient(Bounded' "$M")" = "$(grep -c 'crash, hostEngine, audience = audience) { servedBridges }' "$M")" ] \
   && ! grep -q 'AcceptCachedBundle(floor, crash, servedBridges)' "$M" \
-  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine)' "$M")" ] \
-  && grep -A16 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine)' \
+  && [ "$(grep -c 'AcceptCachedBundle(floor' "$M")" = "$(grep -c 'AcceptCachedBundle(floor, crash, servedBridges, hostEngine, audience)' "$M")" ] \
+  && grep -A20 '^private class AcceptCachedBundle' "$M" | grep -q 'cachedManifestProblem(manifest.metadata, floor(), crash, bridges, engine, audience = audience)' \
   && grep -q 'engineProblem(metadata\[ENGINE_METADATA_KEY\], engine)' "$B" \
   && [ "$(grep -c 'engineProblem(manifestEngine(' "$B")" = 3 ] \
   && grep -q '"engine refused:" in reason' "$M" \
@@ -448,10 +459,10 @@ grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$M" \
 # NF2 (M1): a cache another engine left (an app update that switched engine) is nothing cached, so the
 # start policy cannot pick a cache-first or parallel start from it; nor does crash rollback go back
 # to a kept bundle for another engine. lastGood is recorded with the engine that loaded it.
-grep -A4 'val lastGood = lastGoodForEngine(' "$M" | grep -q 'prefs.stringOrNull(lastGoodEngineKey(cacheName))' \
+grep -A5 'val lastGood = lastGoodForMinimum(' "$M" | grep -q 'prefs.stringOrNull(lastGoodEngineKey(cacheName))' \
   && [ "$(grep -c 'getString(lastGoodKey(cacheName)' "$M")" = 1 ] \
   && grep -q 'putString(lastGoodKey(cacheName), url).putString(lastGoodEngineKey(cacheName), hostEngine)' "$M" \
-  && [ "$(grep -c 'crash.rollbackTo(' "$M")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine)' "$M")" ] \
+  && [ "$(grep -c 'crash.rollbackTo(' "$M")" = "$(grep -c 'keptForEngine(crash.rollbackTo(floor()), hostEngine, audience)' "$M")" ] \
   && ok "NF2: a last good or kept bundle for another engine is nothing cached (network-first), and lastGood records its engine" \
   || bad "NF2: the start still counts another engine's cache"
 # WS6: crash rollback. The ledger (CrashRollback.kt) and its JVM tests are scaffolded; the trial
@@ -509,7 +520,7 @@ SP="${M%/*}/StartPolicy.kt"
   && grep -q 'Log.i(TAG, choice.logLine(policy))' "$M" \
   && [ "$(grep -c 'recordStartOverride(.*, it)' "$M")" -ge 3 ] \
   && grep -q '          held.drop()' "$M" \
-  && grep -q 'val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp),lastGood, recordedSha256, floor, crash, hostEngine) { servedBridges }' "$M" \
+  && grep -q 'val http = ManifestPinningHttpClient(BoundedZiplineHttpClient(okhttp), lastGood, recordedSha256, floor, crash, hostEngine, audience = audience) { servedBridges }' "$M" \
   && grep -q 'afterParallelLookup(latest?.manifestUrl, latest?.manifestSha256, lastGood, recordedSha256)' "$M" \
   && grep -A1 'held.retryFromNetwork(retryAfterShownCache(step, latest?.manifestUrl, latest?.manifestSha256))' "$M" | grep -q '          held.show()' \
   && grep -q '      } else if (retryFromNetwork != null && step !is CrashStep.SetAside) {' "$M" \
@@ -594,7 +605,9 @@ grep -q "id 'com.android.library'" "$L/build.gradle" && ! grep -q "applicationId
   && ! grep -q "<application" "$L/src/main/AndroidManifest.xml" && grep -q "android.permission.INTERNET" "$L/src/main/AndroidManifest.xml" \
   && ok "a library: com.android.library, no application id, no plugin versions, a manifest without <application>" || bad "the embedded module is not a plain library"
 grep -q '^keliver.bundleServer=http://10.0.2.2:8077$' "$L/keliver.properties" && grep -q '^keliver.channel=beta$' "$L/keliver.properties" \
-  && grep -q '^keliver.updates=$' "$L/keliver.properties" && grep -q "debug { buildConfigField 'String', 'KELIVER_UPDATES'" "$L/build.gradle" \
+  && grep -q '^keliver.updates=$' "$L/keliver.properties" \
+  && grep -q '^keliver.minSequence=$' "$L/keliver.properties" && grep -q "buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', " "$L/build.gradle" \
+  && grep -q "debug { buildConfigField 'String', 'KELIVER_UPDATES'" "$L/build.gradle" \
   && ok "the settings are in keliver.properties (a subproject's gradle.properties is not read); updates by build type" || bad "keliver.properties"
 cmp -s <(tr -d '[:space:]' < "$KEY") <(tr -d '[:space:]' < "$L/src/main/assets/keliver/portal_ed25519.pub") \
   && ok "the key is the module's src/main/assets/keliver/portal_ed25519.pub" || bad "the embedded module's key"

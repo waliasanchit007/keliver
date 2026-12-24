@@ -15,7 +15,9 @@
  * manifest below it, or one without a sequence once the floor is above 0, on
  * the network (ManifestPinningHttpClient) and on a cache start. The floor rises
  * only after a load succeeded, so after Zipline verified that sequence's
- * signature. Not protected: a reinstall or cleared app data resets the floor.
+ * signature. A reinstall or cleared app data resets the floor, so a build of the
+ * app also carries the lowest sequence it runs at all ([BundleAudience.minSequence]:
+ * keliver.minSequence on Android, MIN_SEQUENCE on iOS; 0, none, until you set it).
  * One exception, crash rollback (WS6, CrashRollback.kt): the newest bundle that proved healthy
  * on this install may run below the floor, from this install's own copy of its manifest, once
  * every bundle above it that this install loaded was set aside for failing on it.
@@ -45,6 +47,14 @@
  * the levels its HostFeatures.kt declares ([composeLevelsOf]; a group it was built without is level
  * 0), and skips an entry, and refuses a manifest, that needs a higher one, on the paths a bridge
  * takes ([composeProblem], reported as `compose-missing`).
+ *
+ * Whom a bundle is for: the index's channels are not signed, so a manifest says them too, in its
+ * SIGNED metadata ("keliver.channel", `beta` or `beta,stable`), and a host refuses one signed for
+ * neither its own channel nor stable ([channelProblem], `channel`). "keliver.requires" names what a
+ * host must know to run the bundle; an item it does not know refuses the bundle ([requiresProblem],
+ * `requires`), so a check added later holds on the hosts that lack it by refusing there. A manifest
+ * without these fields is held to neither, as before. The three checks of [BundleAudience] are made
+ * on the network, on a cache start and on crash rollback's kept copy ([audienceProblem]).
  */
 package @@PACKAGE@@
 
@@ -115,7 +125,88 @@ internal const val DEFAULT_CHANNEL = "stable"
  * Constraint keys this host understands (W4.5). An entry carrying any other is
  * skipped, so a constraint added later never reaches a host that can't honour it.
  */
-private val KNOWN_CONSTRAINTS = setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")
+private val KNOWN_CONSTRAINTS = setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose", "requires")
+
+/**
+ * What this build of the app runs, whatever the (unsigned) index or a reset floor says: bundles for
+ * its [channel] or stable, at [minSequence] or above. Set it to the newest sequence you have
+ * published when you build a release of the app, so that no install of it, new or reset, can be
+ * given an older bundle. 0: no minimum.
+ */
+internal data class BundleAudience(val channel: String = DEFAULT_CHANNEL, val minSequence: Long = 0)
+
+/** The manifest metadata key naming the channels a bundle was signed for, comma-separated. */
+internal const val CHANNEL_METADATA_KEY = "keliver.channel"
+
+/** The manifest metadata key naming what a host must know to run the bundle, comma-separated. */
+internal const val REQUIRES_METADATA_KEY = "keliver.requires"
+
+/**
+ * What a `keliver.requires` item may name on this host: the signed fields it enforces. A later host
+ * adds a name here with the check it stands for; every host without the name refuses the bundle.
+ */
+internal val HOST_REQUIREMENTS = setOf("sequence", "channel", "bridges", "engine", "compose")
+
+private val CHANNEL_NAME = Regex("[a-z0-9][a-z0-9-]{0,31}")
+private val REQUIREMENT = Regex("[a-z0-9][A-Za-z0-9._@-]{0,63}")
+
+/** Why a bundle at [sequence] is below what this build runs ([BundleAudience.minSequence]), or null. */
+internal fun minSequenceProblem(sequence: Long?, minSequence: Long): String? = when {
+  minSequence <= 0 -> null
+  sequence == null -> "rollback refused: the manifest carries no signed sequence, and this app build runs none below $minSequence"
+  sequence < minSequence -> "rollback refused: sequence $sequence is below $minSequence, the lowest this app build runs"
+  else -> null
+}
+
+/** Why a bundle signed for [value] (a manifest's "keliver.channel"; null: it says none) is not for a host on [channel], or null. */
+internal fun channelProblem(value: String?, channel: String): String? {
+  if (value == null) return null
+  val signedFor = value.split(',')
+  return when {
+    !signedFor.all { CHANNEL_NAME.matches(it) } -> "channel refused: malformed $CHANNEL_METADATA_KEY"
+    // As an index entry is taken: this host's own channel, and stable, which every host takes.
+    signedFor.none { it == channel || it == DEFAULT_CHANNEL } ->
+      "channel refused: the bundle is signed for ${signedFor.joinToString(" and ")}; this host takes " +
+        (if (channel == DEFAULT_CHANNEL) channel else "$channel and $DEFAULT_CHANNEL")
+    else -> null
+  }
+}
+
+/** Why a bundle that requires [value] (a manifest's "keliver.requires"; null: nothing) must not run on this host, or null. */
+internal fun requiresProblem(value: String?, known: Set<String> = HOST_REQUIREMENTS): String? {
+  if (value == null || value.isEmpty()) return null
+  val items = value.split(',')
+  if (!items.all { REQUIREMENT.matches(it) }) return "requires refused: malformed $REQUIRES_METADATA_KEY"
+  val unknown = items.filter { it !in known }.ifEmpty { return null }
+  return "requires refused: the bundle requires ${unknown.joinToString(" and ")}, which this host does not know (a newer build of the app may)"
+}
+
+/** Why a bundle whose manifest has [metadata] is not for this build of the app ([audience]), or null when it is. */
+internal fun audienceProblem(metadata: Map<String, String>, audience: BundleAudience): String? =
+  minSequenceProblem(manifestSequence(metadata), audience.minSequence)
+    ?: channelProblem(metadata[CHANNEL_METADATA_KEY], audience.channel)
+    ?: requiresProblem(metadata[REQUIRES_METADATA_KEY])
+
+/**
+ * A manifest's metadata, read from its JSON before Zipline has verified it: used only to refuse. A
+ * value that is not a string reads as one no field accepts, never as absent.
+ */
+internal fun manifestMetadata(manifestJson: String): Map<String, String> = runCatching {
+  ((Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject).orEmpty()
+    .mapValues { (_, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000" }
+}.getOrElse { emptyMap() }
+
+/**
+ * The last good manifest URL a start may treat as cached, or null when nothing this install has run
+ * (its floor is the highest) reaches this build's [minSequence]: the app was updated past it, and
+ * its cached bundle would only be refused, again at every start ([lastGoodForEngine] says why that
+ * must count as nothing cached).
+ */
+internal fun lastGoodForMinimum(lastGood: String?, floor: Long, minSequence: Long, log: (String) -> Unit = {}): String? {
+  if (lastGood == null || floor >= minSequence) return lastGood
+  log("the cached bundle (last loaded from $lastGood) is not used: this app build runs no sequence below $minSequence, and the highest run here is $floor")
+  return null
+}
 
 /**
  * NF2: the engine every bundle published before NF2 was compiled for (Zipline 1.28.0's QuickJS
@@ -156,12 +247,18 @@ internal fun lastGoodForEngine(lastGood: String?, recordedEngine: String?, hostE
 }
 
 /**
- * NF2: the release crash rollback goes back to ([kept]), when its kept manifest is for [hostEngine];
- * null otherwise (a kept bundle from before an update to another engine), as when none is kept.
+ * NF2: the release crash rollback goes back to ([kept]), when its kept manifest is for [hostEngine]
+ * and for this build of the app ([audience]); null otherwise (a kept bundle from before an update to
+ * another engine, channel or minimum sequence), as when none is kept.
  */
-internal fun keptForEngine(kept: KeptBundle?, hostEngine: String, log: (String) -> Unit = {}): KeptBundle? {
+internal fun keptForEngine(
+  kept: KeptBundle?,
+  hostEngine: String,
+  audience: BundleAudience = BundleAudience(),
+  log: (String) -> Unit = {},
+): KeptBundle? {
   if (kept == null) return null
-  val problem = engineProblem(manifestEngine(kept.manifest), hostEngine) ?: return kept
+  val problem = engineProblem(manifestEngine(kept.manifest), hostEngine) ?: audienceProblem(manifestMetadata(kept.manifest), audience) ?: return kept
   log("crash rollback: the kept bundle of sequence ${kept.sequence} is not used: $problem")
   return null
 }
@@ -471,6 +568,8 @@ internal data class IndexPick(val sequence: Long, val manifestPath: String, val 
  *   as an unmet constraint is.
  * - `compose` (MS4-23): each generated group (and the values lock) at a level, all of which this
  *   host's [HostFacts.compose] must meet ([composeProblem]).
+ * - `requires`: names of checks a host must know, all of them in [HOST_REQUIREMENTS]
+ *   ([requiresProblem] holds the signed manifest to the same).
  */
 internal fun pickFromIndex(
   indexJson: String,
@@ -544,6 +643,10 @@ private fun admits(constraints: JsonObject, sequence: Long, facts: HostFacts): B
   if ("compose" in constraints) {
     val needed = indexCompose(constraints["compose"]) ?: return false
     if (composeProblem(needed, facts.compose) != null) return false
+  }
+  if ("requires" in constraints) {
+    val required = constraints["requires"] as? JsonArray ?: return false
+    if (!required.all { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content in HOST_REQUIREMENTS }) return false
   }
   return true
 }
@@ -631,6 +734,8 @@ internal class ManifestPinningHttpClient(
   private val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   /** MS4-32 R1: whether this host renders the legacy schema; when not, a manifest without `keliver.compose` is refused. */
   private val legacy: Boolean = HOST_SERVES_LEGACY,
+  /** This build's channel and lowest sequence; a manifest for neither is refused ([audienceProblem]). */
+  private val audience: BundleAudience = BundleAudience(),
   private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
 ) : ZiplineHttpClient() {
   /** Manifest URL -> the sha256 the index holds it to (null: the floor only). Copied on write. */
@@ -681,6 +786,7 @@ internal class ManifestPinningHttpClient(
   override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>): ByteString {
     local[url]?.let { kept ->
       if (manifestSequence(kept.manifest) != kept.sequence) throw IOException("the kept manifest for $url is not sequence ${kept.sequence}")
+      audienceProblem(manifestMetadata(kept.manifest), audience)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(kept.manifest), bridges())?.let { throw IOException(it) }
       manifestComposeProblem(manifestCompose(kept.manifest), compose, legacy)?.let { throw IOException(it) }
       engineProblem(manifestEngine(kept.manifest), engine)?.let { throw IOException(it) }
@@ -701,6 +807,7 @@ internal class ManifestPinningHttpClient(
       val sequence = manifestSequence(json)
       rollbackProblem(sequence, floor())?.let { throw IOException(it) }
       crash?.setAsideProblem(sequence)?.let { throw IOException(it) }
+      audienceProblem(manifestMetadata(json), audience)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(json), bridges())?.let { throw IOException(it) }
       // MS4-23: before Zipline downloads any module, which this host could not render.
       manifestComposeProblem(manifestCompose(json), compose, legacy)?.let { throw IOException(it) }
@@ -730,7 +837,7 @@ internal fun cachedBundleProblem(sequence: Long?, floor: Long, crash: CrashGuard
 /**
  * Why a bundle in Zipline's cache (its verified manifest's [metadata]) must not run on a cache start
  * (MS4-32 slice 1; both hosts' AcceptCachedBundle ask it): the floor and a set-aside sequence
- * ([cachedBundleProblem]), B4's bridge check, NF2's engine check, then MS4-23's generated-API levels
+ * ([cachedBundleProblem]), whom the bundle is for ([audienceProblem]), B4's bridge check, NF2's engine check, then MS4-23's generated-API levels
  * ([manifestComposeProblem]: a missing level, or, when the host does not render the legacy schema
  * ([legacy] false), a manifest with no `keliver.compose` field). Null: the cache may be used.
  */
@@ -742,7 +849,9 @@ internal fun cachedManifestProblem(
   engine: String,
   compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   legacy: Boolean = HOST_SERVES_LEGACY,
+  audience: BundleAudience = BundleAudience(),
 ): String? = cachedBundleProblem(manifestSequence(metadata), floor, crash)
+  ?: audienceProblem(metadata, audience)
   ?: manifestBridgeProblem(metadata[BRIDGES_METADATA_KEY], bridges)
   ?: engineProblem(metadata[ENGINE_METADATA_KEY], engine)
   ?: manifestComposeProblem(metadata[COMPOSE_METADATA_KEY], compose, legacy)
@@ -789,6 +898,9 @@ internal fun reportReason(outcome: String, detail: String): String {
     "engine refused" in d -> "engine"
     // A file past MAX_DOWNLOAD_BYTES (or a manifest past MAX_MANIFEST_BYTES); one out of time is "network", below.
     "download refused" in d -> "too-large"
+    // Signed for another channel, or requiring a check this host does not have.
+    "channel refused" in d -> "channel"
+    "requires refused" in d -> "requires"
     "signature" in d || "verif" in d -> "signature"
     "lookup failed" in d || "nothing is cached" in d -> "lookup-failed"
     listOf("timeout", "timed out", "connect", "unreachable", "resolve", "unknownhost", "network", "offline", "reset").any { it in d } -> "network"

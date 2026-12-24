@@ -155,6 +155,8 @@ class HostReportsTest {
       "compose refused: the bundle needs 10@20; this host has level 19",
       "compose refused: the bundle carries no keliver.compose; this host renders only the generated API",
       hosttemplate.tooLarge("https://cdn.example/bundles/v1/main.zipline", 1),
+      hosttemplate.channelProblem("beta", "stable")!!,
+      hosttemplate.requiresProblem("a-later-check")!!,
       "manifest signature for key k did not verify", "lookup failed", "timeout", "something else",
       // WS6: a set-aside manifest refused, and what runs in place of the set-aside bundle.
       "set aside: sequence 5 failed 2 times on this install (crash rollback); only a newer one runs",
@@ -181,7 +183,7 @@ class HostReportsTest {
     assertEquals(
       setOf(
         "", "sha256-mismatch", "below-floor", "set-aside", "bridge-missing", "bridge-shape", "bridge-bind", "engine", "signature", "lookup-failed",
-        "compose-missing", "compose-legacy", "too-large",
+        "compose-missing", "compose-legacy", "too-large", "channel", "requires",
         "network", "config", "exception", "previous-good", "newer-bundle", "app-view", "schema-mismatch", "other",
       ),
       produced,

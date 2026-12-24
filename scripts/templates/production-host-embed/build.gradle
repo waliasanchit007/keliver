@@ -32,6 +32,7 @@ def bundleServer = setting('keliver.bundleServer', '')
 def apiBaseUrl = setting('keliver.apiBaseUrl', '')
 def reportUrl = setting('keliver.reportUrl', '')
 def channel = setting('keliver.channel', 'stable')
+def minSequence = setting('keliver.minSequence', '')
 def updates = setting('keliver.updates', '')
 def startPolicy = setting('keliver.startPolicy', '')
 def startPolicyOverride = setting('keliver.startPolicyOverride', '')
@@ -54,6 +55,10 @@ if (reportUrl && !(reportUrl ==~ reportUrlPattern)) {
 }
 if (!(channel ==~ /[a-z0-9][a-z0-9-]{0,31}/)) {
   throw new GradleException("keliver.channel must be lower-case letters, digits and '-', at most 32 (got '$channel').")
+}
+// The lowest bundle sequence this build runs (docs/DEVICE_HOST.md, "Rollback protection"); empty is 0, none.
+if (minSequence && !(minSequence ==~ /[0-9]{1,18}/)) {
+  throw new GradleException("keliver.minSequence must be a bundle sequence, 0 or empty (got '$minSequence').")
 }
 // Empty (the default): live in DEBUG builds, so a bundle published while you
 // work shows in the open app (and on-resume against a server without
@@ -95,6 +100,7 @@ android {
     buildConfigField 'String', 'KELIVER_API_BASE_URL', "\"${apiBaseUrl.replaceAll('/+$', '')}\""
     buildConfigField 'String', 'KELIVER_REPORT_URL', "\"${reportUrl}\""
     buildConfigField 'String', 'KELIVER_CHANNEL', "\"${channel}\""
+    buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', "${(minSequence ?: '0').toLong()}L"
     buildConfigField 'String', 'KELIVER_UPDATES', "\"${updatesOutsideDebug ?: 'next-launch'}\""
     buildConfigField 'String', 'KELIVER_START_POLICY', "\"${startPolicy}\""
     buildConfigField 'String', 'KELIVER_START_POLICY_OVERRIDE', "\"${startPolicyOverride}\""
@@ -104,7 +110,10 @@ android {
   buildTypes {
     // Your app's debug build uses this module's debug variant (and a build type
     // of yours that falls back to debug does too).
-    debug { buildConfigField 'String', 'KELIVER_UPDATES', "\"${updates ?: 'live'}\"" }
+    debug { buildConfigField 'String', 'KELIVER_UPDATES', "\"${updates ?: 'live'}\""
+      // No minimum: a development relay numbers its bundles from 1.
+      buildConfigField 'long', 'KELIVER_MIN_SEQUENCE', '0L'
+    }
     // For measuring (M0): your app's own benchmark build type (release settings,
     // never shipped) takes this variant, which has the timing marks.
     benchmark { initWith release }
