@@ -333,7 +333,7 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val seeds = (0 until 20_000) +listOf(3_517_502, 10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
+  private val seeds = (20_000 until 70_000) + listOf(6_180, 6_755, 11_423, 16_980, 18_214, 18_671, 3_517_502,10_004_652, 10_133_796, 10_224_837, 10_329_886, 10_345_969, 10_368_025)
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
@@ -487,7 +487,7 @@ class TextFieldOracleTest {
         if (edit && !slow.shown.selection.collapsed && instant.shown.text !in slow.shown.text) continue
         // A late app's first answer can empty the field for a frame, and the caret with it.
         if (late && edit && (slow.shown.selection.end == slow.shown.text.length) != (instant.shown.selection.end == instant.shown.text.length)) continue
-        if (a == Act.Backspace && slow.shown.text.isEmpty() && instant.shown.text.isNotEmpty()) continue
+        if (a == Act.Backspace && slow.beforeCaret != instant.beforeCaret && (late || slow.shown.text.isEmpty())) continue
         // A caret moved before the answer goes with the text that is adopted: with one the app then turns out to be ahead of, it takes the
         // last letters away there too (a stated limit).
         if (some && values && !edit && a !is Act.Set && a !is Act.Send && a != Act.Compose(null) && !slow.idle) continue
@@ -505,6 +505,8 @@ class TextFieldOracleTest {
     // Uncertain after a chip, and where the text itself was off the screen for a while (a selection cannot come back with it).
     if (!sets && !veryLate && !slow.flashed) slow.sameCaret(instant)
   }
+
+  private val FieldRun.beforeCaret get() = shown.text.take(shown.selection.min).takeLast(1)
 
   private fun DelayedRun.finish(instant: InstantRun) {
     if (away) comeBack(instant, mutableListOf())

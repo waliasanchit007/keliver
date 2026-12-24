@@ -292,6 +292,8 @@ internal class DelayedRun(
       stale = false
     } else if (a == Act.Return) {
       away = false
+      typed = false
+      known = false
       host = field(last.value, last.answered)
       compose()
     } else if (new == null) {
@@ -367,7 +369,7 @@ internal class DelayedRun(
 
   private var typed = false
 
-  /** The host has seen the app draw something the user typed, ever: before that nobody can tell whether it draws late. */
+  /** The field has seen the app draw something the user typed, since it came (back) on the screen: before that nobody can tell whether it draws late. */
   var known = false
     private set
 

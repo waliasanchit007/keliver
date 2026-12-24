@@ -181,21 +181,27 @@ class TextFieldBaselineTest {
     return end
   }
 
-  /** What ordinary Compose makes of a late state, for the reader: the limits of design §45.2 are to be read against it. */
+  /**
+   * What ordinary Compose makes of a late state: the limits of design §45.2 are to be read against it. A letter each frame or two, with a state
+   * three frames late, loses letters in any app; one each four frames comes out in another order in a `String` field.
+   */
   @Test fun whatComposeItselfDoesWithALateState() {
-    val apps = listOf(
-      GuestApp("echo") { _, new -> new } to "hello",
-      GuestApp("upper") { _, new -> new.uppercase() } to "hello",
-      GuestApp("digits") { _, new -> new.filter(Char::isDigit) } to "12a34",
-      GuestApp("refuses") { old, new -> if (new.all(Char::isDigit)) new else old } to "12a34",
-    )
-    for ((app, typed) in apps) {
-      for (values in listOf(false, true)) {
-        val ends = listOf(0 to 1, 1 to 1, 1 to 3, 2 to 1, 2 to 3, 4 to 3).joinToString { (every, lag) ->
-          "every $every, lag $lag: '${late(app, values, typed, every, lag)}'"
-        }
-        println("U76 baseline, ordinary Compose, $app values=$values typed '$typed': $ends")
-      }
-    }
+    val echo = GuestApp("echo") { _, new -> new }
+    val upper = GuestApp("upper") { _, new -> new.uppercase() }
+    val digits = GuestApp("digits") { _, new -> new.filter(Char::isDigit) }
+    val refuses = GuestApp("refuses") { old, new -> if (new.all(Char::isDigit)) new else old }
+
+    // Frames between two letters, and from an event to the text it leads to.
+    val pace = listOf(0 to 1, 1 to 1, 1 to 3, 2 to 1, 2 to 3, 4 to 3)
+    fun ends(app: GuestApp, values: Boolean, typed: String) = pace.map { (every, lag) -> late(app, values, typed, every, lag) }
+
+    assertEquals(listOf("hello", "hello", "eo", "hello", "hlo", "elloh"), ends(echo, false, "hello"))
+    assertEquals(listOf("hello", "hello", "eo", "hello", "hlo", "hello"), ends(echo, true, "hello"))
+    assertEquals(listOf("HELLO", "HELLO", "EO", "HELLO", "HLO", "ELLOH"), ends(upper, false, "hello"))
+    assertEquals(listOf("HELLO", "HELLO", "EO", "HELLO", "HLO", "HELLO"), ends(upper, true, "hello"))
+    assertEquals(listOf("1234", "1234", "24", "1234", "14", "2143"), ends(digits, false, "12a34"))
+    assertEquals(listOf("1234", "1234", "24", "1234", "14", "1234"), ends(digits, true, "12a34"))
+    assertEquals(listOf("12", "1234", "24", "1234", "24", "2143"), ends(refuses, false, "12a34"))
+    assertEquals(listOf("12", "1234", "24", "1234", "24", "1234"), ends(refuses, true, "12a34"))
   }
 }

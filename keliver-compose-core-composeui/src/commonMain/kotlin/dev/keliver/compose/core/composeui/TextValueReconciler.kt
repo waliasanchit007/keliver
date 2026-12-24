@@ -44,6 +44,10 @@ import kotlinx.coroutines.launch
  * drag) on a later frame, only the latest, and not while the guest has an unanswered event. What is held (that, or a merged text) goes
  * at once before anything else the field sends (a keyboard action, a modifier's event: [flushHeld]) and when the field leaves.
  *
+ * The caret of a `String` field when the guest's text differs from what the user typed: at the end it stays at the end (`123456` formatted to
+ * `12345-6`: after the 6; Compose keeps the offset, before the 6, and the next digit goes there), anywhere else it keeps its offset, as Compose's
+ * does. One moved while the guest had not answered stays beside its character (rule 9).
+ *
  * A field that left the host's composition while the guest's widget stayed (a lazy list item scrolled out and back) comes back with a new
  * object, but the guest's count went on: it starts at what the guest had already answered (`initialAnswered`), so the first keystroke
  * is not taken for one the guest has handled (review R1).

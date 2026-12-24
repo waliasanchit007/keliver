@@ -31,20 +31,26 @@ import androidx.compose.ui.text.input.TextFieldValue
  * 4. The base of an answer is what the guest itself last had: its last drawn text ([guest], an adopted one included), and for an answer to a new
  *    event that event's text too.
  * 5. Text both had and the guest dropped (a clear on Send) leaves the field at once, and stays away although events sent before bring it back
- *    to the guest. An empty text after a key of the keyboard (Send) is a clear also for a guest that has drawn nothing yet.
+ *    to the guest. An empty text after a key of the keyboard that the guest handles and that may empty the field (Send, Done, Go, Search) is a clear
+ *    also for a guest that has drawn nothing yet; after nothing else is it one: not after Next, a size or the focus.
  * 6. A guest's text that may be its rule (a formatter, a filter, a cap) changes nothing until rule 3; if the guest then echoes a later event as it
  *    was, it was no rule but a text set once (a chip), and it is put into the field.
- * 7. A field changed by 5 or 6 is [merged]: it is sent only when the last event is answered, or right before another event of the field.
- * 8. A guest that shows an earlier text may be late (its state lands a frame after the event), not refusing: such an answer to the last event
- *    is adopted only [LATE_MS] later ([PROMPT_MS] once it drew an event's own characters at once), and a late guest takes away
- *    only what it had drawn.
- * 9. The caret stays beside the character it was beside, also when the guest's text is adopted after the user moved it; the composing region
- *    stays if all of its characters do.
+ * 7. A field changed by 5 or 6 is [merged]: it is sent only when the last event is answered, or right before another event of the field. After a
+ *    key that may empty the field it waits for the clear too, as long as rule 10 remembers the key.
+ * 8. A guest that shows an earlier text (or selection) may be late (its state lands a frame after the event), not refusing: such an answer to the
+ *    last event is adopted only [LATE_MS] later ([PROMPT_MS] once it drew an event's own characters at once), and a late guest takes away
+ *    only what it had drawn. It is late once it draws, for the same event, a text newer than the one it drew first, or one it seemed to have refused.
+ * 9. The caret stays beside the character it was beside, also when the guest's text is adopted after the user moved it; what is left of the
+ *    composing region stays one. If the user did not move it, a value field takes the guest's selection with its text; a `String` field, whose guest
+ *    has none, keeps a caret at the end at the end, and any other at its offset.
  * 10. Texts are kept only for unanswered events, the last one answered, and the ones refused since the guest's text last moved. A text the guest
- *     cleared is kept only [LATE_MS] longer, while a late guest may still draw it.
+ *     cleared, and a key of rule 5, are forgotten [REFUSED_MS] after the last answer or key.
  * 11. A guest that refuses a whole value for one character ([refused]) refused the good ones typed after it with it. Only what the first refused
- *     edit did is undone; the edits after it are offered again one by one, as a guest that answers at once would have seen them. That waits longer
- *     than rule 8 says: [LATE_MS] for a guest that draws at once, [REFUSED_MS] for one that never did.
+ *     edit did is undone; the edits after it are offered again one by one, as a guest that answers at once would have seen them, unless rule 5 sent
+ *     them away. That waits longer than rule 8 says: [LATE_MS] for a guest that draws at once, [REFUSED_MS] for one that never did.
+ *
+ * What it guesses, because no answer says it: [late], [prompt] and [lagging] (whether the guest draws its state with the answer or some frames
+ * after it) and [actions] (whether a key emptied the field).
  */
 internal class TextFieldMachine(
   initial: TextFieldValue,
@@ -360,8 +366,8 @@ internal class TextFieldMachine(
         adopt(value, g, event, drawn)
       }
     }
-    // The guest changed the text of the event since: that is what it has now, for the answers to come.
-    if (!moved && !own && !held) {
+    // The guest changed the text of the event since, or sent it away: that is what it has now, for the answers to come.
+    if ((!moved && !own && !held) || (sentAway && prompt && actionAt == count)) {
       events[count] = g
       if (!overtaken) actions -= count
     }
@@ -457,7 +463,8 @@ internal class TextFieldMachine(
 
   private fun doubt(g: Doc, event: Doc): Doubt {
     val removed = event - g
-    val own = (g - event).filterTo(HashSet()) { events[answered]?.contains(it) != true }
+    // One that does not draw at once may show what it made of the event before.
+    val own = (g - event).filterTo(HashSet()) { prompt || events[answered]?.contains(it) != true }
     return Doubt(removed, removed.filterTo(HashSet()) { it in guest }, g, event.ids.none { it in g }, own)
   }
 
