@@ -1,5 +1,13 @@
-The 0.5 line's edits to KeliverScreen.kt (NF5 A5): the cached first frame on the loading screen, and the screen's route for its key.
+The 0.5 line's edits to KeliverScreen.kt: the cached first frame on the loading screen, the screen's route for its key (NF5 A5), and which of
+the activity's screens it is, for its saved state.
 See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/kotlin/KeliverScreen.kt, or the scaffolder refuses.
+
+@@@FIND
+  val screenActivity = androidx.compose.ui.platform.LocalContext.current.findActivity()
+@@@WITH
+  val stateKey = screenStateKey() // above key(app), which is another object in every process
+  val screenActivity = androidx.compose.ui.platform.LocalContext.current.findActivity()
+@@@END
 
 @@@FIND
         KeliverHostState.Loading -> loading()
@@ -14,10 +22,26 @@ See scripts/keliver-line-edits.py; each FIND text occurs exactly once in main/ko
 @@@END
 
 @@@FIND
+                    host, app, route, hidden = app === back,
+@@@WITH
+                    host, app, route, stateKey, hidden = app === back,
+@@@END
+
+@@@FIND
+  route: KeliverRoute?,
+  hidden: Boolean,
+@@@WITH
+  route: KeliverRoute?,
+  stateKey: String,
+  hidden: Boolean,
+@@@END
+
+@@@FIND
       backEnabled = !hidden,
     )
 @@@WITH
       backEnabled = !hidden,
       route = route?.encode(), // NF5 A5: the screen's first frame is its own
+      stateKey = stateKey,
     )
 @@@END

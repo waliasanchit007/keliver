@@ -19,7 +19,11 @@ drift from what compiles.
   is a JavaScript `BigInt` in the guest. See [`GUEST_PROFILE.md`](GUEST_PROFILE.md).
 - **What a screen saves survives** a rotation and a process death on Android, as in Compose:
   `rememberSaveable`, and the back stack of `rememberKeliverNavController` (its routes `@Serializable`, as
-  Navigation's). An enum needs a `Saver` ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves").
+  Navigation's). An enum needs a `Saver`; the guest's log says so, with the line to write, as the screen
+  first composes ([`DEVICE_HOST.md`](DEVICE_HOST.md), "What a screen saves"). One call may no longer
+  compile: `rememberKeliverNavController(start)` in a function of your own that is generic in the route
+  (`fun <R : Any> App(start: R)`) cannot find the route's serializer. Make that function
+  `inline` with a `reified R`, or pass `routeSerializer = …`.
 - **The shape of a screen** is Screen / Presenter (Style B): a model, a presenter that owns state, a
   screen that only draws. The worked screen in the guide is a test file the build compiles.
 

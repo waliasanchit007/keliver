@@ -28,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.currentCompositeKeyHashCode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +84,7 @@ import dev.keliver.treehouse.TreehouseContentSource
 import dev.keliver.treehouse.composeui.CachedFrameContent
 import dev.keliver.treehouse.composeui.FrameHandOff
 import dev.keliver.treehouse.composeui.GuestStateOwner
+import dev.keliver.treehouse.composeui.LocalGuestStateKey
 import dev.keliver.treehouse.composeui.LocalGuestStateOwner
 import dev.keliver.treehouse.composeui.LocalThemeSnapshot
 import dev.keliver.treehouse.composeui.TreehouseContent
@@ -172,6 +174,8 @@ internal fun <A : AppService> KeliverTreehouseContent(
   backEnabled: Boolean,
   /** The screen's encoded `KeliverRoute` (its first frame is its own, 5.1); the 0.5 line's screen passes it. */
   route: String? = null,
+  /** Which of the activity's screens this is, for its saved state ([screenStateKey]); null: by their order. */
+  stateKey: String? = null,
 ) {
   val frames = if (HostFeatures.cachedFrames && backEnabled) KeliverCachedFrames.installed else null
   // NF5 B3b: the content on show tells its guest the app is in front or not and when the system warns about memory (a touch is
@@ -185,7 +189,7 @@ internal fun <A : AppService> KeliverTreehouseContent(
   // Material 3 Surface does). Intended: every caller gives this content the whole screen (a fillMaxSize Box), and a hidden app's
   // Surface lies beneath the front app's. The cached-frame hand-off inside is as it was.
   KeliverTheme {
-    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner) {
+    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner, LocalGuestStateKey provides stateKey) {
       if (frames == null) {
         LiveTreehouseContent(treehouseApp, widgetSystem, contentSource, modifier, dynamicContentWidgetFactory, backEnabled, null, null)
       } else {
@@ -196,6 +200,14 @@ internal fun <A : AppService> KeliverTreehouseContent(
     }
   }
 }
+
+/**
+ * The caller's place in the app's own composition, the same in every process (it is what `rememberSaveable` finds its values by). Read it
+ * above any `key(…)` of an object. An app that shows two screens in one activity gets each its own state back, in whatever order it
+ * composes them.
+ */
+@Composable
+internal fun screenStateKey(): String = currentCompositeKeyHashCode.toString(36)
 
 /**
  * NF5 B3b (docs/nf5-b2/DESIGN.md 3.4): what this host tells the guest, with the touch that `TreehouseContent` observes. Front and

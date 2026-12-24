@@ -36,9 +36,11 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.compose.runtime.structuralEqualityPolicy
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -157,6 +159,35 @@ class SavedValuesTest {
     assertEquals(listOf("Tab"), encoded.notSaved)
     val expected = mapOf(0L to mapOf("1k2j3h4" to listOf(null), "-9zx81a" to listOf("typed")), 1L to second)
     assertEquals<Any?>(expected, SavedValues.decode(encoded.text).getValue("key").single())
+  }
+
+  /** What a developer reads as the screen first composes: the type, and Compose's own way to save it. */
+  @Test
+  fun aTypeThatCannotBeSavedIsNamedWithWhatToWrite() {
+    class Filter(val from: Int)
+    val enum = assertNotNull(SavedValues.unsavable(mutableStateOf(Tab.Home)))
+    assertEquals("Tab", enum.type)
+    assertContains(enum.advice, "rememberSaveable(stateSaver = Saver({ it.name }, { Tab.valueOf(it) })) { mutableStateOf(…) }")
+    assertContains(SavedValues.unsavable(Tab.Home)!!.advice, "rememberSaveable(saver = Saver(")
+    assertContains(SavedValues.unsavable(mutableStateOf<Filter?>(Filter(1)))!!.advice, "stateSaver = listSaver({ listOf(…) }, { Filter(…) })")
+    for (holding in listOf(listOf(Tab.Home), setOf(Tab.Home), mapOf("a" to Tab.Home), 1 to Tab.Home, arrayOf(Tab.Home), mutableStateListOf(Tab.Home))) {
+      assertEquals("Tab", SavedValues.unsavable(holding)?.type)
+    }
+  }
+
+  /** It says nothing of what [SavedValues.encode] takes, and names what that leaves out as that does. */
+  @Test
+  fun theAdviceAgreesWithTheSave() {
+    val own = object : SnapshotMutationPolicy<Int> {
+      override fun equivalent(a: Int, b: Int) = a == b
+    }
+    val saved = listOf(
+      null, "a", true, 1, 1L, 1.5, 1f, 'c', 1.toShort(), 1.toByte(), listOf(1), emptyList<Any>(), setOf("a"), mapOf("a" to 1), 1 to "a",
+      Triple(1, null, "a"), intArrayOf(1), longArrayOf(1), byteArrayOf(1), charArrayOf('a'), booleanArrayOf(true), doubleArrayOf(1.0), arrayOf("a"),
+      mutableStateOf("a"), mutableStateOf(null), mutableIntStateOf(1), mutableLongStateOf(1), mutableStateListOf(1), mutableStateMapOf("a" to 1),
+    )
+    for (value in saved) assertNull(SavedValues.unsavable(value))
+    for (value in listOf(mutableStateOf(1, own), Tab.Cart)) assertEquals(encode(value).notSaved.single(), SavedValues.unsavable(value)?.type)
   }
 
   /** The app's own collection is not a holder: a null among its values would crash the screen that reads it. */

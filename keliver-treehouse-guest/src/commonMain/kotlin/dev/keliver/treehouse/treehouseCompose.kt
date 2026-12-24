@@ -77,6 +77,9 @@ private class RedwoodZiplineTreehouseUi(
 
   private lateinit var saveableStateRegistry: SaveableStateRegistry
 
+  /** The types this screen cannot save that were reported. */
+  private val reportedTypes = mutableSetOf<String>()
+
   override fun start(host: ZiplineTreehouseUi.Host) {
     this.saveableStateRegistry = SaveableStateRegistry(
       restoredValues = host.stateSnapshot?.let { snapshot ->
@@ -89,8 +92,13 @@ private class RedwoodZiplineTreehouseUi(
         }
       },
       // Compose asks when a value is saved AND throws when the answer is no: a value this cannot save is left out by
-      // SavedValues instead, which tells the host its type, so a screen never crashes for it.
-      canBeSaved = { true },
+      // SavedValues instead, which tells the host its type, so a screen never crashes for it. A developer reads of it here, as the
+      // screen first composes, once for each type.
+      canBeSaved = { value ->
+        val unsavable = SavedValues.unsavable(value)
+        if (unsavable != null && reportedTypes.add(unsavable.type)) appLifecycle.report("Keliver: ${unsavable.advice}")
+        true
+      },
     )
 
     guestAdapter.initChangesSink(host)

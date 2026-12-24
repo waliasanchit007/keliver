@@ -835,7 +835,9 @@ for v in 0.5.0 0.5.1-SNAPSHOT; do
     && ok "NF5 A5: an app on $v gets the cached first frame's calls in its start, session() with a deprecated discardPrefetched(), the loading screen's frame and the route's key (off as shipped)" \
     || bad "NF5 A5: the 0.5 line's edits to KeliverHost.kt, KeliverScreen.kt or HostApp.kt, or its KeliverPlatformFrames.kt, for an app on $v"
   # A screen's saved state: whose it is (the person and the route), and what the log says when it is not saved or not restored.
-  [ -n "$PHL" ] && grep -q '^    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner) {$' "$KF" \
+  [ -n "$PHL" ] && grep -q '^    CompositionLocalProvider(LocalGuestStateOwner provides stateOwner, LocalGuestStateKey provides stateKey) {$' "$KF" \
+    && grep -q '^  val stateKey = screenStateKey() ' "$KS" && grep -q '^                    host, app, route, stateKey, hidden = app === back,$' "$KS" \
+    && grep -q '^      stateKey = stateKey,$' "$KS" \
     && grep -q '^  override fun guestStateNotSaved(reason: String) {$' "$KH" \
     && grep -A1 '^  override fun guestStateNotRestored(reason: String) {$' "$KH" | grep -q 'if (BuildConfig.DEBUG) Log.d(TAG, ' \
     && ok "an app on $v saves its screens' state for one person and route, logs what was not saved, and in a debug build why a state was not restored" \

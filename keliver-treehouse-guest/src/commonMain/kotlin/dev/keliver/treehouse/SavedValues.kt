@@ -178,7 +178,7 @@ internal object SavedValues {
 
     is Map<*, *> -> tagged("m", value.entries.flatMap { listOf(element(it.key), element(it.value)) })
 
-    else -> throw CannotSave(value::class.simpleName ?: "an anonymous class")
+    else -> throw CannotSave(typeName(value))
   }
 
   private fun value(element: JsonElement): Any? {
@@ -240,7 +240,7 @@ internal object SavedValues {
     policy === structuralEqualityPolicy<Any?>() -> "s"
     policy === referentialEqualityPolicy<Any?>() -> "r"
     policy === neverEqualPolicy<Any?>() -> "n"
-    else -> throw CannotSave("a MutableState with a SnapshotMutationPolicy of its own")
+    else -> throw CannotSave(OWN_POLICY)
   }
 
   private fun policy(name: String): SnapshotMutationPolicy<Any?> = when (name) {
@@ -262,4 +262,70 @@ internal object SavedValues {
   )
 
   private class CannotSave(val type: String) : Exception(type)
+
+  /** A type that will not be saved, and what a developer is told about it. */
+  class Unsavable(val type: String, val advice: String)
+
+  /**
+   * What [value], a `rememberSaveable`'s, holds that [encode] will leave out; null when nothing. For the moment a screen first composes, so
+   * a developer learns of it before a user loses something. Every `rememberSaveable` asks, so of a collection only the first element counts:
+   * the others are named at the save.
+   */
+  fun unsavable(value: Any?): Unsavable? {
+    val found = firstUnsavable(value) ?: return null
+    val type = typeName(found)
+    val saver = when (found) {
+      is SnapshotMutableState<*> -> "use one of Compose's own policies"
+
+      is Enum<*> -> "pass a Saver: " + if (value is SnapshotMutableState<*>) {
+        "rememberSaveable(stateSaver = Saver({ it.name }, { $type.valueOf(it) })) { mutableStateOf(…) }"
+      } else {
+        "rememberSaveable(saver = Saver({ it.name }, { $type.valueOf(it) })) { … }"
+      }
+
+      else -> "pass a Saver of the values that make it again: " + if (value is SnapshotMutableState<*>) {
+        "rememberSaveable(stateSaver = listSaver({ listOf(…) }, { $type(…) })) { mutableStateOf(…) }"
+      } else {
+        "rememberSaveable(saver = listSaver({ listOf(…) }, { $type(…) })) { … }"
+      }
+    }
+    return Unsavable(type, "a rememberSaveable holds $type, which cannot be saved: a rotation or a process death loses it. To keep it, $saver")
+  }
+
+  /** The first thing in [value] that [element] throws for. */
+  private fun firstUnsavable(value: Any?): Any? = when (value) {
+    null, is String, is Boolean, is Number, is Char -> null
+
+    is MutableIntState, is MutableLongState, is MutableFloatState, is MutableDoubleState -> null
+
+    is BooleanArray, is ByteArray, is ShortArray, is IntArray, is LongArray, is FloatArray, is DoubleArray, is CharArray -> null
+
+    is SnapshotMutableState<*> -> if (hasComposesPolicy(value)) firstUnsavable(value.value) else value
+
+    is Pair<*, *> -> firstUnsavable(value.first) ?: firstUnsavable(value.second)
+
+    is Triple<*, *, *> -> firstUnsavable(value.first) ?: firstUnsavable(value.second) ?: firstUnsavable(value.third)
+
+    is Array<*> -> firstUnsavable(value.firstOrNull())
+
+    is List<*> -> firstUnsavable(value.firstOrNull())
+
+    is Set<*> -> firstUnsavable(value.firstOrNull())
+
+    is Map<*, *> -> value.entries.firstOrNull()?.let { firstUnsavable(it.key) ?: firstUnsavable(it.value) }
+
+    else -> value
+  }
+
+  private fun hasComposesPolicy(state: SnapshotMutableState<*>): Boolean = try {
+    policyName(state.policy)
+    true
+  } catch (_: CannotSave) {
+    false
+  }
+
+  private fun typeName(value: Any): String =
+    if (value is SnapshotMutableState<*>) OWN_POLICY else value::class.simpleName ?: "an anonymous class"
+
+  private const val OWN_POLICY = "a MutableState with a SnapshotMutationPolicy of its own"
 }

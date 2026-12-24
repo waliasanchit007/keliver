@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -317,7 +318,10 @@ private fun <A : AppService> GatedTreehouseContent(
           }
         },
     ) {
-      CompositionLocalProvider(LocalFrameListening provides listening) {
+      // The host's widgets put nothing of their own into the platform's saved state. It never came back (each widget is composed under
+      // its own identity, `ComposeWidgetChildren`), so it only grew with every rotation and held what a person typed, whoever came next.
+      // What a screen keeps, its guest saves.
+      CompositionLocalProvider(LocalFrameListening provides listening, LocalSaveableStateRegistry provides null) {
         treehouseView.value(Modifier)
       }
     }

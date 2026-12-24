@@ -73,7 +73,9 @@ import dev.keliver.treehouse.ZiplineTreehouseUi
 import dev.keliver.treehouse.asZiplineTreehouseUi
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import dev.keliver.widget.Widget
 import dev.keliver.widget.WidgetSystem
+import dev.keliver.widget.compose.ComposeWidgetChildren
 import hosttemplate.KeliverCachedFrames
 import hosttemplate.KeliverTreehouseContent
 import kotlin.test.Test
@@ -230,6 +232,44 @@ class SavedStateTest {
     assertEquals("Grace's address", app.screen.typed.value)
   }
 
+  /** The text in a host's text field is a person's too. Only the guest's state, which says whose it is, goes into the activity's. */
+  @Test
+  fun aHostWidgetPutsNothingOfItsOwnIntoTheActivity() = runComposeUiTest {
+    val app = GuestApp()
+    show({ app })
+    app.field.typed.value = "Ada's address"
+    assertEquals(setOf("dev.keliver.guestState"), activity.saved.performSave().keys)
+    recreate()
+    recreate()
+    assertEquals(setOf("dev.keliver.guestState"), activity.saved.performSave().keys)
+  }
+
+  /** Two screens in one activity find their own state by their place in the app, whichever is composed first in the new process. */
+  @Test
+  fun contentsWithAKeyFindTheirOwnState() = runComposeUiTest {
+    val apps = mapOf("list" to GuestApp(), "detail" to GuestApp())
+    var order by mutableStateOf(listOf("list", "detail"))
+    setContent {
+      key(activity.saved) {
+        CompositionLocalProvider(LocalSaveableStateRegistry provides activity.saved) {
+          for (place in order) {
+            key(place) {
+              CompositionLocalProvider(LocalGuestStateKey provides place) { TreehouseContent(apps.getValue(place), NoWidgets, source) }
+            }
+          }
+        }
+      }
+    }
+    waitForIdle()
+    for ((place, app) in apps) app.screen.typed.value = "typed in the $place"
+    runOnIdle {
+      activity.recreate()
+      order = order.reversed()
+    }
+    waitForIdle()
+    for ((place, app) in apps) assertEquals("typed in the $place", app.screen.typed.value)
+  }
+
   /** The app loaded beneath the one on show, before an update swap: the saved state is the shown one's. */
   @Test
   fun hiddenContentNeitherTakesNorSaves() = runComposeUiTest {
@@ -332,6 +372,32 @@ class SavedStateTest {
     } finally {
       KeliverCachedFrames.uninstall()
     }
+  }
+
+  private enum class Tab { Home, Cart }
+
+  /** The developer reads of an enum without a Saver as the screen first composes, not when a user has lost the tab. */
+  @Test
+  fun aTypeThatCannotBeSavedIsReportedAtTheFirstComposition() {
+    val screen = object : TreehouseUi {
+      @Composable
+      override fun Show() {
+        rememberSaveable { mutableStateOf(Tab.Home) }
+        rememberSaveable { mutableStateOf(Tab.Cart) }
+        rememberSaveable { mutableStateOf("can be saved") }
+      }
+    }
+    val log = java.io.ByteArrayOutputStream()
+    val out = System.out
+    System.setOut(java.io.PrintStream(log, true, "UTF-8"))
+    try {
+      screen.asZiplineTreehouseUi(lifecycle()).start(GuestHost(MutableStateFlow(UiConfiguration()), null))
+    } finally {
+      System.setOut(out)
+    }
+    val reports = log.toString("UTF-8").lines().filter { it.startsWith("Keliver: ") }
+    assertContains(reports.single(), "holds Tab")
+    assertContains(reports.single(), "Tab.valueOf(it)")
   }
 
   @Test
@@ -577,6 +643,13 @@ private class AddressScreen : TreehouseUi {
   }
 }
 
+/** A host's text field: it keeps its own text, as `rememberTextFieldState` does. */
+private class HostField : Widget<@Composable (Modifier) -> Unit> {
+  lateinit var typed: MutableState<String>
+  override var modifier: RedwoodModifier = RedwoodModifier
+  override val value: @Composable (Modifier) -> Unit = { typed = rememberSaveable { mutableStateOf("") } }
+}
+
 /** An app whose content starts an [AddressScreen] as Treehouse does (TreehouseAppContent; GuestStateHostTest checks that half). */
 private class GuestApp(
   private val bundle: GuestBundle = GuestBundle("7", "digest"),
@@ -589,6 +662,9 @@ private class GuestApp(
   val screens = mutableListOf<AddressScreen>()
   val screen: AddressScreen get() = screens.last()
   val reports = mutableListOf<String>()
+
+  /** The one host widget the running guest shows. */
+  lateinit var field: HostField
 
   /** Its guest is in the middle of something long, and answers nothing. */
   var busy = false
@@ -619,6 +695,10 @@ private class GuestApp(
       val restored = view.guestState?.guestStarting(this)
       ui.start(GuestHost(view.uiConfiguration, restored))
       started = true
+      // Its first changes, in place of the guest's before it.
+      val children = view.children as ComposeWidgetChildren
+      if (children.widgets.isNotEmpty()) children.remove(0, 1)
+      children.insert(0, HostField().also { field = it })
     }
 
     fun stop() {

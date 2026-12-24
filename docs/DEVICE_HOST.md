@@ -1387,28 +1387,39 @@ and they are gone when the person swipes the app away or finishes the activity. 
 **Whose state it is.** The state goes back only to the release that wrote it (the same `keliver.sequence` and the same modules), and
 only to the person and the route it was saved for: the 0.5 host reads the person from `session(id)`, so call it before `start()`, as the
 cached first frame asks too. Anything else starts clean: an update that arrived in between, somebody else signed in. An app that never
-calls `session(id)` has one owner for all its state: if it has accounts, call it. A host of your own provides the same through
-`LocalGuestStateOwner` around its `TreehouseContent`.
+calls `session(id)` has one owner for all its state: if it has accounts, call it. When somebody else signs in while a guest runs, that
+guest may still hold what the person before typed, so nothing of it is saved from then on; the content loaded for the new person saves
+as usual. (A first sign-in, from nobody to somebody, is no such change.) To replace the activity at a change of person, call
+`session(id)` before `recreate()`.
+
+**A host of your own** provides the same through `LocalGuestStateOwner` around its `TreehouseContent`, and, if one activity can show more
+than one content, `LocalGuestStateKey` with a text that is the same for the same screen after a recreation: without it the contents find
+their state by their order. The scaffolded host does both.
 
 **What is not saved, and how you learn of it** (`adb logcat -s KeliverHost`; your own host overrides `EventListener.guestStateNotSaved` and
 `guestStateNotRestored`):
 
 - A value with no `Saver`: an **enum**, or a class of the app's own. A native app's `Bundle` saves an enum (and a `Parcelable`) by its class's name; a guest
   cannot find a class by its name. Write Compose's own `Saver`: `rememberSaveable(stateSaver = Saver({ it.name }, { Tab.valueOf(it) })) {
-  mutableStateOf(Tab.Home) }`. Every other value on the screen is saved. The log names the type (`Tab`), never a value.
+  mutableStateOf(Tab.Home) }`. Every other value on the screen is saved. The guest's log says so once for each type as the screen first
+  appears, with this line to write, and the host's log again at a save. Both name the type (`Tab`), never a value.
 - A stack whose routes are not `@Serializable` (Navigation needs the same): it starts at its start route. The guest's log says so.
 - More than **128 KB** of one content: nothing of it is saved. Android passes an activity's whole saved state through a buffer of 1 MB
   that the process shares (half of it for this call) and ends the process when it does not fit; Google advises 50 KB. Save the id that
   finds a thing again, not the thing.
-- A guest that does not answer within **500 ms** (it is in the middle of something long): nothing is saved. The wait is on the main
-  thread, as the activity stops, and takes a few milliseconds otherwise.
+- More than **256 KB** of all contents of an activity together: the largest is dropped, then the next, until the rest fits.
+- A guest in the middle of something long. It is asked as the activity pauses, without waiting, and again as it stops; only then does
+  the main thread wait, for at most **200 ms** for all contents together. If the second answer does not come in time, the one from
+  the pause is saved, so what changed between the pause and the stop is lost; if neither came, nothing is saved. An answer that comes later is not used.
+- What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
 
 "Not saved" is logged in every build, with sizes and types only; why a state was not restored is logged in a debug build. A guest built
 before 0.5.0 saves nothing. Content composed hidden (the app loaded beneath the one on show before an update swap) neither takes nor saves state, and
 an update that is swapped in starts clean.
 
 **iOS.** Compose Multiplatform does not keep `rememberSaveable` when iOS ends the app, and a rotation does not recreate anything there:
-the same here. A screen starts clean after a process death, as a native Compose Multiplatform screen does.
+the same here. A screen starts clean after a process death, as a native Compose Multiplatform screen does. Where a save does happen, the
+iOS host logs what was not saved as Android's does.
 
 To see it on a phone or emulator: open a screen, type something, put the app in the background, `adb shell am kill <package>`, and open it again from the
 recents.

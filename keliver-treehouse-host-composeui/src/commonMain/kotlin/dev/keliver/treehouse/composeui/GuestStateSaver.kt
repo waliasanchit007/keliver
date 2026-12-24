@@ -63,6 +63,13 @@ public class GuestStateOwner(
 public val LocalGuestStateOwner: ProvidableCompositionLocal<() -> GuestStateOwner> = staticCompositionLocalOf { { GuestStateOwner(emptyMap()) } }
 
 /**
+ * Which content of an activity a [TreehouseContent] below is, so that each finds its own state after a process death when the app does not
+ * compose them in the order it did. It must be the same in the next process, and is read once. Null, the default: by their order. The host
+ * templates provide one from the place of each `KeliverScreen` in the app's own composition.
+ */
+public val LocalGuestStateKey: ProvidableCompositionLocal<String?> = staticCompositionLocalOf { null }
+
+/**
  * Whether the platform brought this screen back (a rotation, a process death) rather than opened it: what it saved is restored, so its
  * first frame is not the one a launch shows. For a host that draws or records a cached first frame.
  */
@@ -88,15 +95,17 @@ internal fun rememberGuestStateSaver(shown: Boolean): GuestStateSaver {
   val registry = LocalSaveableStateRegistry.current
   val owner = LocalGuestStateOwner.current
   val saves = LocalGuestSaves.current
-  // A fixed key, not `rememberSaveable`'s: that one hashes every `key(…)` around the content, and a host's `key(app)` hashes by identity,
-  // so after a process death it would find nothing. Two contents on one screen are told apart by their order, as Compose does.
+  // Not `rememberSaveable`'s key: that one hashes every `key(…)` around the content, and a host's `key(app)` hashes by identity, so after a
+  // process death it would find nothing. Contents with one key are told apart by their order, as Compose does.
+  val stateKey = LocalGuestStateKey.current
+  val key = remember(registry) { if (stateKey == null) GUEST_STATE_KEY else "$GUEST_STATE_KEY/$stateKey" }
   val saver = remember(registry) {
-    GuestStateSaver(if (shown) registry?.consumeRestored(GUEST_STATE_KEY) as? ByteArray else null, owner, saves, registry)
+    GuestStateSaver(if (shown) registry?.consumeRestored(key) as? ByteArray else null, owner, saves, registry)
   }
   SideEffect { saver.owner = owner }
   if (registry != null && shown) {
     DisposableEffect(registry, saver) {
-      val entry = registry.registerProvider(GUEST_STATE_KEY) { saver.save() }
+      val entry = registry.registerProvider(key) { saver.save() }
       saves.add(saver)
       onDispose {
         entry.unregister()
