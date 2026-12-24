@@ -91,10 +91,6 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
   )
 }
 
-/**
- * §31/§40: a scoped MODIFIER (`menuAnchor`, the carousel's masks) was applied where no enclosing slot gives its scope. The widget
- * is drawn; only the element is left out. Reported once.
- */
 @RedwoodCodegenApi
 public fun reportRefusedModifier(modifier: String, why: String?) {
   reportMismatchOnce("modifier $modifier: $why; it is left out")
@@ -112,6 +108,10 @@ public inline fun harmlessModifier(m: Modifier, modifier: String, block: () -> M
   m
 }
 
+/**
+ * §31/§40: a scoped MODIFIER (`menuAnchor`, the carousel's masks) was applied where no enclosing slot gives its scope. The widget
+ * is drawn; only the element is left out. Reported once.
+ */
 @RedwoodCodegenApi
 public fun reportMissingModifierScope(modifier: String, scope: String, got: Any?) {
   reportMismatchOnce(
