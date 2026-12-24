@@ -641,7 +641,7 @@ public data class ExtraRevealBack(
 public data class ExtraThemeScope(
   /** Compose's `MaterialTheme` is called (with the three below, or the ones around it), which also sets the text style and the ripple. */
   @Property(1) @NotData val materialTheme: Boolean = false,
-  @Property(2) @NotData val colorScheme:dev.keliver.compose.material3.ColorScheme? = null,
+  @Property(2) @NotData val colorScheme: dev.keliver.compose.material3.ColorScheme? = null,
   @Property(3) @StyleToken val typography: dev.keliver.compose.material3.Typography? = null,
   @Property(4) @StyleToken val shapes: dev.keliver.compose.material3.Shapes? = null,
   @Property(5) @NotData val contentColor: dev.keliver.compose.ui.graphics.Color? = null,

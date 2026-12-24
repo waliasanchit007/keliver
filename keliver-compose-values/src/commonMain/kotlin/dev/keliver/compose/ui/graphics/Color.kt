@@ -113,7 +113,7 @@ public value class Color(public val value: ULong) {
   ): Color = when {
     // The scope's value stays (bits 6, 7 and the high half): a copy of a scope's content colour still reads as that colour.
     isReference -> Color((value and 0xFF00UL.inv()) or (alphaByte(alpha) shl 8))
-    else ->Color(red = red, green = green, blue = blue, alpha = alpha)
+    else -> Color(red = red, green = green, blue = blue, alpha = alpha)
   }
 
   override fun toString(): String = when {
