@@ -62,6 +62,11 @@ class SupersedingEventsTest {
       },
     )
 
+    /** The guest's own work (a frame of an animation of its own), [millis] long, behind what waits already. */
+    fun work(millis: Int) {
+      tasks.addLast { busyUntil = maxOf(busyUntil, now) + millis }
+    }
+
     /** Advances the virtual clock by [millis], running the tasks that start within it. */
     fun advance(millis: Int) {
       val end = now + millis
@@ -220,5 +225,54 @@ class SupersedingEventsTest {
     }
     guest.advance(10_000)
     assertEquals(listOf("a=10", "b=10"), guest.delivered.map { it.second.toString() })
+  }
+
+  /** A guest whose own animation takes 120 ms a frame, one posted every 96 ms: its queue is never empty. */
+  private fun animatingGuest(events: SlowGuest.(frame: Int) -> Unit): SlowGuest {
+    val guest = SlowGuest(millisPerEvent = 1)
+    for (frame in 0 until 60) {
+      if (frame % 6 == 0) guest.work(120)
+      guest.events(frame)
+      guest.advance(16)
+    }
+    return guest
+  }
+
+  @Test
+  fun aReplacedReportKeepsItsPlaceSoASlowGuestAnimationCannotStarveIt() {
+    val guest = animatingGuest { events.event(Report("list", it)) }
+    val during = guest.delivered.map { it.second.toString() }
+    // One after each of the guest's frames, and each the newest there was when the guest took it.
+    assertTrue(during.size >= 6, "while it scrolled the guest got $during")
+    for ((at, event) in guest.delivered) assertTrue(at / 16 - (event as Report).value <= 1, "$event at $at ms is old")
+  }
+
+  @Test
+  fun twoKindsThatReplaceEachOtherInTurnAreNotStarvedEither() {
+    val guest = animatingGuest {
+      events.event(Report("viewport", it))
+      events.event(Report("list", it))
+    }
+    val during = guest.delivered.map { it.second.toString() }
+    assertTrue(during.count { it.startsWith("list") } >= 6 && during.count { it.startsWith("viewport") } >= 6, "while it scrolled the guest got $during")
+    val times = guest.delivered.map { (it.second as Report).value }
+    assertEquals(times.sorted(), times, "in the order they were sent")
+  }
+
+  @Test
+  fun theTasksPostedAreAsManyAsTheEventsDelivered() {
+    val delivered = mutableListOf<String>()
+    val tasks = mutableListOf<() -> Unit>()
+    val events = SupersedingEvents(post = { tasks += it }, send = { delivered += it.toString() })
+    for (i in 1..5) events.event(Report("list", i))
+    events.event(Click())
+    for (i in 6..9) events.event(Report("list", i))
+    // A batch (a reveal and its click) leaves in a task of its own: what comes after it replaces nothing before it.
+    events.seal()
+    tasks += { delivered += "batch" }
+    for (i in 10..12) events.event(Report("list", i))
+    assertEquals(5, tasks.size)
+    for (t in tasks) t()
+    assertEquals(listOf("list=5", "click", "list=9", "batch", "list=12"), delivered)
   }
 }
