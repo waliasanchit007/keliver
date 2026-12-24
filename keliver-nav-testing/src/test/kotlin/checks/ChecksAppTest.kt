@@ -29,6 +29,7 @@ import checks.logic.Web
 import checks.logic.WebResponse
 import checks.logic.chatVerdict
 import checks.logic.errorKind
+import checks.logic.gapVerdict
 import checks.screens.ChecksApp
 import checks.screens.MENU
 import checks.screens.Route
@@ -173,9 +174,71 @@ class ChecksAppTest {
     click("Post 1 MiB")
     runFor(20, 10)
     assertShows("PASS: post 1 MiB: status 200, sent $MIB")
+    assertShowsNo("FAIL:")
+  }
+
+  @Test fun httpThatArrivesWrongFails() = guest(web = FakeWeb(corrupt = true)) {
+    click("Http")
+    click("Get 1 MiB")
+    runFor(20, 10)
+    assertShows("FAIL: get 1 MiB: status 200")
+    click("Post 1 MiB")
+    runFor(20, 10)
+    assertShows("FAIL: post 1 MiB: status 200")
+  }
+
+  /** Each request says what should happen; the fake here answers everything (a server that is up, a certificate trusted). */
+  @Test fun anAnswerIsWrongWhereAnErrorIsExpected() = guest {
+    click("Http")
     click("Request")
     runFor(5, 10)
-    assertShows("FAIL: hello: error kind \"offline\"")
+    assertShows("PASS: hello: expected an answer, got status 200")
+    click("Offline: stop the server, then tap")
+    runFor(5, 10)
+    assertShows("FAIL: hello: expected an error of kind \"offline\", got status 200")
+    click("Timeout: the server waits 90 s")
+    runFor(5, 10)
+    assertShows("FAIL: slow: expected an error of kind \"timeout\", got status 200")
+    click("Bad certificate (Android): serve --bad-cert, then tap")
+    runFor(5, 10)
+    assertShows("FAIL: hello: expected an error of kind \"bad certificate\", got status 200")
+  }
+
+  @Test fun theRightErrorPassesAndAnotherFails() {
+    val cases = listOf(
+      "Offline: stop the server, then tap" to "java.net.ConnectException: Failed to connect",
+      "Timeout: the server waits 90 s" to "java.net.SocketTimeoutException: timeout",
+      "Bad certificate (Android): serve --bad-cert, then tap" to "javax.net.ssl.SSLHandshakeException: Trust anchor",
+    )
+    for ((button, error) in cases) {
+      for ((other, wrong) in cases) {
+        val web = FakeWeb(error = wrong)
+        guest(web = web) {
+          click("Http")
+          click(button)
+          runFor(5, 10)
+          assertShows(if (other == button) "PASS: " else "FAIL: ")
+          if (button.startsWith("Timeout")) assertEquals(mapOf("seconds" to "90"), web.queries.single())
+        }
+      }
+      // An error is wrong where an answer is expected.
+      guest(web = FakeWeb(error = error)) {
+        click("Http")
+        click("Request")
+        runFor(5, 10)
+        assertShows("FAIL: hello: expected an answer, got error kind")
+      }
+    }
+  }
+
+  /** The longest gap of the guest's own frames during a transfer: a long one FAILS. */
+  @Test fun aLongFrameGapFails() = guest {
+    click("Http")
+    click("Request")
+    runFor(10, 800)
+    assertShows("PASS: hello")
+    val line = nodes().flatMap { strings(it) }.single { it.startsWith("PASS: hello") }
+    assertTrue("ms (FAIL, at most 700)" in line, line)
   }
 
   @Test fun closeAsksAndClosesOnce() = guest {
@@ -239,6 +302,14 @@ class ChecksAppTest {
     assertEquals("bad certificate", errorKind("javax.net.ssl.SSLHandshakeException: trust anchor"))
     assertEquals("timeout", errorKind("java.io.InterruptedIOException: timeout"))
     assertEquals("offline", errorKind("java.net.ConnectException: Failed to connect to /127.0.0.1:8497"))
+    assertEquals("offline", errorKind("The Internet connection appears to be offline."))
+    assertEquals("timeout", errorKind("x.UrlSessionError: The request timed out."))
+    assertEquals("bad certificate", errorKind("app.cash.zipline.ZiplineException: HostHttp tls: certificate expired"))
+    assertEquals("timeout", errorKind("HostHttp timeout: no answer"))
+    assertEquals("offline", errorKind("HostHttp offline: connection lost"))
+    assertEquals("refused", errorKind("HostHttp refused: not allowed"))
+    assertEquals(Verdict.PASS, gapVerdict(700))
+    assertEquals(Verdict.FAIL, gapVerdict(701))
     val stats = FrameStats()
     var now = 0L
     repeat(30) {
@@ -262,18 +333,26 @@ class ChecksAppTest {
   }
 }
 
-/** A fake of the check server: the bodies and CRCs it sends, and a request that finds no server. */
-private class FakeWeb : Web {
+/**
+ * A fake of the check server: the bodies and CRCs it sends. [corrupt]: what arrives differs from what was sent. [error]:
+ * every small request fails with that message.
+ */
+private class FakeWeb(private val corrupt: Boolean = false, private val error: String? = null) : Web {
   private val body = "a".repeat(MIB)
   private var crc = ""
+  val queries = mutableListOf<Map<String, String>>()
 
   override suspend fun send(method: String, path: String, query: Map<String, String>, body: String?): WebResponse = when (path) {
     "get" -> {
       if (crc.isEmpty()) crc = Crc32.of(this.body)
-      WebResponse(200, this.body, mapOf("x-crc32" to crc))
+      WebResponse(200, if (corrupt) "b" + this.body.drop(1) else this.body, mapOf("x-crc32" to crc))
     }
-    "post" -> WebResponse(200, "size=${body!!.length} crc32=${Crc32.of(body)}")
-    else -> error("java.net.ConnectException: Failed to connect")
+    "post" -> WebResponse(200, "size=${body!!.length} crc32=${Crc32.of(if (corrupt) "" else body)}")
+    else -> {
+      queries += query
+      if (error != null) error(error)
+      WebResponse(200, path)
+    }
   }
 }
 

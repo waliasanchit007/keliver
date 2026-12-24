@@ -3,6 +3,11 @@ package checks.logic
 /** What the app can say by itself about one row of the sheet. WAITING: not done yet, or only a person can tell. */
 enum class Verdict { WAITING, PASS, FAIL }
 
+/** The longest guest frame gap the sheet allows during a transfer. */
+const val GAP_LIMIT_MILLIS = 700L
+
+fun gapVerdict(longestMillis: Long): Verdict = if (longestMillis <= GAP_LIMIT_MILLIS) Verdict.PASS else Verdict.FAIL
+
 /** How long after `closeScreen` a screen that is still composing is called a failure. */
 const val CLOSE_GRACE_MILLIS = 2_000L
 

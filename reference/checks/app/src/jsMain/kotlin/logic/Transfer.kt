@@ -57,10 +57,42 @@ suspend fun postCheck(web: Web, mib: Int): TransferResult = attempt("post $mib M
   )
 }
 
-/** A small request, to see the kind of error: stop the server, or serve a bad certificate, and tap. */
-suspend fun helloCheck(web: Web, path: String): TransferResult = attempt(path) {
-  val response = web.send("GET", path)
-  TransferResult(Verdict.PASS, "$path: status ${response.status}, ${response.body.take(40)}")
+/**
+ * How long the server is asked to hold the "timeout" request: longer than any limit of the hosts, which are at most 30 s
+ * without progress and 60 s for a whole call.
+ */
+const val SLOW_ANSWER_SECONDS = 90
+
+/** The error kinds [errorKind] names, which a request can be expected to fail with. */
+object ErrorKinds {
+  const val OFFLINE = "offline"
+  const val TIMEOUT = "timeout"
+  const val BAD_CERTIFICATE = "bad certificate"
+}
+
+/**
+ * A small request and what should happen to it: an answer ([expect] null: status 200 and the path as the body), or an
+ * error of that kind (stop the server, serve a bad certificate, or wait). Anything else FAILS, an answer too.
+ */
+suspend fun requestCheck(web: Web, path: String, expect: String?, query: Map<String, String> = emptyMap()): TransferResult {
+  val wanted = if (expect == null) "an answer" else "an error of kind \"$expect\""
+  return try {
+    val response = web.send("GET", path, query)
+    val same = expect == null && response.status == 200 && response.body == path
+    TransferResult(
+      if (same) Verdict.PASS else Verdict.FAIL,
+      "$path: expected $wanted, got status ${response.status}, ${response.body.take(40)}",
+    )
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Throwable) {
+    val message = e.message.orEmpty()
+    val kind = errorKind(message)
+    TransferResult(
+      if (kind == expect) Verdict.PASS else Verdict.FAIL,
+      "$path: expected $wanted, got error kind \"$kind\": ${message.lineSequence().first().take(160)}",
+    )
+  }
 }
 
 private suspend fun attempt(what: String, block: suspend () -> TransferResult): TransferResult = try {
@@ -72,14 +104,23 @@ private suspend fun attempt(what: String, block: suspend () -> TransferResult): 
   TransferResult(Verdict.FAIL, "$what: error kind \"${errorKind(message)}\": ${message.lineSequence().first().take(160)}")
 }
 
+/** The kind a host that names one (`HostHttp <kind>: <reason>`) puts first in the message; null for one that does not. */
+private val namedKind = Regex("""^(?:[\w.$]+: )?HostHttp (\w+):""")
+
 /** The kind of a host error, by its text (the host's exception arrives as a message, not as a type). */
 fun errorKind(message: String): String {
+  namedKind.find(message.lineSequence().first())?.let {
+    return when (val name = it.groupValues[1]) {
+      "tls" -> ErrorKinds.BAD_CERTIFICATE
+      else -> name
+    }
+  }
   val m = message.lowercase()
   return when {
-    "ssl" in m || "certificate" in m || "certpath" in m || "trust anchor" in m -> "bad certificate"
-    "timeout" in m || "timed out" in m -> "timeout"
+    "ssl" in m || "certificate" in m || "certpath" in m || "trust anchor" in m -> ErrorKinds.BAD_CERTIFICATE
+    "timeout" in m || "timed out" in m -> ErrorKinds.TIMEOUT
     "connect" in m || "offline" in m || "unknownhost" in m || "unreachable" in m ||
-      "end of stream" in m || "reset" in m || "closed" in m || "eof" in m -> "offline"
+      "end of stream" in m || "reset" in m || "closed" in m || "eof" in m -> ErrorKinds.OFFLINE
     "refused" in m -> "refused"
     else -> "other"
   }
