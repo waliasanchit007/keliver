@@ -164,11 +164,12 @@ internal class TextFieldMachine(
   /** The numbers of the last events sent before each key of the keyboard that may have been a Send, until a later event is answered. */
   private val actions = LinkedHashSet<Int>()
 
-  /** Since the last answer: rule 10. */
+  /** Since the last answer or key: rule 10. */
   private var quiet = Wait(REFUSED_MS)
 
-  /** The guest has answered everything and its field is empty, and the text it cleared is still kept. */
-  val forgets: Boolean get() = answered >= sent && guest.text.isEmpty() && !events[answered]?.text.isNullOrEmpty()
+  /** The guest has answered everything, and something is kept that rule 10 forgets. */
+  val forgets: Boolean
+    get() = answered >= sent && (actions.isNotEmpty() || (guest.text.isEmpty() && !events[answered]?.text.isNullOrEmpty()))
 
   /** An answer has waited long enough: [settle] adopts it when the field is drawn next. */
   val due: Boolean get() = suspect?.wait?.over == true
@@ -198,7 +199,10 @@ internal class TextFieldMachine(
   fun flush(action: Boolean): List<TextFieldValue> {
     val out = if (merged || (selectionHeld && shown != agreed)) send() else emptyList()
     if (values) caretMoved = false
-    if (action) actions += sent
+    if (action) {
+      actions += sent
+      quiet = Wait(REFUSED_MS)
+    }
     return out
   }
 
@@ -210,7 +214,10 @@ internal class TextFieldMachine(
     suspect?.wait?.frame(nanos)
     if (forgets) {
       quiet.frame(nanos)
-      if (quiet.over) events[answered] = guest
+      if (quiet.over) {
+        actions.clear()
+        if (guest.text.isEmpty()) events[answered] = guest
+      }
     }
     if (answered < sent) return emptyList()
     if (merged && suspect == null) return send()
@@ -291,9 +298,11 @@ internal class TextFieldMachine(
     val caughtUp = older && g.text != guest.text && before?.same(g) == true &&
       (lagging || (!own && guest.text.isNotEmpty() && guest.ids.none { it in before }))
     // Empty for an event sent after a Send: one that draws at once would show what the user typed since.
-    val clearedLate = !prompt && moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() && actions.any { it in answered until count }
+    val clearedLate = moved && g.text.isEmpty() && guest.text.isNotEmpty() && event.text.isNotEmpty() &&
+      count !in actions && actions.any { it in answered until count }
     if (overtaken || held || foreign || caughtUp || clearedLate) late = true
-    if (moved && own && !older) late = false
+    // An empty text shows nothing: it may be the Send's before the user's deletion.
+    if (moved && own && !older && g.text.isNotEmpty()) late = false
     if (late) {
       prompt = false
     } else if (!prompt && moved) {
@@ -302,12 +311,15 @@ internal class TextFieldMachine(
     }
     val settled = count >= sent && !merged
     // The guest's earlier text was adopted for want of a newer one, and the last event's has come after all: that is its value (rule 3).
-    val landed = settled && overtaken && lagging && doubt == null && g.ids.all { it in guest || it in adoptedAway }
+    val landed = settled && overtaken && doubt == null && g.ids.all { it in guest || it in adoptedAway }
     // What a late guest draws is its state before the event: a key pressed right after that has not been handled then.
     val actionAt = if (moved) actions.lastOrNull { it in answered until count || (it == count && !late) } ?: actions.lastOrNull { it == count } else null
     val sentAway = actionAt != null && !late && actionAt > answered && g.text.isEmpty()
     // Nothing was typed since: the empty text is the field's.
     val sentAll = sentAway && settled && actionAt == count
+    // What the guest has had: its text, and that of the event it answered last unless it had not drawn it then.
+    val had = guest
+    val drawn: (Int) -> Boolean = if (moved && !lagging && before != null) ({ it in had || it in before }) else ({ it in had })
     lagging = behind && !sentAway
     suspect = null
     if (lagging) {
@@ -340,8 +352,7 @@ internal class TextFieldMachine(
         suspect = Suspect(value, g, event, Wait(ms))
         if (oldText && !behind) doubt = doubt(g, event)
       } else {
-        val had = guest
-        adopt(value, g, event) { it in had || (moved && before != null && it in before) }
+        adopt(value, g, event, drawn)
       }
     }
     // The guest changed the text of the event since: that is what it has now, for the answers to come.

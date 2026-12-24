@@ -385,8 +385,9 @@ class TextFieldOracleTest {
     val a = when {
       away -> Act.Return
       r.nextInt(6) == 0 && !stays -> Act.Leave
-      // An app that refused all there is in an empty field looks after Done as after a Send (a stated limit).
-      else -> listOf(Act.Next, Act.Field, if (refuses && seen.isEmpty() && !idle) Act.Next else Act.Done).random(r)
+      // An app that refused all there is in an empty field looks after Done as after a Send, and so does a late one with a clear on its way
+      // that nothing told the field of (stated limits).
+      else -> listOf(Act.Next, Act.Field, if (!idle && ((refuses && seen.isEmpty()) || (late && stays))) Act.Next else Act.Done).random(r)
     }
     // The keyboard goes with the field.
     if (a == Act.Return) return comeBack(instant, log)
@@ -395,8 +396,16 @@ class TextFieldOracleTest {
       instant.person(x)
       act(x)
     }
-    // Done closed the keyboard: by the time the person is back, an app nobody knew to be late has drawn (a stated limit).
-    if (a == Act.Done && late && !known) drain()
+    // Done closed the keyboard: the person is back half a second later at the earliest, and an app nobody knew to be late has drawn by then.
+    if (a == Act.Done) {
+      repeat(r.nextInt(6)) { wait(r, log) }
+      rest()
+    }
+  }
+
+  private fun DelayedRun.rest() {
+    drain()
+    repeat(31) { frame() }
   }
 
   // A person has to find the field again, and to tap into it: the app has answered by then.
@@ -437,6 +446,7 @@ class TextFieldOracleTest {
       if (some && set) return@repeat slow.wait(r, log)
       // The caret is not where it was before the text went away and came back: the person taps at the end.
       if (slow.flashed) {
+        if (!slow.shown.text.holds(slow.guest)) return@repeat slow.wait(r, log)
         slow.flashed = false
         log += "End"
         instant.act(Act.End)
@@ -584,7 +594,7 @@ class TextFieldOracleTest {
     log += "$app values=$values late=$late lag=${lag(seed)}"
     repeat(steps(seed)) {
       if (r.nextInt(5) < 3) return@repeat slow.wait(r, log)
-      if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = !slow.idle, refuses = true)
+      if (more && (slow.away || r.nextInt(5) == 0)) return@repeat slow.more(instant, r, log, stays = !slow.idle, refuses = app != echo)
       // A late app's answer took a letter off the screen that it still holds: typed on, that is another text.
       if (!slow.shown.text.holds(instant.shown.text)) return@repeat slow.wait(r, log)
       val a = if (slow.idle && r.nextInt(3) == 0) {

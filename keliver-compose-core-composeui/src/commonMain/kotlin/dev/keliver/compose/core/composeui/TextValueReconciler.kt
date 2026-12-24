@@ -110,6 +110,7 @@ internal class ReconciledText private constructor(
    */
   fun flushHeld(action: Boolean) {
     machine.flush(action).forEach { send(it) }
+    if (action && machine.forgets) scheduleFlush()
   }
 
   /** Whether a selection move waits to be sent (for tests). */
