@@ -455,7 +455,8 @@ since the 2026-10-27 ranking are tools 0.3.14 to 0.3.18 and the Zipline fork `1.
 
 - **TextStyle's remaining fields in the ingest (MS4-49b follow-up; ~0.5 agent-day; not 0.5.0-blocking).** **Ingest half DONE
   2026-12-22 (PR #522): `ComposeValues.textStyle` reads and `spellTextStyle` spells every field, an unknown key is a refusal;
-  the gatea prototype host half below stays open.** As written before: the guest's
+  the gatea prototype host half is moot: MS4-40 S5 deleted the prototype.** As written before (the "prototype host" is that
+  deleted module): the guest's
   `TextStyle` now has every Compose field (§38), but the portal's ingest reads only the first nine `TextStyle(…)` arguments
   (`ComposeValues.textStyle`; the rest stays RawCode), `ComposeValues.spellTextStyle` ends in `else -> error(k)` (a write-back
   value carrying a newer key would throw instead of being refused: make it refuse, then spell the new keys) and the gatea

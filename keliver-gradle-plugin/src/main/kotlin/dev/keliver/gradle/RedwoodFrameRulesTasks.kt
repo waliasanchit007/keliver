@@ -102,7 +102,7 @@ internal fun Project.registerFrameRulesTasks(
   }
 }
 
-/** `KeliverComposeGateA` for `dev.keliver.compose.gatea.KeliverComposeGateA`, as codegen names it. */
+/** `KeliverComposeCore` for `dev.keliver.compose.core.KeliverComposeCore`, as codegen names it. */
 private fun flatName(type: String): String =
   type.split('.').dropWhile { it.firstOrNull()?.isUpperCase() != true }.joinToString("")
 

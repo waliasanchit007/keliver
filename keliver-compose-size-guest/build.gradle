@@ -56,7 +56,7 @@ zipline {
 }
 
 // A scratch Ed25519 pair (raw 32-byte seed and public key, hex), made once per build dir with the
-// JDK, as keliver-compose-gatea-sample-guest does. The hosts embed the public half.
+// JDK, as keliver-compose-gateb-sample-guest does. The hosts embed the public half.
 def keyDir = layout.buildDirectory.dir('size-keys')
 def sizeKeys = tasks.register('sizeKeys') {
   outputs.dir(keyDir)

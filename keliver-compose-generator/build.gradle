@@ -75,9 +75,6 @@ def composeInputVersions = "Compose Multiplatform ${libs.versions.jbCompose.get(
 //   writes no values.
 // - `material3-pickers` and `material3-overlays` (SIZE_OPTIONS step 3; optional, as coil) hold what moved out of core
 //   before the freeze: TimeInput and the picker states, the sheet and tooltip states. Core's lock records each move.
-// - `gatea` is the Gate A/B prototype, kept beside the product for NF5's measurements until MS4-40.
-//   It reads the factory tags from core's lock and writes no values. Its own lock carries Gate A's
-//   history (levels 1-5) and is not reset.
 def siblingGuestGroups = projectDir.listFiles({ f -> f.name.endsWith('.json') && !f.name.endsWith('.lock.json') } as FileFilter)
   .findAll { new groovy.json.JsonSlurper().parse(it).guestFileSuffix }.collect { it.name - '.json' }.sort()
 // MS4-18 (design §29): a group with a base (core) takes the scope interfaces and placeholder types its widgets name from
@@ -161,18 +158,6 @@ def groups = [
       '--out-editor-render', rootProject.file('portal-compose-render/src/commonMain/kotlin').absolutePath,
     ],
   ],
-  [
-    name: 'gatea',
-    args: [
-      '--factories-lock', file('core.lock.json').absolutePath,
-      // MS4-49b: gatea links the values module; a type it declares (Brush) gets no placeholder in the gatea guest.
-      '--values-guest', rootProject.file('keliver-compose-values/src/commonMain/kotlin').absolutePath,
-      '--out-schema', rootProject.file('keliver-compose-gatea-schema/src/main/kotlin').absolutePath,
-      '--out-guest', rootProject.file('keliver-compose-gatea-compose/src/commonMain/kotlin').absolutePath,
-      '--out-host', rootProject.file('keliver-compose-gatea-composeui/src/commonMain/kotlin').absolutePath,
-      '--out-editor', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath,
-    ],
-  ],
 ]
 
 def generatorArgs = { Map group, List extra ->
@@ -226,7 +211,7 @@ def generateEditorRender = tasks.register('generateComposeApiEditorRender', Java
   mainClass = 'dev.keliver.compose.generator.MainKt'
   args = editorRenderArgs([])
 }
-// Each group after the one before it: the prototype reads the factory tags core has just written
+// Each group after the one before it: the later groups read the factory tags core has just written
 // (the values owner's lock is the one ordering the groups share).
 generateTasks.eachWithIndex { task, i -> if (i > 0) task.configure { mustRunAfter(generateTasks[i - 1]) } }
 
@@ -336,10 +321,10 @@ generateLlms.configure {
 }
 
 // The aggregate stays what CI and the docs run; each group's own task is generateComposeApi<Group>
-// (generateComposeApiCore, ...Coil, ...Gatea), writing and checking only that group's files.
+// (generateComposeApiCore, ...Coil, ...), writing and checking only that group's files.
 tasks.register('generateComposeApi') {
   group = 'build'
-  description = 'Regenerate every generated group (the product\'s core and coil, and the prototype), the shared values, the root schema and the editor dispatcher from Compose'
+  description = 'Regenerate every generated group, the shared values, the root schema and the editor dispatcher from Compose'
   dependsOn(generateTasks + generateIconTasks + [generateValues, generateRoot, generateEditorRender, generateLlms])
 }
 

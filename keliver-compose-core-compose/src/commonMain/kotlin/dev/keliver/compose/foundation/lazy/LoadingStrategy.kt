@@ -26,8 +26,7 @@ import androidx.compose.runtime.setValue
  * of its LazyListState) so the product depends on no legacy module (docs/MS4_PLAN.md, MS4-03). The
  * window's behaviour is the legacy one, line for line. Left out is only what the legacy LazyColumn
  * sent the host (`programmaticScrollIndex`, with its `animated` flag): the generated lists send their
- * commands in their own state's wire. The prototype (keliver-compose-gatea-compose) keeps using the
- * legacy module until MS4-40. Fixes go here.
+ * commands in their own state's wire. Fixes go here.
  */
 
 /** Decides which items of a lazy list the guest composes. */
