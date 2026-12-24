@@ -33,7 +33,10 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.foundation.background as guestBackground
+import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.fillMaxSize as guestFillMaxSize
+import dev.keliver.compose.material3.LocalContentColor as GuestLocalContentColor
 import dev.keliver.compose.material3.MaterialTheme as GuestTheme
 import dev.keliver.compose.material3.Surface as GuestSurface
 import dev.keliver.compose.ui.Modifier as GuestModifier
@@ -104,6 +107,57 @@ class ThemeScopeEntriesTest {
       sync()
       assertEquals(GuestColor.Blue, reads.last(), "a change of the theme reaches it")
       assertEquals(Color.Blue, pixel())
+    } finally {
+      host.close()
+    }
+  }
+
+  /** A colour read around the navigation is that one in a prepared screen, in a slot of it, and in a screen that was kept and came back. */
+  @Test fun aPreparedAndAKeptScreenDrawWhatWasReadAroundTheNavigation() = runComposeUiTest {
+    val host = KindGuestHost()
+    var content by mutableStateOf(GuestColor.Green)
+    var around = GuestColor.Unspecified
+    val kind = KeliverNavKind.simple<Route, Route.Detail>("detail", { it as? Route.Detail }) {
+      GuestSurface(contentColor = GuestColor.Black) { GuestBox(GuestModifier.guestFillMaxSize().guestBackground(around)) }
+    }
+    lateinit var nav: KeliverNavController<Route>
+    try {
+      host.setContent {
+        nav = rememberKeliverNavController(Route.List)
+        CompositionLocalProvider(
+          LocalHostFeatures provides setOf(KeliverHostFeatures.NAV_RETAINED_CONTAINER_1, KeliverHostFeatures.NAV_RETAINED_CONTAINER_2),
+          LocalKeliverNavEntryLoopContext provides host::entryContext,
+        ) {
+          GuestSurface(contentColor = content) {
+            around = GuestLocalContentColor.current
+            KeliverNavHost(nav, KeliverNavRetention(CoreKeliverNavFrame, 2), { KeliverNavEntryRetention.Retain }, KeliverNavKinds(kind)) { route ->
+              if (route is Route.Detail) {
+                kind.Destination(route)
+              } else {
+                GuestSurface(contentColor = GuestColor.Yellow) { GuestBox(GuestModifier.guestFillMaxSize().guestBackground(around)) }
+              }
+            }
+            KeliverNavPrepare(nav, kind)
+          }
+        }
+      }
+      setContent { Box(Modifier.size(60.dp).testTag("slot")) { host.root.Render(null) } }
+      fun sync() = repeat(8) {
+        host.settle()
+        waitForIdle()
+      }
+      fun pixel() = onNodeWithTag("slot").captureToImage().toPixelMap()[30, 30]
+      sync()
+      assertEquals(Color.Green, pixel(), "the list")
+      nav.navigate(Route.Detail(7))
+      sync()
+      assertEquals(Color.Green, pixel(), "the screen that was prepared")
+      content = GuestColor.Blue
+      sync()
+      assertEquals(Color.Blue, pixel(), "the colour around the navigation is another one")
+      nav.pop()
+      sync()
+      assertEquals(Color.Blue, pixel(), "the list, which was kept")
     } finally {
       host.close()
     }

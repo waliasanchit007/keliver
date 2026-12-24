@@ -37,14 +37,15 @@ public object SlotTextStyles {
   private fun replaced(role: (Typography) -> TextStyle) = Style(over = false, role)
 
   private val fields = listOf("TextField", "OutlinedTextField", "SecureTextField", "OutlinedSecureTextField")
-  private val chips = listOf("AssistChip", "ElevatedAssistChip", "FilterChip", "ElevatedFilterChip", "InputChip", "SuggestionChip", "ElevatedSuggestionChip")
+  private val chips = listOf("AssistChip", "ElevatedAssistChip", "FilterChip", "ElevatedFilterChip", "InputChip")
+  private val suggestions = listOf("SuggestionChip", "ElevatedSuggestionChip")
 
   private val styles: Map<String, Style> = listOf(
     merged { it.labelLarge } to listOf(
       "Button.content", "ElevatedButton.content", "FilledTonalButton.content", "OutlinedButton.content", "TextButton.content",
       "FloatingActionButton.content", "SmallFloatingActionButton.content", "LargeFloatingActionButton.content",
       "ExtendedFloatingActionButton.content", "ExtendedFloatingActionButton.text", "ExtendedFloatingActionButton.icon",
-      "SegmentedButton.label", "DropdownMenuItem.text", "DropdownMenuItem.leadingIcon", "DropdownMenuItem.trailingIcon",
+      "SegmentedButton.label", "SegmentedButton.icon", "DropdownMenuItem.text", "DropdownMenuItem.leadingIcon", "DropdownMenuItem.trailingIcon",
       "AlertDialog.confirmButton", "AlertDialog.dismissButton",
     ),
     merged { it.titleLarge } to listOf("TopAppBar.title", "CenterAlignedTopAppBar.title"),
@@ -56,8 +57,8 @@ public object SlotTextStyles {
     merged { it.labelSmall } to listOf("ListItem.overlineContent", "ListItem.trailingContent", "Badge.content"),
     merged { it.titleSmall.copy(textAlign = TextAlign.Center) } to listOf("Tab.text", "LeadingIconTab.text"),
     replaced { it.labelLarge } to
-      chips.flatMap { listOf("$it.label", "$it.leadingIcon", "$it.trailingIcon", "$it.icon", "$it.avatar") } +
-      listOf("Snackbar.action", "RichTooltip.action"),
+      chips.flatMap { listOf("$it.label", "$it.leadingIcon", "$it.trailingIcon") } + suggestions.flatMap { listOf("$it.label", "$it.icon") } +
+      listOf("InputChip.avatar", "Snackbar.action", "RichTooltip.action"),
     replaced { it.bodyMedium } to listOf("Snackbar.content", "Snackbar.dismissAction", "RichTooltip.text"),
     replaced { it.titleSmall } to listOf("RichTooltip.title"),
     replaced { it.bodySmall } to listOf("PlainTooltip.content"),
@@ -86,8 +87,8 @@ public object SlotTextStyles {
     "DropdownMenu.content", "ExposedDropdownMenuBox.content", "ExposedDropdownMenu.content", "TooltipBox.tooltip", "TooltipBox.content",
   ) + fields.flatMap { listOf("$it.leadingIcon", "$it.trailingIcon") }
 
-  /** Whether the guest knows [slot]'s style; the name is the generated stub's (`"Button.content"`). */
-  public fun knows(slot: String): Boolean = slot in styles || slot in around
+  /** The slots whose style the guest knows, under the generated stubs' names (`"Button.content"`). */
+  public val slots: Set<String> get() = styles.keys + around
 
   /** What `LocalTextStyle.current` answers in [slot], the place [place]; [outer] is the style around the widget. */
   internal fun reading(slot: String, typography: Typography, outer: TextStyle, place: Place): TextStyle {

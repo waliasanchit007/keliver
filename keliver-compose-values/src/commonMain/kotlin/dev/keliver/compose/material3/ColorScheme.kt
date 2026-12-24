@@ -433,6 +433,6 @@ public fun ColorScheme.contentColorFor(backgroundColor: Color): Color {
 /** The colour itself, a theme reference's from the host's snapshot; null for `Unspecified` and for a translucent reference (no theme colour is one). */
 private fun Color.valueOrNull(): Int? = when {
   !isReference -> if (isSpecified) argb else null
-  ownAlpha == 1f -> themeArgbOrNull()
+  alpha == 1f -> themeArgbOrNull()
   else -> null
 }

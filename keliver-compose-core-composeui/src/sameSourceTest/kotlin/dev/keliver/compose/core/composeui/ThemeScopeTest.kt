@@ -48,27 +48,37 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.core.composeui.themescope.guest.AppTheme as GuestAppTheme
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedDefaultsPanel as GuestCapturedDefaultsPanel
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedInDialogPanel as GuestCapturedInDialogPanel
+import dev.keliver.compose.core.composeui.themescope.guest.CapturedInDrawingPanel as GuestCapturedInDrawingPanel
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedInHolderPanel as GuestCapturedInHolderPanel
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedInMenuPanel as GuestCapturedInMenuPanel
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedInScopesPanel as GuestCapturedInScopesPanel
 import dev.keliver.compose.core.composeui.themescope.guest.CapturedInSlotsPanel as GuestCapturedInSlotsPanel
 import dev.keliver.compose.core.composeui.themescope.guest.DialogPanel as GuestDialogPanel
+import dev.keliver.compose.core.composeui.themescope.guest.ListPanel as GuestListPanel
 import dev.keliver.compose.core.composeui.themescope.guest.LocalsPanel as GuestLocalsPanel
 import dev.keliver.compose.core.composeui.themescope.guest.NestedPanel as GuestNestedPanel
 import dev.keliver.compose.core.composeui.themescope.guest.ReadsPanel as GuestReadsPanel
+import dev.keliver.compose.core.composeui.themescope.guest.SheetPanel as GuestSheetPanel
+import dev.keliver.compose.core.composeui.themescope.guest.SnackbarPanel as GuestSnackbarPanel
 import dev.keliver.compose.core.composeui.themescope.guest.ThemedPanel as GuestThemedPanel
+import dev.keliver.compose.core.composeui.themescope.guest.TooltipPanel as GuestTooltipPanel
 import dev.keliver.compose.core.composeui.themescope.guest.WeightPanel as GuestWeightPanel
 import dev.keliver.compose.core.composeui.themescope.native.CapturedDefaultsPanel as NativeCapturedDefaultsPanel
 import dev.keliver.compose.core.composeui.themescope.native.CapturedInDialogPanel as NativeCapturedInDialogPanel
+import dev.keliver.compose.core.composeui.themescope.native.CapturedInDrawingPanel as NativeCapturedInDrawingPanel
 import dev.keliver.compose.core.composeui.themescope.native.CapturedInHolderPanel as NativeCapturedInHolderPanel
 import dev.keliver.compose.core.composeui.themescope.native.CapturedInMenuPanel as NativeCapturedInMenuPanel
 import dev.keliver.compose.core.composeui.themescope.native.CapturedInScopesPanel as NativeCapturedInScopesPanel
 import dev.keliver.compose.core.composeui.themescope.native.CapturedInSlotsPanel as NativeCapturedInSlotsPanel
 import dev.keliver.compose.core.composeui.themescope.native.DialogPanel as NativeDialogPanel
+import dev.keliver.compose.core.composeui.themescope.native.ListPanel as NativeListPanel
 import dev.keliver.compose.core.composeui.themescope.native.LocalsPanel as NativeLocalsPanel
 import dev.keliver.compose.core.composeui.themescope.native.NestedPanel as NativeNestedPanel
 import dev.keliver.compose.core.composeui.themescope.native.ReadsPanel as NativeReadsPanel
+import dev.keliver.compose.core.composeui.themescope.native.SheetPanel as NativeSheetPanel
+import dev.keliver.compose.core.composeui.themescope.native.SnackbarPanel as NativeSnackbarPanel
 import dev.keliver.compose.core.composeui.themescope.native.ThemedPanel as NativeThemedPanel
+import dev.keliver.compose.core.composeui.themescope.native.TooltipPanel as NativeTooltipPanel
 import dev.keliver.compose.core.composeui.themescope.native.WeightPanel as NativeWeightPanel
 import dev.keliver.compose.material3.LocalContentColor as GuestLocalContentColor
 import dev.keliver.compose.material3.MaterialTheme as GuestTheme
@@ -109,8 +119,8 @@ class ThemeScopeTest {
   private val hostTypography = Typography(titleMedium = TextStyle(fontSize = 25.sp), bodyLarge = TextStyle(fontSize = 15.sp))
   private val hostShapes = Shapes(medium = RoundedCornerShape(20.dp))
 
-  /** The whole scene (a dialog is a layer of its own), light and then dark. */
-  private fun pictures(guest: (@Composable (Boolean) -> Unit)?, native: @Composable (Boolean) -> Unit): Pair<ImageBitmap, ImageBitmap> {
+  /** The whole scene (a dialog is a layer of its own), light and then dark, each after [frames] frames. */
+  private fun pictures(guest: (@Composable (Boolean) -> Unit)?, frames: Int, native: @Composable (Boolean) -> Unit): Pair<ImageBitmap, ImageBitmap> {
     var light: ImageBitmap? = null
     var dark: ImageBitmap? = null
     runSkikoComposeUiTest(size = Size(320f, 560f), density = Density(1f)) {
@@ -125,7 +135,7 @@ class ThemeScopeTest {
           Box(Modifier.size(320.dp, 560.dp)) { if (host != null) host.root.Render(null) else native(isDark) }
         }
       }
-      fun settle() = repeat(SETTLE) {
+      fun settle() = repeat(frames) {
         mainClock.advanceTimeByFrame()
         host?.pump(mainClock.currentTime * 1_000_000)
         waitForIdle()
@@ -139,9 +149,9 @@ class ThemeScopeTest {
     return light!! to dark!!
   }
 
-  private fun same(name: String, guest: @Composable (Boolean) -> Unit, native: @Composable (Boolean) -> Unit) {
-    val expected = pictures(null, native)
-    val actual = pictures(guest, native)
+  private fun same(name: String, guest: @Composable (Boolean) -> Unit, native: @Composable (Boolean) -> Unit, frames: Int = SETTLE) {
+    val expected = pictures(null, frames, native)
+    val actual = pictures(guest, frames, native)
     saveImage("theme-scope/$name-native-light.png", expected.first)
     saveImage("theme-scope/$name-guest-light.png", actual.first)
     saveImage("theme-scope/$name-native-dark.png", expected.second)
@@ -176,6 +186,18 @@ class ThemeScopeTest {
   @Test fun aMenuDrawsWhatThePageRead() = same("captured-menu", { GuestCapturedInMenuPanel(it) }, { NativeCapturedInMenuPanel(it) })
 
   @Test fun aHolderCarriesWhatAScopeProvided() = same("captured-holder", { GuestCapturedInHolderPanel(it) }, { NativeCapturedInHolderPanel(it) })
+
+  @Test fun anAppsDrawingInASlotHasTheColoursItRead() = same("captured-drawing", { GuestCapturedInDrawingPanel(it) }, { NativeCapturedInDrawingPanel(it) })
+
+  // What opens with an animation is compared when it is at rest.
+
+  @Test fun aSheetInAScopeHasItsTheme() = same("sheet", { GuestSheetPanel(it) }, { NativeSheetPanel(it) }, frames = AT_REST)
+
+  @Test fun aTooltipInAScopeHasItsTheme() = same("tooltip", { GuestTooltipPanel(it) }, { NativeTooltipPanel(it) }, frames = AT_REST)
+
+  @Test fun aSnackbarInAScopeHasItsTheme() = same("snackbar", { GuestSnackbarPanel(it) }, { NativeSnackbarPanel(it) }, frames = AT_REST)
+
+  @Test fun aListsItemsInAScopeHaveItsTheme() = same("list", { GuestListPanel(it) }, { NativeListPanel(it) }, frames = AT_REST)
 
   /** The baseline schemes, "on" colours and styles a guest holds are the ones of the Compose this library is built with. */
   @Test fun theGuestsDefaultsAreMaterials() = runComposeUiTest {
@@ -272,6 +294,7 @@ class ThemeScopeTest {
 
   private companion object {
     const val SETTLE = 12
+    const val AT_REST = 90
     const val THEME_SCOPE = CORE_WIRE_OFFSET + 511
   }
 }

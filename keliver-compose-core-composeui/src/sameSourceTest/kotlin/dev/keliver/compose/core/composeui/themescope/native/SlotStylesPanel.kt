@@ -81,6 +81,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SecureTextField
@@ -94,6 +95,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -354,10 +356,13 @@ internal fun BarSlotsPanel(read: (String, TextStyle) -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("DEPRECATION")
 @Composable
 internal fun TabSlotsPanel(read: (String, TextStyle) -> Unit) {
   SlotStylesTheme {
     Column {
+      TabRow(selectedTabIndex = 0) { Slot("TabRow.tabs", read) }
+      ScrollableTabRow(selectedTabIndex = 0) { Slot("ScrollableTabRow.tabs", read) }
       PrimaryTabRow(selectedTabIndex = 0) {
         Slot("PrimaryTabRow.tabs", read)
         Tab(selected = true, onClick = {}, text = { Slot("Tab.text", read) }, icon = { Slot("Tab.icon", read) })

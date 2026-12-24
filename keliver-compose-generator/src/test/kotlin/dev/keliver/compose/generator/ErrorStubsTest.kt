@@ -98,13 +98,13 @@ class ErrorStubsTest {
   }
 
   /** Each snippet's compiler errors (one line each), after checking that the generated stubs compile on their own. */
-  private fun compileFail(snippets: List<Snippet>): Map<Snippet, List<String>> {
+  private fun compileFail(snippets: List<Snippet>, fixtures: Map<String, String> = emptyMap()): Map<Snippet, List<String>> {
     val imports = snippets.flatMap { it.imports }.toSortedSet()
     // `ptr` stands for the pointer scope an extension like `detectTapGestures` reads from.
     val text = "@file:Suppress(\"UNUSED_VARIABLE\", \"UNUSED_PARAMETER\")\npackage snippets\n\n" +
       imports.joinToString("\n") { "import $it" } + "\nimport dev.keliver.compose.ui.Modifier\nimport dev.keliver.compose.ui.input.pointer.PointerInputScope\n\n" +
       snippets.joinToString("\n") { "fun s${snippets.indexOf(it)}(m: Modifier, ptr: PointerInputScope) { ${it.code} }" } + "\n"
-    return withStubsCompiled(text) { lines, snippetFile ->
+    return withStubsCompiled(text, fixtures) { lines, snippetFile ->
       // No error may come from the stubs themselves: they must compile.
       assertEquals(emptyList(), lines.filter { "snippets.kt" !in it }.take(10), "the generated stubs must compile")
       val headerLines = snippetFile.readText().lines().indexOfFirst { it.startsWith("fun s0(") } + 1
@@ -156,6 +156,23 @@ class ErrorStubsTest {
       Snippet("val i: IndicationNodeFactory? = null", listOf("dev.keliver.compose.foundation.IndicationNodeFactory"), "a custom Indication runs per frame on the host. Leave it out: the theme's ripple applies."),
     )
     assertFailsWith(compileFail(snippets))
+  }
+
+  /** The parts of an Android app's theme file a guest cannot have (review of #605): the message says what to write instead. */
+  @Test fun anAppsThemeFileIsToldWhatToWriteInstead() {
+    val m3 = "dev.keliver.compose.material3"
+    val font = "dev.keliver.compose.ui.text.font"
+    val named = "HostResources.registerFontFamily(\"Brand\", ...) in the host, FontFamily.named(\"Brand\") here."
+    val wallpaper = "Pass no colorScheme: the screen draws with the host's theme, which takes its colours from the wallpaper when the host turns DYNAMIC_COLOR on"
+    val snippets = listOf(
+      Snippet("val s = dynamicLightColorScheme(1)", listOf("$m3.dynamicLightColorScheme"), wallpaper),
+      Snippet("val s = dynamicDarkColorScheme(context = 1)", listOf("$m3.dynamicDarkColorScheme"), wallpaper),
+      Snippet("val f = FontFamily(1, 2)", listOf("$font.FontFamily"), named),
+      Snippet("val f = Font(resId = 1, weight = 2)", listOf("$font.Font"), named),
+      Snippet("val f = dev.keliver.org.jetbrains.compose.resources.Font(1)", emptyList(), named),
+    )
+    // The guest's own class, whose constructor is private: the function that carries the message has its name.
+    assertFailsWith(compileFail(snippets, fixtures = mapOf(font to "class FontFamily private constructor(val name: String)")))
   }
 
   @Test fun theNeverByDesignAndExperimentalSamplesFailWithACuratedMessage() {
