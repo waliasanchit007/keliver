@@ -33,15 +33,15 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
 public object MaterialTheme {
   public val colorScheme: ColorScheme
     @Composable @ReadOnlyComposable
-    get() = GuestThemeScope.colorScheme.current
+    get() = LocalScopeColorScheme.current
 
   public val typography: Typography
     @Composable @ReadOnlyComposable
-    get() = GuestThemeScope.typography.current
+    get() = LocalScopeTypography.current
 
   public val shapes: Shapes
     @Composable @ReadOnlyComposable
-    get() = GuestThemeScope.shapes.current
+    get() = LocalScopeShapes.current
 }
 
 /**
@@ -66,7 +66,7 @@ private const val NO_COMPUTED = "Keliver: this local's value is the host's where
 public object LocalTextStyle {
   public val current: TextStyle
     @Composable @ReadOnlyComposable
-    get() = GuestThemeScope.textStyle.current
+    get() = LocalScopeTextStyle.current
 
   public infix fun provides(value: TextStyle): HostProvidedValue = HostProvidedValue(textStyle = value)
 
@@ -84,7 +84,7 @@ public object LocalTextStyle {
 public object LocalContentColor {
   public val current: Color
     @Composable @ReadOnlyComposable
-    get() = GuestThemeScope.contentColor.current
+    get() = LocalScopeContentColor.current
 
   public infix fun provides(value: Color): HostProvidedValue = HostProvidedValue(contentColor = value)
 
@@ -99,7 +99,7 @@ public object LocalContentColor {
 public object LocalMinimumInteractiveComponentSize {
   public val current: Dp
     @Composable @ReadOnlyComposable
-    get() = GuestThemeScope.minimumInteractiveComponentSize.current
+    get() = LocalScopeMinimumSize.current
 
   public infix fun provides(value: Dp): HostProvidedValue = HostProvidedValue(minimumInteractiveComponentSize = value)
 

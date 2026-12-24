@@ -40,6 +40,18 @@ public class HostProvidedValue internal constructor(
   @property:KeliverGeneratedApi public val minimumInteractiveComponentSize: Dp? = null,
 )
 
+private val HostContentColor = Color.reference(ColorRefs.CONTENT_COLOR)
+private val HostTextStyle = TextStyle.reference("LocalTextStyle")
+
+// What a scope provides in the guest. As in Compose: the theme's three are static (a change composes the whole scope again), the two
+// that change often are not.
+internal val LocalScopeColorScheme: ProvidableCompositionLocal<ColorScheme> = staticCompositionLocalOf { ColorScheme.Host }
+internal val LocalScopeTypography: ProvidableCompositionLocal<Typography> = staticCompositionLocalOf { Typography.Host }
+internal val LocalScopeShapes: ProvidableCompositionLocal<Shapes> = staticCompositionLocalOf { Shapes.Host }
+internal val LocalScopeContentColor: ProvidableCompositionLocal<Color> = compositionLocalOf { HostContentColor }
+internal val LocalScopeTextStyle: ProvidableCompositionLocal<TextStyle> = compositionLocalOf { HostTextStyle }
+internal val LocalScopeMinimumSize: ProvidableCompositionLocal<Dp> = staticCompositionLocalOf { 48.dp }
+
 /**
  * The guest half of a theme scope (docs/COMPOSE_GENERATOR_DESIGN.md §51): what `MaterialTheme.colorScheme`, `LocalContentColor.current`
  * and the others answer below it, with no message to the host. The widget that makes the host provide the same values is emitted by
@@ -48,17 +60,6 @@ public class HostProvidedValue internal constructor(
  */
 @KeliverGeneratedApi
 public object GuestThemeScope {
-  // As in Compose: the theme's three are static (a change composes the whole scope again), the two that change often are not.
-  internal val colorScheme: ProvidableCompositionLocal<ColorScheme> = staticCompositionLocalOf { ColorScheme.Host }
-  internal val typography: ProvidableCompositionLocal<Typography> = staticCompositionLocalOf { Typography.Host }
-  internal val shapes: ProvidableCompositionLocal<Shapes> = staticCompositionLocalOf { Shapes.Host }
-  internal val contentColor: ProvidableCompositionLocal<Color> = compositionLocalOf { HostContentColor }
-  internal val textStyle: ProvidableCompositionLocal<TextStyle> = compositionLocalOf { HostTextStyle }
-  internal val minimumInteractiveComponentSize: ProvidableCompositionLocal<Dp> = staticCompositionLocalOf { 48.dp }
-
-  private val HostContentColor = Color.reference(ColorRefs.CONTENT_COLOR)
-  private val HostTextStyle = TextStyle.reference("LocalTextStyle")
-
   /** Null is "not provided". [textStyleMerges]: [textStyle] is merged over the one around it (`ProvideTextStyle`), else replaces it. */
   @Composable
   public fun Provide(
@@ -71,14 +72,14 @@ public object GuestThemeScope {
     minimumInteractiveComponentSize: Dp?,
     content: @Composable () -> Unit,
   ) {
-    val outerTextStyle = this.textStyle.current
+    val outerTextStyle = LocalScopeTextStyle.current
     val values = listOfNotNull(
-      colorScheme?.let { this.colorScheme provides it },
-      typography?.let { this.typography provides it },
-      shapes?.let { this.shapes provides it },
-      contentColor?.let { this.contentColor provides Color.contentColorReading(it) },
-      textStyle?.let { this.textStyle provides TextStyle.localReading(it, outerTextStyle, textStyleMerges) },
-      minimumInteractiveComponentSize?.let { this.minimumInteractiveComponentSize provides it },
+      colorScheme?.let { LocalScopeColorScheme provides it },
+      typography?.let { LocalScopeTypography provides it },
+      shapes?.let { LocalScopeShapes provides it },
+      contentColor?.let { LocalScopeContentColor provides Color.contentColorReading(it) },
+      textStyle?.let { LocalScopeTextStyle provides TextStyle.localReading(it, outerTextStyle, textStyleMerges) },
+      minimumInteractiveComponentSize?.let { LocalScopeMinimumSize provides it },
     )
     CompositionLocalProvider(*values.toTypedArray(), content = content)
   }
