@@ -75,6 +75,20 @@ class IosHostSourceTest {
     assertTrue("tryAgainOnReturn.watch()" in function(iosHost, "fun codeLoadFailed("), "iOS: the app's return does not try again")
   }
 
+  /**
+   * A cached first frame drawn left to right, with 12-hour times or in the phone's appearance rather than the one the app forces is a
+   * wrong frame on a screen that is not: the iOS key names all three, as Android's does.
+   */
+  @Test
+  fun theIosFrameKeyNamesTheLayoutDirectionTheHourAndTheWindowsAppearance() {
+    val key = function(template("production-host/src/line-0.5/ios/KeliverPlatformFrames.kt"), "internal fun platformFrameConfiguration()")
+    assertTrue("\"dir\" to if (rightToLeft)" in key, "no layout direction")
+    assertTrue("dateFormatFromTemplate(\"j\"" in key, "no 12/24-hour setting")
+    assertTrue("window?.rootViewController?.traitCollection" in key, "the appearance is the screen's, not the window's")
+    val android = function(template("production-host/src/line-0.5/android/KeliverPlatformFrames.kt"), "internal fun platformFrameConfiguration(")
+    assertTrue("dir=" in android && "h24=" in android)
+  }
+
   /** The text of the function that starts with [signature], up to the brace that closes it. */
   private fun function(source: String, signature: String): String {
     val at = source.indexOf(signature)
