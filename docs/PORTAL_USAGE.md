@@ -105,9 +105,8 @@ editor does not reinterpret or discard it.
 each: [EDITOR_SUBSET.md](EDITOR_SUBSET.md).**
 
 The checked same-source corpus also records constructs outside the current
-subset, including `TopAppBar` color values and `LazyColumn` state values that
-the value table does not read. Those calls remain RawCode with their exact
-source and reason; they are not made editable by changing the samples.
+subset. Those calls remain RawCode with their exact source and reason; they are
+not made editable by changing the samples.
 
 The relay serves the generated catalog at `GET /compose-catalog`, alongside the
 other gated relay routes: the editor metadata of **the app's own groups** (MS4-53), a
