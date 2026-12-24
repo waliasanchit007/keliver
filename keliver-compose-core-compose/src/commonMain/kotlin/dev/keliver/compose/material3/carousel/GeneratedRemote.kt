@@ -99,6 +99,7 @@ public fun rememberCarouselState(initialItem: kotlin.Int = 0, itemCount: () -> k
         put("itemCount", kotlinx.serialization.json.JsonPrimitive(itemCountLatest()))
       }
     }.also { r ->
+      r.whenGone(1) { kotlinx.serialization.json.JsonPrimitive(false) }
       r.seed(2, restore.saved?.get("initialItem") ?: kotlinx.serialization.json.JsonPrimitive(initialItem))
       restore.saved = null
       restore.live = {

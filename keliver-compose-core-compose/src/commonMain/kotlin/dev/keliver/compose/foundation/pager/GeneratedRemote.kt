@@ -131,6 +131,7 @@ public fun rememberPagerState(initialPage: kotlin.Int = 0, initialPageOffsetFrac
         put("pageCount", kotlinx.serialization.json.JsonPrimitive(pageCountLatest()))
       }
     }.also { r ->
+      r.whenGone(6) { kotlinx.serialization.json.JsonPrimitive(false) }
       r.seed(2, restore.saved?.get("initialPage") ?: kotlinx.serialization.json.JsonPrimitive(initialPage))
       r.seed(5, restore.saved?.get("initialPageOffsetFraction") ?: kotlinx.serialization.json.JsonPrimitive(initialPageOffsetFraction))
       restore.saved = null

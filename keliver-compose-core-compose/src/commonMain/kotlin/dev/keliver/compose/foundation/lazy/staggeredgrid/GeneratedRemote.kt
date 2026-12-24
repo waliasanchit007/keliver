@@ -117,6 +117,7 @@ public fun rememberLazyStaggeredGridState(initialFirstVisibleItemIndex: kotlin.I
         put("initialFirstVisibleItemScrollOffset", peek(2) ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemScrollOffset))
       }
     }.also { r ->
+      r.whenGone(7) { kotlinx.serialization.json.JsonPrimitive(false) }
       r.seed(1, restore.saved?.get("initialFirstVisibleItemIndex") ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemIndex))
       r.seed(2, restore.saved?.get("initialFirstVisibleItemScrollOffset") ?: kotlinx.serialization.json.JsonPrimitive(initialFirstVisibleItemScrollOffset))
       restore.saved = null
