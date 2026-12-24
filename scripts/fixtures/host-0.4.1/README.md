@@ -132,3 +132,16 @@ Changes since:
   and move for `IosHttp.kt` (the lookup request keeps NSURLError's code), `MainViewController.kt` (asks again with
   nothing cached; "No bundle" has Try again and looks again on return) and `UiStart.kt` (`AppBackgroundWatch`). A 0.4.x
   app's iOS first start therefore behaves as the Android one does. Rewritten with `KELIVER_HOST_MANIFEST_WRITE=1`.
+- All four, deliberately (host security before 0.5.0). Every finding is in host Kotlin that is one source for every
+  line, so a 0.4.x app's host gets the same changes:
+  - a bundle's downloads are bounded in decoded bytes and in time (`BundleIndex.kt`; Android's new `BundleDownloads.kt`
+    and its test, iOS's `IosHttp.kt` and `BundleDownloadTest.kt`);
+  - the build's lowest sequence, the signed `keliver.channel` and `keliver.requires` (`BundleIndex.kt`,
+    `KeliverHost.kt`, `MainViewController.kt`; the setting in `build.gradle`, `gradle.properties` or
+    `keliver.properties`, and `HostConfig.kt`): nothing changes until the app sets a minimum or a bundle carries the
+    fields, which every published 0.4.x bundle lacks;
+  - `KeliverRoute.from` takes the allowed schemes and web hosts (`KeliverRoute.kt`, its test, `MainActivity.kt`): an app
+    that calls it names its own links, or it does not compile;
+  - the guest's database is out of backups unless one setting says otherwise, and an existing one is moved
+    (`AndroidSqlHost.kt`, the new `GuestDatabase.kt` and its test; `IosSqlHost.kt` and `IosSqlHostTest.kt`);
+  - a release log names an exception's class only (`KeliverHost.kt`, `MainViewController.kt`).
