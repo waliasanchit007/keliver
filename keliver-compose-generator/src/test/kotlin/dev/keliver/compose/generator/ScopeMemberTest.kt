@@ -99,7 +99,7 @@ class ScopeMemberTest {
   /** One new level of the overlays group, appended: the three widgets and the modifier; the existing tags are untouched. */
   @Test fun theOverlaysLockAppendsOneLevel() {
     // MS4-17h2: level 5 appended `exposedDropdownSize` (modifier tag 2); level 4's entries keep their tags.
-    assertEquals(5, overlaysLock.getValue("level").toString().toInt())
+    assertTrue(overlaysLock.getValue("level").toString().toInt() >= 5, "a later level only adds (this item's levels are the first five)")
     val size = overlaysLock.getValue("modifiers").jsonObject.entries.single { "exposedDropdownSize" in it.key }.value.jsonObject
     assertEquals(2, size.getValue("tag").toString().toInt())
     assertEquals(5, size.getValue("since").toString().toInt())

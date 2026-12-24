@@ -207,6 +207,49 @@ class FrameStoreTest {
     assertThat(store.get().miss()).isEqualTo(FrameMiss.Absent)
   }
 
+  @Test fun aWriteWhoseSessionMovedOnBeforeTheRenameWritesNothing() {
+    val store = opened()
+    val result = store.write(CACHE, baseKey, snapshotOf(), FrameFoldContent.Whole, 60_000L) { false }
+    assertThat((result as FrameWrite.Rejected).reason).isEqualTo(FrameReject.SessionChanged)
+    assertThat(framesOnDisk()).hasSize(0)
+  }
+
+  @Test fun aWriteWhoseSessionMovesOnBetweenTheCheckAndTheRenameLeavesNoFrame() {
+    val store = opened()
+    var asked = 0
+    // The counter moves right after the pre-write check (the second ask, just before the rename, sees it).
+    val result = store.write(CACHE, baseKey, snapshotOf(), FrameFoldContent.Whole, 60_000L) { ++asked < 2 }
+    assertThat((result as FrameWrite.Rejected).reason).isEqualTo(FrameReject.SessionChanged)
+    assertThat(framesOnDisk()).hasSize(0)
+    assertThat(filesOnDisk().filter { it.name.endsWith(".tmp") }).hasSize(0)
+  }
+
+  @Test fun aWriteWhoseSessionMovesOnAfterTheRenameIsDeleted() {
+    val store = opened()
+    var asked = 0
+    val result = store.write(CACHE, baseKey, snapshotOf(), FrameFoldContent.Whole, 60_000L) { ++asked < 3 }
+    assertThat((result as FrameWrite.Rejected).reason).isEqualTo(FrameReject.SessionChanged)
+    assertThat(framesOnDisk()).hasSize(0)
+  }
+
+  @Test fun theFirstSessionOfAProcessDeletesTheFilesOfOtherSessions() {
+    val store = opened()
+    store.put()
+    val file = framesOnDisk().single()
+    val bytes = FileSystem.SYSTEM.read(file) { readByteArray() }
+    store.session("user-2")
+    store.put(text = "mine")
+    val mine = framesOnDisk().single()
+    // A process killed between the rename of user-1's write and its deletion: the file is left, though user-2 is the recorded session.
+    FileSystem.SYSTEM.write(file) { write(bytes) }
+    assertThat(framesOnDisk()).hasSize(2)
+
+    val nextProcess = store()
+    nextProcess.session("user-2")
+    assertThat(framesOnDisk()).isEqualTo(listOf(mine))
+    assertThat(textOf(nextProcess.get().hit())).isEqualTo("mine")
+  }
+
   @Test fun frameOfAnotherSessionIsNotReadEvenIfTheFileIsPlacedThere() {
     val store = opened()
     store.put()

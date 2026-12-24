@@ -289,7 +289,14 @@ internal fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (co
   else -> Arrangement.Top
 }
 
-internal fun K_PaddingValues.toCompose(): PaddingValues = PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+internal fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.InsetsPaddingValues) {
+  // The Gate A prototype group mirrors no window insets.
+  reportMismatchOnce("a window inset's padding is not resolved by this host; zero padding instead")
+  PaddingValues(all = androidx.compose.ui.unit.Dp(0f))
+} else {
+  PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
+}
 
 internal fun K_ContentScale.toCompose(): ContentScale = when (name) {
   "Crop" -> ContentScale.Crop

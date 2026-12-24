@@ -47,6 +47,10 @@ def inventoryScreenSource = tasks.register('inventoryScreenSource', Copy) {
   from(rootProject.file('reference/inventory/app-0.5/src/jsMain/kotlin/screens')) {
     include 'inventory.kt', 'item.kt'
   }
+  // NF5 A5: the small start screen the cached-frame CI row starts the app at (plain values, no state): recorded by the JVM test.
+  from(rootProject.file('reference/inventory/app-0.5/src/jsMain/kotlin/logic')) {
+    include 'StockSummary.kt'
+  }
   into layout.buildDirectory.dir('generated/inventoryScreen/kotlin')
 }
 

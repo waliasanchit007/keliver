@@ -80,6 +80,8 @@ H="$A/src/jsMain/kotlin/screens/home.kt"
 P="$A/src/jsMain/kotlin/logic/HomePresenter.kt"
 if grep -q "^fun HomeScreen(b: HomeScreenBindings)" "$H" && grep -q "^interface HomeScreenBindings" "$H" \
    && grep -q "onClick = { b.refresh() }" "$H" \
+   && grep -q '^    modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),$' "$H" \
+   && grep -q '^import dev.keliver.compose.foundation.layout.safeDrawingPadding$' "$H" \
    && grep -q "^fun HomePresenter(): HomeScreenBindings" "$P" && grep -q "^fun HomeRoot()" "$P"; then
   ok "home.kt is Style B: HomeScreen(b) draws HomeScreenBindings; logic/ holds HomePresenter() and HomeRoot()"
 else

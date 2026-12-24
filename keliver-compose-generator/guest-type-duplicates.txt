@@ -41,8 +41,8 @@ compose.foundation.layout.GridTrackSize stub
 compose.foundation.layout.GridTrackSpec stub
 compose.foundation.layout.IntrinsicSize values
 compose.foundation.layout.PaddingValues values
-compose.foundation.layout.WindowInsets core-compose
-compose.foundation.layout.WindowInsetsSides stub
+compose.foundation.layout.WindowInsets values
+compose.foundation.layout.WindowInsetsSides values
 compose.foundation.shape.AbsoluteCutCornerShape stub
 compose.foundation.shape.AbsoluteRoundedCornerShape stub
 compose.foundation.shape.CornerBasedShape values

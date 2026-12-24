@@ -83,6 +83,7 @@ fun loadConfig(file: File): Config {
     guestDefaultsOwners = strings("guestDefaultsOwners"),
     ownScopes = strings("ownScopes"),
     perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
+    windowInsets = o["windowInsets"]?.jsonPrimitive?.boolean ?: false,
     perFrameFields = strings("perFrameFields"),
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
@@ -335,6 +336,7 @@ fun generate(
   TypeMap.eventEnums.clear()
   TypeMap.eventEnums += config.eventEnums
   TypeMap.perFrameEnabled = config.perFrameBindings
+  TypeMap.windowInsetsEnabled = config.windowInsets
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
   TypeMap.reconciled.clear()
@@ -360,6 +362,24 @@ fun generate(
   decls.forEach(defaults::qualifyOwnerMembers)
   // A widget's `themeTokenDefaults` entries: their design-token defaults become public theme values (§32).
   for (d in decls) defaults.applyThemeTokens(d) { p -> "${d.spec}#${p.name}" }
+  // §46: a `WindowInsets` parameter's default is a composable of the host (`TopAppBarDefaults.windowInsets`): the guest's default is the
+  // host-default marker (sent as null), the host's own is Compose's text, evaluated in the renderer's composition.
+  for (d in decls.filter { config.windowInsets }) {
+    for (p in d.params) {
+      if (p.type.fq == TypeMap.WINDOW_INSETS && !p.type.nullable && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
+        // The `*Defaults` member it names (`TopAppBarDefaults.windowInsets`) is a value a screen can write too: registered here,
+        // because the scan of the default texts below sees the marker.
+        defaults.resolve(p.defaultText!!, d.imports, d.pkg)
+        p.hostDefaultText = p.defaultText
+        p.defaultText = TypeMap.WINDOW_INSETS_DEFAULT
+      } else if (d.kind == DeclKind.WIDGET && TypeMap.isInsetsLambda(p.type) && p.hasDefault && p.defaultText != null && p.hostDefaultText == null) {
+        // The host's default is Compose's lambda; `insetsDefault` types it as the composable one the elvis needs.
+        defaults.resolve(p.defaultText!!, d.imports, d.pkg)
+        p.hostDefaultText = "dev.keliver.compose.core.composeui.insetsDefault(${p.defaultText})"
+        p.defaultText = TypeMap.WINDOW_INSETS_LAMBDA_DEFAULT
+      }
+    }
+  }
   // MS4-50 (§35): a default replaced by text the guest can write (an entry that matched nothing is the config's mistake).
   val appliedOverrides = mutableSetOf<String>()
   for (d in decls) {

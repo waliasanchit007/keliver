@@ -62,7 +62,23 @@ class ManifestTest {
     assertEquals(emptyList(), expected - rendered)
   }
 
-  @Test fun theNightlyProbeFailsOnARegressionOrAnUnmappedSampleAndNotOnNewlyCompiling() {
+  @Test fun theNightlyProbeFailsOnACompilingSampleThatNothingCompares() {
+    val m = Manifest(
+      listOf(
+        ManifestLine("a/One.kt/one", SampleClass.Ms4, "waits for MS4-13"),
+        ManifestLine("a/Two.kt/two", SampleClass.Unpromoted, "random: it draws random values"),
+      ),
+    )
+    val result = listOf(
+      ManifestLine("a/One.kt/one", SampleClass.Compiles, ""),
+      ManifestLine("a/Two.kt/two", SampleClass.Compiles, ""),
+    )
+    assertEquals(listOf("a/One.kt/one"), failures(m, result).map { it.substringBefore(':') })
+    // Writing the manifest keeps what a person wrote.
+    assertEquals(listOf(SampleClass.Compiles to "", SampleClass.Unpromoted to "random: it draws random values"), derived(m, result).map { it.sampleClass to it.reason })
+  }
+
+  @Test fun theNightlyProbeFailsOnARegressionOrAnUnmappedSample() {
     val m = Manifest(
       listOf(
         ManifestLine("a/One.kt/one", SampleClass.Compiles, ""),
@@ -72,7 +88,7 @@ class ManifestTest {
     )
     val ok = listOf(
       ManifestLine("a/One.kt/one", SampleClass.Compiles, ""),
-      ManifestLine("a/Two.kt/two", SampleClass.Compiles, ""), // newly compiling: information only
+      ManifestLine("a/Two.kt/two", SampleClass.Ms4, "waits for MS4-13"),
       ManifestLine("a/Three.kt/three", SampleClass.Ms4, "waits for MS4-14"),
     )
     assertEquals(emptyList(), failures(m, ok))

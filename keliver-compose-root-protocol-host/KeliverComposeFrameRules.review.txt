@@ -229,6 +229,7 @@ KeliverComposeCore: modifier Background x2
 KeliverComposeCore: modifier Border x3
 KeliverComposeCore: modifier BoxScopeAlign
 KeliverComposeCore: modifier BoxScopeMatchParentSize
+KeliverComposeCore: modifier CaptionBarPadding
 KeliverComposeCore: modifier CarouselItemScopeMaskBorder
 KeliverComposeCore: modifier CarouselItemScopeMaskClip
 KeliverComposeCore: modifier Clickable
@@ -236,7 +237,9 @@ KeliverComposeCore: modifier Clickable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier Clip
 KeliverComposeCore: modifier ColumnScopeAlign
 KeliverComposeCore: modifier ColumnScopeWeight
+KeliverComposeCore: modifier ConsumeWindowInsets x2
 KeliverComposeCore: modifier DefaultMinSize
+KeliverComposeCore: modifier DisplayCutoutPadding
 KeliverComposeCore: modifier ExtraAnimated
 KeliverComposeCore: modifier ExtraDrawBehind
 KeliverComposeCore: modifier ExtraDrawWithContent
@@ -254,12 +257,15 @@ KeliverComposeCore: modifier Height x2
 KeliverComposeCore: modifier HeightIn
 KeliverComposeCore: modifier HorizontalScroll
 KeliverComposeCore: modifier HorizontalScroll.enabled: kotlin.Boolean
+KeliverComposeCore: modifier ImePadding
 KeliverComposeCore: modifier LazyGridItemScopeAnimateItem
 KeliverComposeCore: modifier LazyItemScopeAnimateItem
 KeliverComposeCore: modifier LazyItemScopeFillParentMaxHeight
 KeliverComposeCore: modifier LazyItemScopeFillParentMaxSize
 KeliverComposeCore: modifier LazyItemScopeFillParentMaxWidth
 KeliverComposeCore: modifier LazyStaggeredGridItemScopeAnimateItem
+KeliverComposeCore: modifier MandatorySystemGesturesPadding
+KeliverComposeCore: modifier NavigationBarsPadding
 KeliverComposeCore: modifier Offset x2
 KeliverComposeCore: modifier OnFirstVisible
 KeliverComposeCore: modifier OnFirstVisible.minDurationMs: kotlin.Long
@@ -280,6 +286,9 @@ KeliverComposeCore: modifier RequiredWidthIn
 KeliverComposeCore: modifier Rotate
 KeliverComposeCore: modifier RowScopeAlign
 KeliverComposeCore: modifier RowScopeWeight
+KeliverComposeCore: modifier SafeContentPadding
+KeliverComposeCore: modifier SafeDrawingPadding
+KeliverComposeCore: modifier SafeGesturesPadding
 KeliverComposeCore: modifier Scale x2
 KeliverComposeCore: modifier Selectable
 KeliverComposeCore: modifier Selectable.enabled: kotlin.Boolean
@@ -288,6 +297,9 @@ KeliverComposeCore: modifier SelectableGroup
 KeliverComposeCore: modifier Shadow
 KeliverComposeCore: modifier Size x2
 KeliverComposeCore: modifier SizeIn
+KeliverComposeCore: modifier StatusBarsPadding
+KeliverComposeCore: modifier SystemBarsPadding
+KeliverComposeCore: modifier SystemGesturesPadding
 KeliverComposeCore: modifier Toggleable
 KeliverComposeCore: modifier Toggleable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier Toggleable.value: kotlin.Boolean
@@ -296,8 +308,14 @@ KeliverComposeCore: modifier TriStateToggleable.enabled: kotlin.Boolean
 KeliverComposeCore: modifier TriStateToggleable.state: dev.keliver.compose.ui.state.ToggleableState
 KeliverComposeCore: modifier VerticalScroll
 KeliverComposeCore: modifier VerticalScroll.enabled: kotlin.Boolean
+KeliverComposeCore: modifier WaterfallPadding
 KeliverComposeCore: modifier Width x2
 KeliverComposeCore: modifier WidthIn
+KeliverComposeCore: modifier WindowInsetsBottomHeight
+KeliverComposeCore: modifier WindowInsetsEndWidth
+KeliverComposeCore: modifier WindowInsetsPadding
+KeliverComposeCore: modifier WindowInsetsStartWidth
+KeliverComposeCore: modifier WindowInsetsTopHeight
 KeliverComposeCore: modifier WrapContentHeight
 KeliverComposeCore: modifier WrapContentHeight.unbounded: kotlin.Boolean
 KeliverComposeCore: modifier WrapContentSize

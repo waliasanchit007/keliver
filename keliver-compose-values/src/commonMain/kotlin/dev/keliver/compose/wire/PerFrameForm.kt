@@ -109,6 +109,7 @@ public class PerFrameForm(
   public object Codec : JsonCodec<PerFrameForm>("dev.keliver.compose.wire.PerFrameForm") {
     override fun toJson(value: PerFrameForm): JsonElement = value.json
     override fun fromJson(json: JsonElement): PerFrameForm = PerFrameForm(json)
+    override fun harmless(): PerFrameForm = PerFrameForm(JsonObject(emptyMap()))
   }
 
   public companion object {
