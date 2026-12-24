@@ -64,6 +64,8 @@ import dev.keliver.treehouse.composeui.FrameHandOff
 import dev.keliver.widget.compose.LocalContentShown
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -116,6 +118,40 @@ class FocusUnderCachedFrameTest {
     shown = true
     waitForIdle()
     assertEquals(1, reports.size)
+  }
+
+  /** A command of a second requester that comes with the hand-off's own batch of updates: the older one must not win. */
+  @Test fun aCommandThatArrivesAsTheContentIsShownRunsAfterTheHeldOnes() = runComposeUiTest {
+    val log = mutableListOf<String>()
+    val dispatcher = object : RemoteDispatcher<String>, WaitsForShownContent {
+      override fun read(state: String, member: Int): JsonElement? = null
+      override suspend fun invoke(state: String, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement {
+        log += state
+        return JsonNull
+      }
+    }
+    fun wire(id: String) = RemoteObjectWire(
+      id = id,
+      type = 0,
+      init = JsonObject(emptyMap()),
+      observed = emptyList(),
+      commands = listOf(RemoteCommand(1, FocusRemoteMembers.RequestFocus, JsonObject(emptyMap()))),
+    )
+    var shown by mutableStateOf(false)
+    var newer by mutableStateOf(false)
+    setContent {
+      CompositionLocalProvider(LocalContentShown provides shown) {
+        RemoteHost(wire("o1"), "older", dispatcher) {}
+        if (newer) RemoteHost(wire("o2"), "newer", dispatcher) {}
+      }
+    }
+    waitForIdle()
+    Snapshot.withMutableSnapshot {
+      shown = true
+      newer = true
+    }
+    waitForIdle()
+    assertEquals(listOf("older", "newer"), log)
   }
 
   private fun ComposeUiTest.sync(host: GuestOnHost) {

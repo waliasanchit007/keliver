@@ -23,6 +23,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -84,6 +85,19 @@ public interface RemoteDispatcher<S> {
  * such a command until [LocalContentShown] is true, then runs it once and acknowledges it.
  */
 internal interface WaitsForShownContent
+
+/**
+ * One root's commands that wait for shown content, oldest first (main thread only). A command that comes while older ones are
+ * still held runs after them: it may be another object's, on another widget, and run first it would lose to the older one.
+ */
+private class HeldCommands {
+  val turns = mutableStateListOf<Any>()
+}
+
+private object HeldCommandsKey
+
+/** Outside any root ([HostRemoteObjects.Default] is the same case). */
+private val rootlessHeldCommands = HeldCommands()
 
 /**
  * MS4-51b slice 2a (design §37.1): the remote objects a root's widgets have bound, by the guest's id, for the per-frame forms
@@ -183,15 +197,23 @@ public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDi
   }
   // Read only for a dispatcher that waits, so no other state's widget recomposes when a cached frame goes.
   val shown by rememberUpdatedState(dispatcher !is WaitsForShownContent || LocalContentShown.current)
+  val held = LocalRootObjects.current?.getOrPut(HeldCommandsKey) { HeldCommands() } ?: rootlessHeldCommands
   val started = remember { mutableSetOf<Int>() }
   started.retainAll(wire.commands.mapTo(HashSet()) { it.seq })
   for (command in wire.commands) {
     key(command.seq) {
       LaunchedEffect(Unit) {
         // Held, not dropped: a command the guest takes back while it waits is cancelled here with its slot.
-        if (!shown) {
-          snapshotFlow { shown }.first { it }
-          withFrameNanos { } // the frame that showed the content is applied: its focus rules are gone
+        if (dispatcher is WaitsForShownContent && (!shown || held.turns.isNotEmpty())) {
+          val turn = Any()
+          held.turns.add(turn)
+          try {
+            snapshotFlow { shown }.first { it }
+            withFrameNanos { } // the frame that showed the content is applied: its focus rules are gone
+            snapshotFlow { held.turns.firstOrNull() === turn }.first { it }
+          } finally {
+            held.turns.remove(turn) // nothing suspends between here and the call: the next one cannot get in first
+          }
         }
         if (!started.add(command.seq)) return@LaunchedEffect
         // A channel's command may have run on the widget that carried it before (design §45.8): acknowledge, never re-run.
