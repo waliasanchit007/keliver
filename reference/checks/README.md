@@ -46,7 +46,8 @@ Offline = stop the server. Timeout = the screen's "Request that times out" butto
 
 - `adb uninstall dev.keliver.sample` before every install: the app refuses a bundle older than one it has run,
   so v1 after v2 is refused.
-- The `Slow 300 ms` switch is at the top of every screen. It blocks the guest for 300 ms on every change.
+- The `Slow (300 ms)` switch is at the top of the menu. While it is on, every change in the typing fields, the drag
+  box and the slider blocks the guest for 300 ms, and an item's details arrive 300 ms later.
 - In the sheet's scroll rows, reset the frame counts with
   `adb shell dumpsys gfxinfo dev.keliver.sample reset` before, and read `adb shell dumpsys gfxinfo
   dev.keliver.sample` after. The app's own counters are the same idea and are on the screen.

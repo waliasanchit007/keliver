@@ -141,10 +141,14 @@ private fun Chat(
 
 @Composable
 private fun PhoneField() {
+  val state = LocalChecks.current
   var digits by rememberSaveable { mutableStateOf("") }
   TextField(
     value = formatPhone(digits),
-    onValueChange = { digits = it.filter(Char::isDigit).take(10) },
+    onValueChange = {
+      state.work()
+      digits = it.filter(Char::isDigit).take(10)
+    },
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Phone") },
     singleLine = true,
@@ -155,18 +159,25 @@ private fun PhoneField() {
 
 @Composable
 private fun DigitsFields() {
+  val state = LocalChecks.current
   var filtered by rememberSaveable { mutableStateOf("") }
   var refused by rememberSaveable { mutableStateOf("") }
   TextField(
     value = filtered,
-    onValueChange = { filtered = it.filter(Char::isDigit) },
+    onValueChange = {
+      state.work()
+      filtered = it.filter(Char::isDigit)
+    },
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Digits, filtering") },
   )
   VerdictLine("Step 7, type 12a3", filterVerdict(filtered))
   TextField(
     value = refused,
-    onValueChange = { if (it.all(Char::isDigit)) refused = it },
+    onValueChange = {
+      state.work()
+      if (it.all(Char::isDigit)) refused = it
+    },
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Digits, refusing") },
   )
@@ -175,18 +186,25 @@ private fun DigitsFields() {
 
 @Composable
 private fun CaseAndCapFields() {
+  val state = LocalChecks.current
   var upper by rememberSaveable { mutableStateOf("") }
   var capped by rememberSaveable { mutableStateOf("") }
   TextField(
     value = upper,
-    onValueChange = { upper = it.uppercase() },
+    onValueChange = {
+      state.work()
+      upper = it.uppercase()
+    },
     modifier = Modifier.fillMaxWidth(),
     label = { Text("Upper case") },
   )
   VerdictLine("Type hello", upperVerdict(upper))
   TextField(
     value = capped,
-    onValueChange = { if (it.length <= 10) capped = it },
+    onValueChange = {
+      state.work()
+      if (it.length <= 10) capped = it
+    },
     modifier = Modifier.fillMaxWidth(),
     label = { Text("At most 10") },
   )
@@ -195,19 +213,30 @@ private fun CaseAndCapFields() {
 
 @Composable
 private fun ChipField() {
+  val state = LocalChecks.current
   var text by rememberSaveable { mutableStateOf("") }
-  TextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Answer") })
+  TextField(
+    value = text,
+    onValueChange = {
+      state.work()
+      text = it
+    },
+    modifier = Modifier.fillMaxWidth(),
+    label = { Text("Answer") },
+  )
   AssistChip(onClick = { text = "Yes" }, label = { Text("Yes") })
   VerdictLine("Step 9, chip then \" please\"", chipVerdict(text))
 }
 
 @Composable
 private fun TagField() {
+  val state = LocalChecks.current
   var text by rememberSaveable { mutableStateOf("") }
   val tags = remember { mutableStateListOf<String>() }
   TextField(
     value = text,
     onValueChange = {
+      state.work()
       if (it.endsWith(",")) {
         tags.add(it.dropLast(1))
         text = ""
@@ -224,12 +253,16 @@ private fun TagField() {
 
 @Composable
 private fun BlurField() {
+  val state = LocalChecks.current
   var text by rememberSaveable { mutableStateOf("") }
   var focused by remember { mutableStateOf(false) }
   var validated by remember { mutableStateOf<String?>(null) }
   TextField(
     value = text,
-    onValueChange = { text = it },
+    onValueChange = {
+      state.work()
+      text = it
+    },
     modifier = Modifier.fillMaxWidth().onFocusChanged {
       if (focused && !it.isFocused) validated = text
       focused = it.isFocused
