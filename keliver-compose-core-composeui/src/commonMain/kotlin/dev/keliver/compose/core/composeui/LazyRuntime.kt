@@ -83,15 +83,15 @@ private object PlaceholderItem
 
 /**
  * A key per item of a lazy container. Compose throws on a key used twice, and a released host cannot be patched while a server's
- * data may repeat an id, so one item gets the key and the others are keyed by their place, as a placeholder is. Reported, with the
- * first repeated key.
+ * data may repeat an id, so one item gets the key and the others are keyed by their place, as a placeholder is. Reported once and
+ * without the key: it is the server's data (a customer's number), and a report may leave the device.
  *
  * The one is the item that had the key at the last call ([holders]: key to list index), else the first. The list follows its first
  * visible row by key, so an earlier repeat that the window grows up to hold must not take the key from it.
  */
 private fun lazyKeys(items: List<*>, before: Int, holders: MutableMap<String, Int>): (Int) -> Any {
   val holder = HashMap<String, Int>()
-  val copies = ArrayList<Pair<String, Int>>()
+  val byPlace = HashSet<Int>()
   for (i in items.indices) {
     val key = (items[i] as? ComposeUiExtraLazyItem)?.key ?: continue
     val index = before + i
@@ -100,18 +100,14 @@ private fun lazyKeys(items: List<*>, before: Int, holders: MutableMap<String, In
       other == null -> holder[key] = index
       holders[key] == index -> {
         holder[key] = index
-        copies.add(key to other)
+        byPlace.add(other)
       }
-      else -> copies.add(key to index)
+      else -> byPlace.add(index)
     }
   }
   holders.clear()
   holders.putAll(holder)
-  // The guest's wire form is typed (`s:…`, `i:…`); the report names the key without the type.
-  copies.firstOrNull()?.let { (key, _) ->
-    reportMismatchOnce("a lazy list has two items with the key '${key.substringAfter(':').take(80)}'; the others are keyed by their place")
-  }
-  val byPlace = copies.mapTo(HashSet()) { it.second }
+  if (byPlace.isNotEmpty()) reportMismatchOnce("a lazy list has two items with one key, where Compose throws; the others are keyed by their place")
   return { index ->
     (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key?.takeUnless { index in byPlace } ?: "\u0000$index"
   }

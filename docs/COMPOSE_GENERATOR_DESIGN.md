@@ -4926,8 +4926,8 @@ Built before the freeze because a host must know a call to replay it: what is on
   component's parameters are passed as sent (its `maxLines = 0` means what the app says).
 - **Repeated lazy keys.** Compose throws on a key used twice. The host gives the key to one item (the first; later, whichever
   had it, so that a first visible row does not lose it to an earlier repeat that scrolls into the window) and keys the others by
-  their place: a server list with a repeated id draws every row, where native Compose would crash. The first repeated key met is
-  named in the report, cut to 80 characters; it is the server's data, so a host that sends its reports off the device sends it.
+  their place: a server list with a repeated id draws every row, where native Compose would crash. It is reported
+  once and without the key, which is the server's data (a report may leave the device).
   **Left:** if the item that holds a repeated key leaves the window while it is still the first visible row (a fling's predicted
   window can do that), the key goes to another copy and the list jumps there.
 - **The canvas** reports a value it could not read, `IntSize` and `IntOffset` included.

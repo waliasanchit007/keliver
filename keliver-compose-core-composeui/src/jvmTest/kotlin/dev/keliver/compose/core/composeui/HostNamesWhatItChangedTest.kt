@@ -42,7 +42,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What the host had to change in what a bundle sent is reported once, and a repeated lazy key is named. */
+/** What the host had to change in what a bundle sent is reported once, and without the data it was about. */
 @OptIn(ExperimentalTestApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 class HostNamesWhatItChangedTest {
   private fun reportsOf(content: @Composable () -> Unit): List<String> {
@@ -71,17 +71,12 @@ class HostNamesWhatItChangedTest {
     return reported
   }
 
-  @Test fun aRepeatedKeyIsNamed() {
-    val reported = reportsOf { GuestLazyColumn { items(listOf("user-7", "user-7"), key = { it }) { Text(it) } } }
+  /** A key is the server's data, and a report may leave the device. */
+  @Test fun aRepeatedKeyIsReportedOnceAndNotNamed() {
+    val reported = reportsOf { GuestLazyColumn { items(listOf("user-7", "user-7", "user-8", "user-8"), key = { it }) { Text("a") } } }
     assertEquals(1, reported.size, reported.joinToString())
-    assertTrue("'user-7'" in reported.single(), reported.single())
-  }
-
-  @Test fun aLongRepeatedKeyIsCut() {
-    val long = "k".repeat(80) + "tail"
-    val reported = reportsOf { GuestLazyColumn { items(listOf(long, long), key = { it }) { Text("a") } } }
-    assertEquals(1, reported.size, reported.joinToString())
-    assertTrue("'${"k".repeat(80)}'" in reported.single(), reported.single())
+    assertTrue("two items with one key" in reported.single(), reported.single())
+    assertTrue("user-" !in reported.single(), reported.single())
   }
 
   @Test fun aClampedRangeSliderIsReportedOnce() {
