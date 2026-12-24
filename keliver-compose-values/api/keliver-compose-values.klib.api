@@ -2877,6 +2877,39 @@ final class dev.keliver.compose.wire/PerFrameRemoteInput { // dev.keliver.compos
     final fun toString(): kotlin/String // dev.keliver.compose.wire/PerFrameRemoteInput.toString|toString(){}[0]
 }
 
+final class dev.keliver.compose.wire/TextFieldValueWire { // dev.keliver.compose.wire/TextFieldValueWire|null[0]
+    constructor <init>(kotlin/String, kotlin/Int, kotlin/Int, kotlin/Int = ..., kotlin/Int = ...) // dev.keliver.compose.wire/TextFieldValueWire.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val compositionEnd // dev.keliver.compose.wire/TextFieldValueWire.compositionEnd|{}compositionEnd[0]
+        final fun <get-compositionEnd>(): kotlin/Int // dev.keliver.compose.wire/TextFieldValueWire.compositionEnd.<get-compositionEnd>|<get-compositionEnd>(){}[0]
+    final val compositionStart // dev.keliver.compose.wire/TextFieldValueWire.compositionStart|{}compositionStart[0]
+        final fun <get-compositionStart>(): kotlin/Int // dev.keliver.compose.wire/TextFieldValueWire.compositionStart.<get-compositionStart>|<get-compositionStart>(){}[0]
+    final val hasComposition // dev.keliver.compose.wire/TextFieldValueWire.hasComposition|{}hasComposition[0]
+        final fun <get-hasComposition>(): kotlin/Boolean // dev.keliver.compose.wire/TextFieldValueWire.hasComposition.<get-hasComposition>|<get-hasComposition>(){}[0]
+    final val selectionEnd // dev.keliver.compose.wire/TextFieldValueWire.selectionEnd|{}selectionEnd[0]
+        final fun <get-selectionEnd>(): kotlin/Int // dev.keliver.compose.wire/TextFieldValueWire.selectionEnd.<get-selectionEnd>|<get-selectionEnd>(){}[0]
+    final val selectionStart // dev.keliver.compose.wire/TextFieldValueWire.selectionStart|{}selectionStart[0]
+        final fun <get-selectionStart>(): kotlin/Int // dev.keliver.compose.wire/TextFieldValueWire.selectionStart.<get-selectionStart>|<get-selectionStart>(){}[0]
+    final val text // dev.keliver.compose.wire/TextFieldValueWire.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.keliver.compose.wire/TextFieldValueWire.text.<get-text>|<get-text>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/TextFieldValueWire.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/TextFieldValueWire.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/TextFieldValueWire.toString|toString(){}[0]
+
+    final object Codec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.wire/TextFieldValueWire> { // dev.keliver.compose.wire/TextFieldValueWire.Codec|null[0]
+        final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.wire/TextFieldValueWire // dev.keliver.compose.wire/TextFieldValueWire.Codec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+        final fun toJson(dev.keliver.compose.wire/TextFieldValueWire): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/TextFieldValueWire.Codec.toJson|toJson(dev.keliver.compose.wire.TextFieldValueWire){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/TextFieldValueWire.Companion|null[0]
+        final const val NO_COMPOSITION // dev.keliver.compose.wire/TextFieldValueWire.Companion.NO_COMPOSITION|{}NO_COMPOSITION[0]
+            final fun <get-NO_COMPOSITION>(): kotlin/Int // dev.keliver.compose.wire/TextFieldValueWire.Companion.NO_COMPOSITION.<get-NO_COMPOSITION>|<get-NO_COMPOSITION>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/TextFieldValueWire> // dev.keliver.compose.wire/TextFieldValueWire.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final value class dev.keliver.compose.foundation.layout/WindowInsetsSides { // dev.keliver.compose.foundation.layout/WindowInsetsSides|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.layout/WindowInsetsSides.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.layout/WindowInsetsSides.hashCode|hashCode(){}[0]
@@ -5516,6 +5549,8 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$s
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop|#static{}dev_keliver_compose_wire_PerFrameInput$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop|#static{}dev_keliver_compose_wire_PerFrameLayerForm$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop|#static{}dev_keliver_compose_wire_PerFrameRemoteInput$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop|#static{}dev_keliver_compose_wire_TextFieldValueWire$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop|#static{}dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop|#static{}dev_keliver_compose_wire_WireMismatches$stableprop[0]
 
 final fun (dev.keliver.compose.animation.core/AnimationSpecWire).dev.keliver.compose.animation.core/decode(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/decode|decode@dev.keliver.compose.animation.core.AnimationSpecWire(){}[0]
@@ -5978,6 +6013,8 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameForm_Codec$s
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameInput$stableprop_getter|dev_keliver_compose_wire_PerFrameInput$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameLayerForm$stableprop_getter|dev_keliver_compose_wire_PerFrameLayerForm$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter|dev_keliver_compose_wire_PerFrameRemoteInput$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire$stableprop_getter|dev_keliver_compose_wire_TextFieldValueWire$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter|dev_keliver_compose_wire_TextFieldValueWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_WireMismatches$stableprop_getter|dev_keliver_compose_wire_WireMismatches$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/floatRangeWire(kotlin.ranges/ClosedFloatingPointRange<kotlin/Float>): dev.keliver.compose.wire/FloatRangeWire // dev.keliver.compose.wire/floatRangeWire|floatRangeWire(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>){}[0]
 final fun dev.keliver.compose.wire/perFrameFormJson(dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, dev.keliver.compose.wire/PerFrameInput?, dev.keliver.compose.wire/PerFrameRemoteInput?, kotlin.collections/List<dev.keliver.compose.wire/PerFrameComponent>, kotlin/String?, kotlin/FloatArray): dev.keliver.compose.wire/PerFrameForm // dev.keliver.compose.wire/perFrameFormJson|perFrameFormJson(dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;dev.keliver.compose.wire.PerFrameInput?;dev.keliver.compose.wire.PerFrameRemoteInput?;kotlin.collections.List<dev.keliver.compose.wire.PerFrameComponent>;kotlin.String?;kotlin.FloatArray){}[0]
