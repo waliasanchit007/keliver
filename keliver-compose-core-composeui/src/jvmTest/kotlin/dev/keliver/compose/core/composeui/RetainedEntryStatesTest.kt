@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -26,7 +27,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -74,9 +79,12 @@ class RetainedEntryStatesTest {
     var measures = 0
     var placements = 0
     var lastConstraints: Constraints? = null
+    var focusable = false
+    var focused = false
 
     override val value: @Composable (Modifier) -> Unit = { incoming ->
-      Layout(content = { BasicText(text) }, modifier = incoming) { measurables, constraints ->
+      val target = if (focusable) incoming.onFocusChanged { focused = it.isFocused }.focusable() else incoming
+      Layout(content = { BasicText(text) }, modifier = target) { measurables, constraints ->
         measures++
         lastConstraints = constraints
         val placeables = measurables.map { it.measure(constraints) }
@@ -257,6 +265,54 @@ class RetainedEntryStatesTest {
     assertFalse(host.container.canGoBack, "only a Prepared entry is below")
     runOnIdle { assertFalse(host.back.press(), "no callback is added: the press goes on to the guest or the activity") }
     assertEquals(emptyList(), host.backsToGuest)
+  }
+
+  // The container does not read the ORDER of the entries of a guest that declares states. keliver-nav now composes prepared
+  // and kept entries after the stack; a bundle built with an earlier one composes them before it. Both, on this host:
+
+  @Test
+  fun aPreparedEntryAfterTheStackIsUnreachable() = preparedEntryIsUnreachable(preparedFirst = false)
+
+  @Test
+  fun aPreparedEntryBeforeTheStackIsUnreachableAsAnOlderBundleSendsIt() = preparedEntryIsUnreachable(preparedFirst = true)
+
+  private fun preparedEntryIsUnreachable(preparedFirst: Boolean) = runComposeUiTest {
+    val host = Host()
+    val shell: () -> Unit = {
+      host.addEntry("shell", ENTRY_STATE_PREPARED, 1)
+      host.content("shell", 1, "shell")
+    }
+    if (preparedFirst) shell()
+    host.addEntry("list", ENTRY_STATE_RETAINED, 1)
+    host.content("list", 1, "list")
+    host.addEntry("detail", ENTRY_STATE_SHOWN, 1)
+    host.content("detail", 1, "detail one")
+    if (!preparedFirst) shell()
+    host.probes.values.forEach { it.focusable = true }
+    lateinit var focus: FocusManager
+    setContent {
+      focus = LocalFocusManager.current
+      CompositionLocalProvider(LocalHostBackDispatcher provides host.back) {
+        host.container.value(Modifier.size(200.dp))
+      }
+    }
+    waitForIdle()
+    assertDrawn("detail one")
+    // Not drawn, and not there for a screen reader.
+    assertNoNode("shell", "list")
+    assertEquals(0, host.probes.getValue("shell").placements)
+    // Not focused, however far the traversal goes.
+    repeat(4) { runOnIdle { focus.moveFocus(FocusDirection.Next) } }
+    waitForIdle()
+    assertTrue(host.probes.getValue("detail").focused, "the shown entry takes the focus")
+    assertFalse(host.probes.getValue("shell").focused)
+    assertFalse(host.probes.getValue("list").focused)
+    // And no back target: back goes to the list.
+    runOnIdle { assertTrue(host.back.press()) }
+    waitForIdle()
+    assertEquals(listOf("list"), host.backsToGuest)
+    assertDrawn("list")
+    assertNoNode("shell", "detail one")
   }
 
   @Test

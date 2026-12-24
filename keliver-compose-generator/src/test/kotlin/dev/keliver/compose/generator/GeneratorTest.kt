@@ -618,7 +618,9 @@ class GeneratorTest {
     )
     val scroll = hostOf(scrollSpec)
     assertTrue(
-      "m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }" in scroll,
+      // The factory call is inside `harmlessModifier`, as every group's but gatea's is.
+      "harmlessModifier(m, \"verticalScroll\") { m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling) }" +
+        ".pressScrollContainer(state = state, enabled = enabled, owner = owner) }" in scroll,
       scroll,
     )
     // Without the config entry, nothing is added.
