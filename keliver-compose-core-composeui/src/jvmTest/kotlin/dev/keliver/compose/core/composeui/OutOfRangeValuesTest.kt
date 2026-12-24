@@ -15,7 +15,9 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.VectorizedAnimationSpec
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,10 +29,33 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.AnimationSpecWire
+import dev.keliver.compose.animation.core.InfiniteRepeatableSpec
+import dev.keliver.compose.animation.core.RepeatMode
+import dev.keliver.compose.animation.core.animateFloat
 import dev.keliver.compose.animation.core.animateFloatAsState
+import dev.keliver.compose.animation.core.infiniteRepeatable
+import dev.keliver.compose.animation.core.rememberInfiniteTransition
+import dev.keliver.compose.animation.core.snap
 import dev.keliver.compose.animation.core.spring
 import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.foundation.background
+import dev.keliver.compose.foundation.lazy.grid.GridCells
+import dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid
+import dev.keliver.compose.foundation.lazy.grid.items
+import dev.keliver.compose.foundation.lazy.items
+import dev.keliver.compose.foundation.layout.requiredSize
+import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.verticalScroll
+import dev.keliver.compose.material3.DatePicker
+import dev.keliver.compose.material3.DateRangePicker
+import dev.keliver.compose.material3.PrimaryTabRow
+import dev.keliver.compose.material3.SecondaryTabRow
+import dev.keliver.compose.material3.Tab
+import dev.keliver.compose.material3.TimePicker
+import dev.keliver.compose.material3.rememberDatePickerState
+import dev.keliver.compose.material3.rememberDateRangePickerState
+import dev.keliver.compose.material3.rememberTimePickerState
+import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.foundation.border
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.Box
@@ -61,9 +86,13 @@ import dev.keliver.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Numbers out of range, which a bundle can send: the host clamps or ignores them, and never throws. */
-@OptIn(ExperimentalTestApi::class)
+private const val DAY = 86_400_000L
+
+@OptIn(ExperimentalTestApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 class OutOfRangeValuesTest {
   private val cases: List<Pair<String, @Composable () -> Unit>> = listOf(
     "a corner over 100 percent" to { Box(Modifier.size(40.dp).background(Color.Red, RoundedCornerShape(150))) },
@@ -90,6 +119,27 @@ class OutOfRangeValuesTest {
     "a reversed slider range" to { Slider(value = 0.5f, onValueChange = {}, valueRange = 1f..0f) },
     "an empty slider range" to { Slider(value = 0.5f, onValueChange = {}, valueRange = 1f..1f, steps = 3) },
     "a reversed range slider" to { RangeSlider(value = 0.8f..0.2f, onValueChange = {}) },
+    "a range slider above its range" to { RangeSlider(value = 5f..6f, onValueChange = {}) },
+    "a range slider below its range" to { RangeSlider(value = -6f..-5f, onValueChange = {}) },
+    "a date range with an end and no start" to {
+      DateRangePicker(state = rememberDateRangePickerState(initialSelectedStartDateMillis = Long.MIN_VALUE, initialSelectedEndDateMillis = DAY))
+    },
+    "a date range that ends before it starts" to {
+      DateRangePicker(state = rememberDateRangePickerState(initialSelectedStartDateMillis = DAY * 10, initialSelectedEndDateMillis = DAY))
+    },
+    "a time out of range" to { TimePicker(state = rememberTimePickerState(initialHour = 99, initialMinute = -1)) },
+    "a date out of range" to { DatePicker(state = rememberDatePickerState(initialSelectedDateMillis = Long.MAX_VALUE)) },
+    "a huge required size" to { Box(Modifier.requiredSize(1e30f.dp)) },
+    "a huge height in a scroll" to { Column(Modifier.verticalScroll(rememberScrollState())) { Box(Modifier.height(1e30f.dp).width(4.dp)) } },
+    "a negative tab index" to { PrimaryTabRow(selectedTabIndex = -1) { Tabs() } },
+    "a tab index past the last tab" to { PrimaryTabRow(selectedTabIndex = 5) { Tabs() } },
+    "a secondary tab index past the last tab" to { SecondaryTabRow(selectedTabIndex = 5) { Tabs() } },
+    "a negative secondary tab index" to { SecondaryTabRow(selectedTabIndex = -1) { Tabs() } },
+    "a tab row with no tabs" to { PrimaryTabRow(selectedTabIndex = 0) {} },
+    "duplicate lazy keys" to { LazyColumn { items(listOf(1, 1, 2), key = { it }) { Text("$it") } } },
+    "duplicate lazy grid keys" to {
+      LazyVerticalGrid(GridCells.Fixed(2), Modifier.size(100.dp)) { items(listOf(1, 1, 2), key = { it }) { Text("$it") } }
+    },
     "a negative line height" to { Text("a", lineHeight = (-4).sp) },
     "a negative font size" to { Text("a", fontSize = (-4).sp) },
     "a NaN font size" to { Text("a", fontSize = Float.NaN.sp) },
@@ -111,6 +161,108 @@ class OutOfRangeValuesTest {
     },
   )
 
+  /** A range slider state has no widget today, so its factory is called directly: a command on it must not throw. */
+  @Test fun aRangeSliderStateOutsideItsRangeTakesCommands() {
+    val thrown = mutableListOf<String>()
+    for ((from, to) in listOf(-6f to -5f, 5f to 6f, 0.8f to 0.2f)) {
+      try {
+        runComposeUiTest {
+          val init = JsonObject(mapOf("activeRangeStart" to JsonPrimitive(from), "activeRangeEnd" to JsonPrimitive(to)))
+          var state: androidx.compose.material3.RangeSliderState? = null
+          setContent {
+            state = GeneratedRemoteObjects.hostRangeSliderState(RemoteObjectWire("r", 11, init, emptyList(), emptyList())) {}
+          }
+          waitForIdle()
+          runOnIdle {
+            state!!.activeRangeStart = 0.5f
+            state!!.activeRangeEnd = 0.5f
+          }
+        }
+      } catch (e: Throwable) {
+        thrown += "$from..$to: ${e::class.simpleName}: ${e.message?.take(100)}"
+      }
+    }
+    assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
+  }
+
+  /** The date range factory with what a guest of another version could send: an end with no start, or before it. */
+  @Test fun aDateRangeWireWithABadEndIsMade() {
+    val thrown = mutableListOf<String>()
+    for ((name, init) in listOf(
+      "an end and no start" to mapOf("initialSelectedEndDateMillis" to JsonPrimitive(DAY)),
+      "an unreadable start" to mapOf("initialSelectedStartDateMillis" to JsonPrimitive(Long.MIN_VALUE), "initialSelectedEndDateMillis" to JsonPrimitive(DAY)),
+      "an end before the start" to mapOf("initialSelectedStartDateMillis" to JsonPrimitive(DAY * 10), "initialSelectedEndDateMillis" to JsonPrimitive(DAY)),
+    )) {
+      try {
+        runComposeUiTest {
+          var state: Any? = null
+          setContent {
+            MaterialTheme {
+              state = dev.keliver.compose.material3pickers.composeui.GeneratedRemoteObjects.hostDateRangePickerState(
+                RemoteObjectWire("d", 2, JsonObject(init), emptyList(), emptyList()),
+              ) {}
+              androidx.compose.material3.DateRangePicker(state = state as androidx.compose.material3.DateRangePickerState)
+            }
+          }
+          waitForIdle()
+          assertTrue(state != null)
+        }
+      } catch (e: Throwable) {
+        thrown += "$name: ${e::class.simpleName}: ${e.message?.take(100)}"
+      }
+    }
+    assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
+  }
+
+  @Composable
+  private fun Tabs() {
+    Tab(selected = true, onClick = {}) { Text("a") }
+    Tab(selected = false, onClick = {}) { Text("b") }
+  }
+
+  @Composable
+  private fun Repeating(spec: InfiniteRepeatableSpec<Float>) {
+    val value by rememberInfiniteTransition().animateFloat(0f, 1f, spec)
+    Text("a", Modifier.alpha(value))
+  }
+
+  /** A repeat of zero length divides by zero in Compose when its second frame is read: the host holds the value. */
+  @Test fun anInfiniteRepeatOfNoLengthRunsItsFrames() {
+    val thrown = mutableListOf<String>()
+    val specs: List<Pair<String, InfiniteRepeatableSpec<Float>>> = listOf(
+      "a tween of no time" to infiniteRepeatable(tween(0)),
+      "a snap" to infiniteRepeatable(snap()),
+      "a reversed tween of no time" to infiniteRepeatable(tween(0), RepeatMode.Reverse),
+    )
+    val sink = GeneratedMismatches.sink
+    GeneratedMismatches.sink = {}
+    try {
+      for ((name, spec) in specs) {
+        try {
+          runComposeUiTest {
+            mainClock.autoAdvance = false
+            val host = guestOnHost { Repeating(spec) }
+            try {
+              setContent { MaterialTheme { host.root.Render(null) } }
+              repeat(10) {
+                mainClock.advanceTimeByFrame()
+                host.pump()
+              }
+            } finally {
+              host.close()
+            }
+          }
+        } catch (e: Throwable) {
+          thrown += "$name: ${e::class.simpleName}: ${e.message?.take(100)}"
+        }
+      }
+    } finally {
+      GeneratedMismatches.sink = sink
+      GeneratedMismatches.reset()
+    }
+    assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
+  }
+
   @Composable
   private fun Animated(spec: AnimationSpec<Float>) {
     var target by remember { mutableFloatStateOf(0.5f) }
@@ -123,8 +275,32 @@ class OutOfRangeValuesTest {
   @Test fun aRepeatOfNoIterationsRuns() {
     for (iterations in listOf(0, -1)) {
       val wire = AnimationSpecWire(Json.parseToJsonElement("""{"repeat":[$iterations,{"snap":0},0,0,0]}"""))
-      composeSpec<Float>(wire) { null }.vectorize(Float.VectorConverter)
+      val spec = composeSpec<Float>(wire) { null }.vectorize(Float.VectorConverter)
+      runFrames(spec)
     }
+  }
+
+  private fun runFrames(spec: VectorizedAnimationSpec<AnimationVector1D>) {
+    val zero = AnimationVector1D(0f)
+    for (frame in 0L..2L) spec.getValueFromNanos(frame * 16_000_000L, zero, AnimationVector1D(1f), zero)
+  }
+
+  /** A repeat whose inner animation has no length, finite or infinite: Compose divides by it. */
+  @Test fun aRepeatOfNoLengthRunsItsFrames() {
+    val thrown = mutableListOf<String>()
+    for ((name, json) in listOf(
+      "repeat of a snap" to """{"repeat":[2,{"snap":0},0,0,0]}""",
+      "repeat of a tween of no time" to """{"repeat":[2,{"tween":[0,0,"linear"]},0,0,0]}""",
+      "infinite snap" to """{"infinite":[{"snap":0},0,0,0]}""",
+      "infinite tween of no time" to """{"infinite":[{"tween":[0,0,"linear"]},0,0,0]}""",
+    )) {
+      try {
+        runFrames(composeSpec<Float>(AnimationSpecWire(Json.parseToJsonElement(json))) { null }.vectorize(Float.VectorConverter))
+      } catch (e: Throwable) {
+        thrown += "$name: ${e::class.simpleName}: ${e.message?.take(100)}"
+      }
+    }
+    assertTrue(thrown.isEmpty(), thrown.joinToString("\n"))
   }
 
   @Test fun noNumberThrowsInTheHost() {

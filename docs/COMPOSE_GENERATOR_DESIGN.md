@@ -4918,4 +4918,13 @@ Built before the freeze because a host must know a call to replay it: what is on
   -0.5..0.5, hour and minute in range, a date outside 1900..2100 is no date). A value the guest's own class refuses in its
   constructor (`GridCells.Adaptive(0.dp)`, a line height ratio of 2) is refused in the host's decoder too, which draws the
   harmless value. The list comes from trying values, so it is not a proof that no number is left.
+  A range slider's value is kept inside its `valueRange` and its state inside 0..1; a date range's end without a start, or before
+  it, is dropped; a repeat of zero length (finite or infinite) holds the value; a tab index is kept at 0 or more, and at the last
+  tab when every child of the row is a `Tab`. These are Compose's own declarations only: an app component's parameters are passed
+  as sent (its `maxLines = 0` means what the app says).
+- **Repeated lazy keys.** Compose throws on a key used twice. The host keeps the first item's key and keys a later one by its place,
+  and reports it once: a server list with a repeated id draws every row, where native Compose would crash.
 - **The canvas** reports a value it could not read, `IntSize` and `IntOffset` included.
+- **Limits.** A tab index past the last tab of a row with a child that is not a `Tab` (an app component that draws tabs, a `Box`)
+  still throws, as in Compose. An unknown key is ignored, so a key that is added is safe; a key whose meaning **changes** must raise
+  the level (the three remote wire classes are not in `FormsLockTest`).
