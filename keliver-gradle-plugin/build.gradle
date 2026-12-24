@@ -192,3 +192,25 @@ buildConfig {
   buildConfigField("String", "redwoodVersion", "\"${project.version}\"")
   buildConfigField("String", "androidxCollectionCoordinates", "\"${libs.jetbrains.compose.collection.get()}\"")
 }
+
+// The files that only this module's nested TestKit builds need (their Android plugin's own build classpath names an older
+// version than ours): CI resolves them once here, before it copies the dependency cache for those builds. Without it each of
+// about 20 nested builds asks Maven Central for them, and one 429 there fails the test (#582's build of 2026-12-24).
+// CI's step "Files the nested test builds downloaded" lists what is missing here.
+configurations {
+  nestedTestBuildExtras {
+    canBeConsumed = false
+    transitive = false
+  }
+}
+
+dependencies {
+  nestedTestBuildExtras 'com.google.errorprone:error_prone_annotations:2.27.0'
+}
+
+tasks.register('resolveNestedTestBuildExtras') {
+  description = 'Downloads the files that only the nested test builds need.'
+  def files = configurations.nestedTestBuildExtras
+  inputs.files(files)
+  doLast { logger.lifecycle("nested test builds' extra files: ${files.files*.name}") }
+}
