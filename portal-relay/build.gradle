@@ -42,6 +42,10 @@ tasks.withType(Test).configureEach {
   // MS4-53 slice 4: E2EGeneratedFixtureTest reads the editor E2E suite's generated fixture (declared, same reason).
   systemProperty('keliver.e2e.generatedFixture', rootProject.file('editor-e2e/fixture-generated').absolutePath)
   inputs.dir(rootProject.file('editor-e2e/fixture-generated')).withPropertyName('e2eGeneratedFixture').withPathSensitivity(PathSensitivity.RELATIVE)
+  // IosHostSourceTest reads the iOS sources of the host libraries (declared, same reason).
+  ['keliver-treehouse-host', 'keliver-treehouse-host-composeui', 'keliver-compose'].each { module ->
+    inputs.dir(rootProject.file("$module/src/iosMain")).withPropertyName("iosMain-$module").withPathSensitivity(PathSensitivity.RELATIVE)
+  }
 }
 
 dependencies {
