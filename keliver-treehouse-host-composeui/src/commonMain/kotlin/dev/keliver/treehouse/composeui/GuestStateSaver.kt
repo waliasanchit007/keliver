@@ -48,7 +48,8 @@ import okio.ByteString.Companion.encodeUtf8
  *
  * [personChanges]: how many times in this process a person who WAS signed in has been replaced, by another one or by nobody. A guest that
  * runs through such a change may hold both people's data (the back stack, what was typed), so nothing of it is saved from then on, until a
- * guest starts again. A first sign-in is not such a change: what was done before it is the same person's.
+ * guest starts again. A sign-in by a person known to be signed out is not such a change: what was done before it is the same person's. The
+ * first word of who is signed in is one if a guest runs already: whoever was signed in until then, the host did not know it.
  */
 public class GuestStateOwner(
   public val values: Map<String, String?>,
@@ -343,7 +344,8 @@ private fun Map<String, String?>.ownerLine(): String = entries
   .joinToString(" ") { (name, value) -> "$name=${value?.encodeUtf8()?.sha256()?.hex() ?: "none"}" }
 
 private const val PERSON_REPLACED =
-  "the person signed in was replaced while this guest ran, so it may hold the one before's data; the next guest to start saves again"
+  "the person signed in was replaced while this guest ran, or first named to the host then, so it may hold another person's data; the next " +
+    "guest to start saves again"
 
 private const val GUEST_STATE_KEY = "dev.keliver.guestState"
 private const val BROUGHT_BACK_KEY = "dev.keliver.broughtBack"

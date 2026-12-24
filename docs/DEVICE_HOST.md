@@ -1385,12 +1385,36 @@ and they are gone when the person swipes the app away or finishes the activity. 
 `TreehouseContent` puts the guest's state into the activity's own saved state. Nothing is written to a file of Keliver's.
 
 **Whose state it is.** The state goes back only to the release that wrote it (the same `keliver.sequence` and the same modules), and
-only to the person and the route it was saved for: the 0.5 host reads the person from `session(id)`, so call it before `start()`, as the
-cached first frame asks too. Anything else starts clean: an update that arrived in between, somebody else signed in. An app that never
-calls `session(id)` has one owner for all its state: if it has accounts, call it. When somebody else signs in while a guest runs, that
-guest may still hold what the person before typed, so nothing of it is saved from then on; the content loaded for the new person saves
-as usual. (A first sign-in, from nobody to somebody, is no such change.) To replace the activity at a change of person, call
-`session(id)` before `recreate()`.
+only to the person and the route it was saved for: the 0.5 host reads the person from `session(id)`. Anything else starts clean: an update
+that arrived in between, somebody else signed in. **Call `session(id)` before every `start()`** (as the cached first frame asks too) **and
+before `recreate()`** when you replace the activity at a change of person.
+
+A guest that runs while the person changes may still hold what the person before typed, so nothing of it is saved from then on; the
+screens opened after the change save as usual. Two calls under a running guest count as such a change: one that replaces a person who was
+signed in, and **the first call of the process, whatever it says**, because until then the host does not know whose the guest is (your app
+may have restored a sign-in without telling it). From signed out (`session(null)`) to signed in is no change: what was typed before is the
+same person's.
+
+Every order, for a screen on which A typed something (`SavedStateTest.whoSeesWhatWasTyped` runs them). "Recreated" is a rotation or any
+other recreation of the activity; "killed" is a process death, after which the app is opened from the recents:
+
+| What happened, in order | Who sees what was typed |
+|---|---|
+| `session(A)`, `start()`, typed; recreated, or killed and then `session(A)`, `start()` | A |
+| … killed, then `session(B)` or `session(null)`, `start()` | nobody: the screen starts clean |
+| … killed, then `start()` with no call before it | nobody, A neither |
+| `session(A)`, `start()`, typed; `session(B)`, or `session(null)`, or first the one and then the other; recreated or killed | nobody. What B types on the new screen is saved for B |
+| the same, but A signs in again: `session(null)`, `session(A)` | nobody, A neither |
+| `session(null)`, `start()`, typed, `session(A)`; recreated, or killed and then `session(A)`, `start()` | A: typed before signing in, by the same person |
+| … and `session(B)` after `session(A)` | nobody |
+| `start()`, typed, and only then the first call (`null`, A or B) and any others; recreated or killed | nobody, A neither: call before `start()` |
+| `start()`, typed, no call ever; recreated, or killed and then `start()` | whoever opens the app: it has one owner. An app with accounts must call |
+| … killed, then `session(…)` with anybody or `null`, `start()` | nobody |
+| `session(A)`, `start()`, typed, **recreated first and `session(B)` after** | **B, on the screen already open**, until your app clears it; the next recreation or process death keeps nothing |
+| `start()`, typed, no call, killed; then **`start()` first and `session(B)` after** | **B, on the screen already open**, the same |
+
+The last two rows are screens on show when the person changes. The host does not close them: clearing them is your app's job, as in a
+native app, and calling in the order above avoids both.
 
 **A host of your own** provides the same through `LocalGuestStateOwner` around its `TreehouseContent`, and, if one activity can show more
 than one content, `LocalGuestStateKey` with a text that is the same for the same screen after a recreation: without it the contents find
@@ -1408,9 +1432,16 @@ their state by their order. The scaffolded host does both.
   that the process shares (half of it for this call) and ends the process when it does not fit; Google advises 50 KB. Save the id that
   finds a thing again, not the thing.
 - More than **256 KB** of all contents of an activity together: the largest is dropped, then the next, until the rest fits.
+  This counts the contents on show at the save, not the states your own native `NavHost` or tabs already hold for guest screens the person
+  has left: several large ones can still pass Android's limit together and end the process.
+- What an app's own **`rememberSaveableStateHolder` holds inside a prepared screen** (`KeliverNavPrepare`, opt-in): lost at a rotation and at a
+  process death, because the screen comes back at another place in the composition. The screen's other `rememberSaveable` values, and a
+  `KeliverNavHost` inside it, come back; so does everything in a screen that is not prepared. The guest's log says so once.
 - A guest in the middle of something long. It is asked as the activity pauses, without waiting, and again as it stops; only then does
   the main thread wait, for at most **200 ms** for all contents together. If the second answer does not come in time, the one from
   the pause is saved, so what changed between the pause and the stop is lost; if neither came, nothing is saved. An answer that comes later is not used.
+  Leaving a guest screen in a native `NavHost` or tab that keeps its state waits in the same way: up to 200 ms for each such screen, on the
+  main thread, with no answer from a pause to fall back on.
 - What a widget of the host keeps for itself in `rememberSaveable`. The guest's state is what counts, and it draws the widget again.
 
 "Not saved" is logged in every build, with sizes and types only; why a state was not restored is logged in a debug build. A guest built

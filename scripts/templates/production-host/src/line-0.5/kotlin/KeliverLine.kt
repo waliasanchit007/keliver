@@ -699,7 +699,7 @@ internal object KeliverCachedFrames {
     savedFramesOff = false
   }
 
-  /** The account the host was last told of ([seen]: at all; [id] null: signed out), and how many times one that was signed in was replaced. */
+  /** The account the host was last told of ([seen]: at all; [id] null: signed out), and how many times one may have been replaced under a guest. */
   private class Account(val seen: Boolean = false, val id: String? = null, val replaced: Int = 0)
 
   // One value, so a reader on another thread never sees one account's id with another's count (hosts call [session] under their own lock).
@@ -731,8 +731,10 @@ internal object KeliverCachedFrames {
     val underGuest = guestStarted && (changed || !seen)
     if (underGuest) savedFramesOff = true
     if (!seen || changed) wiring?.sessionChanging()
-    // A first sign-in replaces nobody: what was typed before it is the same person's.
-    account = Account(seen = true, id = id, replaced = if (changed && before.id != null) before.replaced + 1 else before.replaced)
+    // The guest that runs may hold another person's state: one who was signed in is replaced, or this is the first call and nobody said
+    // whose the guest is. From signed out to signed in replaces nobody: what was typed before it is the same person's.
+    val replaces = if (seen) changed && before.id != null else guestStarted
+    account = Account(seen = true, id = id, replaced = if (replaces) before.replaced + 1 else before.replaced)
     // Before the store's file work, so a frame on screen goes at once ([CachedFrameWiring.userChanged] again after it).
     if (changed || underGuest) wiring?.startMode = null
     try {
@@ -747,8 +749,8 @@ internal object KeliverCachedFrames {
 
   /**
    * Whose state a screen saves with the activity (`LocalGuestStateOwner`; docs/DEVICE_HOST.md, "What a screen saves"): it comes back only to
-   * the same person on the same [route], and a guest that ran while a signed-in person was replaced saves nothing. An app that never calls
-   * [session] has one owner. The library keeps a hash of each, no id.
+   * the same person on the same [route], and a guest that ran while a signed-in person was replaced, or at the first [session] of the process,
+   * saves nothing. An app that never calls [session] has one owner. The library keeps a hash of each, no id.
    */
   fun stateOwner(route: String?): GuestStateOwner {
     val now = account

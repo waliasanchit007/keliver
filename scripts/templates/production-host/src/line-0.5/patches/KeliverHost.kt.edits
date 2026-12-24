@@ -107,7 +107,8 @@ Each block's FIND text occurs exactly once in main/kotlin/KeliverHost.kt, or the
    * frames of any other session before it returns. What a screen saves with the activity (`rememberSaveable`, the back stack) comes back
    * only to the account it was saved for. The first call of a process drops the prefetched responses too (it cannot know whose they are). Until the
    * cached first frame has been told, it draws and records nothing (fail closed). Call it before `start()`: a first call after
-   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest). From any thread.
+   * `start()` means no saved frame is recorded or shown in that process (until a `start()` that makes a new guest), and the screens
+   * open at that moment are not saved (nobody said whose they are). Before `recreate()`, when the person changes. From any thread.
    */
   fun session(id: String?) {
     // KeliverCachedFrames.session (KeliverLine.kt) never throws; it says whether the prefetched responses go: on the first call too.

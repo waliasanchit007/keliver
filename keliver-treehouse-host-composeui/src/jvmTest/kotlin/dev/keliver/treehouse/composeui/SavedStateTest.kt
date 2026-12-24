@@ -108,6 +108,11 @@ class SavedStateTest {
       saved = registry(saved.performSave())
     }
 
+    /** Opened, not brought back. */
+    fun open() {
+      saved = registry(null)
+    }
+
     // What Android's own registry takes from us must be Serializable (a Bundle's rule).
     private fun registry(restored: Map<String, List<Any?>>?) = SaveableStateRegistry(restored) { it is java.io.Serializable }
   }
@@ -369,6 +374,100 @@ class SavedStateTest {
         assertEquals("", app.screen.typed.value, "after $next")
         assertContains(app.reports.last(), "was replaced")
       }
+    } finally {
+      KeliverCachedFrames.uninstall()
+    }
+  }
+
+  /**
+   * The table of docs/DEVICE_HOST.md, "Whose state it is": the orders of the host's `start()`, `session(…)` (an id, or `null` for signed out),
+   * a recreation of the activity and a process death (`kill`), and whether what was typed last is on the screen after the last of them.
+   */
+  @Test
+  fun whoSeesWhatWasTyped() = runComposeUiTest {
+    var app by mutableStateOf<GuestApp?>(null)
+    setContent {
+      val running = app
+      if (running != null) {
+        key(activity.saved, running) {
+          CompositionLocalProvider(LocalSaveableStateRegistry provides activity.saved) {
+            KeliverTreehouseContent(running, NoWidgets, source, Modifier, EmptyDynamicContentWidgetFactory, backEnabled = true, route = null)
+          }
+        }
+      }
+    }
+    fun after(order: String): String {
+      runOnIdle {
+        app = null
+        activity.open()
+        KeliverCachedFrames.uninstall() // As a new process.
+      }
+      for (step in order.split(' ')) {
+        when (step) {
+          "start" -> runOnIdle {
+            KeliverCachedFrames.beginStart()
+            app = GuestApp()
+          }
+
+          "type" -> app!!.screen.typed.value = "typed"
+
+          "recreate" -> recreate()
+
+          "kill" -> runOnIdle {
+            activity.recreate()
+            app = null
+            KeliverCachedFrames.uninstall()
+          }
+
+          "null" -> KeliverCachedFrames.session(null)
+
+          else -> KeliverCachedFrames.session(step)
+        }
+        waitForIdle()
+      }
+      return app!!.screen.typed.value
+    }
+    try {
+      val seen = listOf(
+        // The host is told before each start, as the docs ask.
+        "A start type recreate",
+        "A start type kill A start",
+        "null start type A recreate",
+        "null start type A kill A start",
+        "A start null B recreate type recreate",
+        // An app that never tells it has one owner.
+        "start type recreate",
+        "start type kill start",
+        // A host told late: the next content saves as usual.
+        "start A recreate type recreate",
+        // Already on the screen when the person changes: the app's to clear, as every live screen is.
+        "A start type recreate B",
+        "start type kill start B",
+      )
+      val clean = listOf(
+        "A start type kill B start",
+        "A start type kill null start",
+        "A start type kill start",
+        "A start type B recreate",
+        "A start type null recreate",
+        "A start type null B recreate",
+        "A start type null A recreate",
+        "A start type null kill B start",
+        "A start type recreate B recreate",
+        "null start type A B recreate",
+        // The first call comes under a running guest, whose person nobody named.
+        "start type A recreate",
+        "start type null recreate",
+        "start type null B recreate",
+        "start type null B kill B start",
+        "start type B kill B start",
+        "start type recreate null B recreate",
+        "start type kill B start",
+        "start type kill start B recreate",
+        "start type kill start null B kill B start",
+      )
+      assertEquals(emptyList(), seen.filter { after(it) != "typed" }, "these lost it")
+      assertEquals(emptyList(), clean.filter { after(it) != "" }, "these showed it")
     } finally {
       KeliverCachedFrames.uninstall()
     }
