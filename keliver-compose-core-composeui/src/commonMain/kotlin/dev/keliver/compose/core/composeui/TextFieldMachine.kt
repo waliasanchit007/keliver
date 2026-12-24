@@ -147,8 +147,11 @@ internal class TextFieldMachine(
 
   private fun send(): TextFieldValue {
     selectionHeld = false
-    // What was refused was refused in another text.
-    if (merged) refused.clear()
+    if (merged) {
+      // What was refused, or set, was in another text.
+      refused.clear()
+      doubt = null
+    }
     merged = false
     suspect = null
     agreed = shown
@@ -167,12 +170,12 @@ internal class TextFieldMachine(
     val g = label(value.text, event, moved, count)
     val echo = g.text == event.text
     // An earlier text than the count says: refused, or late.
-    val behind = moved && !echo &&
-      (g.text == guest.text || ((late || g.text.isNotEmpty()) && events.any { it.key in answered until count && it.value.text == g.text }))
+    val older = moved && events.any { it.key in answered until count && it.value.text == g.text }
+    val behind = moved && !echo && (g.text == guest.text || (older && (late || g.text.isNotEmpty())))
     // The text of an event after another one for the same event: what it drew before was its state before the event.
     val overtaken = !moved && echo && !echoed && (late || g.text.isNotEmpty())
-    if (overtaken || (lagging && g.text != guest.text && behind)) late = true
-    if (moved && echo && g.text != guest.text) late = false
+    if (overtaken || (lagging && older && g.text != guest.text)) late = true
+    if (moved && echo && !older) late = false
     val action = if (moved && actionAt in answered..count) events[actionAt] else null
     val sentAway = action != null && !late && actionAt > answered && (g.text == guest.text || g.text.isEmpty())
     lagging = behind && !sentAway
@@ -183,19 +186,24 @@ internal class TextFieldMachine(
     val brought = behind && g.ids.any { it in adoptedAway && it !in shownIds }
     val judged = !settled || overtaken || brought || sentAway || (echo && doubt != null) ||
       (late && moved && !echo && dropped(g, event).isNotEmpty())
-    if (judged) judge(g, event, moved, echo, behind, action, sentAway)
+    if (judged) judge(g, event, moved, echo, overtaken, behind, action, sentAway)
     if (settled && overtaken) {
       last = event
       merged = true
     }
     if (merged && shownIds.contentEquals(last.ids)) merged = false
     if (count >= sent && (!merged || shown.text == g.text)) {
-      if (behind && g.text != shown.text) {
+      val oldText = g.text != shown.text && (behind || (late && moved && !echo))
+      val oldSelection = values && moved && echo && value != agreed && value != shown && (late || older)
+      if (oldText || oldSelection) {
         suspect = Suspect(value, g, event, LATE_FRAMES)
+        if (oldText && !behind && strange(g, event)) doubt = Doubt(event.set - g.set, g, strange = true)
       } else {
         adopt(value, g, event, guest.set + (events[answered]?.takeIf { moved }?.set ?: emptySet()))
       }
     }
+    // The guest changed the text of the event since: that is what it has now, for the answers to come.
+    if (!moved && !echo && !lagging) events[count] = g
     guestValue = value
     guest = g
     answered = count
@@ -204,7 +212,7 @@ internal class TextFieldMachine(
   }
 
   // Rules 4, 5, 6 and 8, while something is unanswered or a merge waits.
-  private fun judge(g: Doc, event: Doc, moved: Boolean, echo: Boolean, behind: Boolean, action: Doc?, sentAway: Boolean) {
+  private fun judge(g: Doc, event: Doc, moved: Boolean, echo: Boolean, overtaken: Boolean, behind: Boolean, action: Doc?, sentAway: Boolean) {
     val inShown = shownIds.toHashSet()
     val brought: (Int) -> Boolean = { it in adoptedAway && it !in inShown }
     val earlier = doubt
@@ -212,10 +220,10 @@ internal class TextFieldMachine(
     // Set before the event that this late text answers: the event wrote over it in the guest.
     val setBefore = earlier != null && earlier.strange
     if (!moved) {
-      if (echo && setBefore) {
+      if (overtaken && setBefore) {
         apply(emptySet(), earlier!!.doc) { it !in event.set && it !in inShown }
-      } else if (echo) {
-        apply(emptySet(), g, brought, atCaret = true)
+      } else if (overtaken) {
+        apply(emptySet(), g, brought, afterGuest = true)
       } else {
         // No event between: the guest's own doing.
         val had = guest.set
@@ -227,24 +235,31 @@ internal class TextFieldMachine(
       echo -> {
         refused.clear()
         if (earlier != null && (earlier.removed.isNotEmpty() || earlier.strange) && event.set.containsAll(earlier.removed)) {
-          apply(earlier.removed, earlier.doc) { it !in event.set && it !in inShown }
+          // The event before has the same text (a caret, a composing region): a late guest's may be that one's.
+          val taken = if (late && events[answered]?.text == event.text) emptySet() else earlier.removed
+          adoptedAway += taken
+          apply(taken, earlier.doc) { it !in event.set && it !in inShown }
         }
       }
       sentAway -> apply(action!!.set - g.set, g) { false }
       behind && g.text == guest.text -> refused += event.set - g.set
       behind -> {
         refused -= g.set
-        if (setBefore) apply(emptySet(), earlier!!.doc) { it !in event.set && it !in inShown } else apply(emptySet(), g, brought, atCaret = true)
+        if (setBefore) apply(emptySet(), earlier!!.doc) { it !in event.set && it !in inShown } else apply(emptySet(), g, brought, afterGuest = true)
       }
       else -> {
+        refused.clear()
         val dropped = dropped(g, event)
         val strange = strange(g, event)
         val all = event.set - g.set
+        // What the guest had not drawn goes too, but a guest that turns out to be late can still bring it.
+        if (!late && action == null && (dropped.isNotEmpty() || g.text.isEmpty())) adoptedAway += all - dropped
         when {
           g.text.isEmpty() && action != null -> apply(action.set + dropped, g) { false }
           dropped.isNotEmpty() -> apply(if (late) dropped else all, g) { true }
           g.text.isEmpty() && !late -> apply(all, g) { false }
-          else -> doubt = Doubt(all, g, strange)
+          // With nothing of its own it is a cut (a cap, a filter), not a text set.
+          g.ids.any { it !in event.set && it !in guest.set } -> doubt = Doubt(all, g, strange)
         }
       }
     }
@@ -303,11 +318,11 @@ internal class TextFieldMachine(
 
   /**
    * Takes [gone] out of the field, and puts in the characters of [from] that [wanted] names, beside their neighbours there (rule 9); without
-   * one, where the first of [gone] was, or at the front ([atCaret]: at the caret, for what the user had typed).
+   * one, where the first of [gone] was, or at the front ([afterGuest]: after the guest's text, for what the user typed onto that).
    */
-  private fun apply(gone: Set<Int>, from: Doc, wanted: (Int) -> Boolean) = apply(gone, from, wanted, atCaret = false)
+  private fun apply(gone: Set<Int>, from: Doc, wanted: (Int) -> Boolean) = apply(gone, from, wanted, afterGuest = false)
 
-  private fun apply(gone: Set<Int>, from: Doc, wanted: (Int) -> Boolean, atCaret: Boolean) {
+  private fun apply(gone: Set<Int>, from: Doc, wanted: (Int) -> Boolean, afterGuest: Boolean) {
     val old = shown
     val oldIds = shownIds
     val at = HashMap<Int, Int>()
@@ -324,7 +339,7 @@ internal class TextFieldMachine(
       while (i < from.ids.size && wanted(from.ids[i])) i++
       val before = (start - 1 downTo 0).firstNotNullOfOrNull { at[from.ids[it]] }
       val after = (i until from.ids.size).firstNotNullOfOrNull { at[from.ids[it]] }
-      val place = before?.plus(1) ?: after ?: if (atCaret) old.selection.end else oldIds.indexOfFirst { it in gone }.coerceAtLeast(0)
+      val place = before?.plus(1) ?: after ?: if (afterGuest) oldIds.indexOfLast { it in guest.set } + 1 else oldIds.indexOfFirst { it in gone }.coerceAtLeast(0)
       put.getOrPut(place) { mutableListOf() } += start until i
     }
     if (put.isEmpty() && oldIds.none { it in gone }) return
@@ -408,7 +423,7 @@ private fun align(base: String, new: String, pair: (base: Int, new: Int) -> Unit
     }
   }
   val kept = best[0][0]
-  if (kept < cols && (kept * 2 < cols || kept * 2 < rows)) return
+  if (rows == base.length && cols == new.length && kept * 2 < cols) return
   var r = 0
   var k = 0
   while (r < rows && k < cols) {

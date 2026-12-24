@@ -130,7 +130,13 @@ internal class InstantRun(private val app: GuestApp, private val values: Boolean
  * collected a frame late). A frame that shows the app's own change (a clear, a set) is never coalesced away: a host that never sees one
  * cannot know of it (the limit in design §45.2, [ReconciledMergeTest.aClearNeverDrawnBringsTheSentTextBack]).
  */
-internal class DelayedRun(private val app: GuestApp, val values: Boolean, private val late: Boolean = false) : FieldRun {
+internal class DelayedRun(
+  private val app: GuestApp,
+  val values: Boolean,
+  private val late: Boolean = false,
+  /** What crosses: `^n text` is an event, `vn text` a frame the host read and what the field then showed. */
+  private val log: MutableList<String> = mutableListOf(),
+) : FieldRun {
   private class Frame(val value: TextFieldValue, val answered: Int, val own: Boolean)
   private class Ime(val value: TextFieldValue)
 
@@ -164,6 +170,7 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
 
   private fun put(v: TextFieldValue) {
     sent++
+    log += "^$sent '${v.text}'"
     if (v.text.isEmpty()) emptyAt = sent
     uplink += Ime(v)
   }
@@ -232,7 +239,7 @@ internal class DelayedRun(private val app: GuestApp, val values: Boolean, privat
     var skip = coalesce
     while (skip-- > 0 && downlink.size > 1 && !late && !downlink.first().own) downlink.removeFirst()
     last = downlink.removeFirstOrNull() ?: return
-    shown
+    log += "v${last.answered} '${last.value.text}' '${shown.text}'"
   }
 
   /** The host's next frame. What a late guest had not drawn yet lands by then. */

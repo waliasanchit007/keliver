@@ -186,16 +186,16 @@ class TextFieldOracleTest {
   private fun DelayedRun.wait(r: Random, log: MutableList<String>) {
     val n = r.nextInt(3)
     when (r.nextInt(3)) {
-      0 -> guestStep(draw = n > 0).also { log += "guest" }
-      1 -> hostStep(coalesce = n).also { log += "host$n" }
-      else -> frame().also { log += "frame" }
+      0 -> guestStep(draw = n > 0)
+      1 -> hostStep(coalesce = n)
+      else -> frame().also { log += "|" }
     }
   }
 
   private fun chat(seed: Int, r: Random, log: MutableList<String>, late: Boolean, sets: Boolean) {
     val values = seed % 2 == 0
     val instant = InstantRun(echo, values)
-    val slow = DelayedRun(echo, values, late)
+    val slow = DelayedRun(echo, values, late, log)
     // From the app's own change until everything has settled: a second one then is the stated limit (f), and a move or a deletion made
     // on what only the slow screen still shows is another intent than on the instant one.
     var own = false
@@ -257,7 +257,7 @@ class TextFieldOracleTest {
     val app = stateless[seed / 2 % stateless.size]
     val values = seed % 2 == 0
     val instant = InstantRun(app, values)
-    val slow = DelayedRun(app, values)
+    val slow = DelayedRun(app, values, log = log)
     log += "$app values=$values"
     var own = false
     repeat(steps(seed)) {
@@ -280,7 +280,7 @@ class TextFieldOracleTest {
   @Test fun aRuleEditedAnywhereEndsEqualAndHolds() = sweep("rules, edits anywhere") { seed, r, log ->
     val app = rules[seed / 4 % rules.size]
     val late = seed / 2 % 2 == 0
-    val slow = DelayedRun(app, values = seed % 2 == 0, late = late)
+    val slow = DelayedRun(app, values = seed % 2 == 0, late = late, log = log)
     log += "$app values=${slow.values} late=$late"
     var sends = 0
     repeat(steps(seed)) {
