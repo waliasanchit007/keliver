@@ -31,8 +31,8 @@ public val LocalFrameReplay: ProvidableCompositionLocal<Boolean> = staticComposi
 
 /**
  * Whether the content a widget draws in is on screen to the user (2.7). False while the live tree is
- * composed hidden beneath a cached frame; true from the swap on, and always true when no frame is
- * involved (the default). A host timer that belongs to a shown screen (a pager's auto-advance) starts
+ * composed hidden beneath a cached frame, or beneath the app on show during an update swap (the 0.5
+ * host templates); true from the swap on, and always true when neither is involved (the default). A host timer that belongs to a shown screen (a pager's auto-advance) starts
  * when this turns true, not when the widget is composed.
  */
 @KeliverFrameWidgetApi

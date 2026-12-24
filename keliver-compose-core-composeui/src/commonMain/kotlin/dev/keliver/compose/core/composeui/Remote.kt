@@ -80,9 +80,10 @@ public interface RemoteDispatcher<S> {
 }
 
 /**
- * A dispatcher whose commands need the content on show: focus. Under a cached frame the live tree is composed but hidden
- * and refuses focus (`FrameHandOff`), so a command run then would be lost and still reported as done. [RemoteHost] holds
- * such a command until [LocalContentShown] is true, then runs it once and acknowledges it.
+ * A dispatcher whose commands need the content on show: focus, and the platform commands (the keyboard). Under a cached
+ * frame, and in a release composed beneath the app on show at an update swap, the live tree is hidden and refuses focus,
+ * so a command run then would be lost and still reported as done. [RemoteHost] holds such a command until
+ * [LocalContentShown] is true, then runs it once and acknowledges it, oldest first.
  */
 internal interface WaitsForShownContent
 
