@@ -33,6 +33,8 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
   }
   private var p_model: Any? = Unset
   override fun model(model: kotlin.String?) { if (p_model != model) { p_model = model; version++ } }
+  private var p_modelRequest: Int? = null
+  override fun modelRequest(modelRequest: kotlin.Int?) { if (p_modelRequest != modelRequest) { p_modelRequest = modelRequest; version++ } }
   private var p_contentDescription: Any? = Unset
   override fun contentDescription(contentDescription: kotlin.String?) { if (p_contentDescription != contentDescription) { p_contentDescription = contentDescription; version++ } }
   private var p_onState: Any? = null
@@ -54,8 +56,9 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
     version
     if (p_model !== Unset && p_contentDescription !== Unset) {
       val model = frameReplayImage((p_model as kotlin.String?))
+      val modelReports = rememberReports(model, p_modelRequest)
       val contentDescription = (p_contentDescription as kotlin.String?)
-      val onState = (p_onState as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State -> send(a.toWire()) } }
+      val onState = (p_onState as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State -> modelReports.send(a, send) } }
       val alignment = (p_alignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.Center
       val contentScale = (p_contentScale as dev.keliver.compose.ui.layout.ContentScale?)?.toCompose() ?: ContentScale.Fit
       val alpha = (p_alpha as kotlin.Float?) ?: DefaultAlpha
@@ -91,6 +94,8 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
   }
   private var p_model: Any? = Unset
   override fun model(model: kotlin.String?) { if (p_model != model) { p_model = model; version++ } }
+  private var p_modelRequest: Int? = null
+  override fun modelRequest(modelRequest: kotlin.Int?) { if (p_modelRequest != modelRequest) { p_modelRequest = modelRequest; version++ } }
   private var p_contentDescription: Any? = Unset
   override fun contentDescription(contentDescription: kotlin.String?) { if (p_contentDescription != contentDescription) { p_contentDescription = contentDescription; version++ } }
   private var p_placeholder: Any? = null
@@ -120,12 +125,13 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
     version
     if (p_model !== Unset && p_contentDescription !== Unset) {
       val model = frameReplayImage((p_model as kotlin.String?))
+      val modelReports = rememberReports(model, p_modelRequest)
       val contentDescription = (p_contentDescription as kotlin.String?)
       val placeholder = (p_placeholder as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
       val error = (p_error as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
-      val onLoading = (p_onLoading as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Loading -> send(a.toWire()) } }
-      val onSuccess = (p_onSuccess as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Success -> send(a.toWire()) } }
-      val onError = (p_onError as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Error -> send(a.toWire()) } }
+      val onLoading = (p_onLoading as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Loading -> modelReports.send(a, send) } }
+      val onSuccess = (p_onSuccess as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Success -> modelReports.send(a, send) } }
+      val onError = (p_onError as ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?)?.let { send -> { a: coil3.compose.AsyncImagePainter.State.Error -> modelReports.send(a, send) } }
       val alignment = (p_alignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.Center
       val contentScale = (p_contentScale as dev.keliver.compose.ui.layout.ContentScale?)?.toCompose() ?: ContentScale.Fit
       val alpha = (p_alpha as kotlin.Float?) ?: DefaultAlpha
@@ -167,6 +173,8 @@ public class ComposeUiKeliverComposeCoilWidgetFactory : KeliverComposeCoilWidget
  */
 @Composable
 internal fun frameReplayImage(model: kotlin.String?): Any? {
+  // What a guest may not read is no model at all: Coil draws the error painter, or nothing.
+  if (model != null && refusedImageAddress(model)) return null
   if (model == null || !dev.keliver.widget.compose.LocalFrameReplay.current) return model
   val context = coil3.compose.LocalPlatformContext.current
   return androidx.compose.runtime.remember(model, context) {
@@ -176,6 +184,29 @@ internal fun frameReplayImage(model: kotlin.String?): Any? {
       .fetcherFactory(FrameReplayCacheFetcher.Factory)
       .build()
   }
+}
+
+private val reportedImageSchemes = HashSet<kotlin.String>()
+
+/**
+ * Whether a guest's image [address] would read the device's own files or content providers, which it may not: `file:`,
+ * `jar:`, `content:`, no scheme at all (Coil reads that as a file path), or a scheme with a `%` (Coil percent-decodes
+ * the scheme, so `fi%6Ce:` is `file:`). The app's own assets, `file:///android_asset/`, stay. Said once per scheme,
+ * without the address.
+ */
+internal fun refusedImageAddress(address: kotlin.String): kotlin.Boolean {
+  if (address.isEmpty()) return false
+  if (address.startsWith("file:///android_asset/") && ".." !in address && !address.contains("%2e", ignoreCase = true)) return false
+  val colon = address.indexOf(':')
+  val slash = address.indexOf('/')
+  val written = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
+  // Every percent-encoded spelling is one refusal, so a guest cannot grow the set below.
+  val scheme = if ('%' in written) "percent-encoded" else written
+  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content" && scheme != "percent-encoded") return false
+  if (reportedImageSchemes.add(scheme)) {
+    println("keliver: an image with ${if (scheme == "") "no scheme" else "a $scheme: address"} is not loaded: a screen may not read the device's files")
+  }
+  return true
 }
 
 /** An http(s) image from the loader's disk cache, or an error: never a request (a replayed frame's). */

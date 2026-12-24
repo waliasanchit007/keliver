@@ -398,6 +398,14 @@ class CoilSameSourceTest {
     assertEquals(body("native"), body("guest"))
   }
 
+  /** A guest's `file:` or `content:` image reaches no loader: the request has no data, so it draws the error painter or nothing. */
+  @Test fun aGuestsFileAndContentImagesAreNotLoaded() {
+    for (address in listOf("file:///etc/passwd", "content://contacts/people/1/photo")) {
+      val o = renderPair({ NativeDefaults() }, { dev.keliver.coil3.compose.AsyncImage(model = address, contentDescription = "refused") })
+      assertTrue(o.guestRequests.none { it == address }, "$address: the loader saw ${o.guestRequests}")
+    }
+  }
+
   private class Outcome(
     val pixels: Int,
     val nativeHash: Int,

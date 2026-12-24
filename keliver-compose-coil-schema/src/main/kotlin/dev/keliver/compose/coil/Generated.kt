@@ -11,6 +11,7 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Widget
+import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.StyleToken
@@ -34,6 +35,7 @@ public interface KeliverComposeCoil
 @Widget(1)
 public data class GenAsyncImage1(
   @Property(1) @Url val model: kotlin.String?,
+  @Property(12) @NeverCached val modelRequest: kotlin.Int? = null,
   @Property(2) val contentDescription: kotlin.String?,
   @Property(5) val onState: ((dev.keliver.compose.wire.ImageStateWire) -> Unit)?,
   @Property(6) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
@@ -50,6 +52,7 @@ public data class GenAsyncImage1(
 @Widget(2)
 public data class GenAsyncImage2(
   @Property(1) @Url val model: kotlin.String?,
+  @Property(16) @NeverCached val modelRequest: kotlin.Int? = null,
   @Property(2) val contentDescription: kotlin.String?,
   @Property(4) @StyleToken val placeholder: dev.keliver.compose.ui.graphics.painter.Painter?,
   @Property(5) @StyleToken val error: dev.keliver.compose.ui.graphics.painter.Painter?,

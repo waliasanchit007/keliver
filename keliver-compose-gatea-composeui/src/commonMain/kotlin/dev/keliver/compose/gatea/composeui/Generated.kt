@@ -1477,6 +1477,8 @@ public class ComposeUiKeliverComposeGateAWidgetFactory : KeliverComposeGateAWidg
  */
 @Composable
 internal fun frameReplayImage(model: kotlin.String?): Any? {
+  // What a guest may not read is no model at all: Coil draws the error painter, or nothing.
+  if (model != null && refusedImageAddress(model)) return null
   if (model == null || !dev.keliver.widget.compose.LocalFrameReplay.current) return model
   val context = coil3.compose.LocalPlatformContext.current
   return androidx.compose.runtime.remember(model, context) {
@@ -1486,6 +1488,29 @@ internal fun frameReplayImage(model: kotlin.String?): Any? {
       .fetcherFactory(FrameReplayCacheFetcher.Factory)
       .build()
   }
+}
+
+private val reportedImageSchemes = HashSet<kotlin.String>()
+
+/**
+ * Whether a guest's image [address] would read the device's own files or content providers, which it may not: `file:`,
+ * `jar:`, `content:`, no scheme at all (Coil reads that as a file path), or a scheme with a `%` (Coil percent-decodes
+ * the scheme, so `fi%6Ce:` is `file:`). The app's own assets, `file:///android_asset/`, stay. Said once per scheme,
+ * without the address.
+ */
+internal fun refusedImageAddress(address: kotlin.String): kotlin.Boolean {
+  if (address.isEmpty()) return false
+  if (address.startsWith("file:///android_asset/") && ".." !in address && !address.contains("%2e", ignoreCase = true)) return false
+  val colon = address.indexOf(':')
+  val slash = address.indexOf('/')
+  val written = if (colon > 0 && (slash < 0 || colon < slash)) address.substring(0, colon).trim().lowercase() else ""
+  // Every percent-encoded spelling is one refusal, so a guest cannot grow the set below.
+  val scheme = if ('%' in written) "percent-encoded" else written
+  if (scheme != "" && scheme != "file" && scheme != "jar" && scheme != "content" && scheme != "percent-encoded") return false
+  if (reportedImageSchemes.add(scheme)) {
+    println("keliver: an image with ${if (scheme == "") "no scheme" else "a $scheme: address"} is not loaded: a screen may not read the device's files")
+  }
+  return true
 }
 
 /** An http(s) image from the loader's disk cache, or an error: never a request (a replayed frame's). */
@@ -1549,8 +1574,8 @@ internal fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWid
         is GenBorder1 -> run { val width = e.width.toCompose(); val color = e.color.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, color = color, shape = shape) }
         is GenBorder2 -> run { val border = e.border.toCompose(); val shape = e.shape.toCompose(); m.border(border = border, shape = shape) }
         is GenBorder3 -> run { val width = e.width.toCompose(); val brush = e.brush.toCompose(); val shape = e.shape.toCompose(); m.border(width = width, brush = brush, shape = shape) }
-        is GenClickable1 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
-        is GenClickable2 -> run { val enabled = e.enabled; val handle = e.onClick; m.clickable(enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenClickable1 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenClickable2 -> run { val enabled = e.enabled; val onClickLabel = if (e.onClickLabelIsDefault) null else e.onClickLabel; val role = if (e.roleIsDefault) null else e.role.toCompose(); val handle = e.onClick; m.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenHorizontalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.horizontalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenVerticalScroll1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val reverseScrolling = e.reverseScrolling; m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }
         is GenClip1 -> run { val shape = e.shape.toCompose(); m.clip(shape = shape) }

@@ -28,10 +28,12 @@ public fun AsyncImage(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
+  val request_model = rememberRequest(dev.keliver.compose.internal.imageModel(model))
   GenAsyncImage1(
     model = dev.keliver.compose.internal.imageModel(model),
+    modelRequest = if (onState == null) null else request_model,
     contentDescription = contentDescription,
-    onState = if (onState == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State>()?.let(onState) }),
+    onState = if (onState == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State>(request_model)?.let(onState) }),
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,
@@ -80,14 +82,16 @@ public fun AsyncImage(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
+  val request_model = rememberRequest(dev.keliver.compose.internal.imageModel(model))
   GenAsyncImage2(
     model = dev.keliver.compose.internal.imageModel(model),
+    modelRequest = if (onLoading == null && onSuccess == null && onError == null) null else request_model,
     contentDescription = contentDescription,
     placeholder = placeholder,
     error = error,
-    onLoading = if (onLoading == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Loading>()?.let(onLoading) }),
-    onSuccess = if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>()?.let(onSuccess) }),
-    onError = if (onError == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Error>()?.let(onError) }),
+    onLoading = if (onLoading == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Loading>(request_model)?.let(onLoading) }),
+    onSuccess = if (onSuccess == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Success>(request_model)?.let(onSuccess) }),
+    onError = if (onError == null) null else ({ w -> w.toEventValue<dev.keliver.coil3.compose.AsyncImagePainter.State.Error>(request_model)?.let(onError) }),
     alignment = alignment,
     contentScale = contentScale,
     alpha = if (alpha == default_alpha) null else alpha,

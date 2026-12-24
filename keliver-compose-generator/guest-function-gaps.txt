@@ -4,7 +4,6 @@
 # The `*Wire` ones are generated plumbing no screen calls. (`Path`'s functions are in Compose's package since the brush-modifiers item.)
 compose.animation.unveilIn
 compose.animation.veilOut
-compose.material3.ripple
 compose.ui.geometry.lerp
 compose.ui.geometry.offsetWire
 compose.ui.geometry.rectWire
