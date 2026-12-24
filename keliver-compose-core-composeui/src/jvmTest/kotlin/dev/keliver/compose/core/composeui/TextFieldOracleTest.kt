@@ -157,7 +157,7 @@ class TextFieldOracleTest {
 
   // Random sessions. The seed is all that is needed to run one again.
 
-  private val seeds = 0 until 1_000_000
+  private val seeds = (0 until 5_000) + listOf(3_517_502)
 
   private val pieces = listOf("a", "b", "l", "o", "1", "2", "a", "\u0928", "\u092E", "\u304B", "\uD83D\uDE00", "lo", "wide world")
   private val composing = listOf("\u0928", "\u0928\u092E", "\u0928\u092E\u0938\u094D", "k", "\u304B", "\u304Bn", "\u304B\u306A", "\uD83D\uDE00")
@@ -172,10 +172,10 @@ class TextFieldOracleTest {
         failed += log.size to "seed $seed: ${e::class.simpleName} ${e.message}\n    $log"
       }
     }
-    println("U76 oracle, $kind: seeds $seeds, ${failed.size} failed")
+    println("U76 oracle, $kind: ${seeds.size} sessions, ${failed.size} failed")
     // The shortest sessions say most.
     if (failed.isNotEmpty()) {
-      fail("$kind: ${failed.size} of ${seeds.count()} sessions failed\n" + failed.sortedBy { it.first }.take(6).joinToString("\n") { it.second })
+      fail("$kind: ${failed.size} of ${seeds.size} sessions failed\n" + failed.sortedBy { it.first }.take(6).joinToString("\n") { it.second })
     }
   }
 

@@ -188,8 +188,8 @@ internal class TextFieldMachine(
     val behind = moved && !echo && (g.text == guest.text || (older && (late || g.text.isNotEmpty())))
     // The text of an event after another one for the same event: what it drew before was its state before the event.
     val overtaken = !moved && echo && !echoed && (late || g.text.isNotEmpty())
-    // An earlier text of the user's with characters the event does not have: no rule makes that.
-    val foreign = older && !echo && g.text != guest.text && g.ids.any { it !in event.set }
+    // An earlier text of the user's, by its characters ([label]), with some that the event does not have: no rule makes that.
+    val foreign = older && !echo && g.text != guest.text && events.values.any { it === g } && g.ids.any { it !in event.set }
     // The very text it had not drawn when it answered that event: no rule makes that either.
     val caughtUp = older && g.text != guest.text && (lagging || (wasSet && !echo)) && events[answered]?.text == g.text
     // Cleared by a keyboard action sent before this event: a guest that draws at once shows the event's text, or drew the clear without it.
